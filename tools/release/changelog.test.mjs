@@ -102,7 +102,6 @@ test("versions compare by number, not by text, and a bump resets what is under i
   assert.ok(!newer("1.2.3", "1.2.3"));
   assert.equal(bump("1.9.4", "patch"), "1.9.5");
   assert.equal(bump("1.9.4", "minor"), "1.10.0");
-  assert.equal(bump("1.9.4", "major"), "2.0.0");
 });
 
 test("a change file is named for its kind and holds lines under the sections", () => {
@@ -133,13 +132,14 @@ test("refused: a change file a release could not place", () => {
     assert.match(readChange(name, text).problems.join("\n"), want, name);
 });
 
-test("the next version takes the largest kind, and lists every line by section with the largest kinds first", () => {
+test("the next version takes the largest kind, never moves its first number, and lists every line by section with the largest kinds first", () => {
   const fix = change("chat-send-once.fix.md", FIX);
   const feature = change("thread-lines.feature.md", FEATURE);
   const breaking = change("no-environments.breaking.md", BREAKING);
   assert.equal(next(LOG, [fix], [], "2026-12-15").version, "1.2.1");
   assert.equal(next(LOG, [fix, feature], [], "2026-12-15").version, "1.3.0");
-  assert.equal(next(LOG, [feature, breaking, fix], [], "2026-12-15").version, "2.0.0");
+  assert.equal(next(LOG, [feature, breaking, fix], [], "2026-12-15").version, "1.3.0");
+  assert.equal(next(LOG, [breaking], [], "2026-12-15").version, "1.3.0");
 
   const out = next(LOG, [fix, feature], ["web: a page (#14)"], "2026-12-15");
   assert.deepEqual(check(out.text), []);

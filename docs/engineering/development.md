@@ -261,7 +261,10 @@ takes decides its number:
 | --- | --- | --- |
 | `fix` | Something that was wrong and is right now | 1.2.3 to 1.2.4 |
 | `feature` | Something new, or something that works differently | 1.2.3 to 1.3.0 |
-| `breaking` | An upgrade needs a step by hand, or the apps and daemons of the version before stop working with the new broker | 1.2.3 to 2.0.0 |
+| `breaking` | An upgrade needs a step by hand, or the apps and daemons of the version before stop working with the new broker | 1.2.3 to 1.3.0 |
+
+The first number stays 1 (the owner's choice): a breaking change goes up the middle number, as a feature does, and
+what sets it apart is its Upgrading lines, which a `breaking` file must have.
 
 Inside are plain sentences about what changed for that person, not the commit's title, under the parts they change:
 
