@@ -13,8 +13,6 @@ for the PNGs and notes). Only pictures of this app's own windows are written, no
 `--check` only reads whether agent-desktop may read and capture (it never prompts) and opens nothing.
 """
 
-import ctypes
-import ctypes.util
 import json
 import os
 import pathlib
@@ -30,6 +28,7 @@ import mac_pictures_git
 import mac_pictures_machine
 import mac_pictures_menubar
 import mac_pictures_settings
+from mac_pictures_screen import screen
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STACK = os.environ.get("E2E_WEB_STACK", "")
@@ -57,23 +56,6 @@ def note(line):
     line = f"{int(time.time() - START):4d}s {line}"
     print(line, flush=True)
     notes.append(line)
-
-
-def screen():
-    """Whether the display sleeps or the screen is locked (read only). A run that started on a sleeping Mac skipped
-    its boards: the window was listed but not offered through accessibility."""
-    try:
-        cg = ctypes.CDLL(ctypes.util.find_library("CoreGraphics"))
-        cg.CGMainDisplayID.restype = ctypes.c_uint32
-        asleep = bool(cg.CGDisplayIsAsleep(cg.CGMainDisplayID()))
-    except (OSError, AttributeError, TypeError):
-        asleep = None
-    try:
-        io = subprocess.run(["ioreg", "-n", "Root", "-d1"], capture_output=True, text=True, check=False).stdout
-        locked = bool(re.search(r'"CGSSessionScreenIsLocked"\s*=\s*Yes', io))
-    except OSError:
-        locked = None
-    return f"display asleep: {asleep}, screen locked: {locked}"
 
 
 def tool():
@@ -156,8 +138,12 @@ class Broker:
         except OSError:
             pass
 
-    def project(self, name, repos=()):
-        return self.do({"projectCreate": {"name": name, "repos": list(repos)}})["project"]["project"]["id"]
+    def project(self, name, repository=""):
+        """A project in a new repository of its own, or in one the code host already has. It needs a computer first."""
+        call(f"/broker/{self.id}/coordinator", {"scenario": '{"rules":[]}', "keep": True})
+        new = f"acme/{re.sub('[^a-z0-9]+', '-', name.lower())}-{os.urandom(3).hex()}"
+        create = {"name": name, "repository": repository or new, "makeRepository": not repository}
+        return self.do({"projectCreate": create})["project"]["project"]["id"]
 
     def machines(self):
         return (self.do({"machineList": {}}).get("machines") or {}).get("machines") or []
@@ -307,6 +293,8 @@ def first_run():
     """An empty workspace: the welcome, then the New Project sheet."""
     broker = Broker()
     try:
+        # A workspace that is past its first-run pages, as Stack.swift's onboarded() leaves one.
+        broker.do({"settingsSet": {**(broker.do({"settingsGet": {}}).get("settings") or {}), "onboarded": True}})
         app = App(broker)
         try:
             app.see("first-run")
