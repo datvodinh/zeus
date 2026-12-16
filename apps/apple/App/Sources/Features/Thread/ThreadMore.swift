@@ -71,18 +71,21 @@ struct ThreadMore: View {
             #if os(macOS)
                 Image(systemName: "ellipsis")
             #else
-                Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                    .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                    .contentShape(Circle())
-                    .accessibilityLabel("More")
+                if nav.desk {
+                    Image(systemName: "ellipsis")
+                } else {
+                    Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                        .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
+                        .kitTouch()
+                        .accessibilityLabel("More")
+                }
             #endif
         }
-        // On the Mac it is a toolbar button the system draws, like the buttons beside it.
+        // On the desk it is a toolbar button the system draws, like the buttons beside it.
         #if os(macOS)
             .menuIndicator(.hidden)
         #else
-            .buttonStyle(.plain)
-            .glassEffect(Theme.glass, in: .circle)
+            .modifier(OwnCircle(on: !nav.desk))
         #endif
         .accessibilityLabel("More")
         .accessibilityIdentifier("thread-more")
@@ -114,3 +117,18 @@ struct ThreadMore: View {
         }
     }
 }
+
+#if os(iOS)
+    /// The iPhone's ··· draws its own glass circle in the thread's header row.
+    private struct OwnCircle: ViewModifier {
+        let on: Bool
+
+        func body(content: Content) -> some View {
+            if on {
+                content.buttonStyle(.plain).glassEffect(Theme.glass, in: .circle)
+            } else {
+                content
+            }
+        }
+    }
+#endif

@@ -31,8 +31,8 @@ let package = Package(
         .testTarget(name: "AppRulesTests", dependencies: ["AppRules"]),
         .target(name: "Tokens"),
         .target(name: "Components", dependencies: ["Tokens"]),
-        // Theme, cells, controls, chips, Mochi and text size. Depends on Tokens only, so it cannot reach the client.
-        .target(name: "DesignSystem", dependencies: ["Tokens"]),
+        // Theme, cells, controls, chips, Mochi and text size. Depends on Tokens and AppRules only, so it cannot reach the client.
+        .target(name: "DesignSystem", dependencies: ["AppRules", "Tokens"]),
         .target(name: "Wire", dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]),
         .target(name: "Glance"),
     ] + (core ? client : [])

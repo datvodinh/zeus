@@ -1,72 +1,91 @@
+import AppRules
 import SwiftUI
 
 #if os(iOS)
     import UIKit
 #endif
 
-/// The app's own text size, set in Account > Text size and independent of the system setting. Five steps map to
-/// Dynamic Type sizes, `.xLarge` by default. Sizes written in the app are the design sizes at `.large` for text under
-/// 24 pt and at `.xLarge` for display text and layout metrics, so the default step draws the design's sizes.
-/// The Mac draws the iPhone's sizes at 0.9 (mac-spec, Scale) and takes its steps from Dynamic Type's own tables.
+/// The app's own text size, set in Account > Text size and independent of the system setting: five steps, `.xLarge`
+/// by default. Sizes are written at `.large` for text under 24 pt and at `.xLarge` for display text and metrics. The
+/// desk (the Mac, and an iPad while it draws the desk) is at 0.9 of that: `Sizes` in `AppRules`, apps.md, Sizes.
 @Observable
 public final class TextScale: @unchecked Sendable {
     public static let shared = TextScale()
     public static let sizes: [DynamicTypeSize] = [.large, .xLarge, .xxLarge, .xxxLarge, .accessibility1]
-    public static let defaultStep = 1
-    public static let key = "textSize"
+    /// What the system's own text (menus, alerts, pickers) is set in on an iPad's desk: a step under `sizes`, which is
+    /// those sizes at about 0.9.
+    public static let deskSizes: [DynamicTypeSize] = [.medium, .large, .xLarge, .xxLarge, .xxxLarge]
+    public static let defaultStep = Sizes.defaultStep
     #if os(macOS)
-        public static let platform: CGFloat = 0.9
+        private static let mac = true
     #else
-        public static let platform: CGFloat = 1
+        private static let mac = false
     #endif
 
+    /// 0.9 on the desk, 1 on the iPhone.
+    public static var platform: CGFloat { CGFloat(shared.scale.factor) }
+
+    /// Which sizes the app draws. Each has its own saved step on an iPad, so a change of scale picks its step up.
+    public var scale: Sizes {
+        didSet {
+            guard scale != oldValue else { return }
+            step = Self.saved(scale)
+        }
+    }
+
     public var step: Int {
-        didSet { UserDefaults.standard.set(step, forKey: Self.key) }
+        didSet { UserDefaults.standard.set(step, forKey: scale.stepKey(mac: Self.mac)) }
     }
 
     private init() {
-        let saved = UserDefaults.standard.object(forKey: Self.key) as? Int ?? Self.defaultStep
-        step = min(max(saved, 0), Self.sizes.count - 1)
+        let first: Sizes = Self.mac ? .desk : .phone
+        scale = first
+        step = Self.saved(first)
+    }
+
+    private static func saved(_ scale: Sizes) -> Int {
+        Sizes.clamp(UserDefaults.standard.object(forKey: scale.stepKey(mac: mac)) as? Int ?? defaultStep)
     }
 
     public var size: DynamicTypeSize { Self.sizes[step] }
+
+    /// The Dynamic Type size the system's own text follows.
+    public var system: DynamicTypeSize { scale == .desk && !Self.mac ? Self.deskSizes[step] : size }
 
     /// From `.xxxLarge` up, two-column grids become one column and paired buttons stack.
     public var roomy: Bool { step >= 3 }
 
     /// How much text under 24 pt grows from its `.large` size.
-    public var text: CGFloat { Self.platform * Self.points(display: false, size) / Self.points(display: false, Self.written) }
+    public var text: CGFloat { Self.platform * points(display: false, size) / points(display: false, written) }
 
     /// How much display text and layout metrics grow from their default-step size.
-    public var display: CGFloat { Self.platform * Self.points(display: true, size) / Self.points(display: true, .xLarge) }
+    public var display: CGFloat { Self.platform * points(display: true, size) / points(display: true, .xLarge) }
 
     /// How much a row height, cover height or column width grows from its default-step size.
-    public var layout: CGFloat { Self.platform * Self.points(display: false, size) / Self.points(display: false, .xLarge) }
+    public var layout: CGFloat { Self.platform * points(display: false, size) / points(display: false, .xLarge) }
 
     /// How much a size written in Mac points (mac-spec) grows from the default step.
     public var grow: CGFloat { layout / Self.platform }
 
     public func font(_ size: CGFloat) -> CGFloat {
-        (size * (size >= 24 ? display : text)).rounded()
+        if scale == .desk { return CGFloat(Sizes.deskFont(Double(size), step: step)) }
+        return (size * (size >= 24 ? display : text)).rounded()
     }
 
-    private static func points(display: Bool, _ size: DynamicTypeSize) -> CGFloat {
+    private func points(display: Bool, _ size: DynamicTypeSize) -> CGFloat {
+        let at = Self.sizes.firstIndex(of: size) ?? Self.defaultStep
         #if os(iOS)
-            let traits = UITraitCollection(preferredContentSizeCategory: category(size))
-            return UIFontMetrics(forTextStyle: display ? .title1 : .body).scaledValue(for: 100, compatibleWith: traits)
-        #else
-            let table: [CGFloat] = display ? [28, 30, 32, 34, 38] : [17, 19, 21, 23, 28]
-            return table[sizes.firstIndex(of: size) ?? defaultStep]
+            if scale == .phone {
+                let traits = UITraitCollection(preferredContentSizeCategory: Self.category(size))
+                return UIFontMetrics(forTextStyle: display ? .title1 : .body).scaledValue(for: 100, compatibleWith: traits)
+            }
         #endif
+        return CGFloat((display ? Sizes.title : Sizes.body)[at])
     }
 
-    /// The step the app's text sizes are written at: `.large` on iPhone and iPad; on the Mac the default step, so a
+    /// The step the app's text sizes are written at: `.large` on the iPhone; on the desk the default step, so a
     /// written size draws at 0.9 there.
-    #if os(macOS)
-        private static let written = DynamicTypeSize.xLarge
-    #else
-        private static let written = DynamicTypeSize.large
-    #endif
+    private var written: DynamicTypeSize { scale == .desk ? .xLarge : .large }
 
     #if os(iOS)
         private static func category(_ s: DynamicTypeSize) -> UIContentSizeCategory {
@@ -100,8 +119,20 @@ extension CGFloat {
     /// A row height, cover height or column width at the default step, grown with the text size.
     public var grown: CGFloat { (self * TextScale.shared.layout).rounded() }
 
-    /// A fixed iPhone size (a round button, a capsule) on the Mac's 0.9 scale; itself on iPhone and iPad.
+    /// A fixed iPhone size (a round button, a capsule) on the desk's 0.9 scale; itself on the iPhone.
     public var kit: CGFloat { (self * TextScale.platform).rounded() }
+}
+
+extension View {
+    /// The tap area of a round `.kit` button of 44: its circle, and still 44 across under a finger where the desk
+    /// draws it at 40. The Mac's pointer keeps to the circle.
+    public func kitTouch() -> some View {
+        #if os(iOS)
+            contentShape(Circle().inset(by: (CGFloat(44).kit - 44) / 2))
+        #else
+            contentShape(Circle())
+        #endif
+    }
 }
 
 extension View {
@@ -121,6 +152,6 @@ public struct TextSized: ViewModifier {
 
     public init() {}
     public func body(content: Content) -> some View {
-        content.dynamicTypeSize(TextScale.shared.size)
+        content.dynamicTypeSize(TextScale.shared.system)
     }
 }

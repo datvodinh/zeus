@@ -5,6 +5,15 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.3.0 (2026-12-16)
+
+### iPhone, iPad and Mac
+
+- An iPad in full screen draws the Mac's window at the Mac's sizes: chat text, the input bar and buttons are a tenth
+  smaller than before, and buttons still take a touch across their old size.
+- Text size has its own step on an iPad in full screen, which starts at the default.
+- A thread open beside the chat on an iPad keeps the toolbar, with its ··· menu and the threads button.
+
 ## 1.2.0 (2026-12-15)
 
 ### Everywhere

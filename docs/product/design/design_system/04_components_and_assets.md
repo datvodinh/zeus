@@ -157,7 +157,7 @@ and each row opens its own page, where you answer.
 messages from threads, setup steps and sign-ins are all rows, newest first. A step that asks has one row, its
 question's. Empty, it is Mochi's idle scene and "Nothing needs you". Pull to refresh on iPhone and iPad.
 
-| Part of a row (`InboxRow`) | iPhone, iPad, the web under 700 px | Mac (x 0.9), the web at 700 px and wider |
+| Part of a row (`InboxRow`) | iPhone, an iPad in a compact width, the web under 700 px | Mac and an iPad's desk (x 0.9), the web at 700 px and wider |
 | --- | --- | --- |
 | Avatar | The project's Mochi, 44. A sign-in, or a computer that asks to join, has its glyph on a `bg-3` circle | 40 |
 | First line | The project, 17 semibold `text`; the age at the end, 15 `text-3`, tabular digits | 15 and 13 |

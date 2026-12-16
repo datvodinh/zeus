@@ -128,9 +128,10 @@ gray). They mark which project, never a state.
 
 ### Type scale
 
-Sizes are in points on iPhone and iPad (`Theme.F` in `apps/apple/Shared/Sources/DesignSystem/Theme.swift`) and the
+Sizes are in points on the iPhone (`Theme.F` in `apps/apple/Shared/Sources/DesignSystem/Theme.swift`) and the
 same in pixels on the phone web layout (`apps/pwa/packages/ui/src/styles/type.css`). The Mac draws the iPhone sizes at 0.9
-(`DesignSystem/TextScale.swift`).
+(`DesignSystem/TextScale.swift`), and so does an iPad in a regular width, where it draws the Mac's window (Dat,
+2026-12-15: "It should have the same layout as desktop"). An iPad in a compact width is the iPhone, at its sizes.
 
 | Style | Size | Weight | Web class | Use |
 | --- | --- | --- | --- | --- |
@@ -152,8 +153,8 @@ same in pixels on the phone web layout (`apps/pwa/packages/ui/src/styles/type.cs
 | Amount | 48 mono | Semibold | | The number in an approval's hero |
 
 - **Chat text sits close.** A message is read like a message, not a page: on iPhone chat text is one size, 21
-  with 2 between lines (`Theme.chatSize`; on the Mac it draws at 17 with 4 between lines, and the desktop web
-  layout is 17/24 too): the coordinator's and an agent's words, your message and
+  with 2 between lines (`Theme.chatSize`; on the Mac and an iPad's desk it draws at 19, and the desktop web
+  layout is 17/23): the coordinator's and an agent's words, your message and
   the composer. Code in a line is Geist Mono three points under the words around it (two on the Mac), so it stands
   no taller than them. A relay's open message is quoted, not said, so it is the relay line's size instead: 16 on
   iPhone and iPad, 13 on the Mac and the web (design system 62).
@@ -162,7 +163,8 @@ same in pixels on the phone web layout (`apps/pwa/packages/ui/src/styles/type.cs
 
 Account > Text size has five steps mapped to Dynamic Type (`.large`, `.xLarge` by default, `.xxLarge`, `.xxxLarge`,
 `.accessibility1`). It is stored on the device and applied at the root, so the whole app follows at once and the
-system setting does not move it. Row heights, cover heights and columns grow with it. From `.xxxLarge` up, covers are
+system setting does not move it. An iPad keeps one step for its desk and one for its compact width, so each layout
+opens on its own default. Row heights, cover heights and columns grow with it. From `.xxxLarge` up, covers are
 one column and Deny and Approve stack. Code: `DesignSystem/TextScale.swift`; write a size with `Font.scaled(size:)`
 or `Theme.mono`, never a fixed font.
 
