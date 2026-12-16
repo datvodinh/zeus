@@ -18,7 +18,8 @@
 - Every scroll view gets the system's soft scroll edge, and a bar over content (the composer, an approval's
   buttons) lets the content fade under it. The top of a chat has no fill of its own: the conversation runs up under
   the title capsule, the round buttons and the clock, and only the system's edge covers it there, gone right under
-  the buttons. The status line sits in that edge while it has something to say and takes no room when all is quiet.
+  the buttons. The status line is a glass capsule under the title while it has something to say (32 tall, the glass
+  of a control over content) and takes no room when all is quiet.
 - A thread is a pushed full page. Machine and harness names appear only in a thread's Details and in Settings.
   A question or a confirmation is answered in the chat, in its thread or in the Inbox; a setup step (a computer
   asking to join, a sign-in) only in the Inbox.

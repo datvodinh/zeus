@@ -193,8 +193,8 @@ struct PendingBubble: View {
 }
 
 /// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you", "linux-01 is
-/// offline", or "On mac-studio until linux-01 is back" on the standby. With nothing to say the row is gone and the
-/// chat has its height. The content scrolls under it with the soft edge.
+/// offline", or "On mac-studio until linux-01 is back" on the standby, in a glass capsule: the chat scrolls under it.
+/// With nothing to say the row is gone and the chat has its height.
 struct ChatStatusLine: View {
     @Environment(Client.self) private var client
     @Environment(AppModel.self) private var model
@@ -219,8 +219,8 @@ struct ChatStatusLine: View {
         let quiet = !lost && !down && !busy && restoring.isEmpty && moving.isEmpty && away.isEmpty && standby.isEmpty
         Color.clear
             .frame(maxWidth: .infinity)
-            .frame(height: quiet ? 0 : CGFloat(24).kit)
-            .overlay { if !quiet { line(down: down, busy: busy) } }
+            .frame(height: quiet ? 0 : CGFloat(32).kit)
+            .overlay { if !quiet { line(down: down, busy: busy).padding(.horizontal, Theme.S.edge) } }
             .task(id: client.downSince) {
                 while !Task.isCancelled, client.downSince != nil {
                     now = Date()
@@ -265,8 +265,9 @@ struct ChatStatusLine: View {
         }
         .font(.scaled(size: 16))
         .monospacedDigit()
-        .frame(maxWidth: .infinity)
-        .frame(height: CGFloat(24).kit)
+        .padding(.horizontal, 14)
+        .frame(height: CGFloat(32).kit)
+        .glassEffect(Theme.glassOverContent, in: .capsule)
         .animation(.snappy(duration: 0.2), value: working)
         .animation(.snappy(duration: 0.2), value: needs)
         .accessibilityElement(children: .combine)
