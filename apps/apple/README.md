@@ -33,7 +33,7 @@ Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that 
   `mise run gen`). Never write a hex value in a screen. The Git marks (`Theme.gitOpen`, `gitMerged`, `gitClosed`) are
   the one use of colour for state; nothing else may use them.
 - `DesignSystem/Theme.swift` turns those into `Theme` colours, `Theme.R` radii, `Theme.S` spacing and `Theme.F` type. The Mac
-  draws the same sizes at 0.9 (`DesignSystem/TextScale.swift`); `Theme.mac` and the branches on it belong to the first Mac
+  and an iPad's desk draw the same sizes at 0.9 (`DesignSystem/TextScale.swift`, `Sizes` in `AppRules`); `Theme.mac` and the branches on it belong to the first Mac
   boards and are off. Build screens from its parts:
   - lists and forms: `Group2`, `Header`, `Cell`, `PickCell`, `ToggleCell`, `Sec`, `.boardForm()`
   - actions (`PillButtonStyle`): glass for secondary actions and Deny (`.pill`), the accent for the one main button
@@ -52,8 +52,8 @@ Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that 
   (`Theme.danger`) is only the failed × and destructive text. The tab bar is the system Liquid Glass one, tinted
   in text color, with the system's selection and Inbox badge.
 - **Text size** (`DesignSystem/TextScale.swift`): Account > Text size has five steps mapped to Dynamic Type (`.large`,
-  `.xLarge` by default, `.xxLarge`, `.xxxLarge`, `.accessibility1`), stored as `textSize` and applied at the root, so
-  the whole app follows live and the system setting does not move it. Write sizes with `Font.scaled(size:)` or
+  `.xLarge` by default, `.xxLarge`, `.xxxLarge`, `.accessibility1`), stored as `textSize` (an iPad's desk keeps its
+  own, `textSizeDesk`) and applied at the root, so the whole app follows live and the system setting does not move it. Write sizes with `Font.scaled(size:)` or
   `Theme.mono`: text under 24 pt is written at its `.large` size and display text at its default-step size. Row
   heights, cover heights and columns use `.grown`. From `.xxxLarge` up, covers are one column 160 tall and Deny and
   Approve stack (`Theme.pair`).
@@ -239,7 +239,8 @@ repositories, and Claude and GitHub connected during onboarding. `ShotsTests` ca
 name (Projects, Search, ProjectChat, PanelThreads, Thread, Inbox, Approved, Agenda,
 SchedulesAll, Schedule, SchedulePaused, NewSchedule, Machines, Agents, Credentials, Account); `StatesShotsTests` the
 loading, empty, offline and failure states; `AddMachineShotsTests` pairing a computer, at the default and the largest
-Text size.
+Text size; `DeskShotsTests` the iPad's desk (`DDesk…`: a chat, a thread in the pane, upright, Account), the only
+suite that pictures the iPad, since the others are the iPhone's boards.
 
 The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead, or `e2e/apple/mac-pictures.sh <folder>` from a
 shell agent-desktop may use: `e2e/apple/mac_pictures.py` starts the built app in the background and drives it with

@@ -115,7 +115,7 @@ jobs:
       IN_ONLY: ${{ github.event.inputs.only }}
       IN_SHOTS: ${{ github.event.inputs.shots }}
       IN_MAC_PICTURES: ${{ github.event.inputs.mac_pictures }}
-      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/AddMachineShotsTests -only-testing:AppUITests/FilesShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/AddMachineShotsTests -only-testing:AppUITests/FilesShotsTests -only-testing:AppUITests/DeskShotsTests
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
@@ -262,6 +262,8 @@ jobs:
         working-directory: apps/apple
         run: |
           set -o pipefail
+          # A cold simulator's boot would count against the first test's time allowance.
+          xcrun simctl bootstatus "$PAD" -b > /dev/null || echo "::warning::The iPad simulator did not boot before the tests"
           only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
           if [ -z "$only" ]; then
             only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"

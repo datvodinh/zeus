@@ -160,9 +160,9 @@ iPad's differences are at the end of this section):
 - Pages keep to the reading column, `min(720, width - 86)` (`DeskColumn`). The input bar is the iPhone's (plus, field,
   mic, send) at 50 tall, and the composer itself keeps its bottom edge 20 above the window's in both columns. Under 1100
   wide with the pane open, the sidebar hides and its button shows at the toolbar's leading edge (`Desk.sidebarHidden`).
-- Sizes are the iPhone's at 0.9: `TextScale` multiplies text, `.grown` metrics and `.kit` sizes by 0.9 on macOS, and
-  the Text size setting steps from there. Sizes that only the Mac has are written in Mac points (`Font.mac`,
-  `DeskMetrics`).
+- Sizes are the iPhone's at 0.9: `TextScale` multiplies text, `.grown` metrics and `.kit` sizes by 0.9 on the desk
+  (`Sizes` in `AppRules`), and the Text size setting steps from there. Sizes that only the desk has are written in
+  Mac points (`Font.mac`, `DeskMetrics`).
 - The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
 - The Go menu's Command 1 to 4 are Chat, Threads, Files and Schedules (`GoPage`): the open project's chat, then its
   Overview in the pane on that tab.
@@ -173,6 +173,13 @@ iPad's differences are at the end of this section):
   pages have no segmented control. The palette's rows take a tap; arrows, Return and Escape work from a keyboard.
   Escape closes the live frame, then the pane, from a hardware keyboard too: a key command, off while it would close
   nothing.
+- The iPad's sizes follow its layout (`SizesFollowLayout`): its desk is the Mac's window at the Mac's sizes (chat
+  text 19, the input bar 50 tall, round buttons 40), and its compact width is the iPhone at the iPhone's. Each
+  layout keeps its own Text size step (`textSizeDesk` and `textSize`), so the desk opens on the Mac's sizes whatever
+  the iPhone layout was left on. A round button drawn at 40 still takes a touch across 44 (`kitTouch`), and the
+  system's own text (menus, alerts) is one Dynamic Type step under the chosen one. A thread or New thread in the
+  pane leaves the navigation bar shown, since on an iPad that bar is the desk's toolbar: the thread's ··· menu is
+  the system's button there, as on the Mac, and the iPhone's own glass circle only in the iPhone's header row.
 
 - The keyboard (`AppCommands`; the iPad's too with a hardware keyboard): Command N New Project, Command Shift N a
   new message, Command K search, Command 1 to 4 the project's pages, Command Option I the threads. In the composer

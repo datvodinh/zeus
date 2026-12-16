@@ -57,7 +57,7 @@ struct NewThreadPage: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         #if os(iOS)
-            .toolbar(.hidden, for: .navigationBar)
+            .toolbar(nav.desk ? .automatic : .hidden, for: .navigationBar)
         #endif
         .onAppear { nav.focusComposer += 1 }
         .region("new-thread-page")

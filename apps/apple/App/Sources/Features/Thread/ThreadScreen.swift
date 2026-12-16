@@ -135,7 +135,8 @@ struct ThreadScreen: View {
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
-            .toolbar(.hidden, for: .navigationBar)
+            // In the desk's pane the bar is the window's toolbar, with this thread's ··· and the threads button.
+            .toolbar(nav.desk ? .automatic : .hidden, for: .navigationBar)
         #endif
         .sheet(isPresented: Binding(get: { nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
             ThreadInspector(tv: client.thread(id), id: id)
@@ -299,7 +300,7 @@ struct BackCircle: View {
         Button(action: action) {
             Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
                 .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                .contentShape(Circle())
+                .kitTouch()
         }
         .buttonStyle(.plain)
         .glassEffect(Theme.glass, in: .circle)
