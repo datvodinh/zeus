@@ -280,6 +280,10 @@
   cursor: pointer;
   outline: none;
 }
+.knode.pick .kbox,
+.knode.pick .kdia {
+  stroke-dasharray: 5 4;
+}
 .knode.pick:hover .kbox,
 .knode.pick:hover .kdia,
 .knode.pick:focus-visible .kbox,
@@ -325,9 +329,13 @@
   cursor: pointer;
   outline: none;
 }
+.ktable tr.pick td {
+  background: rgb(var(--ov) / calc(3% * var(--ovk)));
+}
 .ktable tr.pick:hover td,
-.ktable tr.pick:focus-visible td {
-  background: rgb(var(--ov) / calc(6% * var(--ovk)));
+.ktable tr.pick:focus-visible td,
+.ktable tr.pick:active td {
+  background: rgb(var(--ov) / calc(8% * var(--ovk)));
 }
 .ktable .kpincell {
   width: 40px;

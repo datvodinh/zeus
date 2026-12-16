@@ -107,7 +107,7 @@ export function Composer({
     </button>
   );
   return (
-    <div className={sheet ? "kcompose sheet" : "kcompose"} data-testid="comment-composer">
+    <div className={sheet ? "kcompose ksheet" : "kcompose"} data-testid="comment-composer">
       <div className="kanchor">
         <Icon name={icon} size="xs" />
         <span data-testid="comment-anchor">{at.label}</span>

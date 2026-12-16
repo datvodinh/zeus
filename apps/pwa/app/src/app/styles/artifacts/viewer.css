@@ -129,7 +129,7 @@
   display: grid;
   gap: 8px;
 }
-.kcompose.sheet {
+.kcompose.ksheet {
   gap: 10px;
 }
 .kanchor {
@@ -165,7 +165,7 @@
   color: var(--l3);
 }
 .kinline .kta,
-.kcompose.sheet .kta {
+.kcompose.ksheet .kta {
   background: var(--fill3);
 }
 .kcbtns {
@@ -377,6 +377,9 @@
 .kib {
   position: relative;
   display: block;
+}
+.kib:has(> .kn) {
+  margin-right: 4px;
 }
 .kn {
   position: absolute;
