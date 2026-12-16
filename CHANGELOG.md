@@ -5,6 +5,15 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.5.1 (2026-12-16)
+
+### iPhone, iPad and Mac
+
+- A chat runs up under the title and the buttons at the top, with only a light blur behind them, instead of stopping
+  at a solid band.
+- The line under a chat's title shows only when there is something to say (threads working, one that needs you, a
+  computer that is off), as a small glass capsule, so a quiet chat has that row for messages.
+
 ## 1.5.0 (2026-12-16)
 
 ### Everywhere
