@@ -118,6 +118,9 @@ jobs:
       SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/AddMachineShotsTests -only-testing:AppUITests/FilesShotsTests -only-testing:AppUITests/DeskShotsTests
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Mac pictures need agent-desktop (a GitHub runner starts without it)
+        if: github.event.inputs.mac_pictures == 'true'
+        run: command -v agent-desktop || npm install -g agent-desktop@1.4.1
       - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
         if: github.event.inputs.mac_pictures == 'true'
         run: python3 e2e/apple/mac_pictures.py --check
