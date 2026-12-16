@@ -932,7 +932,7 @@ paths:
     get:
       operationId: artifactFile
       tags: [artifacts]
-      summary: One file of an artifact's version, the entry when path is empty; never a page on the app's origin
+      summary: One file of an artifact's version, the entry when path is empty, with Range; never a page on the app's origin
       security:
         - session: []
       parameters:
@@ -947,6 +947,15 @@ paths:
       responses:
         "200":
           description: The file, as its own type
+          headers:
+            X-Artifact-Version:
+              description: The version served
+              schema:
+                type: integer
+          content:
+            "*/*": {}
+        "206":
+          description: Part of the file, as a video or a sound asks for it
           headers:
             X-Artifact-Version:
               description: The version served

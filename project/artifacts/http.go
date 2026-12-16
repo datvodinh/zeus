@@ -1,10 +1,12 @@
 package artifacts
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"example.com/app/shared/common/artifact"
 	"example.com/app/shared/common/wire"
@@ -148,7 +150,7 @@ func (s *Service) RunGet(w http.ResponseWriter, r *http.Request) {
 
 // Raw: GET /v1/artifacts/{project}/{name}/raw?version=&path=, one file of a version (the entry when path is empty).
 // A version never changes, so a named one is kept by the browser. It is never a page on the app's own origin: the
-// content host serves html with its own headers.
+// content host serves html with its own headers. Ranges are served, which a video or a sound needs to play.
 func (s *Service) Raw(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	version, _ := strconv.Atoi(q.Get("version"))
@@ -183,7 +185,7 @@ func (s *Service) Raw(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", e.Mime)
 	h.Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'")
 	h.Set("X-Content-Type-Options", "nosniff")
-	_, _ = w.Write(b)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 }
 
 // RunComments: GET /v1/artifacts/{run}/comments?artifact=, an artifact's comments with their answers.

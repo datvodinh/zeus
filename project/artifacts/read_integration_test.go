@@ -47,7 +47,8 @@ func TestAPersonsEditOnTheBranchIsTheNextVersion(t *testing.T) {
 	}
 }
 
-// T1.4: the apps read one file of a version: never a page on the app's origin, kept by the browser once named.
+// T1.4: the apps read one file of a version: never a page on the app's origin, kept by the browser once named,
+// in ranges for a video or a sound.
 func TestRawServesOneFileOfAVersion(t *testing.T) {
 	w := newWorld(t)
 	w.published("r1", "kind=doc&title=Q4+plan", map[string]string{"index.md": "# v1", "chart.svg": "<svg/>"})
@@ -71,6 +72,9 @@ func TestRawServesOneFileOfAVersion(t *testing.T) {
 	}
 	if rec := w.get("q4-plan", "path=chart.svg", nil); rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/svg+xml" {
 		t.Fatalf("chart: %d %v", rec.Code, rec.Header())
+	}
+	if rec := w.get("q4-plan", "path=chart.svg", http.Header{"Range": {"bytes=1-3"}}); rec.Code != http.StatusPartialContent || rec.Body.String() != "svg" {
+		t.Fatalf("a range, which a video or a sound plays from: %d %q", rec.Code, rec.Body)
 	}
 	for q, code := range map[string]int{"path=nope.png": http.StatusNotFound, "version=7": http.StatusNotFound} {
 		if rec := w.get("q4-plan", q, nil); rec.Code != code {
