@@ -20,6 +20,10 @@ One test run per item. Authoritative for test state. What each test drives is in
 - [x] T1.8 `TestTheCoordinatorsScriptScheduleWaitsForYou`, `TestScheduleFollowsItsFileOnceKept` in `e2e/go/schedules`,
       `TestAScheduleNamesItsConnectors` in `e2e/go/connections`. Result: passed 2026-12-16.
 - [x] T1.9 `TestPolicyReadsItsFile`, `TestAKeptPolicyChangeIsThePolicy` in `e2e/go/inbox`. Result: passed 2026-12-16.
+- [x] T1.10 `TestLateWorkBecomesAThread`, `TestNoLateWorkNoThread`, `TestLateWorkAfterARestore`,
+      `TestTheStandbyTakesOverAcrossASchemaChange`, `TestAnOlderBackupIsRestored` in `e2e/go/chat`,
+      `TestWhatWaitsForTheWritersCommitGoesWithTheProject` in `project/carry`, `TestAPausedLoopCommitsOnlyOnceResumed` in
+      `project/state`. Result: passed 2026-12-16; the late file was the project's only once kept.
 - [x] T1.P `TestWriterNeverOverwritesProp` in `project/state`, `TestAProposalLandsOnlyOnWhatItWasMadeFromProp` in
       `project/files`. Result: passed 2026-12-16; each fails with its bug put back.
 

@@ -1,6 +1,7 @@
 package late
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -9,12 +10,12 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"example.com/app/project/state"
 	"example.com/app/shared/common/stategit"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// gitBlob marks a file whose bytes are in the project's repository (project/files): git has them, so no copy goes
-// beside the report.
+// gitBlob marks a text file, whose bytes the state writer commits to the project's repository (project/files).
 const gitBlob = "git:"
 
 // ReportName is the report's own file, first among the files of a report; the changed files follow under FilesDir.
@@ -31,10 +32,11 @@ type Report struct {
 	Files []File
 }
 
-// File is one changed project file.
+// File is one changed project file: its bytes are in Blob, or in Body when they waited for the writer's commit.
 type File struct {
 	Path string
 	Blob string
+	Body []byte
 	Size int64
 }
 
@@ -83,6 +85,7 @@ func Build(t Took, from string, all, late Rows) Report {
 		return fmt.Sprintf("to %s: %s", str(m["to_project"]), str(m["text"]))
 	})
 	var files []File
+	waiting := waitingBodies(all["state_changes"])
 	section(&b, "Files", late["project_files"], func(m map[string]any) string {
 		p := str(m["path"])
 		if gone, ok := strings.CutPrefix(p, ".trash/"); ok {
@@ -90,11 +93,20 @@ func Build(t Took, from string, all, late Rows) Report {
 		}
 		n, _ := m["size"].(json.Number)
 		size, _ := n.Int64()
-		if blob := str(m["blob"]); !strings.HasPrefix(blob, gitBlob) {
+		beside := fmt.Sprintf("%s, %d bytes: beside this report at %s%s", p, size, FilesDir, p)
+		blob := str(m["blob"])
+		sha, text := strings.CutPrefix(blob, gitBlob)
+		if !text {
 			files = append(files, File{Path: p, Blob: blob, Size: size})
-			return fmt.Sprintf("%s, %d bytes: beside this report at %s%s", p, size, FilesDir, p)
+			return beside
 		}
-		return fmt.Sprintf("%s, %d bytes: in the repository at %s/files/%s, with its history", p, size, stategit.Folder, p)
+		if body, ok := waiting[stategit.Folder+"/files/"+p]; ok && state.BlobSHA(body) == sha {
+			files = append(files, File{Path: p, Body: body, Size: size})
+			return beside
+		}
+		// The project's writer did not make that commit: it holds it in the Inbox for a person to keep.
+		return fmt.Sprintf("%s, %d bytes: committed to the branch at %s/files/%s before the takeover; the project has it "+
+			"once you keep it in the Inbox", p, size, stategit.Folder, p)
 	})
 	var counts []string
 	for _, table := range sortedKeys(late) {
@@ -111,6 +123,25 @@ func Build(t Took, from string, all, late Rows) Report {
 	}
 	slices.SortFunc(files, func(x, y File) int { return strings.Compare(x.Path, y.Path) })
 	return Report{Text: []byte(b.String()), Files: files}
+}
+
+// waitingBodies are the files the state writer had not committed yet, by path: a write's bytes, never a removal's.
+func waitingBodies(rows []json.RawMessage) map[string][]byte {
+	out := map[string][]byte{}
+	for _, row := range rows {
+		m, err := decodeRow(row)
+		if err != nil || m["deleted"] == true {
+			continue
+		}
+		hexBody, ok := strings.CutPrefix(str(m["body"]), `\x`)
+		if !ok {
+			continue
+		}
+		if body, err := hex.DecodeString(hexBody); err == nil {
+			out[str(m["path"])] = body
+		}
+	}
+	return out
 }
 
 // shown are the tables the report writes out; the others are counted. Events and their heads are in the chat and the

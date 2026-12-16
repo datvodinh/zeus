@@ -165,7 +165,8 @@ the first mirror, so before anything is routed to its project side: the rows go 
 file, `copies/<project>.aside`, because they are older than what the standby has and two computers must not run one
 project. Then the broker asks the standby to give the project back (`copy.return`): the row names the first
 computer as the coordinator's again and the standby as the standby, and the ordinary move between computers carries
-the records once nothing is in flight.
+the records once nothing is in flight. A computer's state writer commits and watches nothing from its hello until the
+mirror that answers it, so it never writes to the branch of a project its standby runs ([storage](storage.md#one-writer)).
 
 ```mermaid
 sequenceDiagram
@@ -203,13 +204,17 @@ aside. When it is back, it reports it, and the project's coordinator reviews it 
    (`late.list`), asks the computer that holds each project where its copy from that computer ended (`late.heads`),
    and has the first computer compare its aside file with it (`late.out.begin`). Late is an event past its stream's
    head and any other row the copy did not hold as it is, new or changed, on every table a project is carried in
-   (held messages and the outbox among them); a column a later migration added is left out of the comparison.
+   (held messages and the outbox among them); a column a later migration added is left out of the comparison, and so
+   are the tables that follow other records (the policy file, and the state writer's: what it committed, the branch
+   it took, what waits for its commit).
 3. **One summary file and the changed files.** The first computer writes `late-records.md`: the window (from the
    copy's last event to the last record it wrote), the chat messages in it, each thread's events, the memory entries,
    schedules, held and outbound messages written or changed, the project files changed (path, size), and a count of
-   every other table's late rows. A text file is in the project's repository ([storage](storage.md)), so the report
-   names it there and the project already has it; a sealed file's current bytes go beside the report under `files/`,
-   its blob still in the first computer's blob store, since setting aside deletes rows and not blobs.
+   every other table's late rows. A changed file's bytes go beside the report under `files/`: a sealed file's from
+   its blob, still in the first computer's blob store since setting aside deletes rows and not blobs, and a text
+   file's from its write still waiting for the state writer's commit. A text file the first computer committed before
+   the takeover is on the branch instead, a change the project's writer did not make, held in the Inbox
+   ([storage](storage.md#one-writer)): the report names it there, and the project has it once you keep it.
 4. **Carried and kept once.** The broker carries the pieces (`late.out.next`) to the computer that holds the project
    (`late.begin`, `late.piece`, `late.commit`), holding that computer's snapshot meanwhile (`homes.Give`) so no move
    takes the project out halfway. The receiver writes the files into the project's files, under

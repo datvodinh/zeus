@@ -13,8 +13,9 @@ the state writer (`project/state`). A write is checked for secrets (refused with
 kept as a row of `state_changes` (one a path, the latest winning) and committed by the project side through the
 broker's GitHub App with the Git Data API (a tree on the branch's head, a commit by the App, the branch moved forward
 only), so it works the same wherever the project side runs and never touches the default branch. While GitHub cannot
-be reached the rows wait and the writer tries again every `-pull-poll`; `Project.state_unpushed` counts them. The
-brief reads `projects.instructions`, and `.zeus/instructions.md` follows it.
+be reached the rows wait and the writer tries again every `-pull-poll`; `Project.state_unpushed` counts them. They are
+records of the project and go with it (a move, the standby's copy, a backup), so whichever computer holds it next
+commits them. The brief reads `projects.instructions`, and `.zeus/instructions.md` follows it.
 
 Memory entries are files too, `.zeus/memory/<kind>/<slug>.md` on the same branch, following their entries in the
 records ([coordinator.md](../agents/coordinator.md#project-memory)). Schedules are files too, `.zeus/schedules/<name>.yaml`, following their rows
@@ -34,7 +35,10 @@ with no card. From then on, every `-pull-poll` it compares `.zeus/` at the head 
 it did not make (an edit on GitHub, a push) is held (`state_holds`) as one Inbox card a pass, `repository_change`:
 Approve keeps it, and the feature that owns the path takes it into its records (memory, schedules, files, the
 instructions, the policy); Deny puts back the writer's version. A card nobody answers in 7 days is put back. A write
-to a held file waits for the answer; every other file keeps committing.
+to a held file waits for the answer; every other file keeps committing. On a computer the writer commits and
+watches nothing from the computer's hello to the broker until the mirror that answers it: the broker has every
+project the computer's standby took over meanwhile set aside first, so a computer back from away never writes to a
+branch it no longer holds ([hosts.md](hosts.md#the-standby-takes-over)).
 
 ```mermaid
 flowchart LR
@@ -111,7 +115,7 @@ A computer's records have every table: `users`, `passkeys`, `recovery_codes`, `w
 `questions`, `memory_entries`, `memory_versions`, `policy_files`, `project_files`, `project_file_versions`, `file_uploads`,
 `pull_requests`, `pull_request_streams`, and the control side's `workspaces`, `project_homes`, `project_asides`,
 `project_backups`, `machine_approvals` and `machine_runs`. The broker has the same less the project tables (the list
-in `project/carry`, and `state_changes`): no `projects`, `threads`, `runs`, `wakes`, `approvals`, `questions` or the
+in `project/carry`): no `projects`, `threads`, `runs`, `wakes`, `approvals`, `questions` or the
 rest, and none of a project's events ([hosts.md](hosts.md#the-brokers-own-records)). The cards of computers that want
 to join are its `machine_approvals`, and when each computer last ran a run its `machine_runs`.
 

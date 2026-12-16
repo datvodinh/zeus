@@ -199,6 +199,28 @@ func TestLoopCommitsWhenKicked(t *testing.T) {
 	}
 }
 
+// single-writer: a computer back from away waits for the broker's mirror before it writes, so a project its standby
+// took over meanwhile is set aside first. Paused, a write waits; resumed, it is committed at once.
+func TestAPausedLoopCommitsOnlyOnceResumed(t *testing.T) {
+	w := newWorld(t)
+	ctx := t.Context()
+	w.s.Pause()
+	go w.s.Loop(ctx, 20*time.Millisecond)
+	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
+	time.Sleep(300 * time.Millisecond)
+	if made := w.h.repo.made(); len(made) != 0 {
+		t.Fatalf("a paused writer committed %v", made)
+	}
+	w.s.Resume()
+	deadline := time.Now().Add(10 * time.Second)
+	for len(w.h.repo.made()) == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the resumed writer made no commit within 10s")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestInstructionsAreTheRecordsAndTheFileFollowsThem(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()

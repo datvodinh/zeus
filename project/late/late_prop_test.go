@@ -15,8 +15,8 @@ import (
 )
 
 // Bug H1 (project-host-resilience): late work was set aside and never read. Property: whatever every carried table
-// (held_inputs and project_outbox among them) holds at the copy and whatever changes after, also on a later schema
-// with a column more, the late records are exactly the rows added or changed and the events past the copy's heads.
+// holds at the copy and whatever changes after, also on a later schema with a column more, the late records are
+// exactly the rows added or changed and the events past the copy's heads; a follower's rows are never late.
 func TestTheReportListsExactlyTheLateRecords(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		copied, aside, want := Rows{}, Rows{}, map[string][]string{}
@@ -25,8 +25,8 @@ func TestTheReportListsExactlyTheLateRecords(t *testing.T) {
 			switch table {
 			case "stream_heads":
 				continue
-			case "policy_files":
-				// Written again from Settings and git wherever the project runs: never late, new or changed.
+			case "policy_files", "state_files", "state_heads", "state_changes":
+				// Written again from the records wherever the project runs: never late, new or changed.
 				aside[table] = append(aside[table], encode(rt, row(rt, table, 0)))
 				continue
 			case "events":
