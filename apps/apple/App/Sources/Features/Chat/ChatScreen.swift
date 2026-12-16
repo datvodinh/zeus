@@ -82,6 +82,9 @@ struct ChatScreen: View {
             } skeleton: {
                 ChatSkeleton()
             }
+            // The status line draws the top edge itself, a short fade into the page: the system's soft edge under a
+            // bar this tall blurred a whole line of the first message.
+            .scrollEdgeEffectHidden(true, for: .top)
             .safeAreaBar(edge: .top, spacing: 0) {
                 ChatStatusLine(
                     working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
