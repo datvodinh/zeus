@@ -4,6 +4,7 @@ syntax = "proto3";
 
 package protocol.v1;
 
+import "protocol/v1/artifacts.proto";
 import "protocol/v1/common.proto";
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
@@ -66,6 +67,7 @@ message StreamEvent {
     Relay relay = 49;
     SetupCodeChanged setup_code = 50;
     ThreadOrigin thread_origin = 51;
+    ArtifactChanged artifact_changed = 52;
     Other other = 99;
   }
 }
@@ -89,6 +91,8 @@ message ChatMessage {
   string thread_title = 10;
   // Reactions, edit, delete, reply and forward marks (contract 19). A change re-sends the message with the same id.
   MessageMarks marks = 11;
+  // Artifact cards: what a thread published that the message reports.
+  repeated ArtifactRef artifacts = 12;
 }
 
 // MessageMarks are what happened to a message after it was posted.

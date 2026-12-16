@@ -40,10 +40,11 @@ func AgentTools(computer bool) []m.Tool {
 			}, "title"),
 		},
 		{
-			Name: "report_output", Description: "Attach this thread's result: a pull request you opened, or a link. A file is not a result: commit it in your worktree, push and open_pull_request, then report the pull request; a document for the project's files is proposed with file_propose.",
+			Name: "report_output", Description: "Attach this thread's result: a pull request you opened, or a link. A file is not a result: commit it in your worktree, push and open_pull_request, then report the pull request; a document for the project's files is proposed with file_propose; a result people look at is an artifact (artifact_publish).",
 			Schema: m.Obj(map[string]any{"kind": m.Str("pr | link"), "name": m.Str("short name"), "url": m.Str("the pull request's or the link's URL")}, "name"),
 		},
 	}
+	ts = append(ts, artifactTools()...)
 	ts = append(ts, memoryTools()...)
 	ts = append(ts, sessionTools()...)
 	ts = append(ts, m.Tool{
@@ -152,6 +153,28 @@ func memoryTools() []m.Tool {
 				"path": m.Str("where it goes in the project's files, e.g. notes/plan.md"), "from": m.Str("a file of your worktree to send instead, relative to your folder"),
 				"delete": m.Bool("propose removing the file"),
 			}, "path"),
+		},
+	}
+}
+
+// artifactTools publish what people look at, from a worker's folder: only worker threads make artifacts.
+func artifactTools() []m.Tool {
+	return []m.Tool{
+		{
+			Name: "artifact_publish", Description: "Publish a result people look at as an artifact every app shows: kind doc for Markdown (index.md, or a folder with one .md file), kind html for a page that runs on its own (index.html with its own scripts, styles and pictures; it runs in a sandbox with no network, so every file it needs is in the folder). Write it under artifacts/<name>/ in your folder first. A new artifact needs a title; its next version names artifact and the base version you changed. Only the thread that made an artifact publishes its versions. Never write a secret's value in it: the publish is refused, naming the file and line.",
+			Schema: m.Obj(map[string]any{
+				"path": m.Str("the folder, e.g. artifacts/q4-plan, or one file"), "kind": m.Str("doc | html"),
+				"title": m.Str("a few words; needed for a new artifact"), "artifact": m.Str("the artifact's name, to publish its next version"),
+				"base": m.Num("the version your change was made from, with artifact"), "note": m.Str("one line on what this version changes"),
+			}, "path", "kind"),
+		},
+		{
+			Name: "artifact_get", Description: "Put a version of one of the project's artifacts in artifacts/<name>/ of your folder, replacing what is there, to change it and publish its next version.",
+			Schema: m.Obj(map[string]any{"artifact": m.Str("its name, as artifact_list shows it"), "version": m.Num("a version; the live one when left out")}, "artifact"),
+		},
+		{
+			Name: "artifact_list", Description: "The project's artifacts, newest first: name, title, kind, live version and its note, and whether your thread made it.",
+			Schema: m.Obj(map[string]any{}),
 		},
 	}
 }

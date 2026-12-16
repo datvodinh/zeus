@@ -22,6 +22,34 @@ type Approval struct {
 	DecidedAt pgtype.Timestamptz
 }
 
+type Artifact struct {
+	ProjectID string
+	Name      string
+	Kind      string
+	Title     string
+	ThreadID  string
+	Version   int32
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type ArtifactVersion struct {
+	ProjectID string
+	Name      string
+	Version   int32
+	Kind      string
+	Title     string
+	Note      string
+	Entry     string
+	Files     []byte
+	Size      int64
+	Excerpt   string
+	ThreadID  string
+	RunID     string
+	Actor     string
+	CreatedAt pgtype.Timestamptz
+}
+
 type Audit struct {
 	ID     int64
 	Ts     pgtype.Timestamptz

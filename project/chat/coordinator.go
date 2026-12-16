@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"example.com/app/project/artifacts"
 	"example.com/app/project/files"
 	"example.com/app/project/inbox"
 	"example.com/app/project/memory"
@@ -62,6 +63,7 @@ type Parts struct {
 	Memory    *memory.Service
 	Inbox     *inbox.Service
 	Files     *files.Service
+	Artifacts *artifacts.Service
 	Schedules *schedules.Service
 	State     *state.Service
 	Logins    seam.Logins

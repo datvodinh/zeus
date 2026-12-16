@@ -39,6 +39,7 @@ func TestAgentToolsIncludeWhatTheHarnessesAndTheBrokerNameDirectly(t *testing.T)
 	have := names(AgentTools(false))
 	for _, n := range []string{
 		"message_coordinator", "react", "ask_user", "post_progress", "open_pull_request", "report_output",
+		"artifact_publish", "artifact_get", "artifact_list",
 		"memory_search", "memory_get", "memory_propose", "file_propose", "state_get",
 		"sessions_list", "sessions_describe", "sessions_history", "sessions_send", "sessions_spawn", "sessions_wait", "capability_call",
 	} {

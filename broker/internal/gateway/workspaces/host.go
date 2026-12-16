@@ -16,6 +16,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"example.com/app/broker/internal/gateway/content"
+
 	"example.com/app/broker/internal/server"
 
 	"github.com/jackc/pgx/v5"
@@ -48,6 +50,8 @@ type Host struct {
 	logger *slog.Logger
 	// editors are the editors open through this broker, on their own origin.
 	editors *editor.Hub
+	// signer signs and checks the addresses of artifacts' pages for every workspace.
+	signer *content.Signer
 	// home is the first workspace: the one a broker had before it served several.
 	home string
 	// via takes the computers that come in through the public address ("via+" daemon URL), nil without one.
@@ -91,7 +95,7 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 	}
 	h := &Host{
 		cfg: cfg, pool: pool, q: q, web: app, logger: logger, servers: map[string]*server.Server{}, pinned: map[string]string{}, uses: newUses(),
-		stops: map[string]context.CancelFunc{}, sweepEvery: 2 * time.Second,
+		stops: map[string]context.CancelFunc{}, sweepEvery: 2 * time.Second, signer: content.NewSigner(),
 	}
 	if _, via := reach.Split(cfg.DaemonURL); via {
 		h.via = reach.NewListener()
@@ -272,7 +276,7 @@ func (h *Host) openServer(ctx context.Context, ws store.Workspace) (*server.Serv
 	if err != nil {
 		return nil, err
 	}
-	return server.Open(context.WithoutCancel(ctx), ws.ID, cfg, server.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Owner: h.owner, First: h.home})
+	return server.Open(context.WithoutCancel(ctx), ws.ID, cfg, server.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Content: h.signer, Owner: h.owner, First: h.home})
 }
 
 // namedID is the workspace a computer asks for with its TLS server name (the fingerprint of the workspace's CA).
@@ -307,7 +311,7 @@ func (h *Host) unpin(id string) {
 // Run serves both listeners until ctx ends.
 func (h *Host) Run(ctx context.Context) error {
 	go h.sweepEditors(ctx)
-	app := metrics.HTTP("app", h.editorGate(apicheck.Wrap("app", h.appMux())))
+	app := metrics.HTTP("app", h.editorGate(h.contentGate(apicheck.Wrap("app", h.appMux()))))
 	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: app, ReadHeaderTimeout: 10 * time.Second}
 	httpsSrv, acmeSrv, err := h.httpsServers(app)
 	if err != nil {
@@ -357,7 +361,7 @@ func (h *Host) Run(ctx context.Context) error {
 	}
 	h.logger.Info("broker listening", "app", h.cfg.HTTPAddr, "daemon", h.cfg.DaemonAddr)
 	if httpsSrv != nil {
-		h.logger.Info("serving HTTPS with certificates from ACME", "https", h.cfg.TLS.HTTPSAddr, "acme", h.cfg.TLS.ACMEAddr, "hosts", certmanager.HostsOf(h.cfg.PublicURL, h.cfg.EditorURL))
+		h.logger.Info("serving HTTPS with certificates from ACME", "https", h.cfg.TLS.HTTPSAddr, "acme", h.cfg.TLS.ACMEAddr, "hosts", certmanager.HostsOf(h.cfg.PublicURL, h.cfg.EditorURL, h.cfg.ContentURL))
 	}
 	select {
 	case <-ctx.Done():
@@ -413,6 +417,8 @@ func (h *Host) appMux() http.Handler {
 	})))
 	githubapp.New(githubapp.Config{DataDir: h.cfg.DataDir, PublicURL: h.cfg.PublicURL, WebURL: h.cfg.GitHubWebURL, Configured: h.gh != nil}).Routes(mux)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	mux.HandleFunc("GET /c/{token}/{path...}", h.content)
+	mux.HandleFunc("/c/", http.NotFound)
 	if h.via != nil {
 		mux.Handle("GET "+reach.Path, h.via)
 	}

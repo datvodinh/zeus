@@ -2195,6 +2195,553 @@ impl<'de> serde::Deserialize<'de> for Approvals {
         deserializer.deserialize_struct("protocol.v1.Approvals", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for Artifact {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.project.is_empty() {
+            len += 1;
+        }
+        if !self.name.is_empty() {
+            len += 1;
+        }
+        if !self.kind.is_empty() {
+            len += 1;
+        }
+        if !self.title.is_empty() {
+            len += 1;
+        }
+        if self.version != 0 {
+            len += 1;
+        }
+        if !self.note.is_empty() {
+            len += 1;
+        }
+        if !self.thread.is_empty() {
+            len += 1;
+        }
+        if !self.thread_title.is_empty() {
+            len += 1;
+        }
+        if !self.entry.is_empty() {
+            len += 1;
+        }
+        if self.size != 0 {
+            len += 1;
+        }
+        if self.created_ms != 0 {
+            len += 1;
+        }
+        if self.updated_ms != 0 {
+            len += 1;
+        }
+        if !self.excerpt.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.Artifact", len)?;
+        if !self.project.is_empty() {
+            struct_ser.serialize_field("project", &self.project)?;
+        }
+        if !self.name.is_empty() {
+            struct_ser.serialize_field("name", &self.name)?;
+        }
+        if !self.kind.is_empty() {
+            struct_ser.serialize_field("kind", &self.kind)?;
+        }
+        if !self.title.is_empty() {
+            struct_ser.serialize_field("title", &self.title)?;
+        }
+        if self.version != 0 {
+            struct_ser.serialize_field("version", &self.version)?;
+        }
+        if !self.note.is_empty() {
+            struct_ser.serialize_field("note", &self.note)?;
+        }
+        if !self.thread.is_empty() {
+            struct_ser.serialize_field("thread", &self.thread)?;
+        }
+        if !self.thread_title.is_empty() {
+            struct_ser.serialize_field("threadTitle", &self.thread_title)?;
+        }
+        if !self.entry.is_empty() {
+            struct_ser.serialize_field("entry", &self.entry)?;
+        }
+        if self.size != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("size", ToString::to_string(&self.size).as_str())?;
+        }
+        if self.created_ms != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("createdMs", ToString::to_string(&self.created_ms).as_str())?;
+        }
+        if self.updated_ms != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("updatedMs", ToString::to_string(&self.updated_ms).as_str())?;
+        }
+        if !self.excerpt.is_empty() {
+            struct_ser.serialize_field("excerpt", &self.excerpt)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for Artifact {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "project",
+            "name",
+            "kind",
+            "title",
+            "version",
+            "note",
+            "thread",
+            "thread_title",
+            "threadTitle",
+            "entry",
+            "size",
+            "created_ms",
+            "createdMs",
+            "updated_ms",
+            "updatedMs",
+            "excerpt",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Project,
+            Name,
+            Kind,
+            Title,
+            Version,
+            Note,
+            Thread,
+            ThreadTitle,
+            Entry,
+            Size,
+            CreatedMs,
+            UpdatedMs,
+            Excerpt,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "project" => Ok(GeneratedField::Project),
+                            "name" => Ok(GeneratedField::Name),
+                            "kind" => Ok(GeneratedField::Kind),
+                            "title" => Ok(GeneratedField::Title),
+                            "version" => Ok(GeneratedField::Version),
+                            "note" => Ok(GeneratedField::Note),
+                            "thread" => Ok(GeneratedField::Thread),
+                            "threadTitle" | "thread_title" => Ok(GeneratedField::ThreadTitle),
+                            "entry" => Ok(GeneratedField::Entry),
+                            "size" => Ok(GeneratedField::Size),
+                            "createdMs" | "created_ms" => Ok(GeneratedField::CreatedMs),
+                            "updatedMs" | "updated_ms" => Ok(GeneratedField::UpdatedMs),
+                            "excerpt" => Ok(GeneratedField::Excerpt),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = Artifact;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.Artifact")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<Artifact, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut project__ = None;
+                let mut name__ = None;
+                let mut kind__ = None;
+                let mut title__ = None;
+                let mut version__ = None;
+                let mut note__ = None;
+                let mut thread__ = None;
+                let mut thread_title__ = None;
+                let mut entry__ = None;
+                let mut size__ = None;
+                let mut created_ms__ = None;
+                let mut updated_ms__ = None;
+                let mut excerpt__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Project => {
+                            if project__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("project"));
+                            }
+                            project__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Kind => {
+                            if kind__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("kind"));
+                            }
+                            kind__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Title => {
+                            if title__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("title"));
+                            }
+                            title__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Version => {
+                            if version__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("version"));
+                            }
+                            version__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Note => {
+                            if note__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("note"));
+                            }
+                            note__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Thread => {
+                            if thread__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("thread"));
+                            }
+                            thread__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::ThreadTitle => {
+                            if thread_title__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("threadTitle"));
+                            }
+                            thread_title__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Entry => {
+                            if entry__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("entry"));
+                            }
+                            entry__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Size => {
+                            if size__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("size"));
+                            }
+                            size__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::CreatedMs => {
+                            if created_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("createdMs"));
+                            }
+                            created_ms__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::UpdatedMs => {
+                            if updated_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("updatedMs"));
+                            }
+                            updated_ms__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Excerpt => {
+                            if excerpt__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("excerpt"));
+                            }
+                            excerpt__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(Artifact {
+                    project: project__.unwrap_or_default(),
+                    name: name__.unwrap_or_default(),
+                    kind: kind__.unwrap_or_default(),
+                    title: title__.unwrap_or_default(),
+                    version: version__.unwrap_or_default(),
+                    note: note__.unwrap_or_default(),
+                    thread: thread__.unwrap_or_default(),
+                    thread_title: thread_title__.unwrap_or_default(),
+                    entry: entry__.unwrap_or_default(),
+                    size: size__.unwrap_or_default(),
+                    created_ms: created_ms__.unwrap_or_default(),
+                    updated_ms: updated_ms__.unwrap_or_default(),
+                    excerpt: excerpt__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.Artifact", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for ArtifactChanged {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if self.artifact.is_some() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.ArtifactChanged", len)?;
+        if let Some(v) = self.artifact.as_ref() {
+            struct_ser.serialize_field("artifact", v)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for ArtifactChanged {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "artifact",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Artifact,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "artifact" => Ok(GeneratedField::Artifact),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = ArtifactChanged;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.ArtifactChanged")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<ArtifactChanged, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut artifact__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Artifact => {
+                            if artifact__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("artifact"));
+                            }
+                            artifact__ = map_.next_value()?;
+                        }
+                    }
+                }
+                Ok(ArtifactChanged {
+                    artifact: artifact__,
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.ArtifactChanged", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for ArtifactRef {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.name.is_empty() {
+            len += 1;
+        }
+        if self.version != 0 {
+            len += 1;
+        }
+        if !self.title.is_empty() {
+            len += 1;
+        }
+        if !self.kind.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.ArtifactRef", len)?;
+        if !self.name.is_empty() {
+            struct_ser.serialize_field("name", &self.name)?;
+        }
+        if self.version != 0 {
+            struct_ser.serialize_field("version", &self.version)?;
+        }
+        if !self.title.is_empty() {
+            struct_ser.serialize_field("title", &self.title)?;
+        }
+        if !self.kind.is_empty() {
+            struct_ser.serialize_field("kind", &self.kind)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for ArtifactRef {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "name",
+            "version",
+            "title",
+            "kind",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Name,
+            Version,
+            Title,
+            Kind,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "name" => Ok(GeneratedField::Name),
+                            "version" => Ok(GeneratedField::Version),
+                            "title" => Ok(GeneratedField::Title),
+                            "kind" => Ok(GeneratedField::Kind),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = ArtifactRef;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.ArtifactRef")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<ArtifactRef, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut name__ = None;
+                let mut version__ = None;
+                let mut title__ = None;
+                let mut kind__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Version => {
+                            if version__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("version"));
+                            }
+                            version__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Title => {
+                            if title__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("title"));
+                            }
+                            title__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Kind => {
+                            if kind__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("kind"));
+                            }
+                            kind__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(ArtifactRef {
+                    name: name__.unwrap_or_default(),
+                    version: version__.unwrap_or_default(),
+                    title: title__.unwrap_or_default(),
+                    kind: kind__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.ArtifactRef", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for Asset {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -5559,6 +6106,9 @@ impl serde::Serialize for ChatMessage {
         if self.marks.is_some() {
             len += 1;
         }
+        if !self.artifacts.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ChatMessage", len)?;
         if !self.author.is_empty() {
             struct_ser.serialize_field("author", &self.author)?;
@@ -5593,6 +6143,9 @@ impl serde::Serialize for ChatMessage {
         if let Some(v) = self.marks.as_ref() {
             struct_ser.serialize_field("marks", v)?;
         }
+        if !self.artifacts.is_empty() {
+            struct_ser.serialize_field("artifacts", &self.artifacts)?;
+        }
         struct_ser.end()
     }
 }
@@ -5618,6 +6171,7 @@ impl<'de> serde::Deserialize<'de> for ChatMessage {
             "thread_title",
             "threadTitle",
             "marks",
+            "artifacts",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -5633,6 +6187,7 @@ impl<'de> serde::Deserialize<'de> for ChatMessage {
             Thread,
             ThreadTitle,
             Marks,
+            Artifacts,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -5665,6 +6220,7 @@ impl<'de> serde::Deserialize<'de> for ChatMessage {
                             "thread" => Ok(GeneratedField::Thread),
                             "threadTitle" | "thread_title" => Ok(GeneratedField::ThreadTitle),
                             "marks" => Ok(GeneratedField::Marks),
+                            "artifacts" => Ok(GeneratedField::Artifacts),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -5695,6 +6251,7 @@ impl<'de> serde::Deserialize<'de> for ChatMessage {
                 let mut thread__ = None;
                 let mut thread_title__ = None;
                 let mut marks__ = None;
+                let mut artifacts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Author => {
@@ -5763,6 +6320,12 @@ impl<'de> serde::Deserialize<'de> for ChatMessage {
                             }
                             marks__ = map_.next_value()?;
                         }
+                        GeneratedField::Artifacts => {
+                            if artifacts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("artifacts"));
+                            }
+                            artifacts__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ChatMessage {
@@ -5777,6 +6340,7 @@ impl<'de> serde::Deserialize<'de> for ChatMessage {
                     thread: thread__.unwrap_or_default(),
                     thread_title: thread_title__.unwrap_or_default(),
                     marks: marks__,
+                    artifacts: artifacts__.unwrap_or_default(),
                 })
             }
         }
@@ -38500,6 +39064,9 @@ impl serde::Serialize for StreamEvent {
                 stream_event::Body::ThreadOrigin(v) => {
                     struct_ser.serialize_field("threadOrigin", v)?;
                 }
+                stream_event::Body::ArtifactChanged(v) => {
+                    struct_ser.serialize_field("artifactChanged", v)?;
+                }
                 stream_event::Body::Other(v) => {
                     struct_ser.serialize_field("other", v)?;
                 }
@@ -38592,6 +39159,8 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
             "setupCode",
             "thread_origin",
             "threadOrigin",
+            "artifact_changed",
+            "artifactChanged",
             "other",
         ];
 
@@ -38643,6 +39212,7 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
             Relay,
             SetupCode,
             ThreadOrigin,
+            ArtifactChanged,
             Other,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -38711,6 +39281,7 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
                             "relay" => Ok(GeneratedField::Relay),
                             "setupCode" | "setup_code" => Ok(GeneratedField::SetupCode),
                             "threadOrigin" | "thread_origin" => Ok(GeneratedField::ThreadOrigin),
+                            "artifactChanged" | "artifact_changed" => Ok(GeneratedField::ArtifactChanged),
                             "other" => Ok(GeneratedField::Other),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -39058,6 +39629,13 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
                                 return Err(serde::de::Error::duplicate_field("threadOrigin"));
                             }
                             body__ = map_.next_value::<::std::option::Option<_>>()?.map(stream_event::Body::ThreadOrigin)
+;
+                        }
+                        GeneratedField::ArtifactChanged => {
+                            if body__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("artifactChanged"));
+                            }
+                            body__ = map_.next_value::<::std::option::Option<_>>()?.map(stream_event::Body::ArtifactChanged)
 ;
                         }
                         GeneratedField::Other => {

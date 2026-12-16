@@ -42,12 +42,13 @@ func TestNoTwoBodiesShareAKind(t *testing.T) {
 func TestKindOf(t *testing.T) {
 	t.Parallel()
 	cases := map[string]*pb.StreamEvent{
-		"other":         {},
-		"chat.message":  {Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{}}},
-		"user.message":  {Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{}}},
-		"agent_message": {Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{}}},
-		"tool_call":     {Body: &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{}}},
-		"thought":       {Body: &pb.StreamEvent_Thought{Thought: &pb.Thought{}}},
+		"other":            {},
+		"chat.message":     {Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{}}},
+		"user.message":     {Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{}}},
+		"agent_message":    {Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{}}},
+		"tool_call":        {Body: &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{}}},
+		"thought":          {Body: &pb.StreamEvent_Thought{Thought: &pb.Thought{}}},
+		"artifact.changed": {Body: &pb.StreamEvent_ArtifactChanged{ArtifactChanged: &pb.ArtifactChanged{}}},
 	}
 	for want, ev := range cases {
 		if got := KindOf(ev); got != want {

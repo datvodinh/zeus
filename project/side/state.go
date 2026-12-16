@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"example.com/app/project/artifacts"
 	"example.com/app/project/files"
 	"example.com/app/project/inbox"
 	"example.com/app/project/memory"
@@ -68,6 +69,7 @@ func (s *Side) keepers() {
 	s.State.Importer(memory.Folder, s.Memory.Import)
 	s.State.Importer(schedules.Folder, s.Schedules.Import)
 	s.State.Importer(files.GitFolder, s.Files.Import)
+	s.State.Importer(artifacts.Folder, s.Artifacts.Import)
 	s.State.Importer(inbox.PolicyFile, func(ctx context.Context, project, _ string, body []byte, found bool, _ string) error {
 		return s.Inbox.PolicyKept(ctx, project, body, found)
 	})

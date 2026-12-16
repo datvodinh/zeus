@@ -31,6 +31,10 @@ func TestAgentToolTitleNamesEachAgentTool(t *testing.T) {
 		{"sessions_wait", nil, "Wait for sub-threads"},
 		{"capability_call", map[string]any{"command": "camera.snap", "node": "phone"}, "Run camera.snap on phone"},
 		{"file_propose", map[string]any{"path": "notes/plan.md"}, "Propose notes/plan.md"},
+		{"artifact_publish", map[string]any{"path": "artifacts/q4", "title": "Q4 plan"}, "Publish Q4 plan"},
+		{"artifact_publish", map[string]any{"path": "artifacts/q4", "artifact": "q4-plan"}, "Publish q4-plan"},
+		{"artifact_get", map[string]any{"artifact": "q4-plan"}, "Get q4-plan"},
+		{"artifact_list", map[string]any{}, "Look at the artifacts"},
 		{"some_new_tool", nil, "some new tool"},
 		{"", nil, ""},
 	}

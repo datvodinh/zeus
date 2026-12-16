@@ -154,6 +154,140 @@ paths:
             application/gzip: {}
         default:
           $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}:
+    get:
+      operationId: runArtifactList
+      tags: [runs]
+      summary: The project's artifacts, for artifact_list
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      responses:
+        "200":
+          description: Every artifact, newest first; yours is true for the run's thread's own
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [artifacts]
+                properties:
+                  artifacts:
+                    type: array
+                    items:
+                      type: object
+                      required: [artifact, title, kind, version]
+                      properties:
+                        artifact:
+                          type: string
+                        title:
+                          type: string
+                        kind:
+                          type: string
+                        version:
+                          type: integer
+                        note:
+                          type: string
+                        thread:
+                          type: string
+                        yours:
+                          type: boolean
+                        updated:
+                          type: integer
+                          format: int64
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: runArtifactPublish
+      tags: [runs]
+      summary: A version's files as a tar stream, from artifact_publish; the broker checks them for every connector value first
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [doc, html]
+        - name: title
+          in: query
+          description: Required for a new artifact; the next version keeps the title when left out
+          schema:
+            type: string
+        - name: artifact
+          in: query
+          description: The artifact to publish the next version of; left out, a new one
+          schema:
+            type: string
+        - name: base
+          in: query
+          description: The version the change was made from, with artifact
+          schema:
+            type: integer
+            minimum: 1
+        - name: note
+          in: query
+          description: One line on what changed
+          schema:
+            type: string
+        - name: folder
+          in: query
+          description: The folder the files came from, which names a new artifact
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/x-tar: {}
+      responses:
+        "200":
+          description: The version is live
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [artifact, version, title, kind]
+                properties:
+                  artifact:
+                    type: string
+                  version:
+                    type: integer
+                  title:
+                    type: string
+                  kind:
+                    type: string
+                  files:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}/files:
+    get:
+      operationId: runArtifactGet
+      tags: [runs]
+      summary: A version's files as a tar stream, for artifact_get
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: artifact
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: version
+          in: query
+          description: The live version when left out
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: The files; X-Artifact names the version, its kind, title, entry and note as JSON
+          headers:
+            X-Artifact:
+              required: true
+              schema:
+                type: string
+          content:
+            application/x-tar: {}
+        default:
+          $ref: "#/components/responses/Error"
   /v1/files/{run}:
     get:
       operationId: runFiles

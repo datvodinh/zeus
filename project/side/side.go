@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/project/agents"
+	"example.com/app/project/artifacts"
 	"example.com/app/project/blob"
 	"example.com/app/project/chat"
 	"example.com/app/project/desktops"
@@ -136,6 +137,7 @@ type Side struct {
 	Schedules   *schedules.Service
 	Memory      *memory.Service
 	Files       *files.Service
+	Artifacts   *artifacts.Service
 	Desktops    *desktops.Service
 	Inbox       *inbox.Service
 	Projects    *projects.Service
@@ -184,6 +186,7 @@ func New(cfg Config, d Deps) *Side {
 	if d.Assets != nil {
 		s.Files.UseAssets(d.Assets)
 	}
+	s.Artifacts = artifacts.New(pool, q, d.Blobs, filesHost{s}, stateFiles{s.State}, d.Logger)
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack},
 		q, d.StepUp, online, desktopsHost{s})
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
@@ -205,7 +208,7 @@ func New(cfg Config, d Deps) *Side {
 	s.Messages = chat.NewMessages(q, d.Log, s.Hub, s.Forge, hubHost{threadsHost{s}})
 	s.Coordinator = chat.NewCoordinator(q, d.Log, online, d.Logger, chat.Parts{
 		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
-		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
+		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Artifacts: s.Artifacts, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
 	}, chatHost{hubHost{threadsHost{s}}})
 	s.Late = late.New(pool, q, lateHost{hubHost{threadsHost{s}}}, d.Logger)
 	s.retention.Store(int64(cfg.Retention))

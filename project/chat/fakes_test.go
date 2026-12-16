@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"example.com/app/project/artifacts"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -122,7 +123,8 @@ func unitCoordinator(h *fakeHost) *Coordinator {
 	q := store.New(emptyDB{})
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	msgs := NewMessages(q, nil, nil, nil, h)
-	return NewCoordinator(q, nil, computers.NewOnline(), logger, Parts{Messages: msgs, Logins: &fakeLogins{}}, h)
+	arts := artifacts.New(nil, q, nil, nil, nil, logger)
+	return NewCoordinator(q, nil, computers.NewOnline(), logger, Parts{Messages: msgs, Artifacts: arts, Logins: &fakeLogins{}}, h)
 }
 
 // codeOf is the protocol error code of err, or "" when it has none.

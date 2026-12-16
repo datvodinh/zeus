@@ -51,6 +51,15 @@ func AgentToolTitle(t string, in map[string]any) string {
 		return "Run " + str(in, "command") + " on " + str(in, "node")
 	case "file_propose":
 		return "Propose " + str(in, "path")
+	case "artifact_publish":
+		if v := str(in, "title"); v != "" {
+			return "Publish " + truncate(v, 50)
+		}
+		return "Publish " + str(in, "artifact")
+	case "artifact_get":
+		return "Get " + str(in, "artifact")
+	case "artifact_list":
+		return "Look at the artifacts"
 	}
 	return strings.ReplaceAll(t, "_", " ")
 }

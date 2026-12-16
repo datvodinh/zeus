@@ -5,6 +5,8 @@ import (
 	"context"
 	"crypto/ed25519"
 
+	"example.com/app/broker/internal/gateway/content"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/internal/gateway"
@@ -57,6 +59,8 @@ type edge struct {
 	daemons *gateway.Daemons
 	relay   *relay.Service
 	homes   *homes.Service
+	// content signs, checks and serves artifacts' pages and checks what is published for connector values.
+	content *content.Service
 }
 
 //nolint:gocritic // hugeParam: called once at start
@@ -115,6 +119,10 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		ScheduleJitter: cfg.ScheduleJitter, ScheduleRetry: cfg.ScheduleRetryBackoff,
 	}
 	f.homes.Scrub(context.Background())
+	if s.signer == nil {
+		s.signer = content.NewSigner()
+	}
+	f.content = content.New(content.Config{Workspace: s.workspace, PublicURL: cfg.PublicURL, ContentURL: cfg.ContentURL}, s.signer, f.homes, s.connectorValues)
 	f.relay.Home = func(ctx context.Context, project string) string { return f.homes.Owner(ctx, "project", project) }
 	// A request about a project goes to the computer that holds its records; the broker answers only its own part.
 	routed := &gateway.Routed{

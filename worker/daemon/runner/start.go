@@ -226,12 +226,14 @@ func (r *run) workdir() (string, error) {
 	if r.a.Checkpoint != nil && r.a.Run.Harness != "script" {
 		_ = os.MkdirAll(filepath.Dir(base), 0o700)
 		r.restoreErr = r.restore(base)
+		keepArtifactsOut(base)
 		return base, nil
 	}
 	if !hasRepo {
 		return base, os.MkdirAll(base, 0o700)
 	}
 	if _, err := os.Stat(filepath.Join(base, ".git")); err == nil {
+		keepArtifactsOut(base)
 		return base, nil
 	}
 	_ = os.MkdirAll(filepath.Dir(base), 0o700)
@@ -243,5 +245,6 @@ func (r *run) workdir() (string, error) {
 		_ = os.WriteFile(checkpoint.BaseFile(base), head, 0o600)
 	}
 	r.fresh = true
+	keepArtifactsOut(base)
 	return base, nil
 }

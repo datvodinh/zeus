@@ -53,6 +53,19 @@ func TestCoordToolRefusesAnUnknownTool(t *testing.T) {
 	}
 }
 
+func TestCoordToolPostsNoMessageWithAnArtifactTheProjectDoesNotHave(t *testing.T) {
+	t.Parallel()
+	h := &fakeHost{}
+	s := unitCoordinator(h)
+	out, err := s.coordTool(context.Background(), call("post_message", `{"text":"The plan is up","artifacts":["q4-plan"]}`))
+	if codeOf(err) != "not_found" || !strings.Contains(err.Error(), "q4-plan") || out != "" {
+		t.Fatalf("got %q, %v; want not_found naming the artifact", out, err)
+	}
+	if len(h.emits) != 0 {
+		t.Fatalf("a message reached the chat: %+v", h.emits)
+	}
+}
+
 func TestCoordToolKeepsFilesWriteToShortNotes(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})

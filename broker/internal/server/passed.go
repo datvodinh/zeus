@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 
+	"example.com/app/broker/internal/gateway/content"
+
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -56,4 +58,43 @@ func (e elsewhere) Run(ctx context.Context, id string) (store.Run, store.Thread,
 
 func (e elsewhere) Append(ctx context.Context, stream string, ev *pb.StreamEvent) bool {
 	return e.s.homes.Append(ctx, stream, ev)
+}
+
+// checked is a computer's route with the broker's own look first: a publish is checked for every connector value of
+// the workspace before it reaches the project's computer.
+func (s *Server) checked(pattern string, h http.Handler) http.Handler {
+	if pattern == "PUT /v1/artifacts/{run}" {
+		return s.content.Intake(h)
+	}
+	return h
+}
+
+// Content serves one file of the artifact version a checked token opens.
+func (s *Server) Content(c content.Claim, token, path string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { s.content.Serve(w, r, c, token, path) })
+}
+
+// connectorValues are every value of every connection the workspace keeps, for the intake check. A broker with no
+// vault keeps none.
+func (s *Server) connectorValues(ctx context.Context) ([][]byte, error) {
+	if !s.lease.On() {
+		return nil, nil
+	}
+	names, err := s.q.ListCredentialNames(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out [][]byte
+	for _, c := range names {
+		vals, err := s.lease.Values(ctx, c.Kind, c.Name)
+		if err != nil {
+			return nil, err
+		}
+		for _, v := range vals {
+			if len(v) >= 8 {
+				out = append(out, []byte(v))
+			}
+		}
+	}
+	return out, nil
 }

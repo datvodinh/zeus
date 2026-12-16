@@ -177,7 +177,7 @@ func TestStartPassesTheSpecToTheCLI(t *testing.T) {
 	next(t, p)
 	st := readStarted(t, dir)
 	for flag, want := range map[string]string{
-		"--model": "sonnet", "--resume": "sess-9", "--append-system-prompt": "Be brief.", "--disallowedTools": "AskUserQuestion",
+		"--model": "sonnet", "--resume": "sess-9", "--append-system-prompt": "Be brief.", "--disallowedTools": "AskUserQuestion,Artifact,ArtifactComments,ArtifactData,ArtifactCheck",
 		"--input-format": "stream-json", "--output-format": "stream-json", "--permission-mode": "bypassPermissions",
 		"--setting-sources": "project,local",
 	} {
@@ -348,5 +348,25 @@ func TestALineOfSeveralMegabytesArrivesWhole(t *testing.T) {
 	next(t, p)
 	if n := len(next(t, p).Event.GetAgentMessage().GetText()); n != len("echo: ")+2<<20 {
 		t.Fatalf("the message is %d bytes", n)
+	}
+}
+
+func TestArtifactToolsAreOff(t *testing.T) {
+	t.Parallel()
+	spec, dir := fakeSpec(t, "turns")
+	p, err := Adapter{}.Start(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Kill()
+	next(t, p)
+	off := strings.Split(argAfter(readStarted(t, dir).Args, "--disallowedTools"), ",")
+	for _, tool := range []string{"Artifact", "ArtifactComments", "ArtifactData", "ArtifactCheck"} {
+		if !slices.Contains(off, tool) {
+			t.Errorf("%s is not disallowed: %q", tool, off)
+		}
+	}
+	if b, _ := splitTools([]string{"Bash", "Artifact", "ArtifactData", "mcp__agent__artifact_publish"}); slices.Contains(b, "Artifact") || slices.Contains(b, "ArtifactData") {
+		t.Errorf("a tool list turned Claude Code's own artifact tools on: %q", b)
 	}
 }

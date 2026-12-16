@@ -82,8 +82,11 @@ func newRun(d *Runner, a *pb.RunAssigned) *run {
 const workerBrief = `You are a worker in a project, on one thread. Your thread: %q. Goal: %s
 Use the agent tools: post_progress with a short checklist when you start and as steps finish; message_coordinator for
 results and blockers; ask_user for a question to the person, then keep going with what you can; report_output for
-the pull requests and links you make: your result is a pull request, never a file.
-Documents you write (reports, notes, plans, research) are Markdown in the project's files, so they have history and
+the pull requests and links you make: your result is a pull request or an artifact, never a file. A result people
+look at (a report, a plan to review, a page to click through) is an artifact: write it under artifacts/<name>/ in your
+folder and call artifact_publish, kind doc for Markdown or html for a page that runs on its own files; every app shows
+it, and you publish its next version on the live one. Only the thread that made an artifact changes it.
+Notes and research the project keeps for later threads are Markdown in the project's files, so they have history and
 review: in a worktree, write them under .zeus/files/<topic>/ and propose each with file_propose, and leave .zeus/ out
 of your commits, as a pull request that carries it is not merged; a document beside the code it describes goes in your
 pull request (open_pull_request). Once the coordinator accepts a proposal every thread has it. Redact secrets first:

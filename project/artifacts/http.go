@@ -1,0 +1,174 @@
+package artifacts
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"example.com/app/shared/common/artifact"
+	"example.com/app/shared/common/wire"
+	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/pgval"
+)
+
+// What a run reaches over its machine's certificate (proto/openapi/daemon.yaml), and what the apps and the content
+// host read (proto/openapi/app.yaml).
+
+func httpErr(w http.ResponseWriter, err error) {
+	var we *wire.Error
+	if !errors.As(err, &we) {
+		http.Error(w, "could not do that", http.StatusInternalServerError)
+		return
+	}
+	code := map[string]int{
+		"bad_request": http.StatusBadRequest, "not_found": http.StatusNotFound, "forbidden": http.StatusForbidden,
+		"stale_base": http.StatusConflict, "conflict": http.StatusConflict, "too_big": http.StatusRequestEntityTooLarge,
+		"secret": http.StatusUnprocessableEntity, "too_many": http.StatusTooManyRequests,
+	}[we.Code]
+	if code == 0 {
+		code = http.StatusInternalServerError
+	}
+	http.Error(w, we.Message, code)
+}
+
+// runOf is the live run on the certificate's machine that a request names, and its thread.
+func (s *Service) runOf(w http.ResponseWriter, r *http.Request) (store.Run, store.Thread, bool) {
+	mid, code, why := s.host.CertMachine(r)
+	if code != 0 {
+		http.Error(w, why, code)
+		return store.Run{}, store.Thread{}, false
+	}
+	run, err := s.q.GetRun(r.Context(), r.PathValue("run"))
+	if err != nil || pgval.Text(run.MachineID) != mid || (run.State != "starting" && run.State != "running") {
+		http.Error(w, "no such live run on this machine", http.StatusNotFound)
+		return run, store.Thread{}, false
+	}
+	t, err := s.q.GetThread(r.Context(), run.ThreadID)
+	if err != nil {
+		http.Error(w, "no such thread", http.StatusNotFound)
+		return run, t, false
+	}
+	return run, t, true
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// RunPublish: PUT /v1/artifacts/{run}?kind=&title=&artifact=&base=&note=&folder=, a version's files as a tar stream.
+func (s *Service) RunPublish(w http.ResponseWriter, r *http.Request) {
+	run, t, ok := s.runOf(w, r)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	base := 0
+	if q.Get("artifact") != "" {
+		var err error
+		if base, err = strconv.Atoi(q.Get("base")); err != nil || base < 1 {
+			http.Error(w, "base is the version your change was made from: artifact_list shows the live one", http.StatusBadRequest)
+			return
+		}
+	}
+	files, err := artifact.ReadTar(http.MaxBytesReader(w, r.Body, artifact.MaxBundle))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	a, err := s.Publish(r.Context(), Publish{
+		Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, Run: run.ID, Actor: pgval.Text(run.MachineID),
+		Name: q.Get("artifact"), Folder: q.Get("folder"), Kind: q.Get("kind"), Title: q.Get("title"), Note: q.Get("note"),
+		Base: int32(base), Files: files,
+	})
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]any{"artifact": a.Name, "version": a.Version, "title": a.Title, "kind": a.Kind, "files": len(files)})
+}
+
+// RunList: GET /v1/artifacts/{run}, the project's artifacts for the run's thread.
+func (s *Service) RunList(w http.ResponseWriter, r *http.Request) {
+	_, t, ok := s.runOf(w, r)
+	if !ok {
+		return
+	}
+	all, err := s.List(r.Context(), t.ProjectID)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	out := make([]map[string]any, 0, len(all))
+	for _, a := range all {
+		out = append(out, map[string]any{
+			"artifact": a.Name, "title": a.Title, "kind": a.Kind, "version": a.Version, "note": a.Note,
+			"thread": a.ThreadTitle, "yours": a.Thread == t.ID, "updated": a.UpdatedMs,
+		})
+	}
+	writeJSON(w, map[string]any{"artifacts": out})
+}
+
+// RunGet: GET /v1/artifacts/{run}/files?artifact=&version=, a version's files as a tar stream; X-Artifact says which.
+func (s *Service) RunGet(w http.ResponseWriter, r *http.Request) {
+	_, t, ok := s.runOf(w, r)
+	if !ok {
+		return
+	}
+	version, _ := strconv.Atoi(r.URL.Query().Get("version"))
+	v, err := s.Version(r.Context(), t.ProjectID, r.URL.Query().Get("artifact"), int32(version))
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	files, err := s.Files(t.ProjectID, v)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	meta, _ := json.Marshal(map[string]any{"artifact": v.Name, "version": v.Version, "kind": v.Kind, "title": v.Title, "entry": v.Entry, "note": v.Note})
+	w.Header().Set("X-Artifact", string(meta))
+	w.Header().Set("Content-Type", "application/x-tar")
+	_ = artifact.WriteTar(w, files)
+}
+
+// Raw: GET /v1/artifacts/{project}/{name}/raw?version=&path=, one file of a version (the entry when path is empty).
+// A version never changes, so a named one is kept by the browser. It is never a page on the app's own origin: the
+// content host serves html with its own headers.
+func (s *Service) Raw(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	version, _ := strconv.Atoi(q.Get("version"))
+	v, err := s.Version(r.Context(), r.PathValue("project"), r.PathValue("name"), int32(version))
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	e, err := entryOf(v, q.Get("path"))
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	etag := `"` + e.Sha256 + `"`
+	h := w.Header()
+	h.Set("ETag", etag)
+	h.Set("X-Artifact-Version", itoa(v.Version))
+	if version > 0 {
+		h.Set("Cache-Control", "private, max-age=31536000, immutable")
+	} else {
+		h.Set("Cache-Control", "private, no-cache")
+	}
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	b, err := s.bytesOf(r.PathValue("project"), e)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	h.Set("Content-Type", e.Mime)
+	h.Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'")
+	h.Set("X-Content-Type-Options", "nosniff")
+	_, _ = w.Write(b)
+}
