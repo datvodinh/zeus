@@ -2,7 +2,8 @@
 
 > Status, 2026-12-16: In execution. The owner approved the design on 2026-12-16 with the four recommended answers
 > (D1 to D4). Phase 1 (proposals and one writer), phase 2 (workers lose write keys) and phase 3 (bucket staging) are
-> built and tested, 2026-12-16; each ships in its own pull request.
+> built, tested and released, 2026-12-16, as 1.5.0, 1.6.0 and 1.7.0; the checks on the trial broker wait for the
+> owner's go.
 > Scope: the project side, the broker, the daemon, `shared/seam`; no wire type change (the daemon listener's OpenAPI
 > spec gains the push gate's two routes and the staged-file route); migrations in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
