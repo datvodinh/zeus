@@ -16,7 +16,9 @@ export const SECTIONS = [
   "Upgrading",
 ];
 export const OTHER = "Other changes";
-export const KINDS = { breaking: "major", feature: "minor", fix: "patch" };
+// The first number stays: a breaking change goes up the middle number, as a feature does, and its Upgrading lines
+// say what to do by hand (docs/engineering/development.md, Releases).
+export const KINDS = { breaking: "minor", feature: "minor", fix: "patch" };
 const RANK = Object.keys(KINDS);
 const CHANGE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(fix|feature|breaking)\.md$/;
 const RELEASED = /^(\d+)\.(\d+)\.(\d+) \((\d{4}-\d{2}-\d{2})\)$/;
@@ -37,7 +39,6 @@ export function newer(a, b) {
 
 export function bump(version, level) {
   const [major, minor, patch] = numbers(version);
-  if (level === "major") return `${major + 1}.0.0`;
   if (level === "minor") return `${major}.${minor + 1}.0`;
   return `${major}.${minor}.${patch + 1}`;
 }
