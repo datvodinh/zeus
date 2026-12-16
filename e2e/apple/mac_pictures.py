@@ -13,8 +13,6 @@ for the PNGs and notes). Only pictures of this app's own windows are written, no
 `--check` only reads whether agent-desktop may read and capture (it never prompts) and opens nothing.
 """
 
-import ctypes
-import ctypes.util
 import json
 import os
 import pathlib
@@ -30,6 +28,7 @@ import mac_pictures_git
 import mac_pictures_machine
 import mac_pictures_menubar
 import mac_pictures_settings
+from mac_pictures_screen import screen
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STACK = os.environ.get("E2E_WEB_STACK", "")
@@ -57,23 +56,6 @@ def note(line):
     line = f"{int(time.time() - START):4d}s {line}"
     print(line, flush=True)
     notes.append(line)
-
-
-def screen():
-    """Whether the display sleeps or the screen is locked (read only). A run that started on a sleeping Mac skipped
-    its boards: the window was listed but not offered through accessibility."""
-    try:
-        cg = ctypes.CDLL(ctypes.util.find_library("CoreGraphics"))
-        cg.CGMainDisplayID.restype = ctypes.c_uint32
-        asleep = bool(cg.CGDisplayIsAsleep(cg.CGMainDisplayID()))
-    except (OSError, AttributeError, TypeError):
-        asleep = None
-    try:
-        io = subprocess.run(["ioreg", "-n", "Root", "-d1"], capture_output=True, text=True, check=False).stdout
-        locked = bool(re.search(r'"CGSSessionScreenIsLocked"\s*=\s*Yes', io))
-    except OSError:
-        locked = None
-    return f"display asleep: {asleep}, screen locked: {locked}"
 
 
 def tool():
@@ -156,22 +138,28 @@ class Broker:
         except OSError:
             pass
 
-    def project(self, name, env="dev", repos=()):
-        return self.do({"projectCreate": {"name": name, "env": env, "repos": list(repos)}})["project"]["project"]["id"]
+    def project(self, name, repository=""):
+        """A project in a new repository of its own, or in one the code host already has. It needs a computer first."""
+        call(f"/broker/{self.id}/coordinator", {"scenario": '{"rules":[]}', "keep": True})
+        new = f"acme/{re.sub('[^a-z0-9]+', '-', name.lower())}-{os.urandom(3).hex()}"
+        create = {"name": name, "repository": repository or new, "makeRepository": not repository}
+        return self.do({"projectCreate": create})["project"]["project"]["id"]
 
     def machines(self):
         return (self.do({"machineList": {}}).get("machines") or {}).get("machines") or []
 
-    def machine(self, name, env="dev", host_scripts=False, repos=(), script=None):
-        code = self.do({"setupCodeCreate": {"name": name, "role": "computer", "env": env}})["setupCode"]["code"]
+    def machine(self, name, host_scripts=False, repos=(), script=None):
+        code = self.do({"setupCodeCreate": {"name": name, "role": "computer"}})["setupCode"]["code"]
         call(f"/broker/{self.id}/pair", {"code": code, "name": name, "scenario": script or scenario("worker"), "apps": [], "env": [],
                                           "commands": "", "repos": list(repos), "hostScreen": False})
         mine = lambda: next((m for m in self.machines() if m.get("name") == name), None)
         mid = until(f"{name} to pair", 20, mine)["id"]
-        self.do({"machineDecide": {"machine": mid, "decision": "approve", "env": env, "harnesses": ["claude-code", "computer-use"]}})
+        call(f"/broker/{self.id}/stepup", {})
+        self.do({"machineDecide": {"machine": mid, "decision": "approve", "harnesses": ["claude-code", "computer-use"]}})
+        call(f"/broker/{self.id}/stepup", {"off": True})
         until(f"{name} to come online", 30, lambda: (mine() or {}).get("online"))
         if host_scripts:
-            self.do({"machineDecide": {"machine": mid, "decision": "update", "env": env, "hostScripts": True}})
+            self.do({"machineDecide": {"machine": mid, "decision": "update", "hostScripts": True}})
 
     def seed(self):
         billing = self.project("Billing web")
@@ -183,7 +171,7 @@ class Broker:
     def schedule(self, project, name, run, cron="0 8 * * *"):
         zone = os.path.realpath("/etc/localtime").split("zoneinfo/")[-1]
         r = self.do({"scheduleSet": {"schedule": {"project": project, "name": name, "kind": "script", "run": run, "cron": cron,
-                                                  "tz": zone, "env": "dev"}}})
+                                                  "tz": zone}}})
         return r["schedule"]["id"]
 
 
@@ -253,22 +241,22 @@ class App:
         return ["--window-id", window["id"]] + (["--app", window["app_name"]] if window.get("app_name") else [])
 
     def see(self, what, seconds=30, **how):
-        how = how or {"id": what}
-        return until(what, seconds, lambda: self.matches(**how))
+        return self.wait(what, seconds, lambda: self.matches(**(how or {"id": what})))
 
-    def click(self, what, seconds=20, window=None, **how):
-        """Presses the first match that takes an action (its accessibility press: no pointer, no focus)."""
-        how = how or {"id": what}
-        refs = lambda: [m["ref_id"] for m in self.matches(window, **how) if m.get("ref_id")]
+    def wait(self, what, seconds, check):
         try:
-            ref = until(f"{what} to press", seconds, refs)[0]
+            return until(what, seconds, check)
         except Skip:
             self.tree(what)
             raise
-        ad("click", ref)
+
+    def click(self, what, seconds=20, window=None, **how):
+        """Presses the first match that takes an action (its accessibility press: no pointer, no focus)."""
+        refs = lambda: [m["ref_id"] for m in self.matches(window, **(how or {"id": what})) if m.get("ref_id")]
+        ad("click", self.wait(what, seconds, refs)[0])
 
     def tree(self, name):
-        """What the window offers, kept beside the pictures when a step finds nothing."""
+        """What the window offers, kept beside the pictures when a wait finds nothing."""
         env = ad("snapshot", *self.scope(self.window), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000", check=False)
         (OUT / f"{name}-{LOOK}-tree.json").write_text(json.dumps(env, indent=1))
 
@@ -299,13 +287,15 @@ def board(name, step):
     except Skip as e:
         note(f"skipped {name}: {e} ({screen()})")
     except Exception as e:  # noqa: BLE001 - one board's failure must not lose the others
-        note(f"failed {name}: {type(e).__name__}: {e}")
+        note(f"failed {name}: {type(e).__name__}: {e} {e.read()[:300] if isinstance(e, urllib.error.HTTPError) else ''}")
 
 
 def first_run():
     """An empty workspace: the welcome, then the New Project sheet."""
     broker = Broker()
     try:
+        # A workspace that is past its first-run pages, as Stack.swift's onboarded() leaves one.
+        broker.do({"settingsSet": {**(broker.do({"settingsGet": {}}).get("settings") or {}), "onboarded": True}})
         app = App(broker)
         try:
             app.see("first-run")
@@ -324,8 +314,8 @@ def chat():
     broker = Broker()
     try:
         billing = broker.seed()
-        prod = broker.project("Payments", env="prod")
-        broker.machine("prod-01", env="prod")
+        prod = broker.project("Payments")
+        broker.machine("prod-01")
         # Billing web gets the latest message, so it is the first project and its chat is the one that opens.
         broker.do({"chatSend": {"project": broker.docs, "text": "start: fix the double submit"}})
         broker.do({"chatSend": {"project": prod, "text": "start: push the branch"}})
@@ -422,7 +412,8 @@ def schedules():
         for s in (ok, bad):
             broker.do({"scheduleAct": {"id": s, "action": "run_now"}})
         broker.do({"agentSet": {"agent": {"harness": "claude-code", "machines": ["linux-02"]}}})
-        broker.do({"credentialSet": {"kind": "env_var", "name": "STRIPE_KEY", "env": "dev", "value": "e2e-not-a-secret-0001"}})
+        broker.do({"credentialSet": {"kind": "connection", "name": "STRIPE_KEY", "description": "A test connection",
+                                     "values": [{"key": "STRIPE_KEY", "value": "e2e-not-a-secret-0001"}]}})
         app = App(broker)
         try:
             def sched():
