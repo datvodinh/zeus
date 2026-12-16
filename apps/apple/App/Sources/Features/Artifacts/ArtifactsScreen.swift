@@ -14,7 +14,7 @@ struct ArtifactsScreen: View {
         let chat = client.chat(project)
         Loading(ready: chat.loaded, failed: client.loadFailure("artifacts", loaded: chat.loaded, model: model)) {
             if chat.artifacts.isEmpty {
-                StateView(scene: .files, title: "No artifacts yet", line: "Docs and pages a thread publishes show here.")
+                StateView(scene: .files, title: "No artifacts yet")
                     .region("artifacts-empty")
             } else {
                 ScrollView {

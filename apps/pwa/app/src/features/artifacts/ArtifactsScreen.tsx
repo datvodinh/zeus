@@ -16,7 +16,6 @@ export function ArtifactsScreen({ project }: { project: string }) {
       {loaded && list.length === 0 ? (
         <div className="fempty" data-testid="artifacts-empty">
           <b>No artifacts yet</b>
-          <span>Docs and pages a thread publishes show here.</span>
         </div>
       ) : (
         <div className="agrid" data-testid="artifacts-grid">
