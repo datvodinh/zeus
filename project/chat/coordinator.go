@@ -205,7 +205,8 @@ func (s *Coordinator) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, er
 	return wk, nil
 }
 
-// contextPack: project instructions, memory, open threads, items waiting on you, the last 50 chat messages.
+// contextPack: project instructions, memory, files threads proposed, open threads, items waiting on you, the last 50
+// chat messages.
 func (s *Coordinator) contextPack(ctx context.Context, project string) (string, error) {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
@@ -217,6 +218,7 @@ func (s *Coordinator) contextPack(ctx context.Context, project string) (string, 
 		fmt.Fprintf(&sb, "Instructions:\n%s\n", in)
 	}
 	sb.WriteString(s.Memory.Brief(ctx, project, nil, false))
+	sb.WriteString(s.Files.ProposalsBrief(ctx, project))
 	ts, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})
 	if len(ts) > 0 {
 		sb.WriteString("Threads:\n")

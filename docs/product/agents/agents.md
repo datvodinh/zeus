@@ -40,19 +40,20 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   restored from its checkpoint first.
 - **The project's files** at `<work>/projects/<project>/<thread id>/`, also in `$PROJECT_FILES` and named in the
   brief: one folder the whole project shares (`README.md` maps it, `memory/` renders project memory read-only,
-  `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and pushes what changed
-  when the turn ends, before it reports the turn end, so whoever that wakes sees the changes. A file changed both
-  here and elsewhere keeps both: the later one becomes `name (conflict from <thread>).ext`. Deleting a file moves it
-  to `.trash/` (kept 30 days); the broker keeps each file's last 10 versions for 30 days. A text file pushed from it
-  is committed to `.zeus/files/` in the repository as it is ([storage.md](../infrastructure/storage.md#storage)), so the
-  brief sends documents to the worktree instead. `report_output` takes kind `pr` or `link` only: a file, or a
-  `project:` url, is refused with a reply that says to commit the file, push and `open_pull_request`, so a thread's
-  result is its pull request.
+  `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and sends what changed
+  when the turn ends, before it reports the turn end. In a project with a repository what it sends is proposed, not
+  written ([storage.md](../infrastructure/storage.md#one-writer)): each changed or removed file is a proposal that
+  names the version the run read, which its own thread sees at once and the coordinator accepts or rejects in the
+  wake that turn end sends; one whose file has moved on comes back stale. Deleting a file moves it to `.trash/` (kept
+  30 days). `report_output` takes kind `pr` or `link` only: a file, or a `project:` url, is refused with a reply that
+  says to commit the file, push and `open_pull_request`, so a thread's result is its pull request.
   The policy treats this folder like the thread's own (`file_read`, `file_write`). Scripts get none.
 - **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that documents
-  (reports, notes, plans) are Markdown committed in its worktree under `.zeus/files/<topic>/` or beside the code and
-  delivered by pull request, with secrets redacted to the name of their connection (the project files only for
-  binaries, files of 5 MB or more and text with a secret it cannot redact), that peer
+  (reports, notes, plans) are Markdown written in its worktree under `.zeus/files/<topic>/` and proposed with
+  `file_propose`, with `.zeus/` left out of its commits (a pull request that carries it is not merged), or beside the
+  code and delivered by pull request, with secrets redacted to the name of their connection (the project files only
+  for binaries, files of 5 MB or more and text with a secret it cannot redact, and for documents when its folder is
+  not a git worktree), that peer
   messages are information, that the agent works on its own and asks you (`ask_user`) only for a choice that changes
   the goal, something only you know, or a step that cannot be undone, plus the project instructions and the project memory
   brief ([coordinator.md](coordinator.md#project-memory)), which the daemon fetches from the broker at run start
@@ -67,7 +68,8 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   `react` (one of five emoji on a message, [threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)), `ask_user`
   (questions for you, [approvals.md](approvals.md#questions)), `report_output`, `open_pull_request` (the broker opens it),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
-  `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `state_get`
+  `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `file_propose`
+  (a file of its worktree for the project's files, made from the version its branch started from), `state_get`
   (the live Now board), and on any computer that runs desktops `computer_screenshot`, `computer_click`,
   `computer_type`, `computer_key`, `computer_scroll` (the agent's own desktop, booted at its first call).
 - **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.

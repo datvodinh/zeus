@@ -61,8 +61,10 @@ type Repo interface {
 	// ReadFile is a file as branch has it; found is false when it has no such file.
 	ReadFile(ctx context.Context, branch, path string) (body []byte, found bool, err error)
 	// Commit puts changes on branch as one commit on its head and answers the commit. ErrMoved when the branch
-	// moved meanwhile.
+	// moved meanwhile; ErrStale when a change's file is no longer its base.
 	Commit(ctx context.Context, branch, message string, changes []FileChange) (string, error)
+	// Blob is the bytes git keeps under a blob's name.
+	Blob(ctx context.Context, sha string) ([]byte, error)
 	// ListFiles is every file under prefix on branch, path to git blob SHA.
 	ListFiles(ctx context.Context, branch, prefix string) (map[string]string, error)
 	// BranchFrom makes branch at the head of from, unless it is there already.
@@ -76,10 +78,19 @@ type FileChange struct {
 	Path   string `json:"path"`
 	Body   []byte `json:"body,omitempty"`
 	Delete bool   `json:"delete,omitempty"`
+	// Base is the blob the change was made from, NoFile when there was none: the commit is refused when the branch
+	// has anything else at Path. Empty checks nothing.
+	Base string `json:"base,omitempty"`
 }
+
+// NoFile is the base of a change made where the branch had no file: git's name for no object.
+const NoFile = "0000000000000000000000000000000000000000"
 
 // ErrMoved is a commit refused because its branch moved on since its head was read.
 var ErrMoved = errors.New("the branch moved")
+
+// ErrStale is a commit refused because a file it changes is no longer the version the change was made from.
+var ErrStale = errors.New("a file changed since the change was made from it")
 
 // GitHubError is a GitHub API refusal.
 type GitHubError struct {

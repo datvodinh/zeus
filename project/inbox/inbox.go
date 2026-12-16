@@ -46,8 +46,10 @@ type Host interface {
 	ThreadEgress(ctx context.Context, thread string) []string
 	// DefaultBranch is the default branch of the project's repository, empty when there is none or it is not known.
 	DefaultBranch(ctx context.Context, project string) string
-	// ScheduleDecided follows up a decided schedule grant.
-	ScheduleDecided(ctx context.Context, pattern, status, by string)
+	// ScheduleDecided follows up a decided schedule card, which asked to allow what asked says.
+	ScheduleDecided(ctx context.Context, pattern, status, by, asked string)
+	// RepositoryDecided follows up a card of changes the project did not make: keep them, or put them back.
+	RepositoryDecided(ctx context.Context, approval string, keep bool, by string)
 	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
 	// SteppedUp says the person confirmed with their passkey a moment ago; approving a computer needs it.
 	SteppedUp(ctx context.Context, id who.Identity) bool

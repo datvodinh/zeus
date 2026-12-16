@@ -158,5 +158,4 @@ func TestWithoutAStateWriterSyncDoesNothing(t *testing.T) {
 	s := newService(newHost())
 	// With no state writer there is nothing to bring together: the store (nil here) is never asked.
 	s.Sync(context.Background(), "p1")
-	s.syncAt(context.Background(), "p1", false)
 }

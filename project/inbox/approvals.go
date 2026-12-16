@@ -363,10 +363,10 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	if ap.Action == "secret" && status == "allowed" {
 		s.host.ConnectionAllowed(ctx, ap)
 	}
-	if ap.Action == "policy_change" {
-		s.policyDecided(ctx, ap, status)
+	if ap.Action == "repository_change" {
+		s.host.RepositoryDecided(ctx, ap.Id, status == "allowed", who.Name)
 	}
-	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "push_branch", "pair", "policy_change"}, ap.Action) {
+	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "push_branch", "pair", "repository_change", "schedule"}, ap.Action) {
 		if action, cmd, ok := strings.Cut(row.Pattern, "|"); ok {
 			rule := policy.Rule{
 				Effect: policy.Allow, Project: ap.Project, Action: []string{action}, Cmd: cmd, Note: "always allow by " + who.Name,
@@ -391,7 +391,7 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	}
 	s.finishApproval(ctx, ap, status, "Denied in the Inbox")
 	if strings.HasPrefix(row.Pattern, "schedule:") {
-		s.host.ScheduleDecided(ctx, row.Pattern, status, who.Name)
+		s.host.ScheduleDecided(ctx, row.Pattern, status, who.Name, ap.Detail)
 	}
 	// Pairing approvals approve the machine itself.
 	if ap.Action == "pair" {
@@ -438,6 +438,13 @@ func (s *Service) Expire(ctx context.Context) {
 		_ = jsonIn.Unmarshal(r.Body, ap)
 		ap.Status = "expired"
 		s.finishApproval(ctx, ap, "expired", "No answer in time, so it was denied")
+		// An unanswered card about the project's state is a no too.
+		if ap.Action == "repository_change" {
+			s.host.RepositoryDecided(ctx, ap.Id, false, "")
+		}
+		if strings.HasPrefix(r.Pattern, "schedule:") {
+			s.host.ScheduleDecided(ctx, r.Pattern, "expired", "", ap.Detail)
+		}
 	}
 }
 

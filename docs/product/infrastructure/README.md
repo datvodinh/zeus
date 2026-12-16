@@ -92,7 +92,7 @@ The broker keeps sign-in and workspaces, the machine registry (pairing, the CA, 
 secrets service and a relay between the apps and your computers. It runs no harness. A project's durable agentic
 state (instructions, memory, schedules, policy, thread summaries and text files) is in its repository's `.zeus/` on
 your git host, and its binaries in its folder of the broker's bucket ([storage.md](storage.md#storage)). Its records
-(chat, threads, the event log, the Inbox, placement, and an index of `.zeus/` rebuilt from git) live on one of your
+(chat, threads, the event log, the Inbox, placement, and what its one writer applied to `.zeus/`) live on one of your
 own computers, its coordinator's, whose daemon runs the project side on its own database; the apps are a remote view
 of it. What the broker keeps about such a project is its name, avatar, which computer holds it and badge counts,
 plus a sealed backup it cannot open. It holds no project's records itself: a project needs a computer from its first

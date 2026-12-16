@@ -75,21 +75,22 @@ func wantCode(t *testing.T, err error, code string) {
 	}
 }
 
-// fakeGit stands in for the state writer and the integration branch: head is what the branch has, waiting what the
-// writer still holds.
+// fakeGit stands in for the state writer and the integration branch: head is what the branch has, blobs every
+// version git keeps, by its name.
 type fakeGit struct {
-	mu      sync.Mutex
-	head    map[string][]byte
-	waiting map[string]bool
-	reads   int
+	mu    sync.Mutex
+	head  map[string][]byte
+	blobs map[string][]byte
+	reads []string
 }
 
-func newFakeGit() *fakeGit { return &fakeGit{head: map[string][]byte{}, waiting: map[string]bool{}} }
+func newFakeGit() *fakeGit { return &fakeGit{head: map[string][]byte{}, blobs: map[string][]byte{}} }
 
 func (g *fakeGit) Write(_ context.Context, _, p string, body []byte, _ string) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.head[p] = append([]byte(nil), body...)
+	b := append([]byte(nil), body...)
+	g.head[p], g.blobs[strings.TrimPrefix(gitID(b), gitBlob)] = b, b
 	return nil
 }
 
@@ -100,24 +101,15 @@ func (g *fakeGit) Delete(_ context.Context, _, p, _ string) error {
 	return nil
 }
 
-func (g *fakeGit) Read(_ context.Context, _, p string) ([]byte, bool, error) {
+func (g *fakeGit) Blob(_ context.Context, _, sha string) ([]byte, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.reads++
-	b, ok := g.head[p]
-	return b, ok, nil
-}
-
-func (g *fakeGit) Files(_ context.Context, _, prefix string) (map[string]string, map[string]bool, error) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	out := map[string]string{}
-	for p, b := range g.head {
-		if len(p) >= len(prefix) && p[:len(prefix)] == prefix {
-			out[p] = gitID(b)[len(gitBlob):]
-		}
+	g.reads = append(g.reads, sha)
+	b, ok := g.blobs[sha]
+	if !ok {
+		return nil, wire.Errf("not_found", "no blob %s", sha)
 	}
-	return out, g.waiting, nil
+	return b, nil
 }
 
 // file is what the branch has at a project file's path, and whether it has it.

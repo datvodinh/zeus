@@ -69,6 +69,8 @@ func (s *Service) Tool(ctx context.Context, project, tool string, args map[strin
 		return map[string]any{"ok": true, "moved_to": trashDir + str("path")}, nil
 	case "files_search":
 		return s.searchFiles(ctx, project, str("query"), str("prefix"))
+	case "files_review":
+		return s.review(ctx, project, args)
 	}
 	return nil, wire.Errf("not_found", "unknown files tool %s", tool)
 }

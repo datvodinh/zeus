@@ -118,6 +118,8 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 		Leases: c, Logins: c, Credentials: c, Models: c, StepUp: c, GitHub: c, Control: c,
 	})
 	run, stop := context.WithCancel(context.WithoutCancel(ctx))
+	// The writer waits for the broker's mirror (Hello).
+	sd.State.Pause()
 	sd.Start(run)
 	go tick(run, sd)
 	go s.forward(run)

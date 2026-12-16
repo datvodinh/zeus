@@ -144,8 +144,6 @@ type Host interface {
 	VisibleTo(ctx context.Context, from, to store.Thread) bool
 	PendingApprovals(ctx context.Context) ([]*pb.Approval, error)
 	Schedules(ctx context.Context, project string) ([]*pb.Schedule, error)
-	// MergeProposal merges a memory proposal's pull request into the integration branch, as the coordinator.
-	MergeProposal(ctx context.Context, project string, number int) error
 }
 
 // Service is project memory: the tools agents call, the brief every run gets and the nightly upkeep.

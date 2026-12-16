@@ -92,8 +92,12 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id")}, "thread"),
 		},
 		{
-			Name: "merge_pull_request", Description: "Merge a thread's pull request into the project's integration branch, without asking anyone. Only into the integration branch: the default branch is the person's. On a conflict, ask the thread that opened it to merge the integration branch into its branch, resolve and push, then merge again.",
+			Name: "merge_pull_request", Description: "Merge a thread's pull request into the project's integration branch, without asking anyone. Only into the integration branch: the default branch is the person's. A pull request that changes .zeus/ is refused: memory and project files change only through proposals. On a conflict, ask the thread that opened it to merge the integration branch into its branch, resolve and push, then merge again.",
 			Schema: m.Obj(map[string]any{"number": m.Num("pull request number"), "repo": m.Str("owner/name; the project's repository when empty")}, "number"),
+		},
+		{
+			Name: "pull_request_files", Description: "What a thread's pull request changes: each file with its status, line counts and patch (cut short). Read it before you merge.",
+			Schema: m.Obj(map[string]any{"number": m.Num("pull request number"), "repo": m.Str("owner/name; the project's repository when empty"), "page": m.Num("next_page from the last call")}, "number"),
 		},
 		{
 			Name: "reopen_thread", Description: "Reopen a resolved thread; the next message to it resumes from where it stopped.",
@@ -126,7 +130,7 @@ func Tools() []m.Tool {
 			}),
 		},
 		{
-			Name: "memory_review", Description: "Accept, merge or reject a memory entry a thread proposed. Proposals are listed in your context; in a project with a repository each is a pull request into the integration branch, which accept merges and merge or reject close.",
+			Name: "memory_review", Description: "Accept, merge or reject a memory entry a thread proposed. Proposals are listed in your context and in the wake that ends a thread's turn (proposals). Accepted, the entry is active and committed for you.",
 			Schema: m.Obj(map[string]any{
 				"id": m.Str("proposal id"), "action": m.Str("accept | merge | reject"),
 				"into": m.Str("merge: the entry to keep"), "text": m.Str("merge: the merged wording"),
@@ -146,8 +150,12 @@ func Tools() []m.Tool {
 		},
 		{Name: "files_read", Description: "Read a text file from the project's files (up to 100 KB).", Schema: m.Obj(map[string]any{"path": m.Str("e.g. notes/plan.md")}, "path")},
 		{
-			Name: "files_write", Description: "Write a short note (up to 4 KB) into the project's files; a project with a repository commits it to .zeus/files/ on the integration branch, and every thread sees it from its next turn. Documents are thread work. Never secrets.",
+			Name: "files_write", Description: "Write a short note (up to 4 KB) into the project's files; a project with a repository commits it to .zeus/files/ on the integration branch, and every thread sees it from its next turn. Documents are thread work, which threads propose. Never secrets.",
 			Schema: m.Obj(map[string]any{"path": m.Str("e.g. notes/plan.md"), "text": m.Str("the whole file"), "if_version": m.Num("version you read; a newer one keeps both")}, "path", "text"),
+		},
+		{
+			Name: "files_review", Description: "Show, accept or reject files threads proposed for the project's files: listed in your context and in the wake that ends a thread's turn (file_proposals). show gives a diff against the current version. An accepted proposal is written and committed for you; one made from an older version than the file has now is stale: nothing is written, and you get its text to merge yourself with files_write or to send back to the thread.",
+			Schema: m.Obj(map[string]any{"ids": m.Str("proposal ids, separated by spaces"), "action": m.Str("show | accept | reject"), "note": m.Str("reject: why, kept with the proposal")}, "ids", "action"),
 		},
 		{Name: "files_delete", Description: "Move a file to .trash/ in the project's files.", Schema: m.Obj(map[string]any{"path": m.Str("the file")}, "path")},
 		{
@@ -161,11 +169,11 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{}),
 		},
 		{
-			Name: "schedule_create", Description: "Create a schedule that runs a script or an agent thread on a trigger. It is active at once and shows in the chat, where the person can pause it.",
+			Name: "schedule_create", Description: "Create a schedule that runs a script or an agent thread on a trigger. An agent schedule that names no connection is active at once; a script, or a schedule naming a connection, waits for the person in their Inbox. It shows in the chat, where the person can pause it.",
 			Schema: m.Obj(schedule, "name", "kind"),
 		},
 		{
-			Name: "schedule_update", Description: "Change a schedule. It stays active, or paused if the person paused it.",
+			Name: "schedule_update", Description: "Change a schedule. It stays active, or paused if the person paused it; a change to a script or to the connections it names waits for the person again.",
 			Schema: m.Obj(schedule, "id"),
 		},
 		{Name: "schedule_list", Description: "List the project's schedules with their last run.", Schema: m.Obj(map[string]any{})},

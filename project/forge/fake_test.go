@@ -39,10 +39,6 @@ type fakeHost struct {
 	decision *pb.ApprovalDecision
 	askErr   error
 	names    map[string]string
-	// policyOK answers PolicyChange; policyAsks and policyBodies record the asks and what was trusted.
-	policyOK     bool
-	policyAsks   []string
-	policyBodies []string
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
@@ -72,22 +68,6 @@ func (h *fakeHost) Ask(_ context.Context, _ *computers.Machine, a *pb.ApprovalAs
 }
 
 func (h *fakeHost) MachineName(_ context.Context, id string) string { return h.names[id] }
-
-func (h *fakeHost) PolicyChange(_ context.Context, _, repo string, _ int, head string) (bool, string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.policyAsks = append(h.policyAsks, repo+"@"+head)
-	if h.policyOK {
-		return true, ""
-	}
-	return false, "it waits for the person: policy"
-}
-
-func (h *fakeHost) PolicyMerged(_ context.Context, _ string, body []byte) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.policyBodies = append(h.policyBodies, string(body))
-}
 
 // actions lists the audited actions in order.
 func (h *fakeHost) actions() []string {
@@ -312,6 +292,10 @@ func (r *fakeRepo) Commit(context.Context, string, string, []seam.FileChange) (s
 
 func (r *fakeRepo) ListFiles(context.Context, string, string) (map[string]string, error) {
 	return map[string]string{}, nil
+}
+
+func (r *fakeRepo) Blob(context.Context, string) ([]byte, error) {
+	return nil, &seam.GitHubError{Status: 404, Message: "Not Found"}
 }
 
 func (r *fakeRepo) BranchFrom(context.Context, string, string) error { return nil }

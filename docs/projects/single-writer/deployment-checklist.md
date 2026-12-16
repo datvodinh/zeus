@@ -1,0 +1,21 @@
+# Workers propose, one writer commits: deployment checklist
+
+One production action per item, in order. Authoritative for deploy state. An item starts only when the one before
+it is verified, and only after a person confirms it. A merge to `main` releases the broker and the daemon
+(`release.yml`); the daemon updates itself.
+
+## Phase 1: proposals and one writer
+
+- [ ] R1.1 Release (merge to `main`). Verify: the release workflow publishes the version. Rollback: the previous
+      release. Result:
+- [ ] R1.2 The trial broker on the new version. Verify: a state commit on a trial project lands, and an edit on
+      GitHub to its `.zeus/` shows a card. Rollback: the previous image. Result:
+
+## Phase 2: workers lose write keys
+
+- [ ] R2.1 Release. Verify: a run on the trial pushes its branch through the gate. Rollback: the previous release.
+      Result:
+
+## Phase 3: bucket staging
+
+- [ ] R3.1 Release. Verify: a run's file reaches assets only once accepted. Rollback: the previous release. Result:

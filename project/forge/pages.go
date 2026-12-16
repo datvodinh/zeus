@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"example.com/app/shared/common/stategit"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
@@ -180,9 +179,5 @@ func (s *Service) Merge(ctx context.Context, id who.Identity, p *pb.PrMerge) (*p
 		return nil, unavailable(err)
 	}
 	s.host.Audit(ctx, id.UserID, "pr.merge", map[string]any{"project": k.project, "repo": k.repo, "number": k.number, "head": now.HeadSha, "base": now.Base, "checks": now.Checks})
-	if now.Base == stategit.IntegrationBranch {
-		// A person merged it: what it left in the policy file is theirs to trust.
-		s.policyMerged(mctx, k.project, r)
-	}
 	return s.refresh(ctx, k)
 }

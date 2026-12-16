@@ -1,6 +1,7 @@
 package schedules
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -191,49 +192,91 @@ func TestScriptSchedules(t *testing.T) {
 	}
 }
 
-// Schedules are active as soon as they are made, by the coordinator too (shown in the chat, where you can pause
-// them) and from the app; widening one keeps it running, and a paused one stays paused; nothing reaches the Inbox.
-// An agent schedule opens a labelled thread.
-func TestSchedulesStartActive(t *testing.T) {
+// scheduleCard waits for the Inbox card of a schedule waiting for you that names name, one not in seen.
+func scheduleCard(t *testing.T, app *stack.App, name string, seen ...string) *pb.Approval {
+	t.Helper()
+	var card *pb.Approval
+	stack.Eventually(t, 30*time.Second, "the card of schedule "+name, func() bool {
+		for _, ev := range app.Events("inbox") {
+			if a := ev.GetApprovalRequested().GetApproval(); a != nil && a.Action == "schedule" && strings.Contains(a.Detail, name) && !slices.Contains(seen, a.Id) {
+				card = a
+				return true
+			}
+		}
+		return false
+	})
+	return card
+}
+
+// single-writer D3: the coordinator's schedule that runs a script or names a connection waits for you in the Inbox,
+// and so does a change to it; approved it runs, denied it is paused. Schedules from the app are active at once and ask
+// nothing, and an agent schedule opens a labelled thread.
+func TestTheCoordinatorsScriptScheduleWaitsForYou(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Ops")
 	b.StartCoordinator(coordSchedules)
-	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", Scenario: `{"rules":[{"match":["Write the changelog"],"steps":[{"text":"Changelog written."}]}]}`})
+	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true, Scenario: `{"rules":[{"match":["Write the changelog"],"steps":[{"text":"Changelog written."}]}]}`})
 
-	// 1. The coordinator creates one: it is active, with its next run, and it shows in the chat.
+	// 1. The coordinator makes a script schedule: it shows in the chat and waits for you, with no next run.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "make a nightly backup"}})
-	card := app.Wait("chat:"+pr.Id, 30*time.Second, "schedule in chat", func(ev *pb.StreamEvent) bool {
+	id := app.Wait("chat:"+pr.Id, 30*time.Second, "schedule in chat", func(ev *pb.StreamEvent) bool {
 		e := ev.GetScheduleEvent()
 		return e != nil && ev.Kind == "schedule.created" && e.Schedule.Name == "Nightly backup"
-	}).GetScheduleEvent().Schedule
-	id := card.Id
-	if sc := getSchedule(t, app, pr.Id, id); sc.State != "active" || sc.NextRunMs == 0 || sc.CreatedBy != "coordinator" {
+	}).GetScheduleEvent().Schedule.Id
+	if sc := getSchedule(t, app, pr.Id, id); sc.State != "pending_approval" || sc.NextRunMs != 0 || sc.CreatedBy != "coordinator" {
 		t.Fatalf("coordinator schedule %+v", sc)
 	}
-	kit.ChatSays(t, app, pr.Id, "Created "+id+", active.")
+	kit.ChatSays(t, app, pr.Id, "Created "+id+", pending_approval.")
+	card := scheduleCard(t, app, "Nightly backup")
+	if !strings.Contains(card.Detail, `runs "echo nightly"`) || card.Project != pr.Id {
+		t.Fatalf("the card: %+v", card)
+	}
+	if _, err := kit.ActSchedule(app, id, "run_now"); err == nil {
+		t.Fatal("a schedule waiting for you ran")
+	}
+
+	// 2. Approved, it is active and runs.
+	if err := kit.Resolve(app, card.Id, "allow", "once", nil); err != nil {
+		t.Fatal(err)
+	}
+	if sc := getSchedule(t, app, pr.Id, id); sc.State != "active" || sc.NextRunMs == 0 {
+		t.Fatalf("approved: %+v", sc)
+	}
 	if _, err := kit.ActSchedule(app, id, "run_now"); err != nil {
 		t.Fatalf("run now: %v", err)
 	}
+	kit.WaitRuns(t, app, id, "the approved script ran", func(r []*pb.ScheduleRun) bool { return len(r) == 1 && r[0].State == "succeeded" })
 
-	// 2. Widening it with a secret keeps it active; once you pause it, an update leaves it paused.
+	// 3. Naming a connection, it waits again with a card that says so; denied, it is paused, and an update leaves it so.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: id}})
-	kit.ChatSays(t, app, pr.Id, "Updated: active")
-	if _, err := kit.ActSchedule(app, id, "pause"); err != nil {
+	kit.ChatSays(t, app, pr.Id, "Updated: pending_approval")
+	again := scheduleCard(t, app, "Nightly backup", card.Id)
+	if !strings.Contains(again.Detail, "uses the connections deploy/token") {
+		t.Fatalf("the second card: %+v", again)
+	}
+	if err := kit.Resolve(app, again.Id, "deny", "once", nil); err != nil {
 		t.Fatal(err)
+	}
+	if sc := getSchedule(t, app, pr.Id, id); sc.State != "paused" {
+		t.Fatalf("denied: %+v", sc)
 	}
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: id}})
 	kit.ChatSays(t, app, pr.Id, "Updated: paused")
 
-	// 3. A schedule from the app is active at once too.
-	report := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Report", Every: "24h", Kind: "agent", Goal: "Write the changelog"})
+	// 4. A schedule from the app is active at once.
+	report := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Report", Every: "24h", Kind: "script", Run: "echo report"})
 	if report.State != "active" {
 		t.Fatalf("schedule from the app %+v", report)
 	}
+	n := 0
 	for _, ev := range app.Events("inbox") {
-		if a := ev.GetApprovalRequested(); a != nil && a.Approval.Action == "schedule" {
-			t.Fatalf("a schedule reached the Inbox: %+v", a.Approval)
+		if a := ev.GetApprovalRequested().GetApproval(); a != nil && a.Action == "schedule" {
+			n++
 		}
+	}
+	if n != 2 {
+		t.Fatalf("%d schedule cards, want the two of the coordinator's", n)
 	}
 	_, _ = kit.ActSchedule(app, report.Id, "pause")
 

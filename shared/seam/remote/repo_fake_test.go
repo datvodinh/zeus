@@ -79,9 +79,14 @@ func (r *repoFake) ReadFile(_ context.Context, branch, path string) ([]byte, boo
 
 func (r *repoFake) Commit(_ context.Context, branch, message string, changes []seam.FileChange) (string, error) {
 	for _, ch := range changes {
-		r.note("commit %s %q %s %q delete=%v", branch, message, ch.Path, ch.Body, ch.Delete)
+		r.note("commit %s %q %s %q delete=%v base=%s", branch, message, ch.Path, ch.Body, ch.Delete, ch.Base)
 	}
 	return "sha1", r.c.err
+}
+
+func (r *repoFake) Blob(_ context.Context, sha string) ([]byte, error) {
+	r.note("blob %s", sha)
+	return []byte{0xff, 0, 1}, r.c.err
 }
 
 func (r *repoFake) ListFiles(_ context.Context, branch, prefix string) (map[string]string, error) {

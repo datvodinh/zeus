@@ -38,11 +38,14 @@ func (s *Service) uplink(call Caller) *tunnel.Tunnel {
 // daemon calls it each time it connects, and Open when the project side starts.
 func (s *Service) Hello(ctx context.Context) {
 	s.mu.Lock()
-	running, schema := s.side != nil, s.schema
+	sd, schema := s.side, s.schema
 	s.mu.Unlock()
-	if !running {
+	if sd == nil {
 		return
 	}
+	// Until the mirror that answers this hello, a project here may be one its standby took over: the broker has it
+	// set aside first, and the writer must not commit or watch it before.
+	sd.State.Pause()
 	s.announce.Store(true)
 	// What the last session left half answered is given up: the broker that asked is not waiting any more.
 	s.mu.Lock()

@@ -146,6 +146,8 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		return out(map[string]string{"state": t.State})
 	case "merge_pull_request":
 		return s.Messages.forge.CoordinatorMerge(ctx, project, call.ArgsJson), nil
+	case "pull_request_files":
+		return s.Messages.forge.CoordinatorFiles(ctx, project, call.ArgsJson)
 	case "reopen_thread":
 		t, err := s.Hub.Reopen(ctx, str("thread"))
 		if err != nil {
@@ -171,7 +173,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		return outErr(s.Memory.Review(ctx, project, args))
 	case "memory_supersede":
 		return outErr(s.Memory.Supersede(ctx, project, args))
-	case "files_list", "files_read", "files_write", "files_delete", "files_search":
+	case "files_list", "files_read", "files_write", "files_delete", "files_search", "files_review":
 		return outErr(s.Files.Tool(ctx, project, call.Tool, args))
 	case "usage":
 		us, err := s.host.Usages(ctx)

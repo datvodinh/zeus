@@ -142,6 +142,25 @@ type Event struct {
 	Body   []byte
 }
 
+type FileProposal struct {
+	ID          string
+	ProjectID   string
+	ThreadID    string
+	RunID       string
+	MachineID   string
+	Path        string
+	Deleted     bool
+	BaseVersion int32
+	BaseSha256  string
+	Blob        string
+	Sha256      string
+	Size        int64
+	Status      string
+	Note        string
+	CreatedAt   pgtype.Timestamptz
+	DecidedAt   pgtype.Timestamptz
+}
+
 type FileUpload struct {
 	ID        string
 	ProjectID string
@@ -477,6 +496,32 @@ type StateChange struct {
 	Message   string
 	Version   int32
 	CreatedAt pgtype.Timestamptz
+	Pushing   string
+}
+
+type StateFile struct {
+	ProjectID string
+	Path      string
+	Sha       string
+}
+
+type StateHead struct {
+	ProjectID  string
+	Repository string
+	AdoptedAt  pgtype.Timestamptz
+}
+
+type StateHold struct {
+	ID         string
+	ProjectID  string
+	Path       string
+	HeadSha    string
+	KnownSha   string
+	ApprovalID string
+	Status     string
+	DecidedBy  string
+	CreatedAt  pgtype.Timestamptz
+	DecidedAt  pgtype.Timestamptz
 }
 
 type StreamHead struct {

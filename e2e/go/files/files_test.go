@@ -12,9 +12,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Project files: the coordinator writes a note, a thread finds it (and memory/ and the README map) in
-// $PROJECT_FILES and writes back before its turn ends; secrets stay on the computer. With a repository a file changed
-// on both sides keeps the later write (git holds the other), and a file the thread removed goes too.
+// Project files: the coordinator writes a note, a thread finds it (and memory/ and the README map) in $PROJECT_FILES,
+// and what it changes there is proposed when its turn ends (secrets stay on the computer). Accepted from the wake, a
+// proposal made from a version the project moved on from is stale and writes nothing; a proposed removal goes.
 func TestProjectFiles(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -22,11 +22,15 @@ func TestProjectFiles(t *testing.T) {
 	chat := "chat:" + pr.Id
 	c := b.StartCoordinator(`{"rules":[
 	 {"match":["thread.idle","Edited."],"steps":[
+	   {"mcp":"files_review","args":{"ids":"{{env.file_proposals}}","action":"accept"}},
+	   {"mcp":"files_read","args":{"path":"notes/plan.md"}},
+	   {"mcp":"post_message","args":{"text":"Plan: {{last.text}}"}},
 	   {"mcp":"files_list","args":{"prefix":"notes/"}},
 	   {"mcp":"post_message","args":{"text":"List: {{last.count}}"}}]},
 	 {"match":["editing now"],"steps":[
 	   {"mcp":"files_write","args":{"path":"notes/plan.md","text":"Ship on Monday"}}]},
 	 {"match":["thread.idle","Used the notes."],"steps":[
+	   {"mcp":"files_review","args":{"ids":"{{env.file_proposals}}","action":"accept"}},
 	   {"mcp":"files_read","args":{"path":"notes/result.md"}},
 	   {"mcp":"post_message","args":{"text":"Result: {{last.text}}"}},
 	   {"mcp":"files_search","args":{"query":"FRIDAY"}},
@@ -62,16 +66,18 @@ func TestProjectFiles(t *testing.T) {
 		return m != nil && strings.HasPrefix(m.Text, "List: ")
 	})
 	texts := strings.Join(app.Text(chat), "\n")
-	// plan.md alone: no conflict copy, not result.md, which the thread removed, never token.txt.
-	if !strings.Contains(texts, "Hits 2") || !strings.Contains(texts, "List: 1") {
+	// plan.md alone, still the coordinator's: no conflict copy, not result.md, which the thread removed, never token.txt.
+	if !strings.Contains(texts, "Hits 2") || !strings.Contains(texts, "List: 1") || !strings.Contains(texts, "Plan: Ship on Monday") {
 		t.Fatalf("chat %q", texts)
 	}
 
 	var thread string
-	var writes []map[string]any
+	var writes, reviews []map[string]any
 	var list string
 	for _, call := range kit.Calls(c.Calls(), "mcp") {
 		switch call["tool"] {
+		case "files_review":
+			reviews = append(reviews, call)
 		case "start_thread":
 			var r struct{ Thread string }
 			_ = json.Unmarshal([]byte(call["result"].(string)), &r)
@@ -89,6 +95,10 @@ func TestProjectFiles(t *testing.T) {
 	if !strings.Contains(list, "notes/plan.md") || strings.Contains(list, "conflict") || strings.Contains(list, "token.txt") ||
 		strings.Contains(list, "notes/result.md") {
 		t.Fatalf("list %s", list)
+	}
+	if len(reviews) != 2 || strings.Count(reviews[0]["result"].(string), `"status":"accepted"`) != 1 ||
+		!strings.Contains(reviews[1]["result"].(string), `"status":"stale"`) || !strings.Contains(reviews[1]["result"].(string), `"status":"accepted"`) {
+		t.Fatalf("reviews %v", reviews)
 	}
 
 	// The thread saw the note, project memory and the map in its copy.

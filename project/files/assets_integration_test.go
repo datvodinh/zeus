@@ -112,14 +112,31 @@ func TestSyncIndexesWhatRunsWriteThroughTheMount(t *testing.T) {
 	}
 }
 
-func TestAReferenceRemovedInGitTakesItsAsset(t *testing.T) {
+// single-writer: a reference file changed on the branch counts once a person keeps it.
+func TestAKeptReferenceFollowsItsAsset(t *testing.T) {
 	w, a := assetWorld(t)
 	ctx := context.Background()
+	a.objs["pg/renders/frame.png"] = []byte(picture)
+	ref := assets.Ref{Object: "renders/frame.png", Size: int64(len(picture)), Type: "image/png", SHA256: shaHex([]byte(picture))}
+	if err := w.s.Import(ctx, "pg", GitFolder+"renders/frame.png"+assets.RefSuffix, ref.Render(), true, "Dat"); err != nil {
+		t.Fatal(err)
+	}
+	if b := w.row2("renders/frame.png"); b != assetBlob+ref.SHA256 {
+		t.Fatalf("blob = %q", b)
+	}
+	ref.Object = "renders/other.png"
+	if err := w.s.Import(ctx, "pg", GitFolder+"renders/frame.png"+assets.RefSuffix, ref.Render(), true, "Dat"); err != nil {
+		t.Fatal(err)
+	}
+	if w.row2("renders/other.png") != "" {
+		t.Error("a reference file naming another object was taken")
+	}
 	w.put2("draft.png", picture)
-	_ = w.git.Delete(ctx, "pg", GitFolder+"draft.png"+assets.RefSuffix, "")
-	w.s.Sync(ctx)
-	if w.row2("draft.png") != "" || len(a.objs) != 0 {
-		t.Errorf("row %q, objects %v", w.row2("draft.png"), a.objs)
+	if err := w.s.Import(ctx, "pg", GitFolder+"draft.png"+assets.RefSuffix, nil, false, "Dat"); err != nil {
+		t.Fatal(err)
+	}
+	if w.row2("draft.png") != "" || a.objs["pg/draft.png"] != nil {
+		t.Errorf("a kept removal left row %q, object %v", w.row2("draft.png"), a.objs["pg/draft.png"] != nil)
 	}
 }
 

@@ -19,9 +19,9 @@ import (
 const Piece = 256 << 10
 
 // table is one table with rows of a project: where picks them (t is the table, $1 the project's id), order is
-// the order they must be written in when it matters.
+// the order they must be written in when it matters, and serial a column the end that writes them numbers itself.
 type table struct {
-	name, where, order string
+	name, where, order, serial string
 }
 
 const (
@@ -36,32 +36,38 @@ const (
 // tables are the tables that hold a project, a table after the ones its rows point to. Leases, your computers,
 // the settings and the usage meters are the control side's and stay where they are.
 var tables = []table{
-	{"projects", `t.id = $1`, ""},
-	{"threads", byProject, "t.created_at, t.id"},
-	{"coordinator_state", byProject, ""},
-	{"wakes", byProject, ""},
-	{"schedules", byProject, ""},
-	{"schedule_runs", `t.schedule_id IN (SELECT id FROM schedules WHERE project_id = $1)`, ""},
-	{"conversations", byProject, ""},
-	{"peer_messages", byProject, ""},
-	{"project_outbox", byProject, "t.n"},
-	{"policy_files", byProject, ""},
-	{"memory_entries", byProject, ""},
-	{"memory_versions", `t.entry_id IN (SELECT id FROM memory_entries WHERE project_id = $1)`, ""},
-	{"project_files", byProject, ""},
-	{"project_file_versions", byProject, ""},
-	{"file_uploads", byProject, ""},
-	{"pull_requests", byProject, ""},
-	{"pull_request_streams", byProject, ""},
-	{"approvals", byProject, ""},
-	{"questions", byProject, ""},
-	{"runs", byThread, ""},
-	{"held_inputs", `t.run_id IN (SELECT id FROM runs WHERE thread_id IN (SELECT id FROM threads WHERE project_id = $1))`, "t.run_id, t.n"},
-	{"project_takes", byProject, "t.taken_at, t.from_machine"},
-	{"checkpoints", byThread, ""},
-	{"capability_calls", byThread, ""},
-	{"events", ItsStreams, "t.stream, t.seq"},
-	{"stream_heads", ItsStreams, ""},
+	{"projects", `t.id = $1`, "", ""},
+	{"threads", byProject, "t.created_at, t.id", ""},
+	{"coordinator_state", byProject, "", ""},
+	{"wakes", byProject, "", ""},
+	{"schedules", byProject, "", ""},
+	{"schedule_runs", `t.schedule_id IN (SELECT id FROM schedules WHERE project_id = $1)`, "", ""},
+	{"conversations", byProject, "", ""},
+	{"peer_messages", byProject, "", ""},
+	{"project_outbox", byProject, "t.n", ""},
+	{"policy_files", byProject, "", ""},
+	{"memory_entries", byProject, "", ""},
+	{"memory_versions", `t.entry_id IN (SELECT id FROM memory_entries WHERE project_id = $1)`, "", ""},
+	{"project_files", byProject, "", ""},
+	{"project_file_versions", byProject, "", ""},
+	{"file_uploads", byProject, "", ""},
+	{"file_proposals", byProject, "", ""},
+	{"state_files", byProject, "", ""},
+	{"state_heads", byProject, "", ""},
+	{"state_holds", byProject, "", ""},
+	// What waits for the writer's commit goes with the records it was written from; its ids are each database's own.
+	{"state_changes", byProject, "t.id", "id"},
+	{"pull_requests", byProject, "", ""},
+	{"pull_request_streams", byProject, "", ""},
+	{"approvals", byProject, "", ""},
+	{"questions", byProject, "", ""},
+	{"runs", byThread, "", ""},
+	{"held_inputs", `t.run_id IN (SELECT id FROM runs WHERE thread_id IN (SELECT id FROM threads WHERE project_id = $1))`, "t.run_id, t.n", ""},
+	{"project_takes", byProject, "t.taken_at, t.from_machine", ""},
+	{"checkpoints", byThread, "", ""},
+	{"capability_calls", byThread, "", ""},
+	{"events", ItsStreams, "t.stream, t.seq", ""},
+	{"stream_heads", ItsStreams, "", ""},
 }
 
 // Names are the tables that hold a project, in the order they are carried.
@@ -201,14 +207,31 @@ func Import(ctx context.Context, tx pgx.Tx, name string, rows []byte) error {
 		if t.name != name {
 			continue
 		}
-		// The table name is one of the list above.
-		_, err := tx.Exec(ctx, `INSERT INTO `+name+` SELECT r.* FROM jsonb_array_elements($1::jsonb) e, jsonb_populate_record(null::`+name+`, e) r ON CONFLICT DO NOTHING`, string(rows))
+		cols := "r.*"
+		into := name
+		if t.serial != "" {
+			var err error
+			if cols, err = columnsBut(ctx, tx, name, t.serial); err != nil {
+				return fmt.Errorf("write %s: %w", name, err)
+			}
+			into = name + " (" + cols + ")"
+		}
+		// The table name and its columns are the list's above, as this schema has them.
+		_, err := tx.Exec(ctx, `INSERT INTO `+into+` SELECT `+cols+` FROM jsonb_array_elements($1::jsonb) e, jsonb_populate_record(null::`+name+`, e) r ON CONFLICT DO NOTHING`, string(rows))
 		if err != nil {
 			return fmt.Errorf("write %s: %w", name, err)
 		}
 		return nil
 	}
 	return fmt.Errorf("%q holds no project", name)
+}
+
+// columnsBut are the columns of table in the schema tx sees, but, quoted and in order.
+func columnsBut(ctx context.Context, tx pgx.Tx, table, but string) (string, error) {
+	var cols string
+	err := tx.QueryRow(ctx, `SELECT string_agg(quote_ident(attname), ', ' ORDER BY attnum) FROM pg_attribute
+		WHERE attrelid = to_regclass($1) AND attnum > 0 AND NOT attisdropped AND attname <> $2`, table, but).Scan(&cols)
+	return cols, err
 }
 
 // Delete removes every row of the project.
@@ -226,12 +249,21 @@ func Delete(ctx context.Context, tx pgx.Tx, project string) error {
 	return nil
 }
 
-// Blobs are the names of the project's blobs in store: its files and their versions, its checkpoints, and each
-// thread's cover and step pictures.
+// Blobs are the names of the project's blobs in store: its files, their versions and the files threads proposed,
+// its checkpoints, and each thread's cover and step pictures.
 func Blobs(ctx context.Context, tx pgx.Tx, project string, store *blob.Store) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT blob FROM project_files WHERE project_id = $1
+	q := `SELECT blob FROM project_files WHERE project_id = $1
 		UNION SELECT blob FROM project_file_versions WHERE project_id = $1
-		UNION SELECT c.id FROM checkpoints c JOIN threads t ON t.id = c.thread_id WHERE t.project_id = $1`, project)
+		UNION SELECT c.id FROM checkpoints c JOIN threads t ON t.id = c.thread_id WHERE t.project_id = $1`
+	var proposals bool
+	if err := tx.QueryRow(ctx, `SELECT to_regclass('file_proposals') IS NOT NULL`).Scan(&proposals); err != nil {
+		return nil, err
+	}
+	// A schema before threads proposed files has none.
+	if proposals {
+		q += ` UNION SELECT blob FROM file_proposals WHERE project_id = $1 AND status = 'proposed'`
+	}
+	rows, err := tx.Query(ctx, q, project)
 	if err != nil {
 		return nil, err
 	}

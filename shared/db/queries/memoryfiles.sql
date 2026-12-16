@@ -5,13 +5,10 @@ SELECT * FROM memory_entries WHERE project_id = $1 ORDER BY created_at, id;
 -- name: SetMemoryFile :exec
 UPDATE memory_entries SET path = $2, mirrored = $3 WHERE id = $1;
 
--- name: SetMemoryPull :exec
-UPDATE memory_entries SET pull = $2 WHERE id = $1;
-
 -- name: MemoryFromFile :one
--- An entry as a file in the repository says it, the file being newer than what was written.
+-- An entry as a file a person kept on the branch says it.
 UPDATE memory_entries SET body = $2, kind = $3, subject = $4, pinned = $5, expires_at = $6, due_at = $7, status = $8,
-  path = $9, mirrored = $10, actor = 'repository', version = version + 1, updated_at = now()
+  path = $9, mirrored = $10, actor = $11, trust = $12, version = version + 1, updated_at = now()
 WHERE id = $1 RETURNING *;
 
 -- name: CopyWorkspaceMemory :execrows

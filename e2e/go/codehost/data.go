@@ -142,7 +142,11 @@ func addData(g *Host, mux *http.ServeMux) {
 		if !ok {
 			return
 		}
-		out, err := g.gitIn(repo, "", nil, "ls-tree", "-r", r.PathValue("ref"))
+		args := []string{"ls-tree", r.PathValue("ref")}
+		if r.URL.Query().Get("recursive") != "" {
+			args = []string{"ls-tree", "-r", "-t", r.PathValue("ref")}
+		}
+		out, err := g.gitIn(repo, "", nil, args...)
 		if err != nil {
 			fail(w, http.StatusNotFound, "Not Found")
 			return
@@ -155,6 +159,18 @@ func addData(g *Host, mux *http.ServeMux) {
 			}
 		}
 		answer(w, http.StatusOK, map[string]any{"tree": tree, "truncated": false})
+	})
+	mux.HandleFunc("GET /repos/{o}/{r}/git/blobs/{sha}", func(w http.ResponseWriter, r *http.Request) {
+		repo, ok := g.allowed(w, r)
+		if !ok {
+			return
+		}
+		raw, err := exec.Command("git", "-C", g.bare(repo), "cat-file", "blob", r.PathValue("sha")).Output()
+		if err != nil {
+			fail(w, http.StatusNotFound, "Not Found")
+			return
+		}
+		answer(w, http.StatusOK, map[string]any{"sha": r.PathValue("sha"), "size": len(raw), "encoding": "base64", "content": base64.StdEncoding.EncodeToString(raw)})
 	})
 	mux.HandleFunc("PATCH /repos/{o}/{r}/pulls/{n}", func(w http.ResponseWriter, r *http.Request) {
 		repo, ok := g.allowed(w, r)

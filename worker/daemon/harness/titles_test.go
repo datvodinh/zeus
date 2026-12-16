@@ -30,6 +30,7 @@ func TestAgentToolTitleNamesEachAgentTool(t *testing.T) {
 		{"sessions_spawn", map[string]any{"title": "Fix the build"}, "Start a sub-thread: Fix the build"},
 		{"sessions_wait", nil, "Wait for sub-threads"},
 		{"capability_call", map[string]any{"command": "camera.snap", "node": "phone"}, "Run camera.snap on phone"},
+		{"file_propose", map[string]any{"path": "notes/plan.md"}, "Propose notes/plan.md"},
 		{"some_new_tool", nil, "some new tool"},
 		{"", nil, ""},
 	}
@@ -95,6 +96,8 @@ func TestCoordToolTitleNamesEachCoordinatorTool(t *testing.T) {
 		{"resolve_thread", nil, "Resolve a thread"},
 		{"reopen_thread", nil, "Reopen a thread"},
 		{"merge_pull_request", nil, "Merge a pull request"},
+		{"pull_request_files", nil, "Read a pull request's files"},
+		{"files_review", nil, "Review proposed files"},
 		{"resume_thread", nil, "Resume a thread"},
 		{"memory_read", nil, "Read project memory"},
 		{"memory_write", nil, "Save to project memory"},

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -136,31 +137,65 @@ func TestMovingAGitFileMovesItOnTheBranch(t *testing.T) {
 	}
 }
 
-func TestSyncFollowsWhatThreadsMergeIntoTheBranch(t *testing.T) {
+// single-writer: a read is the version the row names, never what the branch has now, so a change on the branch
+// nobody kept is read by no one.
+func TestReadIsTheVersionTheRowNamesNotTheBranch(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	_ = w.git.Write(ctx, "pg", GitFolder+"research/r.md", []byte("merged from a pull request\n"), "")
-	_ = w.git.Write(ctx, "pg", GitFolder+"research/waiting.md", []byte("not committed yet\n"), "")
-	w.git.waiting[GitFolder+"research/waiting.md"] = true
-	w.s.Sync(ctx)
+	w.put2("notes/plan.md", "# The plan\n")
+	_ = w.git.Write(ctx, "pg", GitFolder+"notes/plan.md", []byte("changed on the branch, not kept\n"), "")
+	w.s.cache = gitCache{}
+	if got := w.read2("notes/plan.md"); got != "# The plan\n" {
+		t.Fatalf("read %q", got)
+	}
+	if got := w.read2("notes/plan.md"); got != "# The plan\n" || len(w.git.reads) != 1 {
+		t.Errorf("read %q, went to git %d times; the second read is the cache's", got, len(w.git.reads))
+	}
+	w.s.cache = gitCache{}
+	w.git.blobs[strings.TrimPrefix(w.row2("notes/plan.md"), gitBlob)] = []byte("other bytes\n")
+	var buf bytes.Buffer
+	if err := w.s.readFile(ctx, "pg", nil, "notes/plan.md", &buf); err == nil || !strings.Contains(err.Error(), "other bytes") {
+		t.Errorf("bytes git answered under another name were read: %q, %v", buf.String(), err)
+	}
+}
+
+// single-writer: a change on the branch reaches the files only when a person keeps it.
+func TestAKeptChangeIsTakenIntoTheFiles(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	keep := func(p, body string, found bool) {
+		t.Helper()
+		if err := w.s.Import(ctx, "pg", GitFolder+p, []byte(body), found, "Dat"); err != nil {
+			t.Fatalf("keep %s: %v", p, err)
+		}
+	}
+	keep("research/r.md", "kept from a commit\n", true)
 	if b := w.row2("research/r.md"); !inGit(b) {
-		t.Fatalf("no git row for the merged file: %q", b)
+		t.Fatalf("no git row for the kept file: %q", b)
 	}
-	if w.row2("research/waiting.md") != "" {
-		t.Error("a file still waiting for its commit was indexed from the head")
-	}
-	if got := w.read2("research/r.md"); got != "merged from a pull request\n" {
+	if got := w.read2("research/r.md"); got != "kept from a commit\n" {
 		t.Errorf("read back %q", got)
 	}
-	_ = w.git.Write(ctx, "pg", GitFolder+"research/r.md", []byte("changed in git\n"), "")
-	w.s.Sync(ctx)
-	if got := w.read2("research/r.md"); got != "changed in git\n" {
-		t.Errorf("after a change in git: %q", got)
+	keep("research/r.md", "changed and kept\n", true)
+	if got := w.read2("research/r.md"); got != "changed and kept\n" {
+		t.Errorf("after a kept change: %q", got)
 	}
-	_ = w.git.Delete(ctx, "pg", GitFolder+"research/r.md", "")
-	w.s.Sync(ctx)
+	if f, _ := w.q.GetFile(ctx, store.GetFileParams{ProjectID: "pg", Path: "research/r.md"}); f.Version != 2 || f.Actor != "human" {
+		t.Errorf("version %d by %q, want 2 by a person", f.Version, f.Actor)
+	}
+	keep("research/r.md", "", false)
 	if w.row2("research/r.md") != "" {
-		t.Error("a file removed in git is still listed")
+		t.Error("a kept removal left the file listed")
+	}
+	keep("../escape.md", "out of the folder\n", true)
+	keep(".trash/r.md", "into Recently Deleted\n", true)
+	if fs, _ := w.q.ListFiles(ctx, "pg"); len(fs) != 0 {
+		t.Errorf("paths that are no project file were taken: %v", fs)
+	}
+	w.put2("pic.png", "\x89PNG\r\n\x1a\n\x00")
+	keep("pic.png", "text over a picture\n", true)
+	if b := w.row2("pic.png"); inGit(b) {
+		t.Error("a file the bucket keeps was replaced from the branch")
 	}
 }
 

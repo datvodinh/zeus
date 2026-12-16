@@ -35,7 +35,7 @@ func (q *Queries) DoneStateChange(ctx context.Context, arg DoneStateChangeParams
 }
 
 const pendingStateChange = `-- name: PendingStateChange :one
-SELECT id, project_id, path, body, deleted, message, version, created_at FROM state_changes WHERE project_id = $1 AND path = $2
+SELECT id, project_id, path, body, deleted, message, version, created_at, pushing FROM state_changes WHERE project_id = $1 AND path = $2
 `
 
 type PendingStateChangeParams struct {
@@ -55,12 +55,13 @@ func (q *Queries) PendingStateChange(ctx context.Context, arg PendingStateChange
 		&i.Message,
 		&i.Version,
 		&i.CreatedAt,
+		&i.Pushing,
 	)
 	return i, err
 }
 
 const pendingStateChanges = `-- name: PendingStateChanges :many
-SELECT id, project_id, path, body, deleted, message, version, created_at FROM state_changes WHERE project_id = $1 ORDER BY id
+SELECT id, project_id, path, body, deleted, message, version, created_at, pushing FROM state_changes WHERE project_id = $1 ORDER BY id
 `
 
 func (q *Queries) PendingStateChanges(ctx context.Context, projectID string) ([]StateChange, error) {
@@ -81,6 +82,7 @@ func (q *Queries) PendingStateChanges(ctx context.Context, projectID string) ([]
 			&i.Message,
 			&i.Version,
 			&i.CreatedAt,
+			&i.Pushing,
 		); err != nil {
 			return nil, err
 		}

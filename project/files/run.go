@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"example.com/app/shared/common/text"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
@@ -82,44 +81,77 @@ func (s *Service) RunGet(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(buf.Bytes())
 }
 
-// filesPut: PUT /v1/files/{run}/raw?path=&base=, a changed file from the run's copy at turn end.
+// RunPut: PUT /v1/files/{run}/raw?path=&base=, a file the run changed, sent at turn end. It is a proposal: the
+// coordinator decides it, and until then only the run's own thread sees it.
 func (s *Service) RunPut(w http.ResponseWriter, r *http.Request) {
 	run, t, ok := s.fileRun(w, r)
 	if !ok {
 		return
 	}
-	base, err := strconv.Atoi(r.URL.Query().Get("base"))
-	if err != nil || base < 0 {
-		http.Error(w, "base is the version the run had (0 for a new file)", http.StatusBadRequest)
-		return
-	}
-	f, conflict, err := s.putFile(r.Context(), t.ProjectID, r.URL.Query().Get("path"), int32(base), http.MaxBytesReader(w, r.Body, fileMax+1),
-		"thread", t.ID, text.OneLine(t.Title, 40))
+	p, err := cleanFilePath(r.URL.Query().Get("path"), true)
 	if err != nil {
 		httpErr(w, err)
 		return
 	}
-	s.host.Audit(r.Context(), pgval.Text(run.MachineID), "file.put", map[string]any{"thread": t.ID, "path": f.Path, "bytes": f.Size, "conflict": conflict})
+	base, ok := s.runBase(w, r, t.ProjectID, p)
+	if !ok {
+		return
+	}
+	out, err := s.propose(r.Context(), run, t, p, base, http.MaxBytesReader(w, r.Body, fileMax+1), false)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	s.host.Audit(r.Context(), pgval.Text(run.MachineID), "file.propose", map[string]any{"thread": t.ID, "path": out["path"], "id": out["id"]})
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"path": f.Path, "version": f.Version, "sha256": f.Sha256, "conflict": conflict})
+	_ = json.NewEncoder(w).Encode(out)
 }
 
-// filesDelete: DELETE /v1/files/{run}/raw?path=&base=, a file the run removed from its copy.
+// RunDelete: DELETE /v1/files/{run}/raw?path=&base=, a file the run removed from its copy: a proposal to delete it,
+// or, for a new file the thread proposed, the proposal withdrawn.
 func (s *Service) RunDelete(w http.ResponseWriter, r *http.Request) {
 	run, t, ok := s.fileRun(w, r)
 	if !ok {
 		return
 	}
-	base, err := strconv.Atoi(r.URL.Query().Get("base"))
-	if err != nil || base < 1 {
-		http.Error(w, "base is the version the run had", http.StatusBadRequest)
-		return
-	}
-	p := r.URL.Query().Get("path")
-	if err := s.trashFile(r.Context(), t.ProjectID, p, int32(base)); err != nil {
+	p, err := cleanFilePath(r.URL.Query().Get("path"), true)
+	if err != nil {
 		httpErr(w, err)
 		return
 	}
-	s.host.Audit(r.Context(), pgval.Text(run.MachineID), "file.delete", map[string]any{"thread": t.ID, "path": p})
+	base, ok := s.runBase(w, r, t.ProjectID, p)
+	if !ok {
+		return
+	}
+	out, err := s.propose(r.Context(), run, t, p, base, nil, true)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	s.host.Audit(r.Context(), pgval.Text(run.MachineID), "file.propose", map[string]any{"thread": t.ID, "path": p, "id": out["id"], "delete": true})
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// runBase is the version a run's change was made from: base, or base_sha256, the content a worktree's branch
+// started from ("none": no file), which must be the file's current version.
+func (s *Service) runBase(w http.ResponseWriter, r *http.Request, project, p string) (int32, bool) {
+	q := r.URL.Query()
+	if sum, ok := q["base_sha256"]; ok {
+		cur, err := s.q.GetFile(r.Context(), store.GetFileParams{ProjectID: project, Path: p})
+		switch {
+		case err == nil && cur.Sha256 == sum[0]:
+			return cur.Version, true
+		case err != nil && sum[0] == "none":
+			return 0, true
+		}
+		http.Error(w, p+" changed in the project since your branch's base: fetch origin, rebase onto the "+
+			"integration branch, and propose it again", http.StatusConflict)
+		return 0, false
+	}
+	base, err := strconv.Atoi(q.Get("base"))
+	if err != nil || base < 0 {
+		http.Error(w, "base is the version the run had (0 for a new file), or base_sha256 the content its branch started from", http.StatusBadRequest)
+		return 0, false
+	}
+	return int32(base), true
 }

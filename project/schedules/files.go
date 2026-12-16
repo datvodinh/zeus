@@ -15,9 +15,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Schedules are files in the repository (.zeus/schedules/<name>.yaml) and the rows are the scheduler's index. The
-// mirror writes a file when its row changes and the read-back takes a file changed in git into its row, so an edited
-// schedule runs at its new time and keeps its runs. Schedules merge freely (D8): only the policy file asks you.
+// Schedules are files in the repository (.zeus/schedules/<name>.yaml) and the rows are the scheduler's index: the
+// mirror writes a file when its row changes. A file changed on the branch reaches its row only when a person keeps
+// the change (Import), so no file starts, resumes or deletes a schedule on its own.
 
 // Folder is where schedule files live.
 var Folder = state.File("schedules/")
@@ -115,8 +115,8 @@ func (s *Service) lock(project string) func() {
 	return m.Unlock
 }
 
-// FilesLoop mirrors every project's schedules to files and reads them back, every interval, until ctx ends. The
-// interval follows SetFilesPace, since a computer learns the broker's pace from its mirror after it starts.
+// FilesLoop mirrors every project's schedules to files every interval, until ctx ends. The interval follows
+// SetFilesPace, since a computer learns the broker's pace from its mirror after it starts.
 func (s *Service) FilesLoop(ctx context.Context, every time.Duration) {
 	if s.files == nil {
 		return
@@ -152,9 +152,6 @@ func (s *Service) filesPass(ctx context.Context) {
 	for _, p := range ps {
 		unlock := s.lock(p)
 		s.mirror(ctx, p)
-		if err := s.readBack(ctx, p); err != nil && !errors.Is(err, state.ErrNoRepository) {
-			s.logger().Info("schedule files not read; the schedules stay as they are", "project", p, "err", err)
-		}
 		unlock()
 	}
 }
@@ -216,68 +213,49 @@ func (s *Service) newPath(sc *pb.Schedule, taken map[string]bool) string {
 	return Folder + name + "-" + tail + ".yaml"
 }
 
-// readBack takes the schedule files at the integration branch's head into the rows: a changed file changes its
-// schedule, a new file is a new schedule, and a schedule whose file was removed is deleted.
-func (s *Service) readBack(ctx context.Context, project string) error {
-	// The rows first: a schedule written after the listing must not look removed.
+// Import takes a schedule file a person kept on the branch into its schedule: a changed file changes it, a new file
+// is a new schedule, and a removed file deletes it.
+func (s *Service) Import(ctx context.Context, project, p string, body []byte, found bool, by string) error {
+	unlock := s.lock(project)
+	defer unlock()
 	rows, err := s.q.ListSchedules(ctx, project)
 	if err != nil {
 		return err
 	}
-	l, err := s.files.List(ctx, project, Folder)
+	var cur *store.Schedule
+	for i := range rows {
+		if rows[i].Path == p {
+			cur = &rows[i]
+		}
+	}
+	if !found {
+		if cur == nil {
+			return nil
+		}
+		_, err := s.Act(ctx, by, cur.ID, "delete", true)
+		return err
+	}
+	if !strings.HasSuffix(p, ".yaml") {
+		return nil
+	}
+	sc, err := parse(body)
 	if err != nil {
 		return err
 	}
-	byPath, byID := map[string]store.Schedule{}, map[string]store.Schedule{}
-	for _, r := range rows {
-		byID[r.ID] = r
-		if r.Path != "" {
-			byPath[r.Path] = r
+	if cur == nil && sc.Id != "" {
+		if r, err := s.q.GetSchedule(ctx, sc.Id); err == nil && r.ProjectID == project {
+			cur = &r
 		}
 	}
-	for p, sha := range l.Files {
-		r, known := byPath[p]
-		if l.Waiting[p] || !strings.HasSuffix(p, ".yaml") || (known && r.Mirrored == sha) {
-			continue
-		}
-		body, found, err := s.files.Read(ctx, project, p)
-		if err != nil || !found {
-			continue
-		}
-		sc, err := parse(body)
-		if err != nil {
-			s.logger().Info("schedule file left out", "path", p, "err", err)
-			continue
-		}
-		if !known {
-			r, known = byID[sc.Id]
-		}
-		sc.Project = project
-		if known {
-			sc.Id = r.ID
-		} else {
-			sc.Id = ""
-		}
-		saved, err := s.set(ctx, "repository", sc, true)
-		if err != nil {
-			s.logger().Info("schedule file left out", "path", p, "err", err)
-			if known {
-				_ = s.q.SetScheduleFile(ctx, store.SetScheduleFileParams{ID: r.ID, Path: p, Mirrored: sha})
-			}
-			continue
-		}
-		// The file stays as it was written: the row renders it differently (an id, defaults), and rewriting it
-		// would race whoever wrote it.
-		_ = s.q.SetScheduleRendered(ctx, store.SetScheduleRenderedParams{ID: saved.Id, Path: p, Mirrored: sha, Rendered: state.BlobSHA(render(saved))})
+	sc.Project, sc.Id = project, ""
+	if cur != nil {
+		sc.Id = cur.ID
 	}
-	for p, r := range byPath {
-		if _, there := l.Files[p]; there || l.Waiting[p] || r.Mirrored == "" {
-			continue
-		}
-		// Its file was removed in git: the schedule goes too.
-		if _, err := s.Act(ctx, "repository", r.ID, "delete", true); err != nil {
-			s.logger().Info("schedule not deleted", "schedule", r.ID, "err", err)
-		}
+	saved, err := s.set(ctx, by, sc, true)
+	if err != nil {
+		return err
 	}
-	return nil
+	// The file stays as it was written: the row renders it differently (an id, defaults), and rewriting it
+	// would race whoever wrote it.
+	return s.q.SetScheduleRendered(ctx, store.SetScheduleRenderedParams{ID: saved.Id, Path: p, Mirrored: state.BlobSHA(body), Rendered: state.BlobSHA(render(saved))})
 }

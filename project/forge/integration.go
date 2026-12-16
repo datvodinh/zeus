@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"example.com/app/shared/common/stategit"
 	"example.com/app/shared/common/who"
@@ -157,14 +158,16 @@ func (s *Service) CoordinatorMerge(ctx context.Context, project string, argsJSON
 	if err != nil {
 		return no("%v", err)
 	}
-	policy, err := touchesPolicy(mctx, r, a.Number)
+	state, err := stateFilesIn(mctx, r, a.Number)
 	if err != nil {
 		return no("%v", err)
 	}
-	if policy {
-		if ok, why := s.host.PolicyChange(ctx, project, repo, a.Number, now.HeadSha); !ok {
-			return no("%s", why)
-		}
+	if len(state) > 0 {
+		s.host.Audit(ctx, "coordinator:"+project, "pr.merge_refused", map[string]any{"repo": repo, "number": a.Number, "state_files": state})
+		return answer(map[string]any{"ok": false, "state_files": state, "error": fmt.Sprintf(
+			"#%d changes %s, the project's memory and files, which change only through proposals: ask the thread that "+
+				"opened it (message_thread) to take those changes out of its branch and propose them with memory_propose or "+
+				"file_propose, push, then merge it again", a.Number, strings.Join(state, ", "))})
 	}
 	if err := r.Merge(mctx, a.Number, now.HeadSha); err != nil {
 		// GitHub answers 405 for a pull request it cannot merge, a conflict among them.
@@ -176,9 +179,6 @@ func (s *Service) CoordinatorMerge(ctx context.Context, project string, argsJSON
 		return no("%v", err)
 	}
 	s.host.Audit(ctx, "coordinator:"+project, "pr.merge", map[string]any{"repo": repo, "number": a.Number, "head": now.HeadSha, "base": now.Base})
-	if policy {
-		s.policyMerged(mctx, project, r)
-	}
 	merged, _ := s.refresh(ctx, k)
 	out := map[string]any{"ok": true, "link": link(repo, a.Number)}
 	if merged != nil {

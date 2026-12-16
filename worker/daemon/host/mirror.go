@@ -52,6 +52,7 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	if p := snap.Fields["paces"].GetStructValue().GetFields(); p != nil {
 		sd.Follow(pacesOf(p))
 	}
+	sd.State.Resume()
 	if s.announce.CompareAndSwap(true, false) {
 		if rows, err := pool.Query(ctx, `SELECT id FROM projects`); err == nil {
 			ids, _ := pgx.CollectRows(rows, pgx.RowTo[string])

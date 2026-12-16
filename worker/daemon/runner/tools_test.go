@@ -398,7 +398,7 @@ func TestAPullRequestWithASecretIsNotOpened(t *testing.T) {
 
 func TestTheBriefPutsDocumentsInTheRepository(t *testing.T) {
 	t.Parallel()
-	for _, want := range []string{".zeus/files/", "open_pull_request", "Redact secrets", "5 MB"} {
+	for _, want := range []string{".zeus/files/", "file_propose", "leave .zeus/ out", "open_pull_request", "Redact secrets", "5 MB"} {
 		if !strings.Contains(workerBrief, want) {
 			t.Errorf("the brief does not say %q", want)
 		}

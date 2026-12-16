@@ -18,9 +18,15 @@ func (r Rows) Add(table string, rows []byte) error {
 	return nil
 }
 
+// followers are tables whose rows follow other records, never late on their own: stream_heads the events,
+// policy_files Settings, and the state writer's own the records it commits from.
+var followers = map[string]bool{
+	"stream_heads": true, "policy_files": true, "state_files": true, "state_heads": true, "state_changes": true,
+}
+
 // Late are the rows of aside the copy did not hold: an event past its stream's head in the copy, and any other row
-// that is not in the copy as it is, new or changed. stream_heads follows the events and policy_files follows Settings
-// and git, so both are left out. A row that was in the copy and is gone from aside is not late: nothing was written.
+// that is not in the copy as it is, new or changed, but a follower's. A row that was in the copy and is gone from
+// aside is not late: nothing was written.
 func Late(t Took, aside Rows) (Rows, error) {
 	out := Rows{}
 	for table, rows := range aside {
@@ -38,10 +44,10 @@ func Late(t Took, aside Rows) (Rows, error) {
 }
 
 func isLate(t Took, table string, row json.RawMessage) (bool, error) {
-	switch table {
-	case "stream_heads", "policy_files":
+	if followers[table] {
 		return false, nil
-	case "events":
+	}
+	if table == "events" {
 		var e event
 		if err := json.Unmarshal(row, &e); err != nil {
 			return false, err

@@ -22,6 +22,9 @@ func (noHost) Repo(context.Context, string) (seam.Repo, error) {
 	return nil, errors.New("no git host in this test")
 }
 func (noHost) Changed(context.Context, string) {}
+func (noHost) Hold(context.Context, string, []store.StateHold) (string, error) {
+	return "", errors.New("no Inbox in this test")
+}
 
 // newService is the writer with no database: for what answers before the store is asked.
 func newService() *Service {
@@ -54,15 +57,13 @@ var badPaths = []string{
 	".zeus//a.md", ".zeus/./a.md", ".zeus/a/", "../.zeus/a.md", "src/.zeus/a.md", ".zeus/a/../b.md",
 }
 
-func TestWriteDeleteAndProposeRefuseAPathOutsideTheStateFolder(t *testing.T) {
+func TestWriteAndDeleteRefuseAPathOutsideTheStateFolder(t *testing.T) {
 	t.Parallel()
 	s := newService()
 	ctx := context.Background()
 	for _, p := range badPaths {
 		wantCode(t, s.Write(ctx, "p1", p, []byte("x"), "m"), "bad_request")
 		wantCode(t, s.Delete(ctx, "p1", p, "m"), "bad_request")
-		_, err := s.Propose(ctx, "p1", Proposal{Path: p, File: []byte("x")})
-		wantCode(t, err, "bad_request")
 	}
 }
 
@@ -76,7 +77,7 @@ func TestCheckPathAcceptsFilesUnderTheStateFolder(t *testing.T) {
 	}
 }
 
-func TestWriteAndProposeRefuseASecret(t *testing.T) {
+func TestWriteRefusesASecret(t *testing.T) {
 	t.Parallel()
 	s := newService()
 	secret := []byte("deploy with AKIAIOSFODNN7EXAMPLE")
@@ -85,8 +86,53 @@ func TestWriteAndProposeRefuseASecret(t *testing.T) {
 	if !strings.Contains(err.Error(), ".zeus/notes.md") {
 		t.Errorf("the refusal does not name the file: %v", err)
 	}
-	_, err = s.Propose(context.Background(), "p1", Proposal{Path: ".zeus/notes.md", File: secret})
-	wantCode(t, err, "secret_in_state")
+}
+
+func TestTheLongestImporterPrefixWins(t *testing.T) {
+	t.Parallel()
+	s := newService()
+	var got string
+	imp := func(name string) Import {
+		return func(context.Context, string, string, []byte, bool, string) error { got = name; return nil }
+	}
+	s.Importer(".zeus/", imp("state"))
+	s.Importer(".zeus/memory/", imp("memory"))
+	s.Importer(".zeus/memory/rules/", imp("rules"))
+	for p, want := range map[string]string{
+		".zeus/memory/rules/a.md": "rules", ".zeus/memory/facts/a.md": "memory", ".zeus/policy.yaml": "state",
+	} {
+		got = ""
+		if f := s.importer(p); f == nil || f(context.Background(), "", "", nil, false, "") != nil || got != want {
+			t.Errorf("importer(%q) is %q, want %q", p, got, want)
+		}
+	}
+	if s.importer("src/a.go") != nil {
+		t.Error("a path under no prefix has an importer")
+	}
+}
+
+func TestTheWritersOwnVersionIsRecognized(t *testing.T) {
+	t.Parallel()
+	write := store.StateChange{Body: []byte("a")}
+	removal := store.StateChange{Deleted: true}
+	sent := store.StateChange{Body: []byte("b"), Pushing: BlobSHA([]byte("a"))}
+	for _, c := range []struct {
+		name string
+		c    store.StateChange
+		now  string
+		want bool
+	}{
+		{"what it waits to write", write, BlobSHA([]byte("a")), true},
+		{"another version", write, BlobSHA([]byte("x")), false},
+		{"a removal, gone", removal, "", true},
+		{"a removal, still there", removal, BlobSHA([]byte("a")), false},
+		{"what it sent before a newer write", sent, BlobSHA([]byte("a")), true},
+		{"the newer write", sent, BlobSHA([]byte("b")), true},
+	} {
+		if got := ours(c.c, c.now); got != c.want {
+			t.Errorf("%s: ours = %v, want %v", c.name, got, c.want)
+		}
+	}
 }
 
 func TestInstructionsOfAProjectWithNoRepositoryAreTheRecords(t *testing.T) {

@@ -109,9 +109,9 @@ func (s *Service) generatedFiles(ctx context.Context, project string, _ *store.T
 	}
 	var sb strings.Builder
 	sb.WriteString("# Project files\n\nOne folder for the whole project: every thread gets this copy, synced when a turn starts and ends. " +
-		"Search it with rg or grep. Text files are kept in the project's repository under .zeus/files/, so write a document in your " +
-		"worktree there and open a pull request; this folder's own bytes are for binaries, files of 5 MB or more, and text " +
-		"holding a secret you could not redact.\n\n" +
+		"Search it with rg or grep. What a thread changes here, or offers from its worktree with file_propose, is a proposal: the " +
+		"coordinator accepts or rejects it, and until then only that thread sees it. A project with a repository keeps text files " +
+		"under .zeus/files/ on its integration branch.\n\n" +
 		"- `memory/` project memory, read-only (change it with memory_propose)\n" +
 		"- `uploads/` files the person sent\n- `outputs/` files threads reported\n- `.trash/` deleted files, kept a while\n\n## Files\n\n")
 	dirs := map[string]int{}
@@ -147,7 +147,8 @@ func sizeWord(n int64) string {
 	return fmt.Sprintf("%d bytes", n)
 }
 
-// listFiles is the folder as one reader sees it: stored files and the rendered ones.
+// listFiles is the folder as one reader sees it: stored files and the rendered ones, and a thread's own open
+// proposals over them.
 func (s *Service) listFiles(ctx context.Context, project string, t *store.Thread) ([]fileRef, map[string][]byte, error) {
 	stored, err := s.q.ListFiles(ctx, project)
 	if err != nil {
@@ -158,8 +159,20 @@ func (s *Service) listFiles(ctx context.Context, project string, t *store.Thread
 	for p, b := range gen {
 		out = append(out, fileRef{Path: p, Sha256: shaHex(b), Size: int64(len(b)), ReadOnly: true})
 	}
+	var props map[string]store.FileProposal
+	if t != nil {
+		props = s.threadProposals(ctx, project, t.ID)
+	}
 	for _, f := range stored {
+		if _, ok := props[f.Path]; ok {
+			continue
+		}
 		out = append(out, fileRef{Path: f.Path, Sha256: f.Sha256, Size: f.Size, Version: f.Version, By: f.Actor, Updated: f.UpdatedAt.Time.UTC().Format(time.RFC3339)})
+	}
+	for _, fp := range props {
+		if !fp.Deleted {
+			out = append(out, proposedRef(fp))
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out, gen, nil
@@ -180,6 +193,14 @@ func (s *Service) readFile(ctx context.Context, project string, t *store.Thread,
 		_, err := w.Write(b)
 		return err
 	}
+	if t != nil {
+		if fp, err := s.q.OpenFileProposal(ctx, store.OpenFileProposalParams{ProjectID: project, ThreadID: t.ID, Path: p}); err == nil {
+			if fp.Deleted {
+				return wire.Errf("not_found", "no such file")
+			}
+			return s.blobs.Get(project, fp.Blob, w)
+		}
+	}
 	f, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
 	if err != nil {
 		return wire.Errf("not_found", "no such file")
@@ -195,6 +216,12 @@ func (s *Service) readFile(ctx context.Context, project string, t *store.Thread,
 // putFile stores a new version of p. base is the version the writer saw (0: it did not have the file; -1: no
 // check). On a conflict the content lands at a conflict copy beside it, and that path is returned.
 func (s *Service) putFile(ctx context.Context, project, p string, base int32, body io.Reader, actor, thread, who string) (store.ProjectFile, bool, error) {
+	return s.writeFile(ctx, project, p, base, false, body, actor, thread, who)
+}
+
+// writeFile is putFile; exact checks base in a project with a repository too, and is errStale instead of a conflict
+// copy, before any byte is placed: an accepted proposal lands only on the version it was made from.
+func (s *Service) writeFile(ctx context.Context, project, p string, base int32, exact bool, body io.Reader, actor, thread, who string) (store.ProjectFile, bool, error) {
 	p, err := cleanFilePath(p, true)
 	if err != nil {
 		return store.ProjectFile{}, false, err
@@ -213,9 +240,12 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 		return store.ProjectFile{}, false, wire.Errf("too_big", "a file is at most %s", sizeWord(fileMax))
 	}
 	repo := s.hasRepository(ctx, project)
-	if repo {
+	if repo && !exact {
 		// Git is where a project with a repository merges: the last write wins, with no conflict copy.
 		base = -1
+	}
+	if exact && !s.onBase(ctx, project, p, base, shaHex(raw)) {
+		return store.ProjectFile{}, false, errStale
 	}
 	toGit := ForGit(raw) && repo
 	toAsset := !toGit && repo && s.assets != nil
@@ -285,6 +315,7 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 			return f, false, err
 		}
 		// Someone wrote it in between: fall through to a conflict copy.
+	case errors.Is(err, pgx.ErrNoRows) && exact && base > 0:
 	case errors.Is(err, pgx.ErrNoRows):
 		f, err := s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
@@ -299,6 +330,10 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 	case err != nil:
 		drop()
 		return cur, false, err
+	}
+	if exact {
+		drop()
+		return store.ProjectFile{}, false, errStale
 	}
 	// Both changed it: keep theirs at p and this one beside it.
 	ext := path.Ext(p)
@@ -322,6 +357,15 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 	}
 	drop()
 	return store.ProjectFile{}, false, errFileConflict
+}
+
+// onBase says p is still at version base (0: no file), or already holds these bytes.
+func (s *Service) onBase(ctx context.Context, project, p string, base int32, sum string) bool {
+	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
+	if err != nil {
+		return base == 0 && errors.Is(err, pgx.ErrNoRows)
+	}
+	return cur.Version == base || cur.Sha256 == sum
 }
 
 // trashFile moves p under .trash/, replacing an older deleted copy. base as in putFile.

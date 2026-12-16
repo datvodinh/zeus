@@ -4,7 +4,12 @@ import (
 	"context"
 	"errors"
 
+	"example.com/app/project/files"
+	"example.com/app/project/inbox"
+	"example.com/app/project/memory"
+	"example.com/app/project/schedules"
 	"example.com/app/project/state"
+	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/seam"
 )
 
@@ -45,11 +50,36 @@ func (g stateFiles) Delete(ctx context.Context, project, p, message string) erro
 	return g.st.Delete(ctx, project, p, message)
 }
 
-func (g stateFiles) Read(ctx context.Context, project, p string) ([]byte, bool, error) {
-	return g.st.Read(ctx, project, p)
+func (g stateFiles) Blob(ctx context.Context, project, sha string) ([]byte, error) {
+	return g.st.Blob(ctx, project, sha)
 }
 
-func (g stateFiles) Files(ctx context.Context, project, prefix string) (map[string]string, map[string]bool, error) {
-	l, err := g.st.List(ctx, project, prefix)
-	return l.Files, l.Waiting, err
+// Hold asks the person about changes on the branch the writer did not make: one card for all of them.
+func (h stateHost) Hold(ctx context.Context, project string, holds []store.StateHold) (string, error) {
+	paths := make([]string, 0, len(holds))
+	for _, x := range holds {
+		paths = append(paths, x.Path)
+	}
+	return h.s.Inbox.RepositoryChange(ctx, project, paths)
+}
+
+// keepers take a change a person kept on the branch into the records of the feature whose file it is.
+func (s *Side) keepers() {
+	s.State.Importer(memory.Folder, s.Memory.Import)
+	s.State.Importer(schedules.Folder, s.Schedules.Import)
+	s.State.Importer(files.GitFolder, s.Files.Import)
+	s.State.Importer(inbox.PolicyFile, func(ctx context.Context, project, _ string, body []byte, found bool, _ string) error {
+		return s.Inbox.PolicyKept(ctx, project, body, found)
+	})
+	s.State.Importer(state.InstructionsFile, func(ctx context.Context, project, _ string, body []byte, found bool, _ string) error {
+		text := ""
+		if found {
+			text = string(body)
+		}
+		if err := s.q.SetProjectInstructions(ctx, store.SetProjectInstructionsParams{ID: project, Instructions: text}); err != nil {
+			return err
+		}
+		s.Projects.Changed(ctx, project, false)
+		return nil
+	})
 }

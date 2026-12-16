@@ -7,7 +7,6 @@ package schedules
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -40,6 +39,9 @@ type Host interface {
 	CancelRun(ctx context.Context, machine, run, reason string)
 	// ConnectionsSaved tells the control side which connections a schedule's runs get now, for the Connections page.
 	ConnectionsSaved(ctx context.Context, sc *pb.Schedule)
+	// AskSchedule puts a schedule that waits for a person in their Inbox with what they are asked to allow (Asking);
+	// an empty ask takes the card away, as the schedule no longer waits.
+	AskSchedule(ctx context.Context, sc *pb.Schedule, asking string)
 }
 
 // StartArgs is the thread a schedule run starts. Hidden threads (scripts) post no card and wake no coordinator.
@@ -203,9 +205,9 @@ func upcoming(sc *pb.Schedule, now time.Time) []int64 {
 	return out
 }
 
-// Set creates or updates a schedule. It is active at once, whoever made it (the chat shows it with Pause); a
-// paused schedule stays paused. A scheduled run that reaches a step needing your confirmation is refused, not asked.
-// Its file follows.
+// Set creates or updates a schedule. A person's is active at once, and so is the coordinator's agent schedule with no
+// connection (the chat shows it with Pause); its script, or one naming a connection, waits for a person in the Inbox.
+// A paused schedule stays paused, and its file follows.
 func (s *Service) Set(ctx context.Context, by string, in *pb.Schedule) (*pb.Schedule, error) {
 	sc, err := s.set(ctx, by, in, false)
 	if err == nil {
@@ -297,8 +299,18 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 	case !policy.SavedByPerson(by) && len(sc.Secrets) > 0 && (old == nil || !slices.Equal(old.Secrets, sc.Secrets)):
 		sc.ApprovedBy = by
 	}
+	what := needsYou(old, sc)
+	if !policy.SavedByPerson(by) && what != "" && sc.State != "paused" {
+		sc.State = "pending_approval"
+	}
 	if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 		return nil, err
+	}
+	switch {
+	case sc.State == "pending_approval":
+		s.host.AskSchedule(ctx, sc, Asking(sc))
+	case old != nil && old.State == "pending_approval":
+		s.host.AskSchedule(ctx, sc, "")
 	}
 	if old != nil {
 		s.scheduleChanged(ctx, "schedule.updated", sc)
@@ -314,10 +326,6 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 	}
 	return sc, nil
 }
-
-// ConnectorsApproved says a schedule's connections reach its runs: a person saved it naming them (D17). One the
-// coordinator or a file named waits until you save the schedule in the app.
-func ConnectorsApproved(sc *pb.Schedule) bool { return policy.SavedByPerson(sc.ApprovedBy) }
 
 func proto2(in *pb.Schedule) *pb.Schedule {
 	b, _ := jsonOut.Marshal(in)
@@ -350,34 +358,6 @@ func (s *Service) putSchedule(ctx context.Context, sc *pb.Schedule, trig cronexp
 	nt := pgval.Tsz(next)
 	nt.Valid = !next.IsZero()
 	return s.q.PutSchedule(ctx, store.PutScheduleParams{ID: sc.Id, ProjectID: sc.Project, Body: b, State: sc.State, NextRunAt: nt})
-}
-
-// Decided activates or keeps a pending schedule after its Inbox item is decided.
-func (s *Service) Decided(ctx context.Context, pattern, status, by string) {
-	id := strings.TrimPrefix(pattern, "schedule:")
-	row, err := s.q.GetSchedule(ctx, id)
-	if err != nil {
-		return
-	}
-	sc := Of(row)
-	if sc.State != "pending_approval" {
-		return
-	}
-	trig, err := triggerOf(sc)
-	if err != nil {
-		return
-	}
-	if status == "allowed" {
-		sc.State, sc.ApprovedBy = "active", by
-	} else {
-		sc.State = "paused"
-	}
-	_ = s.putSchedule(ctx, sc, trig, time.Now())
-	s.mirrorNow(ctx, sc.Project)
-	s.scheduleChanged(ctx, map[bool]string{true: "schedule.updated", false: "schedule.paused"}[status == "allowed"], sc)
-	if status == "allowed" {
-		s.host.Emit(ctx, eventlog.ChatStream(sc.Project), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: fmt.Sprintf("Schedule %q is on, %s", sc.Name, sc.Label)}}})
-	}
 }
 
 func (s *Service) Act(ctx context.Context, by, id, action string, mayDelete bool) (*pb.Schedule, error) {
@@ -423,6 +403,9 @@ func (s *Service) Act(ctx context.Context, by, id, action string, mayDelete bool
 		return nil, wire.Errf("bad_request", "action is run_now, pause, resume or delete")
 	}
 	s.host.Audit(ctx, by, "schedule."+action, map[string]string{"id": id})
+	if row.State == "pending_approval" && (action == "pause" || action == "delete") {
+		s.host.AskSchedule(ctx, sc, "")
+	}
 	if action == "pause" || action == "resume" {
 		s.mirrorNow(ctx, sc.Project)
 	}
