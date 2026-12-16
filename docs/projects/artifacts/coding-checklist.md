@@ -1,0 +1,47 @@
+# Artifacts: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Test items are
+in [test-checklist.md](test-checklist.md).
+
+## Gates
+
+- [x] G.1 Design approved by the owner, with D1 to D4 and L1 to L3 answered as recommended and D5 added. 2026-12-16.
+- [x] G.2 Plan written; the prototype is in [prototype/](prototype/index.html); the owner asked for the build. 2026-12-16.
+
+## Phase 1: publish and view
+
+- [ ] 1.1 Wire: `Artifact`, `ArtifactChanged` (`artifact.changed`), `ArtifactRef` on `ChatMessage`; the HTTP routes in
+      `proto/openapi/`.
+- [ ] 1.2 Records: `artifacts` and `artifact_versions`, their queries.
+- [ ] 1.3 The daemon: `artifact_publish`, `artifact_get`, `artifact_list` in the worker's agent server; the publish
+      gate; a line in the worker's brief.
+- [ ] 1.4 The project side: intake (paths, sizes, kind, patterns, owner, base), sealed blobs, versions, the events.
+- [ ] 1.5 The writer: `.zeus/artifacts/<name>/` on every version; a kept change on the branch is the next version.
+- [ ] 1.6 The broker: the intake check of every connector value; the token; the content route and its headers;
+      `-content-url`.
+- [ ] 1.7 The coordinator: `post_message` `artifacts`; no publish tool; `read_thread` names what a thread published.
+- [ ] 1.8 Claude Code's own artifact tools off in every run.
+- [ ] 1.9 The core: the artifact records, the chat view's list, message cards, the thread's publish item.
+- [ ] 1.10 The web app: the row and See all, chips, cards, the viewer (doc, html in the sandbox, the strip), the pane.
+- [ ] 1.11 The Apple apps: the same, with the page's web view and its navigation rules.
+- [ ] 1.12 Docs: the product and engineering pages, `gaps.md`, a change file.
+
+## Phase 2: kinds and comments
+
+- [ ] 2.1 `deck`, `table`, `chart`, `diagram`, `media`: schemas, the core's views, SwiftUI and React.
+- [ ] 2.2 The version menu.
+- [ ] 2.3 Comments, the thread woken, `artifact_comments`, `artifact_reply`, the hourly cap.
+- [ ] 2.4 The coordinator's `artifact_review` and `artifact_retract`.
+- [ ] 2.5 Pinned libraries at `<host>/lib/`.
+
+## Phase 3: links
+
+- [ ] 3.1 `artifact_share`, the ask in the Inbox and the chat, the second secret check.
+- [ ] 3.2 Share in the viewer; `artifact_shares` in the broker, hashed tokens, the shared copy.
+- [ ] 3.3 The public viewer; expiry; stop; moving a link asks again.
+
+## Phase 4: live pages
+
+- [ ] 4.1 The bridge: data rows with no token in the page.
+- [ ] 4.2 Edits in the app.
+- [ ] 4.3 `daemon artifact` for scripts; schedules that republish.
