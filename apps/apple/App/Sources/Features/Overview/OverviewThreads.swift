@@ -199,20 +199,21 @@ struct OverviewThreadRow: View {
     }
 
     private func chipRow(_ t: ThreadVm, picture: Bool) -> some View {
-        ViewThatFits(in: .horizontal) {
-            ForEach((0...files.count).reversed(), id: \.self) { n in
+        let total = artifacts.count + files.count
+        return ViewThatFits(in: .horizontal) {
+            ForEach((0...total).reversed(), id: \.self) { n in
                 HStack(spacing: 8) {
                     if picture { livePicture(t) }
-                    ForEach(artifacts, id: \.name) { ArtifactChip(a: $0) }
-                    ForEach(files.prefix(n), id: \.path) { chip($0) }
-                    if n < files.count {
-                        Text(verbatim: "+\(files.count - n)")
+                    ForEach(artifacts.prefix(n), id: \.name) { ArtifactChip(a: $0) }
+                    ForEach(files.prefix(max(0, n - artifacts.count)), id: \.path) { chip($0) }
+                    if n < total {
+                        Text(verbatim: "+\(total - n)")
                             .font(.scaled(size: 17, weight: .medium))
                             .foregroundStyle(Theme.text2)
                             .padding(.horizontal, 12)
                             .frame(height: 40)
                             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.bg2))
-                            .accessibilityIdentifier("overview-more-files")
+                            .accessibilityIdentifier("overview-more-chips")
                     }
                 }
                 .fixedSize()

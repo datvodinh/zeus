@@ -176,6 +176,8 @@ screens from the core's records (`ChatView.artifacts`, newest first; the thread'
   frame that takes no touch), its title, and "Doc · v3 · 15:18". A dot marks a version you have not opened on this
   device. The heading folds the row and it stays folded; See all opens every artifact as a grid.
 - **Thread rows** carry a chip for each artifact the thread made; the chip opens the artifact, the row the thread.
+  In the Apple apps the row keeps one line: artifact chips first, then file chips, as many as fit, then "+N"; the web
+  wraps them.
 - **Cards.** The coordinator's message that shows an artifact carries its card, naming the version, and the thread's
   page shows the same card where it published.
 - **The viewer.** A capsule with the kind, the title and the version; under it the thread that made it, which opens

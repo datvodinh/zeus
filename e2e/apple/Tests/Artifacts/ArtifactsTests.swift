@@ -74,6 +74,32 @@ final class ArtifactsTests: AppCase {
         XCTAssertTrue(page.staticTexts["42"].exists, "the page left its own files: \(screen())")
     }
 
+    /// A thread that published five docs: its row shows the chips that fit, then "+N", and the Overview stays as wide
+    /// as the screen, so See all is on it.
+    func testAThreadWithManyArtifactsKeepsTheOverviewOnScreen() async throws {
+        try XCTSkipIf(wide)
+        executionTimeAllowance = 300
+        let p = try await broker.project("Billing web")
+        try await broker.coordinator(ArtifactScenarios.coordinator)
+        try await broker.machine("linux-01", scenario: ArtifactScenarios.worker)
+        try await broker.chat(p, "start: notes")
+        _ = try await ArtifactScenarios.ended(broker, p, "start: notes", test: self)
+        try await launch()
+        openChat("Billing web")
+
+        openOverview()
+        let fold = el("artifacts-fold")
+        see(fold, 60)
+        XCTAssertTrue(fold.label.contains("5"), fold.label)
+        see(el("overview-more-chips"))
+        let seeAll = el("artifacts-all")
+        see(seeAll)
+        XCTAssertTrue(seeAll.isHittable, "See all is off the screen: \(screen())")
+        XCTAssertLessThanOrEqual(seeAll.frame.maxX, app.windows.firstMatch.frame.maxX)
+        seeAll.tap()
+        see(el("artifacts-screen"))
+    }
+
     /// The desk: a page opens in the pane, fills the window over the sidebar and the chat, and goes back to the pane
     /// by its button and by Escape.
     func testOnTheDeskAPageFillsTheWindow() async throws {
@@ -264,9 +290,11 @@ enum ArtifactScenarios {
         ]}
         """#
 
-    /// "start: plan" publishes a doc; "start: board" a page whose script writes 42, tries the cookie and links away.
+    /// "start: plan" publishes a doc; "start: board" a page whose script writes 42, tries the cookie and links away;
+    /// "start: notes" five docs.
     static let worker = #"""
         {"rules":[
+         {"match":["start: notes"],"steps":[{"tool":"Bash","input":{"command":"mkdir -p artifacts/release-notes && printf '%s\\n' '# Release notes' > artifacts/release-notes/index.md","description":"Draft"}},{"mcp":"artifact_publish","args":{"path":"artifacts/release-notes","kind":"doc","title":"Release notes"}},{"tool":"Bash","input":{"command":"mkdir -p artifacts/risks && printf '%s\\n' '# Risks' > artifacts/risks/index.md","description":"Draft"}},{"mcp":"artifact_publish","args":{"path":"artifacts/risks","kind":"doc","title":"Risks"}},{"tool":"Bash","input":{"command":"mkdir -p artifacts/dates && printf '%s\\n' '# Dates' > artifacts/dates/index.md","description":"Draft"}},{"mcp":"artifact_publish","args":{"path":"artifacts/dates","kind":"doc","title":"Dates"}},{"tool":"Bash","input":{"command":"mkdir -p artifacts/budget && printf '%s\\n' '# Budget' > artifacts/budget/index.md","description":"Draft"}},{"mcp":"artifact_publish","args":{"path":"artifacts/budget","kind":"doc","title":"Budget"}},{"tool":"Bash","input":{"command":"mkdir -p artifacts/owners && printf '%s\\n' '# Owners' > artifacts/owners/index.md","description":"Draft"}},{"mcp":"artifact_publish","args":{"path":"artifacts/owners","kind":"doc","title":"Owners"}},{"text":"Published the notes."}]},
          {"match":["start: plan"],"steps":[{"tool":"Bash","input":{"command":"mkdir -p artifacts/q4-plan && printf '%s\\n' '# Q4 plan\n\nShip on Friday.' > artifacts/q4-plan/index.md","description":"Draft"}},{"mcp":"artifact_publish","args":{"path":"artifacts/q4-plan","kind":"doc","title":"Q4 plan"}},{"text":"Published the plan."}]},
          {"match":["start: board"],"steps":[{"tool":"Bash","input":{"command":"mkdir -p artifacts/board && printf '%s\\n' '<!doctype html><meta name=viewport content=\"width=device-width\"><title>Board</title><p id=n>0</p><p id=c>?</p><p><a href=\"/c/other/\">Elsewhere</a></p><script src=app.js></script>' > artifacts/board/index.html && printf '%s\\n' 'document.getElementById(\"n\").textContent = 42;\ntry { document.cookie; document.getElementById(\"c\").textContent = \"cookie\"; }\ncatch { document.getElementById(\"c\").textContent = \"no cookie\"; }' > artifacts/board/app.js","description":"Draft"}},{"mcp":"artifact_publish","args":{"path":"artifacts/board","kind":"html","title":"Release board"}},{"text":"Published the board."}]}
         ]}

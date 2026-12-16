@@ -650,8 +650,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   all, [artifacts.md](artifacts.md#in-the-apps)), then lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
   too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways; on a card the time never truncates, the thread name gives way) and Done (finished threads, the latest
   five then "N more"), as rows on the page with no wells: the state glyph, the title and the time of the last
-  activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow “Push the branch”?" for a confirmation, the command staying in the panel), and for a working computer thread its live picture, then a chip for each artifact the thread published and the files it made, joined to the
-  glyph by the connector curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
+  activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow “Push the branch”?" for a confirmation, the command staying in the panel), and for a working computer thread its live picture, then a chip for each artifact the thread published and the files it made (the chips that fit
+  the width, then "+N"), joined to the glyph by the connector curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
   the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the
   keyboard up) whose first message starts the thread in the project (`thread.spawn` with
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
