@@ -244,6 +244,7 @@ linters:
             - "**/broker/internal/worker/standby/**"
             - "**/broker/internal/worker/backup/**"
             - "**/broker/pkg/grants/**"
+            - "**/broker/pkg/pushgate/**"
           deny:
             - pkg: example.com/app/project
               desc: the control side never imports the project side

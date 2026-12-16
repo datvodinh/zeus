@@ -16,8 +16,9 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
 - **A change file ships with the change.** What a person using an app or running a broker would notice adds one
   small file to [`changes/`](../changes/README.md); the next release turns it into [`CHANGELOG.md`](../CHANGELOG.md)
   ([Releases](../docs/engineering/development.md#releases)).
-- **Docs ship with the change.** Update the page in `docs/` that describes the behavior, and `docs/engineering/gaps.md` when you
-  open or close a gap.
+- **Docs ship with the change.** Fix every doc the change makes wrong in the same pull request: the page in `docs/`
+  that describes the behavior, `docs/engineering/gaps.md` when you open or close a gap, and any README or AGENTS.md
+  that names what changed.
 - **Wire types change only in `proto/`**, then `mise run gen`. Never edit generated files by hand.
 - **Structure is checked**: one main thing per file, at most 500 lines a file and 15 source files a folder
   ([docs/engineering/structure.md](../docs/engineering/structure.md)).

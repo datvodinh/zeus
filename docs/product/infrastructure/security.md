@@ -16,8 +16,8 @@ collected in [gaps.md](../../engineering/gaps.md).
 - **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
   unattended (scheduled) run is refused at once for any step that would ask.
 - **Least access per process.** Each agent runs on its own computer's sign-in or key for its provider and gets
-  only the secrets its thread names, a git token for its task's repositories, and a network path that goes through a
-  per-run egress proxy.
+  only the secrets its thread names, a git token that only reads its task's repositories (its pushes pass the
+  broker's gate, for its own branch only), and a network path that goes through a per-run egress proxy.
 
 ## Trust boundaries
 
@@ -53,7 +53,7 @@ flowchart LR
 | You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Always-allow a secret, a message between threads, a branch push, a pairing or a capability write; approve an always-blocked action |
 | Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; merge its threads' pull requests into the integration branch; create schedules (active at once, shown in the chat with Pause) | Approve anything; read a stored secret (it sees names and descriptions); touch a repository's files or run commands (its host's tools are off) |
 | Daemon | Act on runs assigned to it: lease that run's secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
-| Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push with its own token (PRs go through the broker's GitHub App) |
+| Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push anything but its thread's own branch (a push passes the broker's gate, and PRs go through the broker's GitHub App) |
 | Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
 
 ## The editor
@@ -97,8 +97,8 @@ sequenceDiagram
 | Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
 | One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
 | You edit a file while the agent is in the middle of a turn in the same tree | The daemon writes the workspace with every tree whose agent is running a turn in `files.readonlyInclude`, and rewrites it when a turn starts or ends; the session's `pre-commit` hook refuses a commit there until the turn ends | `worker/daemon/editor` (`writeWorkspace`, `check`) |
-| The editor's git pushes over the coordinator's branch | The editor's git runs with the session's hooks folder (`core.hooksPath`): `pre-push` lets a tree push only to its own thread's branch, `thread/<id>`; the repository's own hooks still run after it | `worker/daemon/editor` (`check`, `hookScript`) |
-| The editor's git gets a token for any repository | Its credential helper asks the daemon, which asks the broker with the editor's session (`GitCredentialGet.editor_session`). The broker fills the threads the session opened and the person who opened it; the project side gives a token only for those threads' repositories, and writes `git.credential` or `git.credential_refused` with that person as the actor. A session that opened no trees gets an empty answer | `gateway.Daemons.editorCredential`, `project/forge/editor.go` |
+| The editor's git pushes over the coordinator's branch | Its git reads with a token that cannot push, and a push goes through the broker's gate with a permit for the session's threads' own branches, `thread/<id>`; any other ref is refused there. The session's hooks folder (`core.hooksPath`) catches a mistake first: `pre-push` lets a tree push only to its own thread's branch, and the repository's own hooks still run after it | `worker/daemon/editor` (`check`, `hookScript`), `project/forge/permit.go`, `broker/pkg/pushgate` |
+| The editor's git gets a token for any repository | Its credential helper asks the daemon, which asks the broker with the editor's session (`GitCredentialGet.editor_session`). The broker fills the threads the session opened and the person who opened it; the project side gives a token that only reads, only for those threads' repositories, and writes `git.credential` or `git.credential_refused` with that person as the actor. A session that opened no trees gets an empty answer | `gateway.Daemons.editorCredential`, `project/forge/editor.go` |
 | The page opens trees of another project, or on a computer that does not hold them | `editor.open` with threads opens only threads of the project asked, held on the computer asked; anything else is `forbidden`, written as `editor.refused` with reason `tree` | `editor.Pick` |
 | Nobody knows an editor was opened | `editor.open` and `editor.refused` are in the audit log with the person, the computer and the folder | `broker/internal/server/app.go` |
 
@@ -118,9 +118,10 @@ What is left open, each in [gaps.md](../../engineering/gaps.md):
   it in the clear inside TLS. It stores none of it.
 - **The editor's server reaches the network directly** (extensions, updates, telemetry), not through an egress
   proxy; its extensions run on the computer as the daemon's user.
-- **The push rule is a hook on the computer.** The GitHub App's installation token can push any branch of the
-  repository, and the editor's terminal can run git without the session's hooks. The hooks stop a mistake, not you:
-  the editor's user is already the daemon's user. The repository's branch protection is what holds `main`.
+- **The push rule holds for the App's key only.** The editor's terminal can run git without the session's hooks or
+  the gate, so a remote over SSH, or a credential of your own on that computer, pushes wherever it may: the editor's
+  user is already the daemon's user. What the broker's gate holds is that no computer has a key of the App's that
+  writes.
 - **Not on Windows** (no unix socket for the server there yet).
 
 ## Artifacts' pages
@@ -220,12 +221,15 @@ broker learns nothing from it.
 | Stolen session cookie opens an editor | Only on a computer whose owner started the daemon with `-editor`; in the audit log | A terminal on those computers until you sign the session out |
 | Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them, and name connections a thread's run gets; it never sees a value |
 | Swapped first daemon download | The broker checks the release against the release key and every binary against it before serving any; the install scripts compare the download with the checked SHA-256 before they run it ([Daemon downloads](run-a-broker.md#daemon-downloads)) | The script comes from the broker, which signs the computer's certificate anyway; with `-unsigned-downloads`, anyone who can write the downloads folder chooses what is installed |
+| An agent pushes over the integration branch, the default branch or another thread's work | Computers get git tokens that only read. A push goes to the broker's gate, which takes it only when the permit the project's computer asked for names every ref it updates: the thread's own `thread/<id>` branch of its task's repository, for 5 minutes; the gate pushes with the App's write key, which never leaves the broker ([secrets.md](secrets.md#the-push-gate)) | A remote over SSH, or a credential the person keeps on that computer, is not the App's and is not gated |
+| A paired computer writes a project's repository it does not hold | The broker runs a repository change (a commit, a branch, a pull request, a merge) and gives a permit to push only for the computer that holds the project, and a repository belongs to one project across every workspace | The computer that holds the project commits its `.zeus/` and merges its pull requests: taken over, it can do that |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback; the broker offers only a release it checked | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |
 
 ## Reporting and audit
 
-The `audit` table records every approval decision (by policy or by you), every lease and git credential, device
+The `audit` table records every approval decision (by policy or by you), every lease and git credential, every
+permit to push and every push the broker's gate passes or refuses ([secrets.md](secrets.md#the-push-gate)), device
 sign-ins on a computer (`login.required`, `login.done`), capability calls and results, credential and rule changes,
 machine decisions and scopes, checkpoint uploads and restores, pull requests opened, merged and refused, session sends
 and project creation, and every sign-in, refusal, step-up and sign-out of a known person, with the address and the

@@ -42,7 +42,14 @@ func (r *Routed) repositoryFree(ctx context.Context, who auth.Identity, viewer d
 	if other := taken[repo]; other != "" && other != project {
 		return wire.Errf("repository_taken", "%s belongs to another project (%s): a repository belongs to one project", repo, other)
 	}
-	return nil
+	if r.Homes == nil || r.Homes.OtherWorkspaces == nil {
+		return nil
+	}
+	other, err := r.Homes.OtherWorkspaces(ctx, repo)
+	if err == nil && other != "" {
+		err = wire.Errf("repository_taken", "%s belongs to a project in another workspace: a repository belongs to one project", repo)
+	}
+	return err
 }
 
 // repositories is New Project's list: what the broker's GitHub App reaches, each marked with the project that has

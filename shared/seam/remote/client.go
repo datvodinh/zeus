@@ -152,6 +152,13 @@ func (c *Client) AppToken(ctx context.Context, repos []string) (string, time.Tim
 	return t.Value, t.Expires, err
 }
 
+// ReadToken is a token that only reads repos, for the computer this request is for.
+func (c *Client) ReadToken(ctx context.Context, repos []string) (string, time.Time, error) {
+	var t token
+	err := c.do(ctx, "github.read_token", &t, repos)
+	return t.Value, t.Expires, err
+}
+
 // MachineView is the computer as the apps see it; when the control side cannot be asked, its name alone.
 func (c *Client) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
 	out := &pb.Machine{}

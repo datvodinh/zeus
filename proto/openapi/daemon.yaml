@@ -4,8 +4,8 @@ info:
   version: "1"
   description: |
     The plain HTTP routes of the broker's daemon listener (`BROKER_DAEMON_ADDR`, TLS 1.3 with the workspace's CA),
-    which only your computers call: pairing, the daemon socket, checkpoints and a run's project files. A computer
-    proves itself with its client certificate. What flows over the two sockets is in `proto/protocol/v1`.
+    which only your computers call: pairing, the daemon socket, checkpoints, a run's project files and the push gate.
+    A computer proves itself with its client certificate. What flows over the two sockets is in `proto/protocol/v1`.
 
     Errors are plain text (`http.Error`), so every operation's `default` response is `text/plain`.
 
@@ -15,6 +15,8 @@ tags:
     description: WebSocket upgrades; what flows over them is in proto/protocol/v1
   - name: runs
     description: What a computer sends and fetches for a run it has
+  - name: git
+    description: The gate a computer's git pushes go through, with the GitHub App's token that writes
 components:
   responses:
     Error:
@@ -37,6 +39,20 @@ components:
       in: query
       required: true
       description: The file's path inside the project folder
+      schema:
+        type: string
+    Owner:
+      name: owner
+      in: path
+      required: true
+      description: The repository's owner on GitHub
+      schema:
+        type: string
+    RepoName:
+      name: name
+      in: path
+      required: true
+      description: The repository's name on GitHub
       schema:
         type: string
     FileBase:
@@ -382,6 +398,53 @@ paths:
           description: base_sha256 is not the file's current version
           content:
             text/plain: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/push/{owner}/{name}/info/refs:
+    get:
+      operationId: pushRefs
+      tags: [git]
+      summary: The first step of a push through the gate, the repository's refs as GitHub has them
+      description: |
+        git asks it as `info/refs?service=git-receive-pack`. The computer's certificate and a permit for this
+        repository in `Authorization: Bearer`, which the project's computer gave that computer (`github.push_permit`),
+        must match; fetching goes to the repository itself.
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/RepoName"
+        - name: service
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [git-receive-pack]
+      responses:
+        "200":
+          description: GitHub's answer
+          content:
+            application/x-git-receive-pack-advertisement: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/push/{owner}/{name}/git-receive-pack:
+    post:
+      operationId: pushReceive
+      tags: [git]
+      summary: A push, passed to GitHub with the App's token when every ref it updates is one the permit names
+      description: |
+        A push that names any other ref is refused whole, each ref with why, as GitHub refuses a protected branch:
+        the answer is report-status, in side-band 1 when the client asked for a side band.
+      parameters:
+        - $ref: "#/components/parameters/Owner"
+        - $ref: "#/components/parameters/RepoName"
+      requestBody:
+        required: true
+        content:
+          application/x-git-receive-pack-request: {}
+      responses:
+        "200":
+          description: GitHub's answer, or the gate's refusal
+          content:
+            application/x-git-receive-pack-result: {}
         default:
           $ref: "#/components/responses/Error"
   /v1/download/{file}:

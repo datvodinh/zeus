@@ -116,8 +116,9 @@ These rules are model-checked in [`formal/Runs.tla`](../../engineering/formal/RE
    `origin/HEAD` with the checklist and summary in the prompt and a quiet line in the thread.
 4. Checkpoints are deleted 7 days after the thread is resolved (`-checkpoint-keep`).
 
-Beside that work branch, a thread's work reaches origin only through the agent's own `git push` (free for any
-branch but the default branch, `main` or `master`, which confirm with you) and the pull request it opens.
+Beside that work branch, a thread's work reaches origin only through the agent's own `git push`, which the broker's
+gate takes only to the thread's own branch `thread/<id>` ([secrets.md](secrets.md#the-push-gate)), and the pull
+request it opens.
 
 Thread history and state live in the project's records ([hosts.md](hosts.md#a-project-on-its-computer)), never on
 the worker that runs the thread, so a move loses nothing but the process and, for computer threads, the desktop.

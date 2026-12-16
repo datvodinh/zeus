@@ -203,9 +203,9 @@ func TestATreeIsReadOnlyWhileItsAgentRuns(t *testing.T) {
 	}
 }
 
-// The editor pushes the thread's own branch with a credential the broker gives for the thread's repository, written
-// down with the person who opened it. main is the coordinator's: the push is refused before anything leaves. Another
-// repository gets no credential.
+// The editor pushes the thread's own branch through the broker's gate, with a permit for that branch written down
+// with the person who opened it. main is the coordinator's: the push is refused before anything leaves. Another
+// repository gets no permit, so its push never reaches GitHub.
 func TestTheEditorPushesTheThreadsBranchOnly(t *testing.T) {
 	w := newTreesWorld(t)
 	th := kit.StartThread(t, w.app, w.project, "start: fix login")
@@ -235,7 +235,7 @@ func TestTheEditorPushesTheThreadsBranchOnly(t *testing.T) {
 	if out, ok := terminal(t, s, dir, "push", "-q", w.gh.Web()+"/acme/billing.git", "HEAD:refs/heads/thread/"+th.Id); ok {
 		t.Fatalf("a push to another repository went through: %s", out)
 	}
-	// GitHub saw the thread's branch pushed with an App token for acme/web alone, and billing pushed with none.
+	// GitHub saw the thread's branch pushed by the gate with an App token for acme/web alone, and nothing of billing.
 	w.gh.Mu.Lock()
 	asks, pushes, refused := slices.Clone(w.gh.TokenAsks), slices.Clone(w.gh.Pushes), slices.Clone(w.gh.Refused)
 	w.gh.Mu.Unlock()
@@ -244,7 +244,9 @@ func TestTheEditorPushesTheThreadsBranchOnly(t *testing.T) {
 			t.Fatalf("a token reached past the thread's repository: %v", asks)
 		}
 	}
-	if !slices.ContainsFunc(pushes, func(p string) bool { return strings.HasPrefix(p, "acme/web ghs_") }) || !slices.Contains(refused, "acme/billing") {
+	billing := func(p string) bool { return strings.HasPrefix(p, "acme/billing") }
+	if !slices.ContainsFunc(pushes, func(p string) bool { return strings.HasPrefix(p, "acme/web ghs_") }) ||
+		slices.ContainsFunc(pushes, billing) || slices.ContainsFunc(refused, billing) {
 		t.Fatalf("pushes %v refused %v", pushes, refused)
 	}
 }

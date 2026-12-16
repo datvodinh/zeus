@@ -152,8 +152,9 @@ computer holds, named by the thread's title, with each tree whose agent is in a 
 when a turn starts or ends, and reports `workspace` so the broker opens the editor on it. Each session keeps its own
 data folders under `<state>/editor` with settings that keep VS Code quiet (no AI features, no welcome page, no trust
 prompts). The editor's git gets the session's environment: a credential helper and a hooks folder that both call
-the daemon (`editor-hook`), so a commit waits for the agent's turn to end and a push goes only to the thread's
-branch ([security.md](security.md#the-editor)). For each
+the daemon (`editor-hook`), and a proxy of the session's own that takes its pushes to the broker's gate, so a commit
+waits for the agent's turn to end and a push goes only to the thread's branch ([security.md](security.md#the-editor),
+[secrets.md](secrets.md#the-push-gate)). For each
 connection the broker wants (`editor_dial`) the daemon opens one more connection to the broker with its
 certificate (`GET /v1/editor/conn`) and joins it to the socket. It stops the editor when told, when it connects to
 the broker anew and when it exits. Without `-editor` it refuses. Not on Windows yet. The broker needs
@@ -167,7 +168,7 @@ The computer that runs a project's coordinator keeps a clone of the project's on
 `<state>/project/repos/<project>`. Beside each coordinator turn, not before it, the daemon asks the
 broker for the project's credential (`GitCredentialGet` with `project`), then clones or fetches; one at a time a
 project, and a failure is logged and tried again at the next turn. The broker routes the ask to the project's home,
-which answers only that computer, and fills the token on its way there ([secrets.md](secrets.md#secrets-the-vault-and-leases)). Nothing reads the
+which answers only that computer, and fills the token, one that only reads, on its way there ([secrets.md](secrets.md#secrets-the-vault-and-leases)). Nothing reads the
 clone yet: the project's state in `.zeus/` is written through the GitHub App, not the clone
 ([storage.md](storage.md#storage)).
 

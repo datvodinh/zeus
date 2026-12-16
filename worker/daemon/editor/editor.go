@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,6 +23,7 @@ import (
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness/procgroup"
+	"example.com/app/worker/daemon/pushgate"
 )
 
 type Config struct {
@@ -44,6 +46,8 @@ type Config struct {
 	Self string
 	// Call asks the broker (a credential for a session's tree).
 	Call func(ctx context.Context, req *pb.Request) (*pb.Response, error)
+	// Broker reaches the broker's daemon port with this computer's certificate: a session's pushes go to its gate.
+	Broker func() (*http.Client, string, error)
 	// Busy says a thread's agent is running a turn here: its tree is read-only and takes no commit.
 	Busy func(thread string) bool
 }
@@ -66,6 +70,9 @@ type session struct {
 	dirs  map[string]string
 	ws    string
 	git   *toolsock.Server
+	// gate is the proxy git takes a push through to the broker's gate.
+	gate     string
+	stopGate func()
 }
 
 func New(cfg Config) *Service {
@@ -150,14 +157,14 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 	args, strip := s.args(se.sock, st.BasePath)
 	rep.StripBase, rep.Folder = strip, s.folder(st.Project, st.Thread)
 	if err := s.prepare(ctx, se, st, rep); err != nil {
-		_ = os.RemoveAll(dir)
+		se.release()
 		return err
 	}
 	se.cmd = exec.Command(s.cfg.Cmd[0], args...) // the command the computer's owner gave the daemon
 	se.cmd.Dir = rep.Folder
 	if rep.Workspace {
 		se.cmd.Dir = s.cfg.WorkDir
-		se.cmd.Env = gitEnv(s.cfg.Self, se.git.Path(), filepath.Join(dir, "hooks"))
+		se.cmd.Env = gitEnv(s.cfg.Self, se.git.Path(), filepath.Join(dir, "hooks"), se.gate)
 	}
 	var out tail
 	se.cmd.Stdout, se.cmd.Stderr = &out, &out
@@ -165,7 +172,7 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 	s.mu.Lock()
 	if s.run[st.Session] != nil {
 		s.mu.Unlock()
-		_ = os.RemoveAll(dir)
+		se.release()
 		return errors.New("that editor is already running")
 	}
 	s.run[st.Session] = se
@@ -239,8 +246,16 @@ func (s *Service) Stop(id string) {
 	if se.cmd != nil {
 		_ = procgroup.Kill(se.cmd)
 	}
+	se.release()
+}
+
+// release closes what a session opened for git and removes its folder.
+func (se *session) release() {
 	if se.git != nil {
 		se.git.Close()
+	}
+	if se.stopGate != nil {
+		se.stopGate()
 	}
 	_ = os.RemoveAll(se.dir)
 }
@@ -267,6 +282,11 @@ func (s *Service) prepare(ctx context.Context, se *session, st *pb.EditorStart, 
 	se.git = git
 	if err := writeHooks(filepath.Join(se.dir, "hooks"), s.cfg.Self, git.Path()); err != nil {
 		return err
+	}
+	if s.cfg.Broker != nil {
+		if se.gate, se.stopGate, err = pushgate.Serve(&pushgate.Forwarder{Broker: s.cfg.Broker}); err != nil {
+			return err
+		}
 	}
 	rep.Folder, rep.Workspace = se.ws, true
 	return nil

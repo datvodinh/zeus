@@ -284,4 +284,7 @@ func TestTheBriefNamesOnlyStepsThatStillConfirm(t *testing.T) {
 			t.Errorf("the brief does not name %q among the steps that confirm", step)
 		}
 	}
+	if !strings.Contains(workerBrief, "push that branch (git push origin HEAD), as a push to any other branch is refused") {
+		t.Error("the brief does not say the broker's gate takes only the thread's branch")
+	}
 }

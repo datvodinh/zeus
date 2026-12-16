@@ -30,7 +30,7 @@ func TestThreadChanges(t *testing.T) {
    {"tool":"Bash","input":{"command":"while [ ! -f %s ]; do sleep 0.1; done","description":"Keep working"}},
    {"text":"done"}]},
  {"match":["push it"],"steps":[
-   {"tool":"Bash","input":{"command":"git add -A -- . ':!.env' && rm .env && git -c user.name=a -c user.email=a@example.com commit -q -m work && git push -q origin HEAD:refs/heads/fix 2>&1 && git fetch -q origin 2>&1; echo $?","description":"Push"}},
+   {"tool":"Bash","input":{"command":"git add -A -- . ':!.env' && rm .env && git -c user.name=a -c user.email=a@example.com commit -q -m work && git push -q origin HEAD 2>&1 && git fetch -q origin 2>&1; echo $?","description":"Push"}},
    {"text":"pushed"}]}
 ]}`, work, gate)
 	s := startPulls(t, worker)

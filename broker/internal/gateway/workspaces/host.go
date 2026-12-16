@@ -278,7 +278,10 @@ func (h *Host) openServer(ctx context.Context, ws store.Workspace) (*server.Serv
 	if err != nil {
 		return nil, err
 	}
-	return server.Open(context.WithoutCancel(ctx), ws.ID, cfg, server.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Content: h.signer, Owner: h.owner, First: h.home})
+	return server.Open(context.WithoutCancel(ctx), ws.ID, cfg, server.Shared{
+		Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Content: h.signer, Owner: h.owner,
+		First: h.home, RepositoryTaken: h.repositoryTaken,
+	})
 }
 
 // namedID is the workspace a computer asks for with its TLS server name (the fingerprint of the workspace's CA).

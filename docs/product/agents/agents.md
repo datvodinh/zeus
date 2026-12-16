@@ -37,7 +37,9 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
 
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
   folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
-  restored from its checkpoint first.
+  restored from its checkpoint first. Its git reads with a token that cannot push, and pushes go through the
+  broker's gate, which takes only that branch ([secrets.md](../infrastructure/secrets.md#the-push-gate)); the brief
+  says so. The repository is one of the project's: `start_thread` naming another project's is refused.
 - **The project's files** at `<work>/projects/<project>/<thread id>/`, also in `$PROJECT_FILES` and named in the
   brief: one folder the whole project shares (`README.md` maps it, `memory/` renders project memory read-only,
   `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and sends what changed

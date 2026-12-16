@@ -10,7 +10,8 @@ mise run docs:diagrams   # the same, plus parse every Mermaid block (needs Chrom
 
 `docs:diagrams` needs `PUPPETEER_EXECUTABLE_PATH` set to an installed Chrome.
 
-- `product/` and `engineering/` are always current: a change updates the page that describes it, and `engineering/gaps.md`
-  when it opens or closes a gap.
+- `product/` and `engineering/` are always current: a change fixes, in the same pull request, every page it makes
+  wrong (the page that describes it, `engineering/gaps.md` when it opens or closes a gap, the layout in
+  `engineering/structure.md` when it adds or removes a package), and so does every README and AGENTS.md.
 - `audits/` and `projects/finished/` are frozen: the pre-commit hook refuses an edit. A correction is a new dated audit.
 - Diagrams are Mermaid. No pictures, screenshots or exported diagrams; `readme/` holds the root README's only media.

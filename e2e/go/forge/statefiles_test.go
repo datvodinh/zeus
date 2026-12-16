@@ -20,11 +20,11 @@ const stateFilesCoord = `{"rules":[
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
-// stateFilesWorker commits a line of code and a memory file of its own on one branch and opens a pull request.
+// stateFilesWorker commits a line of code and a memory file of its own on its thread's branch and opens a pull request.
 const stateFilesWorker = `{"rules":[
  {"match":["start: notes"],"steps":[
-   {"tool":"Bash","input":{"command":"printf 'notes\\n' >> README.md && mkdir -p .zeus/memory && printf '# Notes\\nDeploy on Fridays.\\n' > .zeus/memory/notes.md && git add -A && git -c user.name=w -c user.email=w@example.com commit -qm Notes && git push -q origin HEAD:notes && echo pushed","description":"Commit and push"}},
-   {"mcp":"open_pull_request","args":{"title":"Notes","head":"notes"}},{"text":"opened"}]}
+   {"tool":"Bash","input":{"command":"printf 'notes\\n' >> README.md && mkdir -p .zeus/memory && printf '# Notes\\nDeploy on Fridays.\\n' > .zeus/memory/notes.md && git add -A && git -c user.name=w -c user.email=w@example.com commit -qm Notes && git push -q origin HEAD && echo pushed","description":"Commit and push"}},
+   {"mcp":"open_pull_request","args":{"title":"Notes"}},{"text":"opened"}]}
 ]}`
 
 // single-writer: merges carry code only. pull_request_files shows the coordinator what a thread's pull request

@@ -619,9 +619,10 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   hands it the client, the model and the navigation itself (`ProjectHoldTests` holds a row); opening a chat
   sends `project.read` with the chat's cursor. Project Settings has the Mascot picker; New Project has the Mochi row
   (the twelve in a grid on the Mac). Until a project has a message its second line is its repositories.
-- **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
-  "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
-  the line's bottom edge),
+- **The chat (design system v1.8):** a status line under the avatar title capsule, in a glass capsule of its own
+  ("● 1 working · ■ 1 needs you", or "Offline · …" with the wifi.slash glyph while the connection is down; with
+  nothing to say it is gone and the chat has the row). The feed runs up under the capsules and the buttons with only
+  the system's soft edge over it,
   coordinator prose at 21 pt in its gray bubble (`GrayBubble`, design system 67), where
   `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a rounded shape behind
   the tag's runs on each line; the title is whole and wraps like the words around it, never cut; a tap opens the thread). A thread's own post sits under its
@@ -748,7 +749,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   It has no Machines row.
   Its Repository group (`features/onboarding/RepositoryGroup.tsx`, from `repository.list`) is the project's one
   repository, chosen like a radio: every repository the broker's GitHub App reaches, with Private or Public and the
-  computers that have it checked out, a repository another project has dimmed with "Used by another project", and
+  computers that have it checked out, a repository another project of the workspace has dimmed with "Used by another
+  project" (one a project of another workspace has is not marked, and Create is refused for it), and
   "Make a new private repository" (named from the project's name, in the App's organization) when the App is on one.
   Create stays off until one is chosen. With no GitHub App the group says so with the command that adds it (`mise run
   configure --github-app`, with Copy on the web), and Create stays off.

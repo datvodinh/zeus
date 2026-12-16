@@ -82,25 +82,13 @@ struct ChatScreen: View {
             } skeleton: {
                 ChatSkeleton()
             }
-            // The status line draws the top edge itself, a short fade into the page: the system's soft edge under a
-            // bar this tall blurred a whole line of the first message.
-            .scrollEdgeEffectHidden(true, for: .top)
+            // No fill of its own: the chat runs under the bar and this line, and the system's soft edge is all that covers it.
             .safeAreaBar(edge: .top, spacing: 0) {
                 ChatStatusLine(
                     working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
                     away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo, lost: lost
                 )
                 .modifier(TouchClosesKeyboard(alone: false))
-                .background {
-                    VStack(spacing: 0) {
-                        Theme.bg
-                        LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 16)
-                    }
-                    .padding(.bottom, -16)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
-                }
             }
             .safeAreaBar(edge: .bottom) {
                 if lost, let p {
@@ -204,11 +192,9 @@ struct PendingBubble: View {
     }
 }
 
-/// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you" while the
-/// connection is down (component 39), "linux-01 is offline" while the coordinator's computer is off (component 54),
-/// "On mac-studio until linux-01 is back" while the project runs on its standby, or
-/// "✓ All quiet". The row is always kept, so the chat never moves when the first
-/// thread starts. The content scrolls under it with the soft edge.
+/// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you", "linux-01 is
+/// offline", or "On mac-studio until linux-01 is back" on the standby, in a glass capsule: the chat scrolls under it.
+/// With nothing to say the row is gone and the chat has its height.
 struct ChatStatusLine: View {
     @Environment(Client.self) private var client
     @Environment(AppModel.self) private var model
@@ -229,6 +215,21 @@ struct ChatStatusLine: View {
     var body: some View {
         let k = ConnectionCapsule.kind(client: client, model: model, now: now)
         let down = k == .offline || k == .unreachable
+        let busy = working > 0 || needs > 0
+        let quiet = !lost && !down && !busy && restoring.isEmpty && moving.isEmpty && away.isEmpty && standby.isEmpty
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: quiet ? 0 : CGFloat(32).kit)
+            .overlay { if !quiet { line(down: down, busy: busy).padding(.horizontal, Theme.S.edge) } }
+            .task(id: client.downSince) {
+                while !Task.isCancelled, client.downSince != nil {
+                    now = Date()
+                    try? await Task.sleep(for: .seconds(5))
+                }
+            }
+    }
+
+    private func line(down: Bool, busy: Bool) -> some View {
         HStack(spacing: 6) {
             if lost {
                 MarkGlyph(mark: .offline)
@@ -249,11 +250,8 @@ struct ChatStatusLine: View {
                 MarkGlyph(mark: .offline)
                 Text("\(away) is offline").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-away")
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
-            } else if working == 0, needs == 0, !standby.isEmpty {
+            } else if !busy, !standby.isEmpty {
                 Text(standby).foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-standby-line")
-            } else if working == 0, needs == 0 {
-                Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2).accessibilityHidden(true)
-                Text("All quiet").foregroundStyle(Theme.text2)
             }
             if working > 0, !down, !lost, away.isEmpty {
                 Circle().fill(Theme.text).frame(width: 7, height: 7)
@@ -267,18 +265,13 @@ struct ChatStatusLine: View {
         }
         .font(.scaled(size: 16))
         .monospacedDigit()
-        .frame(maxWidth: .infinity)
-        .frame(height: CGFloat(24).kit)
+        .padding(.horizontal, 14)
+        .frame(height: CGFloat(32).kit)
+        .glassEffect(Theme.glassOverContent, in: .capsule)
         .animation(.snappy(duration: 0.2), value: working)
         .animation(.snappy(duration: 0.2), value: needs)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chat-status")
-        .task(id: client.downSince) {
-            while !Task.isCancelled, client.downSince != nil {
-                now = Date()
-                try? await Task.sleep(for: .seconds(5))
-            }
-        }
     }
 }
 

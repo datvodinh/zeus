@@ -30,6 +30,16 @@ type Server struct {
 	Stands Stands
 	Key    func(ctx context.Context, machine string) ed25519.PublicKey
 	Audit  func(ctx context.Context, actor, action string, detail any)
+	// Permits keeps the permits to push a project's computer grants (broker/pushgate); nil grants none.
+	Permits Permits
+	// Writes refuses to have the broker write repo for host: only the computer that holds the project the
+	// repository belongs to may, and any while no project has it. Nil refuses none.
+	Writes func(ctx context.Context, host, repo string) error
+}
+
+// Permits gives out permits to push.
+type Permits interface {
+	Issue(machine, repo string, refs []string) string
 }
 
 // stand answers with a stand-in for a secret host granted to machine, and notes the grant.
@@ -189,8 +199,22 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if a.next(&repos); a.err == nil {
 			var t token
 			t.Value, t.Expires, err = s.GitHub.AppToken(ctx, repos)
-			t.Value = s.stand(ctx, host, to, "github token "+strings.Join(repos, " "), t.Value)
+			t.Value = s.standToken(ctx, host, to, repos, t.Value)
 			out = t
+		}
+	case "github.read_token":
+		var repos []string
+		if a.next(&repos); a.err == nil {
+			var t token
+			t.Value, t.Expires, err = s.GitHub.ReadToken(ctx, repos)
+			t.Value = s.stand(ctx, host, to, "github read token "+strings.Join(repos, " "), t.Value)
+			out = t
+		}
+	case "github.push_permit":
+		repo := a.str()
+		var refs []string
+		if a.next(&refs); a.err == nil {
+			out, err = s.pushPermit(ctx, host, to, repo, refs)
 		}
 	case "github.checks_token":
 		var repos []string

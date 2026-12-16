@@ -16,9 +16,10 @@
   Mac, the iPad and the web keep beside the chat; and Machines (Machines, Agents, Connections). Mac and iPad filters
   are a toolbar menu whose icon fills while a filter is on.
 - Every scroll view gets the system's soft scroll edge, and a bar over content (the composer, an approval's
-  buttons) lets the content fade under it. The top of a chat is the exception: its bar is two rows tall (the title
-  and the status line), and the system's edge under it blurred a whole line of the first message, so there the
-  conversation only fades into the page over 16 under the status line, with no blur.
+  buttons) lets the content fade under it. The top of a chat has no fill of its own: the conversation runs up under
+  the title capsule, the round buttons and the clock, and only the system's edge covers it there, gone right under
+  the buttons. The status line is a glass capsule under the title while it has something to say (32 tall, the glass
+  of a control over content) and takes no room when all is quiet.
 - A thread is a pushed full page. Machine and harness names appear only in a thread's Details and in Settings.
   A question or a confirmation is answered in the chat, in its thread or in the Inbox; a setup step (a computer
   asking to join, a sign-in) only in the Inbox.

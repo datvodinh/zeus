@@ -27,8 +27,10 @@ and read only in a version the project side trusts ([approvals.md](../agents/app
 Only the state writer commits `.zeus/`, and it never commits over a version it has not seen
 ([single-writer](../../projects/single-writer/README.md)). It keeps the blob it last wrote at each path
 (`state_files`), and every change it commits names that blob as its base: the broker refuses the commit as `stale`
-when the branch has anything else there (`Commit` in `broker/pkg/github`). Nothing is read back from git: briefs,
-search, schedules, the policy and Files read the records, which hold what the writer applied.
+when the branch has anything else there (`Commit` in `broker/pkg/github`). The broker also refuses a commit from a
+project's computer that has a file outside `.zeus/` (`stateOnly` in `shared/seam/remote`), so the writer, and the
+coordinator whose writes it carries, never change code. Nothing is read back from git: briefs, search, schedules, the
+policy and Files read the records, which hold what the writer applied.
 
 The first time it works on a repository the writer takes `.zeus/` at the branch's head as its own (`state_heads`),
 with no card. From then on, every `-pull-poll` it compares `.zeus/` at the head with what it wrote, and a difference
@@ -56,8 +58,9 @@ Threads never write `.zeus/`: they propose. A memory proposal is an entry with t
 proposal a row of `file_proposals` that names the version it was made from; the coordinator accepts or rejects both
 when the thread's turn ends, and an accepted file whose version moved on comes back `stale` and is not written. The
 coordinator's merge refuses a pull request that touches `.zeus/`
-([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)). Runs still hold a token that can push
-([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)).
+([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)). No computer can push there either: git on
+a computer reads with a token that cannot push, and a push passes the broker's gate only to the thread's own branch
+([secrets.md](secrets.md#the-push-gate)). The broker commits `.zeus/` only for the computer that holds the project.
 
 The project's files ([apps.md](../apps.md#project-files)) of a project with a repository are split by one rule
 (`project/files/git.go`, `ForGit`): UTF-8 text with no NUL, under 5 MB and with no secret is kept at

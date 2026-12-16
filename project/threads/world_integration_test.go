@@ -298,6 +298,14 @@ func (gitHub) MakeRepository(context.Context, string, string) error {
 	return errors.New("no GitHub App")
 }
 
+func (gitHub) ReadToken(context.Context, []string) (string, time.Time, error) {
+	return "", time.Time{}, errors.New("no GitHub App")
+}
+
+func (gitHub) PushPermit(context.Context, string, string, []string) (string, error) {
+	return "", errors.New("no GitHub App")
+}
+
 // control is the control side: it knows which computer a request's certificate names.
 type control struct {
 	mu       sync.Mutex

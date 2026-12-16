@@ -202,7 +202,7 @@ func TestGitCredentialIsGivenOnlyForTheRunsRepositories(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GitCredential: %v", err)
 			}
-			if c.token != (got.Password == "app-token") || c.token != (got.Username == "x-access-token") {
+			if c.token != (got.Password == "read-token") || c.token != (got.Username == "x-access-token") || len(w.gh.tokens) != 0 {
 				t.Errorf("credential = %v, want a token: %v", got, c.token)
 			}
 			if c.token && got.ExpiresMs == 0 {
@@ -219,7 +219,7 @@ func TestProjectCredentialGoesOnlyToTheCoordinatorsComputerAndItsStandby(t *test
 	w := newWorld(t)
 	ctx := context.Background()
 	w.exec(`UPDATE projects SET coordinator_machine = 'm1', coordinator_standby = 'm3' WHERE id IN ('p1', 'p2')`)
-	if got, err := w.s.GitCredential(ctx, &computers.Machine{ID: "m3"}, &pb.GitCredentialGet{Project: "p1"}); err != nil || got.Password != "app-token" {
+	if got, err := w.s.GitCredential(ctx, &computers.Machine{ID: "m3"}, &pb.GitCredentialGet{Project: "p1"}); err != nil || got.Password != "read-token" {
 		t.Errorf("the standby got %v, %v", got, err)
 	}
 
@@ -227,7 +227,7 @@ func TestProjectCredentialGoesOnlyToTheCoordinatorsComputerAndItsStandby(t *test
 	if err != nil {
 		t.Fatalf("GitCredential: %v", err)
 	}
-	if got.Password != "app-token" || got.Url != "https://github.com/acme/app.git" {
+	if got.Password != "read-token" || got.Url != "https://github.com/acme/app.git" {
 		t.Errorf("credential = %v", got)
 	}
 	got, err = w.s.GitCredential(ctx, &computers.Machine{ID: "m2"}, &pb.GitCredentialGet{Project: "p1"})
