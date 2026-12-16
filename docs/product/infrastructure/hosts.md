@@ -493,8 +493,8 @@ project runs on its standby ends the stay: the project goes where you say.
 
 In the apps the Coordinator page has a Standby row under Move To: a menu with Off (the default) and your other
 machines that can host. While the project runs on its standby the page's state line reads "Until linux-01 is back"
-and the row is not shown, and the chat's status line reads "On mac-studio until linux-01 is back" (on iPhone in
-place of "All quiet").
+and the row is not shown, and the chat's status line reads "On mac-studio until linux-01 is back" (on iPhone while
+nothing works or needs you).
 
 ## Hosts and failover
 
