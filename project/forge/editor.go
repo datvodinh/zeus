@@ -8,6 +8,7 @@ import (
 
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 )
 
 // editorCredential answers the git of an editor a person opened on a computer: an installation token for a task
@@ -17,6 +18,9 @@ func (s *Service) editorCredential(ctx context.Context, d *computers.Machine, g 
 	webURL, ghHost, ok := s.gh.App()
 	if !ok || g.Person == "" {
 		return &pb.GitCredential{}, nil
+	}
+	if g.Host == seam.PushGate {
+		return s.editorPermit(ctx, d, g), nil
 	}
 	web, _ := url.Parse(webURL)
 	repo := strings.ToLower(strings.Trim(strings.TrimSuffix(strings.Trim(g.Path, "/"), ".git"), "/"))
@@ -35,7 +39,7 @@ func (s *Service) editorCredential(ctx context.Context, d *computers.Machine, g 
 		s.host.Audit(ctx, g.Person, "git.credential_refused", detail)
 		return &pb.GitCredential{}, nil
 	}
-	value, expires, err := s.gh.AppToken(ctx, []string{repo})
+	value, expires, err := s.gh.ReadToken(ctx, []string{repo})
 	if err != nil {
 		s.logger.Warn("github token", "repo", repo, "err", err)
 		return &pb.GitCredential{}, nil

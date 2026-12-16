@@ -11,8 +11,11 @@ import (
 type GitHub interface {
 	// App is where the GitHub App's remotes live and their host; ok is false when no App is set up.
 	App() (web, host string, ok bool)
-	// AppToken is an installation token for these repositories.
+	// AppToken is an installation token for these repositories that writes: for calls made through the broker. A
+	// computer's git gets ReadToken's.
 	AppToken(ctx context.Context, repos []string) (value string, expires time.Time, err error)
+	// ReadToken is an installation token that only reads these repositories.
+	ReadToken(ctx context.Context, repos []string) (value string, expires time.Time, err error)
 	// ChecksToken is an installation token that only reads these repositories' checks and commit statuses. GitHub
 	// refuses it (GitHubError 422) while the app has no permission to read checks.
 	ChecksToken(ctx context.Context, repos []string) (string, error)
@@ -24,7 +27,14 @@ type GitHub interface {
 	// MakeRepository makes a private repository owner/name through the App; ErrRepositoryExists when the name is
 	// taken on GitHub.
 	MakeRepository(ctx context.Context, owner, name string) error
+	// PushPermit lets machine push refs (branches, refs/heads/...) of repo through the broker's gate, PushGate: its
+	// git reads with a token that cannot push.
+	PushPermit(ctx context.Context, machine, repo string, refs []string) (string, error)
 }
+
+// PushGate is the host git pushes to instead of the git host: a computer's daemon takes these pushes to the broker,
+// whose gate passes the branches a permit names. It is in .invalid, so nothing else ever answers to it.
+const PushGate = "push.gate.invalid"
 
 // RepoInfo is one repository the App reaches.
 type RepoInfo struct {

@@ -27,11 +27,13 @@ in [test-checklist.md](test-checklist.md).
 
 ## Phase 2: workers lose write keys
 
-- [ ] 2.1 Read tokens for runs, editors, the project's clone and the standby.
-- [ ] 2.2 The broker's push gate: a run's own `thread/<id>` branch only, granted through the credential helper.
-- [ ] 2.3 Writes only from the computer that holds the project.
-- [ ] 2.4 A repository bound to one project across every workspace.
-- [ ] 2.5 A thread cannot name another project's repository.
+- [x] 2.1 Read tokens for runs, editors, the project's clone and the standby. 2026-12-16.
+- [x] 2.2 The broker's push gate: a run's own `thread/<id>` branch only, granted through the credential helper; runs
+      reach it through their egress proxy, editor sessions through a proxy of their own. 2026-12-16.
+- [x] 2.3 Writes only from the computer that holds the project. 2026-12-16.
+- [x] 2.4 A repository bound to one project across every workspace. 2026-12-16.
+- [x] 2.5 A thread cannot name another project's repository. 2026-12-16.
+- [x] 2.6 Docs: the product and engineering pages, `gaps.md`, a change file. 2026-12-16.
 
 ## Phase 3: bucket staging
 

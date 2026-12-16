@@ -19,7 +19,7 @@ import (
 // valued are the questions whose answer is a secret.
 var valued = map[string]bool{
 	"leases.named": true, "credentials.lease_secrets": true, "credentials.lease": true,
-	"github.app_token": true, "github.checks_token": true,
+	"github.app_token": true, "github.read_token": true, "github.checks_token": true, "github.push_permit": true,
 }
 
 // grantLife is how long a grant is good for.
@@ -47,6 +47,7 @@ func signed(method, machine string, expiresMs int64, args []json.RawMessage) []b
 // Stands keeps secret values on the control side and gives out stand-ins (broker/grants).
 type Stands interface {
 	Stand(host, machine, value string) string
+	StandOut(host, machine, value, out string) string
 	Token(host, s string) string
 	Fill(host, machine string, res *pb.Response)
 }

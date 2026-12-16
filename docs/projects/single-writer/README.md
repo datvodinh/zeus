@@ -1,10 +1,10 @@
 # Workers propose, one writer commits
 
 > Status, 2026-12-16: In execution. The owner approved the design on 2026-12-16 with the four recommended answers
-> (D1 to D4). Phase 1 (proposals and one writer) is built and tested, 2026-12-16; phases 2 and 3 follow, each in
-> its own pull request.
-> Scope: the project side, the broker, the daemon, `shared/seam`; no `proto/` change; migrations in the records
-> database.
+> (D1 to D4). Phase 1 (proposals and one writer) and phase 2 (workers lose write keys) are built and tested,
+> 2026-12-16; phase 3 follows in its own pull request.
+> Scope: the project side, the broker, the daemon, `shared/seam`; no wire type change (the daemon listener's OpenAPI
+> spec gains the push gate's two routes); migrations in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
 

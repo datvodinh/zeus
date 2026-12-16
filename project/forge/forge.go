@@ -144,6 +144,9 @@ func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb
 	if err != nil {
 		return nil, err
 	}
+	if g.Host == seam.PushGate {
+		return s.runPermit(ctx, d, r, t, g.Path), nil
+	}
 	web, _ := url.Parse(webURL)
 	repo := strings.ToLower(strings.Trim(strings.TrimSuffix(strings.Trim(g.Path, "/"), ".git"), "/"))
 	if !strings.EqualFold(g.Host, ghHost) || (web != nil && g.Protocol != web.Scheme) {
@@ -153,7 +156,7 @@ func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb
 		s.host.Audit(ctx, "machine:"+d.ID, "git.credential_refused", map[string]string{"run": r.ID, "repo": repo})
 		return &pb.GitCredential{}, nil
 	}
-	value, expires, err := s.gh.AppToken(ctx, []string{repo})
+	value, expires, err := s.gh.ReadToken(ctx, []string{repo})
 	if err != nil {
 		s.logger.Warn("github token", "repo", repo, "err", err)
 		return &pb.GitCredential{}, nil

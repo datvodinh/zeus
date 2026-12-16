@@ -13,6 +13,7 @@ import (
 
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/pushgate"
 )
 
 // hookNames are git's client hooks. The session's hooks folder has each, so a repository's own hooks still run.
@@ -46,24 +47,29 @@ func Hook(sock, hook, dir string, stdin io.Reader) error {
 	return nil
 }
 
-// gitEnv is the environment of the server and of what it starts (its terminal, Source Control): git asks this
-// daemon for a credential, which the broker gives only for the session's trees' repositories, and runs the session's
-// hooks. The person's own credential helpers and git variables are cleared first.
-func gitEnv(self, sock, hooks string) []string {
+// gitEnv is the environment of the server and what it starts: git asks this daemon for credentials (only for the
+// session's trees' repositories), runs the session's hooks, and pushes through gate, the proxy to the broker's gate.
+// The person's own credential helpers and git variables are cleared first.
+func gitEnv(self, sock, hooks, gate string) []string {
 	var env []string
 	for _, kv := range os.Environ() {
 		if !strings.HasPrefix(kv, "GIT_CONFIG_") && !strings.HasPrefix(kv, "GIT_TERMINAL_PROMPT=") {
 			env = append(env, kv)
 		}
 	}
-	return append(env,
-		"GIT_CONFIG_COUNT=4",
-		"GIT_CONFIG_KEY_0=credential.helper", "GIT_CONFIG_VALUE_0=",
-		"GIT_CONFIG_KEY_1=credential.helper", "GIT_CONFIG_VALUE_1=!"+shellQuote(self)+" git-credential --sock "+shellQuote(sock),
-		"GIT_CONFIG_KEY_2=credential.useHttpPath", "GIT_CONFIG_VALUE_2=true",
-		"GIT_CONFIG_KEY_3=core.hooksPath", "GIT_CONFIG_VALUE_3="+hooks,
-		"GIT_TERMINAL_PROMPT=0",
-	)
+	kvs := [][2]string{
+		{"credential.helper", ""},
+		{"credential.helper", "!" + shellQuote(self) + " git-credential --sock " + shellQuote(sock)},
+		{"credential.useHttpPath", "true"},
+		{"core.hooksPath", hooks},
+	}
+	if gate != "" {
+		kvs = append(append(kvs, pushgate.GitConfig()...), pushgate.ProxyConfig(gate))
+	}
+	for i, kv := range kvs {
+		env = append(env, fmt.Sprintf("GIT_CONFIG_KEY_%d=%s", i, kv[0]), fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", i, kv[1]))
+	}
+	return append(env, fmt.Sprintf("GIT_CONFIG_COUNT=%d", len(kvs)), "GIT_TERMINAL_PROMPT=0")
 }
 
 // hookScript asks the daemon first for the two hooks it checks, then runs the repository's own hook of that name:

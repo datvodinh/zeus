@@ -6,8 +6,9 @@ it is verified, and only after a person confirms it. A merge to `main` releases 
 
 ## Phase 1: proposals and one writer
 
-- [ ] R1.1 Release (merge to `main`). Verify: the release workflow publishes the version. Rollback: the previous
-      release. Result:
+- [x] R1.1 Release (merge to `main`). Verify: the release workflow publishes the version. Rollback: the previous
+      release. Result: 1.5.0 published 2026-12-16 (pull request 237); the broker image, the daemons and TestFlight
+      all passed in the release run.
 - [ ] R1.2 The trial broker on the new version. Verify: a state commit on a trial project lands, and an edit on
       GitHub to its `.zeus/` shows a card. Rollback: the previous image. Result:
 

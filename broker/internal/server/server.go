@@ -175,6 +175,8 @@ type Server struct {
 	workspace string
 	first     bool
 	owner     func(ctx context.Context) string
+	// taken is the project of another workspace that has a repository (Shared.RepositoryTaken); nil for none.
+	taken func(ctx context.Context, workspace, repo string) (string, error)
 	// leaf is the daemon listener's certificate for this workspace's computers.
 	leaf *tls.Certificate
 	// app and dmn serve this workspace's signed-in requests and its computers.
@@ -243,6 +245,8 @@ type Shared struct {
 	Owner func(ctx context.Context, workspace string) string
 	// First is the broker's first workspace: its operator's own.
 	First string
+	// RepositoryTaken is the project of a workspace other than workspace whose repository repo is, "" for none.
+	RepositoryTaken func(ctx context.Context, workspace, repo string) (string, error)
 }
 
 // Open opens one workspace: its schema in the database, its data folder and its keys. cfg is the broker's with
@@ -297,6 +301,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs, editors: h.Editor,
 		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
+		taken: h.RepositoryTaken,
 	}
 	if s.bucket, s.assets, err = openAssets(workspace, &cfg, logger); err != nil {
 		return nil, err
@@ -420,6 +425,9 @@ func (s *Server) daemonHandler() http.Handler {
 	mux.HandleFunc("GET /v1/editor/conn", s.editorConn)
 	for pattern, h := range s.MachineRoutes() {
 		mux.Handle(pattern, s.onItsComputer(true, h))
+	}
+	for pattern, h := range s.push.Routes() {
+		mux.HandleFunc(pattern, h)
 	}
 	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
 	return mux

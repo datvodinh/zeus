@@ -52,7 +52,7 @@ func TestEveryRepositoryQuestionReachesGitHubWithItsArguments(t *testing.T) {
 	if body, found, err := on.ReadFile(ctx, "main", "missing"); err != nil || found || len(body) != 0 {
 		t.Fatalf("ReadFile of a missing file = %q, %v, %v", body, found, err)
 	}
-	sha, err := on.Commit(ctx, "work", "msg", []seam.FileChange{{Path: "a", Body: []byte{0xff, 0}, Base: seam.NoFile}, {Path: "b", Delete: true, Base: "b1"}})
+	sha, err := on.Commit(ctx, "work", "msg", []seam.FileChange{{Path: ".zeus/a", Body: []byte{0xff, 0}, Base: seam.NoFile}, {Path: ".zeus/b", Delete: true, Base: "b1"}})
 	if err != nil || sha != "sha1" {
 		t.Fatalf("Commit = %q, %v", sha, err)
 	}
@@ -82,8 +82,8 @@ func TestEveryRepositoryQuestionReachesGitHubWithItsArguments(t *testing.T) {
 		"open_pull work main",
 		"read main a.bin",
 		"read main missing",
-		`commit work "msg" a "\xff\x00" delete=false base=` + seam.NoFile,
-		`commit work "msg" b "" delete=true base=b1`,
+		`commit work "msg" .zeus/a "\xff\x00" delete=false base=` + seam.NoFile,
+		`commit work "msg" .zeus/b "" delete=true base=b1`,
 		"blob b1",
 		"list main .state/",
 		"branch_from new main",

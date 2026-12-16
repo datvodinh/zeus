@@ -2,6 +2,7 @@
 package codehost
 
 import (
+	"bytes"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -11,6 +12,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/cgi"
 	"net/http/httptest"
@@ -56,7 +58,9 @@ type Host struct {
 	Opened    []map[string]any
 	Pushes    []string
 	Refused   []string
-	API       *Pulls
+	// Denied are the repositories a push to was refused because its token only reads.
+	Denied []string
+	API    *Pulls
 	// Apps is the App manifest flow: the App it makes is this one.
 	Apps *AppFlow
 }
@@ -115,6 +119,7 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 			scope = []string{owner + "/*"}
 		}
 		g.Tokens[tok] = scope
+		g.ReadOnly[tok] = in.Permissions["contents"] == "read"
 		g.TokenAsks = append(g.TokenAsks, scope)
 		g.Mu.Unlock()
 		_ = json.NewEncoder(w).Encode(map[string]any{"token": tok, "expires_at": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
@@ -176,11 +181,16 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 		}
 		repo := strings.Trim(r.URL.Path[:i], "/")
 		_, pass, _ := r.BasicAuth()
+		push := strings.HasSuffix(r.URL.Path, "/git-receive-pack") || r.URL.Query().Get("service") == "git-receive-pack"
 		g.Mu.Lock()
 		ok := reaches(g.Tokens[pass], repo)
-		if !ok {
+		denied := ok && push && (g.ReadOnly[pass] || g.NoPush[repo])
+		switch {
+		case !ok:
 			g.Refused = append(g.Refused, repo)
-		} else if strings.HasSuffix(r.URL.Path, "/git-receive-pack") {
+		case denied:
+			g.Denied = append(g.Denied, repo)
+		case strings.HasSuffix(r.URL.Path, "/git-receive-pack"):
 			g.Pushes = append(g.Pushes, repo+" "+pass)
 		}
 		g.Mu.Unlock()
@@ -188,6 +198,19 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 			w.Header().Set("WWW-Authenticate", `Basic realm="GitHub"`)
 			http.Error(w, "Invalid username or token.", http.StatusUnauthorized)
 			return
+		}
+		if denied {
+			http.Error(w, "Permission to "+repo+".git denied to x-access-token.", http.StatusForbidden)
+			return
+		}
+		// net/http/cgi takes no chunked body, which git sends for a large push.
+		if r.ContentLength < 0 {
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			r.Body, r.ContentLength, r.TransferEncoding = io.NopCloser(bytes.NewReader(body)), int64(len(body)), nil
 		}
 		h := &cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + g.Root, "GIT_HTTP_EXPORT_ALL=1", "REMOTE_USER=x-access-token"}}
 		h.ServeHTTP(w, r)

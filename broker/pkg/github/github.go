@@ -165,6 +165,12 @@ func (a *App) TokenFor(ctx context.Context, repos []string) (Token, error) {
 	return a.token(ctx, repos, "write", map[string]string{"contents": "write", "pull_requests": "write"})
 }
 
+// ReadTokenFor is an installation token that only reads repos: what a computer gets, whose pushes go through the
+// broker's gate (broker/pushgate).
+func (a *App) ReadTokenFor(ctx context.Context, repos []string) (Token, error) {
+	return a.token(ctx, repos, "read", map[string]string{"contents": "read"})
+}
+
 // ChecksTokenFor is an installation token that only reads repos' checks and commit statuses. GitHub refuses it
 // (seam.GitHubError 422) while the app has no permission to read checks.
 func (a *App) ChecksTokenFor(ctx context.Context, repos []string) (Token, error) {

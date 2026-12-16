@@ -7,9 +7,11 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"example.com/app/broker/pkg/github"
+	"example.com/app/broker/pkg/pushgate"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
@@ -24,6 +26,9 @@ type forgeGitHub struct {
 	// app is the broker's App as this workspace may use it.
 	app *github.Gate
 	api string
+	// permits is the broker's gate for pushes, and writes refuses a repository another computer's project has.
+	permits *pushgate.Service
+	writes  func(ctx context.Context, host, repo string) error
 }
 
 func (g forgeGitHub) App() (web, host string, ok bool) {
@@ -37,6 +42,25 @@ func (g forgeGitHub) App() (web, host string, ok bool) {
 func (g forgeGitHub) AppToken(ctx context.Context, repos []string) (string, time.Time, error) {
 	t, err := g.app.TokenFor(ctx, repos)
 	return t.Value, t.Expires, err
+}
+
+// ReadToken is what a GitHub token leaves the broker as: one that only reads.
+func (g forgeGitHub) ReadToken(ctx context.Context, repos []string) (string, time.Time, error) {
+	t, err := g.app.ReadTokenFor(ctx, repos)
+	return t.Value, t.Expires, err
+}
+
+// PushPermit lets machine push refs of repo through the broker's gate, for a project the broker holds itself; a
+// project's computer asks through the seam instead (remote.Server).
+func (g forgeGitHub) PushPermit(ctx context.Context, machine, repo string, refs []string) (string, error) {
+	if g.permits == nil || machine == "" {
+		return "", errors.New("a permit to push is given only to a computer")
+	}
+	repo = strings.ToLower(repo)
+	if err := g.writes(ctx, "", repo); err != nil {
+		return "", err
+	}
+	return g.permits.Issue(machine, repo, refs), nil
 }
 
 func (g forgeGitHub) ChecksToken(ctx context.Context, repos []string) (string, error) {

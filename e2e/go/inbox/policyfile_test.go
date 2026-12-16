@@ -21,11 +21,11 @@ const policyCoord = `{"rules":[
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
-// policyWorker builds, or changes the policy file to ask every step on a branch of its own and opens a pull request.
+// policyWorker builds, or changes the policy file to ask every step on its thread's branch and opens a pull request.
 const policyWorker = `{"rules":[
  {"match":["start: tighten"],"steps":[
-   {"tool":"Bash","input":{"command":"git fetch -q origin zeus/integration && git checkout -q -B tighten origin/zeus/integration && sed 's/^mode: .*/mode: ask_every/' .zeus/policy.yaml > p.tmp && mv p.tmp .zeus/policy.yaml && git -c user.name=w -c user.email=w@example.com commit -qam Tighten && git push -q origin HEAD:tighten && echo pushed","description":"Tighten the policy"}},
-   {"mcp":"open_pull_request","args":{"title":"Ask every step","head":"tighten"}},{"text":"opened"}]},
+   {"tool":"Bash","input":{"command":"git fetch -q origin zeus/integration && git reset -q --hard origin/zeus/integration && sed 's/^mode: .*/mode: ask_every/' .zeus/policy.yaml > p.tmp && mv p.tmp .zeus/policy.yaml && git -c user.name=w -c user.email=w@example.com commit -qam Tighten && git push -q origin HEAD && echo pushed","description":"Tighten the policy"}},
+   {"mcp":"open_pull_request","args":{"title":"Ask every step"}},{"text":"opened"}]},
  {"match":["build"],"steps":[
    {"tool":"Bash","input":{"command":"echo built > out.txt && echo built","description":"Build"}},
    {"text":"build step done"}]}

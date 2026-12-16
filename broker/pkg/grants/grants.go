@@ -21,7 +21,9 @@ const life = 5 * time.Minute
 
 // held is one value and who may have it.
 type held struct {
-	value string
+	// value is what the broker uses for host at GitHub, and out what leaves it for machine: the same value, but for a
+	// GitHub token, which leaves only as one that reads.
+	value, out string
 	// host is the computer that asked for it, and machine the one it granted it to ("" for none: the value then
 	// never leaves the broker, which uses it for that computer at GitHub).
 	host, machine string
@@ -39,6 +41,11 @@ func New() *Book { return &Book{held: map[string]held{}} }
 
 // Stand keeps value for machine and returns its stand-in, for host to pass on. An empty value has none.
 func (b *Book) Stand(host, machine, value string) string {
+	return b.StandOut(host, machine, value, value)
+}
+
+// StandOut is Stand for a value the broker uses for host as it is, and puts out to machine as out ("" for nothing).
+func (b *Book) StandOut(host, machine, value, out string) string {
 	if value == "" {
 		return ""
 	}
@@ -53,7 +60,7 @@ func (b *Book) Stand(host, machine, value string) string {
 			delete(b.held, k)
 		}
 	}
-	b.held[name] = held{value: value, host: host, machine: machine, until: now.Add(life)}
+	b.held[name] = held{value: value, out: out, host: host, machine: machine, until: now.Add(life)}
 	return name
 }
 
@@ -80,10 +87,10 @@ func (b *Book) value(host, machine, s string) (string, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	h, ok := b.held[s]
-	if !ok || h.host != host || h.machine == "" || h.machine != machine || time.Now().After(h.until) {
+	if !ok || h.host != host || h.machine == "" || h.machine != machine || h.out == "" || time.Now().After(h.until) {
 		return "", false
 	}
-	return h.value, true
+	return h.out, true
 }
 
 // Fill puts the values in a response host sends to machine, where host left stand-ins it granted to that machine.

@@ -32,6 +32,7 @@ type Proxy struct {
 	allowed map[string]bool
 	waits   map[string]*sync.Mutex
 	srv     *http.Server
+	passes  map[string]http.Handler
 }
 
 // Start listens on a free localhost port, and on unixSock when it is not empty.
@@ -56,6 +57,22 @@ func Start(decide Decide, unixSock string) (*Proxy, error) {
 		go func() { _ = p.srv.Serve(l) }()
 	}
 	return p, nil
+}
+
+// Pass has h answer plain HTTP requests for host instead of the network: a host only this daemon answers.
+func (p *Proxy) Pass(host string, h http.Handler) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.passes == nil {
+		p.passes = map[string]http.Handler{}
+	}
+	p.passes[strings.ToLower(host)] = h
+}
+
+func (p *Proxy) passFor(host string) http.Handler {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.passes[strings.ToLower(host)]
 }
 
 // Close stops the proxy and every open tunnel.
@@ -124,6 +141,10 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	host := r.URL.Hostname()
+	if h := p.passFor(host); h != nil {
+		h.ServeHTTP(w, r)
+		return
+	}
 	if ok, reason := p.check(r.Context(), host); !ok {
 		refuse(w, host, reason)
 		return
@@ -154,6 +175,10 @@ func (p *Proxy) connect(w http.ResponseWriter, r *http.Request) {
 	host, port, err := net.SplitHostPort(r.Host)
 	if err != nil {
 		host, port = r.Host, "443"
+	}
+	if p.passFor(host) != nil {
+		refuse(w, host, "this computer answers it over plain HTTP only")
+		return
 	}
 	if ok, reason := p.check(r.Context(), host); !ok {
 		refuse(w, host, reason)

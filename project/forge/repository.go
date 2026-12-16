@@ -70,7 +70,7 @@ func (s *Service) projectCredential(ctx context.Context, d *computers.Machine, p
 	if !ok || pr.Repository == "" {
 		return &pb.GitCredential{}, nil
 	}
-	value, expires, err := s.gh.AppToken(ctx, []string{pr.Repository})
+	value, expires, err := s.gh.ReadToken(ctx, []string{pr.Repository})
 	if err != nil {
 		s.logger.Warn("github token", "repo", pr.Repository, "err", err)
 		return &pb.GitCredential{}, nil

@@ -172,7 +172,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | Tool | Does |
 | --- | --- |
 | `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
-| `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, repo, secrets, prefer), optional `harness`, `model`, and optional `messages`: the ids of the person's chat messages the thread is for, when it is more than the one being answered. The thread keeps those messages word for word with their files (`thread.origin`), shows them at its top, and its agent reads them after the brief |
+| `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, repo, secrets, prefer; `repo` is the project's repository, and another project's is refused), optional `harness`, `model`, and optional `messages`: the ids of the person's chat messages the thread is for, when it is more than the one being answered. The thread keeps those messages word for word with their files (`thread.origin`), shows them at its top, and its agent reads them after the brief |
 | `forward_message` | Pass your chat message (`message`) to a thread word for word; both places show it as forwarded |
 | `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |

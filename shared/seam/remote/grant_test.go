@@ -145,14 +145,36 @@ func TestAGrantsSignatureCoversWhereEachArgumentEnds(t *testing.T) {
 	}
 }
 
-func TestAnAppTokenCrossesAsAStandInWithItsExpiry(t *testing.T) {
+// A write token never leaves the broker: the computer it is for gets one that only reads, and the broker keeps the
+// write one for the asking computer's own calls through it.
+func TestAnAppTokenCrossesAsAStandInThatOnlyReadsWhereItGoes(t *testing.T) {
 	t.Parallel()
 	s := newSide(t)
 	tok, exp, err := s.client.AppToken(For(ctx, "m1"), []string{"o/a", "o/b"})
-	if err != nil || tok != "stand(host1,m1,ghs_app_o/a+o/b)" || exp.UnixMilli() != 1_800_000_000_000 {
+	if err != nil || tok != "stand(host1,m1,ghs_app_o/a+o/b) out(ghs_read_o/a+o/b)" || exp.UnixMilli() != 1_800_000_000_000 {
 		t.Fatalf("AppToken = %q, %v, %v", tok, exp, err)
 	}
-	if len(s.audit) != 1 || !strings.Contains(s.audit[0], "github token o/a o/b") {
+	if got := s.stands.Token("host1", tok); got != "ghs_app_o/a+o/b" {
+		t.Fatalf("the broker uses %q for the asking computer, want the write token", got)
+	}
+	if len(s.audit) != 1 || !strings.Contains(s.audit[0], "github token o/a o/b (reads)") {
+		t.Fatalf("audit = %v", s.audit)
+	}
+	own, _, err := s.client.AppToken(ctx, []string{"o/a"})
+	if err != nil || own != "stand(host1,,ghs_app_o/a)" {
+		t.Fatalf("a token for no computer = %q, %v", own, err)
+	}
+}
+
+// A read token goes to the computer the question is for as it is: it cannot push.
+func TestAReadTokenGoesToTheComputerItIsFor(t *testing.T) {
+	t.Parallel()
+	s := newSide(t)
+	tok, exp, err := s.client.ReadToken(For(ctx, "m1"), []string{"o/a"})
+	if err != nil || tok != "stand(host1,m1,ghs_read_o/a)" || exp.UnixMilli() != 1_800_000_000_000 {
+		t.Fatalf("ReadToken = %q, %v, %v", tok, exp, err)
+	}
+	if len(s.audit) != 1 || !strings.Contains(s.audit[0], "github read token o/a") {
 		t.Fatalf("audit = %v", s.audit)
 	}
 }
