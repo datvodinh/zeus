@@ -217,6 +217,19 @@ struct ChatStatusLine: View {
         let down = k == .offline || k == .unreachable
         let busy = working > 0 || needs > 0
         let quiet = !lost && !down && !busy && restoring.isEmpty && moving.isEmpty && away.isEmpty && standby.isEmpty
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: quiet ? 0 : CGFloat(24).kit)
+            .overlay { if !quiet { line(down: down, busy: busy) } }
+            .task(id: client.downSince) {
+                while !Task.isCancelled, client.downSince != nil {
+                    now = Date()
+                    try? await Task.sleep(for: .seconds(5))
+                }
+            }
+    }
+
+    private func line(down: Bool, busy: Bool) -> some View {
         HStack(spacing: 6) {
             if lost {
                 MarkGlyph(mark: .offline)
@@ -253,18 +266,11 @@ struct ChatStatusLine: View {
         .font(.scaled(size: 16))
         .monospacedDigit()
         .frame(maxWidth: .infinity)
-        .frame(height: quiet ? 0 : CGFloat(24).kit)
+        .frame(height: CGFloat(24).kit)
         .animation(.snappy(duration: 0.2), value: working)
         .animation(.snappy(duration: 0.2), value: needs)
         .accessibilityElement(children: .combine)
-        .accessibilityHidden(quiet)
         .accessibilityIdentifier("chat-status")
-        .task(id: client.downSince) {
-            while !Task.isCancelled, client.downSince != nil {
-                now = Date()
-                try? await Task.sleep(for: .seconds(5))
-            }
-        }
     }
 }
 

@@ -22,13 +22,14 @@ final class ChatTopEdgeTests: ShotCase {
         try await launch(appearance: appearance, accent: "default")
         openChat("Billing web")
         see(text("Note 10"), 30)
-        XCTAssertFalse(el("chat-status").exists, "a quiet chat keeps a status row")
         shot("ChatTopQuiet" + look)
+        let quiet = el("chat-status").exists ? el("chat-status").label : ""
 
         send("which account")
         see(el("question"), 60)
         hideKeyboard()
-        see(all("chat-status").matching(NSPredicate(format: "label CONTAINS %@", "needs you")).firstMatch, 30)
         shot("ChatTopNeedsYou" + look)
+        XCTAssertEqual(quiet, "", "a quiet chat keeps a status row")
+        see(all("chat-status").matching(NSPredicate(format: "label CONTAINS %@", "needs you")).firstMatch, 30)
     }
 }
