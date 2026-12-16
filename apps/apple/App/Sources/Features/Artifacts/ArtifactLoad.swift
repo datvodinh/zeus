@@ -4,12 +4,13 @@ import CoreFFI
 import Foundation
 
 /// What the viewer fetches (docs/product/artifacts.md): a doc's text and pictures from the project's computer, and a
-/// page's address on the content host, which the broker gives for an hour and the app keeps until ten minutes before.
+/// page's address on the content host, shared for a minute by the row and the viewer: a broker that restarts signs
+/// with a new key, so an address is never kept longer.
 @MainActor
 enum ArtifactLoad {
     private struct Kept {
         let url: URL
-        let until: Date
+        let at: Date
     }
 
     private static var pages: [URL: Kept] = [:]
@@ -24,13 +25,12 @@ enum ArtifactLoad {
 
     static func page(_ base: URL, _ a: ArtifactVm) async throws -> URL {
         guard let open = ArtifactWords.open(base, a.project, a.name, version: a.version) else { throw BrokerError(unreachable) }
-        if let k = pages[open], k.until.timeIntervalSinceNow > 600 { return k.url }
+        if let k = pages[open], -k.at.timeIntervalSinceNow < 60 { return k.url }
         let (data, res) = try await URLSession.shared.data(from: open)
         try check(res)
         guard let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let s = j["url"] as? String, let url = URL(string: s)
         else { throw BrokerError(unreachable) }
-        let ms = (j["expires_ms"] as? NSNumber)?.doubleValue ?? 0
-        pages[open] = Kept(url: url, until: Date(timeIntervalSince1970: ms / 1000))
+        pages[open] = Kept(url: url, at: Date())
         return url
     }
 

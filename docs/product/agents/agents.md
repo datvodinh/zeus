@@ -48,8 +48,11 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   30 days). `report_output` takes kind `pr` or `link` only: a file, or a `project:` url, is refused with a reply that
   says to commit the file, push and `open_pull_request`, so a thread's result is its pull request.
   The policy treats this folder like the thread's own (`file_read`, `file_write`). Scripts get none.
-- **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that documents
-  (reports, notes, plans) are Markdown written in its worktree under `.zeus/files/<topic>/` and proposed with
+- **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that its
+  result is a pull request or an artifact and that a result people look at (a report, a plan to review, a page to
+  click through) is drafted under `artifacts/<name>/` and published with `artifact_publish`
+  ([artifacts.md](../artifacts.md)), that notes and research the project keeps for later threads are Markdown
+  written in its worktree under `.zeus/files/<topic>/` and proposed with
   `file_propose`, with `.zeus/` left out of its commits (a pull request that carries it is not merged), or beside the
   code and delivered by pull request, with secrets redacted to the name of their connection (the project files only
   for binaries, files of 5 MB or more and text with a secret it cannot redact, and for documents when its folder is
@@ -58,15 +61,18 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   the goal, something only you know, or a step that cannot be undone, plus the project instructions and the project memory
   brief ([coordinator.md](coordinator.md#project-memory)), which the daemon fetches from the broker at run start
   (`memory_brief`) and every harness gets the same way.
-- **Its own ask tool off.** Claude Code runs get `--disallowedTools AskUserQuestion`, so a question goes through
-  `ask_user` and reaches the chat and the Inbox. Codex, OpenCode, Gemini CLI and Grok Build expose no question tool
-  over their protocols; they use `ask_user` like any MCP tool.
+- **Its own ask and artifact tools off.** Claude Code runs get `--disallowedTools` with `AskUserQuestion` and its
+  artifact tools (`Artifact`, `ArtifactComments`, `ArtifactData`, `ArtifactCheck`), which are also taken out of a
+  run's tool list, so a question goes through `ask_user` and reaches the chat and the Inbox, and a page or a report is
+  published with `artifact_publish`, never to claude.ai on the account the computer signed in with. Codex, OpenCode,
+  Gemini CLI and Grok Build expose no question tool over their protocols; they use `ask_user` like any MCP tool.
 - **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
   `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only in the project's repository, with its index in the records ([coordinator.md](coordinator.md#project-memory)).
 - **The agent MCP tools** (`daemon mcp`, `worker/daemon/mcp/tools.go`): `post_progress` (checklist),
   `message_coordinator` (milestones of at most 280 characters, which also show in the chat under the thread's name),
   `react` (one of five emoji on a message, [threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)), `ask_user`
   (questions for you, [approvals.md](approvals.md#questions)), `report_output`, `open_pull_request` (the broker opens it),
+  `artifact_publish`, `artifact_get` and `artifact_list` (what people look at, [artifacts.md](../artifacts.md)),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
   `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `file_propose`
   (a file of its worktree for the project's files, made from the version its branch started from), `state_get`

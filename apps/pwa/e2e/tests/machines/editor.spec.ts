@@ -49,7 +49,7 @@ test("the worker's page opens VS Code after the passkey, from the editor's own o
 test("a worker without an editor offers none", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   const id = await broker.machine("plain-box");
-  await app.goto(`${broker.url}/p/${p}/artifacts/files`);
+  await app.goto(`${broker.url}/p/${p}/files`);
   await expect(app.getByTestId("files-list")).toBeVisible();
   await expect(app.getByTestId("files-where")).toHaveCount(0);
   await app.goto(`${broker.url}/workers/${id}`);

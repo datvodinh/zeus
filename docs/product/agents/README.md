@@ -23,6 +23,7 @@ flowchart LR
   t1 <-->|"sessions_*: notify, ask, steer"| t2
   t1 -->|message_coordinator| coord
   t1 -->|"ask_user: a question in chat, thread and Inbox"| you
+  t1 -->|"artifact_publish: a doc or a page every app shows"| you
   t1 -->|open_pull_request| tb
   tb -->|"pull request, merged by the coordinator"| int
   int -->|"pull request, merged by you"| def

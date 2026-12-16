@@ -6,14 +6,16 @@ protojson frames specified in `proto/protocol/v1`. Everything else is plain HTTP
 
 | File | Listener | Who calls it | What it covers |
 | --- | --- | --- | --- |
-| `proto/openapi/app.yaml` | App (`BROKER_HTTP_ADDR`) | The web app, the Apple apps, browsers, install one-liners | Sign-in, passkeys, step-up, device keys, the native handoff, the GitHub App's manifest flow, the app and tunnel sockets, project files, covers, step pictures, backups, health, install scripts, downloads |
-| `proto/openapi/daemon.yaml` | Daemon (`BROKER_DAEMON_ADDR`, mutual TLS) | Daemons only | Pairing, the daemon socket, checkpoints, a run's project files, downloads for self-update |
+| `proto/openapi/app.yaml` | App (`BROKER_HTTP_ADDR`) | The web app, the Apple apps, browsers, install one-liners | Sign-in, passkeys, step-up, device keys, the native handoff, the GitHub App's manifest flow, the app and tunnel sockets, project files, artifacts' files and their pages' signed addresses, covers, step pictures, backups, health, install scripts, downloads |
+| `proto/openapi/daemon.yaml` | Daemon (`BROKER_DAEMON_ADDR`, mutual TLS) | Daemons only | Pairing, the daemon socket, checkpoints, a run's project files and artifacts, downloads for self-update |
 | `proto/openapi/media.yaml` | The media process's internal API (`MEDIA_API_ADDR`, a bearer token, the stack's network only) | The broker only | Open and close a session, add and remove a viewer with its offer and answer, name the driver, a session's state. `broker/pkg/media` checks that its routes are the spec's; the e2e check covers it once the broker drives it (remote desktop, P2.8) |
 
 The web app's static files at `/` are outside both. Errors are plain text everywhere (`http.Error`), so each
 operation's `default` response is `text/plain`.
 
 The editor's origin (`-editor-url`, `/e/<token>/...`) is in neither spec: what is served there is the editor server's own HTTP, passed on as it is, and the broker's part of it is the gate in front (`docs/product/infrastructure/security.md`, The editor). The connection a computer opens for an editor, `GET /v1/editor/conn`, is in `daemon.yaml`.
+
+Artifacts' pages (`/c/<token>/<path>`, on `-content-url` or the app's own address) are in neither spec either: each is a file of an agent's page, under the content host's headers (`docs/product/artifacts.md`, The content host). The signed address they open at, `GET /v1/artifacts/{project}/{name}/open`, is in `app.yaml`.
 
 ## How it is checked
 

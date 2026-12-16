@@ -4,18 +4,18 @@ import { openURL } from "./words.ts";
 const failed = (status: number) =>
   new Error(status === 404 ? "It’s no longer there." : "Couldn’t reach the project’s computer.");
 
-const pages = new Map<string, { url: string; expires: number }>();
+const pages = new Map<string, { url: string; at: number }>();
 
-/** A signed address of one version's page on the content host. One is used again until ten minutes before it
- * stops opening, so a page that loads a file late still gets it. */
+/** A signed address of one version's page on the content host, shared for a minute by the row and the viewer. A
+ * broker that restarts signs with a new key, so an address is never kept longer. */
 export async function openPage(project: string, name: string, version: number): Promise<string> {
   const k = `${project}/${name}@${version}`;
   const hit = pages.get(k);
-  if (hit && hit.expires - Date.now() > 10 * 60_000) return hit.url;
+  if (hit && Date.now() - hit.at < 60_000) return hit.url;
   const r = await fetch(openURL(project, name, version));
   if (!r.ok) throw failed(r.status);
-  const j = (await r.json()) as { url: string; expires_ms: number };
-  pages.set(k, { url: j.url, expires: j.expires_ms });
+  const j = (await r.json()) as { url: string };
+  pages.set(k, { url: j.url, at: Date.now() });
   return j.url;
 }
 

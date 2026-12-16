@@ -47,6 +47,7 @@ test("screens", async ({ app, broker }) => {
   await shot("machines");
   await app.getByTestId("machine-card").first().click();
   await shot("machine");
+  await app.goto(`${broker.url}/workers`);
   await app.getByTestId("add-machine").click();
   await shot("add-machine");
   await app.goto(`${broker.url}/settings/agents`);
@@ -60,6 +61,6 @@ test("screens", async ({ app, broker }) => {
   await shot("new-schedule");
   await app.goto(`${broker.url}/settings/approvals`);
   await shot("settings");
-  await app.goto(`${broker.url}/p/${p}/artifacts/assets`);
+  await app.goto(`${broker.url}/p/${p}/outputs`);
   await shot("library");
 });

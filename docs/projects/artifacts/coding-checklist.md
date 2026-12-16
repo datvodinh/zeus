@@ -10,21 +10,26 @@ in [test-checklist.md](test-checklist.md).
 
 ## Phase 1: publish and view
 
-- [ ] 1.1 Wire: `Artifact`, `ArtifactChanged` (`artifact.changed`), `ArtifactRef` on `ChatMessage`; the HTTP routes in
+- [x] 1.1 Wire: `Artifact`, `ArtifactChanged` (`artifact.changed`), `ArtifactRef` on `ChatMessage`; the HTTP routes in
       `proto/openapi/`.
-- [ ] 1.2 Records: `artifacts` and `artifact_versions`, their queries.
-- [ ] 1.3 The daemon: `artifact_publish`, `artifact_get`, `artifact_list` in the worker's agent server; the publish
+- [x] 1.2 Records: `artifacts` and `artifact_versions`, their queries.
+- [x] 1.3 The daemon: `artifact_publish`, `artifact_get`, `artifact_list` in the worker's agent server; the publish
       gate; a line in the worker's brief.
-- [ ] 1.4 The project side: intake (paths, sizes, kind, patterns, owner, base), sealed blobs, versions, the events.
-- [ ] 1.5 The writer: `.zeus/artifacts/<name>/` on every version; a kept change on the branch is the next version.
-- [ ] 1.6 The broker: the intake check of every connector value; the token; the content route and its headers;
+- [x] 1.4 The project side: intake (paths, sizes, kind, patterns, owner, base), sealed blobs, versions, the events.
+- [x] 1.5 The writer: `.zeus/artifacts/<name>/` on every version; a kept change on the branch is the next version.
+- [x] 1.6 The broker: the intake check of every connector value; the token; the content route and its headers;
       `-content-url`.
-- [ ] 1.7 The coordinator: `post_message` `artifacts`; no publish tool; `read_thread` names what a thread published.
-- [ ] 1.8 Claude Code's own artifact tools off in every run.
-- [ ] 1.9 The core: the artifact records, the chat view's list, message cards, the thread's publish item.
-- [ ] 1.10 The web app: the row and See all, chips, cards, the viewer (doc, html in the sandbox, the strip), the pane.
-- [ ] 1.11 The Apple apps: the same, with the page's web view and its navigation rules.
-- [ ] 1.12 Docs: the product and engineering pages, `gaps.md`, a change file.
+- [x] 1.7 The coordinator: `post_message` `artifacts`; no publish tool; `read_thread` names what a thread published.
+- [x] 1.8 Claude Code's own artifact tools off in every run.
+- [x] 1.9 The core: the artifact records, the chat view's list, message cards, the thread's publish item.
+- [x] 1.10 The web app: the row and See all, chips, cards, the viewer (doc, html in the sandbox, the strip), the pane.
+- [x] 1.11 The Apple apps: the same, with the page's web view and its navigation rules.
+- [x] 1.12 Docs: the product and engineering pages, `gaps.md`, a change file.
+
+Phase 1 built 2026-12-16 in PR 239. Found on the way and fixed there: a moved project, its standby's copy and its
+backup now carry `artifacts`, `artifact_versions` and the files' blobs (`project/carry`); a page's address is kept a
+minute, since a broker that restarts signs with a new key; a `-content-url` on the app's own host name is refused at
+start.
 
 ## Phase 2: kinds and comments
 

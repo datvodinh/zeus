@@ -155,7 +155,7 @@ func (s *Service) seal(project string, files []artifact.File) ([]entry, error) {
 	out := make([]entry, 0, len(files))
 	for _, f := range files {
 		sha := shaHex(f.Data)
-		name := blobName(project, sha)
+		name := artifact.BlobName(project, sha)
 		if !s.blobs.Has(name) {
 			if _, err := s.blobs.Put(project, name, bytes.NewReader(f.Data), artifact.MaxBytes); err != nil {
 				return nil, err

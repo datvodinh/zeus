@@ -1,6 +1,7 @@
 package workspaces
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -36,4 +37,22 @@ func (h *Host) contentGate(app http.Handler) http.Handler {
 		}
 		app.ServeHTTP(w, r)
 	})
+}
+
+// contentHost checks -content-url: an http(s) origin on a host name of its own, since that host answers nothing but
+// pages, and the browser's boundary between sites is what it adds over the sandbox.
+func contentHost(contentURL string, others ...string) error {
+	if contentURL == "" {
+		return nil
+	}
+	u, err := url.Parse(contentURL)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return errors.New("content-url is not an http(s) origin")
+	}
+	for _, o := range others {
+		if p, err := url.Parse(o); err == nil && p.Host != "" && strings.EqualFold(p.Hostname(), u.Hostname()) {
+			return errors.New("content-url must be another host name than public-url and editor-url: it answers artifacts' pages and nothing else")
+		}
+	}
+	return nil
 }

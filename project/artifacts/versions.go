@@ -58,7 +58,7 @@ func entryOf(v store.ArtifactVersion, p string) (entry, error) {
 // bytesOf is a file's bytes, from the project's blobs.
 func (s *Service) bytesOf(project string, e entry) ([]byte, error) {
 	var buf bytes.Buffer
-	if err := s.blobs.Get(project, blobName(project, e.Sha256), &buf); err != nil {
+	if err := s.blobs.Get(project, artifact.BlobName(project, e.Sha256), &buf); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil

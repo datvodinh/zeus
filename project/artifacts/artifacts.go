@@ -74,13 +74,6 @@ func entries(raw []byte) []entry {
 	return out
 }
 
-// blobName is where a file's bytes are: one sealed blob a project and content, so a file no version changed costs
-// nothing and no two projects share a name.
-func blobName(project, sha string) string {
-	sum := sha256.Sum256([]byte(project + ":" + sha))
-	return "art-" + hex.EncodeToString(sum[:])
-}
-
 func shaHex(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

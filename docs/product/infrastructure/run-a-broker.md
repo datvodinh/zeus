@@ -65,6 +65,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-public-url` | `BROKER_PUBLIC_URL` | `http://localhost:8080` | The app's origin; also the passkey relying party and OAuth redirect base |
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
 | `-editor-url` | `BROKER_EDITOR_URL` | none | The origin editors (VS Code on your computers) are shown on: another host name than `-public-url`'s that reaches the same listener, e.g. `https://editor.example.com` beside `https://agents.example.com`. The broker refuses to start when the two host names are the same, and opens no editor without it ([security.md](security.md#the-editor)) |
+| `-content-url` | `BROKER_CONTENT_URL` | the app's own, under `/c/` | The origin artifacts' html pages run on ([artifacts.md](../artifacts.md#the-content-host)): another host name than `-public-url`'s and `-editor-url`'s that reaches the same listener, e.g. `https://pages.example.com`. That name answers pages only, and the app's name then answers none; the broker refuses to start when it is the app's or the editor's name |
 | `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](../apps.md#web-app)). Unset, nothing is served at `/` |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts ([Daemon downloads](#daemon-downloads)) |
 | `-release-key` | `BROKER_RELEASE_KEY` | the key built in | The base64 Ed25519 public key daemon releases are signed with; only a release it checks is served and offered |
@@ -251,7 +252,7 @@ only whoever runs the broker can make one.
 - The **HTTP listener** speaks plain HTTP. Passkeys, the native apps, phones and other computers need HTTPS, so
   set `-public-url` to an HTTPS origin and either let the broker serve it (below) or put a TLS proxy in front.
 - **The broker's own HTTPS** (`-tls`, `BROKER_TLS=1`) serves the same handler on `-https` (`:443`) with a
-  certificate it gets from Let's Encrypt for the host names of `-public-url` and `-editor-url`, and keeps it in
+  certificate it gets from Let's Encrypt for the host names of `-public-url`, `-editor-url` and `-content-url`, and keeps it in
   `<data>/certs/` (a restart asks for none, and it renews by itself). Port `-acme-http` (`:80`) answers Let's
   Encrypt's HTTP-01 challenge and sends everything else to HTTPS, so the name must point at the computer and both
   ports must reach it from the internet. `-acme-email` gets expiry notices; `-acme-directory` and `-acme-ca` name
@@ -549,6 +550,9 @@ Settings in `.env`:
   set `EDITOR_HOST=editor.example.com` beside `BROKER_HOST=agents.example.com`, point it here, and the broker serves
   it as `-editor-url` with a certificate for both names. It must differ from `BROKER_HOST`, so an editor's pages never
   share the app's origin; without it no editor opens.
+- **Artifacts' pages** ([artifacts.md](../artifacts.md#the-content-host)) can have a name of their own:
+  `CONTENT_HOST=pages.example.com`, pointed here, which the broker serves as `-content-url` with a certificate for
+  it too. Without it pages run under the app's `/c/`, in the same sandbox.
 - **The remote desktop.** On a domain `configure` sets `REMOTE_DESKTOP=on`, finds `MEDIA_PUBLIC_IP` from the
   name's address, makes `MEDIA_API_TOKEN` and adds the `media` profile, which publishes UDP 4443 (computers),
   4444 (apps' WebRTC) and 3478 (TURN) straight to this computer (`MEDIA_COMPUTERS_PORT`, `MEDIA_WEBRTC_PORT`,

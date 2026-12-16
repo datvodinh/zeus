@@ -80,6 +80,14 @@ conflict copies from before stay until upkeep drops them and are not moved. The 
 bucket with that worker's own keys ([run-a-broker.md](run-a-broker.md#s3)); with no bucket a project's binaries stay
 sealed blobs. A project with no repository keeps every file a sealed blob, with versions and Recently Deleted.
 
+Artifacts ([artifacts.md](../artifacts.md#versions-and-where-they-live)) are kept by the project side too
+(`project/artifacts`): the records keep the index (`artifacts`) and each version's files (`artifact_versions`), and
+each file's bytes are one sealed blob of the project, `art-<sha256>`, never rewritten, so a version never changes and
+an unchanged file is stored once. In a project with a repository the state writer also keeps each live version's
+source at `.zeus/artifacts/<name>/`, by the same rule as the files: `artifact.yaml`, every text file under 5 MB with
+no secret as it is, and a `<file>.ref.yaml` naming the SHA-256 and size of any other. A change to that folder on the
+branch is held like any outside commit, and kept, it is the next version.
+
 ```mermaid
 flowchart LR
   subgraph server [The broker's server]
@@ -113,7 +121,7 @@ A computer's records have every table: `users`, `passkeys`, `recovery_codes`, `w
 `credentials`, `credential_values`, `leases`, `usage_meters`, `wakes`, `coordinator_state`, `settings`, `audit`,
 `schedules`, `schedule_runs`, `conversations`, `peer_messages`, `checkpoints`, `capability_calls`, `state_changes`,
 `questions`, `memory_entries`, `memory_versions`, `policy_files`, `project_files`, `project_file_versions`, `file_uploads`,
-`pull_requests`, `pull_request_streams`, and the control side's `workspaces`, `project_homes`, `project_asides`,
+`pull_requests`, `pull_request_streams`, `artifacts`, `artifact_versions`, and the control side's `workspaces`, `project_homes`, `project_asides`,
 `project_backups`, `machine_approvals` and `machine_runs`. The broker has the same less the project tables (the list
 in `project/carry`): no `projects`, `threads`, `runs`, `wakes`, `approvals`, `questions` or the
 rest, and none of a project's events ([hosts.md](hosts.md#the-brokers-own-records)). The cards of computers that want
@@ -128,7 +136,7 @@ workspace's folder with its schema and its blobs in the bucket ([run-a-broker.md
 | --- | --- | --- |
 | `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert (valid 1 year), every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`): one from before is deleted once OpenBao has it | `ca.key` is critical: it mints machine identities |
 | `vault.key` | Only a broker before connectors P4 had it: the key that sealed credentials in Postgres. The first start moves every value into OpenBao and deletes it | Critical while it is there |
-| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files, the sealed project backups as `backup-<project>`). With a bucket (`-s3`) the sealed blobs are there and only the key is here. With `-bao` the key is `blob.key.sealed`, sealed by OpenBao | Critical for checkpoint and project file contents |
+| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files, artifacts' files as `art-…`, the sealed project backups as `backup-<project>`). With a bucket (`-s3`) the sealed blobs are there and only the key is here. With `-bao` the key is `blob.key.sealed`, sealed by OpenBao | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists, and is deleted once one does. With `-bao` it is `owner-setup-token.sealed` | Critical until the owner exists |
 | `mail-outbox.jsonl` | Sign-in codes, only with `BROKER_MAIL_OUTBOX=1` and no SMTP | High while codes are fresh |
 | `owner-recovery` | The SHA-256 and expiry of the last `owner-link` token | Low: a hash, 10 minutes |

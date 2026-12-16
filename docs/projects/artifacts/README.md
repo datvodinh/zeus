@@ -2,7 +2,8 @@
 
 > Status, 2026-12-16: In execution. The owner approved the design on 2026-12-16 with the four recommended answers
 > (D1 to D4) and the prototype's three layout picks (L1 to L3), added D5 (only worker threads make artifacts), and
-> asked for it built in four phases, each its own pull request. Phase 1 (publish and view) is being built.
+> asked for it built in four phases, each its own pull request. Phase 1 (publish and view) is built in PR 239 and
+> merges once its checks and the Apple tests pass.
 > Scope: `proto/`, the project side, the broker, the daemon, the Rust core, the web app, the Apple apps; migrations
 > in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),

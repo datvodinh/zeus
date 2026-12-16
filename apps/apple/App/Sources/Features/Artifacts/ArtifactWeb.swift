@@ -2,7 +2,7 @@ import AppRules
 import SwiftUI
 import WebKit
 
-/// A page an agent made, in a web view of its own (docs/product/artifacts.md, The page): a store that keeps nothing,
+/// A page an agent made, in a web view of its own (docs/product/artifacts.md, In the apps): a store that keeps nothing,
 /// no window it may open, and no address it may go to but its own files on the content host. Its own scripts run.
 /// A preview is drawn at a zoom and takes no touch.
 @MainActor

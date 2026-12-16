@@ -275,7 +275,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
   Inbox, Schedules (the agenda) and Machines (Machines, Agents and Connections tabs, `MachinesPage.tsx`) open in the
   main column; `/library` opens the last project's Overview on Outputs, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced (the Mac's Settings window has no Usage), and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Connection) covers the whole window, wherever the page that opens it sits. Old
-  addresses (`/workers`, `/connections`, `/credentials`, `/machines/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
+  addresses (`/workers`, `/connections`, `/credentials`, `/machines/credentials`, `/settings/agents`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
   `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
   `/schedules`) and Machines, with no Search button. Search is the Projects page's field, always under its title
@@ -904,6 +904,25 @@ the message waits as Sending until they are done. Chat messages show your files 
 coordinator's as file cards. The web app copies all of it ([Web app](#web-app), Files and Attachments), with Upload
 File and Project Files on its plus and drop on the chat; search with no project returns nothing from a project held
 on its coordinator's computer ([gaps.md](../engineering/gaps.md#memory-and-project-files)).
+
+## Artifacts
+
+What worker threads publish ([artifacts.md](artifacts.md)), drawn from the core's records: `ChatView.artifacts`
+(newest first), a message's `artifacts` cards, and the thread's `artifact` item where it published. The web app's
+row, previews, cards and chips are in `components/artifacts` and the viewer and See all in `features/artifacts`
+(`/p/:project/artifacts` and `/p/:project/artifacts/:name`, in the pane on a wide window); the Apple apps' are in
+`Features/Artifacts` (`Route.artifacts`, `Route.artifact`), with `ArtifactWords` in `AppRules`.
+
+- The Overview's Threads tab opens with "Artifacts · N" and its row of previews when there are any; the heading folds
+  it (kept per device), See all opens the grid. A thread row carries a chip per artifact it made.
+- A doc is drawn with the app's own Markdown at 17 points in a reading column, its pictures only from its own files;
+  a page runs in a frame at a signed address the app asks for (`/open`) and shares between the row and the viewer
+  for a minute.
+- Which versions you opened is kept on the device (the browser's storage on the web, the app's defaults on Apple), so
+  the dot is per device.
+- On the desk (the Mac, the iPad and a wide web window) the viewer opens in the pane; Fill the Window lays it over
+  the sidebar and the chat, and Escape or the button gives it back to the pane. On the Mac the window's toolbar is
+  hidden while it fills, and the sandbox's sheet has Done.
 
 ## Finish setup
 

@@ -178,7 +178,10 @@ agentic state moving to `.zeus/` in its git repository. The instructions, thread
 there now, written by the project's one writer from the rows here, which keep what it applied, the changes not yet
 pushed (`state_changes`), what it last wrote at each path (`state_files`), the changes on the branch held for you
 (`state_holds`) and the threads' file proposals (`file_proposals`) ([storage.md](storage.md#one-writer)); so are
-schedules (their rows what the files follow) and the project's policy (the trusted file in `policy_files`).
+schedules (their rows what the files follow) and the project's policy (the trusted file in `policy_files`). The
+project's artifacts are rows here too (`artifacts`, `artifact_versions`), their files sealed blobs and their source
+in `.zeus/artifacts/` ([artifacts.md](../artifacts.md#versions-and-where-they-live)); they go with the project like
+every other record.
 
 The computer that hosts a project keeps a database for that project's records
 (`worker/daemon/records`). A computer that hosts nothing has none.

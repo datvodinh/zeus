@@ -123,6 +123,33 @@ What is left open, each in [gaps.md](../../engineering/gaps.md):
   the editor's user is already the daemon's user. The repository's branch protection is what holds `main`.
 - **Not on Windows** (no unix socket for the server there yet).
 
+## Artifacts' pages
+
+An html artifact ([artifacts.md](../artifacts.md)) is a page an agent wrote, with its own scripts, shown inside the
+app. It is treated as hostile: it may have been written under a prompt injection, and it runs next to your session.
+This is the review the feature shipped with (2026-12-16).
+
+| Risk | Rule | Where |
+| --- | --- | --- |
+| The page acts as you: it reads the app's cookie or storage, or calls the app's API | It runs only at `/c/<token>/` on the content host, with `Content-Security-Policy: sandbox allow-scripts` and no `allow-same-origin`: an origin of its own, opaque, with no cookie, storage or service worker of the app's. `connect-src` reaches only its own files. The Apple apps load it in a web view whose data store keeps nothing | `content.Seal`, `ArtifactWebView` |
+| The page sends what it shows, or what you type into it, to another host | `default-src 'none'`: scripts, styles, pictures, fonts, media and fetches come only from its own version's address, and forms, frames, objects and `<base>` are off. The Apple apps cancel every navigation off that address and open no window | `content.Seal`, `ArtifactWebRules` |
+| An agent puts a secret on a page, or in a doc | Checked three times before it is kept: the worker's daemon (the run's own values, exact, and the secret patterns), the broker (every connector value of the workspace, exact) and the project's computer (the patterns again). A refusal names the file and line, never the value | `worker/daemon/artifacts`, `content.Intake`, `project/artifacts` |
+| A page's address is guessed, changed, or used for another version or project | The token is signed with a key the broker keeps only in memory, names one version of one artifact of one project in one workspace, and ends after an hour; anything else is 404. A restart makes every token stop opening, and the apps ask again | `content.Signer` |
+| The content host is used to reach the app's routes, or the app's host serves a page | With `-content-url`, the content host's name answers only `/c/`, and the app's name never does | `workspaces.contentGate` |
+| A doc runs something | A doc is drawn by the app's own Markdown, never as HTML. Its file route answers with a `sandbox` policy and `nosniff`, so even opened on its own it runs nothing | `project/artifacts` (`Raw`) |
+| A page poses as a sign-in page | The app never fills a password or a passkey in it, and the line above it says an agent made it and runs offline | the viewer |
+| The worker's agent publishes outside the workspace | Claude Code's own artifact tools are off in every run; `artifact_publish` is the only way out, through the gates above | `claudecode.ownTools` |
+| The coordinator makes or changes a page | It has no artifact tool: it only shows one a thread published | `worker/daemon/coordinator` |
+
+What is left open, each in [gaps.md](../../engineering/gaps.md#artifacts):
+
+- **On the web a page can send its own frame elsewhere**, with what it holds in the address: a sandboxed frame may
+  navigate itself, and no browser offers a policy that stops it. The Apple apps refuse that navigation.
+- **WebRTC and DNS lookups are outside a content policy** in today's browsers and web views, so a page that tries
+  can still reach a STUN server or a name server.
+- **Without `-content-url` pages share the app's host name.** The sandbox keeps them from the app's cookie and API
+  either way; a name of their own adds the browser's site boundary.
+
 ## Capability nodes
 
 Code: `project/nodes/nodes.go`, `worker/daemon/capability.go`, `shared/common/capability`.

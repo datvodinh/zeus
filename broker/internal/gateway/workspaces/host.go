@@ -131,6 +131,9 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 	if h.editors, err = editor.New(editor.Config{URL: cfg.EditorURL, AppURL: cfg.PublicURL}, logger); err != nil {
 		return nil, err
 	}
+	if err = contentHost(cfg.ContentURL, cfg.PublicURL, cfg.EditorURL); err != nil {
+		return nil, err
+	}
 	h.auth.OnSignOut = h.editors.UserGone
 	h.auth.OnSignIn = h.signedIn
 	if h.apns, err = push.New(cfg.APNsKeyFile, cfg.APNsKeyID, cfg.APNsTeamID, cfg.APNsURL); err != nil {

@@ -41,6 +41,7 @@ flowchart LR
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
 | Output | A file, pull request, screenshot or link a thread produced | Events; the Library |
+| Artifact | A doc or a page a worker thread published for people to read, in versions that never change ([artifacts.md](artifacts.md)) | `artifacts` and `artifact_versions` in the project's records, the files as sealed blobs and in `.zeus/artifacts/`; `artifact.changed` on `chat:<project>` |
 
 Thread states are one enum everywhere: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused`. Run states
 (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [agents/threads.md](agents/threads.md).
@@ -54,7 +55,7 @@ The project is the center, and each kind of state is meant to have one store ([t
 
 | Store | Holds | Today |
 | --- | --- | --- |
-| The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | Each new project has exactly one repository, and the coordinator's computer keeps a clone of it; a project made before that may have none or several. The instructions, thread summaries, memory entries and the project's text files (`.zeus/files/`) are files in `.zeus/`; policy is a row in the records database on the coordinator's computer |
+| The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | Each new project has exactly one repository, and the coordinator's computer keeps a clone of it; a project made before that may have none or several. The instructions, thread summaries, memory entries, the project's text files (`.zeus/files/`) and its artifacts (`.zeus/artifacts/`) are files in `.zeus/`; policy is a row in the records database on the coordinator's computer |
 | The project's S3 folder | Assets: images, video and every other binary, mounted on every worker; text only when it is 5 MB or more or holds a secret no one could redact | Sealed blobs, on the broker's disk unless a bucket is given |
 | Postgres | System state, kept thin: workers, sign-in and permissions, plain CRUD, the live streams | Also the sealed credential values, and in the records database the agentic state that is not in git yet |
 | The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | Connections are built: a description and several values, in OpenBao's key-value store under the workspace's own path; a broker needs OpenBao |

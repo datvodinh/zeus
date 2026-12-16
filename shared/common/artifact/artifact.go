@@ -4,6 +4,8 @@
 package artifact
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"mime"
@@ -25,6 +27,13 @@ const (
 	maxName  = 48
 	maxPath  = 256
 )
+
+// BlobName is where the project keeps a file's bytes: one sealed blob a project and content, so a file no version
+// changed costs nothing and no two projects share a name.
+func BlobName(project, sha string) string {
+	sum := sha256.Sum256([]byte(project + ":" + sha))
+	return "art-" + hex.EncodeToString(sum[:])
+}
 
 // Kinds are the kinds the apps draw: a doc natively, an html page in a sandbox.
 var Kinds = []string{"doc", "html"}
