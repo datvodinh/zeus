@@ -55,8 +55,7 @@ final class ArtifactsTests: AppCase {
         tap("artifact-sandbox")
         see(el("artifact-about"))
         see(text("No internet"))
-        // On the sheet itself: a half-height sheet's top edge is at the middle of the screen, where a swipe of the app starts.
-        el("artifact-about").swipeDown(velocity: .fast)
+        ArtifactScenarios.closeAbout(app)
         gone(el("artifact-about"))
         tap("thread-back")
         let opened = preview("Open Release board")
@@ -240,7 +239,7 @@ final class ArtifactsShotsTests: ShotCase {
         tap("artifact-sandbox")
         see(el("artifact-about"))
         shot("ArtifactAbout")
-        el("artifact-about").swipeDown(velocity: .fast)
+        ArtifactScenarios.closeAbout(app)
         gone(el("artifact-about"))
         if wide {
             tap("artifact-fill")
@@ -300,6 +299,14 @@ enum ArtifactScenarios {
         readPagesInTheRunner(false)
         app.typeKey(key, modifierFlags: [])
         readPagesInTheRunner(true)
+    }
+
+    /// Drags a page's About sheet down from its first row. A swipe of the app starts at the middle of a phone's screen,
+    /// right at a half-height sheet's top edge, and the sheet's marker is a dot in its corner: neither reliably closes it.
+    static func closeAbout(_ app: XCUIApplication) {
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "No internet")).firstMatch
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
     }
 
     /// Waits until the thread a "start: …" message started has ended its turn; returns its id.
