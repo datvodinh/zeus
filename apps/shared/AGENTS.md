@@ -10,3 +10,4 @@ mise run //apps/shared:check   # rustfmt, clippy, then the tests
 mise run //apps/shared:test    # unit tests and the core's integration tests (cargo nextest)
 ```
 
+
