@@ -26,9 +26,12 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   `AppCase.launch` has a Debug app not ask in such a test (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`). It
   reads and taps inside the page last: on the runner's simulator a stuck Screen Time service soon leaves the app unable
   to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
-  three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`, `ArtifactKindsTests`). A
-  key a test presses (Escape, a shortcut) never reaches the app while the runner evaluates the queries, so such a test
-  hands the evaluation back to the app for the key alone (`ArtifactScenarios.press`).
+  three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`, `ArtifactKindsTests`). On
+  the iPad simulator GitHub runs, a key `typeKey` presses with no text field focused (Escape) never reaches the app,
+  whichever side evaluates the queries, while its touches and the text typed into a field do: it shows the software
+  keyboard, so no hardware keyboard is attached (an event log in the app, 2026-12-17). `DeskTests.testEscapeOrder`
+  cannot pass there, and `KeyboardTests`' keys are unproven; the desk's Escape is `EscapeTests`' order in `AppRules`
+  and a check by hand.
 
 GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.

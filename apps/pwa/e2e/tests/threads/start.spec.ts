@@ -15,9 +15,12 @@ test("a thread opens on your own message and the coordinator's brief; the chat's
   await box.fill("start: fix Safari checkout");
   await box.press("Enter");
 
-  // The chat: the coordinator's answer is a gray bubble as wide as its words, and the thread's line hangs under it.
+  // The chat: the coordinator's answer is a gray bubble as wide as its words, and the thread is a pill under it
+  // with its icon and its state in words.
   const chip = app.getByTestId("thread-chip").filter({ hasText: "start: fix Safari checkout" });
-  await expect(chip).toHaveClass(/hung/, { timeout: 60_000 });
+  await expect(chip).toHaveClass(/tpill/, { timeout: 60_000 });
+  await expect(chip.locator(".tic")).toBeVisible();
+  await expect(chip.locator(".tpill-state")).toHaveText(/Working|Step \d|Done/);
   const bubble = app.getByTestId("coordinator-message").first().locator(".cbub");
   await expect(bubble).toBeVisible();
   const main = (await app.getByTestId("main").boundingBox())?.width ?? 0;

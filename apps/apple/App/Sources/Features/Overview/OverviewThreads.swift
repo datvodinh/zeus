@@ -107,9 +107,8 @@ struct OverviewThreads: View {
     }
 }
 
-/// One thread on the Overview: its state glyph, the title and the time of its last activity, the latest line, then
-/// the live picture, the artifacts it published and the files it made, joined to the glyph by the chat's connector
-/// curve.
+/// One thread on the Overview: its icon, the title and the time of its last activity, the latest line, then the live
+/// picture, the artifacts it published and the files it made, joined to the icon by a curve.
 struct OverviewThreadRow: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
@@ -128,7 +127,7 @@ struct OverviewThreadRow: View {
             && (t.needsKind == "computer" || client.thread(t.id).screen != nil)
         let chips = picture || !files.isEmpty || !artifacts.isEmpty
         HStack(alignment: .top, spacing: 12) {
-            MarkGlyph(mark: glyph(t))
+            ThreadIcon(live: t.inTurn)
                 .frame(width: 22, height: 24)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -182,15 +181,6 @@ struct OverviewThreadRow: View {
     private func open() {
         nav.zoomThread = thread.id
         nav.open(.thread(thread.id))
-    }
-
-    private func glyph(_ t: ThreadVm) -> Mark {
-        if t.rested { return .done }
-        return switch t.state {
-        case "working": .running
-        case "done", "review_ready": .done
-        default: t.mark
-        }
     }
 
     private func id(_ t: ThreadVm) -> String {

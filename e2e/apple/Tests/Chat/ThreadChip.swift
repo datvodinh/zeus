@@ -37,14 +37,18 @@ extension AppCase {
     /// Waits until the chip is inside the feed and has stopped moving (two reads the same); returns where it is.
     private func rest(_ chip: XCUIElement) -> CGRect {
         var last = chip.frame
-        let end = Date().addingTimeInterval(8)
-        while Date() < end {
+        var end = Date().addingTimeInterval(8)
+        let limit = Date().addingTimeInterval(40)
+        while Date() < min(end, limit) {
             let band = feedBand()
             let inside = last.minY >= band.lowerBound && last.maxY <= band.upperBound
             if !inside { reveal(last, in: band) }
             Thread.sleep(forTimeInterval: 0.3)
             let now = chip.frame
             if inside, now == last { return now }
+            // A chip far down a long chat takes several drags, and a slow simulator fits two in the time: each drag
+            // that moved the chip buys the next.
+            if now != last { end = Date().addingTimeInterval(8) }
             last = now
         }
         return last

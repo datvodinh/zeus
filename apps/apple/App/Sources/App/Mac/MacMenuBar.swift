@@ -98,7 +98,7 @@
                 open(t)
             } label: {
                 HStack(alignment: .top, spacing: 11) {
-                    MarkGlyph(mark: .running).frame(width: 20, height: 22)
+                    ThreadIcon(live: t.inTurn).frame(width: 20, height: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline, spacing: 9) {
                             Text(t.title).font(.mac(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)

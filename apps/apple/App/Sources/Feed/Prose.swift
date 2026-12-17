@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -11,11 +12,18 @@ enum Prose {
         text.replacing(anyLink) { String($0.output.1) }
     }
 
-    /// A title over 80 characters, cut at its end. Anything shorter is whole: a tag wraps like the words around it.
-    static func short(_ title: String) -> String {
-        guard title.count > 80 else { return title }
-        return "\(title.prefix(79))\u{2026}"
+    /// A thread's name as one word that never breaks: cut to the letters that fit a line of this column, with the
+    /// spaces and hyphens that would let a line end inside it swapped for their no-break twins.
+    static func unbroken(_ title: String, letters: Int) -> String {
+        ThreadLook.cut(title, letters: letters)
+            .replacingOccurrences(of: " ", with: "\u{00A0}")
+            .replacingOccurrences(of: "-", with: "\u{2011}")
     }
+}
+
+extension EnvironmentValues {
+    /// How wide the feed's column is, so a thread's pill in a sentence knows how long a name fits on one line.
+    @Entry var feedWidth = CGFloat.zero
 }
 
 /// Inline markdown, parsed once per text. A row parses its text every time it is drawn or scrolls back on screen,
@@ -62,6 +70,7 @@ struct ProseText: View {
     var size: CGFloat = Theme.chatSize
     /// Inside a bubble: plain words take their own width, so a short message makes a short bubble.
     var hug = false
+    @Environment(\.proseInk) private var ink
 
     var body: some View {
         if MarkdownBlocks.has(text) {
@@ -79,8 +88,8 @@ struct ProseText: View {
         NamedText(text: text, project: project, size: size)
             .font(.scaled(size: size))
             .lineSpacing(Theme.mac ? 4 : 2)
-            .foregroundStyle(Theme.text)
-            .tint(Theme.text)
+            .foregroundStyle(ink)
+            .tint(ink)
             #if os(macOS)
                 .textSelection(.enabled)
             #endif
@@ -88,12 +97,14 @@ struct ProseText: View {
     }
 }
 
-/// A message's words: each thread (`[title](thread:<id>)`, design system 10), pull request and commit (55) it names is
-/// a capsule on the line, its glyph from what it is now. The sentence wraps around one, never inside it.
+/// A message's words: each thread (`[title](thread:<id>)`, design system 68), pull request and commit (55) it names
+/// is a white pill on the line, a thread's with its icon in the color of what it is now. The sentence wraps around
+/// one, never inside it.
 struct NamedText: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @Environment(\.gitPlace) private var place
+    @Environment(\.feedWidth) private var width
     let text: String
     let project: String
     var size: CGFloat = Theme.chatSize
@@ -101,10 +112,11 @@ struct NamedText: View {
     var body: some View {
         if Names.may(text) {
             // Only prose with a thread tag follows the threads: the rest is not drawn again when one changes state.
-            let states =
+            let looks =
                 text.contains("](thread:")
-                ? Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a }) : [:]
-            Self.build(text, states: states, pulls: place.pulls, size: size)
+                ? Dictionary(client.threads(project).map { ($0.id, $0.look) }, uniquingKeysWith: { a, _ in a }) : [:]
+            let letters = ThreadLook.letters(width: width, size: TextScale.shared.font(Theme.mac ? 15 : 17))
+            Self.build(text, looks: looks, pulls: place.pulls, size: size, letters: letters)
                 .textRenderer(TagRenderer())
                 .environment(\.openURL, OpenURLAction { open($0) })
         } else {
@@ -124,12 +136,15 @@ struct NamedText: View {
         return .systemAction
     }
 
-    static func build(_ text: String, states: [String: String], pulls: [PullVm], size: CGFloat = Theme.chatSize) -> Text {
+    static func build(
+        _ text: String, looks: [String: ThreadLook], pulls: [PullVm], size: CGFloat = Theme.chatSize, letters: Int = 28
+    ) -> Text {
         var out = Text(verbatim: "")
         for (n, piece) in Names.pieces(text, pulls: pulls).enumerated() {
             switch piece {
             case .words(let s): out = Text("\(out)\(InlineMarkdown.text(s, size: size))")
-            case .thread(let id, let title): out = Text("\(out)\(chip(title, id: id, state: states[id] ?? "", n: n))")
+            case .thread(let id, let title):
+                out = Text("\(out)\(chip(Prose.unbroken(title, letters: letters), id: id, look: looks[id] ?? .idle, n: n))")
             case .pull(let repo, let number):
                 let state = pulls.first { $0.repo == repo && $0.number == number }?.state ?? ""
                 let mark = Text(GitMark.glyph(state)).foregroundStyle(GitMark.color(state)).accessibilityLabel(GitMark.word(state))
@@ -142,31 +157,30 @@ struct NamedText: View {
         return out
     }
 
-    /// One tag: a figure space, the 12 pt glyph, the whole title, a figure space. Every piece carries the same
-    /// `TagStyle`, so the renderer draws one shape behind them on each line: a long title wraps like the words
-    /// around it and is never cut. The glyph stays with the title's first word.
-    private static func chip(_ title: String, id: String, state: String, n: Int) -> Text {
-        let kind = TagStyle.Kind(state)
-        let style = TagStyle(n: n, kind: kind)
-        var link = AttributedString("\u{202F}\(Prose.short(title))\u{2007}")
+    /// One thread's pill: the message icon in the text's color, the name, and room at its end. Every piece carries the
+    /// same `TagStyle`, so the renderer draws one shape behind them, and the spaces between them are figure spaces,
+    /// which never end a line: the pill stays whole.
+    private static func chip(_ title: String, id: String, look: ThreadLook, n: Int) -> Text {
+        let style = TagStyle(n: n, look: look)
+        var link = AttributedString(title)
         link.link = URL(string: "thread:\(id)")
-        let word = Spoken.threadChip(state)
-        let glyph: Text =
-            switch kind {
-            case .working, .git: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text).accessibilityLabel(word)
-            case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.onAccent).accessibilityLabel(word)
-            case .done: Text(Image(systemName: "checkmark")).font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.text).accessibilityLabel(word)
-            case .failed: Text(Image(systemName: "xmark.circle.fill")).font(.system(size: 12)).foregroundStyle(Theme.danger).accessibilityLabel(word)
-            case .starting: Text(Image(systemName: "circle")).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.text).accessibilityLabel(word)
-            }
-        let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 12)).customAttribute(style)
-        let body = Text(link).font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold)).customAttribute(style)
-        return Text("\(lead)\(glyph.baselineOffset(3).customAttribute(style))\(body)").baselineOffset(2)
+        // The whole pill sits 2 up; the icon 1 more, so its middle is the name's.
+        let glyph = Text(Image(systemName: ThreadIcon.glyph))
+            .font(.scaled(size: Theme.mac ? 13 : 14, weight: .semibold))
+            .foregroundStyle(Theme.text)
+            .accessibilityLabel(look.word)
+            .baselineOffset(3)
+            .customAttribute(style)
+        let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
+        let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 9)).customAttribute(style)
+        let body = Text(link).font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold)).foregroundStyle(Theme.text).customAttribute(style)
+        let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 15)).customAttribute(style)
+        return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
     }
 
     /// A pull request or a commit: the 16 pt mark in its color, then the number or short id in mono (design system 55).
     private static func git(_ mark: Text, _ words: String, _ url: String, n: Int) -> Text {
-        let style = TagStyle(n: n, kind: .git)
+        let style = TagStyle(n: n, look: nil)
         var link = AttributedString(words)
         link.link = URL(string: url)
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
@@ -179,57 +193,33 @@ struct NamedText: View {
     }
 }
 
-/// Marks the pieces of one tag for `TagRenderer`.
+/// Marks the pieces of one tag for `TagRenderer`. A thread's tag carries what its icon says; a pull request's or
+/// a commit's none.
 struct TagStyle: TextAttribute {
-    enum Kind: Hashable {
-        case working, needs, done, failed, starting, git
-
-        init(_ state: String) {
-            switch state {
-            case "needs_you": self = .needs
-            case "done", "review_ready": self = .done
-            case "failed": self = .failed
-            case "working": self = .working
-            default: self = .starting
-            }
-        }
-    }
-
     let n: Int
-    let kind: Kind
+    let look: ThreadLook?
 }
 
-/// Draws a 26 pt rounded shape behind each tag's pieces on every line the tag is on, then the text; a needs-you tag
-/// is the accent with its ink words. A tag on one line reads as a capsule, one on several as one block.
-/// Code in a line gets its chip the same way (`codeChips`, design system 61).
+/// Draws each tag as a pill on the line it is on (design system 68): the page's own color with a hairline, 26 tall,
+/// so it stands out on the page and inside a gray bubble alike, then
+/// the text. Code in a line gets its chip the same way (`codeChips`, design system 61).
 struct TagRenderer: TextRenderer {
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         for line in layout {
             Self.codeChips(line, in: &ctx)
-            var boxes: [Int: (CGRect, TagStyle)] = [:]
+            var boxes: [Int: CGRect] = [:]
             for run in line {
                 guard let t = run[TagStyle.self] else { continue }
                 let b = run.typographicBounds.rect
-                boxes[t.n] = (boxes[t.n].map { $0.0.union(b) } ?? b, t)
+                boxes[t.n] = boxes[t.n].map { $0.union(b) } ?? b
             }
-            for (_, box) in boxes {
-                let (b, t) = box
+            for (_, b) in boxes {
                 let r = CGRect(x: b.minX, y: b.midY - 13, width: b.width, height: 26)
-                ctx.fill(RoundedRectangle(cornerRadius: 10, style: .continuous).path(in: r), with: .color(t.kind == .needs ? Theme.accent : Theme.bg3))
+                let pill = Capsule().path(in: r.insetBy(dx: 0.5, dy: 0.5))
+                ctx.fill(pill, with: .color(Theme.bg))
+                ctx.stroke(pill, with: .color(Theme.sep), lineWidth: 1)
             }
-            for run in line {
-                guard let t = run[TagStyle.self] else {
-                    ctx.draw(run)
-                    continue
-                }
-                var c = ctx
-                switch t.kind {
-                case .needs: c.addFilter(.colorMultiply(Theme.onAccent))
-                case .done, .starting: c.opacity = 0.62
-                default: break
-                }
-                c.draw(run)
-            }
+            for run in line { ctx.draw(run) }
         }
     }
 }

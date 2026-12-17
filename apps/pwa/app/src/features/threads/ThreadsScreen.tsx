@@ -2,9 +2,9 @@ import type { ArtifactVm, ThreadVm } from "@app/client";
 import { type ReactNode, useState } from "react";
 import { ArtifactChip, ArtifactsRow } from "../../components/artifacts/index.ts";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
-import { Mark, markOf } from "../../components/thread/Mark.tsx";
 import { PlanLine } from "../../components/thread/PlanLine.tsx";
 import { stateLine } from "../../components/thread/stateLine.ts";
+import { ThreadIcon } from "../../components/thread/ThreadIcon.tsx";
 import { useView } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 
@@ -38,7 +38,7 @@ function Row({
   const row = (
     <button type="button" className="ovrow" onClick={() => navigate(`/t/${t.id}`)} data-testid="thread-card">
       <span className="ovmark">
-        <Mark kind={markOf(t)} />
+        <ThreadIcon t={t} />
       </span>
       <span className="ovtext">
         <span className="ovtop">
@@ -71,8 +71,9 @@ function Label({ title, count }: { title: string; count?: number }) {
   );
 }
 
-// The Overview's Threads tab (design system v2.1, as the iPhone and the Mac draw it): the project's artifacts, then
-// Needs you, Working, the latest five of Done and "N more"; a thread that published an artifact carries its chips.
+/** The Overview's Threads tab (design system v2.1, as the iPhone and the Mac draw it): the project's artifacts, then
+ * Needs you, Working, the latest five of Done and "N more". Text rows: the thread's icon, the title and the time, the
+ * line under it; a thread that published an artifact carries its chips. */
 export function ThreadsScreen({ project }: { project: string }) {
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
   const [more, setMore] = useState(false);

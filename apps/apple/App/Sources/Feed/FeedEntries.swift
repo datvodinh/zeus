@@ -41,22 +41,6 @@ extension FeedEntry {
         return out
     }
 
-    /// The thread lines right under the coordinator's message that started them, or under another such line: each
-    /// hangs from the bubble above instead of standing alone.
-    static func hung(_ entries: [FeedEntry], rows: [FeedRow]) -> Set<String> {
-        var out: Set<String> = []
-        for (i, e) in entries.enumerated().dropFirst() where e.mark == nil {
-            guard case .item(.thread) = rows[e.index] else { continue }
-            let above = entries[i - 1]
-            if out.contains(above.id) {
-                out.insert(e.id)
-            } else if case .item(.message(_, _, let author, _, _, _, _, _, _, _, _, _, _)) = rows[above.index], author == "coordinator" {
-                out.insert(e.id)
-            }
-        }
-        return out
-    }
-
     /// False only for a row `FeedRowView` draws nothing for. Keep the two in step: a row wrongly kept leaves a gap,
     /// a row wrongly dropped is lost.
     static func draws(_ r: FeedRow, _ s: FeedSight) -> Bool {

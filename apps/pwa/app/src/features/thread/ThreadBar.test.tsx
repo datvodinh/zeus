@@ -54,7 +54,7 @@ test.each([
   renderScreen(<ThreadBar tv={threadView({ thread: t })} back="/" menu={menu} />);
   const status = screen.getByTestId("thread-status");
   expect(status.textContent).toBe(`${word} · ${clock(1_700_000_000_000)}`);
-  expect(status.querySelector(".i") !== null).toBe(word === "Done");
+  expect(status.querySelector(".tic")?.getAttribute("data-look")).toBe(word === "Done" ? "done" : "working");
 });
 
 test("in the pane the menu and the threads button sit on the line above, once", () => {

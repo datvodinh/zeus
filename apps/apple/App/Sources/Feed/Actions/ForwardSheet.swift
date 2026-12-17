@@ -102,7 +102,7 @@ struct ForwardSheet: View {
             Task { await forward(thread: t.id, new: false) }
         } label: {
             HStack(spacing: 12) {
-                MarkGlyph(mark: t.mark == .none ? .running : t.mark)
+                ThreadIcon(live: t.inTurn)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t.title).font(.scaled(size: 19, weight: asks ? .semibold : .regular)).foregroundStyle(Theme.text).lineLimit(1)
                     Text(ThreadWords.sub(t)).font(.scaled(size: 16)).foregroundStyle(asks ? Theme.text : Theme.text2).lineLimit(1)
