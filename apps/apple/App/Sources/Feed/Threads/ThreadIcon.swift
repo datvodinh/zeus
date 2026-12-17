@@ -27,6 +27,7 @@ struct ThreadIcon: View {
             .font(.system(size: size * 0.78, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 
     var body: some View {
@@ -44,7 +45,6 @@ struct ThreadIcon: View {
                 symbol
             }
         }
-        .accessibilityHidden(true)
     }
 }
 
