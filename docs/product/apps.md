@@ -226,7 +226,8 @@ Golden streams in `proto/testdata` exercise the fold.
 The Projects list is a list of chats (contract 18). `project.list` answers whole rows, pinned first and then by the
 latest message (`project.list {archived: true}` lists the archived ones), and the `projects` stream carries
 `project.changed` with the whole row (`p:<id>`) whenever it changes, at most once a second per project
-(`project/projects/rows.go`; any event on a project's chat stream schedules it). A row is:
+(`project/projects/rows.go`; any event on a project's chat stream schedules it). A project's rows are read and sent
+one at a time, so the last one on the stream is the newest. A row is:
 
 - `avatar`: `<look>-<tone>` from `design/avatars.json` (twelve Mochi busts, three circle tones). The broker picks the
   first look no other project uses, starting at FNV-1a of the project id, and gives older projects theirs on start.
