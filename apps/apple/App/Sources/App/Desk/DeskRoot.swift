@@ -75,6 +75,13 @@ struct DeskRoot: View {
         .onChange(of: nav.lastProject) { _, p in lastProject = p ?? "" }
         .onChange(of: nav.pane) { _, on in paneOpen = on }
         .modifier(RootSheets())
+        #if os(iOS)
+            .modifier(DiagResponder())
+            .onKeyPress(phases: .down) { p in
+                DiagEscape.log("root keypress escape=\(p.key == .escape) first=\(DiagEscape.firstResponder)")
+                return .ignored
+            }
+        #endif
         .region("mac-window")
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
@@ -235,12 +242,15 @@ private struct MacWindow: ViewModifier {
             // The iPad has no exit command: Escape is a key command, off while it would close nothing so that the
             // key still reaches whatever has the focus.
             content.background {
-                Button("Close") { nav.escape(paneShown: pane) }
-                    .keyboardShortcut(.escape, modifiers: [])
-                    .disabled(nav.escapes(paneShown: pane) == .nothing)
-                    .frame(width: 0, height: 0)
-                    .opacity(0)
-                    .accessibilityHidden(true)
+                Button("Close") {
+                    DiagEscape.log("root close step=\(nav.escapes(paneShown: pane)) first=\(DiagEscape.firstResponder)")
+                    nav.escape(paneShown: pane)
+                }
+                .keyboardShortcut(.escape, modifiers: [])
+                .disabled(nav.escapes(paneShown: pane) == .nothing)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
             }
         #endif
     }

@@ -195,6 +195,9 @@ struct Composer: View {
     }
 
     private func dropEdit() -> KeyPress.Result {
+        #if os(iOS)
+            DiagEscape.log("composer escape editing=\(editing != nil)")
+        #endif
         guard editing != nil else { return .ignored }
         cancelEdit()
         return .handled
