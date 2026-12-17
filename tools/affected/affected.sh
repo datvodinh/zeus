@@ -20,6 +20,7 @@ while IFS= read -r f; do
     apps/landing/*) add ts ;;
     apps/apple/*) add apple ;;
     worker/sandbox/*) add python; add e2e ;;
+    e2e/apple/*) add apple ;;
     e2e/*) add e2e ;;
   esac
 done <<< "$files"

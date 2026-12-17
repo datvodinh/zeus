@@ -1,0 +1,23 @@
+# Seconds each package takes on GitHub's runner, read by tools/affected/parts.sh to deal the suite into even parts
+# (docs/engineering/ci.md). Measured on 2026-12-16. Update a line when a package's time moves by a minute or more.
+chat 254
+threads 230
+onhost 139
+fleet 118
+files 107
+projects 90
+auth 70
+schedules 59
+desktops 54
+connections 52
+forge 50
+logins 41
+inbox 37
+editor 30
+https 11
+codehost 11
+webapp 9
+openapi 9
+perf 1
+stack 1
+webstack 1

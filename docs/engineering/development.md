@@ -236,9 +236,9 @@ Affected lanes (`tools/affected/affected.sh`):
 | `apps/pwa/` (outside `desktop/`), `tools/` | ts, desktop, e2e |
 | `apps/landing/` | ts |
 | `apps/pwa/desktop/` | desktop |
-| `apps/apple/` | apple |
+| `apps/apple/`, `e2e/apple/` | apple |
 | `worker/sandbox/` | python, e2e |
-| `e2e/` | e2e |
+| `e2e/` (outside `apple/`) | e2e |
 
 ## Releases
 
