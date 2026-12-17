@@ -6,7 +6,7 @@ final class ThreadBriefTests: ShotCase {
     private static var coordinator: String {
         let goal = (1...14).map { "Step \($0): read what the checkout does on Safari and write down each place it differs." }
             .joined(separator: "\\n\\n")
-        let start = #"{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"#
+        let start = #"{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":""#
         return """
             {"rules":[
              {"match":["chat.message","start: long"],"steps":[\(start)\(goal)","needs":{"kind":"code"}}}]},
