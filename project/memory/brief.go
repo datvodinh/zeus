@@ -73,6 +73,9 @@ func (s *Service) Brief(ctx context.Context, project string, t *store.Thread, wi
 			sb.WriteString(l)
 		}
 	}
+	if t == nil {
+		sb.WriteString(s.briefHolds(ctx, project))
+	}
 	if len(proposed) > 0 {
 		if t == nil {
 			sb.WriteString("## Proposed by threads, waiting for your review (memory_review)\n")

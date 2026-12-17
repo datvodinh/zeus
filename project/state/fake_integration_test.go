@@ -226,9 +226,10 @@ func (w *world) known() map[string]string {
 	return out
 }
 
-func (w *world) holds(project string) map[string]string {
+// holds is the status of each hold of p1, by path.
+func (w *world) holds() map[string]string {
 	w.t.Helper()
-	rows, err := w.pool.Query(context.Background(), `SELECT path, status FROM state_holds WHERE project_id = $1`, project)
+	rows, err := w.pool.Query(context.Background(), `SELECT path, status FROM state_holds WHERE project_id = 'p1'`)
 	w.must(err)
 	defer rows.Close()
 	out := map[string]string{}

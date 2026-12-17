@@ -30,7 +30,7 @@ func TestACommitTheWriterDidNotMakeIsHeldForAPerson(t *testing.T) {
 	if len(cards) != 1 || !slices.Equal(cards[0], []string{".zeus/memory/a.md", ".zeus/memory/gone.md", ".zeus/memory/new.md"}) {
 		t.Fatalf("cards = %v, want one card for the three files", cards)
 	}
-	if got := w.holds("p1"); len(got) != 3 || got[".zeus/memory/a.md"] != "open" {
+	if got := w.holds(); len(got) != 3 || got[".zeus/memory/a.md"] != "open" {
 		t.Errorf("holds = %v", got)
 	}
 	w.must(w.s.Write(ctx, "p1", ".zeus/memory/a.md", []byte("three"), "Change a"))
@@ -71,7 +71,7 @@ func TestKeepTakesTheChangesIntoTheRecords(t *testing.T) {
 	if !maps.Equal(got, want) {
 		t.Fatalf("imported %v, want %v", got, want)
 	}
-	if h := w.holds("p1"); h[".zeus/memory/a.md"] != "kept" || h[".zeus/memory/gone.md"] != "kept" {
+	if h := w.holds(); h[".zeus/memory/a.md"] != "kept" || h[".zeus/memory/gone.md"] != "kept" {
 		t.Errorf("holds = %v", h)
 	}
 	if k := w.known(); k[".zeus/memory/a.md"] != BlobSHA([]byte("two")) || k[".zeus/memory/gone.md"] != "" || k[".zeus/memory/new.md"] != BlobSHA([]byte("new")) {
@@ -105,7 +105,7 @@ func TestPutBackRestoresWhatTheWriterHad(t *testing.T) {
 	if _, ok := w.h.repo.file(".zeus/memory/new.md"); ok {
 		t.Error("a file added outside is still there after put back")
 	}
-	if h := w.holds("p1"); h[".zeus/memory/a.md"] != "put_back" || h[".zeus/memory/new.md"] != "put_back" {
+	if h := w.holds(); h[".zeus/memory/a.md"] != "put_back" || h[".zeus/memory/new.md"] != "put_back" {
 		t.Errorf("holds = %v", h)
 	}
 	w.must(w.s.Watch(ctx, "p1"))
