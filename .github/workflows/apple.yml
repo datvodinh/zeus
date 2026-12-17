@@ -252,8 +252,7 @@ jobs:
                for n in $(grep -o "RECORD:[A-Za-z]*" "$RUNNER_TEMP/test-phone.log" 2>/dev/null | cut -d: -f2); do
                  case "$seen" in *" $n "*) continue ;; esac
                  seen="$seen$n "
-                 (xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" & r=$!
-                  sleep 4; kill -INT $r; wait $r) &
+                 python3 -c 'import signal,subprocess,sys,time; p=subprocess.Popen(sys.argv[1:],preexec_fn=lambda: signal.signal(signal.SIGINT,signal.SIG_DFL)); time.sleep(4.6); p.send_signal(signal.SIGINT); p.wait()' xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" &
                done
                grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
                sleep 0.25
