@@ -263,23 +263,32 @@ func notFound(kind string) error { return wire.Errf("not_found", "no such %s", k
 // projects is the list of projects: those each computer holds, and for a computer that is away the rows it last
 // sent, marked away. Pinned first, then the latest message first, as each place orders its own.
 func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, archived bool) (*pb.Response, bool, error) {
-	res, ok, err := r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+	res, err := r.own(ctx, who, viewer, req)
+	if err != nil {
+		return nil, true, err
+	}
+	// A computer that does not answer is one whose connection is ending before the broker has marked it away: its
+	// projects are listed as it last sent them, not left out for that moment.
+	var silent []string
+	for _, machine := range r.Homes.RunningHomes() {
+		theirs, err := r.Relay.Ask(ctx, who.UserID, who.Name, machine, "", req)
+		if err != nil {
+			silent = append(silent, machine)
+			continue
+		}
 		// A project that is on its way to a computer can be in both answers for a moment: the computer's is the one
 		// that stays.
 		for _, p := range theirs.GetProjects().GetProjects() {
-			all.GetProjects().Projects = slices.DeleteFunc(all.GetProjects().Projects, func(o *pb.Project) bool { return o.Id == p.Id })
+			res.GetProjects().Projects = slices.DeleteFunc(res.GetProjects().Projects, func(o *pb.Project) bool { return o.Id == p.Id })
 		}
-		all.GetProjects().Projects = append(all.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
-	})
-	if err != nil || !ok {
-		return res, ok, err
+		res.GetProjects().Projects = append(res.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
 	}
 	have := map[string]bool{}
 	for i, p := range res.GetProjects().GetProjects() {
 		have[p.Id] = true
 		res.GetProjects().Projects[i] = r.Homes.Lay(p)
 	}
-	for _, p := range r.Homes.AwayProjects(ctx) {
+	for _, p := range r.Homes.AwayProjects(ctx, silent...) {
 		if p.Archived == archived && !have[p.Id] {
 			res.GetProjects().Projects = append(res.GetProjects().Projects, p)
 		}
