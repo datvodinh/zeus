@@ -1,24 +1,12 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
-import Observation
 import SwiftUI
 
-/// Which relays are open. Kept outside the rows: a row that scrolls away and back is the size it was left at.
-@MainActor
-@Observable
-final class RelayFolds {
-    static let shared = RelayFolds()
-    private(set) var open: Set<String> = []
-
-    func toggle(_ id: String) {
-        if open.contains(id) { open.remove(id) } else { open.insert(id) }
-    }
-}
-
 /// A message the coordinator sent a thread, or a thread sent the coordinator, on the sender's side (design system
-/// 62, in 04_components_and_assets.md, Relays): one quiet line that a tap opens in place to the whole message.
-/// Where it arrives it is a bubble (67).
+/// 68, Relays): a gray bubble that says where it went ("To Fix currency") over the message in the second text tone,
+/// two lines of it and then Show more. The label opens the thread.
 struct RelayRow: View {
     @Environment(Nav.self) private var nav
     let id: String
@@ -28,98 +16,51 @@ struct RelayRow: View {
     let text: String
     let project: String
 
-    private var open: Bool { RelayFolds.shared.open.contains(id) }
     private var who: String { thread.isEmpty ? "the coordinator" : title.isEmpty ? "Thread" : title }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                withAnimation(.snappy(duration: 0.25)) { RelayFolds.shared.toggle(id) }
-            } label: {
-                head
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Sent to \(who)")
-            .accessibilityValue(open ? "Open" : Relay.gist(text))
-            .accessibilityIdentifier("relay-sent")
-            if open {
-                message.transition(.opacity)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var head: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "arrow.up.right")
-                .font(.scaled(size: Theme.mac ? 9 : 11, weight: .bold))
-                .foregroundStyle(Theme.text2)
-                .frame(width: Relay.mark, height: Relay.mark)
-                .background(Circle().fill(Theme.bg3))
-                .accessibilityHidden(true)
-            Text("Sent to \(Text(who).fontWeight(.semibold).foregroundStyle(Theme.text2))")
-                .lineLimit(1)
-                .layoutPriority(1)
-            // The first words stay in the layout while the row is open, so the line never moves when it opens.
-            Text(verbatim: Relay.gist(text))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .opacity(open ? 0 : 1)
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.scaled(size: Theme.mac ? 11 : 13, weight: .semibold))
-                .rotationEffect(.degrees(open ? 90 : 0))
-                .accessibilityHidden(true)
-        }
-        .font(.scaled(size: Relay.size))
-        .foregroundStyle(Theme.text3)
-        .frame(minHeight: 28)
-        .contentShape(Rectangle())
-    }
-
-    private var message: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ProseText(text: text, project: project, size: Relay.size)
-            if !thread.isEmpty {
+        GrayBubble {
+            if thread.isEmpty {
+                to
+            } else {
                 Button {
                     nav.open(.thread(thread))
                 } label: {
-                    HStack(spacing: 4) {
-                        Text("Open thread")
-                        Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 10 : 12, weight: .semibold)).accessibilityHidden(true)
-                    }
-                    .font(.scaled(size: Relay.size, weight: .semibold))
-                    .foregroundStyle(Theme.text2)
-                    .frame(minHeight: 28)
-                    .contentShape(Rectangle())
+                    to
+                        // The line is short for a finger: its touch reaches 6 past it, and takes no more room for that.
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                        .padding(.vertical, -6)
                 }
                 .buttonStyle(.plain)
+                .threadLinkMenu(thread)
                 .accessibilityIdentifier("relay-open-thread")
             }
+        } content: {
+            BriefText(id: id, text: text, project: project, lines: BriefFold.relayLines, more: "relay-more")
+                .environment(\.proseInk, Theme.text2)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("relay-body")
         }
-        .padding(.leading, Relay.mark / 2 + 16)
-        .padding(.vertical, 2)
-        .overlay(alignment: .leading) {
-            // The rail drops from the middle of the mark, so the message reads as hanging from its line.
-            RoundedRectangle(cornerRadius: 1, style: .continuous).fill(Theme.bg4).frame(width: 2).padding(.leading, Relay.mark / 2 - 1)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("relay-body")
+        .accessibilityIdentifier("relay-sent")
+    }
+
+    private var to: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrow.up.right")
+                .font(.scaled(size: Theme.mac ? 9 : 10, weight: .bold))
+                .accessibilityHidden(true)
+            Text("To \(who)").lineLimit(1)
+        }
+        .font(.scaled(size: Theme.mac ? 12 : 13, weight: .semibold))
+        .foregroundStyle(Theme.text2)
+        .frame(minHeight: 18)
     }
 }
 
-@MainActor
-enum Relay {
-    /// The round mark that says which way the message went.
-    static var mark: CGFloat { Theme.mac ? 18 : 22 }
-    /// The line's size, and the open message's.
-    static var size: CGFloat { Theme.mac ? 13 : 16 }
-
-    private static var marks: Regex<Substring> { /[*_`#>]+/ }
-
-    /// A message's first line without its Markdown marks, for the line at rest.
-    static func gist(_ text: String) -> String {
-        let line = text.split(separator: "\n").first { !$0.allSatisfy(\.isWhitespace) } ?? ""
-        return Prose.plain(String(line)).replacing(marks, with: "").trimmingCharacters(in: .whitespaces)
-    }
+extension EnvironmentValues {
+    /// The color of a message's plain words: the text color, or the second tone for a message that is quoted.
+    @Entry var proseInk = Theme.text
 }

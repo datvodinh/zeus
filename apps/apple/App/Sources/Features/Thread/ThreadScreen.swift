@@ -183,7 +183,6 @@ struct ThreadScreen: View {
     /// panel grows out of the capsule over the row and leaves the thread under it where it is.
     private func header(_ t: ThreadVm, tv: ThreadView) -> some View {
         let n = count(t, tv.plan)
-        let glyph: Mark = t.rested ? .done : t.state == "working" ? .running : t.mark
         return GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 if planOpen {
@@ -199,7 +198,7 @@ struct ThreadScreen: View {
                         withAnimation(.spring(duration: 0.3)) { planOpen = true }
                     } label: {
                         HStack(spacing: 9) {
-                            MarkGlyph(mark: glyph)
+                            ThreadIcon(look: t.look, live: t.inTurn)
                             Text(t.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                             Spacer(minLength: 0)
                             if !n.isEmpty {
@@ -208,7 +207,7 @@ struct ThreadScreen: View {
                                     .transition(.opacity)
                             }
                         }
-                        .padding(.leading, 15)
+                        .padding(.leading, 12)
                         .padding(.trailing, 14)
                         .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit)
                         .contentShape(Capsule())
@@ -229,7 +228,7 @@ struct ThreadScreen: View {
             }
             .overlay(alignment: .top) {
                 if planOpen {
-                    PlanPanel(thread: t, steps: tv.plan, count: n, glyph: glyph, glass: glass, close: closePlan)
+                    PlanPanel(thread: t, steps: tv.plan, count: n, glass: glass, close: closePlan)
                         .padding(.horizontal, 8 - Theme.S.edge)
                 }
             }
@@ -272,7 +271,8 @@ struct ThreadScreen: View {
     }
 }
 
-/// The thread page's status line (design system 22): the current step, "✓ Done · 10:48" once finished.
+/// The thread page's status line (design system 22 and 68): the thread's icon and the current step, "Done · 10:48"
+/// once finished.
 struct ThreadStatus: View {
     let thread: ThreadVm
     let tv: ThreadView
@@ -282,10 +282,14 @@ struct ThreadStatus: View {
         let t = thread
         let finished = t.rested
         let words = finished ? ThreadWords.done(t) : ThreadWords.status(t, machine: machine, plan: tv.plan)
-        StatusWords(
-            finished ? .done : t.state == "working" ? .running : t.mark, Theme.timed(words, 16),
-            strong: t.state == "needs_you"
-        )
+        let strong = t.state == "needs_you"
+        HStack(spacing: 6) {
+            ThreadIcon(look: t.look, live: t.inTurn, size: ThreadIcon.label)
+            Theme.timed(words, 16)
+                .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
+                .foregroundStyle(strong ? Theme.text : Theme.text2)
+                .lineLimit(1)
+        }
         .contentTransition(.opacity)
         .animation(.easeOut(duration: 0.2), value: words)
         .frame(maxWidth: .infinity, minHeight: 24)

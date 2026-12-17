@@ -58,7 +58,7 @@ export function FileChips({ project, files }: { project: string; files: FileRefV
         <button
           type="button"
           key={f.path}
-          className="chip fchip"
+          className="chip fchip opens"
           onClick={() => openFile({ project, path: f.path })}
           data-testid="file-chip"
         >

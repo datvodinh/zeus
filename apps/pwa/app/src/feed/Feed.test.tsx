@@ -29,22 +29,39 @@ function show(items: Props["items"], over: Partial<Props> = {}, client = new Fak
 const inThread = (over: Partial<Props> = {}): Partial<Props> => ({ stream: "thread:t1", ...over });
 
 describe("messages", () => {
-  test("your message is your bubble; the coordinator's is Markdown in its gray bubble, without a header", () => {
+  test("your message is your bubble; the coordinator's is Markdown in its gray bubble, without a label", () => {
     show([messageItem({ author: "human", text: "do **it**" }), messageItem({ text: "on **it**" })]);
     expect(screen.getByTestId("you-message").textContent).toBe("do **it**");
     const post = screen.getByTestId("coordinator-message");
     expect(post.querySelector(".cbub strong")?.textContent).toBe("it");
-    expect(post.querySelector(".who")).toBeNull();
+    expect(post.querySelector(".cbub-label, .tlabel")).toBeNull();
   });
 
-  test("a peer's message says who it is from", () => {
+  test("a peer's message is a gray bubble that says who it is from", () => {
     show([messageItem({ author: "peer", authorName: "Sam", text: "hello" })]);
-    expect(screen.getByTestId("coordinator-message").querySelector(".who")?.textContent).toContain(
+    expect(screen.getByTestId("coordinator-message").querySelector(".cbub .who")?.textContent).toContain(
       "from Sam (peer)",
     );
   });
 
-  test("a second post right after one from the same thread has no connector; another thread's has", () => {
+  test("a thread's post is a gray bubble with the thread's label on top, and the label opens the thread", async () => {
+    const t = threadVm({ id: "t7", title: "Fix currency", state: "failed" });
+    show(
+      [messageItem({ author: "thread", thread: "t7", threadTitle: "Fix currency", text: "It **broke**" })],
+      {
+        threads: [t],
+      },
+    );
+    const bubble = screen.getByTestId("thread-post").querySelector(".cbub");
+    expect(bubble?.querySelector("strong")?.textContent).toBe("broke");
+    const label = within(bubble as HTMLElement).getByTestId("connector");
+    expect(label.querySelector("b")?.textContent).toBe("Fix currency");
+    expect(label.querySelector(".tic")?.getAttribute("data-look")).toBe("failed");
+    await userEvent.click(label);
+    expect(location.pathname).toBe("/t/t7");
+  });
+
+  test("a second post right after one from the same thread has no label; another thread's has", () => {
     show([
       messageItem({ author: "thread", thread: "t7", text: "one" }),
       messageItem({ author: "thread", thread: "t7", text: "two" }),
@@ -154,7 +171,9 @@ describe("questions and approvals", () => {
   test("an open question with several items says how many", () => {
     const q = questionVm();
     show([item("question", { question: { ...q, items: [...q.items, ...q.items] } })]);
-    expect(screen.getByTestId("thread-chip").querySelector("span")?.textContent).toBe("2 questions");
+    expect(screen.getByTestId("thread-chip").querySelector("span:not(.tic)")?.textContent).toBe(
+      "2 questions",
+    );
   });
 
   test("a pending approval only points at the Inbox; a decided one shows nothing", () => {

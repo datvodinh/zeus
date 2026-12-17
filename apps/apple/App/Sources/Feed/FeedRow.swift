@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -14,12 +15,10 @@ struct FeedRowView: View {
     var marks = Marks(items: [], thread: nil)
     var live: ThreadLive?
     /// Threads the coordinator named in its words (their tag stands for them) or whose open question has its own
-    /// connector: no second connector line.
+    /// label: no pill of their own.
     var tagged: Set<String> = []
-    /// A thread post right under one from the same thread: no connector of its own.
+    /// A thread post right under one from the same thread: its bubble has no label of its own.
     var continued = false
-    /// A thread's line right under the coordinator's message that started it: it hangs from that bubble.
-    var hung = false
 
     var body: some View {
         switch row {
@@ -54,26 +53,24 @@ struct FeedRowView: View {
                 let name = author == "thread" ? threadTitle : author == "coordinator" ? "" : authorName
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: false, author: name, project: project)
                 VStack(alignment: .leading, spacing: 8) {
-                    if author == "peer" { Who(name: "from \(authorName) (peer)", ts: ts) }
-                    if author == "thread", !inThread, !continued {
-                        Connector(thread: thread, title: threadTitle.isEmpty ? "Thread" : threadTitle, meta: postMeta(thread, ts))
-                    }
-                    if author == "coordinator" {
-                        if !text.isEmpty {
-                            GrayBubble {
-                                if marks.streaming, marks.streamingId == id {
-                                    StreamingText(text: text, streaming: true, hug: true)
-                                } else {
-                                    ProseText(text: text, project: project, hug: true)
-                                }
+                    if !text.isEmpty {
+                        // Anything someone says is a gray bubble: the coordinator's has no label, a thread's or a
+                        // peer's says who on top.
+                        GrayBubble {
+                            if author == "peer" {
+                                Who(name: "from \(authorName) (peer)", ts: ts)
+                            } else if author == "thread", !inThread, !continued {
+                                postLabel(thread, title: threadTitle, ts: ts)
                             }
-                            .messageMenu(ref, marks: mk)
-                            .swipeReply(ref)
+                        } content: {
+                            if author == "coordinator", marks.streaming, marks.streamingId == id {
+                                StreamingText(text: text, streaming: true, hug: true)
+                            } else {
+                                ProseText(text: text, project: project, hug: true)
+                            }
                         }
-                    } else {
-                        ProseText(text: text, project: project)
-                            .holdable(text.isEmpty ? nil : ref, marks: mk)
-                            .swipeReply(text.isEmpty ? nil : ref)
+                        .messageMenu(ref, marks: mk)
+                        .swipeReply(ref)
                     }
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
@@ -123,7 +120,7 @@ struct FeedRowView: View {
         case .tool:
             EmptyView()
         case .thread(_, _, let t):
-            if !inThread, !tagged.contains(t.id) { ThreadLine(thread: t, hung: hung).padding(.top, hung ? -6 : 0) }
+            if !inThread, !tagged.contains(t.id) { ThreadPill(thread: t) }
         case .started(let id, let ts, let by, let title, let from, let briefLabel, let brief):
             if inThread {
                 ThreadStart(id: id, by: by, title: title, ts: ts, from: from, briefLabel: briefLabel, brief: brief, project: project)
@@ -161,10 +158,10 @@ struct FeedRowView: View {
         case .question(_, let ts, let q):
             VStack(alignment: .leading, spacing: 12) {
                 if q.from != "coordinator", !inThread {
-                    Connector(
+                    ThreadLabel(
                         thread: q.thread, title: q.threadTitle.isEmpty ? "Thread" : q.threadTitle,
                         meta: q.state == "open" ? (q.items.count > 1 ? "\(q.items.count) questions" : Fmt.age(ts)) : Fmt.clock(ts),
-                        asking: q.state == "open")
+                        look: look(q.thread), asking: q.state == "open")
                 }
                 QuestionPanel(q: q, from: inThread ? "thread" : "chat")
             }
@@ -196,26 +193,33 @@ struct FeedRowView: View {
 }
 
 extension FeedRowView {
-    /// A thread post's meta: "step 2 of 5" while the thread works, else the clock time.
-    func postMeta(_ thread: String, _ ts: Int64) -> String {
-        if let t = client.threads(project).first(where: { $0.id == thread }), t.state == "working", t.planTotal > 0 {
-            return "step \(t.planNow) of \(t.planTotal)"
-        }
-        return Fmt.clock(ts)
+    /// The label on top of a thread's post: its icon, its name, and "step 2 of 5" while the thread works through a
+    /// plan, else the time of the post.
+    func postLabel(_ thread: String, title: String, ts: Int64) -> ThreadLabel {
+        let t = client.threads(project).first { $0.id == thread }
+        var meta = Fmt.clock(ts)
+        if let t, t.state == "working", !t.rested, t.planTotal > 0 { meta = "step \(t.planNow) of \(t.planTotal)" }
+        return ThreadLabel(
+            thread: thread, title: title.isEmpty ? "Thread" : title, meta: meta, look: t?.look ?? .idle, live: t?.inTurn ?? false)
+    }
+
+    /// The icon of a thread the feed names by its id.
+    func look(_ thread: String) -> ThreadLook {
+        client.threads(project).first { $0.id == thread }?.look ?? .idle
     }
 }
 
-/// Who wrote a message and when: "Coordinator 10:01".
+/// Who wrote a message and when, on top of its bubble: "from Sam (peer) 10:01".
 struct Who: View {
     let name: String
     let ts: Int64
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(name).font(.scaled(size: Theme.mac ? 12 : 13, weight: .semibold)).foregroundStyle(Theme.text)
-            Text(Fmt.clock(ts)).font(.scaled(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2)
+            Text(name).font(.scaled(size: Theme.mac ? 12 : 13, weight: .semibold)).foregroundStyle(Theme.text2)
+            Theme.timed(Fmt.clock(ts), Theme.mac ? 11 : 12).font(.scaled(size: Theme.mac ? 11 : 12)).foregroundStyle(Theme.text3)
         }
-        .padding(.top, 6)
+        .frame(minHeight: 18)
     }
 }
 
@@ -324,7 +328,7 @@ struct OutputChips: View {
                     if let p = place.pulls.named(o) {
                         PullChip(repo: p.repo, number: p.number)
                     } else {
-                        Chip(title: o.name) { open(o) }
+                        Chip(title: o.name, opens: true) { open(o) }
                             .accessibilityIdentifier("output-chip")
                     }
                 }

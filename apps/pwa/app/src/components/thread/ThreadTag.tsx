@@ -1,18 +1,14 @@
 import type { ThreadVm } from "@app/client";
-import { Icon } from "@app/ui";
 import { navigate } from "../../lib/router.ts";
+import { ThreadIcon } from "./ThreadIcon.tsx";
 
-/** A thread named in a sentence, with its state. */
+/** A thread named in a sentence (design system 68): a white pill with a hairline, its icon in the state's color and
+ * its name in full ink. It never breaks across lines: a name wider than the line is cut at its end. */
 export function ThreadTag({ id, title, thread }: { id: string; title: string; thread?: ThreadVm }) {
   return (
-    <button
-      type="button"
-      className={`ttag${thread?.state === "needs_you" ? " needs" : ""}`}
-      onClick={() => navigate(`/t/${id}`)}
-      data-testid="thread-tag"
-    >
-      {thread?.state === "done" ? <Icon name="check" size="xs" /> : <span className="dot" />}
-      {thread?.title || title}
+    <button type="button" className="ttag" onClick={() => navigate(`/t/${id}`)} data-testid="thread-tag">
+      <ThreadIcon t={thread} />
+      <span>{thread?.title || title}</span>
     </button>
   );
 }

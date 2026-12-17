@@ -7,12 +7,15 @@ public struct Chip: View {
     public var title: String
     public var icon = ""
     public var primary = false
+    /// It opens something (a file, a link) instead of choosing: the white pill with a hairline of anything that opens.
+    public var opens = false
     public var action: () -> Void
 
-    public init(title: String, icon: String = "", primary: Bool = false, action: @escaping () -> Void) {
+    public init(title: String, icon: String = "", primary: Bool = false, opens: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.icon = icon
         self.primary = primary
+        self.opens = opens
         self.action = action
     }
 
@@ -26,11 +29,18 @@ public struct Chip: View {
             .padding(.horizontal, Theme.mac ? 11 : 15)
             .frame(height: Theme.mac ? 28 : 36)
             .foregroundStyle(Theme.text)
-            .background(Capsule().fill(primary ? Theme.overlay(0.2) : (Theme.mac ? Theme.overlay(0.08) : Theme.field)))
+            .background(Capsule().fill(fill))
+            .overlay(Capsule().strokeBorder(opens ? Theme.sep : .clear, lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(primary ? .isSelected : [])
+    }
+
+    private var fill: Color {
+        if opens { return Theme.bg }
+        if primary { return Theme.overlay(0.2) }
+        return Theme.mac ? Theme.overlay(0.08) : Theme.field
     }
 }
 

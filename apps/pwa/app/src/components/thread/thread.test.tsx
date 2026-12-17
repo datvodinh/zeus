@@ -3,25 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { toolItem } from "../../test/feedItems.ts";
 import { threadView, threadVm } from "../../test/vm.ts";
-import { Mark, type MarkKind, markOf } from "./Mark.tsx";
+import { Mark, type MarkKind } from "./Mark.tsx";
 import { OpenSignIn } from "./OpenSignIn.tsx";
 import { stateLine } from "./stateLine.ts";
 import { lastTerminal, TerminalFace } from "./TerminalFace.tsx";
-
-describe("markOf", () => {
-  test.each([
-    [{ state: "working", active: true }, "running"],
-    [{ state: "working", active: false }, "none"],
-    [{ state: "needs_you" }, "needsYou"],
-    [{ state: "done" }, "done"],
-    [{ state: "review_ready" }, "done"],
-    [{ state: "failed" }, "failed"],
-    [{ state: "paused" }, "paused"],
-    [{ state: "new_state" }, "none"],
-  ] as [Parameters<typeof threadVm>[0], MarkKind][])("a thread that is %o is marked %s", (over, want) => {
-    expect(markOf(threadVm(over))).toBe(want);
-  });
-});
 
 describe("Mark", () => {
   test.each([

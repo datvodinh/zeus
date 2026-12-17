@@ -9,14 +9,13 @@ struct PlanPanel: View {
     let thread: ThreadVm
     let steps: [StepVm]
     let count: String
-    let glyph: Mark
     let glass: Namespace.ID
     let close: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 9) {
-                MarkGlyph(mark: glyph)
+                ThreadIcon(look: thread.look, live: thread.inTurn)
                 Text(thread.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 0)
                 Text(verbatim: count).font(Theme.mono(15)).foregroundStyle(Theme.text3).padding(.trailing, 13 - 9)
@@ -29,7 +28,7 @@ struct PlanPanel: View {
                 .accessibilityLabel("Close plan")
                 .accessibilityIdentifier("plan-close")
             }
-            .padding(.leading, 23)
+            .padding(.leading, 20)
             .padding(.trailing, 8)
             .frame(height: 44)
             ScrollView {
