@@ -62,7 +62,7 @@ private struct WorkLines: View {
                 StatusWords(.offline, Text("\(work.machineName) is offline").font(.scaled(size: 17)))
             } else if let thread {
                 HStack(spacing: 8) {
-                    ThreadIcon(look: thread.look, live: thread.inTurn, size: ThreadIcon.label)
+                    ThreadIcon(live: thread.inTurn, size: ThreadIcon.label)
                     state(thread).font(.scaled(size: 17)).foregroundStyle(Theme.text2)
                 }
             }
@@ -108,7 +108,7 @@ struct ThreadTag: View {
             nav.returnToThread(id)
         } label: {
             HStack(spacing: 6) {
-                if let thread { ThreadIcon(look: thread.look, live: thread.inTurn, size: ThreadIcon.label) }
+                if let thread { ThreadIcon(live: thread.inTurn, size: ThreadIcon.label) }
                 Text(title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
             }
             .padding(.leading, 5)

@@ -122,7 +122,7 @@ struct OverviewThreadRow: View {
             && (t.needsKind == "computer" || client.thread(t.id).screen != nil)
         let chips = picture || !files.isEmpty
         HStack(alignment: .top, spacing: 12) {
-            ThreadIcon(look: t.look, live: t.inTurn)
+            ThreadIcon(live: t.inTurn)
                 .frame(width: 22, height: 24)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {

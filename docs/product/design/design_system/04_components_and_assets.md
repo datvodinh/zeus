@@ -52,23 +52,26 @@ and on a project row.
 
 ### A thread's icon
 
-A thread has an icon of its own wherever it is named (design system 68, Dat, 2026-12-17: "It should have an agent
-icon with color to indicate working, fail, or complete", then "change the bot icon to the message icon"): a message
-bubble in the accent's ink on a disc whose color is the thread's state. It is 20 in a pill, in the thread's capsule
-and in a row of the Overview, and 16 in a label and a status line (18 and 14 on the Mac).
+A thread has an icon of its own wherever it is named (design system 68): the message icon alone, with no disc
+behind it and no hue, in the color of the words it stands beside (Dat, 2026-12-17, on seeing it as a coloured disc:
+"just icon, not icon inside round circle", "also no color", "just theme color"). It is 20 in a pill, in the thread's
+capsule and in a row of the Overview, and 16 in a label and a status line (18 and 14 on the Mac). On Apple it is the
+`bubble.left` symbol, on the web the kit's `chat` icon.
 
-| State | Disc | Words beside it |
-| --- | --- | --- |
-| Working (waiting for a computer too) | `thread-working`, blue; it pulses only while a turn runs | "Step 2 of 5", "Working" |
-| Needs you | The accent | "Needs you", in semibold |
-| Done (resolved, ready for review, or at rest) | `thread-done`, green | "Done · 12:10" |
-| Failed | `danger`, red | "Failed" |
-| Paused, or a thread this place does not know | `thread-idle`, gray | "Paused" |
+The icon does not say the thread's state: the words beside it do, and the interface stays monochrome. The icon
+pulses slowly while a turn runs, and holds still under Reduce Motion.
 
-It is the one place the apps say a state with a hue, so the words always say it too, and with Differentiate Without
-Color on the bubble becomes the state's own shape (dot, square, check, ×, pause). On a card that needs you, which is
-the accent, the disc is the accent's ink and the bubble the accent. The rule is `ThreadLook` in the shared rules
-(`AppRules/Threads/ThreadLook.swift`) and `lookOf` on the web (`components/thread/ThreadIcon.tsx`); the views are
+| State | Words beside the icon |
+| --- | --- |
+| Working (waiting for a computer too) | "Step 2 of 5", "Working" |
+| Needs you | "Needs you", in semibold |
+| Done (resolved, ready for review, or at rest) | "Done · 12:10" |
+| Failed | "Failed" |
+| Paused, or a thread this place does not know | "Paused" |
+
+On a card that needs you, which is the accent, the icon is the accent's ink. The rule for the words is `ThreadLook`
+in the shared rules (`AppRules/Threads/ThreadLook.swift`) and `lookOf` on the web
+(`components/thread/ThreadIcon.tsx`, which also names the state for a screen reader); the views are
 `Feed/Threads/ThreadIcon.swift` and `.tic` in `thread-links.css`. Everything that is not a thread (a schedule, a
 computer, the chat's count line) keeps the glyphs above.
 
@@ -165,12 +168,12 @@ computer, the chat's count line) keeps the glyphs above.
   Apple apps, an ellipsis on the web). A thread the coordinator started or moved is a row of its own, 44 tall (38 on
   the Mac): the icon, the name in semibold, the state in words at the far end ("Step 2 of 5", "Needs you" in
   semibold, "Failed", "Done · 12:10") and a chevron. A thread whose question is open has no row: the label over its
-  question, its name and "asks" with the needs-you icon, stands for it. Swift: `NamedText` and `TagRenderer` in
+  question, its name and "asks", stands for it. Swift: `NamedText` and `TagRenderer` in
   `Feed/Prose.swift`, `Feed/Threads/ThreadPill.swift`, `GitChips.swift`, `Chip(opens:)`; web: `.ttag`, `.tpill` and
   `.chip.opens` in `thread-links.css`, `.gchip` in `git.css`.
 - **A thread at rest reads Done** (design system 67). One wording everywhere a thread is named: once it is resolved,
   ready for review, or its turn has ended with something done and nothing waiting, its pill in the chat, its status
-  line, its row in the Overview and its Details all read "Done" with the green icon and the time, whatever its plan says,
+  line, its row in the Overview and its Details all read "Done" and the time, whatever its plan says,
   and the chat's status line no longer counts it as working. The rule is `ThreadVm.rested` in the client core. A
   thread still waiting for its first turn is not at rest.
 - **The pane's edge drags** (design system 66). On the Mac and the wide web window the pane beside the chat is 450

@@ -15,7 +15,7 @@ struct PlanPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 9) {
-                ThreadIcon(look: thread.look, live: thread.inTurn)
+                ThreadIcon(live: thread.inTurn)
                 Text(thread.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 0)
                 Text(verbatim: count).font(Theme.mono(15)).foregroundStyle(Theme.text3).padding(.trailing, 13 - 9)

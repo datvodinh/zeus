@@ -25,9 +25,6 @@
   --git-open: var(--native-color-git-open);
   --git-merged: var(--native-color-git-merged);
   --git-closed: var(--native-color-git-closed);
-  --th-working: var(--native-color-thread-working);
-  --th-done: var(--native-color-thread-done);
-  --th-idle: var(--native-color-thread-idle);
   --diff-added: var(--native-color-diff-added);
   --diff-removed: var(--native-color-diff-removed);
   --toggle-on: var(--native-color-switch-on);
@@ -79,9 +76,6 @@
   --git-open: var(--native-light-git-open);
   --git-merged: var(--native-light-git-merged);
   --git-closed: var(--native-light-git-closed);
-  --th-working: var(--native-light-thread-working);
-  --th-done: var(--native-light-thread-done);
-  --th-idle: var(--native-light-thread-idle);
   --diff-added: var(--native-light-diff-added);
   --diff-removed: var(--native-light-diff-removed);
   --toggle-on: var(--native-light-switch-on);

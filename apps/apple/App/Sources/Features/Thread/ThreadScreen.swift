@@ -198,7 +198,7 @@ struct ThreadScreen: View {
                         withAnimation(.spring(duration: 0.3)) { planOpen = true }
                     } label: {
                         HStack(spacing: 9) {
-                            ThreadIcon(look: t.look, live: t.inTurn)
+                            ThreadIcon(live: t.inTurn)
                             Text(t.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                             Spacer(minLength: 0)
                             if !n.isEmpty {
@@ -284,7 +284,7 @@ struct ThreadStatus: View {
         let words = finished ? ThreadWords.done(t) : ThreadWords.status(t, machine: machine, plan: tv.plan)
         let strong = t.state == "needs_you"
         HStack(spacing: 6) {
-            ThreadIcon(look: t.look, live: t.inTurn, size: ThreadIcon.label)
+            ThreadIcon(live: t.inTurn, size: ThreadIcon.label)
             Theme.timed(words, 16)
                 .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
                 .foregroundStyle(strong ? Theme.text : Theme.text2)

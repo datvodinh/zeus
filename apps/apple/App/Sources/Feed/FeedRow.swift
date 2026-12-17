@@ -161,7 +161,7 @@ struct FeedRowView: View {
                     ThreadLabel(
                         thread: q.thread, title: q.threadTitle.isEmpty ? "Thread" : q.threadTitle,
                         meta: q.state == "open" ? (q.items.count > 1 ? "\(q.items.count) questions" : Fmt.age(ts)) : Fmt.clock(ts),
-                        look: look(q.thread), asking: q.state == "open")
+                        asking: q.state == "open")
                 }
                 QuestionPanel(q: q, from: inThread ? "thread" : "chat")
             }
@@ -200,12 +200,7 @@ extension FeedRowView {
         var meta = Fmt.clock(ts)
         if let t, t.state == "working", !t.rested, t.planTotal > 0 { meta = "step \(t.planNow) of \(t.planTotal)" }
         return ThreadLabel(
-            thread: thread, title: title.isEmpty ? "Thread" : title, meta: meta, look: t?.look ?? .idle, live: t?.inTurn ?? false)
-    }
-
-    /// The icon of a thread the feed names by its id.
-    func look(_ thread: String) -> ThreadLook {
-        client.threads(project).first { $0.id == thread }?.look ?? .idle
+            thread: thread, title: title.isEmpty ? "Thread" : title, meta: meta, live: t?.inTurn ?? false)
     }
 }
 

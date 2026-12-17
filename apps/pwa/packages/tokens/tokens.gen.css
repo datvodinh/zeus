@@ -33,9 +33,6 @@
   --native-color-git-open: #3fb950;
   --native-color-git-merged: #a371f7;
   --native-color-git-closed: #ff453a;
-  --native-color-thread-working: #4c9dff;
-  --native-color-thread-done: #3fb950;
-  --native-color-thread-idle: #8e8e93;
   --native-color-diff-added: rgba(63, 185, 80, 0.16);
   --native-color-diff-removed: rgba(255, 69, 58, 0.16);
   --native-color-code: #1e1e21;
@@ -78,9 +75,6 @@
   --native-light-git-open: #1a7f37;
   --native-light-git-merged: #8250df;
   --native-light-git-closed: #d70015;
-  --native-light-thread-working: #0a66d8;
-  --native-light-thread-done: #1a7f37;
-  --native-light-thread-idle: #8e8e93;
   --native-light-diff-added: rgba(26, 127, 55, 0.14);
   --native-light-diff-removed: rgba(215, 0, 21, 0.12);
   --native-light-code: #f5f5f7;

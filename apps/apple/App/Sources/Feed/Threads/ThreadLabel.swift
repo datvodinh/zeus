@@ -1,16 +1,14 @@
-import AppRules
 import DesignSystem
 import SwiftUI
 
 /// The line on top of a thread's bubble, and over its question (design system 68): the thread's icon, its name, the
-/// time and a chevron at the far end. "<name> asks" with the needs-you icon while it asks. A tap opens the thread; a
+/// time and a chevron at the far end. "<name> asks", in the text's color, while it asks. A tap opens the thread; a
 /// hold peeks at it.
 struct ThreadLabel: View {
     @Environment(Nav.self) private var nav
     let thread: String
     let title: String
     let meta: String
-    var look = ThreadLook.idle
     var live = false
     var asking = false
     var id = "connector"
@@ -22,7 +20,7 @@ struct ThreadLabel: View {
             if !thread.isEmpty { nav.open(.thread(thread)) }
         } label: {
             HStack(spacing: 6) {
-                ThreadIcon(look: asking ? .needs : look, live: live && !asking, size: ThreadIcon.label)
+                ThreadIcon(live: live && !asking, size: ThreadIcon.label, ink: asking ? Theme.text : nil)
                 Text(asking ? "\(title) asks" : title)
                     .font(.scaled(size: size, weight: .semibold))
                     .foregroundStyle(asking ? Theme.text : Theme.text2)
