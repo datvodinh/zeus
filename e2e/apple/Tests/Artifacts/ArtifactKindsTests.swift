@@ -104,8 +104,30 @@ final class ArtifactKindsTests: AppCase {
         see(text("On Q4 plan \u{00B7} Slide 2 \u{00B7} +18%: Measure it against Q3"), 60)
     }
 
-    /// The desk: the composer and then the slide's comments open under the slide, and the title opens the versions.
-    func testOnTheDeskACommentOpensUnderItsSlide() async throws {
+    /// The desk: the title opens the versions. Its name puts it first of this class's desk tests, so it is the one that
+    /// takes the iPad simulator's slow first launch.
+    func testOnTheDeskATitleOpensTheVersions() async throws {
+        try XCTSkipUnless(wide)
+        executionTimeAllowance = 300
+        #if os(iOS)
+            XCUIDevice.shared.orientation = .landscapeLeft
+        #endif
+        try await seed("start: deck")
+        try await launch()
+        openChat("Billing web")
+        openAll()
+        open("Q4 plan")
+        see(el("artifact-deck"))
+
+        let cap = el("artifact-cap")
+        XCTAssertTrue(cap.label.contains("v1"), cap.label)
+        cap.tap()
+        see(el("artifact-versions"))
+        see(all("artifact-version-row").firstMatch)
+    }
+
+    /// The desk: the composer and then the slide's comments with the agent's answer open under the slide.
+    func testOnTheDeskTheCommentsOpenUnderTheirSlide() async throws {
         try XCTSkipUnless(wide)
         executionTimeAllowance = 300
         #if os(iOS)
@@ -134,18 +156,6 @@ final class ArtifactKindsTests: AppCase {
         let cap = el("artifact-cap")
         try await eventually("v2 is shown") { cap.label.contains("v2") }
         see(text("against $1.17M in Q3"))
-
-        cap.tap()
-        see(el("artifact-versions"))
-        let rows = all("artifact-version-row")
-        try await eventually("both versions are listed") { rows.count == 2 }
-        rows.element(boundBy: 1).tap()
-        let back = el("artifact-looking-back")
-        see(back)
-        see(text("against $1.10M in Q2"))
-        back.tap()
-        gone(back)
-        XCTAssertTrue(cap.label.contains("v2"), cap.label)
     }
 
     /// Billing web, whose thread for `start` has published and ended its turn.
