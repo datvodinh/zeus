@@ -45,14 +45,6 @@ func TestEncodeScalesDownAndKeepsColour(t *testing.T) {
 	}
 }
 
-func TestEncodeKeepsASmallScreen(t *testing.T) {
-	t.Parallel()
-	s, err := encode(halves(800, 600, 3200))
-	if err != nil || s.Width != 800 || s.Height != 600 {
-		t.Fatalf("%dx%d, %v", s.Width, s.Height, err)
-	}
-}
-
 func TestEncodeRefusesABadPicture(t *testing.T) {
 	t.Parallel()
 	for _, r := range []raw{{}, {width: 10, height: 10, stride: 39, pix: make([]byte, 390)}, {width: 10, height: 10, stride: 40, pix: make([]byte, 399)}} {

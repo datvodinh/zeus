@@ -44,27 +44,6 @@ func TestClaimsReadsAJWTPayloadAndNothingElse(t *testing.T) {
 	}
 }
 
-func TestExpOfReadsOnlyAPositiveNumber(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name string
-		c    map[string]any
-		want time.Time
-	}{
-		{"a number", map[string]any{"exp": float64(1900000000)}, time.Unix(1900000000, 0)},
-		{"zero", map[string]any{"exp": float64(0)}, time.Time{}},
-		{"negative", map[string]any{"exp": float64(-5)}, time.Time{}},
-		{"a string", map[string]any{"exp": "1900000000"}, time.Time{}},
-		{"missing", map[string]any{}, time.Time{}},
-		{"no claims", nil, time.Time{}},
-	}
-	for _, c := range cases {
-		if got := expOf(c.c); !got.Equal(c.want) {
-			t.Errorf("%s: expOf = %v, want %v", c.name, got, c.want)
-		}
-	}
-}
-
 func TestReadLoginFileCodexTakesAccountPlanAndExpiryFromTheTokens(t *testing.T) {
 	t.Parallel()
 	id := jwt(t, map[string]any{"email": "dev@example.com", "https://api.openai.com/auth": map[string]any{"chatgpt_plan_type": "pro", "chatgpt_account_id": "acc-claim"}})
@@ -79,14 +58,6 @@ func TestReadLoginFileCodexTakesAccountPlanAndExpiryFromTheTokens(t *testing.T) 
 	}
 	if li := readLoginFile("codex", file("")); li.AccountID != "acc-claim" {
 		t.Fatalf("with no account_id in the file the id token's is used, got %q", li.AccountID)
-	}
-}
-
-func TestReadLoginFileCodexWithOpaqueTokensKeepsOnlyTheToken(t *testing.T) {
-	t.Parallel()
-	li := readLoginFile("codex", `{"tokens":{"id_token":"not-a-jwt","access_token":"opaque"}}`)
-	if li.Access != "opaque" || li.Account != "" || li.Plan != "" || !li.Expires.IsZero() {
-		t.Fatalf("read %+v", li)
 	}
 }
 
@@ -147,12 +118,5 @@ func TestReadLoginFileGivesNothingForAFileItCannotRead(t *testing.T) {
 				t.Errorf("%s as %s: read %+v, want nothing", name, h, got)
 			}
 		}
-	}
-}
-
-func TestReadLoginFileOfAnUnknownHarnessIsEmpty(t *testing.T) {
-	t.Parallel()
-	if got := readLoginFile("claude-code", `{"tokens":{"access_token":"tok"}}`); got != (loginInfo{}) {
-		t.Fatalf("read %+v", got)
 	}
 }

@@ -71,21 +71,6 @@ func TestOfStream(t *testing.T) {
 	}
 }
 
-func TestParamsIsTheMessageARequestCarries(t *testing.T) {
-	t.Parallel()
-	if m := params(&pb.Request{}); m != nil {
-		t.Errorf("params of a request with none = %v", m)
-	}
-	m := params(&pb.Request{Params: &pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: "p_1"}}})
-	if m == nil || m.Descriptor().Name() != "ChatSend" {
-		t.Fatalf("params = %v, want the ChatSend", m)
-	}
-	// A variant set to nil still names its message; reading it gives the empty one.
-	if m := params(&pb.Request{Params: &pb.Request_ChatSend{}}); m == nil || m.IsValid() {
-		t.Errorf("params of a nil variant = %v, want an invalid (empty) message", m)
-	}
-}
-
 func TestAskedOnANilVariantDoesNotPanic(t *testing.T) {
 	t.Parallel()
 	for _, req := range []*pb.Request{

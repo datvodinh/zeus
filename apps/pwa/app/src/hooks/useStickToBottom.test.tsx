@@ -13,14 +13,6 @@ function Box({ dep }: { dep: number }) {
   return <div ref={ref} data-testid="box" />;
 }
 
-test("follows new content to the bottom while the reader is at the bottom", () => {
-  const { getByTestId, rerender } = render(<Box dep={0} />);
-  const el = getByTestId("box");
-  size(el, 500);
-  rerender(<Box dep={1} />);
-  expect(el.scrollTop).toBe(500);
-});
-
 test("stays put once the reader has scrolled up more than 80 px, and follows again when back near the bottom", () => {
   const { getByTestId, rerender } = render(<Box dep={0} />);
   const el = getByTestId("box");
@@ -35,12 +27,4 @@ test("stays put once the reader has scrolled up more than 80 px, and follows aga
   size(el, 1200);
   rerender(<Box dep={2} />);
   expect(el.scrollTop).toBe(1200);
-});
-
-test("a render with the same content does not move the reader", () => {
-  const { getByTestId, rerender } = render(<Box dep={0} />);
-  const el = getByTestId("box");
-  size(el, 500);
-  rerender(<Box dep={0} />);
-  expect(el.scrollTop).toBe(0);
 });

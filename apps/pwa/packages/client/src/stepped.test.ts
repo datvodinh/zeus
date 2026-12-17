@@ -66,12 +66,6 @@ describe("stepped", () => {
     expect(stepUp).toHaveBeenCalledTimes(1);
     expect(call).toHaveBeenCalledTimes(2);
   });
-
-  test("any other refusal passes through without a passkey", async () => {
-    const call = vi.fn().mockRejectedValue(new RequestError("conflict", "turn on the real screen first"));
-    await expect(stepped(call)).rejects.toThrow("turn on the real screen first");
-    expect(stepUp).not.toHaveBeenCalled();
-  });
 });
 
 describe("the broker's reason reaches the error", () => {

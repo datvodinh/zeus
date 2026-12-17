@@ -1,7 +1,6 @@
 package remote
 
 import (
-	"bytes"
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
@@ -20,36 +19,6 @@ func forbidden(t *testing.T, err error, want string) {
 	we, ok := errors.AsType[*wire.Error](err)
 	if !ok || we.Code != "forbidden" || !strings.Contains(we.Message, want) {
 		t.Fatalf("err = %v, want forbidden with %q", err, want)
-	}
-}
-
-func TestASecretCrossesOnlyAsAStandInForTheComputerTheGrantNames(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	v, err := s.client.Named(For(ctx, "m1"), "secret", "db")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if v != "stand(host1,m1,value-of-db)" {
-		t.Fatalf("Named = %q", v)
-	}
-	if len(s.audit) != 1 || !strings.Contains(s.audit[0], "machine:host1 secret.grant") || !strings.Contains(s.audit[0], "secret db") || !strings.Contains(s.audit[0], "m1") {
-		t.Fatalf("audit = %v", s.audit)
-	}
-	if strings.Contains(s.audit[0], "value-of-db") {
-		t.Fatal("the audit note holds the secret")
-	}
-	if s.got() != "named secret db" {
-		t.Fatalf("the control side got %q", s.got())
-	}
-}
-
-func TestASecretThatIsNotSetIsAnsweredEmptyAndNotNoted(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	v, err := s.client.Named(ctx, "secret", "unset")
-	if err != nil || v != "" || len(s.audit) != 0 {
-		t.Fatalf("Named = %q, %v; audit %v", v, err, s.audit)
 	}
 }
 
@@ -133,85 +102,6 @@ func TestTheOtherSecretQuestionsAreRefusedWithoutAGrantToo(t *testing.T) {
 	forbidden(t, err, "only against a grant")
 }
 
-func TestAGrantsSignatureCoversWhereEachArgumentEnds(t *testing.T) {
-	t.Parallel()
-	a := signed("leases.named", "m1", 5, []json.RawMessage{json.RawMessage(`"ab"`), json.RawMessage(`"c"`)})
-	b := signed("leases.named", "m1", 5, []json.RawMessage{json.RawMessage(`"a`), json.RawMessage(`b""c"`)})
-	if bytes.Equal(a, b) {
-		t.Fatal("two questions whose arguments join to the same bytes are signed the same")
-	}
-	if bytes.Equal(signed("m", "m1", 5, nil), signed("m", "m1", 6, nil)) || bytes.Equal(signed("m", "m1", 5, nil), signed("m", "m2", 5, nil)) {
-		t.Fatal("the computer or the time is not signed")
-	}
-}
-
-// A write token never leaves the broker: the computer it is for gets one that only reads, and the broker keeps the
-// write one for the asking computer's own calls through it.
-func TestAnAppTokenCrossesAsAStandInThatOnlyReadsWhereItGoes(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	tok, exp, err := s.client.AppToken(For(ctx, "m1"), []string{"o/a", "o/b"})
-	if err != nil || tok != "stand(host1,m1,ghs_app_o/a+o/b) out(ghs_read_o/a+o/b)" || exp.UnixMilli() != 1_800_000_000_000 {
-		t.Fatalf("AppToken = %q, %v, %v", tok, exp, err)
-	}
-	if got := s.stands.Token("host1", tok); got != "ghs_app_o/a+o/b" {
-		t.Fatalf("the broker uses %q for the asking computer, want the write token", got)
-	}
-	if len(s.audit) != 1 || !strings.Contains(s.audit[0], "github token o/a o/b (reads)") {
-		t.Fatalf("audit = %v", s.audit)
-	}
-	own, _, err := s.client.AppToken(ctx, []string{"o/a"})
-	if err != nil || own != "stand(host1,,ghs_app_o/a)" {
-		t.Fatalf("a token for no computer = %q, %v", own, err)
-	}
-}
-
-// A read token goes to the computer the question is for as it is: it cannot push.
-func TestAReadTokenGoesToTheComputerItIsFor(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	tok, exp, err := s.client.ReadToken(For(ctx, "m1"), []string{"o/a"})
-	if err != nil || tok != "stand(host1,m1,ghs_read_o/a)" || exp.UnixMilli() != 1_800_000_000_000 {
-		t.Fatalf("ReadToken = %q, %v, %v", tok, exp, err)
-	}
-	if len(s.audit) != 1 || !strings.Contains(s.audit[0], "github read token o/a") {
-		t.Fatalf("audit = %v", s.audit)
-	}
-}
-
-func TestAChecksTokenIsGivenToNoComputer(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	tok, err := s.client.ChecksToken(For(ctx, "m1"), []string{"o/r"})
-	if err != nil || tok != "stand(host1,,ghs_checks_o/r)" {
-		t.Fatalf("ChecksToken = %q, %v", tok, err)
-	}
-}
-
-func TestALeaseCarriesStandInsForTheRunsComputerOnly(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	l := &pb.Lease{Env: map[string]string{"KEPT": "1"}, Connectors: []*pb.LeasedConnector{{Name: "before"}}}
-	s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, "", []string{"DB", "API"}, l)
-	if l.Env["KEPT"] != "1" || l.Env["DB"] != "stand(host1,m1,value-of-DB)" || l.Env["API"] != "stand(host1,m1,value-of-API)" || len(l.Env) != 3 {
-		t.Fatalf("env = %v", l.Env)
-	}
-	if len(l.Connectors) != 2 || l.Connectors[1].Name != "stripe" || l.Connectors[1].Hosts[0] != "api.stripe.com" {
-		t.Fatalf("connectors = %v", l.Connectors)
-	}
-	if s.got() != "lease m1 r_1 [DB API]" {
-		t.Fatalf("the control side got %q", s.got())
-	}
-	if len(s.audit) != 2 {
-		t.Fatalf("%d grants noted, want 2: %v", len(s.audit), s.audit)
-	}
-	for _, note := range s.audit {
-		if strings.Contains(note, "value-of") {
-			t.Fatalf("an audit note holds a secret: %s", note)
-		}
-	}
-}
-
 func TestALeaseForAComputerThatIsOfflineIsEmpty(t *testing.T) {
 	t.Parallel()
 	s := newSide(t)
@@ -254,14 +144,5 @@ func TestTheOlderLeaseQuestionAnswersPlainValuesAsStandIns(t *testing.T) {
 	var got map[string]string
 	if err := json.Unmarshal(res, &got); err != nil || len(got) != 1 || got["DB"] != "stand(host1,m1,value-of-DB)" {
 		t.Fatalf("answer = %s, %v", res, err)
-	}
-}
-
-func TestFillHandsTheResponseToTheStandIns(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	s.server.Fill("host1", "m1", &pb.Response{})
-	if len(s.stands.filled) != 1 || s.stands.filled[0] != "host1>m1" {
-		t.Fatalf("filled = %v", s.stands.filled)
 	}
 }

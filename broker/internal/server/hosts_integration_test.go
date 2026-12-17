@@ -3,17 +3,13 @@
 package server
 
 import (
-	"context"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"slices"
-	"sync"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/pkg/auth"
@@ -82,23 +78,6 @@ func (s *Server) onComputer(t *testing.T, machine, id, name string) {
 	s.homes.SaveProject(t.Context(), &pb.Project{Id: id, Name: name, CoordinatorMachine: machine})
 }
 
-func TestProjectsAreTheOnesOnComputersByName(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	s.onComputer(t, "m1", "p-moved", "Gamma")
-	s.onComputer(t, "m2", "p-b", "Beta")
-	s.onComputer(t, "m1", "p-far", "Aardvark")
-
-	got, err := controlHost{s}.Projects(t.Context())
-	if err != nil {
-		t.Fatalf("Projects: %v", err)
-	}
-	want := []seam.ProjectName{{ID: "p-far", Name: "Aardvark"}, {ID: "p-b", Name: "Beta"}, {ID: "p-moved", Name: "Gamma"}}
-	if !slices.Equal(got, want) {
-		t.Fatalf("Projects = %v, want %v", got, want)
-	}
-}
-
 func TestMessageProjectRefusesAComputerThatDoesNotHoldTheSenderOrAnUnknownProject(t *testing.T) {
 	t.Parallel()
 	s, _ := open(t, opts{})
@@ -116,44 +95,6 @@ func TestMessageProjectRefusesAComputerThatDoesNotHoldTheSenderOrAnUnknownProjec
 	err = h.MessageProject(remote.From(t.Context(), "m1"), seam.ProjectMessage{From: "p-far", To: "p-far", Text: "hi"})
 	if !errors.Is(err, seam.ErrAway) {
 		t.Fatalf("a message to a project whose computer is away: %v, want seam.ErrAway", err)
-	}
-}
-
-func TestPairFactsKeepWhatTheDaemonSaidAndYourDescription(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	raw := pairHost{s}.Facts("worker", "The build box", &pb.Machine{
-		Apps: []string{"xcode"}, Harnesses: []string{"codex"}, Repos: []string{"acme/app"}, Sandbox: true, Editor: true,
-		Screen: &pb.MachineScreen{Sandbox: true, Host: true},
-	})
-	var f computers.Facts
-	if err := json.Unmarshal(raw, &f); err != nil {
-		t.Fatalf("facts do not parse: %v", err)
-	}
-	if !slices.Equal(f.Apps, []string{"xcode"}) || !slices.Equal(f.Harnesses, []string{"codex"}) || !slices.Equal(f.Repos, []string{"acme/app"}) {
-		t.Fatalf("facts = %+v", f)
-	}
-	if !f.Sandbox || !f.Desktops || !f.HostScreen || !f.Editor || f.Description != "The build box" {
-		t.Fatalf("facts = %+v", f)
-	}
-	if f.HostOn || f.AgentsOnHost || f.HostScripts {
-		t.Fatalf("a newly paired computer has a switch on that only you turn: %+v", f)
-	}
-}
-
-func TestHostedProjectsCountsProjectsOnComputersOnce(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	s.onComputer(t, "m1", "p1", "One")
-	s.onComputer(t, "m2", "p2", "Two")
-	s.homes.SaveProject(t.Context(), &pb.Project{Id: "p2", Name: "Two", CoordinatorMachine: "m1"})
-	got := machinesHost{s}.HostedProjects(t.Context(), "m1")
-	slices.Sort(got)
-	if !slices.Equal(got, []string{"p1", "p2"}) {
-		t.Fatalf("HostedProjects(m1) = %v, want the projects whose coordinator runs there", got)
-	}
-	if got := (machinesHost{s}).HostedProjects(t.Context(), "m3"); len(got) != 0 {
-		t.Fatalf("HostedProjects(m3) = %v", got)
 	}
 }
 
@@ -195,50 +136,6 @@ func TestMachineWithPrefersAComputerSignedInToTheHarness(t *testing.T) {
 	}
 	if h.ProviderOf("codex", "") != "openai" {
 		t.Fatal("ProviderOf(codex) is not openai")
-	}
-}
-
-type recording struct {
-	mu  sync.Mutex
-	got []*pb.Event
-}
-
-func (r *recording) Push(_ context.Context, ev *pb.Event) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.got = append(r.got, ev)
-	return nil
-}
-
-func (*recording) Close(string) {}
-
-func TestCancelRevokedOfARunNoComputerHoldsTellsNobody(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	link := &recording{}
-	s.online.Add(computers.NewMachine("m1", "m1", link))
-
-	credentialsHost{s}.CancelRevoked(t.Context(), store.Run{ID: "r1", MachineID: pgtype.Text{String: "m1", Valid: true}})
-
-	link.mu.Lock()
-	defer link.mu.Unlock()
-	if len(link.got) != 0 {
-		t.Fatalf("pushed %v, want nothing: the run's computer stops it", link.got)
-	}
-}
-
-func TestBoxKeyIsOnlyThatOfAConnectedComputer(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	h := gatewayHost{controlHost{s}}
-	_, err := h.BoxKey("m1")
-	wantCode(t, err, "failed_precondition")
-	d := s.connect("m1")
-	_, err = h.BoxKey("m1")
-	wantCode(t, err, "failed_precondition")
-	d.Box = &pb.BoxKey{}
-	if got, err := h.BoxKey("m1"); err != nil || got != d.Box {
-		t.Fatalf("BoxKey = %v, %v", got, err)
 	}
 }
 

@@ -29,19 +29,19 @@ type rec struct {
 	setupErr error
 }
 
-func (r *rec) setup() (home, keyDir string, noTools bool, keys map[string]string) {
+func (r *rec) setup() (keyDir string, noTools bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.home, r.keyDir, r.noTools, r.keys
+	return r.keyDir, r.noTools
 }
 
 // newFake is an adapter whose agent is this test binary (fakeagent_test.go) and a spec that starts it.
-func newFake(t *testing.T, name string, opts ...string) (Adapter, harness.Spec, *rec) {
+func newFake(t *testing.T, opts ...string) (Adapter, harness.Spec, *rec) {
 	t.Helper()
 	dir := t.TempDir()
 	r := &rec{log: filepath.Join(dir, "wire.log"), env: filepath.Join(dir, "env.txt")}
 	a := New(quirks.Agent{
-		Name: name, Binary: os.Args[0], Args: []string{"acp", "--stdio"},
+		Name: "fake", Binary: os.Args[0], Args: []string{"acp", "--stdio"},
 		KeyVars: map[string]string{"FAKE_API_KEY": "fakeprov"},
 		Setup: func(home, keyDir string, noTools bool, keys map[string]string) (map[string]string, error) {
 			r.mu.Lock()
@@ -127,22 +127,6 @@ func (r *rec) promptText(t *testing.T, n int) string {
 		t.Fatalf("prompt params %s: %v", ps[n].Params, err)
 	}
 	return p.Prompt[0].Text
-}
-
-// agentEnv is the arguments and the environment the agent process saw.
-func (r *rec) agentEnv(t *testing.T) (args string, env map[string]string) {
-	t.Helper()
-	b, err := os.ReadFile(r.env)
-	if err != nil {
-		t.Fatalf("the agent never started: %v", err)
-	}
-	lines := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
-	env = map[string]string{}
-	for _, kv := range lines[1:] {
-		k, v, _ := strings.Cut(kv, "=")
-		env[k] = v
-	}
-	return lines[0], env
 }
 
 // turns reads items until n turns have ended and the session is idle again, or the session ends.

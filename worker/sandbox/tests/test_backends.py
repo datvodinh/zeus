@@ -39,17 +39,6 @@ def test_cua_start_turns_telemetry_off_unless_the_environment_already_chose(
     assert __import__("os").environ["CUA_TELEMETRY"] == "1"
 
 
-def test_cua_runtime_comes_from_the_argument_then_the_environment_then_runc(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    assert CuaBackend().runtime == "runc"
-    monkeypatch.setenv("SANDBOX_RUNTIME", "runsc")
-    assert CuaBackend().runtime == "runsc"
-    assert CuaBackend(runtime="kata").runtime == "kata"
-    asyncio.run(CuaBackend(image="ubuntu:24.04").start())
-    assert fakes.JOURNAL[0] == ["ephemeral", ["linux", "ubuntu:24.04"], {**OPTIONS, "runtime": "runsc"}]
-
-
 def test_ephemeral_cua_sandbox_is_left_on_stop_and_a_second_stop_does_nothing() -> None:
     b = started()
 

@@ -216,12 +216,6 @@ func (l *fakeLink) Close(reason string) {
 	l.closed = append(l.closed, reason)
 }
 
-func (l *fakeLink) closedWith() []string {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return slices.Clone(l.closed)
-}
-
 // rig is an app socket's App over fakes, with no database: what a test touches must not reach one.
 type rig struct {
 	app     *App
@@ -323,10 +317,4 @@ func (f *fakeStreams) following(stream string) []*eventlog.Sub {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.subs[stream])
-}
-
-func (f *fakeStreams) replayed() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return slices.Clone(f.replays)
 }

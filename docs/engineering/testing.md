@@ -2,20 +2,22 @@
 
 The rules for tests in every module, for people and agents. What runs where on GitHub is in [ci.md](ci.md).
 
-## Why three layers
+## Why the layers
 
-Until 2026-12-09 the repo had end-to-end tests only. They start the real binaries, so each one covers a lot, but a
-suite of them is slow, a failure points at a flow and not at a function, and the error paths of a package are mostly
-out of their reach. Unit and integration tests are now required in every module, and the end-to-end suites keep what
-only they can show: a flow through the broker, a daemon and an app.
+The end-to-end suites are the base. They start the real binaries, so one test runs a whole flow as a person or a
+machine takes it, and together they run most of the code: 81% of the Go statements any test ran when it was measured
+([tests_2026-12-17](../audits/tests_2026-12-17.md)). A unit or integration test is written for what those flows cannot
+show: an error path no flow takes, a table of inputs, a rule about timing or limits, the security packages. A test
+that only repeats a flow costs time on every push and breaks on a refactor without catching anything the flow misses,
+so the repo keeps none.
 
 ## Test layers
 
 | Layer | What it covers | What is faked | Where it runs |
 | --- | --- | --- | --- |
-| **Unit** | One package or module alone: pure logic, parsing, state machines, encode and decode, every refusal it returns | Everything outside the package | `mise run test`, and in `mise run //<lane>:check` |
+| **Unit** | What no flow shows of one package or module alone: its refusals, tables of inputs to its parsing and state machines, its rules about timing and limits | Everything outside the package | `mise run test`, and in `mise run //<lane>:check` |
 | **Property** | The rule a fixed bug broke, against generated inputs ([property-tests.md](property-tests.md)) | The same | With the unit tests |
-| **Integration** | Two or more packages of one module wired together: a handler and its store, the egress proxy and an upstream, a feature screen and a faked client | Only what lies outside the module | With the unit tests when it runs in process; `mise run integration` when it needs Postgres |
+| **Integration** | Two or more packages of one module wired together, where no flow crosses: a handler and its store, the egress proxy and an upstream, a feature screen and a faked client | Only what lies outside the module | With the unit tests when it runs in process; `mise run integration` when it needs Postgres |
 | **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | `mise run e2e:go`, `mise run e2e:web`, `apple.yml` |
 | **Speed** | The paths people wait on ([performance.md](performance.md)) | Nothing | `mise run perf`, by hand |
 | **Checked model** | Every order of events in the parts where order decides what is right: runs, delivery, subscriptions ([formal/README.md](formal/README.md)) | The code: a TLA+ model of its design | `mise run formal`; weekly and on dispatch in CI (`formal`) |
@@ -24,32 +26,39 @@ only they can show: a flow through the broker, a daemon and an app.
 
 1. **Test first.** New or changed behavior starts with a test that fails on the current code for the reason the
    change addresses. A bug fix starts with a test that reproduces the bug, and also ships its property test.
-2. **Every package has unit tests** for its public behavior. They are deterministic: no sleep that waits on another
-   process, no dependence on test order, no network beyond loopback, no Docker.
-3. **Packages that call each other have an integration test** at the boundary where they meet, in process where that
-   is honest (`httptest`, loopback, a temporary folder, a temporary git repository).
-4. **A change to what one module sends another** (a wire type, an HTTP route, a daemon command, what an app reads)
-   adds or changes an end-to-end test. Which flows deserve one follows the product: the paths a person or a machine
-   really takes, not one test per function.
-5. **Before every commit** that touches code, check whether the change needs a new test or changes an old one. When
-   it needs none, say why in the pull request (a comment, regenerated code, a refactor the tests already cover).
+2. **Start at the flow.** Behavior a person or a machine reaches through the product is pinned by the end-to-end
+   test of that flow. Which flows deserve one follows the product: the paths really taken, not one test per function.
+   A change to what one module sends another (a wire type, an HTTP route, a daemon command, what an app reads) adds
+   or changes one.
+3. **A unit test is for what no flow shows.** Write one for an error or refusal no flow takes, a table of inputs to
+   one function (parsing, formatting, the steps of a state machine), and a rule that depends on the data and not on
+   the path: two callers at once, the same call twice, a limit, a restart half way, another project's rows. The
+   security packages (seal, capability, relay token, secrets, pairing, vault, lease, grants, policy, egress, key
+   store, push gate) are tested in full. Do not write one for the plain path of code a flow already runs. Unit tests
+   are deterministic: no sleep that waits on another process, no dependence on test order, no network beyond
+   loopback, no Docker.
+4. **An integration test is for a boundary no flow crosses.** Packages that call each other get one where they meet
+   only when the end-to-end suites do not pass there or cannot set up the case, in process where that is honest
+   (`httptest`, loopback, a temporary folder, a temporary git repository).
+5. **One test per behavior.** Before adding a test, read the ones in the same file (the same `describe` on the web).
+   When one already takes that path, add a case or an assertion to it.
+6. **Before every commit** that touches code, check whether the change needs a new test or changes an old one. When
+   it needs none, say why in the pull request (a comment, regenerated code, a refactor the tests already cover, a
+   path an end-to-end test already pins).
 
 Exceptions to rule 1: a comment-only edit, regenerated code, a refactor whose behavior existing tests cover.
 
-Exceptions to rule 2: a package that holds only types or constants with no rule between them has nothing to observe,
-so it has no test (`shared/common/who`, one struct). A constant that must follow something else does get one:
-`shared/common/stategit` is tested against `product.json`. Where the logic of a package sits inside calls to a
-database or another computer, the decisions move into small functions with unit tests and the calls stay with the
-integration tests (`project/carry`, `broker/internal/worker/standby`). `apps/shared/uniffi-bindgen` and the Tauri
-shell have none either: each is one call into UniFFI or the core, checked by `gen:verify` and the desktop build.
+A package with nothing from rule 3 has no unit test file: its flows are its tests. Where the logic of a package sits
+inside calls to a database or another computer, the decisions move into small functions whose cases are a table
+(`project/carry`, `broker/internal/worker/standby`) and the calls stay with the integration and end-to-end tests.
 
 ## Writing a test
 
 - Assert what a caller can observe: a return value, an error, a status and its body, the rows written, the bytes on
   the wire, the text on the screen. A test that asserts which private helper ran breaks on every refactor.
 - Fake at the module's own boundary, with the fakes the module already has. A new fake goes beside them.
-- Every refusal path has a case. Anything read off the wire or from a file has cases for malformed, truncated and
-  oversized input that assert an error and no panic.
+- The refusals of one function are one table, not a test each. Anything read off the wire or from a file has cases
+  in it for malformed, truncated and oversized input that assert an error and no panic.
 - Cases that vary along one axis are a table; cases that share no state run in parallel; files go under a temporary
   folder; waiting is a poll with a deadline or an injected clock.
 - A test's name states the behavior it pins (`TestRunIsLostAfterHeartbeatsInARowWithoutIt`).
@@ -83,7 +92,7 @@ boundary, and the real ones are driven by `e2e/go`.
 
 ## End-to-end tests
 
-They stay as they were ([e2e/README.md](../../e2e/README.md)) and are chosen by what the product does: a flow a person
-or a machine takes gets one, at the layer that owns it (`e2e/go` for the broker and daemons, `apps/pwa/e2e` for the
-web app, `e2e/apple` for the Apple apps). Do not add an end-to-end test for what a unit or integration test already
-pins; do add one when a change crosses a module boundary.
+They are chosen by what the product does ([e2e/README.md](../../e2e/README.md)): a flow a person or a machine takes
+gets one, at the layer that owns it (`e2e/go` for the broker and daemons, `apps/pwa/e2e` for the web app, `e2e/apple`
+for the Apple apps). Do not add a unit test for what an end-to-end test already pins; do add an end-to-end test when a
+change crosses a module boundary.

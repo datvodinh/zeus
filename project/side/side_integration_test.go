@@ -84,24 +84,6 @@ func TestAChatMessageIsStoredWakesTheCoordinatorAndRefreshesTheProjectRow(t *tes
 	wantCode(t, err, "not_found")
 }
 
-func TestEmitRefreshesTheRowForChatButNotForAPullRequestChange(t *testing.T) {
-	w := sidetest.New(t)
-	w.Project(t, "p1", "One")
-	ctx := context.Background()
-	out := w.Side.Emit(ctx, eventlog.ThreadStream("t1"), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "x"}}})
-	if out.Seq != 1 || out.Stream != eventlog.ThreadStream("t1") {
-		t.Errorf("a thread event came back as %v", out)
-	}
-	w.Side.Emit(ctx, eventlog.ChatStream("p1"), &pb.StreamEvent{Body: &pb.StreamEvent_PullRequestChanged{PullRequestChanged: &pb.PullRequestChanged{}}})
-	if rows := w.Events(t, "projects"); len(rows) != 0 {
-		t.Fatalf("the projects stream has %v after a thread event and a pull request change", kinds(rows))
-	}
-	w.Side.Emit(ctx, eventlog.ChatStream("p1"), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{Author: "coordinator", Text: "done"}}})
-	if rows := w.Events(t, "projects"); len(rows) != 1 || rows[0].GetProjectChanged().GetProject().GetUnread() != 1 {
-		t.Fatalf("after a chat message the projects stream has %v", rows)
-	}
-}
-
 func TestOwnRunIsOnlyForTheComputerThatRunsIt(t *testing.T) {
 	w := sidetest.New(t)
 	w.Project(t, "p1", "One")
@@ -123,14 +105,6 @@ func TestOwnRunIsOnlyForTheComputerThatRunsIt(t *testing.T) {
 		t.Fatal("the project side did not take run.accept")
 	}
 	wantCode(t, err, "forbidden")
-}
-
-func TestAuditWritesARow(t *testing.T) {
-	w := sidetest.New(t)
-	w.Side.Audit(context.Background(), "u1", "thing.done", map[string]string{"id": "x"})
-	if n := count(t, w, `SELECT count(*) FROM audit WHERE actor = 'u1' AND action = 'thing.done' AND detail->>'id' = 'x'`); n != 1 {
-		t.Fatalf("%d audit rows, want 1", n)
-	}
 }
 
 func TestProjectCreateWithoutAGitHubAppIsRefusedAndWritesNothing(t *testing.T) {
@@ -344,39 +318,6 @@ func TestTickFiresADueScheduleAsAThread(t *testing.T) {
 			t.Fatal("the schedule's run never pointed at its thread")
 		}
 		time.Sleep(20 * time.Millisecond)
-	}
-}
-
-func TestSettingsAreReadFromTheWorkspaceRow(t *testing.T) {
-	w := sidetest.New(t)
-	ctx := context.Background()
-	exec(t, w, `INSERT INTO settings (key, value) VALUES ('workspace', '{"timeZone":"Asia/Tokyo","agentMode":"ask_every","inbound":"ask","someNewField":1}')`)
-	st := w.Side.Settings(ctx)
-	if st.TimeZone != "Asia/Tokyo" || st.AgentMode != "ask_every" || st.Inbound != "ask" {
-		t.Fatalf("settings = %v", st)
-	}
-}
-
-func TestAComputerThatIsGoneIsNoLongerOnlineForAProject(t *testing.T) {
-	w := sidetest.New(t)
-	w.Project(t, "p1", "One")
-	m, _ := w.Machine(t, "m1", "mac", "claude-code")
-	exec(t, w, `UPDATE projects SET coordinator_machine = 'm1' WHERE id = 'p1'`)
-	state := func() string {
-		t.Helper()
-		res, err := ask(t, w, &pb.Request{Params: &pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return res.GetProjects().GetProjects()[0].GetCoordinatorState()
-	}
-	if got := state(); got != "ready" {
-		t.Fatalf("coordinator state = %q with its computer connected", got)
-	}
-	w.Online.Remove(m)
-	w.Side.MachineGone(context.Background(), "m1")
-	if got := state(); got != "away" {
-		t.Fatalf("coordinator state = %q with its computer gone", got)
 	}
 }
 

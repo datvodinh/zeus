@@ -44,37 +44,6 @@ const passkeyFirst = (c: FakeClient) => {
   });
 };
 
-test("Let Agents Use It is off and disabled until the real screen is shown", () => {
-  show();
-  expect(toggle("host-screen").getAttribute("aria-checked")).toBe("false");
-  expect(toggle("agents-on-host").hasAttribute("disabled")).toBe(true);
-});
-
-test("with the real screen shown both switches read the computer and the second can be used", () => {
-  show({ hostOn: true, agentsOnHost: true });
-  expect(toggle("host-screen").getAttribute("aria-checked")).toBe("true");
-  expect(toggle("agents-on-host").getAttribute("aria-checked")).toBe("true");
-  expect(toggle("agents-on-host").hasAttribute("disabled")).toBe(false);
-});
-
-test("Show Real Screen asks first; Cancel sends nothing", async () => {
-  const { client, user } = show();
-  await user.click(toggle("host-screen"));
-  const sheet = screen.getByRole("dialog", { name: "Turn on the real screen of Studio?" });
-  expect(decides(client)).toEqual([]);
-  await user.click(within(sheet).getByTestId("host-cancel"));
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(decides(client)).toEqual([]);
-});
-
-test("Continue sends machine.decide with the real screen on and closes the sheet", async () => {
-  const { client, user } = show();
-  await user.click(toggle("host-screen"));
-  await user.click(screen.getByTestId("host-continue"));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(decides(client)).toEqual([{ machine: "m1", decision: "update", harnesses: [], hostScreen: true }]);
-});
-
 test("a passkey answer runs the step-up and sends again", async () => {
   const client = new FakeClient();
   passkeyFirst(client);

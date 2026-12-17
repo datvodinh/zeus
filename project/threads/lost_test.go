@@ -27,30 +27,3 @@ func TestMissedReportsARunLostOnTheSecondHeartbeatWithoutIt(t *testing.T) {
 		})
 	}
 }
-
-func TestMissedCountsEachRunOnItsOwn(t *testing.T) {
-	t.Parallel()
-	missing := map[string]int{}
-	if missed(missing, "r_1", true) || missed(missing, "r_2", true) {
-		t.Fatal("a run was lost after one heartbeat because another run was absent too")
-	}
-	if !missed(missing, "r_1", true) {
-		t.Fatal("r_1 was absent twice and is not lost")
-	}
-	if _, kept := missing["r_1"]; kept {
-		t.Fatal("a lost run is still counted")
-	}
-	if missing["r_2"] != 1 {
-		t.Fatalf("r_2 count = %d, want 1", missing["r_2"])
-	}
-}
-
-func TestMissedForgetsARunThatIsListedAgain(t *testing.T) {
-	t.Parallel()
-	missing := map[string]int{}
-	missed(missing, "r_1", true)
-	missed(missing, "r_1", false)
-	if len(missing) != 0 {
-		t.Fatalf("still counting %v after the run was listed", missing)
-	}
-}

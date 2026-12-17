@@ -3,65 +3,6 @@ use protocol::v1 as pb;
 use super::{ChangesVm, PullVm, QuoteVm};
 
 #[test]
-fn a_pull_request_is_named_by_its_repo_and_number() {
-    let p = PullVm {
-        repo: "acme/app".to_owned(),
-        number: 142,
-        ..Default::default()
-    };
-    assert_eq!(p.key(), "acme/app#142");
-    assert_eq!(PullVm::default().key(), "#0");
-}
-
-#[test]
-fn a_pull_request_view_carries_every_field_of_the_record() {
-    let p = pb::PullRequest {
-        project: "p1".to_owned(),
-        repo: "acme/app".to_owned(),
-        number: 7,
-        state: "open".to_owned(),
-        files: 3,
-        additions: 40,
-        deletions: 2,
-        checks: "passed".to_owned(),
-        title: "Fix the fold".to_owned(),
-        url: "https://example.test/acme/app/pull/7".to_owned(),
-        head: "fix".to_owned(),
-        base: "main".to_owned(),
-        head_sha: "abc123".to_owned(),
-        thread: "t1".to_owned(),
-        thread_title: "Fold fix".to_owned(),
-        checked_ms: 99,
-    };
-    let want = PullVm {
-        project: "p1".to_owned(),
-        repo: "acme/app".to_owned(),
-        number: 7,
-        state: "open".to_owned(),
-        files: 3,
-        additions: 40,
-        deletions: 2,
-        checks: "passed".to_owned(),
-        title: "Fix the fold".to_owned(),
-        url: "https://example.test/acme/app/pull/7".to_owned(),
-        head: "fix".to_owned(),
-        base: "main".to_owned(),
-        head_sha: "abc123".to_owned(),
-        thread: "t1".to_owned(),
-        thread_title: "Fold fix".to_owned(),
-        checked_ms: 99,
-    };
-    assert_eq!(PullVm::from(&p), want);
-}
-
-#[test]
-fn missing_changes_and_a_missing_quote_are_all_zero_and_empty() {
-    assert_eq!(ChangesVm::from(None), ChangesVm::default());
-    assert_eq!(QuoteVm::from(None), QuoteVm::default());
-    assert_eq!(QuoteVm::default().path, "", "an empty path means no quote");
-}
-
-#[test]
 fn changes_and_a_quote_carry_their_numbers() {
     let c = pb::Changes {
         files: 2,

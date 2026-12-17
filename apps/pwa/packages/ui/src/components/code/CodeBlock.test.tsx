@@ -35,8 +35,3 @@ test("emphasis brightens only the lines that hold the word", () => {
   render(<CodeBlock lines={[{ text: "rm -rf build" }, { text: "ls" }]} emphasis="rm" />);
   expect(lines().map((l) => l.style.color)).toEqual(["var(--l1)", ""]);
 });
-
-test("no emphasis brightens nothing", () => {
-  render(<CodeBlock lines={[{ text: "rm -rf build" }]} />);
-  expect(lines()[0]?.getAttribute("style")).toBeNull();
-});

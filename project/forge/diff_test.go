@@ -108,26 +108,6 @@ func TestReadSavedRefusesMalformedTruncatedAndEmptyArchives(t *testing.T) {
 	}
 }
 
-func TestReadSavedReadsALargeListOfChanges(t *testing.T) {
-	t.Parallel()
-	var sb strings.Builder
-	sb.WriteString(`{"files":[`)
-	for i := range 5000 {
-		if i > 0 {
-			sb.WriteByte(',')
-		}
-		sb.WriteString(`{"path":"dir/file.go","patch":"` + strings.Repeat("+line\\n", 20) + `"}`)
-	}
-	sb.WriteString(`]}`)
-	out, err := readSaved(bytes.NewReader(archive(t, entry{"meta.json", `{}`}, entry{"changes.json", sb.String()})))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(out.Files) != 5000 {
-		t.Errorf("files = %d, want 5000", len(out.Files))
-	}
-}
-
 // answering makes a connected computer whose daemon answers each DiffGet with what reply returns.
 func answering(s *Service, reply func(*pb.DiffGet) *pb.DiffReport) *fakeLink {
 	const id = "m1"
@@ -142,25 +122,6 @@ func answering(s *Service, reply func(*pb.DiffGet) *pb.DiffReport) *fakeLink {
 	}
 	s.online.Add(m)
 	return l
-}
-
-func TestLiveDiffIsWhatTheMachineAnswers(t *testing.T) {
-	t.Parallel()
-	s, _ := bare(newGitHub(true), fakeLeases{})
-	l := answering(s, func(g *pb.DiffGet) *pb.DiffReport {
-		return &pb.DiffReport{Id: g.Id, Found: true, Changes: &pb.ChangedFiles{Files: []*pb.ChangedFile{{Path: "a.go"}}}}
-	})
-	out := s.liveDiff(context.Background(), store.Thread{ID: "t1"}, "m1", "acme/app")
-	if out == nil || out.Source != "live" || out.AsOfMs == 0 || len(out.Files) != 1 {
-		t.Fatalf("liveDiff = %v", out)
-	}
-	g := l.events[0].GetDiffGet()
-	if g.GetThread() != "t1" || g.GetRepo() != "acme/app" || g.GetId() == "" {
-		t.Errorf("asked %v", g)
-	}
-	if len(s.waiting) != 0 {
-		t.Errorf("%d waiters left behind", len(s.waiting))
-	}
 }
 
 func TestLiveDiffIsNothingWhenTheMachineCannotAnswer(t *testing.T) {
@@ -182,21 +143,6 @@ func TestLiveDiffIsNothingWhenTheMachineCannotAnswer(t *testing.T) {
 				t.Errorf("liveDiff = %v, want nil", out)
 			}
 		})
-	}
-}
-
-func TestLiveDiffAsksNoOneWithoutAMachineOrARepository(t *testing.T) {
-	t.Parallel()
-	s, _ := bare(newGitHub(true), fakeLeases{})
-	l := answering(s, nil)
-	if out := s.liveDiff(context.Background(), store.Thread{ID: "t1"}, "m2", "acme/app"); out != nil {
-		t.Errorf("an offline machine answered %v", out)
-	}
-	if out := s.liveDiff(context.Background(), store.Thread{ID: "t1"}, "m1", ""); out != nil {
-		t.Errorf("a thread without a repository answered %v", out)
-	}
-	if len(l.events) != 0 {
-		t.Errorf("pushed %d events", len(l.events))
 	}
 }
 

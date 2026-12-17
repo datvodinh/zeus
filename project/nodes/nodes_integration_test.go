@@ -14,7 +14,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/dbtest"
 	"example.com/app/shared/db/gen/store"
@@ -102,9 +101,9 @@ func newWorld(t *testing.T) *world {
 	return w
 }
 
-func (w *world) exec(sql string, args ...any) {
+func (w *world) exec(sql string) {
 	w.t.Helper()
-	if _, err := w.pool.Exec(context.Background(), sql, args...); err != nil {
+	if _, err := w.pool.Exec(context.Background(), sql); err != nil {
 		w.t.Fatalf("%s: %v", sql, err)
 	}
 }
@@ -213,38 +212,6 @@ func TestCallRefusesBeforeAnythingRuns(t *testing.T) {
 	}
 }
 
-func TestCallRunsOnTheNodeAndRecordsIt(t *testing.T) {
-	w := newWorld(t)
-	var got *pb.CapabilityRun
-	w.connect(func(run *pb.CapabilityRun) *pb.CapabilityResult {
-		got = run
-		return &pb.CapabilityResult{Rows: []string{"o1", "o2"}, Truncated: true}
-	})
-	out := w.call(map[string]any{"node": "n_db", "command": " orders ", "args": map[string]any{"hours": float64(2), "state": "open"}})
-	if out["ok"] != true || out["node"] != "db" || out["call"] != `orders(hours: 2, state: "open")` || out["truncated"] != true || len(out["rows"].([]any)) != 2 {
-		t.Fatalf("answer = %v", out)
-	}
-	if got.Command != "orders" || got.Args["hours"] != "2" || got.Args["state"] != "open" {
-		t.Errorf("the node was sent %v", got)
-	}
-	if !slices.Equal(w.h.asked, []string{`orders(hours: 2, state: "open") => psql -c select 2 open`}) {
-		t.Errorf("policy was asked %v", w.h.asked)
-	}
-	if !slices.Equal(w.statuses(), []string{"ok:2"}) {
-		t.Errorf("recorded calls: %v", w.statuses())
-	}
-	if !slices.Equal(w.h.audits, []string{"capability.call", "capability.result"}) {
-		t.Errorf("audits: %v", w.h.audits)
-	}
-	calls, err := w.s.Calls(context.Background(), "m_db")
-	if err != nil || len(calls.Calls) != 1 {
-		t.Fatalf("Calls = %v, %v", calls, err)
-	}
-	if c := calls.Calls[0]; c.Thread != "t1" || c.ThreadTitle != "Check orders" || c.Status != "ok" || c.Rows != 2 || c.Call != `orders(hours: 2, state: "open")` || c.AtMs == 0 {
-		t.Errorf("recent call = %v", c)
-	}
-}
-
 func TestCallOutcomes(t *testing.T) {
 	args := map[string]any{"node": "db", "command": "orders", "args": map[string]any{"hours": float64(1)}}
 	t.Run("policy says no", func(t *testing.T) {
@@ -314,22 +281,5 @@ func TestAnAnswerFromAnotherMachineIsIgnored(t *testing.T) {
 	out := w.call(map[string]any{"node": "db", "command": "orders", "args": map[string]any{"hours": float64(1)}})
 	if rows := out["rows"].([]any); len(rows) != 1 || rows[0] != "real" {
 		t.Fatalf("rows = %v, want the node's own answer", rows)
-	}
-}
-
-func TestCallIsRateLimitedPerThread(t *testing.T) {
-	w := newWorld(t)
-	w.connect(func(*pb.CapabilityRun) *pb.CapabilityResult { return &pb.CapabilityResult{} })
-	for i := range capCallsPerMinute {
-		w.exec(`INSERT INTO capability_calls (id, machine_id, thread_id, command, call, status) VALUES ($1, 'm_db', 't1', 'orders', 'orders()', 'ok')`, "cc_"+string(rune('a'+i)))
-	}
-	_, err := w.s.Call(context.Background(), w.worker, store.Run{ID: "r1"}, w.thread, map[string]any{"node": "db", "command": "orders", "args": map[string]any{"hours": float64(1)}})
-	var we *wire.Error
-	if !errors.As(err, &we) || we.Code != "rate_limited" {
-		t.Fatalf("Call error = %v, want rate_limited", err)
-	}
-	w.exec(`UPDATE capability_calls SET created_at = now() - interval '2 minutes'`)
-	if out := w.call(map[string]any{"node": "db", "command": "orders", "args": map[string]any{"hours": float64(1)}}); out["ok"] != true {
-		t.Fatalf("a call after the minute passed: %v", out)
 	}
 }

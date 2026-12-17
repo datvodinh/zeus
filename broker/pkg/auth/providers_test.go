@@ -82,16 +82,6 @@ func (g *fakeGitHub) config() GitHubConfig {
 	return GitHubConfig{ClientID: "gh-client", ClientSecret: "gh-secret", WebURL: g.srv.URL + "/", APIURL: g.srv.URL}
 }
 
-func (g *fakeGitHub) lastForm(t *testing.T) url.Values {
-	t.Helper()
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if len(g.forms) == 0 {
-		t.Fatal("the token endpoint was never called")
-	}
-	return g.forms[len(g.forms)-1]
-}
-
 var testRSAKey = sync.OnceValue(func() *rsa.PrivateKey {
 	k, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -159,7 +149,7 @@ func newFakeApple(t *testing.T) *fakeApple {
 // config is an Apple setup pointed at the fake, with a fresh .p8 signing key on disk.
 func (f *fakeApple) config(t *testing.T) AppleConfig {
 	t.Helper()
-	path, _ := writeP8(t)
+	path := writeP8(t)
 	return AppleConfig{ClientID: "com.example.signin", TeamID: "TEAM123456", KeyID: "KEY1", KeyFile: path, URL: f.srv.URL}
 }
 
@@ -187,16 +177,6 @@ func (f *fakeApple) grantToken(code, idToken string) {
 	f.idTokens[code] = idToken
 }
 
-func (f *fakeApple) lastForm(t *testing.T) url.Values {
-	t.Helper()
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if len(f.forms) == 0 {
-		t.Fatal("the token endpoint was never called")
-	}
-	return f.forms[len(f.forms)-1]
-}
-
 func signRS256(t *testing.T, kid string, claims jwt.MapClaims) string {
 	t.Helper()
 	tok := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
@@ -209,7 +189,7 @@ func signRS256(t *testing.T, kid string, claims jwt.MapClaims) string {
 }
 
 // writeP8 writes a P-256 key the way Apple hands it out (PKCS#8, PEM) and returns its path.
-func writeP8(t *testing.T) (string, *ecdsa.PrivateKey) {
+func writeP8(t *testing.T) string {
 	t.Helper()
 	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -223,5 +203,5 @@ func writeP8(t *testing.T) (string, *ecdsa.PrivateKey) {
 	if err := os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return path, k
+	return path
 }

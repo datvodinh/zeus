@@ -141,14 +141,6 @@ func TestLimitWriterKeepsOnlyItsFirstBytesAndNeverFails(t *testing.T) {
 	}
 }
 
-func TestAdapterTakesItsNameAndBinaryFromTheAgent(t *testing.T) {
-	t.Parallel()
-	a, _, _ := newFake(t, "some-agent")
-	if a.Name() != "some-agent" || a.Binary() == "" {
-		t.Errorf("name %q, binary %q", a.Name(), a.Binary())
-	}
-}
-
 func TestATurnThatEndsAfterTheAgentExitedSendsNothingAndDoesNotPanic(t *testing.T) {
 	t.Parallel()
 	p := &proc{items: make(chan harness.Item, 4)}

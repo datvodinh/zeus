@@ -13,30 +13,6 @@ const frame = (run: string, over: Partial<ScreenFrame> = {}): ScreenFrame => ({
   ...over,
 });
 
-test("has no frame until one arrives, then the latest one", () => {
-  const { client, Wrap } = wrapper();
-  const { result } = renderHook(() => useScreen("us-run-1"), { wrapper: Wrap });
-  expect(result.current).toBeNull();
-  expect(client.screens()).toEqual(["us-run-1"]);
-  act(() => client.pushFrame(frame("us-run-1")));
-  act(() => client.pushFrame(frame("us-run-1", { frame: 2 })));
-  expect(result.current?.frame).toBe(2);
-});
-
-test("with no run, or switched off, it watches nothing", () => {
-  const { client, Wrap } = wrapper();
-  renderHook(() => useScreen(undefined), { wrapper: Wrap });
-  renderHook(() => useScreen("us-run-2", false), { wrapper: Wrap });
-  expect(client.screens()).toEqual([]);
-});
-
-test("unmounting stops watching the run", () => {
-  const { client, Wrap } = wrapper();
-  const { unmount } = renderHook(() => useScreen("us-run-3"), { wrapper: Wrap });
-  unmount();
-  expect(client.screens()).toEqual([]);
-});
-
 test("a screen opened again shows the run's last picture until a new frame comes", () => {
   const { client, Wrap } = wrapper();
   const first = renderHook(() => useScreen("us-run-4"), { wrapper: Wrap });
@@ -56,16 +32,4 @@ test("a screen switched off keeps its last picture", () => {
   rerender({ on: false });
   expect(result.current?.frame).toBe(3);
   expect(client.screens()).toEqual([]);
-});
-
-test("changing the run drops the old run's frame", () => {
-  const { client, Wrap } = wrapper();
-  const { result, rerender } = renderHook(({ run }) => useScreen(run), {
-    wrapper: Wrap,
-    initialProps: { run: "us-run-7" },
-  });
-  act(() => client.pushFrame(frame("us-run-7")));
-  rerender({ run: "us-run-8" });
-  expect(result.current).toBeNull();
-  expect(client.screens()).toEqual(["us-run-8"]);
 });

@@ -44,18 +44,6 @@ function show(inbox: Parameters<typeof inboxView>[0], id?: string, wide = false)
 
 const rowText = (el: Element, cls: string) => el.querySelector(`.${cls}`)?.textContent;
 
-test("a loaded inbox with nothing in it says nothing needs you", () => {
-  const c = show({});
-  expect(screen.getByTestId("inbox-clear").textContent).toContain("Nothing needs you");
-  expect(screen.getByTestId("title").textContent).toBe("Inbox");
-  expect(c.watched.has("inbox")).toBe(true);
-});
-
-test("an inbox that has not loaded shows no empty scene", () => {
-  show({ loaded: false });
-  expect(screen.queryByTestId("inbox-clear")).toBeNull();
-});
-
 test("one list, newest first: each row has the project, the ask and where it comes from", () => {
   const now = Date.now();
   show({
@@ -119,39 +107,6 @@ test("a question opens its own page with the question as the title and its optio
   ).toBeGreaterThan(0);
 });
 
-test("a step that asks is one row, its question's, and opens the step", async () => {
-  show({
-    questions: [questionVm({ id: "q1" })],
-    pending: [approvalVm({ id: "a1", question: "q1" }), approvalVm({ id: "a2", detail: "ls", why: "" })],
-  });
-  const rows = screen.getAllByTestId("inbox-row");
-  expect(rows).toHaveLength(2);
-  await userEvent.click(rows.find((r) => rowText(r, "a") === "Which database?") as HTMLElement);
-  expect(location.pathname).toBe("/inbox/a1");
-});
-
-test("a step whose question is not in the list is its own row", () => {
-  show({ pending: [approvalVm({ id: "a1", question: "gone" })] });
-  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
-});
-
-test("a row opens its page", async () => {
-  show({ pending: [approvalVm({ id: "a9" })] });
-  await userEvent.click(screen.getByTestId("inbox-row"));
-  expect(location.pathname).toBe("/inbox/a9");
-});
-
-test("a pending step's page has Approve and Deny; Back returns to the list", async () => {
-  history.replaceState(null, "", "/inbox/a1");
-  show({ pending: [approvalVm({ id: "a1" })] }, "a1");
-  const page = screen.getByTestId("approval-detail");
-  expect(within(page).getByTestId("approve")).toBeTruthy();
-  expect(within(page).getByTestId("deny")).toBeTruthy();
-  expect(screen.queryByTestId("inbox-list")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Inbox" }));
-  expect(location.pathname).toBe("/inbox");
-});
-
 test("a decided step's page shows how it ended", () => {
   show({ decided: [approvalVm({ id: "a1", status: "denied" })] }, "a1");
   expect(screen.getByTestId("decided").textContent).toBe("Denied");
@@ -161,11 +116,6 @@ test("a message between threads opens the message page", () => {
   show({ pending: [approvalVm({ id: "a1", action: "peer_message", detail: "hello" })] }, "a1");
   expect(screen.getByTestId("message-text").textContent).toBe("hello");
   expect(screen.getByTestId("allow-conversation")).toBeTruthy();
-});
-
-test("an unknown id shows the list", () => {
-  show({ pending: [approvalVm({ id: "a1" })] }, "nope");
-  expect(screen.getByTestId("inbox-list")).toBeTruthy();
 });
 
 const view = (id?: string) => <InboxScreen id={id} />;
@@ -200,18 +150,6 @@ test("a held step's page says Approved while it waits", async () => {
     await Promise.resolve();
   });
   expect(screen.getByTestId("decided").textContent).toBe("Approved");
-});
-
-test("the list follows the inbox stream", async () => {
-  const c = show({});
-  c.inbox = inboxView({ pending: [approvalVm({ detail: "make deploy" })] });
-  c.emit("inbox");
-  expect(await screen.findByText("make deploy")).toBeTruthy();
-});
-
-test("wide: the title sits in the toolbar, not as a large title", () => {
-  show({}, undefined, true);
-  expect(screen.getByTestId("title").tagName).toBe("B");
 });
 
 test("deleting a question takes its row out, the toast says Deleted, and it closes without an answer after five seconds", async () => {

@@ -59,11 +59,6 @@ test("an agent schedule shows its goal, its grants joined, and unknown words as 
   expect(cell("Notify")).toEqual(["weekly"]);
 });
 
-test("listed commands replace the script's first word", () => {
-  show(schedule({ commands: ["deploy", "status"] }));
-  expect(cell("Commands")).toEqual(["deploy, status"]);
-});
-
 test.each([
   ["active", ["pause", "run-now"]],
   ["paused", ["resume", "run-now"]],
@@ -96,12 +91,6 @@ test("runs are listed newest first, at most twenty, each with its day and result
   expect(rows).toHaveLength(20);
   expect(rows[0]?.textContent).toBe("Today, 12:21 AMFailed · exit 0");
   expect(rows[19]?.textContent).toBe("Today, 12:02 AMSucceeded");
-});
-
-test("a schedule without runs shows no Runs group", async () => {
-  const { client } = show();
-  await waitFor(() => expect(client.sentOf("scheduleRuns")).toHaveLength(1));
-  expect(screen.queryByTestId("runs")).toBeNull();
 });
 
 test("a script's run opens its log page even when it has a thread", async () => {

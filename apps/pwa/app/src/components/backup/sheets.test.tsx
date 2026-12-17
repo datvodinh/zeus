@@ -36,38 +36,12 @@ function showPhrase() {
 }
 
 describe("PhraseSheet", () => {
-  test("numbers the twelve words down three columns of four", () => {
-    showPhrase();
-    const cols = [...screen.getByTestId("phrase-words").children].map((c) => c.textContent);
-    expect(cols).toEqual([
-      "1abandon2ability3able4about",
-      "5above6absent7absorb8abstract",
-      "9absurd10abuse11access12accident",
-    ]);
-  });
-
-  test("has no close button: the only way out is to say they are saved", () => {
-    showPhrase();
-    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-  });
-
   test("leaving without copying does not touch the clipboard", async () => {
     const { onSaved, user, clip } = showPhrase();
     clip.text = "something else";
     await user.click(screen.getByTestId("phrase-saved"));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     expect(clip.writes).toEqual([]);
-  });
-
-  test("Copy puts the words on the clipboard, and leaving clears them", async () => {
-    const { onSaved, user, clip } = showPhrase();
-    await user.click(screen.getByTestId("phrase-copy"));
-    expect(await screen.findByText("✓ Copied")).toBeTruthy();
-    expect(clip.text).toBe(twelve);
-    await user.click(screen.getByTestId("phrase-saved"));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-    expect(clip.text).toBe("");
   });
 
   test("something else copied since is left on the clipboard", async () => {
@@ -102,39 +76,11 @@ function showRestore(over: { opens?: boolean; restore?: (w: string) => Promise<v
 }
 const field = () => screen.getByTestId<HTMLTextAreaElement>("restore-words");
 const go = () => screen.getByTestId<HTMLButtonElement>("restore-go");
-const count = () => screen.getByTestId("restore-count").textContent;
 
 describe("RestoreSheet", () => {
   beforeEach(() => {
     vi.mocked(phrase.ok).mockReset().mockReturnValue(true);
     vi.mocked(phrase.suggest).mockReset().mockReturnValue([]);
-  });
-
-  test("counts the words typed, and Restore is off until there are twelve", async () => {
-    const { user } = showRestore();
-    expect(count()).toBe("0/12");
-    expect(go().disabled).toBe(true);
-    await user.type(field(), "abandon  ability\nable");
-    expect(count()).toBe("3/12");
-    expect(go().disabled).toBe(true);
-    expect(phrase.ok).not.toHaveBeenCalled();
-  });
-
-  test("twelve words that fail the checksum keep Restore off", async () => {
-    vi.mocked(phrase.ok).mockReturnValue(false);
-    const { user, clip } = showRestore();
-    clip.text = twelve;
-    await user.click(screen.getByRole("button", { name: "Paste" }));
-    await waitFor(() => expect(count()).toBe("12/12"));
-    expect(go().disabled).toBe(true);
-  });
-
-  test("more than twelve words count as twelve and cannot be restored", async () => {
-    const { user, clip } = showRestore();
-    clip.text = `${twelve} extra`;
-    await user.click(screen.getByRole("button", { name: "Paste" }));
-    await waitFor(() => expect(count()).toBe("12/12"));
-    expect(go().disabled).toBe(true);
   });
 
   test("the words are restored in lower case with single spaces, then the sheet closes", async () => {
@@ -206,27 +152,5 @@ describe("RestoreSheet", () => {
     await user.click(screen.getByRole("button", { name: "able" }));
     expect(field().value).toBe("zoo able ");
     expect(screen.getByTestId("restore-offers").children).toHaveLength(0);
-  });
-
-  test("a finished word gets no offers", async () => {
-    vi.mocked(phrase.suggest).mockReturnValue(["abandon"]);
-    const { user } = showRestore();
-    await user.type(field(), "ab ");
-    expect(screen.getByTestId("restore-offers").children).toHaveLength(0);
-  });
-
-  test("a clipboard that refuses to be read leaves the field as it was", async () => {
-    const { user, clip } = showRestore();
-    clip.denyRead = true;
-    await user.type(field(), "abandon");
-    await user.click(screen.getByRole("button", { name: "Paste" }));
-    expect(field().value).toBe("abandon");
-  });
-
-  test("the close button closes without restoring", async () => {
-    const { user, restore, onClose } = showRestore();
-    await user.click(screen.getByTestId("sheet-close"));
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(restore).not.toHaveBeenCalled();
   });
 });

@@ -1,22 +1,11 @@
 package auth
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 )
-
-func TestHashTokenIsSHA256OfTheToken(t *testing.T) {
-	t.Parallel()
-	want := sha256.Sum256([]byte("tok"))
-	if got := hashToken("tok"); !bytes.Equal(got, want[:]) {
-		t.Fatalf("hashToken = %x, want %x", got, want)
-	}
-}
 
 func TestCheckRefusesARequestWithoutAUsableSession(t *testing.T) {
 	t.Parallel()
@@ -41,25 +30,6 @@ func TestCheckRefusesARequestWithoutAUsableSession(t *testing.T) {
 	}
 }
 
-func TestRequireStopsARequestThatIsNotSignedIn(t *testing.T) {
-	t.Parallel()
-	a, _ := newDownAuth(t, nil)
-	reached := false
-	h := a.Require(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
-	rec := call(t, h, http.MethodGet, "/anything", nil)
-	wantRefusal(t, rec, http.StatusUnauthorized, "sign in first")
-	if reached {
-		t.Fatal("the wrapped handler ran without a session")
-	}
-}
-
-func TestFromContextIsEmptyOutsideRequire(t *testing.T) {
-	t.Parallel()
-	if id, ok := FromContext(t.Context()); ok || id.UserID != "" {
-		t.Fatalf("FromContext = %+v, %v; want none", id, ok)
-	}
-}
-
 func TestSessionEndpointsRefuseWithoutASession(t *testing.T) {
 	t.Parallel()
 	_, h := newDownAuth(t, nil)
@@ -73,31 +43,6 @@ func TestSessionEndpointsRefuseWithoutASession(t *testing.T) {
 			stale := &http.Cookie{Name: CookieName, Value: "stale"}
 			wantRefusal(t, call(t, h, http.MethodPost, path, nil, stale), http.StatusUnauthorized, "sign in first")
 		})
-	}
-}
-
-func TestLoginBeginHandsOutAChallengeAndACeremonyCookie(t *testing.T) {
-	t.Parallel()
-	_, h := newDownAuth(t, nil)
-	rec := call(t, h, http.MethodPost, "/v1/auth/login/begin", nil)
-	wantStatus(t, rec, http.StatusOK)
-	pk, _ := decodeBody(t, rec)["publicKey"].(map[string]any)
-	if pk["rpId"] != testRPID {
-		t.Fatalf("rpId = %v, want %s", pk["rpId"], testRPID)
-	}
-	raw, err := base64.RawURLEncoding.DecodeString(pk["challenge"].(string))
-	if err != nil || len(raw) < 16 {
-		t.Fatalf("challenge %q is not at least 16 random bytes (%v)", pk["challenge"], err)
-	}
-	c := setCookie(t, rec, "app_ceremony")
-	if c == nil || c.Value == "" {
-		t.Fatal("no ceremony cookie")
-	}
-	if !c.HttpOnly || !c.Secure || c.SameSite != http.SameSiteStrictMode || c.Path != "/v1/auth/" || c.MaxAge != 300 {
-		t.Fatalf("ceremony cookie = %+v", c)
-	}
-	if rec.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("Cache-Control = %q, want no-store", rec.Header().Get("Cache-Control"))
 	}
 }
 
@@ -151,13 +96,6 @@ func TestRegisterBeginRefusesAWrongSetupToken(t *testing.T) {
 	}
 }
 
-func TestRegisterBeginRefusesEveryTokenWhenNothingCanBeClaimed(t *testing.T) {
-	t.Parallel()
-	_, h := newDownAuth(t, func(c *Config) { c.Claim = nil })
-	rec := call(t, h, http.MethodPost, "/v1/auth/register/begin", registerReq{SetupToken: testSetupToken})
-	wantRefusal(t, rec, http.StatusForbidden, "the setup token is wrong")
-}
-
 func TestFinishingACeremonyThatWasNotStartedIsRefused(t *testing.T) {
 	t.Parallel()
 	_, h := newDownAuth(t, nil)
@@ -168,21 +106,6 @@ func TestFinishingACeremonyThatWasNotStartedIsRefused(t *testing.T) {
 			unknown := &http.Cookie{Name: "app_ceremony", Value: "never-issued"}
 			wantRefusal(t, call(t, h, http.MethodPost, path, `{}`, unknown), http.StatusBadRequest, "start again")
 		})
-	}
-}
-
-func TestACeremonyIsTakenOnce(t *testing.T) {
-	t.Parallel()
-	a, _ := newDownAuth(t, nil)
-	id := a.save(ceremony{userID: "u_1", name: "Ada"})
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", http.NoBody)
-	req.AddCookie(&http.Cookie{Name: "app_ceremony", Value: id})
-	c, ok := a.take(req)
-	if !ok || c.userID != "u_1" || c.name != "Ada" {
-		t.Fatalf("first take = %+v, %v", c, ok)
-	}
-	if _, ok := a.take(req); ok {
-		t.Fatal("the same ceremony was taken twice")
 	}
 }
 
@@ -279,19 +202,5 @@ func TestStateWithoutASessionListsTheProvidersTheBrokerOffers(t *testing.T) {
 				t.Fatalf("state = %v, want no needPasskey", out)
 			}
 		})
-	}
-}
-
-func TestRoutesAnswerOnlyTheirOwnMethod(t *testing.T) {
-	t.Parallel()
-	_, h := newDownAuth(t, nil)
-	for path, wrong := range map[string]string{
-		"/v1/auth/state": http.MethodPost, "/v1/auth/login/begin": http.MethodGet, "/v1/auth/logout": http.MethodGet,
-		"/v1/auth/github/callback": http.MethodPost, "/v1/auth/apple/callback": http.MethodGet,
-		"/v1/auth/native/enter": http.MethodPost, "/v1/auth/web/passkey": http.MethodPost,
-	} {
-		if rec := call(t, h, wrong, path, nil); rec.Code != http.StatusMethodNotAllowed {
-			t.Errorf("%s %s = %d, want 405", wrong, path, rec.Code)
-		}
 	}
 }

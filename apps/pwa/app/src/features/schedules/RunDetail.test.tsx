@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { at, schedule, scheduleRun } from "../../test/controlKit.ts";
@@ -45,13 +45,6 @@ test("a run that was never due is dated by when it started, and an empty log sta
   const log = await screen.findByTestId("run-log");
   expect(log.querySelector("b")?.textContent).toBe("Yesterday, 7:05 AM");
   expect(log.querySelector("pre")?.textContent).toBe("");
-});
-
-test("a run the history does not hold shows nothing", async () => {
-  const { client } = show([scheduleRun({ id: "other" })], "r1");
-  await waitFor(() => expect(client.sentOf("scheduleRuns")).toEqual([{ id: "s1" }]));
-  expect(screen.queryByTestId("run-log")).toBeNull();
-  expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("Run Again runs the schedule and goes back to it; Back only goes back", async () => {

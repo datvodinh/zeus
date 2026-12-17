@@ -49,38 +49,6 @@ func (s *vault) all() []put {
 	return slices.Clone(s.puts)
 }
 
-func TestATurnEndUploadsTheWorkFolderWithoutFilesThatHoldASecret(t *testing.T) {
-	t.Parallel()
-	s := &vault{}
-	r := newRun(newRunner(t, &broker{http: s}, Config{}), assigned("r1", "codex"))
-	r.cwd = filepath.Join(t.TempDir(), "th_r1")
-	write(t, filepath.Join(r.cwd, "notes.txt"), "what was done")
-	write(t, filepath.Join(r.cwd, "config.env"), "TOKEN=sk-run-secret-value-1234567890")
-	r.known = [][]byte{[]byte("sk-run-secret-value-1234567890")}
-	r.saveCheckpoint(t.Context())
-	puts := s.all()
-	if len(puts) != 1 {
-		t.Fatalf("%d uploads, want one", len(puts))
-	}
-	p := puts[0]
-	if p.path != "PUT /v1/checkpoints/r1" || p.kind != "application/gzip" || p.meta.Kind != "files" {
-		t.Fatalf("upload = %s %s, meta %+v", p.path, p.kind, p.meta)
-	}
-	if !slices.Contains(p.meta.Dropped, "config.env") {
-		t.Fatalf("dropped = %v, want the file that holds the run's secret", p.meta.Dropped)
-	}
-	if bytes.Contains(p.body, []byte("sk-run-secret")) {
-		t.Fatal("the upload holds the secret")
-	}
-	back := filepath.Join(t.TempDir(), "back")
-	if _, err := checkpoint.Restore(bytes.NewReader(p.body), back, "", "th_r1"); err != nil {
-		t.Fatalf("the upload does not restore: %v", err)
-	}
-	if read(t, filepath.Join(back, "notes.txt")) != "what was done" {
-		t.Fatal("the restored folder does not hold the work")
-	}
-}
-
 func TestNoCheckpointIsUploaded(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -121,7 +89,7 @@ func TestACheckpointTheBrokerRefusesIsNotSentAgain(t *testing.T) {
 // pushing is a run on a worktree of a clone, with work in it, whose broker keeps checkpoints in s.
 func pushing(t *testing.T, s *vault) (*run, string) {
 	t.Helper()
-	checkout, _ := cloned(t)
+	checkout := cloned(t)
 	d := newRunner(t, &broker{http: s}, Config{Repos: map[string]string{"web": checkout}})
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}

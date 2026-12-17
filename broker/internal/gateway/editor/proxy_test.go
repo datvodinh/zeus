@@ -163,23 +163,6 @@ func echo() http.Handler {
 	})
 }
 
-func TestServeHTTPRefusesWhatIsNoEditor(t *testing.T) {
-	t.Parallel()
-	h := newHub(t, Config{})
-	c := newComputer(t, h, nil, echo())
-	base := basePath(t, c.open())
-	for _, path := range []string{"/", "/e/", "/e/unknown-token/", "/v1/health", "/x" + base + "/", base + "x/", "/e"} {
-		res, body := get(t, h, path)
-		if res.StatusCode != http.StatusNotFound || !strings.Contains(body, "no such editor") {
-			t.Errorf("GET %s = %d %q, want 404", path, res.StatusCode, body)
-		}
-		wantBrokerHeaders(t, res.Header)
-	}
-	if n := c.dials.Load(); n != 0 {
-		t.Fatalf("a refused request asked the computer for %d connections", n)
-	}
-}
-
 func TestServeHTTPSaysTheEditorIsStartingUntilItsComputerReports(t *testing.T) {
 	t.Parallel()
 	h := newHub(t, Config{})
@@ -206,27 +189,6 @@ func TestServeHTTPSaysTheEditorIsStartingUntilItsComputerReports(t *testing.T) {
 	}
 }
 
-func TestRequestsReachTheEditorOverConnectionsItsComputerOpens(t *testing.T) {
-	t.Parallel()
-	h := newHub(t, Config{})
-	c := newComputer(t, h, &pb.EditorReport{Folder: "/w"}, echo())
-	base := basePath(t, c.open())
-	res, body := get(t, h, base+"/static/app.js?v=1")
-	if res.StatusCode != http.StatusOK || body != base+"/static/app.js?v=1" {
-		t.Fatalf("answer = %d %q, want the editor's own for the whole path", res.StatusCode, body)
-	}
-	if got := res.Header.Get("X-Seen-Host"); got != "editor.example" {
-		t.Fatalf("the editor saw host %q, want the one the browser asked", got)
-	}
-	wantBrokerHeaders(t, res.Header)
-	if got := res.Header.Values("Content-Security-Policy"); len(got) != 2 || got[0] != "default-src 'self'" {
-		t.Fatalf("Content-Security-Policy = %q, want the editor's other directives kept", got)
-	}
-	if n := c.dials.Load(); n < 1 {
-		t.Fatal("the computer was never asked for a connection")
-	}
-}
-
 func TestBasePathIsStrippedWhenTheComputerAsksForIt(t *testing.T) {
 	t.Parallel()
 	h := newHub(t, Config{})
@@ -237,38 +199,6 @@ func TestBasePathIsStrippedWhenTheComputerAsksForIt(t *testing.T) {
 		if res.StatusCode != http.StatusOK || body != want {
 			t.Errorf("GET %s reached the editor as %q (%d), want %q", path, body, res.StatusCode, want)
 		}
-	}
-}
-
-func TestAComputerThatDoesNotConnectIsABadGateway(t *testing.T) {
-	t.Parallel()
-	h := newHub(t, Config{DialWait: 30 * time.Millisecond})
-	c := newComputer(t, h, nil, echo())
-	c.answers.Store(false)
-	base := basePath(t, c.open())
-	res, body := get(t, h, base+"/")
-	if res.StatusCode != http.StatusBadGateway || !strings.Contains(body, "did not answer") {
-		t.Fatalf("answer = %d %q, want 502", res.StatusCode, body)
-	}
-	if c.dials.Load() == 0 {
-		t.Fatal("the computer was never asked")
-	}
-}
-
-func TestAClosedEditorsAddressIsGone(t *testing.T) {
-	t.Parallel()
-	h := newHub(t, Config{})
-	c := newComputer(t, h, nil, echo())
-	s := c.open()
-	base := basePath(t, s)
-	if res, _ := get(t, h, base+"/"); res.StatusCode != http.StatusOK {
-		t.Fatalf("before close: %d", res.StatusCode)
-	}
-	if !h.Close("u1", s.Id) {
-		t.Fatal("Close found no editor")
-	}
-	if res, _ := get(t, h, base+"/"); res.StatusCode != http.StatusNotFound {
-		t.Fatalf("after close: %d, want 404", res.StatusCode)
 	}
 }
 

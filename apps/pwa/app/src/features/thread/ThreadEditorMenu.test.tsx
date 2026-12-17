@@ -61,13 +61,3 @@ test("a thread that never ran offers no VS Code", async () => {
   expect(await menuItems()).not.toContain("Open VS Code");
   expect(c.sentOf("machineList")).toHaveLength(0);
 });
-
-test("in the pane beside the chat, where a wide window shows a thread, the menu offers VS Code", async () => {
-  renderScreen(<ThreadScreen id="t1" />, { client: client(), wide: true, place: "pane" });
-  await waitFor(async () => expect(await menuItems()).toContain("Open VS Code"));
-});
-
-test("a phone-wide window offers VS Code too: the editor alone, without its panels", async () => {
-  renderScreen(<ThreadScreen id="t1" />, { client: client(), wide: false });
-  await waitFor(async () => expect(await menuItems()).toContain("Open VS Code"));
-});

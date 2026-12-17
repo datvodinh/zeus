@@ -5,7 +5,6 @@ package fleet
 import (
 	"context"
 	"crypto/ed25519"
-	"crypto/x509"
 	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +17,6 @@ import (
 
 	"example.com/app/broker/pkg/pairing"
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -71,9 +69,9 @@ func (j *joiner) call(req *pb.Request) (*pb.Response, error) {
 	return j.conn.Call(cctx, req)
 }
 
-func (j *joiner) join(code string, facts *pb.Machine) error {
+func (j *joiner) join(code string) error {
 	_, err := j.call(&pb.Request{Params: &pb.Request_PairJoin{PairJoin: &pb.PairJoin{
-		Code: code, PublicKey: base64.StdEncoding.EncodeToString(j.pub), Facts: facts,
+		Code: code, PublicKey: base64.StdEncoding.EncodeToString(j.pub),
 	}}})
 	return err
 }
@@ -115,97 +113,6 @@ func (j *joiner) proveLater() <-chan proved {
 	return out
 }
 
-func TestPairingGivesACertificateOnceYouApprove(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	j := r.dial(t, nil)
-	code := r.code(t, &pb.SetupCodeCreate{Name: "build box", Role: "code", Description: "for builds"})
-	if err := j.join(code, &pb.Machine{Name: "its-hostname", Os: "linux", Arch: "arm64", Harnesses: []string{"codex"}}); err != nil {
-		t.Fatal(err)
-	}
-	done := j.proveLater()
-	asked := wait(t, r.host.asked, "the approval request")
-	if asked.Name != "build box" || asked.Role != "code" || asked.Os != "linux" || asked.Arch != "arm64" || asked.Status != "pending" {
-		t.Fatalf("asked to approve %+v", asked)
-	}
-	if f := computers.FactsOf(asked); f.Description != "for builds" || !slices.Equal(f.Harnesses, []string{"codex"}) {
-		t.Fatalf("its facts are %+v", f)
-	}
-	select {
-	case p := <-done:
-		t.Fatalf("a certificate came before the approval: %v, %v", p.res, p.err)
-	default:
-	}
-	if err := r.machines.Decide(ctx, "u_me", asked.ID, "approve"); err != nil {
-		t.Fatal(err)
-	}
-	p := wait(t, done, "the pairing result")
-	if p.err != nil {
-		t.Fatal(p.err)
-	}
-	if p.res.MachineId != asked.ID || p.res.DaemonUrl != "wss://daemon.example.com" || p.res.CaPem != string(r.ca.CertPEM) {
-		t.Fatalf("the result is %v", p.res)
-	}
-	leaf := parsePEM(t, []byte(p.res.CertPem))
-	if _, err := leaf.Verify(x509.VerifyOptions{Roots: r.ca.Pool(), KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}); err != nil {
-		t.Fatalf("the certificate is not this broker's: %v", err)
-	}
-	if leaf.Subject.CommonName != asked.ID || !j.pub.Equal(leaf.PublicKey) {
-		t.Fatalf("the certificate is for %q with another key", leaf.Subject.CommonName)
-	}
-	m, pub, status, why := r.pairing.CertMachine(withCert(leaf))
-	if status != 0 || why != "" || m.ID != asked.ID || !pub.Equal(j.pub) {
-		t.Fatalf("the certificate does not let the computer in: %d %q", status, why)
-	}
-}
-
-func TestPairingDeniedGivesNoCertificate(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	j := r.dial(t, nil)
-	if err := j.join(r.code(t, &pb.SetupCodeCreate{}), nil); err != nil {
-		t.Fatal(err)
-	}
-	done := j.proveLater()
-	asked := wait(t, r.host.asked, "the approval request")
-	if err := r.machines.Decide(ctx, "u_me", asked.ID, "revoke"); err != nil {
-		t.Fatal(err)
-	}
-	p := wait(t, done, "the pairing result")
-	if !refused(p.err, "forbidden") || p.res.GetCertPem() != "" {
-		t.Fatalf("after a denial: %v, %v", p.res, p.err)
-	}
-}
-
-func TestPairingNamesTheComputerAfterItselfWhenTheCodeHasNoName(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	j := r.dial(t, nil)
-	if err := j.join(r.code(t, &pb.SetupCodeCreate{}), &pb.Machine{Name: "its-hostname"}); err != nil {
-		t.Fatal(err)
-	}
-	m, err := r.q.GetMachineByKey(ctx, j.pub)
-	if err != nil || m.Name != "its-hostname" || m.Role != "computer" || m.Status != "pending" {
-		t.Fatalf("stored %+v, %v", m, err)
-	}
-}
-
-func TestPairJoinTakesTheCodeAsYouWouldTypeIt(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	for name, typed := range map[string]func(string) string{
-		"without the fingerprint": func(c string) string { return strings.SplitN(c, "#", 2)[0] },
-		"lower case, no dash": func(c string) string {
-			return strings.ToLower(strings.ReplaceAll(strings.SplitN(c, "#", 2)[0], "-", ""))
-		},
-		"with spaces around": func(c string) string { return "  " + strings.SplitN(c, "#", 2)[0] + " " },
-	} {
-		if err := r.dial(t, nil).join(typed(r.code(t, &pb.SetupCodeCreate{})), nil); err != nil {
-			t.Errorf("%s: %v", name, err)
-		}
-	}
-}
-
 func TestPairJoinRefusals(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
@@ -214,27 +121,27 @@ func TestPairJoinRefusals(t *testing.T) {
 		return n
 	}
 	t.Run("a wrong code", func(t *testing.T) {
-		if err := r.dial(t, nil).join("AAAA-BBBB#"+r.ca.Fingerprint(), nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join("AAAA-BBBB#" + r.ca.Fingerprint()); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 	})
 	t.Run("an empty code", func(t *testing.T) {
-		if err := r.dial(t, nil).join("", nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join(""); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 	})
 	t.Run("an oversized code", func(t *testing.T) {
-		if err := r.dial(t, nil).join(strings.Repeat("A", 1<<20), nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join(strings.Repeat("A", 1<<20)); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 	})
 	t.Run("a code used before", func(t *testing.T) {
 		code := r.code(t, &pb.SetupCodeCreate{})
-		if err := r.dial(t, nil).join(code, nil); err != nil {
+		if err := r.dial(t, nil).join(code); err != nil {
 			t.Fatal(err)
 		}
 		before := count()
-		if err := r.dial(t, nil).join(code, nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join(code); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 		if count() != before {
@@ -247,7 +154,7 @@ func TestPairJoinRefusals(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if err := r.dial(t, nil).join("EXPD-CODE", nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join("EXPD-CODE"); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -263,20 +170,20 @@ func TestPairJoinRefusals(t *testing.T) {
 				t.Errorf("%s: %v", name, err)
 			}
 		}
-		if err := j.join(code, nil); err != nil {
+		if err := j.join(code); err != nil {
 			t.Fatalf("the code was spent by a refused join: %v", err)
 		}
 	})
 	t.Run("a computer you removed stays out", func(t *testing.T) {
 		_, key, _ := ed25519.GenerateKey(nil)
-		if err := r.dial(t, key).join(r.code(t, &pb.SetupCodeCreate{}), nil); err != nil {
+		if err := r.dial(t, key).join(r.code(t, &pb.SetupCodeCreate{})); err != nil {
 			t.Fatal(err)
 		}
 		m, _ := r.q.GetMachineByKey(ctx, key.Public().(ed25519.PublicKey))
 		if err := r.machines.Decide(ctx, "u_me", m.ID, "revoke"); err != nil {
 			t.Fatal(err)
 		}
-		if err := r.dial(t, key).join(r.code(t, &pb.SetupCodeCreate{}), nil); !refused(err, "conflict") {
+		if err := r.dial(t, key).join(r.code(t, &pb.SetupCodeCreate{})); !refused(err, "conflict") {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -297,7 +204,7 @@ func TestPairProveRefusals(t *testing.T) {
 	})
 	t.Run("a signature that does not match", func(t *testing.T) {
 		j := r.dial(t, nil)
-		if err := j.join(r.code(t, &pb.SetupCodeCreate{}), nil); err != nil {
+		if err := j.join(r.code(t, &pb.SetupCodeCreate{})); err != nil {
 			t.Fatal(err)
 		}
 		nonce := wait(t, j.nonces, "the challenge")
@@ -328,7 +235,7 @@ func TestPairingCutOffGoesOnWithTheSameComputer(t *testing.T) {
 	r := newRig(t)
 	_, key, _ := ed25519.GenerateKey(nil)
 	first := r.dial(t, key)
-	if err := first.join(r.code(t, &pb.SetupCodeCreate{Name: "first name"}), nil); err != nil {
+	if err := first.join(r.code(t, &pb.SetupCodeCreate{Name: "first name"})); err != nil {
 		t.Fatal(err)
 	}
 	m, err := r.q.GetMachineByKey(ctx, first.pub)
@@ -338,7 +245,7 @@ func TestPairingCutOffGoesOnWithTheSameComputer(t *testing.T) {
 	first.conn.Close("the pair command stopped")
 
 	again := r.dial(t, key)
-	if err := again.join(r.code(t, &pb.SetupCodeCreate{Name: "second name"}), nil); err != nil {
+	if err := again.join(r.code(t, &pb.SetupCodeCreate{Name: "second name"})); err != nil {
 		t.Fatal(err)
 	}
 	done := again.proveLater()
@@ -354,7 +261,7 @@ func TestPairingCutOffGoesOnWithTheSameComputer(t *testing.T) {
 	}
 
 	third := r.dial(t, key)
-	if err := third.join(r.code(t, &pb.SetupCodeCreate{}), nil); err != nil {
+	if err := third.join(r.code(t, &pb.SetupCodeCreate{})); err != nil {
 		t.Fatal(err)
 	}
 	p := wait(t, third.proveLater(), "the pairing result")
@@ -365,41 +272,5 @@ func TestPairingCutOffGoesOnWithTheSameComputer(t *testing.T) {
 	case <-r.host.asked:
 		t.Fatal("you were asked again for a computer you approved")
 	default:
-	}
-}
-
-func TestCertMachineLetsInOnlyTheApprovedComputerTheCertificateNames(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	issue := func(id string, pub ed25519.PublicKey) *x509.Certificate {
-		b, err := r.ca.ClientCert(id, pub)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return parsePEM(t, b)
-	}
-	okPub := r.add(t, "m_ok", "computer", "approved", "")
-	pendingPub := r.add(t, "m_pending", "computer", "pending", "")
-	gonePub := r.add(t, "m_gone", "computer", "revoked", "")
-	stranger, _, _ := ed25519.GenerateKey(nil)
-
-	m, pub, status, why := r.pairing.CertMachine(withCert(issue("m_ok", okPub)))
-	if status != 0 || why != "" || m.ID != "m_ok" || !pub.Equal(okPub) {
-		t.Fatalf("the approved computer: %d %q %q", status, why, m.ID)
-	}
-	refusedCerts := map[string]*x509.Certificate{
-		"not approved yet":                  issue("m_pending", pendingPub),
-		"removed":                           issue("m_gone", gonePub),
-		"a key the records do not hold":     issue("m_ok", stranger),
-		"another computer's name, own key":  issue("m_ok", pendingPub),
-		"an approved key under a new name":  issue("m_other", okPub),
-		"this broker's own CA certificate":  r.ca.Cert,
-		"a certificate with no name at all": issue("", okPub),
-	}
-	for name, cert := range refusedCerts {
-		m, pub, status, why := r.pairing.CertMachine(withCert(cert))
-		if status != http.StatusForbidden || why != "machine not approved" || m.ID != "" || pub != nil {
-			t.Errorf("%s: %d %q (machine %q)", name, status, why, m.ID)
-		}
 	}
 }

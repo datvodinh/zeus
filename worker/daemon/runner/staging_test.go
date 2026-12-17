@@ -159,21 +159,3 @@ func TestStagedFilesGoUpWhenTheyChange(t *testing.T) {
 		t.Fatalf("the failed upload was not tried again: %v", got)
 	}
 }
-
-// A run with no worktree, or on a computer with no bucket, has no staging folder and sends nothing.
-func TestOnlyARunInAWorktreeStages(t *testing.T) {
-	t.Parallel()
-	route, up := &stagedRoute{}, &bucketStage{}
-	d := newRunner(t, &broker{http: route}, Config{Assets: func(string) string { return t.TempDir() }, Stage: up.stage})
-	a := assigned("r1", "claude-code")
-	a.Thread.Project = "prj_1"
-	r := newRun(d, a)
-	r.cwd = t.TempDir()
-	if r.files = r.projectFiles(); r.files == nil || r.staging != "" {
-		t.Fatalf("a run with no worktree: files %v, staging %q", r.files, r.staging)
-	}
-	r.stageUp(t.Context())
-	if len(route.proposed())+len(up.took()) != 0 {
-		t.Fatal("a run with no staging folder sent something")
-	}
-}

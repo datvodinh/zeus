@@ -1,14 +1,7 @@
 use protocol::v1 as pb;
 
-use super::{ChatView, FileRefVm, Item, MarksVm, OutputVm, ReactionVm};
+use super::{ChatView, Item, MarksVm, ReactionVm};
 use crate::view::{ContentVm, QuoteVm};
-
-#[test]
-fn a_message_without_marks_has_them_all_empty() {
-    let m = MarksVm::from(None);
-    assert_eq!(m, MarksVm::default());
-    assert!(m.reactions.is_empty() && !m.deleted && m.edited_ms == 0);
-}
 
 #[test]
 fn marks_flatten_the_reply_and_the_forward() {
@@ -54,57 +47,6 @@ fn marks_flatten_the_reply_and_the_forward() {
         forwarded_from_title: "Research".to_owned(),
     };
     assert_eq!(MarksVm::from(Some(&marks)), want);
-}
-
-#[test]
-fn marks_without_a_reply_or_forward_leave_those_fields_empty() {
-    let marks = pb::MessageMarks {
-        edited_ms: 5,
-        ..Default::default()
-    };
-    let got = MarksVm::from(Some(&marks));
-    assert_eq!(
-        got,
-        MarksVm {
-            edited_ms: 5,
-            ..Default::default()
-        }
-    );
-}
-
-#[test]
-fn a_file_and_an_output_carry_their_fields() {
-    let f = pb::FileRef {
-        path: "notes/plan.md".to_owned(),
-        size: 120,
-        mime: "text/markdown".to_owned(),
-    };
-    assert_eq!(
-        FileRefVm::from(&f),
-        FileRefVm {
-            path: "notes/plan.md".to_owned(),
-            size: 120,
-            mime: "text/markdown".to_owned()
-        }
-    );
-    let o = pb::Output {
-        id: "o1".to_owned(),
-        kind: "file".to_owned(),
-        name: "report.pdf".to_owned(),
-        url: "https://example.test/o1".to_owned(),
-        blob: "sha256:abc".to_owned(),
-        ..Default::default()
-    };
-    assert_eq!(
-        OutputVm::from(&o),
-        OutputVm {
-            id: "o1".to_owned(),
-            kind: "file".to_owned(),
-            name: "report.pdf".to_owned(),
-            url: "https://example.test/o1".to_owned(),
-            blob: "sha256:abc".to_owned()
-        }
-    );
 }
 
 #[test]

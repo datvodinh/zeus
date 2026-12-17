@@ -35,7 +35,7 @@ func TestGitResultsAreTheErrorOrTheValue(t *testing.T) {
 
 func TestGitDoesNotAnswerWhatIsNotAGitRequest(t *testing.T) {
 	t.Parallel()
-	s, _ := unitSide(fakeDB{})
+	s := unitSide(fakeDB{})
 	for _, req := range []*pb.Request{{}, {Params: &pb.Request_ThreadList{ThreadList: &pb.ThreadList{}}}} {
 		if res, err := s.git(context.Background(), ada, req); res != nil || !errors.Is(err, errNotMine) {
 			t.Errorf("%T: got %v, %v", req.Params, res, err)

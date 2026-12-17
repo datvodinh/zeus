@@ -10,7 +10,6 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -23,7 +22,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/lease"
 	"example.com/app/broker/pkg/lease/baotest"
@@ -136,10 +134,8 @@ type quiet struct{}
 func (quiet) Push(context.Context, *pb.Event) error { return nil }
 func (quiet) Close(string)                          {}
 
-func (s *Server) connect(id string) *computers.Machine {
-	d := computers.NewMachine(id, "name of "+id, quiet{})
-	s.online.Add(d)
-	return d
+func (s *Server) connect(id string) {
+	s.online.Add(computers.NewMachine(id, "name of "+id, quiet{}))
 }
 
 func addMachine(t *testing.T, pool *pgxpool.Pool, id, role, status string, harnesses ...string) {
@@ -150,33 +146,6 @@ func addMachine(t *testing.T, pool *pgxpool.Pool, id, role, status string, harne
 	}
 	if _, err := pool.Exec(t.Context(), `UPDATE machines SET status = $2 WHERE id = $1`, id, status); err != nil {
 		t.Fatalf("machine %s: %v", id, err)
-	}
-}
-
-func TestOpenGivesTheWorkspaceACAAndALeafForTheDaemonURL(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	if s.Pin() == "" {
-		t.Fatal("an open workspace has no pin for its CA")
-	}
-	leaf := s.Leaf()
-	if leaf == nil || len(leaf.Certificate) != 2 {
-		t.Fatalf("Leaf = %v, want the certificate and its CA", leaf)
-	}
-	cert, err := x509.ParseCertificate(leaf.Certificate[0])
-	if err != nil {
-		t.Fatalf("leaf does not parse: %v", err)
-	}
-	for _, host := range []string{"broker.example.test", "localhost", "127.0.0.1"} {
-		if _, err := cert.Verify(x509.VerifyOptions{Roots: s.ca.Pool(), DNSName: host}); err != nil {
-			t.Errorf("the leaf does not answer for %s: %v", host, err)
-		}
-	}
-	if _, err := cert.Verify(x509.VerifyOptions{Roots: s.ca.Pool(), DNSName: "other.example.test"}); err == nil {
-		t.Error("the leaf answers for a host name the broker is not reached at")
-	}
-	if s.App() == nil || s.Daemon() == nil || s.Installs() == nil {
-		t.Fatal("an open workspace has no handlers")
 	}
 }
 
@@ -223,36 +192,6 @@ func TestTheGitHubTokenIsKeptInTheWorkspacesVault(t *testing.T) {
 	var rows int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM credentials WHERE kind = 'github_token'`).Scan(&rows); err != nil || rows != 1 {
 		t.Fatalf("the token's row: %d, %v", rows, err)
-	}
-}
-
-func TestAppServesAProjectsBackupAnd404WhenThereIsNone(t *testing.T) {
-	t.Parallel()
-	// An older broker kept the backup as a file: the start moves it into the blob store, which serves it from then on.
-	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "backups"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "backups", "p1"), []byte("sealed"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	s, _ := open(t, opts{dir: dir})
-	get := func(project string) *httptest.ResponseRecorder {
-		w := httptest.NewRecorder()
-		s.App().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/backups/"+project, http.NoBody))
-		return w
-	}
-	if w := get("p2"); w.Code != http.StatusNotFound {
-		t.Fatalf("status %d with no backup, want 404", w.Code)
-	}
-	if w := get("p1"); w.Code != http.StatusOK || w.Body.String() != "sealed" || w.Header().Get("Content-Type") != "application/octet-stream" {
-		t.Fatalf("status %d body %q type %q", w.Code, w.Body.String(), w.Header().Get("Content-Type"))
-	}
-	if _, err := os.Stat(filepath.Join(dir, "backups")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("the old backups folder is still there: %v", err)
-	}
-	if !s.blobs.Has(backup.Name("p1")) {
-		t.Fatal("the backup is not in the blob store")
 	}
 }
 

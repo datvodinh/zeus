@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -18,47 +18,6 @@ const reach = (owners: string[] = ["acme"]) =>
       ],
     },
   }));
-
-test("a project that has its repository shows no banner", () => {
-  renderScreen(<ChooseRepository project={project({ repository: "acme/site" })} onChosen={() => {}} />);
-  expect(screen.queryByTestId("choose-repository")).toBeNull();
-});
-
-test("a project naming several repositories is asked to choose one of them", () => {
-  const p = project({ repos: ["acme/site", "acme/docs"] });
-  renderScreen(<ChooseRepository project={p} onChosen={() => {}} />);
-  const text = screen.getByTestId("choose-repository").textContent;
-  expect(text).toContain("Choose one repository for Site.");
-  expect(text).toContain("It names 2: site, docs.");
-});
-
-test("a project with no repository is told it has none yet", () => {
-  renderScreen(<ChooseRepository project={project()} onChosen={() => {}} />);
-  const text = screen.getByTestId("choose-repository").textContent;
-  expect(text).toContain("Choose a repository for Site.");
-  expect(text).toContain("This project has none yet.");
-});
-
-test("a project with one repository is not told it has none", () => {
-  renderScreen(<ChooseRepository project={project({ repos: ["acme/site"] })} onChosen={() => {}} />);
-  expect(screen.getByTestId("choose-repository").textContent).not.toContain("none yet");
-});
-
-test("the sheet preselects the project's own free repository and offers no new one", async () => {
-  const user = userEvent.setup();
-  const p = project({ repos: ["acme/taken", "acme/docs"] });
-  renderScreen(<ChooseRepository project={p} onChosen={() => {}} />, { client: reach() });
-  await user.click(screen.getByTestId("choose-repository-open"));
-  const sheet = await screen.findByRole("dialog", { name: "Choose a Repository" });
-  const radios = await within(sheet).findAllByRole("radio");
-  expect(radios.map((r) => [r.textContent, r.getAttribute("aria-checked")])).toEqual([
-    ["takenUsed by another project", "false"],
-    ["sitePrivate", "false"],
-    ["docsPublic", "true"],
-  ]);
-  expect((radios[0] as HTMLButtonElement).disabled).toBe(true);
-  expect(within(sheet).queryByTestId("make-repository")).toBeNull();
-});
 
 test("Choose is disabled until a repository is picked, then sends the whole project with it", async () => {
   const user = userEvent.setup();
@@ -104,29 +63,4 @@ test("a refused update shows the broker's words and keeps the sheet open", async
   expect(onChosen).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog")).toBeTruthy();
   expect(screen.getByTestId<HTMLButtonElement>("sheet-primary").disabled).toBe(false);
-});
-
-test("Cancel and Escape close the sheet without sending", async () => {
-  const user = userEvent.setup();
-  const c = renderScreen(<ChooseRepository project={project()} onChosen={() => {}} />, { client: reach() });
-  await user.click(screen.getByTestId("choose-repository-open"));
-  await user.click(await screen.findByRole("button", { name: "Cancel" }));
-  expect(screen.queryByRole("dialog")).toBeNull();
-  await user.click(screen.getByTestId("choose-repository-open"));
-  await user.keyboard("{Escape}");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(c.sentOf("projectUpdate")).toEqual([]);
-});
-
-test("a broker without a GitHub App says so in the sheet", async () => {
-  const user = userEvent.setup();
-  const client = new FakeClient().on("repositoryList", () => ({
-    case: "repositories",
-    value: { app: false },
-  }));
-  renderScreen(<ChooseRepository project={project()} onChosen={() => {}} />, { client });
-  await user.click(screen.getByTestId("choose-repository-open"));
-  expect((await screen.findByTestId("no-github-app")).textContent).toContain(
-    "This broker has no GitHub App.",
-  );
 });

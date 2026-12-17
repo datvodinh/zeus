@@ -19,38 +19,6 @@ func colour() []*pb.QuestionItem {
 	return []*pb.QuestionItem{{Prompt: "Which colour?", Options: []*pb.QuestionOption{{Label: "Red"}, {Label: "Blue"}}}}
 }
 
-func TestAskQuestionStoresItAndShowsItEverywhere(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", Thread: "thr_1", From: "agent", Items: colour(), State: "answered"}, "run_1", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if q.Id == "" || q.State != "open" || q.ProjectName != "Shop" || q.ThreadTitle != "Ship it" || q.Text != "Which colour?" || q.CreatedMs == 0 {
-		t.Errorf("question = %v", q)
-	}
-	row, stored := k.question(t, q.Id)
-	if row.ProjectID != "p1" || row.ThreadID.String != "thr_1" || row.RunID.String != "run_1" || row.Source != "agent" || row.ApprovalID.Valid || row.State != "open" {
-		t.Errorf("row = %+v", row)
-	}
-	if stored.Text != "Which colour?" || len(stored.Items) != 1 {
-		t.Errorf("stored body = %v", stored)
-	}
-	for _, stream := range []string{eventlog.InboxStream, eventlog.ChatStream("p1"), eventlog.ThreadStream("thr_1")} {
-		if evs := k.h.on(stream); len(evs) != 1 || evs[0].Kind != "question.asked" || evs[0].Id != "q:"+q.Id {
-			t.Errorf("%s: %v", stream, evs)
-		}
-	}
-	if got := waitPush(t, k.h); got != "question:"+q.Id {
-		t.Errorf("pushed %q", got)
-	}
-	open, err := k.s.OpenQuestions(ctx)
-	if err != nil || len(open) != 1 || open[0].Id != q.Id {
-		t.Errorf("open questions = %v, %v", open, err)
-	}
-}
-
 func TestAskQuestionTwiceWithOneIdIsRefused(t *testing.T) {
 	t.Parallel()
 	k := newStack(t, Config{})
@@ -118,51 +86,6 @@ func TestAnswerQuestionTheFirstAnswerWinsAndReachesTheThread(t *testing.T) {
 	}
 }
 
-func TestAnswerQuestionKeepsWhereItWasAnswered(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	for _, from := range []string{"chat", "thread", "inbox"} {
-		q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", From: "agent", Items: colour()}, "", "")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: q.Id, From: from, Answers: []*pb.QuestionAnswerItem{answer("", 0)}}); err != nil {
-			t.Fatal(err)
-		}
-		if _, got := k.question(t, q.Id); got.AnsweredFrom != from {
-			t.Errorf("answered from %s stored as %s", from, got.AnsweredFrom)
-		}
-	}
-}
-
-func TestAnswerToTheCoordinatorsQuestionWakesIt(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", From: "coordinator", Text: "Ship today?"}, "", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: q.Id, Answers: []*pb.QuestionAnswerItem{answer("yes, at noon")}}); err != nil {
-		t.Fatal(err)
-	}
-	w := k.h.called("wake")
-	if len(w) != 1 || w[0].a != "p1" || w[0].b != "decision.answered" {
-		t.Fatalf("wakes = %+v", w)
-	}
-	var env map[string]string
-	if err := json.Unmarshal([]byte(w[0].c), &env); err != nil {
-		t.Fatal(err)
-	}
-	if env["id"] != q.Id || env["trust"] != "principal" || env["name"] != "Ada" || env["text"] != `Answered: "Ship today?": yes, at noon` {
-		t.Errorf("envelope = %v", env)
-	}
-	if len(k.h.called("deliver")) != 0 {
-		t.Errorf("the coordinator's answer was also sent to a thread")
-	}
-}
-
 func TestAnsweringAConfirmationDecidesItsApproval(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -203,21 +126,6 @@ func TestAnsweringAConfirmationDecidesItsApproval(t *testing.T) {
 	}
 }
 
-func TestAllowingAConfirmationNeedsNoPasskey(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	if _, err := k.s.AskQuestion(ctx, &pb.Question{Id: "q_1", Project: "p1", From: "policy", Items: colour()}, "", ""); err != nil {
-		t.Fatal(err)
-	}
-	if err := k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: "q_1", Answers: []*pb.QuestionAnswerItem{answer("", 0)}}); err != nil {
-		t.Fatalf("allowing refused: %v", err)
-	}
-	if row, _ := k.question(t, "q_1"); row.State == "open" {
-		t.Error("an allow left the question open")
-	}
-}
-
 func TestAskUserReturnsAQuickAnswer(t *testing.T) {
 	t.Parallel()
 	k := newStack(t, Config{})
@@ -254,53 +162,6 @@ func TestAskUserReturnsAQuickAnswer(t *testing.T) {
 	if len(k.h.called("deliver")) != 0 {
 		t.Errorf("an answer the call returned was also delivered as a message")
 	}
-}
-
-func TestAskUserGoesOnWithoutAnAnswerAndGetsItLaterAsAMessage(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{QuestionWait: time.Millisecond})
-	ctx := context.Background()
-	out, err := k.s.AskUser(ctx, k.run, k.th, map[string]any{"questions": []any{map[string]any{"question": "Which colour?", "options": []any{"Red", "Blue"}}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got struct {
-		Pending  bool   `json:"pending"`
-		Question string `json:"question"`
-		Note     string `json:"note"`
-	}
-	if err := json.Unmarshal([]byte(out), &got); err != nil || !got.Pending || got.Question == "" || got.Note == "" {
-		t.Fatalf("ask_user = %s, %v", out, err)
-	}
-	if _, q := k.question(t, got.Question); !q.AllowText {
-		t.Errorf("allow_text is off by default")
-	}
-	if err := k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: got.Question, From: "thread", Answers: []*pb.QuestionAnswerItem{answer("teal")}}); err != nil {
-		t.Fatal(err)
-	}
-	if d := k.h.called("deliver"); len(d) != 1 || !strings.Contains(d[0].b, `"Which colour?": teal`) {
-		t.Errorf("delivered = %+v", d)
-	}
-}
-
-func TestCloseQuestionsFoldsAThreadsOpenQuestions(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	mine, _ := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", Thread: "thr_1", From: "agent", Items: colour()}, "", "")
-	other, _ := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", From: "coordinator", Text: "Why?"}, "", "")
-	k.s.CloseQuestions(ctx, "thr_1")
-	if row, q := k.question(t, mine.Id); row.State != "closed" || q.State != "closed" {
-		t.Errorf("the thread's question is %s", row.State)
-	}
-	if row, _ := k.question(t, other.Id); row.State != "open" {
-		t.Errorf("a question of no thread is %s", row.State)
-	}
-	evs := k.h.on(eventlog.ThreadStream("thr_1"))
-	if last := evs[len(evs)-1]; last.Kind != "question.answered" || last.GetQuestion().GetState() != "closed" {
-		t.Errorf("last thread event = %v", last)
-	}
-	wantCode(t, k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: mine.Id, Answers: []*pb.QuestionAnswerItem{answer("", 0)}}), "conflict")
 }
 
 func TestRuleListShowsSavedRulesThatHaveNotExpired(t *testing.T) {

@@ -50,29 +50,3 @@ func TestAComputersWordAboutAComputerThatIsNotYoursIsDropped(t *testing.T) {
 		t.Fatalf("the broker read m1's fleet to %d, want 2: the dropped event is read past", got)
 	}
 }
-
-func TestARowOfAProjectInNoPlaceMakesItsSenderItsHome(t *testing.T) {
-	t.Parallel()
-	pool := dbtest.Pool(t)
-	s := newService(t, pool)
-	rec := &records{t: t}
-	f := greet(t, s, "mac", rec.answer)
-	if got := s.Owner(t.Context(), "project", "p-orphan"); got != "" {
-		t.Fatalf("before its row the project is on %q, want nowhere", got)
-	}
-	if err := s.SetProjectHome(t.Context(), "p-elsewhere", "linux"); err != nil {
-		t.Fatal(err)
-	}
-	for i, id := range []string{"p-orphan", "p-elsewhere"} {
-		ev := &pb.StreamEvent{Id: "p:" + id, Seq: uint64(i + 1), Kind: "project.changed", Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: &pb.Project{Id: id, Name: id}}}}
-		rec.put(projectsStream, ev)
-		if err := f.tun.Send(t.Context(), &pb.HostFrame{Kind: tunnel.KindEmit, Stream: projectsStream, Body: marshal(t, ev)}); err != nil {
-			t.Fatalf("emit: %v", err)
-		}
-	}
-	eventually(t, "the orphan's row made mac its home", func() bool { return s.Owner(t.Context(), "project", "p-orphan") == "mac" })
-	eventually(t, "both rows were taken", func() bool { return s.Row(t.Context(), "p-elsewhere") != nil })
-	if got := s.Owner(t.Context(), "project", "p-elsewhere"); got != "linux" {
-		t.Fatalf("a project with a home moved to %q on a row, want it kept on linux", got)
-	}
-}

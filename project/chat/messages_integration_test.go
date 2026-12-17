@@ -11,26 +11,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestUserChatWritesTheMessageAndQueuesAWake(t *testing.T) {
-	t.Parallel()
-	w := sidetest.New(t)
-	w.Project(t, "p1", "One")
-	id := say(t, w, "  ship it  ")
-	m := message(t, w, id).GetChatMessage()
-	if m.GetAuthor() != "human" || m.GetAuthorName() != "Ada" || m.GetText() != "ship it" {
-		t.Fatalf("message: %v", m)
-	}
-	wakes := wakesOf(t, w, "p1")
-	if len(wakes) != 1 || wakes[0].Kind != "chat.message" || wakes[0].State != "queued" {
-		t.Fatalf("wakes: %+v", wakes)
-	}
-	for _, want := range []string{`"text":"ship it"`, `"id":"` + id + `"`, `"trust":"principal"`, `"name":"Ada"`} {
-		if !strings.Contains(wakes[0].Envelope, want) {
-			t.Errorf("envelope %s lacks %s", wakes[0].Envelope, want)
-		}
-	}
-}
-
 func TestUserChatInAProjectThatDoesNotExistWritesNothing(t *testing.T) {
 	t.Parallel()
 	w := sidetest.New(t)

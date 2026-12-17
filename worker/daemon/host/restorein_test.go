@@ -3,12 +3,9 @@ package host
 import (
 	"bytes"
 	"crypto/ecdh"
-	"encoding/binary"
 	"encoding/json"
 	"strings"
 	"testing"
-
-	"google.golang.org/protobuf/proto"
 
 	"example.com/app/shared/common/sealbox"
 	"example.com/app/shared/common/sealstream"
@@ -80,25 +77,6 @@ func restoreIn(t *testing.T, s *Service, in tunnel.BackupIn, sealed []byte, n in
 	}
 	_, err := s.keep(frame(tunnel.KindCopyCommit, in.Project))
 	return err
-}
-
-func TestARestoredBackupIsKeptOpenedAsACopyWithItsHeadsSchemaAndMark(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	box := boxed(t, s)
-	plain := packed(t, headRecord(t, tunnel.CopyBegin{Project: "p1", Schema: 9, Mark: "m9"}),
-		&pb.HostFrame{Kind: tunnel.KindMoveRows, Stream: "threads", Body: bytes.Repeat([]byte("r"), 700_000)})
-	sealed, key := backup(t, box, plain)
-	if err := restoreIn(t, s, tunnel.BackupIn{Project: "p1", Machine: "mac_b", Key: key}, sealed, 1000); err != nil {
-		t.Fatal(err)
-	}
-	if m := keptMarks(t, s); m["p1"] != (tunnel.CopyBegin{Project: "p1", Schema: 9, Mark: "m9"}) {
-		t.Fatalf("listed %v", m)
-	}
-	got, err := keptCopy(t, s, "p1")
-	if err != nil || !bytes.Equal(got, plain) {
-		t.Fatalf("the kept copy is not the backup's records (err %v, %d bytes of %d)", err, len(got), len(plain))
-	}
 }
 
 func TestABackupThatIsNotWhatWasAskedForIsNotKept(t *testing.T) {
@@ -210,19 +188,5 @@ func TestTheHeadIsReadHoweverTheBackupIsCutIntoWrites(t *testing.T) {
 		if !h.read || h.begin.Schema != 3 || h.begin.Mark != "m" || !bytes.Equal(out.Bytes(), all) {
 			t.Fatalf("pieces of %d: read %v, head %+v, %d bytes passed on of %d", n, h.read, h.begin, out.Len(), len(all))
 		}
-	}
-}
-
-func TestAHeadLongerThanAHeadMayBeIsRefusedBeforeItIsHeld(t *testing.T) {
-	t.Parallel()
-	var out bytes.Buffer
-	h := &copyHead{w: &out, project: "p1"}
-	if _, err := h.Write(binary.BigEndian.AppendUint32(nil, 1<<16+1)); err == nil {
-		t.Fatal("a head of more than 64 KiB was waited for")
-	}
-	body, _ := proto.Marshal(&pb.HostFrame{Kind: tunnel.KindCopyHead, Body: []byte(`{"project":"p1"`)})
-	h = &copyHead{w: &out, project: "p1"}
-	if _, err := h.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(body))), body...)); err == nil || out.Len() != 0 {
-		t.Fatalf("a head whose JSON is cut short was passed on (err %v)", err)
 	}
 }

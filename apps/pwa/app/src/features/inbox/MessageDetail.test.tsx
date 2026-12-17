@@ -36,14 +36,6 @@ function show(a = message(), client = new FakeClient(), held = false) {
   return { onDone, client };
 }
 
-test("shows the whole message, its first line as the headline, and who it is from and to", () => {
-  show();
-  expect(screen.getByTestId("message-text").textContent).toBe("Please share the schema.\nIt is urgent.");
-  expect(screen.getByTestId("item-title").textContent).toBe("Please share the schema.");
-  expect(screen.getByTestId("item-head").textContent).toBe("Sitefrom Apinow");
-  expect(screen.getByText("To").closest(".mcell")?.textContent).toContain("Docs");
-});
-
 test.each([
   ["approve", { decision: "allow", scope: "once" }, "Allowed"],
   ["allow-conversation", { decision: "allow", scope: "conversation" }, "Allowed"],

@@ -32,14 +32,6 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("WelcomeScreen", () => {
-  test("says what the product is and that this broker is about to be yours", () => {
-    welcome();
-    const w = screen.getByTestId("welcome").textContent;
-    expect(w).toContain("Welcome to Product");
-    expect(w).toContain("Agents that work on your own computers");
-    expect(w).toContain("you're about to become its owner");
-  });
-
   test("Create a Passkey comes first and claims with the setup token, handing back the recovery codes", async () => {
     const { onClaimed } = welcome(authOf({ github: true, apple: true }));
     expect(screen.getAllByRole("button")[0]?.textContent).toBe("Create a Passkey");
@@ -56,12 +48,6 @@ describe("WelcomeScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create a Passkey" }));
     expect((await screen.findByTestId("error")).textContent).toBe("the setup token is wrong");
     expect(onClaimed).not.toHaveBeenCalled();
-  });
-
-  test("Continue with Email goes on to the email sign-in", async () => {
-    const { onEmail } = welcome();
-    await userEvent.click(screen.getByRole("button", { name: "Continue with Email" }));
-    expect(onEmail).toHaveBeenCalledTimes(1);
   });
 
   test("a broker with no mail offers no email, and a browser without passkeys is told where to go", () => {

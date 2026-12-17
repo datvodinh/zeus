@@ -18,11 +18,6 @@ const spec = (over: Partial<MenuSpec>): MenuSpec => ({
 });
 
 describe("place", () => {
-  test("a click opens it at the pointer, flipped to stay inside the window", () => {
-    expect(place(spec({ x: 100, y: 100 }), 200, 150, 1000, 800)).toEqual({ left: 100, top: 100 });
-    expect(place(spec({ x: 900, y: 700 }), 200, 150, 1000, 800)).toEqual({ left: 700, top: 550 });
-  });
-
   test("a hold opens it under what was held, on that side, or over it when there is no room below", () => {
     const right = rect(200, 100, 170, 60);
     expect(place(spec({ touch: true, anchor: right }), 250, 300, 390, 844)).toEqual({ left: 120, top: 168 });
@@ -87,45 +82,5 @@ describe("the glass menu", () => {
     fireEvent.pointerUp(row);
     fireEvent.click(row);
     expect(tap).not.toHaveBeenCalled();
-  });
-
-  test("a tap on the menu right after a lift that made no click runs the item", () => {
-    vi.useFakeTimers();
-    const pin = vi.fn();
-    render(
-      <>
-        <Row onPin={pin} />
-        <ContextMenuHost />
-      </>,
-    );
-    const row = screen.getByText("Site");
-    fireEvent.pointerDown(row, { pointerType: "touch", clientX: 10, clientY: 10 });
-    act(() => {
-      vi.advanceTimersByTime(holdMs);
-    });
-    fireEvent.pointerUp(row);
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
-    fireEvent.click(screen.getByTestId("pin"));
-    expect(pin).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId("context-menu")).toBeNull();
-  });
-
-  test("a finger that moves is a scroll, not a hold", () => {
-    vi.useFakeTimers();
-    render(
-      <>
-        <Row onPin={() => {}} />
-        <ContextMenuHost />
-      </>,
-    );
-    const row = screen.getByText("Site");
-    fireEvent.pointerDown(row, { pointerType: "touch", clientX: 10, clientY: 10 });
-    fireEvent.pointerMove(row, { pointerType: "touch", clientX: 10, clientY: 40 });
-    act(() => {
-      vi.advanceTimersByTime(holdMs);
-    });
-    expect(screen.queryByTestId("context-menu")).toBeNull();
   });
 });

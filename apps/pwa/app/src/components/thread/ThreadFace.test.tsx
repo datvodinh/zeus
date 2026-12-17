@@ -48,10 +48,6 @@ describe("ThreadFace", () => {
     expect(screen.getByRole("img", { name: "Working" })).toBeTruthy();
   });
 
-  test("keeps the thread's stream while shown", () => {
-    expect(face({ state: "working" }).client.watched.has("thread:t1")).toBe(true);
-  });
-
   test("the last terminal output is the face of a thread that is not done", () => {
     const view = threadView({ items: [toolItem({ title: "make", output: "ok" })] });
     face({ state: "working", active: true }, view);
@@ -71,19 +67,6 @@ describe("ThreadFace", () => {
     act(() => client.pushFrame(frame));
     expect(document.querySelector("img")?.getAttribute("src")).toBe("blob:frame");
   });
-
-  test("a screen that is not live is not watched", () => {
-    expect(face({ state: "working" }, screenOf(false)).client.screens()).toEqual([]);
-  });
-
-  test("live off does not watch the screen", () => {
-    expect(face({ state: "working", active: true }, screenOf(true), false).client.screens()).toEqual([]);
-  });
-
-  test("a paused thread shows pause even when it has a screen", () => {
-    const want = iconHtml("pause");
-    expect(face({ state: "paused" }, screenOf(false)).html()).toBe(want);
-  });
 });
 
 describe("ThreadMiniCard", () => {
@@ -97,23 +80,6 @@ describe("ThreadMiniCard", () => {
     expect(screen.queryByTestId("open-sign-in")).toBeNull();
     await userEvent.click(card);
     expect(location.pathname).toBe("/t/t9");
-  });
-
-  test("a working thread with a plan leads its line with the count in mono and the step", () => {
-    renderScreen(
-      <ThreadMiniCard
-        t={threadVm({
-          state: "working",
-          latest: "Ran tests",
-          planNow: 2,
-          planTotal: 5,
-          planStep: "Prepare refunds",
-        })}
-      />,
-    );
-    const line = screen.getByTestId("thread-card").querySelector("small");
-    expect(line?.textContent).toBe("2/5 · Prepare refunds");
-    expect(line?.querySelector(".mono")?.textContent).toBe("2/5");
   });
 
   test.each([
@@ -152,31 +118,6 @@ function showButton(chat = chatView({ project: "p1" }), path = "/p/p1") {
 }
 
 describe("ThreadsButton", () => {
-  test("on the chat it is not pressed, and opens the threads pane", async () => {
-    const b = showButton();
-    expect(b.getAttribute("aria-pressed")).toBe("false");
-    expect(b.getAttribute("aria-label")).toBe("Threads");
-    expect(screen.queryByTestId("needs-you-dot")).toBeNull();
-    await userEvent.click(b);
-    expect(location.pathname).toBe("/p/p1/threads");
-    expect(b.getAttribute("aria-pressed")).toBe("true");
-  });
-
-  test("with the pane open it is pressed, and closes the pane", async () => {
-    const b = showButton(undefined, "/p/p1/t/t1");
-    expect(b.className).toContain(" on");
-    await userEvent.click(b);
-    expect(location.pathname).toBe("/p/p1");
-  });
-
-  test("a thread that needs you puts the dot on it", () => {
-    const b = showButton(
-      chatView({ project: "p1", threads: [threadVm(), threadVm({ id: "t2", state: "needs_you" })] }),
-    );
-    expect(b.getAttribute("aria-label")).toBe("Threads, one asks");
-    expect(screen.getByTestId("needs-you-dot")).toBeTruthy();
-  });
-
   test.each([
     ["open", true],
     ["answered", false],

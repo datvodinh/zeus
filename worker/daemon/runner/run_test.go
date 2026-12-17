@@ -120,35 +120,6 @@ func TestAScriptRunStreamsItsOutputAndFinishes(t *testing.T) {
 	gone(t, d)
 }
 
-func TestAScriptThatFailsEndsItsTurnWithAnError(t *testing.T) {
-	needsShell(t)
-	t.Parallel()
-	b := &broker{answer: leaseOf(nil)}
-	d := newRunner(t, b, Config{})
-	a := assigned("rs-fail", "script")
-	a.Prompt = "echo before; echo broken >&2; exit 3"
-	d.Start(t.Context(), a)
-	if fin := finished(t, b, "rs-fail"); fin.GetState() != "finished" {
-		t.Fatalf("the run ended %v", fin)
-	}
-	var exit int32
-	var reason, summary string
-	for _, ev := range streamed(t, b, "rs-fail") {
-		if tc := ev.GetToolCall(); tc != nil && tc.GetStatus() == "failed" {
-			exit = tc.GetExitCode()
-		}
-		if te := ev.GetTurnEnd(); te != nil {
-			reason = te.GetReason()
-		}
-		if m := ev.GetAgentMessage(); m != nil {
-			summary = m.GetText()
-		}
-	}
-	if exit != 3 || reason != "error" || summary != "Failed · exit 3 · broken" {
-		t.Fatalf("exit %d, turn end %q, summary %q", exit, reason, summary)
-	}
-}
-
 func TestARunThatCannotStartIsReportedAsFailed(t *testing.T) {
 	t.Parallel()
 	refuse := func(*pb.Request) (*pb.Response, error) { return nil, wire.Errf("forbidden", "no lease for you") }
@@ -181,46 +152,6 @@ func TestARunThatCannotStartIsReportedAsFailed(t *testing.T) {
 			}
 			gone(t, d)
 		})
-	}
-}
-
-func TestCancellingARunStopsItsProcessAndFinishesIt(t *testing.T) {
-	needsShell(t)
-	t.Parallel()
-	b := &broker{answer: leaseOf(nil)}
-	d := newRunner(t, b, Config{})
-	a := assigned("rs-stop", "script")
-	a.Prompt = "echo started; sleep 300"
-	d.Start(t.Context(), a)
-	b.await(t, "the run's accept", func(r *pb.Request) bool { return r.GetRunAccept() != nil })
-	d.Cancel("rs-stop", "cancelled")
-	if fin := finished(t, b, "rs-stop"); fin.GetState() != "finished" {
-		t.Fatalf("a cancelled run ended %v", fin)
-	}
-	gone(t, d)
-}
-
-func TestAScriptOverItsTimeLimitIsStopped(t *testing.T) {
-	needsShell(t)
-	if testing.Short() {
-		t.Skip("waits a second for the limit")
-	}
-	t.Parallel()
-	b := &broker{answer: leaseOf(nil)}
-	d := newRunner(t, b, Config{})
-	a := assigned("rs-slow", "script")
-	a.Prompt, a.TimeoutS = "sleep 300", 1
-	d.Start(t.Context(), a)
-	finished(t, b, "rs-slow")
-	var exit int32
-	var out string
-	for _, ev := range streamed(t, b, "rs-slow") {
-		if tc := ev.GetToolCall(); tc != nil && tc.GetStatus() == "failed" {
-			exit, out = tc.GetExitCode(), tc.GetOutput()
-		}
-	}
-	if exit != 124 || !strings.HasSuffix(out, "timed out\n") {
-		t.Fatalf("exit %d, output %q", exit, out)
 	}
 }
 

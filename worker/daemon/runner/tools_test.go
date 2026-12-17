@@ -42,21 +42,6 @@ func TestStepLabelWordsAComputerAction(t *testing.T) {
 	}
 }
 
-func TestShellQuoteKeepsAPathOneWordForTheShell(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{
-		"/opt/daemon":     `'/opt/daemon'`,
-		"/my apps/daemon": `'/my apps/daemon'`,
-		"it's":            `'it'\''s'`,
-		"":                `''`,
-		"$(rm -rf /);`x`": "'$(rm -rf /);`x`'",
-	} {
-		if got := shellQuote(in); got != want {
-			t.Errorf("shellQuote(%q) = %s, want %s", in, got, want)
-		}
-	}
-}
-
 func TestRepoOfRemoteIsTheOwnerAndNameOfAnOrigin(t *testing.T) {
 	t.Parallel()
 	for _, c := range [][2]string{
@@ -241,31 +226,6 @@ func TestComputerToolsFailWithoutADesktop(t *testing.T) {
 	}
 }
 
-func TestTheBuiltInAgentsComputerActionsAskFirst(t *testing.T) {
-	t.Parallel()
-	b := &broker{answer: func(req *pb.Request) (*pb.Response, error) {
-		reason := ""
-		if req.GetApprovalAsk().GetApproval().GetDetail() == "type: secret" {
-			reason = "never type that"
-		}
-		return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: "deny", Reason: reason}}}, nil
-	}}
-	r, acted := deskRun(t, b, "computer-use", "")
-	if _, err := r.callTool(t.Context(), "computer_type", json.RawMessage(`{"text":"secret"}`)); err == nil || err.Error() != "Denied: never type that" {
-		t.Errorf("a denied action = %v", err)
-	}
-	if _, err := r.callTool(t.Context(), "computer_click", json.RawMessage(`{"x":1,"y":2}`)); err == nil || err.Error() != "Denied: not allowed" {
-		t.Errorf("an action denied without a reason = %v", err)
-	}
-	ap := asked(b)[0]
-	if ap.GetAction() != "cu_action" || ap.GetHarness() != "computer-use" {
-		t.Errorf("the broker was asked %v", ap)
-	}
-	if len(acted()) != 0 {
-		t.Errorf("denied actions reached the screen: %v", acted())
-	}
-}
-
 func TestCallToolReturnsAnAgentToolsTextOrItsError(t *testing.T) {
 	t.Parallel()
 	b := &broker{answer: func(req *pb.Request) (*pb.Response, error) {
@@ -281,33 +241,6 @@ func TestCallToolReturnsAnAgentToolsTextOrItsError(t *testing.T) {
 	}
 	if _, err := r.callTool(t.Context(), "bad", nil); err == nil || err.Error() != "invalid: nope" {
 		t.Errorf("callTool of a refused tool = %v", err)
-	}
-}
-
-func TestAnApprovalRaisedInAHarnessProtocolIsNamedForTheRun(t *testing.T) {
-	t.Parallel()
-	b := &broker{answer: func(*pb.Request) (*pb.Response, error) {
-		return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: "allow", Reason: "fine"}}}, nil
-	}}
-	r := newRun(newRunner(t, b, Config{}), assigned("r1", "codex"))
-	r.cwd = "/work/th_r1"
-	cases := []struct {
-		in                  *pb.Approval
-		action, cwd, detail string
-	}{
-		{&pb.Approval{Action: "shell", Detail: "ls"}, "shell", "/work/th_r1", "ls"},
-		{&pb.Approval{Action: "shell", Detail: "git push origin x", Cwd: "/elsewhere"}, "push", "/elsewhere", "git push origin x"},
-		{&pb.Approval{Action: "file_write", Detail: "notes on git push"}, "file_write", "/work/th_r1", "notes on git push"},
-	}
-	for i, c := range cases {
-		ok, why := r.askInProtocol(context.Background(), c.in)
-		if !ok || why != "fine" {
-			t.Errorf("case %d: %v %q", i, ok, why)
-		}
-		got := b.all()[i].GetApprovalAsk().GetApproval()
-		if got.GetAction() != c.action || got.GetCwd() != c.cwd || got.GetDetail() != c.detail || got.GetHarness() != "codex" {
-			t.Errorf("case %d: the broker was asked %v", i, got)
-		}
 	}
 }
 

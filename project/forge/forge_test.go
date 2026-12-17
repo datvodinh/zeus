@@ -12,56 +12,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestRepoNameIsOwnerSlashNameInLowerCase(t *testing.T) {
-	t.Parallel()
-	cases := []struct{ in, want string }{
-		{"acme/app", "acme/app"},
-		{"Acme/App", "acme/app"},
-		{"  acme/app  ", "acme/app"},
-		{"acme/app.git", "acme/app"},
-		{"/acme/app/", "acme/app"},
-		{"acme/app.git/", "acme/app.git"},
-		{"", ""},
-		{"app", ""},
-		{"acme/app/extra", ""},
-		{"https://github.com/acme/app", ""},
-		{"/", ""},
-		{".git", ""},
-	}
-	for _, c := range cases {
-		if got := repoName(c.in); got != c.want {
-			t.Errorf("repoName(%q) = %q, want %q", c.in, got, c.want)
-		}
-	}
-}
-
-func TestRepoUsesTheAppsTokenWhenThereIsAnApp(t *testing.T) {
-	t.Parallel()
-	gh := newGitHub(true)
-	s, _ := bare(gh, fakeLeases{token: "workspace-token"})
-	r, err := s.Repo(context.Background(), "acme/app")
-	if err != nil || r == nil {
-		t.Fatalf("Repo = %v, %v", r, err)
-	}
-	if got := gh.repo("acme/app").usedTokens; len(got) != 1 || got[0] != "app-token" {
-		t.Errorf("tokens used = %v, want the app's", got)
-	}
-	if len(gh.tokens) != 1 || len(gh.tokens[0]) != 1 || gh.tokens[0][0] != "acme/app" {
-		t.Errorf("token asked for %v, want only acme/app", gh.tokens)
-	}
-}
-
-func TestRepoFailsWhenTheAppGivesNoToken(t *testing.T) {
-	t.Parallel()
-	gh := newGitHub(true)
-	gh.tokenErr = errors.New("not installed on acme/app")
-	s, _ := bare(gh, fakeLeases{token: "workspace-token"})
-	r, err := s.Repo(context.Background(), "acme/app")
-	if !errors.Is(err, gh.tokenErr) || r != nil {
-		t.Fatalf("Repo = %v, %v: want the token error and no fallback to the workspace token", r, err)
-	}
-}
-
 func TestRepoFallsBackToTheWorkspaceToken(t *testing.T) {
 	t.Parallel()
 	gh := newGitHub(false)

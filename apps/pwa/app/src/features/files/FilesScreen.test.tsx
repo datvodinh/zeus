@@ -25,16 +25,6 @@ function client(): FakeClient {
     .on("machineList", () => ({ case: "machines", value: { machines: [] } }));
 }
 
-test("lists the project's root: a folder with its count, a file with its size", async () => {
-  const c = renderScreen(<FilesScreen project="p1" />, { client: client() });
-  const folder = await screen.findByTestId("file-folder");
-  expect(folder.textContent).toContain("docs");
-  expect(folder.textContent).toContain("1");
-  expect(screen.getByTestId("file-row").textContent).toContain("2 KB");
-  expect(c.sentOf("filesList")).toContainEqual({ project: "p1", prefix: "" });
-  expect(screen.getByTestId("files-path").textContent).toContain("Site");
-});
-
 test("opening a folder asks for its prefix, shows its name, and Up goes back", async () => {
   const user = userEvent.setup();
   const c = renderScreen(<FilesScreen project="p1" />, { client: client() });
@@ -53,12 +43,6 @@ test("the search button opens search, and Cancel comes back to the list", async 
   expect(screen.getByTestId("search-token").textContent).toBe("Site");
   await user.click(screen.getByTestId("search-cancel"));
   await screen.findByTestId("file-folder");
-});
-
-test("the Files header has no Add File: the Overview's plus carries it at every width", async () => {
-  renderScreen(<FilesScreen project="p1" />, { client: client() });
-  await screen.findByTestId("file-folder");
-  expect(screen.queryByTestId("add-file")).toBeNull();
 });
 
 const machines = (list: object[]) => ({ case: "machines" as const, value: { machines: list } });

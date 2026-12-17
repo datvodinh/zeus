@@ -2,13 +2,10 @@ package threads
 
 import (
 	"testing"
-	"time"
 
-	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -43,39 +40,6 @@ func TestNeedsFromJSONReadsStoredNeeds(t *testing.T) {
 				t.Fatalf("NeedsFromJSON(%q) = %v, want %v", c.in, got, c.want)
 			}
 		})
-	}
-}
-
-func TestPBShowsTheThreadAsStored(t *testing.T) {
-	t.Parallel()
-	created := time.UnixMilli(1_700_000_000_000)
-	updated := created.Add(time.Minute)
-	row := store.Thread{
-		ID: "th_1", ProjectID: "p_1", Title: "Fix login", Goal: "Make login work", State: "paused", Reason: PausedByYou, Fix: "resume it",
-		Latest: "reading", Needs: []byte(`{"kind":"code","env":"dev"}`), Harness: "codex", Provider: "openai", Model: "gpt",
-		ScheduleLabel: "nightly", CreatedAt: pgval.Tsz(created), UpdatedAt: pgval.Tsz(updated), Inbound: "ask", InTurn: true, SignIn: "needed",
-		PlanNow: 2, PlanTotal: 5, PlanStep: "write tests", Changes: []byte(`{"files":3,"additions":10,"deletions":4}`),
-	}
-	want := &pb.Thread{
-		Id: "th_1", Project: "p_1", Title: "Fix login", Goal: "Make login work", State: "paused", Reason: PausedByYou, Fix: "resume it",
-		Latest: "reading", Needs: &pb.Needs{Kind: "code"}, Harness: "codex", Provider: "openai", Model: "gpt",
-		CreatedMs: created.UnixMilli(), UpdatedMs: updated.UnixMilli(), ScheduleLabel: "nightly", PauseReason: "user", Inbound: "ask",
-		Active: true, SignIn: "needed", PlanNow: 2, PlanTotal: 5, PlanStep: "write tests",
-		Changes: &pb.Changes{Files: 3, Additions: 10, Deletions: 4},
-	}
-	if got := PB(row); !proto.Equal(got, want) {
-		t.Fatalf("PB = %v\nwant %v", got, want)
-	}
-}
-
-func TestPBOfAnEmptyRowHasNoTimesAndNoChanges(t *testing.T) {
-	t.Parallel()
-	got := PB(store.Thread{})
-	if got.CreatedMs != 0 || got.UpdatedMs != 0 || got.Changes != nil || got.PauseReason != "" {
-		t.Fatalf("PB of an empty row = %v", got)
-	}
-	if got.Needs == nil {
-		t.Fatal("an empty row still has needs to read")
 	}
 }
 
@@ -126,43 +90,6 @@ func TestChangesOfIsNilUnlessFilesChanged(t *testing.T) {
 				t.Fatalf("changesOf(%q) = %v, want %v", c.in, got, c.want)
 			}
 		})
-	}
-}
-
-func TestRunPBShowsTheRunAndItsComputer(t *testing.T) {
-	t.Parallel()
-	started := time.UnixMilli(1_700_000_000_000)
-	got := RunPB(store.Run{
-		ID: "r_1", ThreadID: "th_1", MachineID: pgval.PText("m_1"), State: "running", Harness: "codex", Model: "gpt",
-		StartedAt: pgval.Tsz(started),
-	}, "mini")
-	want := &pb.Run{Id: "r_1", Thread: "th_1", Machine: "m_1", MachineName: "mini", State: "running", Harness: "codex", Model: "gpt", StartedMs: started.UnixMilli()}
-	if !proto.Equal(got, want) {
-		t.Fatalf("RunPB = %v, want %v", got, want)
-	}
-}
-
-func TestRunPBOfARunWithNoComputerHasNoMachine(t *testing.T) {
-	t.Parallel()
-	got := RunPB(store.Run{ID: "r_1", MachineID: pgtype.Text{}}, "")
-	if got.Machine != "" || got.StartedMs != 0 || got.EndedMs != 0 {
-		t.Fatalf("RunPB = %v", got)
-	}
-}
-
-func TestUsagePBCarriesTheMeterAndWhatRunsAgainstIt(t *testing.T) {
-	t.Parallel()
-	resets := time.UnixMilli(1_700_000_360_000)
-	got := UsagePB(store.UsageMeter{
-		Login: "codex:subscription", Provider: "openai", Utilization: 0.4, WindowName: "5h", ResetsAt: pgval.Tsz(resets),
-		Status: "limited", SpendTodayUsd: 1.5,
-	}, 2, 3, 20)
-	want := &pb.Usage{
-		Login: "codex:subscription", Provider: "openai", Utilization: 0.4, Window: "5h", ResetsMs: resets.UnixMilli(),
-		Status: "limited", Running: 2, MaxParallel: 3, SpendTodayUsd: 1.5, SpendCapUsd: 20,
-	}
-	if !proto.Equal(got, want) {
-		t.Fatalf("UsagePB = %v, want %v", got, want)
 	}
 }
 

@@ -118,10 +118,3 @@ func TestModelsRefusesABinaryThatIsNotThere(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
-
-func TestCmpFallsBackOnlyForBlankText(t *testing.T) {
-	t.Parallel()
-	if cmp("a", "b") != "a" || cmp("", "b") != "b" || cmp(" \t\n", "b") != "b" {
-		t.Fatal("cmp picked the wrong side")
-	}
-}

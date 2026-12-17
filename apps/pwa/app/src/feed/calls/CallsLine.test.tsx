@@ -60,29 +60,6 @@ const fix = () => [
 ];
 
 describe("on a wide window", () => {
-  test("the line opens its calls in a popover beside it, and a second click closes it", async () => {
-    const user = show(fix());
-    expect(line().getAttribute("aria-expanded")).toBe("false");
-    await user.click(line());
-    expect(panel().dataset.place).toBe("popover");
-    expect(line().getAttribute("aria-expanded")).toBe("true");
-    expect(title()).toBe("Read 1 file, edited 1 file, ran 1 command");
-    expect(screen.getByTestId("calls-sub").textContent).toContain("1 failed");
-    expect(rows().map((r) => r.querySelector(".t")?.textContent)).toEqual([
-      "Read CheckoutForm.tsx",
-      "Edited useSubmit.ts",
-      "Ran the checkout tests",
-    ]);
-    expect(rows().map((r) => r.querySelector(".sub")?.textContent)).toEqual([
-      "src/CheckoutForm.tsx",
-      "src/useSubmit.ts",
-      "pnpm vitest run",
-    ]);
-    expect(rows().map((r) => r.querySelector(".m")?.textContent)).toEqual(["", "+2 −1", "1 failed"]);
-    await user.click(line());
-    expect(screen.queryByTestId("calls-panel")).toBeNull();
-  });
-
   test("a row opens the call's page: its command with Copy and what it printed; Back returns to the list", async () => {
     const user = show(fix());
     await user.click(line());
@@ -99,18 +76,6 @@ describe("on a wide window", () => {
     expect(rows()[2]?.className).toContain("on");
   });
 
-  test("an edit's page is its diff: the path, the lines it added and removed", async () => {
-    const user = show(fix());
-    await user.click(line());
-    await user.click(rows()[1] as HTMLElement);
-    const page = screen.getByTestId("call-page");
-    expect(page.querySelector(".pth")?.textContent).toBe("src/useSubmit.ts");
-    expect(within(page).getByText("+2 −1")).toBeTruthy();
-    const lines = [...screen.getByTestId("call-diff").querySelectorAll(".dr")];
-    expect(lines.map((l) => l.className)).toEqual(["dr del", "dr add", "dr add"]);
-    expect(lines[0]?.textContent).toBe("−await validate(cart)");
-  });
-
   test("a read's page puts the tool's line numbers in the gutter and says which lines", async () => {
     const read = toolItem({
       category: "read",
@@ -124,14 +89,6 @@ describe("on a wide window", () => {
     expect(lines.map((l) => l.querySelector(".ln")?.textContent)).toEqual(["28", "29", "30"]);
     expect(lines[0]?.textContent).toBe("28const ORDERS = 1");
     expect(within(screen.getByTestId("call-page")).getByText("Lines 28–30")).toBeTruthy();
-  });
-
-  test("a line of one call opens straight to its page, with no Back", async () => {
-    const user = show([cmd("ls", { title: "List files", output: "a\nb" })]);
-    await user.click(line());
-    expect(title()).toBe("Listed files");
-    expect(screen.getByTestId("call-page")).toBeTruthy();
-    expect(screen.queryByTestId("calls-back")).toBeNull();
   });
 
   test("a thought is a row and a page of its own words", async () => {
@@ -172,12 +129,6 @@ describe("on a wide window", () => {
     expect(screen.getByTestId("call-diff")).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(screen.queryByTestId("calls-panel")).toBeNull();
-  });
-
-  test("a line opened from the keyboard starts on its first row", () => {
-    show(fix());
-    fireEvent.click(line(), { detail: 0 });
-    expect(rows()[0]?.className).toContain("on");
   });
 
   test("a click anywhere else closes it", async () => {

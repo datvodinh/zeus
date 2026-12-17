@@ -69,18 +69,6 @@ func (l *link) Push(_ context.Context, ev *pb.Event) error {
 
 func (*link) Close(string) {}
 
-func (l *link) pushed() []*pb.Event {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return append([]*pb.Event(nil), l.events...)
-}
-
-func (l *link) fail(err error) {
-	l.mu.Lock()
-	l.err = err
-	l.mu.Unlock()
-}
-
 // far is a computer whose project side runs: its end of the tunnel, answering with answer.
 type far struct {
 	t    *testing.T

@@ -1,18 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { iconPaths } from "../../icons.ts";
 import { Cell } from "./Cell.tsx";
 
 const cell = () => screen.getByTestId("c");
-
-test("without onClick it is a plain row, not a button", () => {
-  render(<Cell title="Version" value="1.2.0" testId="c" />);
-  expect(cell().tagName).toBe("DIV");
-  expect(screen.queryByRole("button")).toBeNull();
-  expect(cell().querySelector("b")?.textContent).toBe("Version");
-  expect(cell().querySelector(".val")?.textContent).toBe("1.2.0");
-});
 
 test("with onClick the whole row is one button that calls it", async () => {
   const onClick = vi.fn();
@@ -30,15 +21,6 @@ test("the subtitle shows under the title only when given", () => {
   expect(cell().querySelector("small")?.textContent).toBe("Online");
 });
 
-test("a value of zero or an empty string still draws the value slot; undefined does not", () => {
-  const { rerender } = render(<Cell title="Runs" value={0} testId="c" />);
-  expect(cell().querySelector(".val")?.textContent).toBe("0");
-  rerender(<Cell title="Runs" value="" testId="c" />);
-  expect(cell().querySelector(".val")).not.toBeNull();
-  rerender(<Cell title="Runs" testId="c" />);
-  expect(cell().querySelector(".val")).toBeNull();
-});
-
 test.each([
   [{}, ""],
   [{ mono: true }, "mono"],
@@ -47,13 +29,6 @@ test.each([
 ])("title flags %j draw the title as %j", (flags, cls) => {
   render(<Cell title="x" {...flags} testId="c" />);
   expect(cell().querySelector("b")?.className).toBe(cls);
-});
-
-test("no accessory by default; chevron draws the chevron", () => {
-  const { rerender } = render(<Cell title="x" testId="c" />);
-  expect(cell().querySelector("svg")).toBeNull();
-  rerender(<Cell title="x" accessory="chevron" testId="c" />);
-  expect(cell().querySelector("svg.chev path")?.getAttribute("d")).toBe(iconPaths.chevR);
 });
 
 test("the radio accessory is checked only when on", () => {

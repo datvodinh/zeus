@@ -81,19 +81,6 @@ func (h *fakeHost) actions() []string {
 	return out
 }
 
-// changed lists the streams that were told about a pull request, in order.
-func (h *fakeHost) changed() []emitted {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	var out []emitted
-	for _, e := range h.events {
-		if e.ev.GetPullRequestChanged() != nil {
-			out = append(out, e)
-		}
-	}
-	return out
-}
-
 // fakeGitHub is GitHub as the forge reaches it: an App (or none) and repositories by name.
 type fakeGitHub struct {
 	mu        sync.Mutex

@@ -1,6 +1,6 @@
 use protocol::v1 as pb;
 
-use super::{RunVm, ScreenVm, StepVm, ThreadView, ThreadVm, UsageVm};
+use super::{ScreenVm, StepVm, ThreadView, ThreadVm};
 use crate::view::ChangesVm;
 
 fn wire_thread() -> pb::Thread {
@@ -76,65 +76,6 @@ fn a_thread_view_carries_the_record_and_flattens_what_it_needs() {
 }
 
 #[test]
-fn a_thread_without_needs_or_changes_has_them_empty() {
-    let vm = ThreadVm::from(&wire_thread());
-    assert_eq!(vm.needs_kind, "");
-    assert_eq!(vm.changes, ChangesVm::default());
-}
-
-#[test]
-fn a_usage_meter_and_a_run_carry_every_field() {
-    let u = pb::Usage {
-        login: "l1".to_owned(),
-        provider: "anthropic".to_owned(),
-        utilization: 0.5,
-        window: "5h".to_owned(),
-        resets_ms: 100,
-        status: "ok".to_owned(),
-        running: 2,
-        max_parallel: 4,
-        spend_today_usd: 1.25,
-        spend_cap_usd: 10.0,
-    };
-    let want = UsageVm {
-        login: "l1".to_owned(),
-        provider: "anthropic".to_owned(),
-        utilization: 0.5,
-        window: "5h".to_owned(),
-        resets_ms: 100,
-        status: "ok".to_owned(),
-        running: 2,
-        max_parallel: 4,
-        spend_today_usd: 1.25,
-        spend_cap_usd: 10.0,
-    };
-    assert_eq!(UsageVm::from(&u), want);
-
-    let r = pb::Run {
-        id: "r1".to_owned(),
-        thread: "t1".to_owned(),
-        machine: "m1".to_owned(),
-        machine_name: "Mac".to_owned(),
-        state: "running".to_owned(),
-        harness: "codex".to_owned(),
-        model: "gpt-5".to_owned(),
-        started_ms: 5,
-        ended_ms: 0,
-    };
-    let want = RunVm {
-        id: "r1".to_owned(),
-        machine: "m1".to_owned(),
-        machine_name: "Mac".to_owned(),
-        state: "running".to_owned(),
-        harness: "codex".to_owned(),
-        model: "gpt-5".to_owned(),
-        started_ms: 5,
-        ended_ms: 0,
-    };
-    assert_eq!(RunVm::from(&r), want);
-}
-
-#[test]
 fn a_thread_screen_is_written_with_every_field_present_and_camel_case_names() {
     let view = ThreadView {
         thread: Some(ThreadVm {
@@ -165,35 +106,4 @@ fn a_thread_screen_is_written_with_every_field_present_and_camel_case_names() {
     let empty = serde_json::to_value(ThreadView::default()).expect("a view is JSON");
     assert!(empty["thread"].is_null());
     assert!(empty["screen"].is_null());
-}
-
-#[test]
-fn a_thread_is_at_rest_once_resolved_or_once_its_turn_ended() {
-    let cases = [
-        ("working", true, "Ran the tests", false),
-        ("working", false, "Ran the tests", true),
-        ("working", false, "", false),
-        ("review_ready", false, "", true),
-        ("review_ready", true, "Ran the tests", true),
-        ("done", false, "", true),
-        ("needs_you", false, "Ran the tests", false),
-        ("paused", false, "Ran the tests", false),
-        ("failed", false, "Ran the tests", false),
-        ("", false, "", false),
-    ];
-    for (state, active, latest, want) in cases {
-        let t = pb::Thread {
-            state: state.to_owned(),
-            active,
-            latest: latest.to_owned(),
-            plan_now: 1,
-            plan_total: 5,
-            ..Default::default()
-        };
-        assert_eq!(
-            ThreadVm::from(&t).rested,
-            want,
-            "state {state:?}, in a turn: {active}, latest {latest:?}"
-        );
-    }
 }

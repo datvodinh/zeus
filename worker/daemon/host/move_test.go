@@ -82,11 +82,3 @@ func TestAStepOfGivingAProjectIsRefused(t *testing.T) {
 		})
 	}
 }
-
-func TestKeepingAProjectThatIsNotBeingGivenAnswersAsIfItWere(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	if _, err := s.serve(t.Context(), frame(tunnel.KindMoveOutAbort, "p1")); err != nil {
-		t.Fatal(err)
-	}
-}

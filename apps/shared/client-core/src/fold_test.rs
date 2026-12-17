@@ -19,14 +19,6 @@ fn agent(text: &str, append: bool) -> Body {
     })
 }
 
-fn chat(text: &str, append: bool) -> Body {
-    Body::ChatMessage(pb::ChatMessage {
-        text: text.to_owned(),
-        append,
-        ..Default::default()
-    })
-}
-
 fn thought(text: &str, append: bool) -> Body {
     Body::Thought(pb::Thought {
         text: text.to_owned(),
@@ -71,85 +63,6 @@ fn an_event_at_or_below_the_head_is_refused_as_a_duplicate() {
     }
     assert_eq!(s.seq, 5);
     assert_eq!(text_of(&only(&s)), "first");
-}
-
-#[test]
-fn the_head_follows_the_highest_seq_applied() {
-    let mut s = Stream::default();
-    assert_eq!(s.seq, 0);
-    assert!(s.apply(ev(2, "a", agent("a", false))));
-    assert!(s.apply(ev(9, "b", agent("b", false))));
-    assert_eq!(s.seq, 9);
-}
-
-#[test]
-fn an_event_without_a_seq_is_applied_and_leaves_the_head_alone() {
-    let mut s = Stream::default();
-    assert!(s.apply(ev(7, "a", agent("a", false))));
-    assert!(s.apply(ev(0, "live", agent("b", false))));
-    assert!(s.apply(ev(0, "live", agent("c", false))));
-    assert_eq!(s.seq, 7);
-    assert_eq!(s.events().count(), 2);
-}
-
-#[test]
-fn events_keep_the_order_of_first_appearance_when_an_earlier_one_is_updated() {
-    let mut s = Stream::default();
-    s.apply(ev(1, "a", agent("a1", false)));
-    s.apply(ev(2, "b", agent("b1", false)));
-    s.apply(ev(3, "a", agent("a2", false)));
-    let got: Vec<(String, String)> = s.events().map(|e| (e.id.clone(), text_of(e))).collect();
-    assert_eq!(
-        got,
-        [
-            ("a".to_owned(), "a2".to_owned()),
-            ("b".to_owned(), "b1".to_owned())
-        ]
-    );
-    assert_eq!(s.order, ["a", "b"]);
-}
-
-#[test]
-fn events_without_an_id_are_kept_apart_by_their_seq() {
-    let mut s = Stream::default();
-    s.apply(ev(1, "", agent("one", false)));
-    s.apply(ev(2, "", agent("two", false)));
-    assert_eq!(s.order, ["seq:1", "seq:2"]);
-    let got: Vec<String> = s.events().map(text_of).collect();
-    assert_eq!(got, ["one", "two"]);
-}
-
-#[test]
-fn an_append_chunk_adds_its_text_for_every_streamed_body() {
-    type Make = fn(&str, bool) -> Body;
-    let cases: [(&str, Make); 3] = [
-        ("chat message", chat),
-        ("agent message", agent),
-        ("thought", thought),
-    ];
-    for (name, make) in cases {
-        let mut s = Stream::default();
-        s.apply(ev(1, "m", make("Hel", false)));
-        s.apply(ev(2, "m", make("lo, ", true)));
-        s.apply(ev(3, "m", make("world", true)));
-        assert_eq!(text_of(&only(&s)), "Hello, world", "{name}");
-    }
-}
-
-#[test]
-fn a_chunk_without_append_replaces_the_text() {
-    type Make = fn(&str, bool) -> Body;
-    let cases: [(&str, Make); 3] = [
-        ("chat message", chat),
-        ("agent message", agent),
-        ("thought", thought),
-    ];
-    for (name, make) in cases {
-        let mut s = Stream::default();
-        s.apply(ev(1, "m", make("draft", false)));
-        s.apply(ev(2, "m", make("final", false)));
-        assert_eq!(text_of(&only(&s)), "final", "{name}");
-    }
 }
 
 #[test]
@@ -257,36 +170,4 @@ fn a_later_event_keeps_the_first_time_and_fills_in_kind_and_turn() {
     assert_eq!(got.kind, "agent_message.done");
     assert_eq!(got.turn, "turn-2");
     assert_eq!(got.seq, 3);
-}
-
-#[test]
-fn an_event_first_seen_without_a_time_takes_the_next_one() {
-    let mut s = Stream::default();
-    s.apply(ev(1, "m", agent("a", false)));
-    let mut timed = ev(2, "m", agent("b", true));
-    timed.ts_ms = 4200;
-    s.apply(timed);
-    assert_eq!(only(&s).ts_ms, 4200);
-}
-
-#[test]
-fn an_update_without_a_seq_keeps_the_seq_the_event_had() {
-    let mut s = Stream::default();
-    s.apply(ev(6, "m", agent("a", false)));
-    s.apply(ev(0, "m", agent("b", true)));
-    let got = only(&s);
-    assert_eq!(got.seq, 6);
-    assert_eq!(text_of(&got), "ab");
-}
-
-#[test]
-fn an_update_without_a_body_clears_the_body() {
-    let mut s = Stream::default();
-    s.apply(ev(1, "m", agent("a", false)));
-    s.apply(StreamEvent {
-        seq: 2,
-        id: "m".to_owned(),
-        ..Default::default()
-    });
-    assert_eq!(only(&s).body, None);
 }

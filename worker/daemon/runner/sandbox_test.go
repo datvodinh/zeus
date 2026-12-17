@@ -19,13 +19,6 @@ func after(args []string, flag string, n int) [][]string {
 	return out
 }
 
-func TestSandboxBinIsEmptyWhereTheSandboxIsTurnedOff(t *testing.T) {
-	t.Parallel()
-	if got := SandboxBin(); got != "" {
-		t.Fatalf("SandboxBin = %q with DAEMON_NO_SANDBOX set", got)
-	}
-}
-
 func TestSandboxPrefixHidesTheHomeAndStateAndLeavesOnlyTheBridgeAsNetwork(t *testing.T) {
 	t.Parallel()
 	state := filepath.Join(t.TempDir(), "state")
