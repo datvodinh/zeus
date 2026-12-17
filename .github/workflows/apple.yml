@@ -287,11 +287,6 @@ jobs:
             tail -n 15 "$RUNNER_TEMP/build-$f.log"
           done
           [ $ios = 0 ] && [ $mac = 0 ]
-      # A cold simulator takes six minutes to boot. It boots behind the stack's start, not behind the build: on three
-      # cores and 7 GB the two together took 15 minutes where the build alone takes 5.
-      - name: Start the iPhone simulator's boot
-        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && github.event.inputs.mac_pictures != 'true'
-        run: nohup xcrun simctl boot "$PHONE" > "$RUNNER_TEMP/boot.log" 2>&1 &
       - name: Postgres
         if: env.BUILD_ONLY != 'true'
         run: |

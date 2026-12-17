@@ -49,13 +49,14 @@ are a slow simulator, and the other way to try again is the whole job, with its 
 1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`; on a
    miss it compiles through sccache, so crates that did not change come from the Actions cache).
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
-3. Starts the iPhone simulator's boot, which goes on behind the next steps: a cold one takes six minutes. It is not
-   started behind the build, where the two together took 15 minutes on the runner's three cores and 7 GB.
-   Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
+3. Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
    a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
    `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
-   without a window (`simctl bootstatus -b`) and removes any earlier install of the app.
+   without a window (`simctl bootstatus -b`) and removes any earlier install of the app. A cold boot takes six to
+   seven minutes, and starting it earlier, behind the build or behind the stack's start, saves nothing: on the
+   runner's three cores and 7 GB the build took 15 minutes instead of 5 in one try, and the stack's start 9 instead
+   of 3 in the other (runs 49956881219 and 49966912564).
 5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-1` for a run of one part).
 
 ## Inputs (manual runs)
