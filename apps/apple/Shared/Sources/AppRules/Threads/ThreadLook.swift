@@ -29,7 +29,7 @@ public enum ThreadLook: Sendable, Equatable, CaseIterable {
     /// A thread's state at the far end of its pill: "Step 2 of 5" while it works through a plan, "Starting" before
     /// its first turn, and `done` (the app's "Done · 12:10") once it is at rest.
     public static func pill(state: String, rested: Bool, planNow: Int, planTotal: Int, done: String) -> String {
-        switch ThreadLook(state: state, rested: rested) {
+        switch Self(state: state, rested: rested) {
         case .failed: return "Failed"
         case .needs: return "Needs you"
         case .done: return done

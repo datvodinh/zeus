@@ -10,7 +10,7 @@ struct ThreadIcon: View {
     let look: ThreadLook
     /// A turn is running.
     var live = false
-    var size: CGFloat = ThreadIcon.pill
+    var size: CGFloat = Self.pill
     /// On the accent (a card that needs you): the disc is the accent's ink and the bubble the accent.
     var inverted = false
     @Environment(\.accessibilityReduceMotion) private var still
@@ -23,7 +23,7 @@ struct ThreadIcon: View {
         Circle().fill(inverted ? Theme.onAccent : look.color)
             .frame(width: size, height: size)
             .overlay {
-                Image(systemName: shapes ? look.shape : ThreadIcon.glyph)
+                Image(systemName: shapes ? look.shape : Self.glyph)
                     .font(.system(size: size * (shapes ? 0.5 : 0.48), weight: .bold))
                     .foregroundStyle(inverted ? Theme.accent : Theme.onAccent)
             }
