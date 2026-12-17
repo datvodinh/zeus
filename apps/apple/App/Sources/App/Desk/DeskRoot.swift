@@ -56,7 +56,7 @@ struct DeskRoot: View {
         .background(Theme.bg.ignoresSafeArea())
         .overlay { filled }
         .overlay { if nav.searching { DeskPalette().transition(.opacity) } }
-        .animation(.easeOut(duration: 0.15), value: nav.searching)
+        .animation(.fade, value: nav.searching)
         .fileHost()
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -64,7 +64,7 @@ struct DeskRoot: View {
             width = $0
         }
         .onChange(of: Desk.sidebarHidden(paneOpen: pane, width: Double(width)), initial: true) { _, hide in
-            withAnimation(.snappy(duration: 0.3)) { columns = hide ? .detailOnly : .all }
+            withAnimation(.move) { columns = hide ? .detailOnly : .all }
         }
         .onAppear {
             // Only on launch: an iPad that comes back from its compact width carries its own pane (`Nav.lay`).
@@ -148,7 +148,7 @@ struct DeskPaneColumn: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.28), value: nav.projectsPath)
+        .animation(.move, value: nav.projectsPath)
         .clipped()
         .id(project)
         .background(Theme.bg.ignoresSafeArea())

@@ -81,7 +81,8 @@ describe("how a thread started", () => {
 
     await userEvent.click(screen.getByTestId("brief-more"));
     expect(text.classList.contains("cut")).toBe(false);
-    expect(text.style.maxHeight).toBe("");
+    // Open, the box is as tall as its words, so it grows to there instead of jumping.
+    expect(text.style.maxHeight).toBe("900px");
     expect(screen.getByTestId("brief-more").textContent).toBe("Show less");
 
     await userEvent.click(screen.getByTestId("brief-more"));
@@ -149,7 +150,7 @@ describe("a thread the coordinator started", () => {
     const body = within(sent).getByTestId("relay-body");
     expect(body.style.maxHeight).toBe("48px");
     await userEvent.click(within(sent).getByTestId("relay-more"));
-    expect(body.style.maxHeight).toBe("");
+    expect(body.style.maxHeight).toBe("400px");
     expect(within(sent).getByTestId("relay-more").textContent).toBe("Show less");
     tall.mockRestore();
   });

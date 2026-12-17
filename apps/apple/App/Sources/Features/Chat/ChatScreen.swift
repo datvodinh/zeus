@@ -78,7 +78,7 @@ struct ChatScreen: View {
                         .region("chat-feed")
                     }
                 }
-                .animation(.easeOut(duration: 0.2), value: empty)
+                .animation(.fade, value: empty)
             } skeleton: {
                 ChatSkeleton()
             }
@@ -268,8 +268,8 @@ struct ChatStatusLine: View {
         .padding(.horizontal, 14)
         .frame(height: CGFloat(32).kit)
         .glassEffect(Theme.glassOverContent, in: .capsule)
-        .animation(.snappy(duration: 0.2), value: working)
-        .animation(.snappy(duration: 0.2), value: needs)
+        .animation(.move, value: working)
+        .animation(.move, value: needs)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chat-status")
     }

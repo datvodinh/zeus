@@ -57,7 +57,7 @@ final class Held {
         collapse = Task { [weak self] in
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, let self else { return }
-            withAnimation(.snappy(duration: 0.3)) { self.settled = [:] }
+            withAnimation(.move) { self.settled = [:] }
         }
     }
 }

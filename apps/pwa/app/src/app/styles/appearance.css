@@ -34,7 +34,7 @@
   border-radius: 50%;
   box-shadow: inset 0 0 0 2.5px var(--l1);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity var(--fade);
 }
 .apacc button[aria-checked="true"] i::after {
   opacity: 1;
@@ -74,10 +74,10 @@
 .fading,
 .fading * {
   transition:
-    background-color 0.2s,
-    color 0.2s,
-    fill 0.2s,
-    stroke 0.2s !important;
+    background-color var(--fade),
+    color var(--fade),
+    fill var(--fade),
+    stroke var(--fade) !important;
 }
 /* Settings > Text size: a small A, the five-step slider, a large A, in one 44 row. */
 .textsize {

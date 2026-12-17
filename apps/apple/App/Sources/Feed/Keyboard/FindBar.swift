@@ -172,7 +172,7 @@ struct FindBar: View {
     /// The match in the middle of the column. The feed lays its rows out lazily, so a far jump can land near the row
     /// and a second, instant one puts it in place.
     private func show(_ id: String) {
-        withAnimation(.snappy(duration: 0.25)) {
+        withAnimation(.move) {
             proxy.scrollTo(id, anchor: .center)
         } completion: {
             proxy.scrollTo(id, anchor: .center)

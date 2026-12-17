@@ -59,7 +59,7 @@ struct InboxScreen: View {
         .contentMargins(.horizontal, Theme.mac ? 8 : 0, for: .scrollContent)
         .contentMargins(.bottom, 140, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 0)
-        .animation(.snappy(duration: 0.3), value: items.map(\.id))
+        .animation(.move, value: items.map(\.id))
         .region("inbox-list")
         .refreshable { await client.refresh([Streams.inbox, Streams.fleet]) }
     }

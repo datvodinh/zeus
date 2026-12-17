@@ -130,7 +130,7 @@ public struct Badge: View {
             .frame(minWidth: small ? 18 : 22, minHeight: small ? 18 : 22)
             .background(Capsule().fill(Theme.accent))
             .contentTransition(.numericText(value: Double(count)))
-            .animation(.snappy(duration: 0.25), value: count)
+            .animation(.move, value: count)
     }
 }
 

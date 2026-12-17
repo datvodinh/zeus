@@ -58,7 +58,7 @@
   width: 2px;
   background: var(--l3);
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--fade);
 }
 .mac .pedge:hover::after,
 .mac .pedge:focus-visible::after,
@@ -423,7 +423,7 @@
     bottom: 0;
     width: 306px;
     transform: translateX(-100%);
-    transition: transform 0.2s ease;
+    transition: transform var(--move);
   }
   .mac[data-pane="open"][data-side="shown"] .mside {
     transform: none;

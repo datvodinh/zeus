@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 2px 14px 16px;
-  animation: cpage-in 0.2s ease-out;
+  animation: cpage-in var(--fade);
 }
 @keyframes cpage-in {
   from {

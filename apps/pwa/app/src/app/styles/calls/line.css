@@ -13,7 +13,7 @@
   line-height: 20px;
   color: var(--l2);
   text-align: left;
-  transition: background 0.15s ease;
+  transition: background var(--fade);
 }
 .cline:hover {
   background: rgb(var(--ov) / calc(6% * var(--ovk)));
@@ -76,11 +76,11 @@
     inset 0 0 0 0.5px rgb(var(--ov) / calc(14% * var(--ovk))),
     0 26px 70px rgb(var(--shade) / calc(55% * var(--shk)));
   transition:
-    width 0.26s cubic-bezier(0.2, 0.85, 0.25, 1),
-    height 0.26s cubic-bezier(0.2, 0.85, 0.25, 1),
-    left 0.26s cubic-bezier(0.2, 0.85, 0.25, 1),
-    top 0.26s cubic-bezier(0.2, 0.85, 0.25, 1);
-  animation: cpop-in 0.18s cubic-bezier(0.2, 0.85, 0.25, 1);
+    width var(--move),
+    height var(--move),
+    left var(--move),
+    top var(--move);
+  animation: cpop-in var(--panel-in);
 }
 .cpop[data-up="true"] {
   animation-name: cpop-up;
@@ -96,7 +96,7 @@
   height: 9px;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
   background: var(--pop-solid);
-  transition: left 0.26s cubic-bezier(0.2, 0.85, 0.25, 1);
+  transition: left var(--move);
 }
 .cpop[data-up="true"] .carr {
   top: auto;
@@ -211,7 +211,7 @@
   width: calc(100% + 16px);
   border-radius: 12px;
   text-align: left;
-  transition: background 0.15s ease;
+  transition: background var(--fade);
 }
 .crow:hover {
   background: rgb(var(--ov) / calc(7% * var(--ovk)));

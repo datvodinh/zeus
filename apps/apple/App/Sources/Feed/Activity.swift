@@ -165,7 +165,7 @@ struct ThoughtRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Button {
-                withAnimation(.spring(duration: 0.3)) { open.toggle() }
+                withAnimation(.move) { open.toggle() }
             } label: {
                 HStack(spacing: Theme.mac ? 4 : 6) {
                     Text("Thought for \(Act.span(ms))").foregroundStyle(Theme.mac ? Theme.text3 : Theme.text2)
@@ -225,7 +225,7 @@ struct StreamingText: View {
             .textSelection(.enabled)
         #endif
         .frame(maxWidth: hug ? nil : .infinity, alignment: .leading)
-        .animation(.easeOut(duration: 0.2), value: streaming)
+        .animation(.fade, value: streaming)
     }
 }
 

@@ -89,10 +89,27 @@ What you typed stays in each chat's and thread's box while you move around the a
 
 ## Motion
 
-- Motion is small and slow: a 0.2 s cross-fade for an appearance change, 0.25 s between Mochi's states, one slow
-  motion in an empty scene.
+- There are four motions and nothing else (design system 69, Dat, 2026-12-17: "audit everything for maximum
+  smoothness"). Two things that move at the same moment move alike, because both read the same motion, never a
+  timing of their own:
+
+  | Motion | What uses it | Length and curve |
+  | --- | --- | --- |
+  | Fade | Something that appears or changes in place: a mark, a count, a label, a pressed state, a row of the plan | 0.18 s, ease out |
+  | Move | Something that changes size or place: a message unfolding, a row arriving or leaving, the message box growing a row | 0.3 s spring with no bounce |
+  | Panel | A surface that opens over the page (the plan, a sheet, a menu), and the same surface leaving, which is quicker | 0.36 s in, 0.22 s out |
+  | Page | One page to the next | The system's push and zoom on Apple; on the web the moves below |
+
+  The lengths are the `native.motion` tokens. On Apple they are `Animation.fade`, `.move`, `.panelIn`, `.panelOut`
+  and `.panel(opening:)` (`DesignSystem/Motion.swift`); on the web `--fade`, `--move`, `--panel-in` and
+  `--panel-out` (`packages/ui/src/styles/motion.css`). A loop that only shows life (the working pulse, the
+  shimmer, Mochi) keeps its own pace.
+- The keyboard leads. What moves because the keyboard moves (the message box changing between its two shapes) uses
+  the keyboard's own curve, `Animation.keyboard`, so the box and the keyboard arrive together.
+- One slow motion in an empty scene, and 0.25 s between Mochi's states.
 - Nothing moves the layout. A row that opens does not move its own line, and an open row stays open when it
-  scrolls away and back.
+  scrolls away and back. The plan opens over the thread, which holds still under it. Folded text (a brief, a
+  relay) opens and closes in the Move motion.
 - On the web (`app/styles/interaction/motion.css`, view transitions; design system 67): at phone width a pushed page
   is solid and slides in from the right over the one it leaves, which shifts a third left and dims, 0.3 s. Going
   back is the same move in reverse, from the browser's Back and from the page's own Back button alike, and both
@@ -105,10 +122,13 @@ What you typed stays in each chat's and thread's box while you move around the a
 - A touch outside the message box closes it (design system 67, Dat, 2026-12-15: "when I click outside the input box,
   it should minimize"). On iPhone and iPad any touch outside the box while the keyboard is up, on a message, a line of
   calls, the header or the status line, puts the keyboard away, and so does the start of a scroll; the box folds back
-  to one row in the same 0.2 s move with your draft in it and Send still lit. A touch on the conversation does
+  to one row with the keyboard, your draft in it and Send still lit. The two shapes are one bar
+  (`Feed/Keyboard/ComposerLayout.swift`): the plus, the mic and Send slide between their places and the capsule
+  fades, and nothing is taken out and put back. A touch on the conversation does
   nothing else: it opens no menu, link or thread, and the next touch acts as usual (`TouchClosesKeyboard`). On the
   web at phone width the box is one row at rest, with the model capsule put away, and two rows while you write; a
-  touch or click outside puts it at rest and drops the focus (`useWriting`). On the Mac and the wide web the box is
+  touch or click outside puts it at rest and drops the focus (`useWriting`). Between the two the bar grows or
+  shrinks and its parts slide in the Move motion while the capsule fades (`useSlide`). On the Mac and the wide web the box is
   always one row.
 - On the web the conversation fades out from 12 above the message box and never shows around or under it
   (`.cshade`, sized by `--ctop`), as the iPhone's does (`BottomFade`).

@@ -146,7 +146,7 @@ struct PDFDoc: View {
                     .glassEffect(Theme.glass, in: .capsule)
                     .padding(.bottom, 12)
                     .opacity(shown ? 1 : 0)
-                    .animation(.easeOut(duration: 0.3), value: shown)
+                    .animation(.fade, value: shown)
             }
             .task(id: page) {
                 shown = true
@@ -249,7 +249,7 @@ struct ZoomImage: View {
                             .onEnded { _ in last = offset }
                     )
                     .onTapGesture(count: 2) {
-                        withAnimation(.snappy(duration: 0.25)) {
+                        withAnimation(.move) {
                             fill.toggle()
                             scale = 1
                             base = 1

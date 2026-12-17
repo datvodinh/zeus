@@ -19,6 +19,6 @@ struct ApprovePages: View {
                     .transition(.move(edge: .leading).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.3), value: agents)
+        .animation(.move, value: agents)
     }
 }

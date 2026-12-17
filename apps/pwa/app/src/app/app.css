@@ -9,6 +9,7 @@
 @import "./styles/phone-boards.css";
 @import "./styles/questions.css";
 @import "./styles/thread-links.css";
+@import "./styles/thread/plan.css";
 @import "./styles/git.css";
 @import "./styles/git-diff.css";
 @import "./styles/appearance.css";

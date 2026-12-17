@@ -330,7 +330,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   pane in one move of its own (`app/mac/paneMove.ts`, `data-moving`), which the router leaves to it.
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
-  thread's glass capsule (its icon, title and step), then the status line, which reads "Done · 12:02" once the
+  thread's glass capsule (its icon, title and the plan count "2/5"; a click drops the plan's steps from under it,
+  `PlanCapsule.tsx`, [design system 04](design/design_system/04_components_and_assets.md#the-plan)), then the status line, which reads "Done · 12:02" once the
   thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
   who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble,
   folded to six lines with Show more when it is long (`feed/Brief.tsx`, `briefFold.ts`); a
@@ -699,10 +700,12 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
 - **Model capsule and Agent row (design system 59 and 60):** the composer carries the model capsule
   (`Features/SignIn/ModelCapsule.swift`, `ModelPick`; `components/form/ModelCapsule.tsx` on the web): the name of the
-  model that will answer, in words only, at most 124 wide. On iPhone the bar is one row at rest, with no capsule,
+  model that will answer, in words only: at most 200 wide where it ends a one-row bar (180 on the web), and as wide
+  as its words need where it has the second row to itself. On iPhone the bar is one row at rest, with no capsule,
   draft or not, and two rows while you write (the field has the cursor, or dictation is on; `Feed/Composer.swift`,
   `tall`): your words on top at the full width, and under them the plus, the capsule, then the mic and Send at the
-  right. A touch outside the bar closes the keyboard and folds it back to one row with the draft in it
+  right. Both shapes are one layout (`Feed/Keyboard/ComposerLayout.swift`), so the buttons slide between them with
+  the keyboard and the capsule fades in. A touch outside the bar closes the keyboard and folds it back to one row with the draft in it
   (`TouchClosesKeyboard`, design system 67). On the Mac, the iPad and the wide web the bar stays one row and the
   capsule ends the field; on the web under 700 wide a bar with a capsule follows the iPhone, one row at rest and two
   while you write (`.composer.writing`, `useWriting` in `@app/ui`, `model-capsule.css`). A tap opens the model
@@ -778,9 +781,10 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
   the back circle, the capsule (the thread's icon, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···
   menu (Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). New Thread and Details
-  open as sheets over the page; the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
-  plan panel (`PlanPanel`, one plain glass morph with the capsule, back and ··· in one container: done, now and to-do
-  rows, closed with its X, a tap outside or a drag up); the thread under it does not move. Under the nav row: the
+  open as sheets over the page; the inspector column is for Mac and iPad only. Tapping the capsule drops the
+  plan's steps from under it (`ThreadHead`, `PlanSteps`: the capsule stays, one glass card of done, now and to-do
+  rows, closed by the capsule, a tap outside or a drag up,
+  [design system 04](design/design_system/04_components_and_assets.md#the-plan)); the thread under it does not move. Under the nav row: the
   status line, which is the current step (`plan_step`; "✓ Done · 10:48" once the thread is at rest, `ThreadVm.rested`:
   resolved, ready for review, or working with its turn ended and something done, whatever its plan says; "Waiting for
   a computer" before one is placed; the

@@ -187,6 +187,27 @@ included), quiet lines (a move, a host switch, a model change), and a failure li
 plan in its capsule, each run of tool calls as one line that opens them (design system 66), and for a thread that
 drives a screen the screen strip at the top. There are no sub-thread cards: every thread is top-level.
 
+### The plan
+
+A thread's plan lives in its capsule (design system 69, Dat, 2026-12-17: "the plan has no top padding" and "zoom in
+/ out transition on the plan is not smooth"). The capsule shows the thread's icon, its title and the count "2/5",
+and a tap opens the plan under it:
+
+- The capsule stays where it is, still showing the title and the count, and the steps drop from under it in the
+  Panel motion as one glass card 10 below the nav row. There is no second header and no close button: the capsule
+  closes it, and so does a touch outside, a drag up on the card (Apple) or Escape (web). The thread does not move;
+  it dims to a third under the card, and the status line under the capsule steps aside while the plan is open.
+- A step is one row, 17 pt (15 on the Mac and the web), two lines at most, at least 44 tall (40 on the web). Done is a check in
+  `text-2` with the words in `text-2`; the step in hand is a dot in the accent with a soft ring and the words in
+  `text`, heavier; to do is an empty ring; a failed step is a red cross. Nothing pulses. The rows fade in one after
+  the other, 30 ms apart.
+- The card is as tall as its steps up to eight (440 on the web), then it scrolls.
+- A thread at rest shows every step done and counts "5/5", whatever its last plan said (`PlanCount` in AppRules,
+  `planCount.ts` on the web).
+- Apple: `Features/Thread/ThreadHead.swift` (the nav row, `PlanShown`, `PlanScrim`) and `PlanSteps.swift`. Web:
+  `features/thread/PlanCapsule.tsx` around the kit's `ChecklistPin` (`styles/thread/plan.css`); the web no longer pins the
+  plan over the conversation, so opening a thread shifts nothing.
+
 ## Inbox parts
 
 Design system 65 (Dat, 2026-12-09: "UI looks very bad, maybe have a completely redesign of the inbox pages",
