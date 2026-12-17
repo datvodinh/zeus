@@ -5,6 +5,19 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.9.0 (2026-12-17)
+
+### Everywhere
+
+- A memory file changed on the project's branch outside the app no longer asks you in the Inbox: the coordinator
+  looks at the change and keeps it as memory or puts back the version before. A change to a rule is kept only once
+  you say so in the chat, and a change the coordinator leaves for a week is put back.
+
+### Daemon
+
+- A checkpoint no longer fails now and then when the agent rewrites a file named like a secret, such as `.env`, at the
+  moment the checkpoint is made.
+
 ## 1.8.1 (2026-12-17)
 
 ### Other changes
