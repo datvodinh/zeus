@@ -102,6 +102,24 @@ func TestARequestAboutAProjectOnItsWayToAComputerSaysItIsMoving(t *testing.T) {
 	}
 }
 
+// A computer whose connection just ended still counts as running for an instant. Its projects stay in the list, as
+// it last sent them and marked away: they do not drop out until the broker has noticed.
+func TestAProjectStaysInTheListWhileItsComputerIsLeaving(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.fl.Run(t, "m1", nil)
+	w.fl.Hold(t, "m1", &pb.Project{Id: "p1", Name: "Site", CoordinatorMachine: "m1"})
+	w.fl.Online.Remove(w.fl.Online.Get("m1"))
+
+	res, _, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := res.GetProjects().GetProjects(); len(got) != 1 || got[0].Id != "p1" || got[0].CoordinatorState != "away" {
+		t.Fatalf("the list = %v, want the project, away", got)
+	}
+}
+
 func equal(a, b []string) bool {
 	if len(a) != len(b) {
 		return false

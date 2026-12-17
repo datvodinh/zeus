@@ -40,8 +40,9 @@ flowchart LR
 - **The check.** `broker/internal/gateway/apicheck` wraps both listeners. With `-tags apicheck` and
   `BROKER_APICHECK_DIR` set, it validates each request under `/v1/` and `/.well-known/` before the handler runs, and
   the answer after: status, headers, content type and, for JSON, the body against its schema. A route the broker
-  answers with success that the spec does not name is a violation too. It never changes an answer. Without the
-  tag, `Wrap` returns the handler as it is, so release builds carry no checking.
+  answers with success that the spec does not name is a violation too. An exchange with a client that left is
+  reported but not checked: a request whose body stopped before its end, an answer nobody was there to get. It
+  never changes an answer. Without the tag, `Wrap` returns the handler as it is, so release builds carry no checking.
 - **Every e2e test.** `e2e/go/stack` builds the broker with the tag and gives each broker a report. When a test
   ends, any violation fails it, with the operation, the status and what broke. That covers both sides: the
   broker's answers, and the requests of whatever called it, the web app in `apps/pwa/e2e` included (its brokers run under

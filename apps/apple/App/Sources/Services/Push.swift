@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import DesignSystem
 import SwiftUI
@@ -34,6 +35,9 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
     /// Asks once, then registers with APNs; the token goes to the broker for this signed-in session.
     func register(client: Client) async {
         sentFor = nil
+        #if DEBUG
+            guard TestLaunch.asksNotifications(ProcessInfo.processInfo.environment) else { return }
+        #endif
         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
         guard granted else { return }
         #if os(iOS)

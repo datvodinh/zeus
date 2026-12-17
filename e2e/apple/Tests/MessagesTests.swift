@@ -5,6 +5,8 @@ import XCTest
 final class MessagesTests: ShotCase {
     func testHoldReactReplyEditForwardAndDelete() async throws {
         try XCTSkipIf(wide)
+        // Eleven boards and seven holds take three to four minutes: past the default allowance on a loaded runner.
+        executionTimeAllowance = 300
         try await seed()
         try await launch()
         openChat("Billing web")

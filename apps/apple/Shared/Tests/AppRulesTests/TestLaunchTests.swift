@@ -1,7 +1,7 @@
 import AppRules
 import Testing
 
-/// What a test launch asks of the app: the look, and the windows opened at launch.
+/// What a test launch asks of the app: the look, the windows opened at launch, and whether it asks for notifications.
 struct TestLaunchTests {
     @Test func theLookIsDarkUnlessOneIsNamed() {
         #expect(TestLaunch.look([:]) == .dark)
@@ -25,6 +25,12 @@ struct TestLaunchTests {
 
     @Test func bothWindowsOpenInOneOrder() {
         #expect(TestLaunch.windows(["E2E_MENU_BAR_WINDOW": "1", "E2E_SETTINGS": "1"]) == [.settings, .menuBar])
+    }
+
+    @Test func onlyAOneKeepsTheAppFromAskingForNotifications() {
+        #expect(TestLaunch.asksNotifications([:]))
+        #expect(TestLaunch.asksNotifications(["E2E_NO_NOTIFICATIONS": "true"]))
+        #expect(!TestLaunch.asksNotifications(["E2E_NO_NOTIFICATIONS": "1"]))
     }
 
     @Test func everyLookNamesAnAppearanceMode() {

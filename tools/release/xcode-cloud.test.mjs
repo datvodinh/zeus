@@ -7,13 +7,15 @@ import { TOOLS, tempDir } from "../testkit/fixture.mjs";
 
 const SCRIPT = join(TOOLS, "release/xcode-cloud.sh");
 const SHA = "a".repeat(40);
+const PUSHED = 1_800_000_000;
 
-// gh is a stand-in: the commit it names was pushed `age` seconds ago, and each read of the statuses gives the next
-// of `states` (the last one from then on). "" is a commit with no status.
-function check({ states = [""], age = 600, env = {} } = {}) {
+// gh is a stand-in: each read of the commit's statuses gives the next of `states` (the last one from then on); "" is
+// a commit with no status. date is one too, so no test waits on the real clock: the commit is `age` seconds old at
+// the first look, and every look after it comes `step` seconds later.
+function check({ states = [""], age = 600, step = 60, env = {} } = {}) {
   const bin = tempDir();
   const reads = join(bin, "reads");
-  const pushed = Math.floor(Date.now() / 1000) - age;
+  const looks = join(bin, "looks");
   const list = states.map((s) => (s ? `[{"context":"App | TestFlight","state":"${s}"}]` : "[]"));
   writeFileSync(
     join(bin, "gh"),
@@ -25,11 +27,19 @@ case "$2" in
     case $n in
 ${list.map((json, i) => `      ${i === list.length - 1 ? "*" : i}) echo '${json}' ;;`).join("\n")}
     esac ;;
-  *) echo "${SHA} ${pushed}" ;;
+  *) echo "${SHA} ${PUSHED}" ;;
 esac
 `,
   );
-  chmodSync(join(bin, "gh"), 0o755);
+  writeFileSync(
+    join(bin, "date"),
+    `#!/bin/sh
+n=$(cat "${looks}" 2>/dev/null || echo 0)
+echo $((n + 1)) >"${looks}"
+echo $((${PUSHED} + ${age} + n * ${step}))
+`,
+  );
+  for (const name of ["gh", "date"]) chmodSync(join(bin, name), 0o755);
   const r = spawnSync("bash", [SCRIPT, "v1.2.0"], {
     env: {
       PATH: `${bin}:${process.env.PATH}`,
@@ -55,9 +65,9 @@ test("a commit Xcode Cloud left alone for two minutes is uploaded after one look
 });
 
 test("a commit pushed just now is watched until the two minutes are over", () => {
-  const out = check({ states: [""], age: 0, env: { XCODE_CLOUD_WAIT: "1", XCODE_CLOUD_POLL: "0.2" } });
+  const out = check({ states: [""], age: 0, step: 50 });
   assert.equal(out.stdout, "upload=true\n");
-  assert.ok(out.reads > 1, `${out.reads} reads`);
+  assert.equal(out.reads, 4, "looks at 0, 50 and 100 seconds go on, the one at 150 ends it");
 });
 
 test("a build Xcode Cloud failed or cancelled is uploaded", () => {
