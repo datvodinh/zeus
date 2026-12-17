@@ -33,13 +33,13 @@ final class EscapeDiagTests: AppCase {
         try await openBoard(focus: focus)
         tap("artifact-fill")
         see(button("Back to the Pane"))
-        Thread.sleep(forTimeInterval: 4)
+        try await Task.sleep(for: .seconds(4))
         report("focus=\(focus) before escape 1")
         app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
-        Thread.sleep(forTimeInterval: 4)
+        try await Task.sleep(for: .seconds(4))
         report("focus=\(focus) after escape 1")
         app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
-        Thread.sleep(forTimeInterval: 4)
+        try await Task.sleep(for: .seconds(4))
         report("focus=\(focus) after escape 2")
     }
 
