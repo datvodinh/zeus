@@ -2,6 +2,7 @@ import type { Item } from "@app/client";
 import type { ReactNode } from "react";
 import { SentFiles } from "../components/files/SentFiles.tsx";
 import { mark } from "../lib/format.ts";
+import { Brief } from "./Brief.tsx";
 
 /** The line above a thread's start: who started it and when. A schedule's own line already says when it runs. */
 export function startLine(title: string, by: string, when: string): string {
@@ -28,7 +29,8 @@ export function GrayBubble({
 }
 
 /** How a thread started, the first row of its page: a line saying who started it and when, your own messages word
- * for word with their files, then the brief its agent got. A thread you started shows only your words. */
+ * for word with their files, then the brief its agent got, folded when it is long (`Brief`). A thread you started
+ * shows only your words. */
 export function Started({
   item,
   project,
@@ -54,11 +56,7 @@ export function Started({
           )}
         </div>
       ))}
-      {item.brief && (
-        <GrayBubble label={item.briefLabel} testId="thread-brief">
-          {prose(item.brief)}
-        </GrayBubble>
-      )}
+      {item.brief && <Brief label={item.briefLabel}>{prose(item.brief)}</Brief>}
     </div>
   );
 }

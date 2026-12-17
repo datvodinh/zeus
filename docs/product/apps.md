@@ -328,7 +328,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
   thread's glass capsule (its mark, title and step), then the status line, which reads "✓ Done · 12:02" once the
   thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
-  who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble; a
+  who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble,
+  folded to six lines with Show more when it is long (`feed/Brief.tsx`, `briefFold.ts`); a
   note the coordinator sends later is a gray bubble labelled Coordinator where it arrived. Only a thread that drives a screen has the
   72 px strip above the conversation, which opens the screen big (a computer thread has it while it waits for its
   screen too); terminal work has none. In the conversation each run of calls is one gray line (`feed/calls/`, design
@@ -802,7 +803,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   numbers each time they change (`FeedLaying.near`, `FeedLaying.far`). The page shows its
   skeleton from the first frame and cross-fades into the thread (`Loading(eager:)`). Its first row is how the thread
   started (`ThreadStart`, design system 67): who started it and when, your own messages with their files, then the
-  coordinator's brief in a gray bubble. Each run of calls in it is one gray line (`CallsLine` in
+  coordinator's brief in a gray bubble. A long brief is folded to six lines with Show more (`BriefText`; the rule
+  is `BriefFold` in the shared rules, and `BriefFolds` keeps which are open so a row that scrolls away comes back
+  the size it was left). Each run of calls in it is one gray line (`CallsLine` in
   `Feed/Calls/`, design system 66; the words are `CallWords` in the shared rules, the same as the web's): "Ran 2
   commands, edited 1 file", the call still running by name with the dots, failures counted in red. The line opens its
   calls (`CallsPanel`): on iPhone a sheet at half height that pulls up to full (`callsHost`), on the Mac and a wide

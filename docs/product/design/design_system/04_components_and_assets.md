@@ -116,10 +116,15 @@ and on a project row.
   started. A centered line, 13 pt medium in `text-3`: "Started from the project chat · 11:58", "Started by you ·
   14:20" or "Scheduled · daily 8 AM" (a schedule's own words already say when). Under it your own messages, word
   for word in your accent bubble, each with the pictures and files you attached above it (a tap opens them), oldest
-  first when several led to the thread. Then the brief the agent got, whole, in a gray bubble labelled "Coordinator's
-  brief" ("The schedule's task" for a schedule). A thread you started yourself shows only your words: they are the
-  brief. A thread started before this was recorded shows the brief alone. Swift: `Feed/Bubbles/ThreadStart.swift`
-  and `StartLine` in the shared rules; web: `feed/Started.tsx`.
+  first when several led to the thread. Then the brief the agent got, in a gray bubble labelled "Coordinator's
+  brief" ("The schedule's task" for a schedule). A brief runs much longer than your message, so a long one is
+  folded (Dat, 2026-12-17: "the brief from the coordinator to the thread should be able to truncate"): six lines of
+  it, the last fading into the bubble, and under them "Show more" in `text-2` (15 pt medium, 13 on the Mac and the
+  web), which opens the whole brief in place and turns into "Show less". A brief that fits in six lines, or runs
+  no more than a third over, is whole with no button. A thread you started yourself shows only your words: they
+  are the brief. A thread started before this was recorded shows the brief alone. Swift:
+  `Feed/Bubbles/ThreadStart.swift`, `Feed/Bubbles/BriefText.swift`, and `StartLine` and `BriefFold` in the shared
+  rules; web: `feed/Started.tsx`, `feed/Brief.tsx`.
 - **The coordinator's bubble** (design system 67, Dat, 2026-12-15: "I also want the coordinator message to be
   rendered like a message like this"). Each message from the coordinator is a bubble of the page's second gray
   (`bg-2`), never a color: on the leading side, the bubble radius, 16 by 11 inside, as wide as its words and never
