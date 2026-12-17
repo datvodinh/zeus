@@ -123,7 +123,7 @@
   }
 }
 .stepin {
-  animation: step-in 0.2s ease-in-out;
+  animation: step-in var(--fade);
 }
 @keyframes step-in {
   from {

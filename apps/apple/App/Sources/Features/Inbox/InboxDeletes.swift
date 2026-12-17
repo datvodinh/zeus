@@ -46,7 +46,7 @@ final class InboxDeletes {
             timers[id]?.cancel()
             timers[id] = nil
         }
-        withAnimation(.snappy(duration: 0.3)) { undoable = [] }
+        withAnimation(.move) { undoable = [] }
     }
 
     /// Forgets sent deletes once the broker's event has removed the item, so an id seen again starts fresh.
@@ -57,19 +57,19 @@ final class InboxDeletes {
 
     private func start(_ id: String, model: AppModel, send: @escaping @MainActor () async -> Bool) {
         timers[id]?.cancel()
-        _ = withAnimation(.snappy(duration: 0.3)) { undoable.insert(id) }
+        _ = withAnimation(.move) { undoable.insert(id) }
         let n = undoable.count
         model.show(n > 1 ? "\(n) Deleted" : "Deleted", action: "Undo") { [weak self] in self?.undoAll() }
         timers[id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(MessageActions.undoSeconds))
             guard !Task.isCancelled, let self else { return }
             timers[id] = nil
-            withAnimation(.easeOut(duration: 0.25)) {
+            withAnimation(.fade) {
                 self.undoable.remove(id)
                 self.gone.insert(id)
             }
             if !(await send()) {
-                _ = withAnimation(.easeOut(duration: 0.25)) { self.gone.remove(id) }
+                _ = withAnimation(.fade) { self.gone.remove(id) }
             }
         }
     }

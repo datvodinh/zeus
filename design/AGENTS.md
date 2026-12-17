@@ -12,4 +12,5 @@ Symbol and a Lucide icon. `mise run //design:gen` writes `apps/pwa/packages/ui/s
 The `native` group in `tokens.json` holds the apps' colours, radii and spacing (from `boards/native.css`):
 `native.color` is the dark value of each colour, `native.light` the light value of the same name (every name needs
 both), and `native.accent` the five accent choices in both modes. `tools/lint/colors.mjs` checks the pairs and their
-contrast. `apps/apple/README.md` and `docs/product/design/design_system/02_colors_and_typography.md` (Color system) say how screens use them.
+contrast. `native.motion` holds the lengths of the four motions (Fade, Move, Panel in and out), written as seconds
+for Swift and as CSS times for the web. `apps/apple/README.md` and `docs/product/design/design_system/02_colors_and_typography.md` (Color system) say how screens use them.

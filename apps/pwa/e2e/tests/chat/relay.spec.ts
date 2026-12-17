@@ -58,7 +58,8 @@ test("relays: the chat folds what the coordinator sent, the thread shows it as a
   const folded = (await body.boundingBox())?.height ?? 0;
   await sent.getByTestId("relay-more").click();
   await expect(sent.getByTestId("relay-more")).toHaveText("Show less");
-  expect((await body.boundingBox())?.height ?? 0).toBeGreaterThan(folded);
+  // It opens as a move, so the box is on its way for a moment.
+  await expect.poll(async () => (await body.boundingBox())?.height ?? 0).toBeGreaterThan(folded * 2);
   await expect(body.locator("code").first()).toHaveText("rates.json");
   await expect(body.locator("strong")).toHaveText("re-run");
   // The bare address is code that opens it, and the full stop after it stays outside.

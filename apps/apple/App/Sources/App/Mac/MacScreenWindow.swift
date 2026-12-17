@@ -80,7 +80,7 @@
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .onTapGesture(count: 2, perform: expand)
-            .onHover { over in withAnimation(.easeOut(duration: 0.15)) { hover = over } }
+            .onHover { over in withAnimation(.fade) { hover = over } }
             .contextMenu {
                 Button("Open Screen", systemImage: "arrow.up.left.and.arrow.down.right", action: expand)
                 Button("Close", systemImage: "xmark") { dismissWindow(id: MacScenes.pip, value: id) }

@@ -32,7 +32,7 @@ public struct Mochi: View {
             .id(state)
             .transition(.opacity)
             .frame(width: size, height: size)
-            .animation(.easeInOut(duration: 0.25), value: state)
+            .animation(.fade, value: state)
             .accessibilityHidden(true)
     }
 }

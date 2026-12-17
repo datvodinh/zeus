@@ -65,7 +65,7 @@ struct PlanCard: View {
                     .padding(.bottom, i < steps.count - 1 ? 14 : 0)
                     Spacer(minLength: 0)
                 }
-                .animation(.easeOut(duration: 0.25), value: s.state)
+                .animation(.fade, value: s.state)
             }
         }
         .padding(.vertical, 4)

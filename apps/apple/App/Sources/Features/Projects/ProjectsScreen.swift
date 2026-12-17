@@ -121,7 +121,7 @@ struct ProjectsScreen: View {
     }
 
     private func settle() {
-        withAnimation(.snappy(duration: 0.3)) { shown = model.projects.map(\.id) }
+        withAnimation(.move) { shown = model.projects.map(\.id) }
     }
 
     private func row(_ p: Project) -> some View {

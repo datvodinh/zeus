@@ -28,7 +28,7 @@ struct OverviewScreen: View {
             OverviewSchedules(project: project)
                 .opacity(tab == .schedules ? 1 : 0).allowsHitTesting(tab == .schedules)
         }
-        .animation(.easeOut(duration: 0.2), value: tab)
+        .animation(.fade, value: tab)
         .safeAreaBar(edge: .top) {
             Picker("Show", selection: $tab) {
                 ForEach(OverviewTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }

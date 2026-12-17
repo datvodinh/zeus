@@ -66,7 +66,7 @@ struct ForwardSheet: View {
                                 }
                             } else {
                                 Button {
-                                    withAnimation(.easeOut(duration: 0.2)) { more = true }
+                                    withAnimation(.fade) { more = true }
                                 } label: {
                                     Text("\(done.count - 1) more \u{203A}").font(.scaled(size: 17)).foregroundStyle(Theme.text2)
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).frame(height: 56)

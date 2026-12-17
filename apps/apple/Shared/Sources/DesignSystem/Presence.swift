@@ -128,6 +128,6 @@ public struct PresenceBubble: View {
         .frame(height: Theme.mac ? 32 : 40)
         .background(Capsule().fill(asks ? Theme.accent : Theme.bg2))
         .animation(.spring(duration: 0.36, bounce: 0.25), value: label)
-        .animation(.easeOut(duration: 0.3), value: mode)
+        .animation(.fade, value: mode)
     }
 }

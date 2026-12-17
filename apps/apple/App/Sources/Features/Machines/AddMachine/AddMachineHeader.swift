@@ -24,6 +24,6 @@ struct AddMachineHeader: View {
             }
         }
         .padding(.top, 6)
-        .animation(.easeInOut(duration: 0.2), value: agents)
+        .animation(.fade, value: agents)
     }
 }

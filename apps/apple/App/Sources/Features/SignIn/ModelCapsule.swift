@@ -22,6 +22,8 @@ struct ModelPick {
 struct ModelCapsule: View {
     @Environment(Client.self) private var client
     let pick: ModelPick
+    /// The widest it may be beside the words. In a row of its own it has none: the row gives it what is free.
+    var most: CGFloat? = 124
     @State private var open = false
     @State private var list: [ModelInfo] = []
 
@@ -48,7 +50,7 @@ struct ModelCapsule: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: 124)
+        .frame(maxWidth: most)
         .frame(height: 40)
         .accessibilityLabel("Model")
         .accessibilityValue(label)

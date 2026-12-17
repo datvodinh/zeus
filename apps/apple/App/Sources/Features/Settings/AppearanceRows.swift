@@ -34,7 +34,7 @@ struct AppearanceRows: View {
     private func swatch(_ choice: AccentChoice) -> some View {
         let on = look.accent == choice
         return Button {
-            withAnimation(.easeInOut(duration: 0.2)) { look.accent = choice }
+            withAnimation(.fade) { look.accent = choice }
         } label: {
             Circle().fill(choice.fill)
                 .frame(width: CGFloat(32).kit, height: CGFloat(32).kit)

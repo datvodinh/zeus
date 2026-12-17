@@ -56,7 +56,7 @@ struct OverviewThreads: View {
                             }
                             if done.count > 5, !moreDone {
                                 Button {
-                                    withAnimation(.easeOut(duration: 0.2)) { moreDone = true }
+                                    withAnimation(.fade) { moreDone = true }
                                 } label: {
                                     Text("\(done.count - 5) more").font(.scaled(size: 17)).foregroundStyle(Theme.text2)
                                         .padding(.leading, 34)
@@ -69,7 +69,7 @@ struct OverviewThreads: View {
                             }
                         }
                     }
-                    .animation(.easeOut(duration: 0.3), value: ts.map { "\($0.id):\($0.state)" })
+                    .animation(.move, value: ts.map { "\($0.id):\($0.state)" })
                     .padding(.horizontal, 16)
                     .padding(.bottom, 32)
                 }
