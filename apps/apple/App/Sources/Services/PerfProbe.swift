@@ -149,7 +149,7 @@ final class PerfVariant {
         timer = Timer.scheduledTimer(withTimeInterval: 6, repeats: true) { _ in
             Task { @MainActor in
                 let v = PerfVariant.shared
-                v.kind = (v.kind + 1) % 5
+                v.kind = (v.kind + 1) % 4
                 Perf.note("variant \(v.kind)")
             }
         }

@@ -31,39 +31,16 @@ struct ThreadIcon: View {
 
     var body: some View {
         let kind = PerfVariant.shared.kind
-        let phases: [Double] = live && !still ? [1.0, 0.45] : [1.0]
-        Group {
-            switch kind {
-            case 1:
-                symbol.phaseAnimator(phases) { icon, glow in
-                    icon.opacity(glow)
-                } animation: { _ in
-                    .easeInOut(duration: 0.8)
-                }
-            case 2:
-                symbol.phaseAnimator(phases) { icon, glow in
-                    icon.compositingGroup().opacity(glow)
-                } animation: { _ in
-                    .easeInOut(duration: 0.8)
-                }
-            case 3:
-                symbol.drawingGroup().phaseAnimator(phases) { icon, glow in
-                    icon.opacity(glow)
-                } animation: { _ in
-                    .easeInOut(duration: 0.8)
-                }
-            case 4:
-                Circle().fill(color).frame(width: 8, height: 8).frame(width: size, height: size)
-                    .phaseAnimator(phases) { dot, glow in
-                        dot.opacity(glow)
-                    } animation: { _ in
-                        .easeInOut(duration: 0.8)
-                    }
-            default:
-                symbol
+        let big = size >= Self.pill
+        let pulses = kind == 1 || (kind == 2 && big) || (kind == 3 && !big)
+        let phases: [Double] = live && !still && pulses ? [1.0, 0.45] : [1.0]
+        symbol
+            .phaseAnimator(phases) { icon, glow in
+                icon.opacity(glow)
+            } animation: { _ in
+                .easeInOut(duration: 0.8)
             }
-        }
-        .accessibilityHidden(true)
+            .accessibilityHidden(true)
     }
 }
 
