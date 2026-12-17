@@ -1,9 +1,10 @@
 # Artifacts
 
-> Status, 2026-12-17: Built in one change, PR 239. The owner approved the design on 2026-12-16 with the four
-> recommended answers (D1 to D4) and the prototype's three layout picks (L1 to L3) and added D5 (only worker threads
-> make artifacts); on 2026-12-17 asked for everything left in one change, tested once, and kept artifacts inside the
-> project (D3): no public links.
+> Status, 2026-12-18: Finished. The owner approved the design on 2026-12-16 with the four recommended answers (D1 to
+> D4) and the prototype's three layout picks (L1 to L3) and added D5 (only worker threads make artifacts); on
+> 2026-12-17 asked for everything left in one change, tested once, and kept artifacts inside the project (D3): no
+> public links. Built in PR 239, released as 1.12.0 and on the trial broker on 2026-12-18. Left open: the Artifacts
+> gaps in `gaps.md` and the boards (coding checklist, F.2).
 > Scope: `proto/`, the project side, the broker, the daemon, the Rust core, the web app, the Apple apps; migrations
 > in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -198,7 +199,7 @@ it from its data folder; a broker that cannot fetch answers 503 and the page sho
   (`DAEMON_SOCK`, `DAEMON_BIN`); a schedule's later run publishes the next version of what an earlier run made and
   takes it on.
 
-The product page holds the details: [artifacts.md](../../product/artifacts.md#live-pages).
+The product page holds the details: [artifacts.md](../../../product/artifacts.md#live-pages).
 
 ## Questions
 
@@ -215,5 +216,5 @@ The product page holds the details: [artifacts.md](../../product/artifacts.md#li
 
 ## Out of scope
 
-- People with team workspaces as a sharing level: it waits for [team-workspaces](../team-workspaces/README.md).
+- People with team workspaces as a sharing level: it waits for [team-workspaces](../../team-workspaces/README.md).
 - Deleting an artifact from the apps: phase 2's `artifact_retract` is the coordinator's, on the person's word.

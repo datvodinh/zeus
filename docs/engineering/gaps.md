@@ -15,7 +15,7 @@ repo root. The iPhone app was built first, and the web app now copies the Mac ap
 | [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/infrastructure/README.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine | [project-host-resilience](../projects/finished/project-host-resilience/README.md), [security-hardening](../projects/security-hardening/README.md) |
 | [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests | [git-source-of-truth](../projects/git-source-of-truth/README.md), [git-host-adapter](../projects/git-host-adapter/README.md), [connectors](../projects/connectors/README.md) |
 | [Workers propose, one writer commits](#workers-propose-one-writer-commits-2026-12-16) | What of [the single-writer design](../projects/finished/single-writer/README.md) is built: scoped keys on a server with no IAM API | [single-writer](../projects/finished/single-writer/README.md) |
-| [Artifacts](#artifacts) | What of [the artifacts design](../projects/artifacts/README.md) is built: late work, and what a page's sandbox leaves open | [artifacts](../projects/artifacts/README.md) |
+| [Artifacts](#artifacts) | What of [the artifacts design](../projects/finished/artifacts/README.md) is built: late work, and what a page's sandbox leaves open | [artifacts](../projects/finished/artifacts/README.md) |
 | [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events | [persistent-agents](../projects/persistent-agents/README.md) |
 | [Team workspaces](#team-workspaces-2026-12-10) | Members of a workspace, a shared chat, rules and approvals by role | [team-workspaces](../projects/team-workspaces/README.md) |
 | [Usage](#usage-2026-12-10) | Meters per account, usage records, no credit limit, warnings, a backup at a limit, pools, stop switches | [usage](../projects/usage/README.md) |
@@ -102,7 +102,7 @@ and a run's new or changed asset waits there as a proposal until the broker copi
 
 ## Artifacts
 
-[The design](../projects/artifacts/README.md) is built: worker threads publish seven kinds with versions, through the
+[The design](../projects/finished/artifacts/README.md) is built: worker threads publish seven kinds with versions, through the
 publish and intake gates; every app draws them, lists their versions and takes comments that wake the thread; the
 coordinator reviews proposals and retracts; pages load pinned libraries and keep rows through their bridge; people
 edit an artifact in the app; scripts and schedules publish. An artifact stays in its project
