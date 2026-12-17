@@ -12,7 +12,7 @@ enum ArtifactWebView {
         c.websiteDataStore = .nonPersistent()
         c.preferences.javaScriptCanOpenWindowsAutomatically = false
         #if os(iOS)
-            let w = ArtifactWebKeys(frame: .zero, configuration: c)
+            let w = WKWebView(frame: .zero, configuration: c)
             w.scrollView.isScrollEnabled = !preview
             w.isUserInteractionEnabled = !preview
             w.accessibilityIdentifier = preview ? nil : "artifact-frame"
@@ -35,7 +35,6 @@ enum ArtifactWebView {
         let url: URL
         var zoom: CGFloat = 1
         var preview = false
-        @Environment(\.deskEscape) private var escape
 
         func makeCoordinator() -> ArtifactWebRules { ArtifactWebRules(home: url) }
 
@@ -45,24 +44,6 @@ enum ArtifactWebView {
 
         func updateUIView(_ w: WKWebView, context: Context) {
             if w.pageZoom != zoom { w.pageZoom = zoom }
-            (w as? ArtifactWebKeys)?.escape = preview ? nil : escape
-        }
-    }
-
-    /// The desk's Escape while the page has the focus. The page takes the keys before any key command not asked to come
-    /// first, the window's Escape included, so this one asks to whenever Escape would close something.
-    final class ArtifactWebKeys: WKWebView {
-        var escape: DeskEscape?
-
-        override var keyCommands: [UIKeyCommand]? {
-            guard let escape, escape.next() != .nothing else { return super.keyCommands }
-            let key = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(pressEscape))
-            key.wantsPriorityOverSystemBehavior = true
-            return (super.keyCommands ?? []) + [key]
-        }
-
-        @objc private func pressEscape() {
-            escape?.run()
         }
     }
 #else
