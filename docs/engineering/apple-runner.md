@@ -11,8 +11,10 @@ stack the UI tests start (`e2e/go/webstack`); a pull request that changes only p
 Its jobs:
 
 - `plan`, on Linux, decides which UI tests run and in how many parts, and gives each macOS job its lane.
-- `check` runs lint and the unit tests on one runner.
-- `build` compiles the iPhone/iPad app and the Mac app and runs the iPhone UI tests.
+- `build` runs lint and the unit tests (in its first part), compiles the iPhone/iPad app and the Mac app, and runs
+  the iPhone UI tests. A pull request with the smoke set is one macOS job of about half an hour. Lint and the unit
+  tests do not stop the build: a failure there fails the job at its last step, after the UI tests ran.
+- `check` runs only for a dispatch with `lint` or `unit`.
 
 A fork's pull request runs it once its run is approved, with no secrets: none of its jobs use one. `testflight.yml`
 builds and uploads when a release calls it, or when dispatched.
@@ -45,9 +47,10 @@ are a slow simulator, and the other way to try again is the whole job, with its 
 
 1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`; on a
    miss it compiles through sccache, so crates that did not change come from the Actions cache).
-2. Generates the Xcode project with Tuist, starts the iPhone simulator's boot (a cold one takes six minutes, so it
-   boots behind the build), and builds the iPhone/iPad app and the Mac app for testing.
-3. Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
+2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
+3. Starts the iPhone simulator's boot, which goes on behind the next steps: a cold one takes six minutes. It is not
+   started behind the build, where the two together took 15 minutes on the runner's three cores and 7 GB.
+   Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
    a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
    `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator

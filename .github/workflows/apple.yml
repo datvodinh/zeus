@@ -108,10 +108,10 @@ jobs:
             echo "parts=$parts"
             echo "check_lane=$(((RUN + count) % 4 + 1))"
           } | tee -a "$GITHUB_OUTPUT"
-  # Lint and the unit tests share one runner: each alone waited as long for a Mac as the six test parts did.
+  # By hand: only lint, or only the unit tests. A pull request runs them in its build job, so it waits for one Mac.
   check:
     needs: plan
-    if: github.event_name != 'workflow_dispatch' || github.event.inputs.lint == 'true' || github.event.inputs.unit == 'true'
+    if: github.event_name == 'workflow_dispatch' && (github.event.inputs.lint == 'true' || github.event.inputs.unit == 'true')
     runs-on: xcode-27
     timeout-minutes: 20
     concurrency:
@@ -121,16 +121,16 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       - name: SwiftLint
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.lint == 'true'
+        if: github.event.inputs.lint == 'true'
         working-directory: apps/apple
         run: |
           mise install
           mise exec -- ./lint.sh
       - name: The Swift wire types are up to date
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.lint == 'true'
+        if: github.event.inputs.lint == 'true'
         run: mise run //apps/apple:gen:verify
       - name: The Shared package's unit tests
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.unit == 'true'
+        if: github.event.inputs.unit == 'true'
         run: mise run //apps/apple:test
   build:
     needs: plan
@@ -173,6 +173,26 @@ jobs:
         if: github.event.inputs.mac_pictures == 'true'
         run: python3 e2e/apple/mac_pictures.py --check
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      # Lint and the unit tests run here, in the first part: as jobs of their own each waited for a Mac as long as
+      # the tests did. A failure is kept for the last step, so the build and the UI tests still run.
+      - name: SwiftLint
+        id: lint
+        if: github.event_name != 'workflow_dispatch' && matrix.shard == 1
+        continue-on-error: true
+        working-directory: apps/apple
+        run: |
+          mise install
+          mise exec -- ./lint.sh
+      - name: The Swift wire types are up to date
+        id: wire
+        if: github.event_name != 'workflow_dispatch' && matrix.shard == 1
+        continue-on-error: true
+        run: mise run //apps/apple:gen:verify
+      - name: The Shared package's unit tests
+        id: unit
+        if: github.event_name != 'workflow_dispatch' && matrix.shard == 1
+        continue-on-error: true
+        run: mise run //apps/apple:test
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: core
         with:
@@ -227,10 +247,6 @@ jobs:
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           echo "PAD=$pad" >> "$GITHUB_ENV"
           echo "iPhone $phone, iPad $pad"
-          # A cold simulator takes six minutes to boot, so it boots while the apps build.
-          if [ -n "$phone" ] && [ "$BUILD_ONLY" != true ] && [ "$IN_MAC_PICTURES" != true ]; then
-            nohup xcrun simctl boot "$phone" > "$RUNNER_TEMP/boot.log" 2>&1 &
-          fi
       - name: Build for testing (iPhone/iPad simulator and Mac)
         id: build
         working-directory: apps/apple
@@ -251,6 +267,11 @@ jobs:
             tail -n 15 "$RUNNER_TEMP/build-$f.log"
           done
           [ $ios = 0 ] && [ $mac = 0 ]
+      # A cold simulator takes six minutes to boot. It boots behind the stack's start, not behind the build: on three
+      # cores and 7 GB the two together took 15 minutes where the build alone takes 5.
+      - name: Start the iPhone simulator's boot
+        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && github.event.inputs.mac_pictures != 'true'
+        run: nohup xcrun simctl boot "$PHONE" > "$RUNNER_TEMP/boot.log" 2>&1 &
       - name: Postgres
         if: env.BUILD_ONLY != 'true'
         run: |
@@ -388,3 +409,12 @@ jobs:
             ${{ runner.temp }}/build-*.log
             ${{ runner.temp }}/test-*.log
           retention-days: 5
+      - name: Lint and the unit tests passed
+        if: always() && (steps.lint.outcome == 'failure' || steps.wire.outcome == 'failure' || steps.unit.outcome == 'failure')
+        env:
+          LINT: ${{ steps.lint.outcome }}
+          WIRE: ${{ steps.wire.outcome }}
+          UNIT: ${{ steps.unit.outcome }}
+        run: |
+          echo "::error::SwiftLint: $LINT. Wire types: $WIRE. Unit tests: $UNIT. The failing step above has the lines."
+          exit 1
