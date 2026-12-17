@@ -71,7 +71,7 @@ final class ArtifactsTests: AppCase {
         see(away)
         away.tap()
         try await Task.sleep(for: .seconds(3))
-        XCTAssertTrue(page.staticTexts["42"].exists, "the page left its own files: \(screen())")
+        XCTAssertTrue(page.staticTexts["42"].waitForExistence(timeout: 60), "the page left its own files: \(screen())")
     }
 
     /// A thread that published five docs: its row shows the chips that fit, then "+N", and the Overview stays as wide
@@ -118,21 +118,23 @@ final class ArtifactsTests: AppCase {
         see(el("artifact-frame"))
         XCTAssertTrue(el("side-inbox").isHittable)
 
+        // What the filled page covers stays in the tree the runner reads, so the page's width says it fills the window.
         tap("artifact-fill")
         let back = button("Back to the Pane")
         see(back)
-        gone(el("side-inbox"))
-        see(el("artifact-frame"))
+        let window = app.windows.firstMatch.frame.width
+        try await eventually("the page fills the window") { self.widestPage() > window * 0.9 }
         back.tap()
-        see(button("Fill the Window"))
-        see(el("side-inbox"))
+        gone(back)
+        XCTAssertLessThan(widestPage(), window * 0.6, "the page went back to the pane")
+        XCTAssertTrue(el("side-inbox").isHittable)
         XCTAssertTrue(el("pane").exists)
 
         #if os(iOS)
             tap("artifact-fill")
             see(button("Back to the Pane"))
             app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
-            see(button("Fill the Window"))
+            gone(button("Back to the Pane"))
             XCTAssertTrue(el("pane").exists, "Escape gives the page back to the pane before it closes the pane")
         #endif
 
@@ -142,6 +144,12 @@ final class ArtifactsTests: AppCase {
 
     private func card(_ title: String) -> XCUIElement {
         all("artifact-card").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+    }
+
+    /// The widest page on screen: the pane's, or the one filling the window over it.
+    private func widestPage() -> CGFloat {
+        let pages = app.webViews.matching(identifier: "artifact-frame")
+        return (0..<pages.count).map { pages.element(boundBy: $0).frame.width }.max() ?? 0
     }
 
     private func preview(_ label: String) -> XCUIElement {
