@@ -23,7 +23,7 @@ struct ThreadPill: View {
                 nav.open(.thread(thread.id))
             } label: {
                 HStack(spacing: 9) {
-                    ThreadIcon(look: thread.look, live: thread.inTurn)
+                    ThreadIcon(live: thread.inTurn)
                     Text(thread.title)
                         .font(.scaled(size: Theme.mac ? 14 : 16, weight: .semibold))
                         .foregroundStyle(Theme.text)

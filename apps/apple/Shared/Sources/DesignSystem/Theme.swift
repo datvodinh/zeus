@@ -36,11 +36,6 @@ public enum Theme {
     public static let gitClosed = Color(light: Tokens.nativeLightGitClosed, dark: Tokens.nativeColorGitClosed)
     public static let diffAdded = Color(light: Tokens.nativeLightDiffAdded, dark: Tokens.nativeColorDiffAdded)
     public static let diffRemoved = Color(light: Tokens.nativeLightDiffRemoved, dark: Tokens.nativeColorDiffRemoved)
-    /// A thread's icon (design system 68), the one place a hue says a state: blue works, green is done, gray is
-    /// paused. Failed is `danger` and needs you is the accent.
-    public static let threadWorking = Color(light: Tokens.nativeLightThreadWorking, dark: Tokens.nativeColorThreadWorking)
-    public static let threadDone = Color(light: Tokens.nativeLightThreadDone, dark: Tokens.nativeColorThreadDone)
-    public static let threadIdle = Color(light: Tokens.nativeLightThreadIdle, dark: Tokens.nativeColorThreadIdle)
     public static let macInspector = Color(light: Tokens.nativeLightMacInspector, dark: Tokens.nativeColorMacInspector)
     public static let macGroup = Color(light: Tokens.nativeLightMacGroup, dark: Tokens.nativeColorMacGroup)
     public static let macRowOn = Color(light: Tokens.nativeLightMacRowOn, dark: Tokens.nativeColorMacRowOn)

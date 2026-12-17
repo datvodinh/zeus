@@ -305,14 +305,13 @@
   },
   "ThreadIcon": {
    "props": {
-    "look": "working|needs|done|failed|idle",
     "live": "bool"
    },
    "size": {
     "pill": 20,
     "label": 16
    },
-   "note": "a message bubble on a disc in the state's color, wherever a thread is named; pulses while a turn runs"
+   "note": "the message icon alone, in the text's color, wherever a thread is named; pulses while a turn runs"
   },
   "ThreadTag": {
    "props": {

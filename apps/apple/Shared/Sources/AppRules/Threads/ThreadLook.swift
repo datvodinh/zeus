@@ -1,5 +1,5 @@
-/// What a thread's icon says wherever the thread is named (design system 68): the color of its disc. The word that
-/// goes with it is `word`, and `pill` is the longer wording at the far end of a thread's pill in the chat.
+/// A thread's state as the apps say it wherever the thread is named (design system 68). `word` is the short
+/// wording, and `pill` the longer one at the far end of a thread's pill in the chat.
 public enum ThreadLook: Sendable, Equatable, CaseIterable {
     case working, needs, done, failed, idle
 

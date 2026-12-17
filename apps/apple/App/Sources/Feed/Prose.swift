@@ -157,22 +157,21 @@ struct NamedText: View {
         return out
     }
 
-    /// One thread's pill: room for its disc, the bubble glyph the renderer draws the disc behind, the name, and room
-    /// at its end. Every piece carries the same `TagStyle`, so the renderer draws one shape behind them, and the
+    /// One thread's pill: the message icon in the text's color, the name, and room at its end. Every piece carries the same `TagStyle`, so the renderer draws one shape behind them, and the
     /// spaces between them are figure spaces, which never end a line: the pill stays whole.
     private static func chip(_ title: String, id: String, look: ThreadLook, n: Int) -> Text {
         let style = TagStyle(n: n, look: look)
         var link = AttributedString(title)
         link.link = URL(string: "thread:\(id)")
+        // The whole pill sits 2 up; the icon 1 more, so its middle is the name's.
         let glyph = Text(Image(systemName: ThreadIcon.glyph))
-            .font(.system(size: Theme.mac ? 9 : 10, weight: .bold))
-            .foregroundStyle(Theme.onAccent)
+            .font(.scaled(size: Theme.mac ? 13 : 14, weight: .semibold))
+            .foregroundStyle(Theme.text)
             .accessibilityLabel(look.word)
-            .baselineOffset(2)
-            .customAttribute(TagDisc(look: look))
+            .baselineOffset(3)
             .customAttribute(style)
-        let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 12)).customAttribute(style)
-        let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 15)).customAttribute(style)
+        let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
+        let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 9)).customAttribute(style)
         let body = Text(link).font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold)).foregroundStyle(Theme.text).customAttribute(style)
         let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 15)).customAttribute(style)
         return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
@@ -200,13 +199,8 @@ struct TagStyle: TextAttribute {
     let look: ThreadLook?
 }
 
-/// Marks the bubble glyph of a thread's tag: the renderer draws the icon's disc behind it.
-struct TagDisc: TextAttribute {
-    let look: ThreadLook
-}
-
 /// Draws each tag as a pill on the line it is on (design system 68): the page's own color with a hairline, 26 tall,
-/// so it stands out on the page and inside a gray bubble alike, then a thread's disc in the color of its state, then
+/// so it stands out on the page and inside a gray bubble alike, then
 /// the text. Code in a line gets its chip the same way (`codeChips`, design system 61).
 struct TagRenderer: TextRenderer {
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
@@ -224,14 +218,7 @@ struct TagRenderer: TextRenderer {
                 ctx.fill(pill, with: .color(Theme.bg))
                 ctx.stroke(pill, with: .color(Theme.sep), lineWidth: 1)
             }
-            for run in line {
-                if let d = run[TagDisc.self], let t = run[TagStyle.self], let box = boxes[t.n] {
-                    let side = ThreadIcon.pill
-                    let disc = CGRect(x: run.typographicBounds.rect.midX - side / 2, y: box.midY - side / 2, width: side, height: side)
-                    ctx.fill(Circle().path(in: disc), with: .color(d.look.color))
-                }
-                ctx.draw(run)
-            }
+            for run in line { ctx.draw(run) }
         }
     }
 }

@@ -204,7 +204,7 @@ struct ThreadStatus: View {
         let words = finished ? ThreadWords.done(t) : ThreadWords.status(t, machine: machine, plan: tv.plan)
         let strong = t.state == "needs_you"
         HStack(spacing: 6) {
-            ThreadIcon(look: t.look, live: t.inTurn, size: ThreadIcon.label)
+            ThreadIcon(live: t.inTurn, size: ThreadIcon.label)
             Theme.timed(words, 16)
                 .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
                 .foregroundStyle(strong ? Theme.text : Theme.text2)

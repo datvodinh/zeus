@@ -64,7 +64,7 @@ struct ThreadHead: View {
             plan.set(!plan.open)
         } label: {
             HStack(spacing: 9) {
-                ThreadIcon(look: t.look, live: t.inTurn)
+                ThreadIcon(live: t.inTurn)
                 Text(t.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 0)
                 if !count.isEmpty {

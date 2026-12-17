@@ -54,7 +54,7 @@ struct PlanSteps: View {
 }
 
 /// One step, 17 pt on up to two lines and at least 44 tall: a check on a light circle when done, a dot in the
-/// working color when it is in hand, the red × when it failed, a ring to do. Nothing in a plan pulses.
+/// accent when it is in hand, the red × when it failed, a ring to do. Nothing in a plan pulses.
 struct PlanRow: View {
     let step: StepVm
     let now: Bool
@@ -70,8 +70,8 @@ struct PlanRow: View {
                 } else if now, step.state == "failed" {
                     MarkGlyph(mark: .failed)
                 } else if now {
-                    Circle().fill(Theme.threadWorking).frame(width: 10, height: 10)
-                        .background(Circle().fill(Theme.threadWorking.opacity(0.18)).frame(width: 18, height: 18))
+                    Circle().fill(Theme.accent).frame(width: 10, height: 10)
+                        .background(Circle().fill(Theme.accent.opacity(0.18)).frame(width: 18, height: 18))
                 } else {
                     Circle().strokeBorder(Theme.text3, lineWidth: 1.8).frame(width: 18, height: 18)
                 }

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { cx } from "../../lib/cx.ts";
 import { Icon } from "../basics/Icon.tsx";
 
-/** A plan's steps (design system 69): a check on a light circle when done, a dot in the working color for the one
+/** A plan's steps (design system 69): a check on a light circle when done, a dot in the accent for the one
  * in hand, a ring to do. Once the thread is at rest none is in hand: a step it left at "now" is drawn as not done. */
 export function ChecklistPin({
   steps,

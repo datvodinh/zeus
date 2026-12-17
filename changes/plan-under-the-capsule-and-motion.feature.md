@@ -1,7 +1,7 @@
 ### Everywhere
 
 - A thread's plan opens under its capsule: the capsule stays where it is and the steps drop from it as one card,
-  with the step in hand marked in blue. The capsule, a touch outside or Escape closes it, and the thread under it
+  with the step in hand marked by a dot. The capsule, a touch outside or Escape closes it, and the thread under it
   no longer moves.
 - Everything that moves uses one of four motions, so two things that move together move alike.
 - Long text that folds (a brief, a message sent on) opens and closes smoothly instead of jumping.

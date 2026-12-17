@@ -308,7 +308,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   bubble as wide as their text (`.cbub`, design system 67);
   a thread's post is a gray bubble too, with the thread's icon, title and time as a label on top
   (`feed/ThreadLabel.tsx`), one per run of posts; a thread the coordinator starts is a white pill of its own
-  (`feed/ThreadPill.tsx`, design system 68) with the thread's icon in its state's color, which reads "Step 2 of 5"
+  (`feed/ThreadPill.tsx`, design system 68) with the thread's icon, which reads "Step 2 of 5"
   while it works and "Done · 12:02" once the thread is at rest; a thread whose question is open shows "asks" over
   the question instead;
   tool runs show only inside a thread. The composer is the Mac's one glass row: plus, field, mic (the browser's speech
@@ -331,7 +331,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
   thread's glass capsule (its icon, title and the plan count "2/5"; a click drops the plan's steps from under it,
-  `PlanCapsule.tsx`, [design system 04](design/design_system/04_components_and_assets.md#the-plan)), then the status line, which reads "Done · 12:02" beside the green icon once the
+  `PlanCapsule.tsx`, [design system 04](design/design_system/04_components_and_assets.md#the-plan)), then the status line, which reads "Done · 12:02" once the
   thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
   who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble,
   folded to six lines with Show more when it is long (`feed/Brief.tsx`, `briefFold.ts`); a
@@ -631,7 +631,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   the system's soft edge over it,
   coordinator prose at 21 pt in its gray bubble (`GrayBubble`, design system 67), where
   `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a white capsule with a hairline behind
-  the tag's runs and the icon's disc in the color of the thread's state; a tag never breaks across lines, a name longer than the line is cut at its end; a tap opens the thread). A thread's own post is a gray bubble with the thread's
+  the tag's runs, the message icon in the text's color; a tag never breaks across lines, a name longer than the line is cut at its end; a tap opens the thread). A thread's own post is a gray bubble with the thread's
   label on top (`ThreadLabel`), and a thread the coordinator started without naming it shows as a pill of its own (`ThreadPill`, design system 68); a thread that asks
   shows only its "asks" label above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).

@@ -1,41 +1,26 @@
 /* A thread wherever it is named (design system 68): its icon, the inline pill, the row in the chat, the label on its
  * bubble, and the "To" bubble of a message sent on to it. */
 
-/* The icon: a message bubble on a disc in the state's color. The one place hue says a state. */
+/* The icon: the app's message icon alone, in the color of the words around it. No disc and no hue. */
 .tic {
   display: inline-grid;
   place-items: center;
   flex: none;
   width: 20px;
   height: 20px;
-  border-radius: 50%;
-  background: var(--th-idle);
 }
-.tic svg {
-  display: block;
-  width: 12px;
-  height: 12px;
-  fill: var(--on-accent);
+.tic .i {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
 }
 .tic.s {
   width: 16px;
   height: 16px;
 }
-.tic.s svg {
-  width: 10px;
-  height: 10px;
-}
-.tic-working {
-  background: var(--th-working);
-}
-.tic-needs {
-  background: var(--accent);
-}
-.tic-done {
-  background: var(--th-done);
-}
-.tic-failed {
-  background: var(--red);
+.tic.s .i {
+  width: 15px;
+  height: 15px;
 }
 .tic.live {
   animation: ticpulse 1.6s ease-in-out infinite;

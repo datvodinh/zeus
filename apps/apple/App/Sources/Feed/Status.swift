@@ -149,7 +149,7 @@ struct StatusLine: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            ThreadIcon(look: thread.look, live: thread.inTurn, size: ThreadIcon.label, inverted: inverted)
+            ThreadIcon(live: thread.inTurn, size: ThreadIcon.label, inverted: inverted)
             Text(thread.stateLine)
                 .font(Theme.F.status)
                 .lineLimit(1)
