@@ -62,9 +62,8 @@ concurrency:
   cancel-in-progress: true
 
 # The account runs five Mac jobs at once and a release needs one of them the moment it is cut. Every job here takes
-# one of four lanes (the mac-tests-<n> groups, one job in a lane at a time, across every run), so tests never hold
-# more than four. `queue: max` makes a lane's later jobs wait their turn instead of cancelling each other. The plan
-# job gives each job the emptiest lane.
+# one of four lanes (the mac-tests-<n> groups, one job in a lane at a time, across every run; plan picks the lane),
+# so tests never hold more than four. `queue: max` makes a lane's later jobs wait instead of cancelling each other.
 
 jobs:
   # Which UI tests run and in how many parts: the classes a pull request's change touches
