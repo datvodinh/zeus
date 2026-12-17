@@ -32,6 +32,7 @@ import SwiftUI
             #if arch(arm64)
                 PerfStalls.shared.begin()
             #endif
+            PerfVariant.shared.cycle()
         }
 
         private static func ms() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
@@ -120,11 +121,37 @@ enum Perf {
         #endif
     }
 
+    static func note(_ what: String) {
+        #if DEBUG && os(iOS)
+            PerfProbe.shared.note(what)
+        #endif
+    }
+
     static func now() -> Double { CFAbsoluteTimeGetCurrent() }
 
     static func spent(_ name: String, since t0: Double) {
         #if DEBUG && os(iOS)
             PerfProbe.shared.add(name, CFAbsoluteTimeGetCurrent() - t0)
         #endif
+    }
+}
+
+/// Scratch: which way the thread icon pulses, changed every six seconds so one run compares them all.
+@MainActor
+@Observable
+final class PerfVariant {
+    static let shared = PerfVariant()
+    var kind = 0
+    @ObservationIgnored private var timer: Timer?
+
+    func cycle() {
+        guard timer == nil else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: 6, repeats: true) { _ in
+            Task { @MainActor in
+                let v = PerfVariant.shared
+                v.kind = (v.kind + 1) % 5
+                Perf.note("variant \(v.kind)")
+            }
+        }
     }
 }

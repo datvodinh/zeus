@@ -22,15 +22,48 @@ struct ThreadIcon: View {
 
     private var color: Color { ink ?? (inverted ? Theme.onAccent : size < Self.pill ? Theme.text2 : Theme.text) }
 
-    var body: some View {
+    private var symbol: some View {
         Image(systemName: Self.glyph)
             .font(.system(size: size * 0.78, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: size, height: size)
-            // The pulse is the symbol's own effect, which the system draws: a pulse SwiftUI animates redraws the glass
-            // capsule around the icon on every frame, and a thread at rest then drops frames.
-            .symbolEffect(.pulse, options: .repeat(.continuous), isActive: live && !still)
-            .accessibilityHidden(true)
+    }
+
+    var body: some View {
+        let kind = PerfVariant.shared.kind
+        let phases: [Double] = live && !still ? [1.0, 0.45] : [1.0]
+        Group {
+            switch kind {
+            case 1:
+                symbol.phaseAnimator(phases) { icon, glow in
+                    icon.opacity(glow)
+                } animation: { _ in
+                    .easeInOut(duration: 0.8)
+                }
+            case 2:
+                symbol.phaseAnimator(phases) { icon, glow in
+                    icon.compositingGroup().opacity(glow)
+                } animation: { _ in
+                    .easeInOut(duration: 0.8)
+                }
+            case 3:
+                symbol.drawingGroup().phaseAnimator(phases) { icon, glow in
+                    icon.opacity(glow)
+                } animation: { _ in
+                    .easeInOut(duration: 0.8)
+                }
+            case 4:
+                Circle().fill(color).frame(width: 8, height: 8).frame(width: size, height: size)
+                    .phaseAnimator(phases) { dot, glow in
+                        dot.opacity(glow)
+                    } animation: { _ in
+                        .easeInOut(duration: 0.8)
+                    }
+            default:
+                symbol
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
