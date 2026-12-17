@@ -196,21 +196,20 @@ struct BottomFade: ViewModifier {
     }
 }
 
-/// Content fading out over its top edge, for a feed pinned under something that isn't a bar.
+/// Content fading out over its top edge, for a feed pinned under something that isn't a bar. A strip of the page's
+/// own color over the edge and not a mask around the feed: a masked feed is drawn off screen on every scrolled frame.
 private struct TopFade: ViewModifier {
     let on: Bool
     let height: CGFloat
 
     func body(content: Content) -> some View {
-        if on {
-            content.mask {
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, Theme.mask], startPoint: .top, endPoint: .bottom).frame(height: height)
-                    Theme.mask.ignoresSafeArea(edges: [.horizontal, .bottom])
-                }
+        content.overlay(alignment: .top) {
+            if on {
+                LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: height)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
-        } else {
-            content
         }
     }
 }
