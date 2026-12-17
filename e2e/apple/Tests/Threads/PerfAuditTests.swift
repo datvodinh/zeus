@@ -50,6 +50,28 @@ final class PerfAuditTests: ShotCase {
         return String(bytes: data, encoding: .utf8) ?? ""
     }
 
+    /// The control: a system search field on a plain list, so the keyboard's own cost on this machine is known.
+    private func plainField() async throws {
+        let search = app.searchFields.firstMatch
+        if !search.exists { app.swipeDown() }
+        guard search.waitForExistence(timeout: 10) else { return }
+        search.tap()
+        skipKeyboardIntro()
+        let spot = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 200, dy: 420))
+        for i in 1...3 {
+            let cancel = app.buttons["Cancel"].firstMatch
+            let close = app.buttons["Close"].firstMatch
+            try await move("SearchBlur\(i)") {
+                if cancel.exists { cancel.tap() } else if close.exists { close.tap() } else { spot.tap() }
+            }
+            try await move("SearchFocus\(i)") { search.tap() }
+        }
+        let cancel = app.buttons["Cancel"].firstMatch
+        let close = app.buttons["Close"].firstMatch
+        if cancel.exists { cancel.tap() } else if close.exists { close.tap() } else { spot.tap() }
+        try await Task.sleep(for: .seconds(1))
+    }
+
     func testMoves() async throws {
         try XCTSkipUnless(shots)
         try XCTSkipIf(wide)
@@ -58,6 +80,7 @@ final class PerfAuditTests: ShotCase {
         try await broker.coordinator(PlanShotsTests.coordinator)
         try await broker.machine("linux-02", scenario: try worker())
         try await launch(appearance: "light")
+        try await plainField()
         openChat("Billing web")
         send("start: plan")
         see(text("is rewriting the refunds page"), 60)
@@ -86,6 +109,7 @@ final class PerfAuditTests: ShotCase {
         shot("PerfChat")
         print("PERF:TRACE")
         try await Task.sleep(for: .seconds(4))
+        try await move("IdleChat", settle: 5) {}
 
         for i in 1...3 {
             try await move("ComposerFocus\(i)") { box.tap() }
@@ -110,6 +134,7 @@ final class PerfAuditTests: ShotCase {
         see(el("calls-line"), 60)
         try await Task.sleep(for: .seconds(3))
         shot("PerfThread")
+        try await move("IdleThread", settle: 5) {}
 
         let tbox = el("composer")
         for i in 1...3 {
@@ -121,6 +146,7 @@ final class PerfAuditTests: ShotCase {
         try await move("ThreadComposerBlur4") { feedSpot.tap() }
         for i in 1...3 {
             try await move("PlanOpen\(i)") { self.tap("thread-capsule") }
+            if i == 1 { try await move("IdlePlan", settle: 5) {} }
             try await move("PlanClose\(i)") { self.tap("plan-close") }
         }
         for i in 1...2 {

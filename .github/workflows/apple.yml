@@ -263,7 +263,7 @@ jobs:
                if grep -q "PERF:TRACE" "$RUNNER_TEMP/test-phone.log" 2>/dev/null; then
                  pid=$(xcrun simctl spawn "$PHONE" launchctl list | awk '$3 ~ /^UIKitApplication:com\.datvodinh\.zeus\[/ {print $1}' | head -1)
                  echo "profiling pid $pid" > "$RUNNER_TEMP/xctrace.log"
-                 [ -n "$pid" ] && xcrun xctrace record --template 'Time Profiler' --attach "$pid" --time-limit 100s --no-prompt --output "$RUNNER_TEMP/perf.trace" >> "$RUNNER_TEMP/xctrace.log" 2>&1
+                 [ -n "$pid" ] && xcrun xctrace record --template 'Time Profiler' --device "$PHONE" --attach "$pid" --time-limit 100s --no-prompt --output "$RUNNER_TEMP/perf.trace" >> "$RUNNER_TEMP/xctrace.log" 2>&1
                  break
                fi
                grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
@@ -311,7 +311,7 @@ jobs:
         if: always() && github.event.inputs.shots == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          d=$(xcrun simctl get_app_container "$PHONE" com.datvodinh.zeus data 2>/dev/null) && cp "$d/Documents/perf.log" "$RUNNER_TEMP/shots/perf.log" || true
+          d=$(xcrun simctl get_app_container "$PHONE" com.datvodinh.zeus data 2>/dev/null) && xcrun swift-demangle --simplified < "$d/Documents/perf.log" > "$RUNNER_TEMP/shots/perf.log" || true
           grep -a -E "MOVE |DONE |PERF:" "$RUNNER_TEMP/test-phone.log" > "$RUNNER_TEMP/shots/moves.log" || true
           cp "$RUNNER_TEMP/xctrace.log" "$RUNNER_TEMP/shots/" || true
           if [ -d "$RUNNER_TEMP/perf.trace" ]; then

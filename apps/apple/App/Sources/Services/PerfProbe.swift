@@ -29,6 +29,9 @@ import SwiftUI
             let l = CADisplayLink(target: PerfTicker(self), selector: #selector(PerfTicker.tick(_:)))
             l.add(to: .main, forMode: .common)
             link = l
+            #if arch(arm64)
+                PerfStalls.shared.begin()
+            #endif
         }
 
         private static func ms() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
@@ -54,6 +57,10 @@ import SwiftUI
             lastFrame = now
             let late = (CACurrentMediaTime() - l.timestamp) * 1000
             buffer += "\(Self.ms()) F \(String(format: "%.1f", gap)) \(String(format: "%.1f", late))\n"
+            #if arch(arm64)
+                PerfStalls.shared.alive()
+                for s in PerfStalls.shared.drain() { buffer += s + "\n" }
+            #endif
             if !hits.isEmpty || !spent.isEmpty {
                 let h = hits.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
                 let s = spent.sorted { $0.key < $1.key }.map { "\($0.key)=\(String(format: "%.2f", $0.value))" }.joined(separator: ",")
