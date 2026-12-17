@@ -249,6 +249,7 @@ test("a commit that ships something with no change file is released under its ti
   r.write({
     "docs/engineering/ci.md": "x\n",
     "broker/main_test.go": "package main\n",
+    "apps/shared/client-core/src/fold_test.rs": "",
     "e2e/go/a.go": "package e2e\n",
     "tools/a.mjs": "",
     "mise.toml": "",
