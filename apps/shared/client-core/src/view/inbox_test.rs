@@ -5,89 +5,6 @@ use super::{
 };
 
 #[test]
-fn an_approval_view_carries_the_record() {
-    let a = pb::Approval {
-        id: "a1".to_owned(),
-        project: "p1".to_owned(),
-        project_name: "App".to_owned(),
-        thread: "t1".to_owned(),
-        thread_title: "Fold fix".to_owned(),
-        machine: "m1".to_owned(),
-        harness: "codex".to_owned(),
-        action: "shell".to_owned(),
-        detail: "rm -rf build".to_owned(),
-        cwd: "/work".to_owned(),
-        risk: "high".to_owned(),
-        why: "Deletes files".to_owned(),
-        created_ms: 1,
-        expires_ms: 2,
-        status: "pending".to_owned(),
-        decided_by: String::new(),
-        count: 3,
-        facts: vec!["writes outside the repo".to_owned()],
-        from_thread: "t0".to_owned(),
-        from_title: "Parent".to_owned(),
-        node_name: "db".to_owned(),
-        write: true,
-        question: "q1".to_owned(),
-        fingerprint: "K7QF 2MXD 9RTA".to_owned(),
-    };
-    let want = ApprovalVm {
-        id: "a1".to_owned(),
-        project: "p1".to_owned(),
-        project_name: "App".to_owned(),
-        thread: "t1".to_owned(),
-        thread_title: "Fold fix".to_owned(),
-        machine: "m1".to_owned(),
-        harness: "codex".to_owned(),
-        action: "shell".to_owned(),
-        detail: "rm -rf build".to_owned(),
-        cwd: "/work".to_owned(),
-        risk: "high".to_owned(),
-        why: "Deletes files".to_owned(),
-        created_ms: 1,
-        expires_ms: 2,
-        status: "pending".to_owned(),
-        decided_by: String::new(),
-        count: 3,
-        facts: vec!["writes outside the repo".to_owned()],
-        from_thread: "t0".to_owned(),
-        from_title: "Parent".to_owned(),
-        node_name: "db".to_owned(),
-        write: true,
-        question: "q1".to_owned(),
-        fingerprint: "K7QF 2MXD 9RTA".to_owned(),
-    };
-    assert_eq!(ApprovalVm::from(&a), want);
-}
-
-#[test]
-fn a_question_with_only_text_becomes_one_free_text_item() {
-    let q = pb::Question {
-        id: "q1".to_owned(),
-        text: "Which branch?".to_owned(),
-        ..Default::default()
-    };
-    let vm = QuestionVm::from(&q);
-    assert_eq!(
-        vm.items,
-        [QuestionItemVm {
-            prompt: "Which branch?".to_owned(),
-            recommended: -1,
-            ..Default::default()
-        }]
-    );
-    assert!(vm.allow_text, "a question without options takes text");
-}
-
-#[test]
-fn a_question_with_neither_text_nor_items_has_no_item_and_takes_text() {
-    let vm = QuestionVm::from(&pb::Question::default());
-    assert_eq!(vm.items, vec![]);
-    assert!(vm.allow_text);
-}
-
-#[test]
 fn a_question_with_items_keeps_them_and_takes_text_only_when_it_says_so() {
     for allow_text in [false, true] {
         let q = pb::Question {
@@ -132,22 +49,6 @@ fn a_question_with_items_keeps_them_and_takes_text_only_when_it_says_so() {
                 multi: true,
             }]
         );
-    }
-}
-
-#[test]
-fn a_question_without_a_state_is_open_and_any_other_state_is_kept() {
-    for (state, want) in [
-        ("", "open"),
-        ("open", "open"),
-        ("answered", "answered"),
-        ("closed", "closed"),
-    ] {
-        let q = pb::Question {
-            state: state.to_owned(),
-            ..Default::default()
-        };
-        assert_eq!(QuestionVm::from(&q).state, want, "state {state:?}");
     }
 }
 

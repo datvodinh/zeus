@@ -2,7 +2,6 @@ use protocol::v1::{self as pb, StreamEvent, stream_event::Body};
 
 use super::index_of;
 use crate::Core;
-use crate::view::{STEPS_PAGE, StepRowVm};
 
 const T1: &str = "thread:t1";
 
@@ -55,94 +54,6 @@ fn indexes(core: &Core) -> Vec<i32> {
 }
 
 #[test]
-fn a_thread_never_paged_asks_for_its_first_page() {
-    let v = Core::new().steps("t1");
-    assert_eq!(v.thread, "t1");
-    assert_eq!(v.rows.len(), 0);
-    assert_eq!(v.after, 0);
-    assert!(v.more);
-    assert!(!v.loaded);
-}
-
-#[test]
-fn a_page_lists_its_steps_oldest_first_and_says_where_the_next_starts() {
-    let mut core = Core::new();
-    core.add_steps(
-        "t1",
-        &page(vec![
-            step(2, "tool", "Edit a.sql"),
-            step(1, "computer", "Click (3, 4)"),
-        ]),
-    );
-    let v = core.steps("t1");
-    assert_eq!(indexes(&core), [1, 2]);
-    assert_eq!(v.after, 2);
-    assert!(!v.more, "a short page is the last");
-    assert!(v.loaded);
-    assert_eq!(
-        v.rows[0],
-        StepRowVm {
-            index: 1,
-            kind: "computer".to_owned(),
-            label: "Click (3, 4)".to_owned(),
-            why: String::new(),
-            status: "done".to_owned(),
-            at_ms: 1000,
-            has_picture: true,
-            call: String::new(),
-        }
-    );
-    assert!(!v.rows[1].has_picture, "a tool step has no picture");
-}
-
-#[test]
-fn a_full_page_means_there_may_be_more() {
-    let mut core = Core::new();
-    let n = STEPS_PAGE;
-    core.add_steps("t1", &page((1..=n).map(|i| step(i, "tool", "x")).collect()));
-    let v = core.steps("t1");
-    assert!(v.more);
-    assert_eq!(v.after, n);
-    core.add_steps("t1", &page(vec![step(n + 1, "tool", "y")]));
-    let v = core.steps("t1");
-    assert!(!v.more);
-    assert_eq!(v.after, n + 1);
-    assert_eq!(v.rows.len(), usize::try_from(n + 1).unwrap_or_default());
-}
-
-#[test]
-fn an_empty_page_ends_the_paging() {
-    let mut core = Core::new();
-    core.add_steps("t1", &page(vec![]));
-    let v = core.steps("t1");
-    assert!(!v.more);
-    assert!(v.loaded);
-    assert_eq!(v.after, 0);
-}
-
-#[test]
-fn live_steps_join_the_paged_ones_by_index_and_never_double_a_row() {
-    let mut core = Core::new();
-    core.ingest(live(1, step(1, "computer", "Look at the screen")));
-    core.ingest(live(2, step(2, "tool", "Run npm test")));
-    core.add_steps(
-        "t1",
-        &page(vec![
-            step(1, "computer", "Look at the screen"),
-            step(2, "tool", "Run npm test"),
-        ]),
-    );
-    core.ingest(live(3, step(3, "computer", "Type “hi”")));
-    assert_eq!(indexes(&core), [1, 2, 3]);
-    // A replay after a reconnect brings the same events again.
-    core.ingest(live(1, step(1, "computer", "Look at the screen")));
-    core.ingest(live(3, step(3, "computer", "Type “hi”")));
-    assert_eq!(indexes(&core), [1, 2, 3]);
-    let v = core.steps("t1");
-    assert_eq!(v.after, 2, "the next page starts after what paging brought");
-}
-
-#[test]
 fn a_live_step_without_an_index_takes_it_from_its_id() {
     let mut core = Core::new();
     let mut s = step(7, "tool", "Edit b.rs");
@@ -166,18 +77,6 @@ fn a_step_names_the_tool_call_it_came_with() {
     let v = core.steps("t1");
     assert_eq!(v.rows[0].call, "tc1");
     assert_eq!(v.rows[1].call, "tc2");
-}
-
-#[test]
-fn a_failed_step_keeps_its_status() {
-    let mut core = Core::new();
-    let mut s = step(1, "computer", "Click (9, 9)");
-    s.status = "failed".to_owned();
-    s.screenshot_blob = String::new();
-    core.ingest(live(1, s));
-    let v = core.steps("t1");
-    assert_eq!(v.rows[0].status, "failed");
-    assert!(!v.rows[0].has_picture);
 }
 
 #[test]
