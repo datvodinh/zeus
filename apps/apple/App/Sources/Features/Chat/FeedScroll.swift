@@ -54,8 +54,9 @@ struct FeedScroll<Content: View, Top: View>: View {
                 // Its height, the room it has under the bars, and how far it stands from its end: a change in any may have moved it.
                 let fromEnd = g.contentSize.height - g.visibleRect.maxY
                 return [g.contentSize.height, g.containerSize.height, g.contentInsets.bottom, fromEnd].map { $0.rounded() }
-            } action: { _, _ in
+            } action: { _, now in
                 settle(proxy)
+                stand(fromEnd: now[3], room: now[1])
             }
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
@@ -71,17 +72,6 @@ struct FeedScroll<Content: View, Top: View>: View {
                     if Task.isCancelled { return }
                     settle(proxy)
                 }
-            }
-            .onScrollGeometryChange(for: Bool.self) { g in
-                g.visibleRect.maxY >= g.contentSize.height - 80
-            } action: { _, near in
-                nearBottom = near
-                if near { fresh = false }
-            }
-            .onScrollGeometryChange(for: Bool.self) { g in
-                g.contentSize.height - g.visibleRect.maxY > max(240, g.containerSize.height * 0.6)
-            } action: { _, now in
-                withAnimation(.easeOut(duration: 0.2)) { far = now }
             }
             .onChange(of: last) { _, _ in
                 if nearBottom {
@@ -154,6 +144,16 @@ extension FeedScroll {
         guard FeedLaying.settle(touched: touched, revealing: reveal != nil, sinceOpenMs: since, done: settled) else { return }
         settled += 1
         proxy.scrollTo("bottom", anchor: .bottom)
+    }
+
+    /// Where the feed stands, read from the numbers that settle it. An observer of its own for each answer missed
+    /// the move to the end when a long chat opened, and the arrow stayed up over a feed at its end.
+    private func stand(fromEnd: CGFloat, room: CGFloat) {
+        let near = FeedLaying.near(fromEnd: fromEnd)
+        if near != nearBottom { nearBottom = near }
+        if near, fresh { fresh = false }
+        let away = FeedLaying.far(fromEnd: fromEnd, room: room)
+        if away != far { withAnimation(.easeOut(duration: 0.2)) { far = away } }
     }
 
     /// One tap all the way down. The feed lays its rows out lazily, so the animated jump aims at an estimated end and

@@ -3,7 +3,6 @@
 package standby
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -94,54 +93,6 @@ func bodies(frames []*pb.HostFrame) []string {
 	return out
 }
 
-func TestPassCopiesAChangedProjectToItsStandbyPieceByPiece(t *testing.T) {
-	t.Parallel()
-	s, fl, _ := newStandby(t)
-	rows := &pb.HostFrame{Kind: tunnel.KindMoveRows, Body: []byte("rows")}
-	blob := &pb.HostFrame{Kind: tunnel.KindMoveBlob, Body: []byte("blob")}
-	end := &pb.HostFrame{Kind: tunnel.KindMoveBlobEnd}
-	from := fl.Connect(t, "m1", script{
-		tunnel.KindCopyList:     says(`{}`),
-		tunnel.KindCopyMark:     says("mark-2"),
-		tunnel.KindCopyOutBegin: says("mark-2"),
-		tunnel.KindMoveOutNext:  pieces(t, rows, blob, end),
-	}.answer)
-	from.Open(t, 7)
-	to := fl.Connect(t, "m2", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Schema: 7, Mark: "mark-1"}})}.answer)
-	to.Open(t, 7)
-	fl.Hold(t, "m1", held("p1", "m1", "m2"))
-
-	s.Pass(t.Context())
-
-	begins := to.Frames(tunnel.KindCopyBegin)
-	var begin tunnel.CopyBegin
-	if len(begins) != 1 || json.Unmarshal(begins[0].Body, &begin) != nil {
-		t.Fatalf("copy.begin frames = %v", begins)
-	}
-	if want := (tunnel.CopyBegin{Project: "p1", Schema: 7, Mark: "mark-2", From: "m1"}); begin != want {
-		t.Fatalf("copy.begin = %+v, want %+v", begin, want)
-	}
-	got := to.Frames(tunnel.KindCopyPiece)
-	if len(got) != 3 {
-		t.Fatalf("%d pieces kept, want 3", len(got))
-	}
-	for i, want := range []*pb.HostFrame{rows, blob, end} {
-		f := &pb.HostFrame{}
-		if err := proto.Unmarshal(got[i].Body, f); err != nil || f.Kind != want.Kind || !bytes.Equal(f.Body, want.Body) {
-			t.Fatalf("piece %d = %v (%v), want %v", i, f, err, want)
-		}
-	}
-	if c := bodies(to.Frames(tunnel.KindCopyCommit)); len(c) != 1 || c[0] != "p1" {
-		t.Fatalf("commits = %v", c)
-	}
-	if n := len(to.Frames(tunnel.KindCopyAbort)); n != 0 {
-		t.Fatalf("%d aborts after a copy that was kept", n)
-	}
-	if a := bodies(from.Frames(tunnel.KindMoveOutAbort)); len(a) != 1 || a[0] != "p1" {
-		t.Fatalf("the snapshot was let go %v times, want once for p1", a)
-	}
-}
-
 func TestPassCopiesNothingWhenTheStandbyHasTheSameMark(t *testing.T) {
 	t.Parallel()
 	s, fl, _ := newStandby(t)
@@ -156,20 +107,6 @@ func TestPassCopiesNothingWhenTheStandbyHasTheSameMark(t *testing.T) {
 	}
 	if n := len(from.Frames(tunnel.KindCopyOutBegin)) + len(to.Frames(tunnel.KindCopyBegin)); n != 0 {
 		t.Fatal("a copy was started though nothing changed")
-	}
-}
-
-func TestPassSkipsAProjectWithNoStandbyOrWhoseStandbyIsItsOwnComputer(t *testing.T) {
-	t.Parallel()
-	s, fl, _ := newStandby(t)
-	from := fl.Run(t, "m1", script{tunnel.KindCopyList: says(`{}`), tunnel.KindCopyMark: says("mark")}.answer)
-	fl.Hold(t, "m1", held("p1", "m1", ""))
-	fl.Hold(t, "m1", held("p2", "m1", "m1"))
-
-	s.Pass(t.Context())
-
-	if n := len(from.Frames(tunnel.KindCopyMark, tunnel.KindCopyOutBegin)); n != 0 {
-		t.Fatalf("%d copy frames for projects that have no other computer as standby", n)
 	}
 }
 
@@ -223,24 +160,6 @@ func TestACopyTheStandbyRefusesIsNotCommitted(t *testing.T) {
 	}
 	if n := len(from.Frames(tunnel.KindMoveOutAbort)); n != 1 {
 		t.Fatalf("the snapshot was let go %d times, want once", n)
-	}
-}
-
-func TestPassRemovesTheCopyAComputerKeepsOfAProjectItIsNoLongerTheStandbyOf(t *testing.T) {
-	t.Parallel()
-	s, fl, _ := newStandby(t)
-	fl.Run(t, "m1", script{tunnel.KindCopyList: says(`{}`), tunnel.KindCopyMark: says("mark")}.answer)
-	now := fl.Run(t, "m2", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Mark: "mark"}})}.answer)
-	old := fl.Run(t, "m3", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Mark: "old"}})}.answer)
-	fl.Hold(t, "m1", held("p1", "m1", "m2"))
-
-	s.Pass(t.Context())
-
-	if d := bodies(old.Frames(tunnel.KindCopyDrop)); len(d) != 1 || d[0] != "p1" {
-		t.Fatalf("drops on the computer that was the standby = %v, want p1", d)
-	}
-	if n := len(now.Frames(tunnel.KindCopyDrop)); n != 0 {
-		t.Fatal("the standby was told to drop its own copy")
 	}
 }
 
@@ -302,46 +221,6 @@ func asides(t *testing.T, fl *homestest.Fleet) int {
 		t.Fatalf("asides: %v", err)
 	}
 	return n
-}
-
-func TestAStandbyTakesAProjectOverOnceItsComputerStayedAway(t *testing.T) {
-	t.Parallel()
-	s, fl, _ := newStandbyAfter(t, time.Minute)
-	to := fl.Run(t, "m2", script{
-		tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Schema: 1, Mark: "mark"}}),
-		tunnel.KindSideCall: says(`{}`),
-	}.answer)
-	fl.Hold(t, "m1", held("p1", "m1", "m2"))
-	heard(t, fl, "m1", 30*time.Second)
-
-	s.Pass(t.Context())
-	if n := len(to.Frames(tunnel.KindCopyTake)); n != 0 {
-		t.Fatal("the project was taken before its computer was away a minute")
-	}
-	heard(t, fl, "m1", 2*time.Minute)
-	s.Pass(t.Context())
-
-	takes := to.Frames(tunnel.KindCopyTake)
-	var take tunnel.CopyTake
-	if len(takes) != 1 || json.Unmarshal(takes[0].Body, &take) != nil {
-		t.Fatalf("copy.take frames = %v", takes)
-	}
-	if want := (tunnel.CopyTake{Project: "p1", Machine: "m2", For: "m1"}); take != want {
-		t.Fatalf("copy.take = %+v, want %+v", take, want)
-	}
-	if got := home(t, fl, "p1"); got != "m2" {
-		t.Fatalf("the project's home is %q, want its standby", got)
-	}
-	if asides(t, fl) != 1 {
-		t.Fatal("nothing written down for the computer that held it to put its rows aside")
-	}
-	if d := bodies(to.Frames(tunnel.KindMoveDone)); len(d) != 1 || d[0] != "p1" {
-		t.Fatalf("move.done on the standby = %v, want p1", d)
-	}
-	var side tunnel.SideCall
-	if calls := to.Frames(tunnel.KindSideCall); len(calls) != 1 || json.Unmarshal(calls[0].Body, &side) != nil || side.Op != tunnel.SideReplacePaused {
-		t.Fatalf("side calls = %v, want one that replaces what was paused", calls)
-	}
 }
 
 func TestAProjectIsNotTakenOverWithACopyOfAnotherSchemaOrNoCopy(t *testing.T) {
@@ -439,51 +318,5 @@ func TestTakeOverWhoseAnswerWasLostGoesOnWhenTheStandbyOwnsTheProject(t *testing
 	}
 	if home(t, fl, "p1") != "m2" || asides(t, fl) != 1 {
 		t.Fatal("the project the standby owns was not recorded as taken")
-	}
-}
-
-func TestTakeOverForARestoreNamesTheLostComputerAndWhenTheBackupWasMade(t *testing.T) {
-	t.Parallel()
-	s, fl, _ := newStandby(t)
-	to := fl.Run(t, "m2", script{tunnel.KindSideCall: says(`{}`)}.answer)
-	fl.Hold(t, "m1", held("p1", "m1", ""))
-	p := fl.Homes.HeldProjects(t.Context())[0]
-	p.Standby = "m2"
-
-	if err := s.TakeOver(t.Context(), p, false, 1234); err != nil {
-		t.Fatalf("TakeOver: %v", err)
-	}
-	var take tunnel.CopyTake
-	if takes := to.Frames(tunnel.KindCopyTake); len(takes) != 1 || json.Unmarshal(takes[0].Body, &take) != nil {
-		t.Fatalf("copy.take frames = %v", takes)
-	}
-	if want := (tunnel.CopyTake{Project: "p1", Machine: "m2", Lost: "m1", MadeMs: 1234}); take != want {
-		t.Fatalf("copy.take = %+v, want %+v", take, want)
-	}
-}
-
-func TestAProjectOnItsStandbyGoesBackOnceBothComputersRun(t *testing.T) {
-	t.Parallel()
-	s, fl, _ := newStandby(t)
-	on := fl.Run(t, "m2", script{tunnel.KindCopyList: says(`{}`)}.answer)
-	pr := held("p1", "m2", "m2")
-	pr.StandbyFor = "m1"
-	fl.Hold(t, "m2", pr)
-
-	s.Pass(t.Context())
-	if n := len(on.Frames(tunnel.KindCopyReturn)); n != 0 {
-		t.Fatal("the project was sent back to a computer that does not run")
-	}
-	fl.Run(t, "m1", script{tunnel.KindCopyList: says(`{}`)}.answer)
-	s.Pass(t.Context())
-	s.Pass(t.Context())
-
-	returns := on.Frames(tunnel.KindCopyReturn)
-	var take tunnel.CopyTake
-	if len(returns) != 1 || json.Unmarshal(returns[0].Body, &take) != nil {
-		t.Fatalf("copy.return frames = %v, want one across two passes", returns)
-	}
-	if want := (tunnel.CopyTake{Project: "p1", Machine: "m2", For: "m1"}); take != want {
-		t.Fatalf("copy.return = %+v, want %+v", take, want)
 	}
 }

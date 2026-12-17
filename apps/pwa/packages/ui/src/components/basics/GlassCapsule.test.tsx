@@ -19,8 +19,3 @@ test("draws one named button an item, in order, and each calls only its own hand
   expect(more).toHaveBeenCalledTimes(1);
   expect(share).not.toHaveBeenCalled();
 });
-
-test("no items draws an empty capsule", () => {
-  render(<GlassCapsule items={[]} />);
-  expect(screen.queryByRole("button")).toBeNull();
-});

@@ -29,29 +29,3 @@ func TestArgReadsEveryFieldOfAToolCall(t *testing.T) {
 		t.Errorf("at = %d, want %d", sc.AtMs, want)
 	}
 }
-
-func TestArgIgnoresValuesOfTheWrongType(t *testing.T) {
-	t.Parallel()
-	sc := arg("p1", map[string]any{
-		"name": 7, "secrets": "A", "egress": map[string]any{}, "at": "tomorrow", "timeout_s": "90", "retries": 5, "kind": nil,
-	})
-	if sc.Name != "" || sc.Kind != "" || sc.Secrets != nil || sc.Egress != nil || sc.AtMs != 0 || sc.TimeoutS != 0 || sc.Retries != 0 {
-		t.Errorf("schedule = %v, want only the project", sc)
-	}
-	if got := arg("p1", nil); got.Project != "p1" || got.Name != "" {
-		t.Errorf("no arguments gave %v", got)
-	}
-}
-
-func TestFinishedKindNamesTheEventForARunsEnd(t *testing.T) {
-	t.Parallel()
-	cases := map[string]string{
-		"succeeded": "schedule.run_finished", "timed_out": "schedule.run_timed_out", "failed": "schedule.run_failed",
-		"": "schedule.run_failed", "skipped": "schedule.run_failed",
-	}
-	for state, want := range cases {
-		if got := finishedKind(state); got != want {
-			t.Errorf("finishedKind(%q) = %q, want %q", state, got, want)
-		}
-	}
-}

@@ -118,15 +118,6 @@ fn suggestions_are_the_first_three_list_words_with_the_prefix() {
 }
 
 #[test]
-fn a_suggestion_list_never_has_more_than_three_words() {
-    for c in 'a'..='z' {
-        let got = phrase_suggest(&c.to_string());
-        assert!(got.len() <= 3, "{c}: {got:?}");
-        assert!(got.iter().all(|w| w.starts_with(c)), "{c}: {got:?}");
-    }
-}
-
-#[test]
 fn a_phrase_always_makes_the_same_public_key_and_another_phrase_another() {
     let a = public_key(ZEROS).expect("a whole phrase");
     assert_eq!(public_key(ZEROS).expect("a whole phrase"), a);
@@ -134,13 +125,6 @@ fn a_phrase_always_makes_the_same_public_key_and_another_phrase_another() {
     assert_eq!(raw.len(), 32);
     let b = public_key(SEVENS).expect("a whole phrase");
     assert_ne!(a, b);
-}
-
-#[test]
-fn the_phrase_a_key_was_sealed_for_opens_it() {
-    let sealed = sealed_for(ZEROS, "p1");
-    assert!(opens(ZEROS, "p1", &sealed));
-    assert!(opens(&ZEROS.to_uppercase(), "p1", &sealed));
 }
 
 #[test]
@@ -160,37 +144,6 @@ fn a_key_does_not_open_for_another_phrase_project_or_changed_bytes() {
     let mut longer = sealed;
     longer.extend_from_slice(&[0; 1024]);
     assert!(!opens(ZEROS, "p1", &longer), "bytes added");
-}
-
-#[test]
-fn a_restored_key_opens_only_for_the_computer_project_and_machine_it_was_sealed_for() {
-    let sealed = sealed_for(ZEROS, "p1");
-    let (box_secret, box_public) = box_pair();
-    let out = restore_key(ZEROS, "p1", "m1", &sealed, &box_public, &[3; 32]).expect("restoring");
-    let (enc, text) = split(&out).expect("a share and the sealed key");
-    let open = |info: &str| {
-        hpke::single_shot_open::<ChaCha20Poly1305, HkdfSha256, X25519HkdfSha256>(
-            &OpModeR::Base,
-            &box_secret,
-            &enc,
-            info.as_bytes(),
-            text,
-            &[],
-        )
-    };
-    assert_eq!(
-        open("backup-restore-v1\np1\nm1").expect("the computer opens it"),
-        DATA_KEY
-    );
-    assert!(
-        open("backup-restore-v1\np1\nm2").is_err(),
-        "another machine"
-    );
-    assert!(
-        open("backup-restore-v1\np2\nm1").is_err(),
-        "another project"
-    );
-    assert_ne!(out, sealed, "the key is sealed again, not passed on");
 }
 
 #[test]

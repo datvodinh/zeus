@@ -19,13 +19,6 @@ function page(tv: Partial<ThreadView>) {
   return render(<ThreadScreen id="t1" />, { wrapper: Wrap });
 }
 
-test("leaving a working thread with its screen open floats the screen", async () => {
-  const { unmount } = page({ screen: live });
-  await userEvent.click(screen.getByTestId("screen-open"));
-  unmount();
-  expect(pipNow().thread).toBe("t1");
-});
-
 test.each([
   ["the screen closed", { screen: live }, false],
   ["a finished thread", { screen: live, thread: threadVm({ state: "done" }) }, true],

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
@@ -98,19 +97,6 @@ func (h *fakeHost) desktopChanges() []string {
 	return out
 }
 
-// screens lists the screen events on thread streams as "stream driving".
-func (h *fakeHost) screens() []string {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	var out []string
-	for _, e := range h.events {
-		if sc := e.ev.GetScreen(); sc != nil {
-			out = append(out, e.stream+" "+sc.Driving)
-		}
-	}
-	return out
-}
-
 // fakeLink records the events pushed to a connected computer.
 type fakeLink struct {
 	mu     sync.Mutex
@@ -171,12 +157,6 @@ func (v *fakeViewer) Push(_ context.Context, ev *pb.Event) error {
 		v.frames = append(v.frames, f)
 	}
 	return nil
-}
-
-func (v *fakeViewer) got() []*pb.ScreenFrame {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	return append([]*pb.ScreenFrame(nil), v.frames...)
 }
 
 type fakeStepUp struct{ ok bool }
@@ -253,16 +233,4 @@ func wireErr(t *testing.T, err error, code string) *wire.Error {
 		t.Fatalf("error code = %s (%s), want %s", we.Code, we.Message, code)
 	}
 	return we
-}
-
-// eventually polls cond until it holds or two seconds pass.
-func eventually(t *testing.T, what string, cond func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
-	for !cond() {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for %s", what)
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
 }

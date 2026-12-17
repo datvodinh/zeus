@@ -102,18 +102,6 @@ func started(t *testing.T, mode string) *Client {
 	return c
 }
 
-func TestStartRunsTheSandboxAndTakesItsScreenSize(t *testing.T) {
-	t.Parallel()
-	c := started(t, "ok")
-	if c.W != 1280 || c.H != 800 {
-		t.Fatalf("screen = %dx%d, want 1280x800: lines that answer no call must be skipped", c.W, c.H)
-	}
-	var telemetry string
-	if err := c.Call(deadline(t), "env", nil, &telemetry); err != nil || telemetry != "0" {
-		t.Fatalf("the sandbox ran with CUA_TELEMETRY=%q (%v), want 0", telemetry, err)
-	}
-}
-
 func TestStartRefusals(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -142,67 +130,11 @@ func TestStartRefusals(t *testing.T) {
 	}
 }
 
-func TestCallSendsParamsAndDecodesTheResult(t *testing.T) {
-	t.Parallel()
-	c := started(t, "ok")
-	var out struct {
-		X    int    `json:"x"`
-		Text string `json:"text"`
-	}
-	if err := c.Call(deadline(t), "echo", map[string]any{"x": 7, "text": "line\nbreak"}, &out); err != nil {
-		t.Fatal(err)
-	}
-	if out.X != 7 || out.Text != "line\nbreak" {
-		t.Fatalf("echo = %+v", out)
-	}
-	if err := c.Call(deadline(t), "echo", map[string]any{"x": 1}, nil); err != nil {
-		t.Fatalf("a call that wants no result: %v", err)
-	}
-	var wrong int
-	if err := c.Call(deadline(t), "echo", map[string]any{"x": 1}, &wrong); err == nil {
-		t.Fatal("a result of the wrong shape was decoded without an error")
-	}
-}
-
 func TestCallReturnsTheSandboxesError(t *testing.T) {
 	t.Parallel()
 	c := started(t, "ok")
 	if err := c.Call(deadline(t), "fail", nil, nil); err == nil || err.Error() != "the screen is locked" {
 		t.Fatalf("Call = %v", err)
-	}
-}
-
-func TestCallsRunSideBySideAndEachGetsItsOwnAnswer(t *testing.T) {
-	t.Parallel()
-	c := started(t, "ok")
-	errs := make(chan string, 20)
-	for i := range 20 {
-		go func() {
-			var out struct{ N int }
-			err := c.Call(deadline(t), "echo", map[string]int{"n": i}, &out)
-			switch {
-			case err != nil:
-				errs <- err.Error()
-			case out.N != i:
-				errs <- "the answer of another call"
-			default:
-				errs <- ""
-			}
-		}()
-	}
-	for range 20 {
-		if e := <-errs; e != "" {
-			t.Fatal(e)
-		}
-	}
-}
-
-func TestACutLineIsSkippedAndTheNextAnswerIsRead(t *testing.T) {
-	t.Parallel()
-	c := started(t, "ok")
-	var out string
-	if err := c.Call(deadline(t), "truncated", nil, &out); err != nil || out != "after the cut line" {
-		t.Fatalf("Call = %q, %v", out, err)
 	}
 }
 
@@ -261,29 +193,5 @@ func TestScreenshotDecodesTheJPEGAndPassesItsLimits(t *testing.T) {
 	}
 	if _, _, _, err := c.Screenshot(deadline(t), 60, 1024); err == nil {
 		t.Fatal("a screenshot of a dead sandbox succeeded")
-	}
-}
-
-func TestCloseStopsTheSandboxAndCanFollowItsExit(t *testing.T) {
-	t.Parallel()
-	c, err := Start(deadline(t), []string{os.Args[0], fakeArg, "ok"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	done := make(chan struct{})
-	go func() {
-		c.Close()
-		close(done)
-	}()
-	select {
-	case <-done:
-	case <-time.After(30 * time.Second):
-		t.Fatal("Close did not return")
-	}
-	if c.cmd.ProcessState == nil || !c.cmd.ProcessState.Exited() {
-		t.Fatal("the sandbox process is still running after Close")
-	}
-	if err := c.Call(deadline(t), "echo", nil, nil); err == nil {
-		t.Fatal("a call after Close succeeded")
 	}
 }

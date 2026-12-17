@@ -83,18 +83,6 @@ func (b *broker) logins() []*pb.LoginReport {
 	return out
 }
 
-func (b *broker) models() []*pb.Models {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	var out []*pb.Models
-	for _, r := range b.reqs {
-		if m := r.GetModelsReport(); m != nil {
-			out = append(out, m.Models)
-		}
-	}
-	return out
-}
-
 // eventually polls until ok or the deadline.
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
@@ -158,11 +146,11 @@ func bare(t *testing.T) string {
 	return home
 }
 
-func service(t *testing.T, bins map[string]string) (*Service, *broker, string) {
+func service(t *testing.T, bins map[string]string) (*Service, string) {
 	t.Helper()
-	l, b := connect(t)
+	l, _ := connect(t)
 	dir := t.TempDir()
-	return New(dir, bins, quiet(), l), b, dir
+	return New(dir, bins, quiet(), l), dir
 }
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

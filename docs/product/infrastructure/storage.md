@@ -25,7 +25,7 @@ and read only in a version the project side trusts ([approvals.md](../agents/app
 ### One writer
 
 Only the state writer commits `.zeus/`, and it never commits over a version it has not seen
-([single-writer](../../projects/single-writer/README.md)). It keeps the blob it last wrote at each path
+([single-writer](../../projects/finished/single-writer/README.md)). It keeps the blob it last wrote at each path
 (`state_files`), and every change it commits names that blob as its base: the broker refuses the commit as `stale`
 when the branch has anything else there (`Commit` in `broker/pkg/github`). The broker also refuses a commit from a
 project's computer that has a file outside `.zeus/` (`stateOnly` in `shared/seam/remote`), so the writer, and the

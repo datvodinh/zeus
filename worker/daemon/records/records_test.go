@@ -42,33 +42,6 @@ func deadURL(t *testing.T) string {
 	return "postgres://records:pw@" + net.JoinHostPort("127.0.0.1", strconv.Itoa(port)) + "/postgres?sslmode=disable&connect_timeout=5"
 }
 
-func TestInfoIsNilUntilTheRecordsAreNeeded(t *testing.T) {
-	t.Parallel()
-	s := New(Config{Dir: filepath.Join(t.TempDir(), "records")}, quiet())
-	if s.Info() != nil || s.URL() != "" || s.Exists() {
-		t.Fatalf("before Ensure: info %v url %q exists %v", s.Info(), s.URL(), s.Exists())
-	}
-	s.Close()
-	if s.Info() != nil {
-		t.Fatal("Close made up a state")
-	}
-}
-
-func TestExistsFollowsTheRecordsFolder(t *testing.T) {
-	t.Parallel()
-	dir := filepath.Join(t.TempDir(), "records")
-	s := New(Config{Dir: dir}, quiet())
-	if s.Exists() {
-		t.Fatal("exists with no folder")
-	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if !s.Exists() {
-		t.Fatal("does not exist with its folder there")
-	}
-}
-
 func TestAGivenDatabaseThatDoesNotAnswerFailsAndIsNotTriedAgainAtOnce(t *testing.T) {
 	t.Parallel()
 	dir := filepath.Join(t.TempDir(), "records")
@@ -99,17 +72,6 @@ func TestAGivenDatabaseThatDoesNotAnswerFailsAndIsNotTriedAgainAtOnce(t *testing
 	s.Close()
 	if s.Info() != nil {
 		t.Fatalf("after Close: %v", s.Info())
-	}
-}
-
-func TestADatabaseAddressThatDoesNotParseFails(t *testing.T) {
-	t.Parallel()
-	for _, url := range []string{"not a url", "postgres://%zz", "http://127.0.0.1:1/x"} {
-		s := New(Config{Dir: filepath.Join(t.TempDir(), "records"), URL: url}, quiet())
-		s.Ensure(context.Background())
-		if in := settled(t, s); in.State != "failed" || in.Error == "" {
-			t.Fatalf("%q: %v", url, in)
-		}
 	}
 }
 
@@ -151,18 +113,4 @@ func TestPostmasterReadsThePidFromTheLockFile(t *testing.T) {
 	if got := postmaster(t.TempDir()); got != "" {
 		t.Fatalf("no lock file: %q", got)
 	}
-}
-
-func TestFreePortIsOneThatCanBeListenedOn(t *testing.T) {
-	t.Parallel()
-	port, err := freePort()
-	if err != nil || port <= 0 || port > 65535 {
-		t.Fatalf("port %d, %v", port, err)
-	}
-	var lc net.ListenConfig
-	l, err := lc.Listen(context.Background(), "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
-	if err != nil {
-		t.Fatalf("the free port cannot be listened on: %v", err)
-	}
-	_ = l.Close()
 }

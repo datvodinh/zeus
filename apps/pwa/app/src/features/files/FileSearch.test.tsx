@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { useOpenFile } from "../../lib/fileOpen.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, renderScreen } from "../../test/render.tsx";
-import { FileSearch, snippet } from "./FileSearch.tsx";
+import { FileSearch } from "./FileSearch.tsx";
 
 function client() {
   return new FakeClient().on("filesSearch", ({ project }: { project: string }) => ({
@@ -23,13 +23,6 @@ function client() {
     },
   }));
 }
-
-test("a snippet bolds its matches", () => {
-  const { container } = render(
-    <p>{snippet({ snippet: "a acct b", ranges: [{ start: 2, end: 6 }] } as never)}</p>,
-  );
-  expect(container.innerHTML).toBe("<p>a <b>acct</b> b</p>");
-});
 
 test("finds names and lines in the project; a line opens the file there", async () => {
   const user = userEvent.setup();

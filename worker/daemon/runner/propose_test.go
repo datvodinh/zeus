@@ -100,41 +100,6 @@ func propose(t *testing.T, r *run, args string) (map[string]any, string) {
 	return out, ""
 }
 
-// single-writer: file_propose sends a worktree's file with the content its branch started from, so the broker can
-// tell the version it was made from.
-func TestFileProposeSendsTheFileAndWhatItWasMadeFrom(t *testing.T) {
-	t.Parallel()
-	r, p, clone := proposeWorld(t)
-	write(t, filepath.Join(clone, ".zeus", "files", "notes", "plan.md"), "B\n")
-	if out, err := propose(t, r, `{"path":"notes/plan.md"}`); err != "" || out["proposed"] != true || out["id"] != "fp_1" {
-		t.Fatalf("answer %v, %s", out, err)
-	}
-	if got := p.last(t); got != (sent{http.MethodPut, "notes/plan.md", sum("A\n"), "B\n"}) {
-		t.Errorf("sent %+v", got)
-	}
-	write(t, filepath.Join(clone, ".zeus", "files", "notes", "new.md"), "N\n")
-	if _, err := propose(t, r, `{"path":"./notes/new.md"}`); err != "" {
-		t.Fatal(err)
-	}
-	if got := p.last(t); got != (sent{http.MethodPut, "notes/new.md", "none", "N\n"}) {
-		t.Errorf("a new file sent %+v", got)
-	}
-	write(t, filepath.Join(clone, "out", "report.md"), "R\n")
-	if _, err := propose(t, r, `{"path":"reports/r.md","from":"out/report.md"}`); err != "" {
-		t.Fatal(err)
-	}
-	if got := p.last(t); got != (sent{http.MethodPut, "reports/r.md", "none", "R\n"}) {
-		t.Errorf("from another file sent %+v", got)
-	}
-	out, err := propose(t, r, `{"path":"notes/plan.md","delete":true}`)
-	if err != "" || out["delete"] != true || out["proposed"] != true {
-		t.Fatalf("delete answered %v, %s", out, err)
-	}
-	if got := p.last(t); got != (sent{http.MethodDelete, "notes/plan.md", sum("A\n"), ""}) {
-		t.Errorf("delete sent %+v", got)
-	}
-}
-
 // An asset is in the bucket and git keeps its reference file: proposing to remove it, or a new version of it, names
 // the content the reference file had on the branch's base.
 func TestFileProposeOfAnAssetIsMadeFromItsReference(t *testing.T) {

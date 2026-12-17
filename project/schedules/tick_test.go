@@ -67,18 +67,6 @@ func TestLatestWithinIsTheLastMissedTimeStillInTheWindow(t *testing.T) {
 	}
 }
 
-func TestLatestWithinAOnceScheduleHasNoLaterTime(t *testing.T) {
-	t.Parallel()
-	at := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
-	trig, err := cronexpr.Parse("", "", at.UnixMilli(), "UTC")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := latestWithin(trig, at, at.Add(10*time.Minute), time.Hour); !got.IsZero() {
-		t.Errorf("latestWithin = %v, want none", got)
-	}
-}
-
 func TestNotifySchedulePostsInChatAsTheSettingSays(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

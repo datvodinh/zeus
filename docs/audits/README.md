@@ -28,3 +28,4 @@ and reviews are audits too. An audit made inside a project stays in that project
 | 2026-12-07 | [openbot_worker_isolation_2026-12-07](openbot_worker_isolation_2026-12-07.md) | Files, network, OS user, environment, agent homes, sign-ins and keys, local attack surface |
 | 2026-12-07 | [openbot_worker_screens_2026-12-07](openbot_worker_screens_2026-12-07.md) | Computer use, watching and driving from another device, browser control |
 | 2026-12-07 | [openbot_worker_runtime_2026-12-07](openbot_worker_runtime_2026-12-07.md) | The host process: connecting, crash recovery, updates, state, moving work, machine reporting |
+| 2026-12-17 | [tests_2026-12-17](tests_2026-12-17.md) | What every unit and integration test runs beside the end-to-end flows, the rule that removed 2,077 of 6,258 tests with no line left unrun, and what was kept whatever it runs |

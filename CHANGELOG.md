@@ -5,6 +5,31 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.8.1 (2026-12-17)
+
+### Other changes
+
+- Tests: remove the ones that repeat a flow (about a third) (#252)
+
+## 1.8.0 (2026-12-17)
+
+### Everywhere
+
+- In a thread, a long brief from the coordinator shows its first six lines with Show more, and opens in place.
+
+## 1.7.2 (2026-12-17)
+
+### iPhone, iPad and Mac
+
+- New Project on the iPhone no longer gets stuck under the keyboard: Done, a touch outside the name or a scroll puts
+  the keyboard away, and the form scrolls while it is up.
+
+## 1.7.1 (2026-12-16)
+
+### iPhone, iPad and Mac
+
+- The arrow back to the latest message no longer shows when a long chat opens already at its end.
+
 ## 1.7.0 (2026-12-16)
 
 ### Everywhere

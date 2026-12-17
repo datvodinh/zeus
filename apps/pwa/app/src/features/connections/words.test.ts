@@ -1,15 +1,7 @@
 import { ConnectionUseSchema, CredentialInfoSchema } from "@app/protocol";
 import { create } from "@bufbuild/protobuf";
 import { expect, test } from "vitest";
-import {
-  allowedLine,
-  connectionsOf,
-  deleteWords,
-  firstLine,
-  placeLine,
-  revokeAllWords,
-  revokeWords,
-} from "./words.ts";
+import { allowedLine, deleteWords, firstLine, placeLine, revokeAllWords, revokeWords } from "./words.ts";
 
 const use = (
   u: Partial<{ thread: string; schedule: string; projectName: string; title: string; sinceMs: bigint }>,
@@ -29,14 +21,6 @@ test("a row says where a connection is allowed, threads then schedules", () => {
 test("a row shows the description's first line that has words", () => {
   expect(firstLine("")).toBe("");
   expect(firstLine("\n  Payments in test mode \nnever live charges")).toBe("Payments in test mode");
-});
-
-test("the list holds connections only: the GitHub token is not one", () => {
-  const all = [
-    create(CredentialInfoSchema, { kind: "github_token", name: "github" }),
-    create(CredentialInfoSchema, { kind: "connection", name: "stripe" }),
-  ];
-  expect(connectionsOf(all).map((c) => c.name)).toEqual(["stripe"]);
 });
 
 test("a use names its project, what it is and since when", () => {

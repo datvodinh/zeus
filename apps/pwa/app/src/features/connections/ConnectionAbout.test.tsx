@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -48,39 +48,6 @@ function show(c = stripe(), client = new FakeClient()) {
   return { client, onChanged, user: userEvent.setup() };
 }
 
-test("shows what the connection is for, each variable with only a hint of its value, and its hosts", () => {
-  show();
-  expect(screen.getByTestId("conn-about").textContent).toBe("What it is forStripe, test mode");
-  expect(screen.getAllByTestId("conn-key-row").map((r) => r.textContent)).toEqual([
-    "STRIPE_API_KEY••••9f2c",
-    "STRIPE_WEBHOOK••••",
-  ]);
-  expect(screen.getByTestId("conn-where").textContent).toBe("Where it is usedapi.stripe.comfiles.stripe.com");
-});
-
-test("a connection with no hosts shows no Where it is used row", () => {
-  show(stripe({ hosts: [] }));
-  expect(screen.queryByTestId("conn-where")).toBeNull();
-  expect(screen.queryByText(/Agents see the values/)).toBeNull();
-});
-
-test("Edit starts from the stored description, variables and hosts, with every value empty", async () => {
-  const { user } = show();
-  await user.click(screen.getByTestId("conn-edit"));
-  const sheet = within(screen.getByTestId("edit-connection"));
-  expect(sheet.getByTestId<HTMLTextAreaElement>("conn-description").value).toBe("Stripe, test mode");
-  expect(sheet.getAllByTestId<HTMLInputElement>("conn-key").map((i) => i.value)).toEqual([
-    "STRIPE_API_KEY",
-    "STRIPE_WEBHOOK",
-  ]);
-  expect(sheet.getAllByTestId<HTMLInputElement>("conn-secret").map((i) => [i.value, i.placeholder])).toEqual([
-    ["", "Kept (••••9f2c)"],
-    ["", "Kept"],
-  ]);
-  expect(sheet.getByTestId<HTMLInputElement>("conn-hosts").value).toBe("api.stripe.com, files.stripe.com");
-  expect(screen.getByTestId<HTMLButtonElement>("sheet-primary").disabled).toBe(false);
-});
-
 test("saving sends the trimmed description, kept values empty, new ones filled, and the hosts split", async () => {
   const { client, onChanged, user } = show();
   await user.click(screen.getByTestId("conn-edit"));
@@ -113,18 +80,6 @@ test("saving sends the trimmed description, kept values empty, new ones filled, 
   ]);
   expect(toast).toHaveBeenCalledWith("Connection saved");
   expect(screen.queryByTestId("edit-connection")).toBeNull();
-});
-
-test("clearing the hosts still saves, with none sent and no plain", async () => {
-  const { client, user } = show();
-  await user.click(screen.getByTestId("conn-edit"));
-  expect(screen.queryByTestId("conn-plain")).toBeNull();
-  await user.clear(screen.getByTestId("conn-hosts"));
-  await user.click(screen.getByTestId("sheet-primary"));
-  await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  const sent = client.sentOf("credentialSet")[0];
-  expect(sent).toMatchObject({ hosts: [] });
-  expect(sent).not.toHaveProperty("plain");
 });
 
 test.each([

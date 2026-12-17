@@ -42,10 +42,6 @@ fn pull(project: &str, repo: &str, number: i32, state: &str, checked_ms: i64) ->
     })
 }
 
-fn snapshot_of(core: &Core, per_stream: usize) -> serde_json::Value {
-    serde_json::from_str(&core.snapshot(per_stream)).expect("a snapshot is JSON")
-}
-
 #[test]
 fn ingest_names_the_stream_it_changed_and_nothing_for_a_duplicate() {
     let mut core = Core::new();
@@ -58,20 +54,6 @@ fn ingest_names_the_stream_it_changed_and_nothing_for_a_duplicate() {
         core.ingest(ev("thread:t1", 1, "a", agent("hi"))),
         Some("thread:t1".to_owned()),
         "each stream has its own head"
-    );
-}
-
-#[test]
-fn ingest_json_reads_protojson_as_the_broker_writes_it() {
-    let mut core = Core::new();
-    let line = r#"{"stream":"chat:p1","seq":"7","id":"m1","tsMs":"1700000000000","kind":"agent_message","agentMessage":{"text":"hello"}}"#;
-    let changed = core.ingest_json(line).expect("a well-formed event");
-    assert_eq!(changed, Some("chat:p1".to_owned()));
-    assert_eq!(core.cursors(), [("chat:p1".to_owned(), 7)]);
-    assert_eq!(
-        core.ingest_json(line).expect("a well-formed event"),
-        None,
-        "the same line again is a duplicate"
     );
 }
 
@@ -131,23 +113,6 @@ fn ingest_json_refuses_malformed_truncated_and_oversized_input_and_keeps_nothing
 }
 
 #[test]
-fn cursors_give_every_known_stream_with_its_head_in_name_order() {
-    let mut core = Core::new();
-    core.ingest(ev("thread:t1", 4, "a", agent("a")));
-    core.ingest(ev("chat:p1", 2, "a", agent("a")));
-    core.ingest(ev("chat:p1", 9, "b", agent("b")));
-    core.mark_loaded("inbox");
-    assert_eq!(
-        core.cursors(),
-        [
-            ("chat:p1".to_owned(), 9),
-            ("inbox".to_owned(), 0),
-            ("thread:t1".to_owned(), 4)
-        ]
-    );
-}
-
-#[test]
 fn a_dropped_stream_is_forgotten_with_its_cursor_and_loaded_mark() {
     let mut core = Core::new();
     core.ingest(ev("chat:p1", 3, "a", agent("a")));
@@ -164,64 +129,6 @@ fn a_dropped_stream_is_forgotten_with_its_cursor_and_loaded_mark() {
         core.ingest(ev("chat:p1", 1, "a", agent("a"))),
         Some("chat:p1".to_owned()),
         "a dropped stream starts again from nothing"
-    );
-}
-
-#[test]
-fn a_thread_record_comes_from_started_state_and_finished_events_on_any_stream() {
-    let cases: [(&str, Body); 3] = [
-        (
-            "started",
-            Body::ThreadStarted(pb::ThreadStarted {
-                thread: Some(thread("t1", "working", 10)),
-            }),
-        ),
-        (
-            "state",
-            Body::ThreadState(pb::ThreadState {
-                thread: Some(thread("t1", "needs_you", 10)),
-            }),
-        ),
-        (
-            "finished",
-            Body::ThreadFinished(pb::ThreadFinished {
-                thread: Some(thread("t1", "done", 10)),
-                ..Default::default()
-            }),
-        ),
-    ];
-    for (name, body) in cases {
-        for stream in ["chat:p1", "thread:t1"] {
-            let mut core = Core::new();
-            core.ingest(ev(stream, 1, "e", body.clone()));
-            let rec = core
-                .thread_record("t1")
-                .unwrap_or_else(|| panic!("{name} on {stream} leaves a record"));
-            assert_eq!(rec.project, "p1");
-        }
-    }
-    assert_eq!(Core::new().thread_record("t1"), None);
-}
-
-#[test]
-fn a_thread_record_is_replaced_only_by_one_that_is_not_older() {
-    let state = |state: &str, updated_ms: i64| {
-        Body::ThreadState(pb::ThreadState {
-            thread: Some(thread("t1", state, updated_ms)),
-        })
-    };
-    let mut core = Core::new();
-    core.ingest(ev("chat:p1", 1, "a", state("working", 200)));
-    core.ingest(ev("thread:t1", 1, "b", state("paused", 100)));
-    assert_eq!(
-        core.thread_record("t1").map(|t| t.state),
-        Some("working".to_owned()),
-        "an older record on another stream does not win"
-    );
-    core.ingest(ev("thread:t1", 2, "c", state("done", 300)));
-    assert_eq!(
-        core.thread_record("t1").map(|t| t.state),
-        Some("done".to_owned())
     );
 }
 
@@ -265,49 +172,6 @@ fn a_pull_request_is_kept_by_project_and_key_and_replaced_only_by_a_newer_check(
 }
 
 #[test]
-fn a_snapshot_holds_only_loaded_streams() {
-    let mut core = Core::new();
-    core.ingest(ev("chat:p1", 1, "a", agent("a")));
-    core.ingest(ev("thread:t1", 1, "a", agent("a")));
-    core.mark_loaded("thread:t1");
-    let snap = snapshot_of(&core, 10);
-    assert_eq!(snap["v"], 1);
-    let names: Vec<&str> = snap["streams"]
-        .as_array()
-        .expect("streams is a list")
-        .iter()
-        .filter_map(|s| s["name"].as_str())
-        .collect();
-    assert_eq!(names, ["thread:t1"]);
-}
-
-#[test]
-fn a_snapshot_keeps_the_newest_events_of_a_stream_and_its_whole_cursor() {
-    let mut core = Core::new();
-    for seq in 1..=5 {
-        core.ingest(ev("chat:p1", seq, &format!("m{seq}"), agent("x")));
-    }
-    core.mark_loaded("chat:p1");
-    for (per_stream, want) in [
-        (0, vec![]),
-        (2, vec!["m4", "m5"]),
-        (5, vec!["m1", "m2", "m3", "m4", "m5"]),
-        (usize::MAX, vec!["m1", "m2", "m3", "m4", "m5"]),
-    ] {
-        let snap = snapshot_of(&core, per_stream);
-        let stream = &snap["streams"][0];
-        assert_eq!(stream["seq"], 5, "keeping {per_stream}");
-        let ids: Vec<&str> = stream["events"]
-            .as_array()
-            .expect("events is a list")
-            .iter()
-            .filter_map(|e| e["id"].as_str())
-            .collect();
-        assert_eq!(ids, want, "keeping {per_stream}");
-    }
-}
-
-#[test]
 fn a_restored_core_shows_what_the_snapshot_held_and_resubscribes_after_it() {
     let mut core = Core::new();
     core.ingest(ev(
@@ -338,34 +202,6 @@ fn a_restored_core_shows_what_the_snapshot_held_and_resubscribes_after_it() {
         None,
         "what the snapshot held is a duplicate after a restore"
     );
-}
-
-#[test]
-fn a_restore_keeps_the_cursor_of_a_stream_whose_events_were_cut() {
-    let mut core = Core::new();
-    for seq in 1..=5 {
-        core.ingest(ev("chat:p1", seq, &format!("m{seq}"), agent("x")));
-    }
-    core.mark_loaded("chat:p1");
-    let mut back = Core::new();
-    assert!(back.restore(&core.snapshot(0)));
-    assert_eq!(back.cursors(), [("chat:p1".to_owned(), 5)]);
-    assert_eq!(back.chat("p1").items, vec![]);
-    assert!(back.chat("p1").loaded);
-}
-
-#[test]
-fn a_restore_files_each_event_under_the_stream_the_snapshot_names() {
-    let snap = r#"{"v":1,"streams":[{"name":"chat:p1","seq":2,"events":[
-        {"stream":"thread:other","seq":"4","id":"m","agentMessage":{"text":"hi"}}]}]}"#;
-    let mut core = Core::new();
-    assert!(core.restore(snap));
-    assert_eq!(
-        core.cursors(),
-        [("chat:p1".to_owned(), 4)],
-        "the cursor is the highest seq the snapshot shows"
-    );
-    assert_eq!(core.chat("p1").items.len(), 1);
 }
 
 #[test]
@@ -423,17 +259,6 @@ fn a_restore_refuses_what_is_not_a_snapshot_of_this_version_and_keeps_nothing() 
     assert!(Core::new().restore(&good), "the snapshot itself restores");
 }
 
-fn computer(id: &str, status: &str) -> Body {
-    Body::Computer(pb::ComputerChanged {
-        machine: Some(pb::Machine {
-            id: id.to_owned(),
-            name: id.to_owned(),
-            status: status.to_owned(),
-            ..Default::default()
-        }),
-    })
-}
-
 fn setup_code(id: &str, state: &str, failure: &str, machine: &str) -> Body {
     Body::SetupCode(pb::SetupCodeChanged {
         code: Some(pb::SetupCode {
@@ -475,22 +300,5 @@ fn a_setup_code_folds_to_its_latest_state() {
     assert_eq!(
         (sc2.state.as_str(), sc2.failure.as_str()),
         ("failed", "code_expired")
-    );
-}
-
-#[test]
-fn a_computer_whose_pairing_ended_is_not_in_the_fleet() {
-    let mut core = Core::new();
-    core.ingest(ev("fleet", 1, "machine:m1", computer("m1", "pending")));
-    core.ingest(ev("fleet", 2, "machine:m2", computer("m2", "approved")));
-    assert_eq!(core.fleet().machines.len(), 2);
-    core.ingest(ev("fleet", 3, "machine:m1", computer("m1", "expired")));
-    let ids: Vec<String> = core.fleet().machines.into_iter().map(|m| m.id).collect();
-    assert_eq!(ids, ["m2"]);
-    core.ingest(ev("fleet", 4, "machine:m1", computer("m1", "pending")));
-    assert_eq!(
-        core.fleet().machines.len(),
-        2,
-        "pairing again brings it back"
     );
 }

@@ -3,38 +3,13 @@ package homes
 import (
 	"bytes"
 	"encoding/json"
-	"slices"
 	"testing"
 
 	"google.golang.org/protobuf/encoding/protodelim"
 
 	"example.com/app/shared/common/tunnel"
-	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-func TestHeadReadsTheSeqTheComputerAnswers(t *testing.T) {
-	t.Parallel()
-	s := newService(t, noDatabase(t))
-	f := ready(t, s, "m1")
-	answer := ""
-	f.answers(func(fr *pb.HostFrame) ([]byte, error) {
-		if fr.Kind != tunnel.KindStreamHead || fr.Stream != "thread:t1" {
-			return nil, nil
-		}
-		return []byte(answer), nil
-	})
-	answer = "18446744073709551615"
-	if got, err := s.Head(t.Context(), "m1", "thread:t1"); err != nil || got != 18446744073709551615 {
-		t.Fatalf("head = %d, %v", got, err)
-	}
-	for _, bad := range []string{"", "-1", "12x", "18446744073709551616", " 4"} {
-		answer = bad
-		if got, err := s.Head(t.Context(), "m1", "thread:t1"); err == nil {
-			t.Errorf("head of answer %q = %d, want an error", bad, got)
-		}
-	}
-}
 
 func delimited(t *testing.T, evs ...*pb.StreamEvent) []byte {
 	t.Helper()
@@ -81,53 +56,6 @@ func TestReplayAsksForTheWindowAndReadsEveryEvent(t *testing.T) {
 		if got, err := s.Replay(t.Context(), "m1", "chat:p1", 0, 9); err == nil {
 			t.Errorf("%s: replay = %v, want an error", name, got)
 		}
-	}
-}
-
-// watched is the newest list of followed streams the computer was told.
-func watched(t *testing.T, f *far) []string {
-	t.Helper()
-	frames := f.frames(tunnel.KindWatched)
-	if len(frames) == 0 {
-		return nil
-	}
-	var names []string
-	if err := json.Unmarshal(frames[len(frames)-1].Body, &names); err != nil {
-		t.Fatalf("watched list: %v", err)
-	}
-	slices.Sort(names)
-	return names
-}
-
-func TestRunningComputersAreToldWhichStreamsAppsFollow(t *testing.T) {
-	t.Parallel()
-	s := newService(t, noDatabase(t))
-	f := ready(t, s, "m1")
-	a, b, c := eventlog.NewSub(1), eventlog.NewSub(1), eventlog.NewSub(1)
-	s.Subscribe("chat:p1", a)
-	eventually(t, "told chat:p1", func() bool { return slices.Equal(watched(t, f), []string{"chat:p1"}) })
-	s.Subscribe("chat:p1", b)
-	s.Subscribe("thread:t1", c)
-	eventually(t, "told both streams", func() bool { return slices.Equal(watched(t, f), []string{"chat:p1", "thread:t1"}) })
-	s.Unsubscribe("chat:p1", a)
-	s.Unsubscribe("thread:t1", c)
-	eventually(t, "chat:p1 stays while one app follows it", func() bool { return slices.Equal(watched(t, f), []string{"chat:p1"}) })
-	s.Unsubscribe("chat:p1", b)
-	eventually(t, "told nothing is followed", func() bool {
-		frames := f.frames(tunnel.KindWatched)
-		return len(frames) > 0 && string(frames[len(frames)-1].Body) == "[]"
-	})
-}
-
-func TestUnsubscribingWhatWasNeverFollowedIsQuiet(t *testing.T) {
-	t.Parallel()
-	s := newService(t, noDatabase(t))
-	s.Unsubscribe("chat:p1", eventlog.NewSub(1))
-	s.mu.Lock()
-	n := len(s.subs)
-	s.mu.Unlock()
-	if n != 0 {
-		t.Fatalf("%d streams followed after an unsubscribe of nothing", n)
 	}
 }
 

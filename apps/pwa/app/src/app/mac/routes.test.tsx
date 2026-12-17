@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { isValidElement, type ReactNode } from "react";
 import { describe, expect, test } from "vitest";
 import { navigate } from "../../lib/router.ts";
@@ -66,10 +66,6 @@ const none = {
 };
 
 describe("useMacRoute", () => {
-  test("a project is its chat in the main column with no pane", () => {
-    expect(route("/p/p1").result.current).toEqual({ ...none, main: chatOf("p1"), project: "p1", chat: true });
-  });
-
   test.each([
     ["/p/p1/threads", "threads"],
     ["/p/p1/files", "files"],
@@ -95,45 +91,6 @@ describe("useMacRoute", () => {
     ["/p/p1/artifacts/q4-plan", ["ArtifactScreen", { project: "p1", name: "q4-plan" }]],
   ])("%s opens in the pane beside the chat", (path, pane) => {
     expect(route(path).result.current).toMatchObject({ main: chatOf("p1"), pane, chat: true });
-  });
-
-  test("a thread opens alone until it says its project, then beside that project's chat", async () => {
-    const client = new FakeClient();
-    const { result } = route("/t/t1", "p9", client);
-    expect(result.current).toEqual({ ...none, main: null, pane: ["ThreadScreen", { id: "t1" }] });
-    expect([...client.watched.keys()]).toEqual(["thread:t1"]);
-    client.threads.set("t1", threadView({ thread: threadVm({ project: "p2" }) }));
-    client.emit("thread:t1");
-    await waitFor(() => expect(result.current.main).toEqual(chatOf("p2")));
-    expect(result.current).toMatchObject({ pane: ["ThreadScreen", { id: "t1" }], project: "p2", chat: true });
-  });
-
-  test("a thread's VS Code is the editor page on its tree, full width, with the thread's project kept", () => {
-    const client = new FakeClient();
-    client.threads.set("t1", threadView({ thread: threadVm({ project: "p2" }) }));
-    expect(route("/t/t1/editor", "p9", client).result.current).toMatchObject({
-      main: ["EditorPage", { project: "p2", thread: "t1" }],
-      pane: undefined,
-      project: "p2",
-      focus: true,
-    });
-  });
-
-  test("a project's VS Code is the editor page on its trees, full width", () => {
-    expect(route("/p/p1/editor").result.current).toMatchObject({
-      main: ["EditorPage", { project: "p1", thread: undefined }],
-      project: "p1",
-      focus: true,
-    });
-  });
-
-  test("a pull request opened from a chat is a pane beside it", () => {
-    expect(route("/p/p1/pr/acme/site/7").result.current).toMatchObject({
-      main: chatOf("p1"),
-      pane: ["ChangePage", { pane: true }],
-      project: "p1",
-      chat: true,
-    });
   });
 
   test("a thread's changes are a pane beside its project's chat", () => {
@@ -181,17 +138,6 @@ describe("useMacRoute", () => {
     });
   });
 
-  test("/library is the last project's Overview on Outputs, or nothing without a project", () => {
-    expect(route("/library", "p9").result.current).toEqual({
-      ...none,
-      main: chatOf("p9"),
-      pane: ["Overview", { project: "p9", tab: "outputs" }],
-      project: "p9",
-      chat: true,
-    });
-    expect(route("/library").result.current).toEqual(none);
-  });
-
   test("Settings opened from a page opens over that page, not the last chat", () => {
     navigate("/machines/m1");
     navigate("/settings/usage");
@@ -202,10 +148,6 @@ describe("useMacRoute", () => {
       project: "p9",
     });
     navigate("/", true);
-  });
-
-  test("Settings with no project at all opens over nothing", () => {
-    expect(route("/settings").result.current).toEqual({ ...none, over: ["SettingsScreen", {}] });
   });
 
   test("an address that is no page is the last project's chat, or nothing without one", () => {

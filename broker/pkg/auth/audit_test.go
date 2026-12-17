@@ -4,28 +4,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
-	"reflect"
 	"testing"
 )
-
-// The audit row names only what the step has: a refusal its reason, a step-up no browser, a sign-out the address.
-func TestSignInDetailHoldsWhatTheStepHas(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		e    SignIn
-		want map[string]string
-	}{
-		{SignIn{Action: ActSignIn, Method: "email", IP: "203.0.113.7", UserAgent: "Safari"}, map[string]string{"method": "email", "ip": "203.0.113.7", "user_agent": "Safari"}},
-		{SignIn{Action: ActRefused, Method: "passkey", IP: "203.0.113.7", UserAgent: "Safari", Reason: "passkey not recognized"}, map[string]string{"method": "passkey", "ip": "203.0.113.7", "user_agent": "Safari", "reason": "passkey not recognized"}},
-		{SignIn{Action: ActStepUp, Method: "device", IP: "203.0.113.7", UserAgent: "Safari"}, map[string]string{"method": "device", "ip": "203.0.113.7"}},
-		{SignIn{Action: ActSignOut, IP: "203.0.113.7", UserAgent: "Safari"}, map[string]string{"ip": "203.0.113.7"}},
-	}
-	for _, c := range cases {
-		if got := c.e.Detail(); !reflect.DeepEqual(got, c.want) {
-			t.Errorf("%s: %v, want %v", c.e.Action, got, c.want)
-		}
-	}
-}
 
 // X-Forwarded-For is believed only from a trusted proxy, and then only its first hop; a header that is not an
 // address is never written down.

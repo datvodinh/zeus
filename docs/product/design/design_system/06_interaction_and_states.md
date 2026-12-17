@@ -62,6 +62,7 @@ Every gesture does what the same gesture does in Apple's own apps, so nothing ha
 | Swipe from the edge | Any pushed page | Back. A project's chat is a plain push, as in Messages: pulling the chat down scrolls it and never closes it. Only a card that is recognized by sight (a thread card) zooms into its page |
 | Scroll up in a feed | Chat and thread | More than 60% of a screen from the end, a 44 Liquid Glass circle (tinted with the page at 55%, so its arrow reads over a white bubble) with a down arrow sits centred 12 above the composer, and one tap takes you all the way back in about a quarter of a second. New activity while you are up turns it into the New activity capsule; an open question off screen into the accent question capsule. The three share one place, so only one shows |
 | Tap the feed | Chat and thread | Hides the keyboard, as does dragging the feed down |
+| Tap outside the name | New Project | Hides the keyboard, as do the start of a scroll and Done on the keyboard. What was touched still acts, and with the keyboard up the form scrolls when the repositories have no room |
 
 The web app and the desktop app do the same, with a pointer's gestures where a finger's are missing
 (`apps/pwa/app/src/components/menu/`, owner, 2026-12-10: as seamless as the iPhone):

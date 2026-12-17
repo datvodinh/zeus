@@ -1,7 +1,7 @@
 //! Runs on the host: only the paths that hand back plain values. An error crosses as a `JsError`, which exists
 //! only inside a browser, so the refusals are pinned in client-core and by the web app's end-to-end tests.
 
-use super::{Core, backup_opens, core_version, json, phrase_ok, phrase_suggest};
+use super::{Core, backup_opens, core_version, phrase_ok, phrase_suggest};
 
 const LINE: &str =
     r#"{"stream":"chat:p1","seq":"7","id":"m1","tsMs":"1000","agentMessage":{"text":"hello"}}"#;
@@ -76,14 +76,6 @@ fn a_dropped_stream_is_gone_from_the_cursors() {
     core.drop_stream("chat:p1");
     assert_eq!(parsed(&core.cursors()), serde_json::json!([]));
     assert_eq!(parsed(&core.chat("p1"))["items"], serde_json::json!([]));
-}
-
-#[test]
-fn a_value_that_cannot_be_written_as_json_crosses_as_null() {
-    let mut keyed = std::collections::HashMap::new();
-    keyed.insert((1, 2), "a map keyed by a pair is not JSON");
-    assert_eq!(json(&keyed), "null");
-    assert_eq!(json(&vec![1, 2]), "[1,2]");
 }
 
 #[test]

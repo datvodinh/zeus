@@ -38,13 +38,6 @@ const groups = () =>
       .map((r) => r.textContent),
   }));
 
-test("asks for every project's schedules and watches each project's stream", async () => {
-  const { client } = show([]);
-  await screen.findByTestId("agenda-empty");
-  expect(client.sentOf("scheduleList")).toEqual([{ project: "" }]);
-  expect([...client.watched.keys()]).toEqual(["schedules:p1", "schedules:p2"]);
-});
-
 test("with no schedules the empty scene offers New Schedule, which opens the sheet for the first project", async () => {
   const { client, user } = show([]);
   client.on("scheduleSet", () => ({ case: "schedule", value: schedule() }));

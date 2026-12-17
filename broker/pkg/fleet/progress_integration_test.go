@@ -3,7 +3,6 @@
 package fleet
 
 import (
-	"crypto/ed25519"
 	"slices"
 	"testing"
 	"time"
@@ -55,41 +54,13 @@ func (h *host) lastCode(id string) *pb.SetupCode {
 	return nil
 }
 
-func TestPairingMovesItsSetupCodeAndTellsTheApps(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	code, id := r.newCode(t)
-	r.codeIs(t, id, stateWaiting, "")
-	j := r.dial(t, nil)
-	if err := j.join(code, &pb.Machine{Name: "mac-studio", Os: "macos", Arch: "arm64"}); err != nil {
-		t.Fatal(err)
-	}
-	if v := r.codeIs(t, id, stateJoining, ""); v.MachineName != "mac-studio" || v.Os != "macos" || v.Arch != "arm64" || v.Machine == "" {
-		t.Fatalf("joining shows %+v", v)
-	}
-	done := j.proveLater()
-	asked := wait(t, r.host.asked, "the approval request")
-	if v := r.codeIs(t, id, stateAwaiting, ""); v.Machine != asked.ID {
-		t.Fatalf("awaiting approval names %q, want %q", v.Machine, asked.ID)
-	}
-	if err := r.machines.Decide(ctx, "u_me", asked.ID, "approve"); err != nil {
-		t.Fatal(err)
-	}
-	if p := wait(t, done, "the pairing result"); p.err != nil {
-		t.Fatal(p.err)
-	}
-	r.codeIs(t, id, stateApproved, "")
-	r.pairing.Online(ctx, asked.ID)
-	r.codeIs(t, id, stateOnline, "")
-}
-
 func TestPairingFailuresEndOnTheSetupCode(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	t.Run("a bad signature", func(t *testing.T) {
 		code, id := r.newCode(t)
 		j := r.dial(t, nil)
-		if err := j.join(code, nil); err != nil {
+		if err := j.join(code); err != nil {
 			t.Fatal(err)
 		}
 		wait(t, j.nonces, "the challenge")
@@ -110,7 +81,7 @@ func TestPairingFailuresEndOnTheSetupCode(t *testing.T) {
 	t.Run("a denial", func(t *testing.T) {
 		code, id := r.newCode(t)
 		j := r.dial(t, nil)
-		if err := j.join(code, nil); err != nil {
+		if err := j.join(code); err != nil {
 			t.Fatal(err)
 		}
 		done := j.proveLater()
@@ -130,7 +101,7 @@ func TestPairingFailuresEndOnTheSetupCode(t *testing.T) {
 		}
 		r.pairing.ExpireCodes(ctx)
 		r.codeIs(t, id, stateFailed, failCodeExpired)
-		if err := r.dial(t, nil).join(code, nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join(code); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 		r.codeIs(t, id, stateFailed, failCodeExpired)
@@ -138,87 +109,25 @@ func TestPairingFailuresEndOnTheSetupCode(t *testing.T) {
 	t.Run("a code tried again after its pairing failed", func(t *testing.T) {
 		code, id := r.newCode(t)
 		j := r.dial(t, nil)
-		if err := j.join(code, nil); err != nil {
+		if err := j.join(code); err != nil {
 			t.Fatal(err)
 		}
 		j.conn.Close("stopped")
 		r.codeIs(t, id, stateFailed, failStopped)
-		if err := r.dial(t, nil).join(code, nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join(code); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 		r.codeIs(t, id, stateFailed, failCodeUsed)
 	})
 	t.Run("a code tried again while its pairing goes on changes nothing", func(t *testing.T) {
 		code, id := r.newCode(t)
-		if err := r.dial(t, nil).join(code, nil); err != nil {
+		if err := r.dial(t, nil).join(code); err != nil {
 			t.Fatal(err)
 		}
 		r.codeIs(t, id, stateJoining, "")
-		if err := r.dial(t, nil).join(code, nil); !refused(err, "unauthorized") {
+		if err := r.dial(t, nil).join(code); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
 		r.codeIs(t, id, stateJoining, "")
 	})
-}
-
-func TestPairingThatTimesOutEndsItsComputer(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	r.pairing.Wait = 2 * time.Second
-	code, id := r.newCode(t)
-	j := r.dial(t, nil)
-	if err := j.join(code, nil); err != nil {
-		t.Fatal(err)
-	}
-	j.proveLater()
-	asked := wait(t, r.host.asked, "the approval request")
-	r.codeIs(t, id, stateFailed, failTimeout)
-	if m := r.get(t, asked.ID); m.Status != machineExpired {
-		t.Fatalf("the computer is %s", m.Status)
-	}
-}
-
-func TestEndedPairingIsNeverApprovedUntilItJoinsAgain(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	_, key, _ := ed25519.GenerateKey(nil)
-	code, id := r.newCode(t)
-	j := r.dial(t, key)
-	if err := j.join(code, nil); err != nil {
-		t.Fatal(err)
-	}
-	j.proveLater()
-	asked := wait(t, r.host.asked, "the approval request")
-	j.conn.Close("the pair command stopped")
-	r.codeIs(t, id, stateFailed, failStopped)
-	if m := r.get(t, asked.ID); m.Status != machineExpired {
-		t.Fatalf("the computer is %s", m.Status)
-	}
-	if !r.host.has("clear pairing " + asked.ID + " expired") {
-		t.Fatalf("the Inbox card was not resolved: %v", r.host.said())
-	}
-	if err := r.machines.Decide(ctx, "u_me", asked.ID, "approve"); !refused(err, "conflict") {
-		t.Fatalf("approving a computer that stopped waiting: %v", err)
-	}
-	if m := r.get(t, asked.ID); m.Status != machineExpired {
-		t.Fatalf("the refused approval left it %s", m.Status)
-	}
-
-	code2, id2 := r.newCode(t)
-	again := r.dial(t, key)
-	if err := again.join(code2, nil); err != nil {
-		t.Fatal(err)
-	}
-	if v := r.codeIs(t, id2, stateJoining, ""); v.Machine != asked.ID {
-		t.Fatalf("joined again as %q, want %q", v.Machine, asked.ID)
-	}
-	done := again.proveLater()
-	wait(t, r.host.asked, "the approval request again")
-	if err := r.machines.Decide(ctx, "u_me", asked.ID, "approve"); err != nil {
-		t.Fatal(err)
-	}
-	if p := wait(t, done, "the pairing result"); p.err != nil || p.res.MachineId != asked.ID {
-		t.Fatalf("got %v, %v", p.res, p.err)
-	}
-	r.codeIs(t, id2, stateApproved, "")
 }

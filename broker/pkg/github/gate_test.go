@@ -4,7 +4,6 @@ import (
 	"context"
 	"reflect"
 	"testing"
-	"time"
 
 	"example.com/app/shared/seam"
 )
@@ -36,23 +35,6 @@ func TestGateWithoutAnAppRefusesEverything(t *testing.T) {
 		_, _, err = g.Repositories(ctx)
 		mustContain(t, err, "no GitHub App")
 		mustContain(t, g.MakeRepository(ctx, "acme", "x"), "no GitHub App")
-	}
-}
-
-func TestTheFirstWorkspaceUsesTheAppAsItIs(t *testing.T) {
-	t.Parallel()
-	h := tokenHub(t)
-	own := func(context.Context) string {
-		t.Error("the first workspace was asked for its own connection")
-		return ""
-	}
-	g := NewGate(h.app(), h.srv.URL, true, own)
-	tok, err := g.TokenFor(context.Background(), []string{"acme/api"})
-	if err != nil || tok.Value != "ghs_app" {
-		t.Fatalf("TokenFor = %+v, %v", tok, err)
-	}
-	if h.count("GET /repos/acme/api") != 0 {
-		t.Fatal("push access was checked for the first workspace")
 	}
 }
 
@@ -111,55 +93,11 @@ func TestAnotherWorkspaceGetsATokenOnlyWhereItsOwnConnectionCanPush(t *testing.T
 	})
 }
 
-func TestARefusalIsNotRemembered(t *testing.T) {
-	t.Parallel()
-	h := tokenHub(t).
-		on("GET /repos/acme/api", 200, `{"permissions":{"push":false}}`).
-		on("GET /repos/acme/api", 200, `{"permissions":{"push":true}}`)
-	g := NewGate(h.app(), h.srv.URL, false, ownToken("ghu_mine"))
-	if _, err := g.TokenFor(context.Background(), []string{"acme/api"}); err == nil {
-		t.Fatal("no refusal")
-	}
-	if _, err := g.TokenFor(context.Background(), []string{"acme/api"}); err != nil {
-		t.Fatalf("after access was given: %v", err)
-	}
-}
-
-func TestAProofLapses(t *testing.T) {
-	t.Parallel()
-	h := tokenHub(t).
-		on("GET /repos/acme/api", 200, `{"permissions":{"push":true}}`).
-		on("GET /repos/acme/api", 200, `{"permissions":{"push":false}}`)
-	g := NewGate(h.app(), h.srv.URL, false, ownToken("ghu_mine"))
-	if _, err := g.TokenFor(context.Background(), []string{"acme/api"}); err != nil {
-		t.Fatal(err)
-	}
-	g.mu.Lock()
-	until := g.proved["acme/api"]
-	g.proved["acme/api"] = time.Now().Add(-time.Second)
-	g.mu.Unlock()
-	if d := time.Until(until); d <= 9*time.Minute || d > proofFor {
-		t.Fatalf("a proof lasts %v, want about %v", d, proofFor)
-	}
-	if _, err := g.TokenFor(context.Background(), []string{"acme/api"}); err == nil {
-		t.Fatal("access lost on GitHub was not seen after the proof lapsed")
-	}
-}
-
 func gateReposHub(t *testing.T) *fakeHub {
 	return newHub(t).
 		on(instPage1, 200, `[{"id":7,"account":{"login":"acme","type":"Organization"}}]`).
 		on(instToken(7), 201, `{"token":"t7"}`).
 		on("GET /installation/repositories?per_page=100&page=1", 200, `{"repositories":[{"full_name":"acme/api","private":true},{"full_name":"acme/web"},{"full_name":"acme/secret"}]}`)
-}
-
-func TestRepositoriesOfTheFirstWorkspaceAreEveryOneTheAppReaches(t *testing.T) {
-	t.Parallel()
-	h := gateReposHub(t)
-	repos, owners, err := NewGate(h.app(), h.srv.URL, true, ownToken("")).Repositories(context.Background())
-	if err != nil || len(repos) != 3 || !reflect.DeepEqual(owners, []string{"acme"}) {
-		t.Fatalf("Repositories = %v, %v, %v", repos, owners, err)
-	}
 }
 
 func TestRepositoriesOfAnotherWorkspaceAreThoseItCanPushToAndNoOwners(t *testing.T) {

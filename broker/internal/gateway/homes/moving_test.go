@@ -1,38 +1,11 @@
 package homes
 
 import (
-	"context"
 	"testing"
 
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-func TestMovingIsTrueOnlyForAProjectMarkedMoving(t *testing.T) {
-	t.Parallel()
-	s := newService(t, noDatabase(t))
-	if s.Moving(t.Context(), "project", "p1") || s.Moving(t.Context(), "thread", "t1") {
-		t.Fatal("something moves while no project was marked")
-	}
-	s.SetMoving("p1", true)
-	if !s.Moving(t.Context(), "project", "p1") {
-		t.Fatal("the marked project does not move")
-	}
-	for _, c := range [][2]string{{"project", "p2"}, {"project", ""}, {"no-such-kind", "p1"}, {"thread", ""}} {
-		if s.Moving(t.Context(), c[0], c[1]) {
-			t.Errorf("Moving(%q, %q) is true", c[0], c[1])
-		}
-	}
-	// Only a project is looked up: a thread's records are on its computer.
-	if s.Moving(t.Context(), "thread", "t1") {
-		t.Fatal("a thread was held back")
-	}
-	s.SetMoving("p1", false)
-	s.SetMoving("p2", false)
-	if s.Moving(t.Context(), "project", "p1") {
-		t.Fatal("the project still moves after it was unmarked")
-	}
-}
 
 func TestSettledAnswersAtOnceWhenNothingMoves(t *testing.T) {
 	t.Parallel()
@@ -43,34 +16,6 @@ func TestSettledAnswersAtOnceWhenNothingMoves(t *testing.T) {
 	s.SetMoving("p1", true)
 	if !s.Settled(t.Context(), "project", "p2") {
 		t.Fatal("another project waits for the one that moves")
-	}
-}
-
-func TestSettledWaitsForTheProjectToArrive(t *testing.T) {
-	t.Parallel()
-	s := newService(t, noDatabase(t))
-	s.SetMoving("p1", true)
-	asked := make(chan bool, 1)
-	go func() { asked <- s.Settled(t.Context(), "project", "p1") }()
-	select {
-	case got := <-asked:
-		t.Fatalf("Settled answered %v while the project still moved", got)
-	default:
-	}
-	s.SetMoving("p1", false)
-	if !<-asked {
-		t.Fatal("the project arrived and Settled said it did not")
-	}
-}
-
-func TestSettledGivesUpWhenTheCallerLeaves(t *testing.T) {
-	t.Parallel()
-	s := newService(t, noDatabase(t))
-	s.SetMoving("p1", true)
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
-	if s.Settled(ctx, "project", "p1") {
-		t.Fatal("a project still on its way was called settled")
 	}
 }
 

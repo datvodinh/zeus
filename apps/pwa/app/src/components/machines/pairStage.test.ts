@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { failureCopy, NO_CONTACT_MS, pairStage } from "./pairStage.ts";
+import { failureCopy, pairStage } from "./pairStage.ts";
 
 const code = (state: string, failure = "") => ({
   id: "sc1",
@@ -22,13 +22,6 @@ test.each([
   ["waiting", "", "waiting"],
 ])("%s/%s is the %s stage", (state, failure, want) => {
   expect(pairStage(code(state, failure), 0)).toBe(want);
-});
-
-test("a minute with nothing from the computer shows the hint, and anything heard replaces it", () => {
-  expect(pairStage(undefined, NO_CONTACT_MS - 1)).toBe("waiting");
-  expect(pairStage(undefined, NO_CONTACT_MS)).toBe("nocontact");
-  expect(pairStage(code("waiting"), NO_CONTACT_MS)).toBe("nocontact");
-  expect(pairStage(code("joining"), NO_CONTACT_MS * 5)).toBe("joining");
 });
 
 test("a failure names the computer when the broker knows it", () => {

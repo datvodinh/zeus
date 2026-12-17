@@ -11,7 +11,7 @@ import (
 
 func TestModelsFoldsEffortVariantsIntoTheirModel(t *testing.T) {
 	t.Parallel()
-	a, s, r := newFake(t, "fake")
+	a, s, r := newFake(t)
 	s.Cwd, s.Resume = "", "old-session"
 	s.MCP = &harness.MCPServer{Name: "agent", Command: "/bin/agent"}
 	models, version, err := a.Models(t.Context(), s)
@@ -51,7 +51,7 @@ func TestModelsFoldsEffortVariantsIntoTheirModel(t *testing.T) {
 
 func TestModelsOfAnAgentThatListsNoneIsEmptyWithItsVersion(t *testing.T) {
 	t.Parallel()
-	a, s, _ := newFake(t, "fake", "nomodels")
+	a, s, _ := newFake(t, "nomodels")
 	models, version, err := a.Models(t.Context(), s)
 	if err != nil || models != nil || version != "9.8.7" {
 		t.Fatalf("Models = %v, %q, %v", models, version, err)
@@ -61,7 +61,7 @@ func TestModelsOfAnAgentThatListsNoneIsEmptyWithItsVersion(t *testing.T) {
 func TestModelsFailsWhenTheSessionCannotOpen(t *testing.T) {
 	t.Parallel()
 	for _, opt := range []string{"newfail", "initerror", "initcrash"} {
-		a, s, _ := newFake(t, "fake", opt)
+		a, s, _ := newFake(t, opt)
 		done := make(chan error, 1)
 		go func() {
 			_, _, err := a.Models(t.Context(), s)

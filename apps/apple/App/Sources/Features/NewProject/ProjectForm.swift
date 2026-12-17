@@ -1,11 +1,12 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// New Project's form (component 54): the Mochi and its fills, the name, the coordinator's computer, the repository.
-/// On the Mac the name is first and the twelve Mochis are all there. Only the repositories scroll. When the keyboard
-/// leaves no room for the whole Coordinator row it goes, and where Text is too large for anything else the form scrolls.
+/// New Project's form (component 54): the Mochi, its fills and the name (first on the Mac), the coordinator's computer,
+/// the repository. Only the repositories scroll, until the keyboard or a large Text size leaves them no room
+/// (`FormLaying`): then the whole form does. A touch anywhere but the name, or a scroll, puts the keyboard away.
 struct ProjectForm: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -17,15 +18,11 @@ struct ProjectForm: View {
     @State private var room = CGFloat.zero
     @State private var face = CGFloat.zero
     @State private var row = CGFloat.zero
-
-    private static let least: CGFloat = 120
+    @State private var position = ScrollPosition(edge: .top)
 
     /// Nothing but scrolling shows the rest.
-    private var tall: Bool {
-        if room == 0 { return false }
-        if typing.wrappedValue { return face > room }
-        return face + row + (draft.reach == nil ? 0 : Self.least) > room
-    }
+    private var tall: Bool { FormLaying.scrolls(room: room, face: face, row: row, list: draft.reach != nil) }
+    private var away: TouchClosesKeyboard { TouchClosesKeyboard(alone: false) }
 
     var body: some View {
         let machines = client.fleet().machines
@@ -49,23 +46,29 @@ struct ProjectForm: View {
                 } action: {
                     row = $0
                 }
-                .opacity(tall || room == 0 || face + row <= room ? 1 : 0)
+                .modifier(away)
                 if draft.reach != nil {
                     if tall {
-                        repos(machines)
+                        repos(machines).modifier(away)
                     } else {
-                        ScrollView { repos(machines).padding(.bottom, FadeUnder.edge) }
+                        ScrollView { repos(machines).modifier(away).padding(.bottom, FadeUnder.edge) }
                             .scrollBounceBehavior(.basedOnSize)
+                            .scrollDismissesKeyboard(.immediately)
                             .modifier(FadeUnder(top: Self.gap))
-                            .frame(height: max(0, room - face - row))
+                            .frame(height: FormLaying.list(room: room, face: face, row: row))
                     }
                 }
             }
             .padding(.horizontal, Theme.S.edge)
             .padding(.bottom, tall ? FadeUnder.edge : 0)
+            .background { Color.clear.contentShape(Rectangle()).modifier(away) }
         }
         .scrollDisabled(!tall)
         .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.immediately)
+        .scrollPosition($position)
+        // The keyboard going gives the room back mid-scroll: the form that fits again starts from its top.
+        .onChange(of: tall) { _, now in if !now { position.scrollTo(edge: .top) } }
         .modifier(FadeUnder(bottom: tall ? FadeUnder.edge : 0))
         .frame(maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self) {
@@ -95,8 +98,8 @@ struct ProjectForm: View {
             MochiGrid(look: $draft.look, tone: draft.tone).padding(.top, 24)
             MochiFills(look: draft.look, tone: $draft.tone).padding(.top, 20)
         #else
-            MochiRow(look: $draft.look, tone: draft.tone).padding(.horizontal, -Theme.S.edge)
-            MochiFills(look: draft.look, tone: $draft.tone).padding(.top, 12)
+            MochiRow(look: $draft.look, tone: draft.tone).padding(.horizontal, -Theme.S.edge).modifier(away)
+            MochiFills(look: draft.look, tone: $draft.tone).padding(.top, 12).modifier(away)
             NameWell(name: $draft.name, typing: typing, submit: create).padding(.top, 12)
         #endif
     }

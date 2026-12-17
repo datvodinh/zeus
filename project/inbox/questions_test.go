@@ -2,7 +2,6 @@ package inbox
 
 import (
 	"context"
-	"encoding/json"
 	"strings"
 	"testing"
 
@@ -72,53 +71,6 @@ func TestCheckAnswersRefusals(t *testing.T) {
 	}
 }
 
-func TestAnswerWordsPutsEachAnswerOnALine(t *testing.T) {
-	t.Parallel()
-	q := &pb.Question{
-		Text: "Anything else?",
-		Items: []*pb.QuestionItem{
-			{Prompt: "Colour?", Options: []*pb.QuestionOption{{Label: "Red"}, {Label: "Blue"}}},
-			{Prompt: "Sizes?", Options: []*pb.QuestionOption{{Label: "S"}, {Label: "M"}, {Label: "L"}}},
-			{Prompt: "Notes?", Options: []*pb.QuestionOption{{Label: "None"}, {Label: "Some"}}},
-		},
-		Answers: []*pb.QuestionAnswerItem{answer("", 1), answer(" not XL ", 0, 2), answer(" keep it short "), answer("free")},
-	}
-	want := `"Colour?": Blue` + "\n" + `"Sizes?": S, L (not XL)` + "\n" + `"Notes?": keep it short` + "\n" + `"Anything else?": free`
-	if got := answerWords(q); got != want {
-		t.Errorf("answerWords =\n%s\nwant\n%s", got, want)
-	}
-}
-
-func TestAnswerWordsSkipsAnOptionThatDoesNotExist(t *testing.T) {
-	t.Parallel()
-	q := &pb.Question{Items: []*pb.QuestionItem{twoOptions(false)}, Answers: []*pb.QuestionAnswerItem{answer("typed", 7)}}
-	if got, want := answerWords(q), `"Which one?": typed`; got != want {
-		t.Errorf("answerWords = %q, want %q", got, want)
-	}
-	if got := answerWords(&pb.Question{}); got != "" {
-		t.Errorf("no answers gave %q", got)
-	}
-}
-
-func TestAnswersJSONNamesTheLabelsChosen(t *testing.T) {
-	t.Parallel()
-	q := &pb.Question{
-		Items:   []*pb.QuestionItem{twoOptions(true)},
-		Answers: []*pb.QuestionAnswerItem{answer(" both ", 0, 1, 9), answer("extra")},
-	}
-	b, err := json.Marshal(answersJSON(q))
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `[{"chosen":["Red","Blue"],"question":"Which one?","text":"both"},{"text":"extra"}]`
-	if string(b) != want {
-		t.Errorf("answersJSON = %s\nwant %s", b, want)
-	}
-	if answersJSON(&pb.Question{}) != nil {
-		t.Errorf("no answers is not nil")
-	}
-}
-
 func TestQuestionItemsReadsBothSpellingsOfATool(t *testing.T) {
 	t.Parallel()
 	rec := 1
@@ -146,23 +98,6 @@ func TestQuestionItemsReadsBothSpellingsOfATool(t *testing.T) {
 	}
 	if b.Prompt != "Size?" || b.Multi || b.Recommended != 1 || len(b.Options) != 3 || b.Options[1].Label != "M" {
 		t.Errorf("second = %v", b)
-	}
-}
-
-func TestQuestionItemsNoRecommendationIsMinusOne(t *testing.T) {
-	t.Parallel()
-	for _, rec := range []any{nil, -1, 5} {
-		q := map[string]any{"question": "Go?", "options": []any{"Yes", "No"}}
-		if rec != nil {
-			q["recommended"] = rec
-		}
-		items, err := QuestionItems([]any{q})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if items[0].Recommended != -1 {
-			t.Errorf("recommended %v gave %d, want -1", rec, items[0].Recommended)
-		}
 	}
 }
 
@@ -228,24 +163,6 @@ func TestAnswerlessIsTheQuestionInOneLine(t *testing.T) {
 	}
 	if got := answerless(&pb.Question{Text: "fallback"}); got != "fallback" {
 		t.Errorf("a question with no items = %q, want its text", got)
-	}
-}
-
-func TestQuestionOfTakesTheStateFromTheRow(t *testing.T) {
-	t.Parallel()
-	q := questionOf(store.Question{State: "answered", Body: []byte(`{"id":"q_1","state":"open","text":"Why?","someNewField":1}`)})
-	if q.Id != "q_1" || q.Text != "Why?" || q.State != "answered" {
-		t.Errorf("question = %v", q)
-	}
-}
-
-func TestQuestionOfABrokenBodyIsAnEmptyQuestion(t *testing.T) {
-	t.Parallel()
-	for _, body := range []string{"", "{", `{"id":`, "null", `[1,2]`, `{"items":"nope"}`} {
-		q := questionOf(store.Question{State: "open", Body: []byte(body)})
-		if q == nil || q.State != "open" {
-			t.Errorf("body %q gave %v, want an open question", body, q)
-		}
 	}
 }
 

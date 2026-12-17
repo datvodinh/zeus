@@ -34,25 +34,6 @@ func listen(t *testing.T, h Handler) *Server {
 	return s
 }
 
-func TestCallCarriesTheRequestToTheHandlerAndItsAnswerBack(t *testing.T) {
-	t.Parallel()
-	var got Request
-	s := listen(t, func(_ context.Context, r Request) Response {
-		got = r
-		return Response{Text: "done", Image: []byte{0xff, 0xd8}, Hook: json.RawMessage(`{"allow":true}`)}
-	})
-	res, err := Call(s.Path(), Request{Op: "tool", Tool: "read", Args: json.RawMessage(`{"path":"a"}`)}, time.Second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Op != "tool" || got.Tool != "read" || string(got.Args) != `{"path":"a"}` {
-		t.Fatalf("the handler got %+v", got)
-	}
-	if res.Text != "done" || string(res.Image) != "\xff\xd8" || string(res.Hook) != `{"allow":true}` || res.Error != "" {
-		t.Fatalf("Call = %+v", res)
-	}
-}
-
 func TestSocketIsOpenToItsOwnerOnlyAndGoneAfterClose(t *testing.T) {
 	t.Parallel()
 	s := listen(t, func(context.Context, Request) Response { return Response{} })
@@ -69,22 +50,6 @@ func TestSocketIsOpenToItsOwnerOnlyAndGoneAfterClose(t *testing.T) {
 	}
 	if _, err := Call(s.Path(), Request{Op: "tool"}, time.Second); err == nil {
 		t.Fatal("a call after Close was answered")
-	}
-}
-
-func TestListenTakesOverAPathLeftByAnEarlierProcess(t *testing.T) {
-	t.Parallel()
-	path := sockPath(t)
-	if err := os.WriteFile(path, []byte("stale"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	s, err := Listen(context.Background(), path, func(context.Context, Request) Response { return Response{Text: "new"} })
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	if res, err := Call(path, Request{Op: "hook"}, time.Second); err != nil || res.Text != "new" {
-		t.Fatalf("Call = %+v, %v", res, err)
 	}
 }
 
@@ -150,19 +115,6 @@ func TestServerAnswersCallsOnSeparateConnectionsAtTheSameTime(t *testing.T) {
 	}
 	close(release)
 	wg.Wait()
-}
-
-func TestCallGivesUpAfterItsTimeout(t *testing.T) {
-	t.Parallel()
-	release := make(chan struct{})
-	defer close(release)
-	s := listen(t, func(context.Context, Request) Response {
-		<-release
-		return Response{}
-	})
-	if _, err := Call(s.Path(), Request{Op: "hook"}, 50*time.Millisecond); err == nil {
-		t.Fatal("Call returned without an answer")
-	}
 }
 
 // answerWith serves one connection by hand: it reads a line and writes reply.

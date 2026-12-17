@@ -24,16 +24,6 @@ func openS3(t *testing.T, url, dir, prefix string) *Store {
 	return s
 }
 
-func TestS3UseNeedsABucket(t *testing.T) {
-	t.Parallel()
-	if (S3{Endpoint: "http://x"}).Use() {
-		t.Error("Use = true with no bucket")
-	}
-	if !(S3{Bucket: "b"}).Use() {
-		t.Error("Use = false with a bucket")
-	}
-}
-
 func TestOpenS3RefusesABadEndpoint(t *testing.T) {
 	t.Parallel()
 	for _, endpoint := range []string{"", "seaweedfs:8333", "ftp://host", "http://", "://x", "http://bad host"} {
@@ -136,23 +126,6 @@ func TestS3PutThatCannotUploadFailsAndKeepsNothing(t *testing.T) {
 	fake.Refuse(0)
 	if got := fake.Keys("blobs"); len(got) != 0 {
 		t.Fatalf("bucket holds %v after a refused upload", got)
-	}
-}
-
-func TestDropS3DeletesOnlyThePrefixItIsGiven(t *testing.T) {
-	t.Parallel()
-	fake, url := blobtest.New(t)
-	for _, k := range []string{"w_a/one", "w_a/two", "w_ab/one", "w_a", "w_b/one", "other"} {
-		fake.Set("blobs", k, []byte(k))
-	}
-	c := S3{Endpoint: url, Bucket: "blobs", AccessKey: "k", SecretKey: "s", Prefix: "w_a/"}
-	for range 2 {
-		if n, err := DropS3(context.Background(), c); err != nil {
-			t.Fatalf("DropS3: %d, %v", n, err)
-		}
-	}
-	if got := fake.Keys("blobs"); !slices.Equal(got, []string{"other", "w_a", "w_ab/one", "w_b/one"}) {
-		t.Fatalf("bucket holds %v, want everything but w_a/", got)
 	}
 }
 

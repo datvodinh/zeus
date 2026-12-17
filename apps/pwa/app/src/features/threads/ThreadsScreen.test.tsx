@@ -20,16 +20,6 @@ const cards = () => screen.getAllByTestId("thread-card");
 const labels = () =>
   [...screen.getByTestId("threads-grid").querySelectorAll(".ovlabel")].map((l) => l.textContent);
 
-test("a loaded project with no threads says so", () => {
-  show({});
-  expect(screen.getByTestId("threads-empty").textContent).toContain("No threads yet");
-});
-
-test("nothing is said while the chat has not loaded", () => {
-  show({ loaded: false });
-  expect(screen.queryByTestId("threads-empty")).toBeNull();
-});
-
 test("threads are grouped Needs you, Working, Done with counts, newest first in each", () => {
   show({
     threads: [
@@ -95,27 +85,6 @@ test("a thread with an open question needs you and shows the question; policy as
   ]);
 });
 
-test("a working row with a plan leads its line with the count in mono and the step; one without shows its line", () => {
-  show({
-    threads: [
-      threadVm({
-        id: "a",
-        state: "working",
-        latest: "Ran tests",
-        planNow: 2,
-        planTotal: 5,
-        planStep: "Prepare refunds",
-        updatedMs: 2,
-      }),
-      threadVm({ id: "b", state: "working", latest: "Reading the logs", updatedMs: 1 }),
-    ],
-  });
-  const lines = cards().map((c) => c.querySelector(".ovline"));
-  expect(lines.map((l) => l?.textContent)).toEqual(["2/5 · Prepare refunds", "Reading the logs"]);
-  expect(lines[0]?.querySelector(".mono")?.textContent).toBe("2/5");
-  expect(lines[1]?.querySelector(".mono")).toBeNull();
-});
-
 test("Done shows the latest five until more is asked for", async () => {
   show({
     threads: Array.from({ length: 8 }, (_, i) =>
@@ -133,13 +102,6 @@ test("Done shows the latest five until more is asked for", async () => {
   expect(more.textContent).toBe("3 more");
   await userEvent.click(more);
   expect(cards()).toHaveLength(8);
-  expect(screen.queryByTestId("overview-more-done")).toBeNull();
-});
-
-test("exactly five done threads show no more button", () => {
-  show({
-    threads: Array.from({ length: 5 }, (_, i) => threadVm({ id: `d${i}`, state: "done", updatedMs: i })),
-  });
   expect(screen.queryByTestId("overview-more-done")).toBeNull();
 });
 
@@ -164,23 +126,6 @@ test("a row shows the time today, the weekday within a week, the date before, an
     old.toLocaleDateString([], { month: "short", day: "numeric" }),
     "",
   ]);
-});
-
-test("a row opens its thread; the page has no bar of its own (the Overview draws it)", async () => {
-  const user = userEvent.setup();
-  show({ threads: [threadVm({ id: "t9", title: "Open me" })] });
-  expect(screen.queryByRole("tablist")).toBeNull();
-  expect(screen.queryByRole("button", { name: "New thread" })).toBeNull();
-  await user.click(screen.getByRole("button", { name: /Open me/ }));
-  expect(location.pathname).toBe("/t/t9");
-});
-
-test("the list follows the chat stream", async () => {
-  const c = show({});
-  c.chats.set("p1", chatView({ threads: [threadVm({ title: "Just started" })] }));
-  c.emit("chat:p1");
-  await screen.findByText("Just started");
-  expect(c.watched.has("chat:p1")).toBe(true);
 });
 
 test("the project's artifacts lead the tab, and a thread's row carries a chip for each it made", async () => {

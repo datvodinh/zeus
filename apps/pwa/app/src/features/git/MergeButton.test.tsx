@@ -1,5 +1,5 @@
 import { stepUp } from "@app/client";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
@@ -64,26 +64,6 @@ test("merge asks once, naming the base, and then sends the head it showed", asyn
   expect(stepUp).not.toHaveBeenCalled();
   expect(screen.queryByTestId("merge-confirm")).toBeNull();
   expect(mergeButton().disabled).toBe(false);
-});
-
-test("Escape takes the question back without merging", async () => {
-  const { client } = show();
-  await userEvent.click(mergeButton());
-  fireEvent.keyDown(window, { key: "Enter" });
-  expect(screen.getByTestId("merge-confirm")).toBeTruthy();
-  fireEvent.keyDown(window, { key: "Escape" });
-  expect(screen.queryByTestId("merge-confirm")).toBeNull();
-  expect(client.sent).toEqual([]);
-  expect(mergeButton().disabled).toBe(false);
-});
-
-test("a click outside the question takes it back", async () => {
-  show();
-  await userEvent.click(mergeButton());
-  const dim = document.querySelector(".gdim");
-  if (!dim) throw new Error("no dim layer");
-  await userEvent.click(dim);
-  expect(screen.queryByTestId("merge-confirm")).toBeNull();
 });
 
 test("a refused merge shows the broker's words and offers merge again", async () => {

@@ -9,25 +9,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestTopicOKTakesOnlyTheBundleIDOfAnAppTheBrokerServes(t *testing.T) {
-	t.Parallel()
-	s := &Server{cfg: Config{AppIDs: []string{"TEAM1.com.example.app", "TEAM2.com.example.mac", "nodot", ".leading"}}}
-	for topic, want := range map[string]bool{
-		"com.example.app":       true,
-		"com.example.mac":       true,
-		"TEAM1.com.example.app": false,
-		"com.example.other":     false,
-		"example.app":           false,
-		"":                      false,
-		"nodot":                 false,
-		"leading":               false,
-	} {
-		if got := s.topicOK(topic); got != want {
-			t.Errorf("topicOK(%q) = %v, want %v", topic, got, want)
-		}
-	}
-}
-
 func TestRegisterDeviceRefusesABadTokenPlatformOrApp(t *testing.T) {
 	t.Parallel()
 	s := &Server{cfg: Config{AppIDs: []string{"TEAM.com.example.app"}}}
@@ -49,30 +30,6 @@ func TestRegisterDeviceRefusesABadTokenPlatformOrApp(t *testing.T) {
 				t.Fatalf("error = %v, want %q", err, c.want)
 			}
 		})
-	}
-}
-
-func TestQuickActionIsNeverOfferedForCredentialsSchedulesMachinesOrNodes(t *testing.T) {
-	t.Parallel()
-	for name, c := range map[string]struct {
-		ap   *pb.Approval
-		want bool
-	}{
-		"a shell command":            {&pb.Approval{Action: "shell"}, true},
-		"a file write":               {&pb.Approval{Action: "file_write"}, true},
-		"a push":                     {&pb.Approval{Action: "push"}, true},
-		"a capability of the broker": {&pb.Approval{Action: "capability"}, true},
-		"a capability of a node":     {&pb.Approval{Action: "capability", NodeName: "printer"}, false},
-		"a schedule":                 {&pb.Approval{Action: "schedule"}, false},
-		"a new machine":              {&pb.Approval{Action: "pair"}, false},
-		"a credential":               {&pb.Approval{Action: "secret"}, false},
-		"a branch push":              {&pb.Approval{Action: "push_branch"}, false},
-		"a sign-in":                  {&pb.Approval{Action: "login"}, false},
-		"a message between agents":   {&pb.Approval{Action: "peer_message"}, false},
-	} {
-		if got := quickAction(c.ap); got != c.want {
-			t.Errorf("%s: quickAction = %v, want %v", name, got, c.want)
-		}
 	}
 }
 

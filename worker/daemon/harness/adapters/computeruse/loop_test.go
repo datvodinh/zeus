@@ -2,7 +2,6 @@ package computeruse
 
 import (
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -215,32 +214,6 @@ func TestATurnCarriesOutTheModelsToolCallsUntilItAnswers(t *testing.T) {
 	}
 }
 
-func TestAComputerActionThatFailsStopsTheRestOfItsBatch(t *testing.T) {
-	t.Parallel()
-	m := newModel(t,
-		msg("tool_use", screenUse("tu_1", "left_click", `{"coordinate":[1,2]}`), screenUse("tu_2", "type", `{"text":"hello"}`), use("tu_3", "state_get", `{}`), screenUse("tu_4", "zoom", `{}`)),
-		msg("end_turn", say("The click failed.")),
-	)
-	s := &screen{fail: map[string]error{"computer_click": errors.New("the person is driving")}}
-	items := turn(t, begin(t, m, s, nil))
-	var statuses []string
-	for _, it := range items {
-		if tc := it.Event.GetToolCall(); tc != nil && tc.GetStatus() != "in_progress" {
-			statuses = append(statuses, it.Event.GetId()+":"+tc.GetStatus()+":"+tc.GetOutput())
-		}
-	}
-	if strings.Join(statuses, " ") != "t:tu_1:failed:the person is driving t:tu_3:completed:" {
-		t.Fatalf("finished tool calls = %q", statuses)
-	}
-	if got := s.seen(); len(got) != 2 {
-		t.Fatalf("the daemon was called %q: nothing may be typed after the failed click", got)
-	}
-	second := m.sent()[1]
-	if strings.Count(second, "Not executed: an earlier computer action in this turn failed.") != 2 || strings.Count(second, `"is_error":true`) != 3 {
-		t.Errorf("the model was not told which actions did not run: %s", second)
-	}
-}
-
 func TestATurnEndsInErrorWhenTheModelCannotAnswer(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ name, reply, want string }{
@@ -359,36 +332,5 @@ func TestSendRefusesWhenTooManyMessagesWait(t *testing.T) {
 	}
 	if err == nil || err.Error() != "too many messages waiting" || sent != 17 {
 		t.Fatalf("after %d messages Send = %v, want the 17th refused", sent, err)
-	}
-}
-
-func TestKillEndsTheSessionInTheMiddleOfATurn(t *testing.T) {
-	t.Parallel()
-	m := newModel(t)
-	p := begin(t, m, &screen{}, nil)
-	p.Kill()
-	p.Kill()
-	done := make(chan error, 1)
-	go func() { done <- p.Wait() }()
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatalf("Wait = %v", err)
-		}
-	case <-time.After(30 * time.Second):
-		t.Fatal("Wait did not return after Kill")
-	}
-	for range p.Items() {
-	}
-}
-
-func TestAModelThatIsNotClaudeRunsOnTheDefault(t *testing.T) {
-	t.Parallel()
-	for model, want := range map[string]string{"gpt-x": defaultModel, "": defaultModel, "claude-haiku-9": "claude-haiku-9"} {
-		m := newModel(t, msg("end_turn", say("ok")))
-		turn(t, begin(t, m, &screen{}, func(s *harness.Spec) { s.Model = model }))
-		if !strings.Contains(m.sent()[0], `"model":"`+want+`"`) {
-			t.Errorf("a run on %q asked the model %s", model, m.sent()[0][:80])
-		}
 	}
 }

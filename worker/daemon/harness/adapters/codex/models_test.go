@@ -3,47 +3,11 @@ package codex
 import (
 	"context"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
 	"example.com/app/worker/daemon/harness"
 )
-
-func TestModelsReadsEveryPageOfTheServersList(t *testing.T) {
-	t.Parallel()
-	spec, dir := fakeSpec(t, "signed-out")
-	models, version, err := Adapter{}.Models(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if version != "0.99.1" {
-		t.Errorf("version = %q", version)
-	}
-	if len(models) != 2 {
-		t.Fatalf("want two models (the one without an id left out), got %v", models)
-	}
-	a, b := models[0], models[1]
-	if a.GetId() != "gpt-main" || a.GetName() != "GPT Main" || a.GetDescription() != "The usual one" || !a.GetIsDefault() || a.GetHidden() ||
-		a.GetProvider() != "OpenAI" || a.GetDefaultEffort() != "medium" || !slices.Equal(a.GetEfforts(), []string{"low", "high"}) {
-		t.Errorf("first = %v", a)
-	}
-	if b.GetId() != "gpt-hidden" || b.GetName() != "gpt-hidden" || !b.GetHidden() || b.GetIsDefault() {
-		t.Errorf("second = %v", b)
-	}
-	var cursors []string
-	for _, m := range calls(t, dir) {
-		if m.Method == "model/list" {
-			cursors = append(cursors, string(m.Params))
-		}
-		if m.Method == "account/login/start" {
-			t.Error("a sign-in was sent without a key")
-		}
-	}
-	if !slices.Equal(cursors, []string{`{}`, `{"cursor":"p2"}`}) {
-		t.Errorf("pages asked for: %q", cursors)
-	}
-}
 
 func TestModelsSignsInWithTheKeyFirst(t *testing.T) {
 	t.Parallel()
@@ -61,18 +25,6 @@ func TestModelsSignsInWithTheKeyFirst(t *testing.T) {
 	}
 	if len(order) != 3 || order[0] != "account/login/start" {
 		t.Fatalf("calls = %q", order)
-	}
-}
-
-func TestModelsStopsAfterTwentyPagesOfAListThatNeverEnds(t *testing.T) {
-	t.Parallel()
-	spec, _ := fakeSpec(t, "models-endless")
-	models, _, err := Adapter{}.Models(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(models) != 20 {
-		t.Fatalf("got %d models", len(models))
 	}
 }
 

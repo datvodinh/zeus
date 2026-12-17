@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import type { Approve } from "../../hooks/useApprove.ts";
 import type { PairCode } from "../../hooks/usePairCode.ts";
-import { ApproveButtons } from "./ApproveButtons.tsx";
 import { ApproveCount } from "./ApproveCount.tsx";
 import { ApproveGroups } from "./ApproveGroups.tsx";
 import { CopyCommand } from "./CopyCommand.tsx";
@@ -52,24 +51,6 @@ describe("ApproveCount", () => {
 });
 
 describe("ApproveGroups", () => {
-  test("no computer draws nothing", () => {
-    const { container } = render(<ApproveGroups approve={approve({ machine: undefined })} />);
-    expect(container.firstChild).toBeNull();
-  });
-
-  test("names the computer and its system, and counts the agents that are on", () => {
-    render(<ApproveGroups approve={approve()} />);
-    const page = screen.getByTestId("approve-machine");
-    expect(page.querySelector(".askcell")?.textContent).toBe("StudiomacOS · arm64");
-    expect(screen.getByTestId("approve-agents").textContent).toContain("1 of 3");
-    expect(screen.queryByRole("tab")).toBeNull();
-  });
-
-  test("an agent switched on that the computer does not offer is not counted", () => {
-    render(<ApproveGroups approve={approve({ on: ["claude-code", "ghost"] })} />);
-    expect(screen.getByTestId("approve-agents").textContent).toContain("1 of 3");
-  });
-
   test("the threads switch and the agents row report what was chosen", async () => {
     const a = approve();
     render(<ApproveGroups approve={a} />);
@@ -77,13 +58,6 @@ describe("ApproveGroups", () => {
     expect(a.setThreads).toHaveBeenCalledWith(false);
     await userEvent.click(screen.getByTestId("approve-agents"));
     expect(a.setAgents).toHaveBeenCalledWith(true);
-  });
-
-  test("a computer that runs coordinators only cannot have its agents touched", () => {
-    render(<ApproveGroups approve={approve({ threads: false })} />);
-    const [, agents] = [...screen.getByTestId("approve-machine").children] as HTMLElement[];
-    expect(agents?.style.pointerEvents).toBe("none");
-    expect(agents?.contains(screen.getByTestId("approve-agents"))).toBe(true);
   });
 
   test("with Agents open, each offered agent has its switch, named as the product names it", async () => {
@@ -103,37 +77,7 @@ describe("ApproveGroups", () => {
   });
 });
 
-describe("ApproveButtons", () => {
-  test("Reject revokes and Approve and Add approves", async () => {
-    const a = approve();
-    render(<ApproveButtons approve={a} />);
-    await userEvent.click(screen.getByTestId("reject"));
-    expect(a.decide).toHaveBeenLastCalledWith("revoke");
-    await userEvent.click(screen.getByTestId("approve-add"));
-    expect(a.decide).toHaveBeenLastCalledWith("approve");
-  });
-
-  test("an owner with a passkey is told Approve asks for it", () => {
-    render(<ApproveButtons approve={approve({ passkey: true })} />);
-    expect(screen.getByTestId("approve-add").textContent).toBe("Approve with Passkey");
-  });
-
-  test("an owner with no passkey passes step-up, so the button says nothing of one", () => {
-    render(<ApproveButtons approve={approve()} />);
-    expect(screen.getByTestId("approve-add").textContent).toBe("Approve and Add");
-  });
-});
-
 describe("CopyCommand", () => {
-  test("is off until there is a command to copy", async () => {
-    const p = pair({ command: "" });
-    render(<CopyCommand pair={p} />);
-    const b = screen.getByTestId<HTMLButtonElement>("copy-command");
-    expect(b.disabled).toBe(true);
-    await userEvent.click(b);
-    expect(p.copy).not.toHaveBeenCalled();
-  });
-
   test("copies, and says Copied with a check once it has", async () => {
     const p = pair();
     const { rerender } = render(<CopyCommand pair={p} />);
@@ -149,13 +93,6 @@ describe("CopyCommand", () => {
 });
 
 describe("PairCommand", () => {
-  test("shows the whole command with the code's word in bold", () => {
-    render(<PairCommand pair={pair()} />);
-    const box = screen.getByTestId("command");
-    expect(box.textContent).toBe("curl https://b.example/i | sh -s amber#x9k2");
-    expect(box.querySelector("b")?.textContent).toBe("amber");
-  });
-
   test.each([
     ["no code yet", { code: "", command: "Getting a code" }],
     ["a command that does not carry the code", { code: "amber#x9k2", command: "curl | sh" }],
@@ -175,16 +112,6 @@ describe("PairCommand", () => {
 });
 
 describe("PairStatus", () => {
-  test("is an empty reserved line until waiting", () => {
-    render(<PairStatus />);
-    expect(screen.getByTestId("pair-waiting").textContent).toBe("");
-  });
-
-  test("says it is waiting", () => {
-    render(<PairStatus waiting />);
-    expect(screen.getByRole("status").textContent).toBe("Waiting for your computer");
-  });
-
   test("an error replaces the waiting line", () => {
     render(<PairStatus waiting error="That code has expired" />);
     expect(screen.queryByTestId("pair-waiting")).toBeNull();

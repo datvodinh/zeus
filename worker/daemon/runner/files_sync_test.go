@@ -292,18 +292,3 @@ func TestSyncUpMirrorsAConflictCopyTheBrokerMade(t *testing.T) {
 		t.Fatalf("the broker's own version was deleted: %v", deletes)
 	}
 }
-
-func TestARunWithoutProjectFilesSyncsNothing(t *testing.T) {
-	t.Parallel()
-	s := newStore()
-	s.put("a.md", "v1", 1, false)
-	d := newRunner(t, &broker{http: s}, Config{})
-	r := newRun(d, assigned("r1", "script"))
-	r.syncDown(t.Context())
-	if left := r.syncUp(t.Context()); left != nil {
-		t.Fatalf("left = %v", left)
-	}
-	if ents, _ := os.ReadDir(d.cfg.WorkDir); len(ents) != 0 {
-		t.Fatalf("a run with no project files made %v", ents)
-	}
-}

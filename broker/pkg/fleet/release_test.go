@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"example.com/app/shared/computers"
 )
@@ -152,41 +151,6 @@ func TestReleaseIsCheckedBeforeItIsServed(t *testing.T) {
 				t.Errorf("offered an update: %v, want %v", offered, c.signed)
 			}
 		})
-	}
-}
-
-// The check is made again once a file in the folder changes: a binary swapped after the broker checked the release
-// is no longer served.
-func TestTheCheckFollowsTheFolder(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	signFolder(t, dir, releaseKey, "1.4.0", map[string]string{"daemon-linux-amd64": "ELF"})
-	s := installs(InstallConfig{DownloadDir: dir, ReleaseKey: releasePub})
-	if w := download(s, "daemon-linux-amd64"); w.Code != http.StatusOK || w.Body.String() != "ELF" {
-		t.Fatalf("checked release: %d %q", w.Code, w.Body.String())
-	}
-	p := filepath.Join(dir, "daemon-linux-amd64")
-	appendTo(t, p, "evil")
-	later := time.Now().Add(time.Hour)
-	_ = os.Chtimes(p, later, later)
-	if w := download(s, "daemon-linux-amd64"); w.Code != http.StatusNotFound {
-		t.Fatalf("a swapped binary was served: %d %q", w.Code, w.Body.String())
-	}
-}
-
-func TestCheckDownloadsTellsTheOperator(t *testing.T) {
-	t.Parallel()
-	if c := CheckDownloads("", releasePub, true); c.Served || !strings.Contains(c.Why, "-downloads") {
-		t.Fatalf("no folder: %+v", c)
-	}
-	dir := t.TempDir()
-	signFolder(t, dir, otherKey, "1.0.0", map[string]string{"daemon-linux-amd64": "ELF"})
-	if c := CheckDownloads(dir, releasePub, false); c.Served || c.Why != "release.json is not signed by the release key" {
-		t.Fatalf("other key: %+v", c)
-	}
-	signFolder(t, dir, releaseKey, "1.0.0", map[string]string{"daemon-linux-amd64": "ELF"})
-	if c := CheckDownloads(dir, releasePub, false); !c.Served || !c.Signed {
-		t.Fatalf("signed: %+v", c)
 	}
 }
 

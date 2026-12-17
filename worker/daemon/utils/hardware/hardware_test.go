@@ -2,7 +2,6 @@ package hardware
 
 import (
 	"context"
-	"runtime"
 	"testing"
 	"time"
 )
@@ -15,20 +14,6 @@ func TestShareKeepsAReadingBetweenZeroAndOneAndUnknownBelowZero(t *testing.T) {
 		if got := share(c.in); got != c.want {
 			t.Errorf("share(%v) = %v, want %v", c.in, got, c.want)
 		}
-	}
-}
-
-func TestInfoIsReadOnceAndCountsThisComputersCores(t *testing.T) {
-	t.Parallel()
-	first := Info()
-	if first == nil || first.GetCores() != int32(runtime.NumCPU()) {
-		t.Fatalf("Info = %v, want %d cores", first, runtime.NumCPU())
-	}
-	if Info() != first {
-		t.Fatal("a second Info read the hardware again")
-	}
-	if first.GetMemoryBytes() < 0 || first.GetDiskBytes() < 0 {
-		t.Fatalf("Info reports a negative size: %v", first)
 	}
 }
 

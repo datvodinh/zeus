@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { ApprovalPointer } from "./ApprovalPointer.tsx";
 
 const text = () => screen.getByTestId("approval-pointer").textContent;
@@ -21,11 +20,4 @@ test.each([
 test("names the thread after the action when there is one", () => {
   render(<ApprovalPointer action="deploy" thread="Ship v2" status="allowed" />);
   expect(text()).toBe("Approved · deploy · Ship v2");
-});
-
-test("opens the approval on click", async () => {
-  const onClick = vi.fn();
-  render(<ApprovalPointer action="deploy" thread="" onClick={onClick} />);
-  await userEvent.click(screen.getByRole("button"));
-  expect(onClick).toHaveBeenCalledTimes(1);
 });

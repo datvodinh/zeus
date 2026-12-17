@@ -29,17 +29,6 @@ describe("age", () => {
 });
 
 describe("dayTime", () => {
-  test("no time is empty", () => {
-    expect(dayTime(0, noon)).toBe("");
-  });
-  test("the same day before 18:00 is Today", () => {
-    const ms = at(2026, 3, 10, 9, 30);
-    expect(dayTime(ms, noon)).toBe(`Today, ${clock(ms)}`);
-  });
-  test("the same day from 18:00 is Tonight", () => {
-    const ms = at(2026, 3, 10, 18, 0);
-    expect(dayTime(ms, noon)).toBe(`Tonight ${clock(ms)}`);
-  });
   test("the next day is Tomorrow", () => {
     const ms = at(2026, 3, 11, 8, 0);
     expect(dayTime(ms, noon)).toBe(`Tomorrow ${clock(ms)}`);
@@ -67,10 +56,6 @@ describe("minutesLeft", () => {
   ])("%d minutes ahead reads %s", (minutes, want) => {
     expect(minutesLeft(noon + minutes * 60000, noon)).toBe(want);
   });
-
-  test("a time already past has 0 min left", () => {
-    expect(minutesLeft(noon - 3600000, noon)).toBe("0 min left");
-  });
 });
 
 describe("initials", () => {
@@ -87,14 +72,6 @@ describe("initials", () => {
 });
 
 describe("mark", () => {
-  test("no time is no mark", () => {
-    expect(mark(0, noon)).toBe("");
-  });
-
-  test("today is the clock time alone", () => {
-    expect(mark(at(2026, 3, 10, 9, 5), noon)).toBe(clock(at(2026, 3, 10, 9, 5)));
-  });
-
   test("yesterday says so, and an earlier day names the day", () => {
     const y = at(2026, 3, 9, 14, 20);
     expect(mark(y, noon)).toBe(`Yesterday ${clock(y)}`);

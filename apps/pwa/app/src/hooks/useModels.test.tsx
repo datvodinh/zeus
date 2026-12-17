@@ -9,11 +9,6 @@ const models = (list: { id: string; name: string }[], extra: object = {}) => ({
   value: { models: list, ...extra },
 });
 
-test("modelName is Default for none and the id itself until a list names it", () => {
-  expect(modelName("")).toBe("Default");
-  expect(modelName("never-listed-model")).toBe("never-listed-model");
-});
-
 test("loads the harness's list without a probe, shows it, and learns the names", async () => {
   const client = new FakeClient().on("modelsList", () => models([{ id: "um-opus", name: "Opus" }]));
   const { Wrap } = wrapper({ client });
@@ -46,25 +41,6 @@ test("retry asks the CLI again with a probe", async () => {
   expect(client.sentOf("modelsList")[1]).toEqual({ harness: "codex", refresh: true });
 });
 
-test("the list's own error and its refreshing flag are passed on", async () => {
-  const client = new FakeClient().on("modelsList", () =>
-    models([{ id: "a", name: "A" }], { error: "The CLI is too old", refreshing: true }),
-  );
-  const { Wrap } = wrapper({ client });
-  const { result } = renderHook(() => useModels("codex"), { wrapper: Wrap });
-  await waitFor(() => expect(result.current.error).toBe("The CLI is too old"));
-  expect(result.current.refreshing).toBe(true);
-  expect(result.current.models).toHaveLength(1);
-});
-
-test("a refused request shows its message and stops the skeleton", async () => {
-  const client = new FakeClient().fail("modelsList", "unavailable", "The broker didn't answer");
-  const { Wrap } = wrapper({ client });
-  const { result } = renderHook(() => useModels("codex"), { wrapper: Wrap });
-  await waitFor(() => expect(result.current.error).toBe("The broker didn't answer"));
-  expect(result.current.loading).toBe(false);
-});
-
 test("reloads when the broker says this harness's models changed, and not for another harness", async () => {
   const client = new FakeClient().on("modelsList", () => models([]));
   const { Wrap } = wrapper({ client });
@@ -92,21 +68,6 @@ test("with no computer online it asks again when the fleet changes, and only the
   expect(result.current.error).toBe("");
   act(() => client.emit("fleet"));
   expect(client.sentOf("modelsList")).toHaveLength(2);
-});
-
-test("switching harness drops the old list and loads the new one", async () => {
-  const client = new FakeClient().on("modelsList", ({ harness }: { harness: string }) =>
-    models([{ id: `${harness}-m`, name: harness }]),
-  );
-  const { Wrap } = wrapper({ client });
-  const { result, rerender } = renderHook(({ h }) => useModels(h), {
-    wrapper: Wrap,
-    initialProps: { h: "codex" },
-  });
-  await waitFor(() => expect(result.current.models[0]?.id).toBe("codex-m"));
-  rerender({ h: "opencode" });
-  expect(result.current.models).toEqual([]);
-  await waitFor(() => expect(result.current.models[0]?.id).toBe("opencode-m"));
 });
 
 test("useModelNames asks once per listed harness, skipping duplicates and unlisted ones, and tolerates refusals", async () => {

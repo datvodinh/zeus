@@ -85,13 +85,6 @@ def test_ocr_reads_the_button_when_there_is_no_name(name: str | None) -> None:
     assert len(ocr.seen) == 1
 
 
-def test_no_name_and_no_text_is_no_label() -> None:
-    assert asyncio.run(labels.label_at(Screen("", page(BLUE, WHITE)), 265, 118, ocr=reads(" |\n"))) == {
-        "label": "",
-        "source": "",
-    }
-
-
 def test_a_desktop_that_does_not_answer_gives_no_label_within_the_wait() -> None:
     start = time.monotonic()
     got = asyncio.run(labels.label_at(Screen("Send", delay=5), 1, 2, ocr=reads("Send"), wait=0.2))

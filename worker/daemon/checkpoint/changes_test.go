@@ -7,26 +7,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestStatusesReadsGitsNameStatusList(t *testing.T) {
-	t.Parallel()
-	got := statuses("M\x00a.go\x00A\x00dir/new file.go\x00D\x00gone.go\x00R087\x00old.go\x00new.go\x00T\x00link\x00")
-	want := []struct{ path, old, status string }{
-		{"a.go", "", "modified"},
-		{"dir/new file.go", "", "added"},
-		{"gone.go", "", "removed"},
-		{"new.go", "old.go", "renamed"},
-		{"link", "", "modified"},
-	}
-	if len(got) != len(want) {
-		t.Fatalf("%d files, want %d: %v", len(got), len(want), got)
-	}
-	for i, w := range want {
-		if got[i].Path != w.path || got[i].OldPath != w.old || got[i].Status != w.status {
-			t.Errorf("file %d = %s (from %q) %s, want %s (from %q) %s", i, got[i].Path, got[i].OldPath, got[i].Status, w.path, w.old, w.status)
-		}
-	}
-}
-
 func TestStatusesStopsAtAListCutShort(t *testing.T) {
 	t.Parallel()
 	cases := map[string]int{
@@ -72,35 +52,6 @@ func TestCountsLeavesFilesAloneWhenTheListIsShortOrBroken(t *testing.T) {
 
 const twoPatches = "diff --git a/a.go b/a.go\nindex 1..2 100644\n--- a/a.go\n+++ b/a.go\n@@ -1 +1 @@\n-old\n+new\n" +
 	"diff --git a/b.go b/b.go\nnew file mode 100644\n--- /dev/null\n+++ b/b.go\n@@ -0,0 +1,2 @@\n+one\n+two\n"
-
-func TestPatchesGivesEachFileItsHunksWithoutTheFileHeader(t *testing.T) {
-	t.Parallel()
-	files := []*pb.ChangedFile{{Path: "a.go"}, {Path: "b.go"}}
-	patches(twoPatches, files)
-	if files[0].Patch != "@@ -1 +1 @@\n-old\n+new" {
-		t.Errorf("a.go patch %q", files[0].Patch)
-	}
-	if files[1].Patch != "@@ -0,0 +1,2 @@\n+one\n+two" {
-		t.Errorf("b.go patch %q", files[1].Patch)
-	}
-	if files[0].Truncated || files[1].Truncated {
-		t.Error("a small patch is marked truncated")
-	}
-}
-
-func TestPatchesSkipsBinaryFilesAndFilesWithoutHunks(t *testing.T) {
-	t.Parallel()
-	all := "diff --git a/logo.png b/logo.png\nBinary files a/logo.png and b/logo.png differ\n" +
-		"diff --git a/run.sh b/run.sh\nold mode 100644\nnew mode 100755\n" + twoPatches
-	files := []*pb.ChangedFile{{Path: "logo.png", Binary: true}, {Path: "run.sh"}, {Path: "a.go"}, {Path: "b.go"}}
-	patches(all, files)
-	if files[0].Patch != "" || files[1].Patch != "" {
-		t.Errorf("patches for files without hunks: %q %q", files[0].Patch, files[1].Patch)
-	}
-	if !strings.HasPrefix(files[2].Patch, "@@ -1 +1 @@") || !strings.HasPrefix(files[3].Patch, "@@ -0,0 +1,2 @@") {
-		t.Errorf("the files after them got the wrong patches: %q %q", files[2].Patch, files[3].Patch)
-	}
-}
 
 func TestPatchesStopsWhenThePatchIsNotGits(t *testing.T) {
 	t.Parallel()

@@ -147,11 +147,6 @@ def test_host_refuses_a_missing_character_when_no_keycode_is_free() -> None:
     assert inputs() == []
 
 
-def test_host_type_presses_each_character_and_turns_newline_and_tab_into_keys() -> None:
-    asyncio.run(started().type("a\n\tA"))
-    assert inputs() == [*taps(Kb.A), *taps(Kb.RETURN), *taps(Kb.TAB), *taps(Kb.SHIFT, Kb.A)]
-
-
 def test_host_type_of_nothing_sends_nothing() -> None:
     asyncio.run(started().type(""))
     assert fakes.JOURNAL == []

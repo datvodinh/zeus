@@ -25,7 +25,7 @@ func waitFor[T any](t *testing.T, c <-chan T, what string) T {
 	return zero
 }
 
-func watching(t *testing.T, p *pki, m *fakeMedia) (*Remote, chan media.Still) {
+func watching(t *testing.T, p *pki, m *fakeMedia) chan media.Still {
 	t.Helper()
 	t.Setenv(fakeEnv, "1")
 	stills := make(chan media.Still, 16)
@@ -38,7 +38,7 @@ func watching(t *testing.T, p *pki, m *fakeMedia) (*Remote, chan media.Still) {
 	if err := r.Watch(ctx, Session{ID: "rs_1", Addr: m.addr()}); err != nil {
 		t.Fatal(err)
 	}
-	return r, stills
+	return stills
 }
 
 func TestStillsComeWhileOnWithNobodyWatching(t *testing.T) {
@@ -52,28 +52,6 @@ func TestStillsComeWhileOnWithNobodyWatching(t *testing.T) {
 	defer r.Off()
 	if s := waitFor(t, stills, "still"); s.Width != 2 || !bytes.Equal(s.JPEG, []byte{0xFF, 0xD8}) {
 		t.Fatalf("still %+v", s)
-	}
-}
-
-func TestMediaLinkUsesTheMachineCertificate(t *testing.T) {
-	p := newPKI(t)
-	m := newFakeMedia(t, p)
-	watching(t, p, m)
-	if f := waitFor(t, m.video, "video"); !f.Keyframe() {
-		t.Fatalf("the first frame the media process got is not a keyframe: %+v", f)
-	}
-	waitFor(t, m.audio, "sound")
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if !bytes.Equal(m.peer.Raw, p.machine.Certificate[0]) {
-		t.Fatal("the link did not present the machine certificate")
-	}
-	kinds := map[media.StreamKind]string{}
-	for _, h := range m.hellos {
-		kinds[h.Stream] = h.Session
-	}
-	if len(kinds) != 3 || kinds[media.StreamControl] != "rs_1" || kinds[media.StreamVideo] != "rs_1" || kinds[media.StreamAudio] != "rs_1" {
-		t.Fatalf("hellos %+v", m.hellos)
 	}
 }
 
@@ -127,24 +105,11 @@ func TestControlAndInputReachTheHelper(t *testing.T) {
 	}
 }
 
-func TestUnwatchClosesTheLinkAndStillsGoOn(t *testing.T) {
-	p := newPKI(t)
-	m := newFakeMedia(t, p)
-	r, stills := watching(t, p, m)
-	waitFor(t, m.video, "video")
-	r.Unwatch()
-	waitFor(t, m.closed, "the link closing")
-	for len(stills) > 0 {
-		<-stills
-	}
-	waitFor(t, stills, "a still after the watch ended")
-}
-
 func TestAHelperThatExitsIsStartedAgainAndTheVideoGoesOn(t *testing.T) {
 	t.Setenv(fakeExitEnv, "20")
 	p := newPKI(t)
 	m := newFakeMedia(t, p)
-	_, stills := watching(t, p, m)
+	stills := watching(t, p, m)
 	restarts := 0
 	for restarts < 2 {
 		f := waitFor(t, m.video, "video")

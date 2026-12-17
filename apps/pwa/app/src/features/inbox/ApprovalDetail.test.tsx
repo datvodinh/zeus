@@ -39,18 +39,7 @@ function show(a = approvalVm(), opts: { client?: FakeClient; held?: boolean } = 
   return { client, onDone, send };
 }
 
-const head = () => screen.getByTestId("item-head").textContent;
 const title = () => screen.getByTestId("item-title").textContent;
-const cell = (label: string) => screen.getByText(label).closest(".mcell")?.textContent;
-
-test("a command's page: what it does as the title, the command under it, the thread, the agent and the machine", () => {
-  show(approvalVm({ createdMs: Date.now(), why: "Cleans the build", harness: "claude-code" }));
-  expect(head()).toBe("SiteFix the login pagenow");
-  expect(title()).toBe("Cleans the build");
-  expect(screen.getByTestId("command").textContent).toBe("rm -rf build");
-  expect(cell("Agent")).toContain("Claude Code");
-  expect(cell("Machine")).toContain("Studio");
-});
 
 test("an amount in the detail becomes the title and the command is dropped", () => {
   show(approvalVm({ action: "network", detail: "Pay $40 to Stripe", why: "" }));
@@ -58,19 +47,6 @@ test("an amount in the detail becomes the title and the command is dropped", () 
   expect(screen.getByTestId("item-title").className).toBe("ititle amt");
   expect(screen.queryByTestId("command")).toBeNull();
   expect(screen.getByText("Reaches the network")).toBeTruthy();
-});
-
-test("a capability names its node and whether it writes", () => {
-  show(approvalVm({ action: "capability", nodeName: "db", write: true, detail: "db.exec" }));
-  expect(cell("Node")).toContain("db");
-  expect(screen.getByText("Write")).toBeTruthy();
-});
-
-test("a new schedule is labelled so and names the agent instead of a thread", () => {
-  show(approvalVm({ action: "schedule", harness: "codex", thread: "", detail: "Daily report" }));
-  expect(cell("Kind")).toContain("New schedule");
-  expect(head()).toContain("Codex");
-  expect(screen.queryByText("Machine")).toBeNull();
 });
 
 test("facts are listed with key and value", () => {
@@ -212,14 +188,6 @@ describe("a pair card", () => {
       ),
     );
     Object.defineProperty(navigator, "credentials", { value: { get }, configurable: true });
-  });
-
-  test("shows the computer's fingerprint to compare with what it printed", () => {
-    show(pair());
-    expect(screen.getByTestId("fingerprint").textContent).toBe("Fingerprint K7QF 2MXD 9RTA");
-    expect(screen.getByTestId("fingerprint-hint").textContent).toBe(
-      "Approve only if the computer you set up prints the same",
-    );
   });
 
   test("a card from a broker that sends no fingerprint shows no line", () => {

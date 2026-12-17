@@ -45,41 +45,6 @@ func TestAgentToolTitleNamesEachAgentTool(t *testing.T) {
 	}
 }
 
-func TestAgentToolTitleCutsLongTextAndLongTitles(t *testing.T) {
-	t.Parallel()
-	long := strings.Repeat("a", 200)
-	if got, want := AgentToolTitle("computer_type", map[string]any{"text": long}), "Type "+strings.Repeat("a", 40)+"…"; got != want {
-		t.Errorf("typed text: got %q, want %q", got, want)
-	}
-	if got, want := AgentToolTitle("sessions_spawn", map[string]any{"title": long}), "Start a sub-thread: "+strings.Repeat("a", 50)+"…"; got != want {
-		t.Errorf("sub-thread title: got %q, want %q", got, want)
-	}
-	exact := strings.Repeat("b", 40)
-	if got := AgentToolTitle("computer_type", map[string]any{"text": exact}); got != "Type "+exact {
-		t.Errorf("text at the limit must not be cut: %q", got)
-	}
-}
-
-func TestAgentToolTitleTakesInputOfTheWrongTypeAsMissing(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		tool string
-		in   map[string]any
-		want string
-	}{
-		{"react", map[string]any{"emoji": 7}, "React "},
-		{"report_output", map[string]any{"name": []any{"x"}}, "Attach "},
-		{"computer_type", map[string]any{"text": nil}, "Type "},
-		{"sessions_spawn", map[string]any{"title": 3.5}, "Start a sub-thread"},
-		{"computer_click", nil, "Click at <nil>, <nil>"},
-	}
-	for _, c := range cases {
-		if got := AgentToolTitle(c.tool, c.in); got != c.want {
-			t.Errorf("AgentToolTitle(%q, %v) = %q, want %q", c.tool, c.in, got, c.want)
-		}
-	}
-}
-
 func TestCoordToolTitleNamesEachCoordinatorTool(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

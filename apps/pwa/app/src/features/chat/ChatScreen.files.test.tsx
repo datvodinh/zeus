@@ -78,40 +78,6 @@ test("a project file from the plus goes in the tray, and Send carries it with no
   expect(screen.queryByTestId("composer-tray")).toBeNull();
 });
 
-test("the × on a tile takes it out of the tray", async () => {
-  const user = userEvent.setup();
-  renderScreen(<ChatScreen project="p1" />, { client: client() });
-  uploads.reference("p1", "a.md", 3, "text/markdown");
-  await user.click(await screen.findByRole("button", { name: "Remove a.md" }));
-  expect(screen.queryByTestId("composer-tray")).toBeNull();
-});
-
-test("your message shows its files over the bubble; a picture as a thumbnail", () => {
-  const c = client();
-  c.chats.set(
-    "p1",
-    chatView({
-      project: "p1",
-      loaded: true,
-      items: [
-        mine(
-          [
-            { path: "uploads/d/shot.png", size: 2048, mime: "image/png" },
-            { path: "outputs/refunds.csv", size: 40, mime: "text/csv" },
-          ],
-          "use these",
-        ),
-      ],
-    }),
-  );
-  renderScreen(<ChatScreen project="p1" />, { client: c });
-  expect(screen.getByTestId("sent-file").textContent).toContain("refunds.csv");
-  expect(screen.getByTestId("sent-image").querySelector("img")?.getAttribute("src")).toBe(
-    "/v1/files/p1/thumb?path=uploads%2Fd%2Fshot.png",
-  );
-  expect(screen.getByTestId("you-message").textContent).toContain("use these");
-});
-
 test("the coordinator's files hang under its words as chips that open the viewer", () => {
   const c = client();
   c.chats.set(

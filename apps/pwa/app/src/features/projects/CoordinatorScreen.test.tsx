@@ -67,12 +67,6 @@ const state = () => screen.getByTestId("coordinator-state").textContent;
 const rows = () => within(screen.getByTestId("coordinator-move")).getAllByRole<HTMLButtonElement>("button");
 
 describe("where the coordinator runs", () => {
-  test("names the computer and says it is online", () => {
-    show();
-    expect(screen.getByTestId("coordinator-now").textContent).toContain("Studio");
-    expect(state()).toBe("Online");
-  });
-
   test.each([
     ["an offline computer", { machines: [{ ...studio, online: false }, mini] }, "Offline"],
     ["a project on its standby", { p: { standbyFor: "m2" } }, "Until Mini is back"],
@@ -104,25 +98,6 @@ describe("a project lost with its computer", () => {
 });
 
 describe("moving", () => {
-  test("offers every other approved computer that can host; offline ones are named so and off", () => {
-    show({
-      machines: [
-        studio,
-        mini,
-        attic,
-        machineVm({ id: "m4", canHost: false }),
-        machineVm({ id: "m5", status: "pending" }),
-      ],
-    });
-    expect(within(screen.getByTestId("coordinator-move")).getByText("Move To")).toBeTruthy();
-    expect(rows().map((r) => [r.querySelector("span > span")?.textContent, r.disabled])).toEqual([
-      ["Mini", false],
-      ["Attic", true],
-    ]);
-    expect(rows()[0]?.textContent).toContain("Linux · amd64");
-    expect(rows()[1]?.textContent).toContain("Offline");
-  });
-
   test("Move To is off while a move runs", () => {
     show({ p: { coordinatorState: "moving" } });
     expect(rows().map((r) => r.disabled)).toEqual([true, true]);
@@ -162,12 +137,6 @@ describe("moving", () => {
     show({ machines: [{ ...studio, online: false }, mini] });
     expect(rows()[0]?.disabled).toBe(true);
   });
-
-  test("with a single computer there is nowhere to move and no standby to choose", () => {
-    show({ machines: [studio] });
-    expect(screen.queryByTestId("coordinator-move")).toBeNull();
-    expect(screen.queryByTestId("coordinator-standby-row")).toBeNull();
-  });
 });
 
 describe("standby", () => {
@@ -199,13 +168,6 @@ describe("what is saved", () => {
     expect(screen.getByTestId("state-unpushed").textContent).toContain(want);
   });
 
-  test("nothing unpushed and backups off show neither row", async () => {
-    const { client } = show();
-    await waitFor(() => expect(client.sentOf("backupList")).toHaveLength(1));
-    expect(screen.queryByTestId("state-unpushed")).toBeNull();
-    expect(screen.queryByTestId("coordinator-backup")).toBeNull();
-  });
-
   test("with backups on, a project not backed up yet is waiting", async () => {
     show({ backups: { publicKey: "pk", backups: [{ project: "p1" }] } });
     expect((await screen.findByTestId("coordinator-backup")).textContent).toContain("Waiting");
@@ -218,23 +180,6 @@ const integration = (over = {}) => ({
 });
 
 describe("integration branch", () => {
-  test("a project without a repository has no integration group and asks for none", () => {
-    const { client } = show();
-    expect(screen.queryByTestId("integration")).toBeNull();
-    expect(client.sentOf("integrationGet")).toEqual([]);
-  });
-
-  test("up to date: the branch and repository, and nothing to propose", async () => {
-    show({
-      p: { repository: "acme/site" },
-      client: new FakeClient().on("integrationGet", () => integration()),
-    });
-    expect((await screen.findByTestId("integration-branch")).textContent).toBe("integrationacme/site");
-    expect(screen.getByTestId("integration-ahead").textContent).toBe("Ahead of mainUp to date");
-    expect(screen.queryByTestId("integration-propose")).toBeNull();
-    expect(screen.queryByTestId("integration-pull")).toBeNull();
-  });
-
   test.each([
     [1, "1 commit"],
     [3, "3 commits"],
@@ -290,12 +235,6 @@ describe("restoring from the backup", () => {
     backups: { publicKey: "pk", backups: [{ project: "p1", atMs: 1000n, sealedKey: sealed }] },
   };
 
-  test("when its computer is off and a backup exists, the others restore instead of taking a move", async () => {
-    show(gone);
-    expect(await within(screen.getByTestId("coordinator-move")).findByText("Restore To")).toBeTruthy();
-    expect(rows()[0]?.disabled).toBe(false);
-  });
-
   test("the phrase opens the backup's key here, seals it for the chosen computer, and only that is sent", async () => {
     const client = new FakeClient().on("backupBox", () => ({
       case: "boxKey",
@@ -317,38 +256,5 @@ describe("restoring from the backup", () => {
     expect(JSON.stringify(client.sent)).not.toContain("legal");
     await waitFor(() => expect(screen.queryByTestId("restore-sheet")).toBeNull());
     expect(client.sentOf("backupList")).toHaveLength(2);
-  });
-
-  test("words that do not open the backup say so and nothing is sent", async () => {
-    vi.mocked(phrase.opens).mockReturnValue(false);
-    const { client } = show(gone);
-    await within(screen.getByTestId("coordinator-move")).findByText("Restore To");
-    await userEvent.click(rows()[0] as HTMLElement);
-    await userEvent.click(screen.getByTestId("restore-words"));
-    await userEvent.paste(words);
-    await userEvent.click(screen.getByTestId("restore-go"));
-    expect(screen.getByTestId("restore-wrong").textContent).toBe("These words don’t open the backup");
-    expect(client.sentOf("backupBox")).toEqual([]);
-    expect(client.sentOf("backupRestore")).toEqual([]);
-  });
-
-  test("a restore the broker refuses is said in the sheet, which stays open", async () => {
-    const client = new FakeClient().fail("backupBox", "unavailable", "Mini is not connected");
-    show({ ...gone, client });
-    await within(screen.getByTestId("coordinator-move")).findByText("Restore To");
-    await userEvent.click(rows()[0] as HTMLElement);
-    await userEvent.click(screen.getByTestId("restore-words"));
-    await userEvent.paste(words);
-    await userEvent.click(screen.getByTestId("restore-go"));
-    await waitFor(() =>
-      expect(screen.getByTestId("restore-wrong").textContent).toBe("Mini is not connected"),
-    );
-    expect(screen.getByTestId("restore-sheet")).toBeTruthy();
-  });
-
-  test("a project already running on its standby is moved, not restored", async () => {
-    show({ ...gone, p: { standbyFor: "m2" } });
-    await screen.findByTestId("coordinator-backup");
-    expect(within(screen.getByTestId("coordinator-move")).getByText("Move To")).toBeTruthy();
   });
 });

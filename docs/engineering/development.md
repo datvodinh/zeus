@@ -57,8 +57,8 @@ Never add a product-name prefix to a module, package, crate, target, binary or i
 
 ## Tests
 
-Every module has unit tests and integration tests beside its code, and a fixed bug has a property test; the rules,
-the layers and each module's tools are in [testing.md](testing.md) (`mise run test`, `mise run integration`,
+The end-to-end tests are the base; unit and integration tests beside the code cover what no flow shows, and a fixed
+bug has a property test. The rules, the layers and each module's tools are in [testing.md](testing.md) (`mise run test`, `mise run integration`,
 [property-tests.md](property-tests.md)). The end-to-end tests (`e2e/README.md`) start the real binaries and drive them
 as people and machines do, against fake harnesses that speak the recorded protocols; a change that crosses a module
 boundary ships with the one that drives it. Their lanes:
@@ -236,9 +236,9 @@ Affected lanes (`tools/affected/affected.sh`):
 | `apps/pwa/` (outside `desktop/`), `tools/` | ts, desktop, e2e |
 | `apps/landing/` | ts |
 | `apps/pwa/desktop/` | desktop |
-| `apps/apple/` | apple |
+| `apps/apple/`, `e2e/apple/` | apple |
 | `worker/sandbox/` | python, e2e |
-| `e2e/` | e2e |
+| `e2e/` (outside `apple/`) | e2e |
 
 ## Releases
 

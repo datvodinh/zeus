@@ -60,30 +60,3 @@ test("an existing limit shows only its members on, and switching another on adds
   await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
   expect(client.sentOf("credentialSet")[0]).toMatchObject({ machines: ["Mini", "Studio"] });
 });
-
-test("a connection keeps its description and hosts, and sends no values", async () => {
-  const { client, user } = open(
-    credential({
-      kind: "connection",
-      name: "db",
-      description: "The shop DB",
-      hosts: ["db.internal"],
-    }),
-  );
-  await user.click(screen.getByTestId("sheet-primary"));
-  await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  expect(client.sentOf("credentialSet")[0]).toMatchObject({
-    description: "The shop DB",
-    values: [],
-    hosts: ["db.internal"],
-    value: "",
-  });
-});
-
-test("Cancel closes without saving", async () => {
-  const { client, onClose, onSaved, user } = open(credential());
-  await user.click(screen.getByRole("button", { name: "Cancel" }));
-  expect(onClose).toHaveBeenCalledTimes(1);
-  expect(onSaved).not.toHaveBeenCalled();
-  expect(client.sentOf("credentialSet")).toEqual([]);
-});

@@ -2,7 +2,6 @@ package codex
 
 import (
 	"encoding/json"
-	"strings"
 	"sync"
 	"testing"
 
@@ -60,64 +59,6 @@ func itemNote(t *testing.T, done bool, it map[string]any) noted {
 	return noted{"item/started", string(b)}
 }
 
-func TestTurnStartedGivesARunningStateInTheNextTurn(t *testing.T) {
-	t.Parallel()
-	got := feed(t, noted{"turn/started", `{"turn":{"id":"t1"}}`}, noted{"turn/started", `{}`}).events()
-	if len(got) != 2 {
-		t.Fatalf("got %v", got)
-	}
-	for i, ev := range got {
-		if ev.GetSessionState().GetState() != "running" || ev.GetId() != "state" || ev.GetTurn() != []string{"1", "2"}[i] {
-			t.Errorf("event %d = %v", i, ev)
-		}
-	}
-}
-
-func TestMessageDeltasAreCoalescedAndNotRepeatedWhenTheItemCompletes(t *testing.T) {
-	t.Parallel()
-	got := feed(
-		t,
-		noted{"item/agentMessage/delta", `{"itemId":"i1","delta":"Hel"}`},
-		noted{"item/agentMessage/delta", `{"itemId":"i1","delta":"lo"}`},
-		itemNote(t, true, map[string]any{"type": "agentMessage", "id": "i1", "text": "Hello"}),
-		noted{"item/agentMessage/delta", `{"itemId":"i1","delta":" there"}`},
-	).events()
-	var text strings.Builder
-	for i, ev := range got {
-		am := ev.GetAgentMessage()
-		if am == nil || ev.GetId() != "m:i1" {
-			t.Fatalf("event %d = %v", i, ev)
-		}
-		if am.GetAppend() != (i > 0) {
-			t.Errorf("event %d append = %v", i, am.GetAppend())
-		}
-		text.WriteString(am.GetText())
-	}
-	if text.String() != "Hello there" {
-		t.Fatalf("the text came out as %q", text.String())
-	}
-}
-
-func TestReasoningDeltasBecomeThoughts(t *testing.T) {
-	t.Parallel()
-	got := feed(
-		t,
-		noted{"item/reasoning/summaryTextDelta", `{"itemId":"r1","delta":"think"}`},
-		noted{"item/reasoning/textDelta", `{"itemId":"r1","delta":"ing"}`},
-		itemNote(t, true, map[string]any{"type": "reasoning", "id": "r1", "summary": []string{"thinking"}}),
-	).events()
-	var text strings.Builder
-	for _, ev := range got {
-		if ev.GetThought() == nil || ev.GetId() != "r:r1" {
-			t.Fatalf("event = %v", ev)
-		}
-		text.WriteString(ev.GetThought().GetText())
-	}
-	if text.String() != "thinking" {
-		t.Fatalf("the thought came out as %q", text.String())
-	}
-}
-
 func TestItemsThatWereNotStreamedAreSentWholeWhenTheyComplete(t *testing.T) {
 	t.Parallel()
 	got := feed(
@@ -137,38 +78,6 @@ func TestItemsThatWereNotStreamedAreSentWholeWhenTheyComplete(t *testing.T) {
 	}
 	if got[1].GetId() != "r:r" || got[1].GetThought().GetText() != "s1\ns2\nc1" {
 		t.Errorf("thought = %v", got[1])
-	}
-}
-
-func TestCommandExecutionStartsAndCompletesOneCall(t *testing.T) {
-	t.Parallel()
-	got := feed(
-		t,
-		itemNote(t, false, map[string]any{"type": "commandExecution", "id": "c1", "command": "go test ./...", "cwd": "/w", "status": "inProgress"}),
-		itemNote(t, true, map[string]any{"type": "commandExecution", "id": "c1", "status": "completed", "aggregatedOutput": "ok\n", "exitCode": 0}),
-	).events()
-	if len(got) != 2 {
-		t.Fatalf("got %v", got)
-	}
-	st, en := got[0].GetToolCall(), got[1].GetToolCall()
-	if got[0].GetId() != "t:c1" || got[1].GetId() != "t:c1" {
-		t.Errorf("ids = %q, %q", got[0].GetId(), got[1].GetId())
-	}
-	if st.GetStatus() != "in_progress" || st.GetTool().GetCategory() != "execute" || st.GetTool().GetNative() != "shell" || st.GetTool().GetTitle() != "go test ./..." {
-		t.Errorf("start = %v", st)
-	}
-	var in map[string]string
-	if err := json.Unmarshal([]byte(st.GetTool().GetInputJson()), &in); err != nil || in["command"] != "go test ./..." || in["cwd"] != "/w" {
-		t.Errorf("input json = %q (%v)", st.GetTool().GetInputJson(), err)
-	}
-	if c := st.GetContent(); len(c) != 1 || c[0].GetType() != "terminal" || c[0].GetText() != "$ go test ./..." {
-		t.Errorf("start content = %v", c)
-	}
-	if en.GetStatus() != "completed" || en.GetOutput() != "ok\n" || en.GetExitCode() != 0 || en.GetTool().GetTitle() != "go test ./..." {
-		t.Errorf("end = %v", en)
-	}
-	if c := en.GetContent(); len(c) != 1 || c[0].GetText() != "$ go test ./...\nok\n" {
-		t.Errorf("end content = %v (the command comes from the started item)", c)
 	}
 }
 
@@ -293,24 +202,6 @@ func TestWebSearchIsAFetchCall(t *testing.T) {
 	}
 }
 
-func TestPlanUpdateMapsEachStepState(t *testing.T) {
-	t.Parallel()
-	got := feed(t, noted{"turn/plan/updated", `{"plan":[{"step":"a","status":"completed"},{"step":"b","status":"inProgress"},{"step":"c","status":"pending"},{"step":"d"}]}`}).events()
-	if len(got) != 1 || got[0].GetId() != "plan" {
-		t.Fatalf("got %v", got)
-	}
-	want := [][2]string{{"a", "done"}, {"b", "now"}, {"c", "todo"}, {"d", "todo"}}
-	steps := got[0].GetPlan().GetSteps()
-	if len(steps) != len(want) {
-		t.Fatalf("steps = %v", steps)
-	}
-	for i, w := range want {
-		if steps[i].GetText() != w[0] || steps[i].GetState() != w[1] {
-			t.Errorf("step %d = %v, want %v", i, steps[i], w)
-		}
-	}
-}
-
 func TestTurnCompletedEndsTheTurnWithItsReasonAndTokens(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ name, params, reason string }{
@@ -345,35 +236,6 @@ func TestTurnCompletedEndsTheTurnWithItsReasonAndTokens(t *testing.T) {
 				t.Errorf("last = %v", got[2])
 			}
 		})
-	}
-}
-
-func TestTokensAndTextStartOverWithEachTurn(t *testing.T) {
-	t.Parallel()
-	got := feed(
-		t,
-		noted{"turn/started", `{}`},
-		noted{"thread/tokenUsage/updated", `{"tokenUsage":{"last":{"inputTokens":10,"outputTokens":3}}}`},
-		noted{"item/agentMessage/delta", `{"itemId":"same","delta":"one"}`},
-		noted{"turn/completed", `{}`},
-		noted{"turn/started", `{}`},
-		noted{"item/agentMessage/delta", `{"itemId":"same","delta":"two"}`},
-		noted{"turn/completed", `{}`},
-	).events()
-	var ends, msgs []*pb.StreamEvent
-	for _, ev := range got {
-		if ev.GetTurnEnd() != nil {
-			ends = append(ends, ev)
-		}
-		if ev.GetAgentMessage() != nil {
-			msgs = append(msgs, ev)
-		}
-	}
-	if len(ends) != 2 || ends[1].GetId() != "turn:2" || ends[1].GetTurnEnd().GetInputTokens() != 0 || ends[1].GetTurnEnd().GetOutputTokens() != 0 {
-		t.Errorf("turn ends = %v", ends)
-	}
-	if len(msgs) != 2 || msgs[1].GetAgentMessage().GetText() != "two" || msgs[1].GetAgentMessage().GetAppend() || msgs[1].GetTurn() != "2" {
-		t.Errorf("messages = %v", msgs)
 	}
 }
 

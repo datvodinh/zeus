@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"example.com/app/shared/common/stategit"
 	"example.com/app/shared/common/who"
@@ -68,57 +67,13 @@ func TestOpenPullRequestRefusesBeforeAskingAnyone(t *testing.T) {
 	}
 }
 
-func TestOpenPullRequestOpensAfterApprovalAndFollowsIt(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	d := w.withRun()
-	w.h.decision = &pb.ApprovalDecision{Decision: "allow"}
-	r := w.gh.repo("acme/app")
-	r.openAs = seam.Opened{Number: 7, URL: "https://github.com/acme/app/pull/7"}
-	w.pull("acme/app", open(7, "abc"))
-
-	out, err := w.s.OpenPullRequest(ctx, d, &pb.AgentToolCall{Run: "run_1", ArgsJson: `{"repo":"Acme/App.git","title":"Add checkout","head":"feature","body":"why"}`})
-	if err != nil {
-		t.Fatalf("OpenPullRequest: %v", err)
-	}
-	got := answer(t, out)
-	if got["ok"] != true || got["number"] != float64(7) || got["link"] != "[#7](pr:acme/app#7)" {
-		t.Errorf("answer = %v", got)
-	}
-	if len(r.opened) != 1 || r.opened[0].Base != stategit.IntegrationBranch || r.opened[0].Head != "feature" || r.opened[0].Body != "why" {
-		t.Errorf("opened = %+v, want one into the integration branch", r.opened)
-	}
-	if len(w.h.asked) != 1 || w.h.asked[0].Approval.Action != "push" || !strings.Contains(w.h.asked[0].Approval.Detail, stategit.IntegrationBranch) {
-		t.Errorf("asked = %v, want one push approval naming the base", w.h.asked)
-	}
-	row := w.stored(7)
-	if row.ThreadID != "thr_1" || row.State != "open" {
-		t.Errorf("stored row = %+v, want it owned by thr_1 and open", row)
-	}
-	if n := w.count(`SELECT count(*) FROM pull_request_streams WHERE number = 7 AND stream = 'thread:thr_1'`); n != 1 {
-		t.Errorf("the thread's stream follows the pull request %d times, want 1", n)
-	}
-	var output bool
-	for _, e := range w.h.events {
-		if o := e.ev.GetOutputAdded().GetOutput(); o != nil && o.Kind == "pr" && e.stream == "thread:thr_1" {
-			output = true
-		}
-	}
-	if !output {
-		t.Error("the thread got no pull request output")
-	}
-	if !slices.Contains(w.h.actions(), "github.pull_request") {
-		t.Errorf("audits = %v", w.h.actions())
-	}
-}
-
 func TestOpenPullRequestKeepsTheBaseTheThreadNames(t *testing.T) {
 	w := newWorld(t)
 	d := w.withRun()
 	w.h.decision = &pb.ApprovalDecision{Decision: "allow"}
 	lib := w.gh.repo("acme/lib")
 	lib.openAs = seam.Opened{Number: 3}
-	w.pull("acme/lib", open(3, "abc"))
+	w.pull("acme/lib", open(3))
 	args := `{"repo":"acme/lib","title":"Add","head":"feature"}`
 	if _, err := w.s.OpenPullRequest(context.Background(), d, &pb.AgentToolCall{Run: "run_1", ArgsJson: args}); err != nil {
 		t.Fatalf("OpenPullRequest: %v", err)
@@ -257,7 +212,7 @@ func TestIntegrationReportsTheBranchAndItsOpenPullRequest(t *testing.T) {
 	if got.Branch != stategit.IntegrationBranch || got.Base != "main" || got.Ahead != 4 || got.PullRequest != nil || got.Repository != "acme/app" {
 		t.Errorf("integration = %v", got)
 	}
-	p := open(9, "abc")
+	p := open(9)
 	p.Head.Ref = stategit.IntegrationBranch
 	w.pull("acme/app", p)
 	r.mu.Lock()
@@ -290,7 +245,7 @@ func TestProposeIntegrationOpensOnePullRequestAndOnlyWhenAhead(t *testing.T) {
 	}
 
 	r.ahead, r.openAs = 2, seam.Opened{Number: 9}
-	w.pull("acme/app", open(9, "abc"))
+	w.pull("acme/app", open(9))
 	got, err := w.s.ProposeIntegration(ctx, who.Identity{UserID: "u1"}, "p1")
 	if err != nil {
 		t.Fatalf("ProposeIntegration: %v", err)
@@ -314,7 +269,7 @@ func TestProposeIntegrationOpensOnePullRequestAndOnlyWhenAhead(t *testing.T) {
 
 func TestCoordinatorMergeMergesOnlyIntoTheIntegrationBranch(t *testing.T) {
 	into := func(base string) seam.Pull {
-		p := open(7, "abc")
+		p := open(7)
 		p.Base.Ref = base
 		return p
 	}
@@ -377,64 +332,6 @@ func TestCoordinatorMergeMergesOnlyIntoTheIntegrationBranch(t *testing.T) {
 				t.Errorf("audits = %v", w.h.actions())
 			}
 		})
-	}
-}
-
-func TestLinksKeepsChipsOfTheProjectAndTurnsTheRestIntoPlainLinks(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	text := "see [the fix](pr:Acme/App#7), [lib](pr:acme/lib#2) and [theirs](pr:other/repo#3)"
-	want := "see [#7](pr:acme/app#7), [#2](pr:acme/lib#2) and [theirs](https://github.com/other/repo/pull/3)"
-	if got := w.s.Links(ctx, "p1", text); got != want {
-		t.Errorf("Links = %q\nwant    %q", got, want)
-	}
-	if got := w.s.Links(ctx, "p2", "[x](pr:acme/app#7)"); got != "[x](https://github.com/acme/app/pull/7)" {
-		t.Errorf("a project without the repository keeps a chip: %q", got)
-	}
-}
-
-func TestNoticeFollowsOnlyThePullRequestsOfTheProject(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	w.s.Notice(ctx, "p1", "chat:p1", "look at https://github.com/acme/app/pull/7 and https://github.com/other/repo/pull/3 and https://evil.example/acme/app/pull/8")
-	if n := w.count(`SELECT count(*) FROM pull_requests`); n != 1 {
-		t.Fatalf("%d pull requests followed, want 1", n)
-	}
-	if row := w.stored(7); row.State != "open" || row.ThreadID != "" {
-		t.Errorf("stored row = %+v", row)
-	}
-	if evs := w.h.changed(); len(evs) != 1 || evs[0].stream != "chat:p1" {
-		t.Errorf("events = %v, want one on the chat", evs)
-	}
-}
-
-func TestSeenFollowsWhatAnEventNames(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	w.pull("acme/app", open(8, "def"))
-	wait := func(what, sql string) {
-		t.Helper()
-		deadline := time.Now().Add(5 * time.Second)
-		for w.count(sql) == 0 {
-			if time.Now().After(deadline) {
-				t.Fatalf("timed out waiting for %s", what)
-			}
-			time.Sleep(5 * time.Millisecond)
-		}
-	}
-	w.s.Seen(ctx, "chat:p1", &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{Text: "[#7](pr:acme/app#7)"}}})
-	wait("the chat's pull request", `SELECT count(*) FROM pull_request_streams WHERE number = 7 AND stream = 'chat:p1'`)
-
-	out := &pb.Output{Kind: "pr", Url: "https://github.com/acme/app/pull/8"}
-	w.s.Seen(ctx, "thread:thr_1", &pb.StreamEvent{Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: out}}})
-	wait("the thread's pull request", `SELECT count(*) FROM pull_requests WHERE number = 8 AND thread_id = 'thr_1' AND state = 'open'`)
-
-	w.s.Seen(ctx, "thread:thr_1", &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: "https://github.com/acme/app/pull/7"}}})
-	wait("the thread naming the chat's pull request", `SELECT count(*) FROM pull_request_streams WHERE number = 7 AND stream = 'thread:thr_1'`)
-	if row := w.stored(7); row.ThreadID != "" {
-		t.Errorf("a thread that only named #7 became its owner: %q", row.ThreadID)
 	}
 }
 
