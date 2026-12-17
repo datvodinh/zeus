@@ -29,6 +29,17 @@ final class EscapeDiagTests: AppCase {
         try await escapes(focus: true)
     }
 
+    func testDPane() async throws {
+        try XCTSkipUnless(wide)
+        executionTimeAllowance = 300
+        try await openBoard(focus: false)
+        try await Task.sleep(for: .seconds(4))
+        report("pane before escape")
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        try await Task.sleep(for: .seconds(4))
+        report("pane after escape")
+    }
+
     private func escapes(focus: Bool) async throws {
         try await openBoard(focus: focus)
         tap("artifact-fill")

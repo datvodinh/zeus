@@ -6,8 +6,16 @@
     enum DiagEscape {
         static var found: UIResponder?
 
+        static var last = ""
+
         static func log(_ s: String) {
             print("ZEUSDIAG \(s)")
+        }
+
+        static func once(_ s: String) {
+            guard s != last else { return }
+            last = s
+            log(s)
         }
 
         static var firstResponder: String {
