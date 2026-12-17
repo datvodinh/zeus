@@ -36,9 +36,10 @@ class AppCase: XCTestCase {
     func launch(
         signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
         keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil,
-        appearance: String? = nil, accent: String? = nil
+        appearance: String? = nil, accent: String? = nil, env: [String: String] = [:]
     ) async throws -> XCUIApplication {
         let a = XCUIApplication()
+        for (k, v) in env { a.launchEnvironment[k] = v }
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
         a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"

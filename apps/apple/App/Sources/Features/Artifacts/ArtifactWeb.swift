@@ -55,6 +55,7 @@ enum ArtifactWebView {
         var escape: DeskEscape?
 
         override var keyCommands: [UIKeyCommand]? {
+            DiagEscape.log("web keyCommands escape=\(escape != nil) step=\(escape.map { "\($0.next())" } ?? "-")")
             guard let escape, escape.next() != .nothing else { return super.keyCommands }
             let key = UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(pressEscape))
             key.wantsPriorityOverSystemBehavior = true
@@ -62,6 +63,7 @@ enum ArtifactWebView {
         }
 
         @objc private func pressEscape() {
+            DiagEscape.log("web escape")
             escape?.run()
         }
     }
