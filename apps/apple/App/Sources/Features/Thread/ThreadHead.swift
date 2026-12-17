@@ -49,6 +49,7 @@ struct ThreadHead: View {
                     }
                 }
             }
+            .opacity(PerfVariant.shared.kind == 3 ? 0 : 1)
             .zIndex(1)
             ThreadStatus(thread: t, tv: tv, machine: machine)
                 .opacity(open ? 0 : 1)

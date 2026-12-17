@@ -42,7 +42,7 @@ struct FeedScroll<Content: View, Top: View>: View {
             }
             .modifier(TouchClosesKeyboard(alone: false))
             .screen()
-            .modifier(TopFade(on: fade, height: Self.fadeHeight))
+            .modifier(TopFade(on: fade && PerfVariant.shared.kind != 2, height: Self.fadeHeight))
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .defaultScrollAnchor(.bottom, for: .alignment)
@@ -175,7 +175,7 @@ struct BottomFade: ViewModifier {
 
     func body(content: Content) -> some View {
         content.overlay {
-            if on {
+            if on, PerfVariant.shared.kind != 1 {
                 GeometryReader { g in
                     let _ = Perf.hit("BottomFade")
                     let h = g.safeAreaInsets.bottom + 12

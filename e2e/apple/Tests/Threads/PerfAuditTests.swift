@@ -135,7 +135,7 @@ final class PerfAuditTests: ShotCase {
         try await Task.sleep(for: .seconds(3))
         shot("PerfThread")
         try await move("IdleThread", settle: 5) {}
-        try await move("IdleVariants", settle: 100) {}
+        try await move("IdleVariants", settle: 132) {}
 
         let tbox = el("composer")
         for i in 1...3 {

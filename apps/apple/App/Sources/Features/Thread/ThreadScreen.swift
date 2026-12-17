@@ -56,6 +56,7 @@ struct ThreadScreen: View {
                             FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
                                 .environment(\.lookBack, { look = $0 })
                                 .environment(\.lookingAt, look?.index)
+                                .opacity(PerfVariant.shared.kind == 5 ? 0 : 1)
                         } header: { proxy in
                             FindBar(stream: Streams.thread(id), items: tv.items, proxy: proxy)
                         }
@@ -121,6 +122,7 @@ struct ThreadScreen: View {
                         return ok
                     }
                 }
+                .opacity(PerfVariant.shared.kind == 4 ? 0 : 1)
             }
         }
         .background(Theme.bg.ignoresSafeArea())

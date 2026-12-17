@@ -31,16 +31,14 @@ struct ThreadIcon: View {
 
     var body: some View {
         let kind = PerfVariant.shared.kind
-        let big = size >= Self.pill
-        let pulses = kind == 1 || (kind == 2 && big) || (kind == 3 && !big)
-        let phases: [Double] = live && !still && pulses ? [1.0, 0.45] : [1.0]
+        let phases: [Double] = live && !still && kind != 6 ? [1.0, 0.45] : [1.0]
         symbol
             .phaseAnimator(phases) { icon, glow in
                 icon.opacity(glow)
             } animation: { _ in
                 .easeInOut(duration: 0.8)
             }
-            .id(kind)
+            .id(kind == 6)
             .accessibilityHidden(true)
     }
 }
