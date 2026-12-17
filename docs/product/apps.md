@@ -316,7 +316,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   (`ContextMenu.tsx`, opened by `useHold`): the five reactions, Reply, Copy, Forward, Edit (yours) and Delete. The
   marks show as on the iPhone (`Marks.tsx`): reaction chips (hanging off your bubble), Edited, Forwarded to or from,
   the quoted reply in your bubble, and "Deleted · Undo" for five seconds before `message.delete` goes out. Reply and
-  Edit put a card in the box (`MessageBox.tsx`); Forward opens the sheet of the project's threads (`ForwardSheet.tsx`).
+  Edit put a card in the box (`MessageBox.tsx`, which also keeps the words you type, so a letter redraws the box and
+  not the screen around it); Forward opens the sheet of the project's threads (`ForwardSheet.tsx`).
   Project rows (Pin, Mute, Archive), Inbox rows (Delete), schedule and agenda rows (Run Now, Pause or Resume) and
   thread links (a peek, Open, Resolve or Reopen, Stop) have the same menu. The chat and a thread have the
   scroll-to-bottom button over the box (`ScrollDown.tsx`), keep a draft per box (`lib/drafts.ts`), and float Resolve
