@@ -3,6 +3,7 @@ import SwiftUI
 
 #if DEBUG && os(iOS)
     import UIKit
+    import UIKit.UIGestureRecognizerSubclass
 
     /// Scratch, for the performance audit: every frame's gap, every touch and how often each view's body runs,
     /// written to Documents/perf.log for the run to collect.
@@ -89,11 +90,16 @@ import SwiftUI
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             PerfProbe.shared.note("down")
-            state = .failed
         }
 
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
             PerfProbe.shared.note("up")
+            state = .failed
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            PerfProbe.shared.note("cancel")
+            state = .failed
         }
     }
 #endif
