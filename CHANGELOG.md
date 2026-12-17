@@ -5,6 +5,13 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.7.2 (2026-12-17)
+
+### iPhone, iPad and Mac
+
+- New Project on the iPhone no longer gets stuck under the keyboard: Done, a touch outside the name or a scroll puts
+  the keyboard away, and the form scrolls while it is up.
+
 ## 1.7.1 (2026-12-16)
 
 ### iPhone, iPad and Mac
