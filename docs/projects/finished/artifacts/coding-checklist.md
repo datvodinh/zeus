@@ -57,3 +57,15 @@ Design in [README.md](README.md), Phase 2. Built on the branch `feat/artifacts-k
 - [x] 4.2 Edits in the app: `ArtifactEdit`, the editor sheet on every app, the viewer moving to the new version.
 - [x] 4.3 `daemon artifact` for scripts (`DAEMON_SOCK`, `DAEMON_BIN`); a schedule's later run takes its artifact on.
 - [x] 4.4 Docs: the product and engineering pages, `gaps.md`, a change file.
+
+## Finish
+
+- [x] F.1 Current-state pages updated with the change: `docs/product/artifacts.md`, and security, protocol, agents,
+      coordinator, harnesses, storage, workers, hosts, identity, run-a-broker, OpenAPI, apps, the Apple README, the
+      overview, the interaction contract and `docs/engineering/gaps.md`. 2026-12-17.
+- [x] F.2 What is left open is named, and in `gaps.md` (Artifacts): late work from a computer that lost the project,
+      Escape over a filled page on the iPad and a tap inside a page, which GitHub's simulators cannot test, and a
+      page's last ways out (a frame sending itself elsewhere on the web, WebRTC and DNS). Also open: the boards
+      `ArtifactsShotsTests` and the Mac flow `mac_pictures_artifacts.py` were not run on the released code; a
+      `shots=true` dispatch of `apple.yml` and a Mac run make them. 2026-12-18.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-18.

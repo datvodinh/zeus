@@ -30,8 +30,11 @@ Passed 2026-12-16 at `49b024a6` unless it says otherwise: the Go modules' unit a
 - [x] T1.7 The core's artifact records and views (`artifacts_test.rs`, 4 tests).
 - [x] T1.8 The web app's row, See all, chips and viewer (`artifacts.test.tsx`, `ArtifactScreen.test.tsx`,
       `ArtifactsScreen.test.tsx`, `load.test.ts`, Playwright `tests/artifacts/artifacts.spec.ts`).
-- [ ] T1.9 The Apple apps' rules and screens (`ArtifactWordsTests`, `EscapeTests`; UI tests `ArtifactsTests` on the
-      iPhone and the iPad, the boards `ArtifactsShotsTests` and the Mac flow in `mac_pictures_artifacts.py`).
+- [x] T1.9 The Apple apps' rules and screens (`ArtifactWordsTests`, `EscapeTests`; UI tests `ArtifactsTests` on the
+      iPhone and the iPad). 2026-12-18: PR 239's iPhone run and the iPad run of `ArtifactsTests` and
+      `ArtifactKindsTests` passed.
+- [ ] T1.9b The boards `ArtifactsShotsTests` and the Mac flow in `mac_pictures_artifacts.py` on the released code:
+      not run (pictures for review, not a check); left open in the coding checklist.
 - [x] T1.10 A project's artifacts, their versions and their files go with it to another computer, its standby's copy
       and its backup, and go when it is deleted (`TestAProjectsArtifactsGoWithIt`).
 - [x] T1.11 The source in git and a person's edit as the next version (`TestOnlyPlainTextWithNoSecretGoesInGitAsItIs`,
@@ -49,7 +52,8 @@ Passed 2026-12-16 at `49b024a6` unless it says otherwise: the Go modules' unit a
 - [x] T2.6 Proposals, review and retract (`TestProposal*`, `TestRetract*`,
       `TestTheCoordinatorShowsArtifactsButNeverMakesThem`, `TestAProposalIsReviewedByTheCoordinator`).
 - [x] T2.7 Pinned libraries (`TestLib*`, `TestAPageLoadsOnlyPinnedLibraries`).
-- [ ] T2.8 The Apple apps' kinds, versions and comments (`ArtifactWordsTests`, UI tests `ArtifactKindsTests`).
+- [x] T2.8 The Apple apps' kinds, versions and comments (`ArtifactWordsTests`, UI tests `ArtifactKindsTests`).
+      2026-12-18, on the iPhone and the iPad.
 
 ## Phase 4
 
@@ -58,5 +62,5 @@ Passed 2026-12-16 at `49b024a6` unless it says otherwise: the Go modules' unit a
 - [x] T4.3 A person's edit (`TestAnEditIsTheNextVersionInYourName`, `TestYourEditIsTheNextVersion`).
 - [x] T4.4 A schedule's later run takes its artifact on (`TestAScheduleLaterRunTakesItsArtifactOn`).
 - [x] T4.5 The web's bridge and editor (`bridge.test.ts`, `Edit.test.tsx`, Playwright `live.spec.ts`).
-- [ ] T4.6 The Apple apps' bridge calls and editor (`ArtifactBridgeCallTests`, UI test
-      `ArtifactsTests.testYourEditOfADocIsItsNextVersion`).
+- [x] T4.6 The Apple apps' bridge calls and editor (`ArtifactBridgeCallTests`, UI test
+      `ArtifactsTests.testYourEditOfADocIsItsNextVersion`). 2026-12-18.

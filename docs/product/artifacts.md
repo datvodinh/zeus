@@ -2,7 +2,7 @@
 
 What a worker thread makes for people to look at: a plan, a report, a page you click through. A thread publishes it,
 every app shows it, and nothing in it can reach the network or your session. [The artifacts
-project](../projects/artifacts/README.md) is built: seven kinds, versions to look back through, comments that wake the
+project](../projects/finished/artifacts/README.md) is built: seven kinds, versions to look back through, comments that wake the
 thread that made the artifact, proposals the coordinator reviews, pinned libraries for pages, pages that keep data the
 people using them change, your own edits in the app, scripts and schedules that publish, the four gates and the
 viewer. An artifact stays in its project: nothing links to it from outside ([gaps.md](../engineering/gaps.md#artifacts)).
