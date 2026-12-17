@@ -157,8 +157,9 @@ struct NamedText: View {
         return out
     }
 
-    /// One thread's pill: the message icon in the text's color, the name, and room at its end. Every piece carries the same `TagStyle`, so the renderer draws one shape behind them, and the
-    /// spaces between them are figure spaces, which never end a line: the pill stays whole.
+    /// One thread's pill: the message icon in the text's color, the name, and room at its end. Every piece carries the
+    /// same `TagStyle`, so the renderer draws one shape behind them, and the spaces between them are figure spaces,
+    /// which never end a line: the pill stays whole.
     private static func chip(_ title: String, id: String, look: ThreadLook, n: Int) -> Text {
         let style = TagStyle(n: n, look: look)
         var link = AttributedString(title)
