@@ -40,7 +40,7 @@ type Host interface {
 	// Changed: the project's row changed (its count of state not pushed).
 	Changed(ctx context.Context, project string)
 	// Hold puts changes on the branch the writer did not make in front of a person, as one Inbox card, and answers
-	// the card's id; Decide comes back with what they chose.
+	// the card's id; Decide comes back with what they chose. A change a Reviewer takes never comes here.
 	Hold(ctx context.Context, project string, holds []store.StateHold) (string, error)
 }
 
@@ -53,12 +53,14 @@ type Service struct {
 	pace chan time.Duration
 	// imports take a kept change into its feature's records, by path prefix (Importer).
 	imports map[string]Import
+	// reviews hand changes under their prefix to the coordinator in place of a person (Reviewer).
+	reviews map[string]Review
 	// paused keeps Loop from committing and watching (Pause).
 	paused atomic.Bool
 }
 
 func New(q *store.Queries, log *slog.Logger, host Host) *Service {
-	return &Service{q: q, host: host, log: log, kick: make(chan struct{}, 1), pace: make(chan time.Duration, 1), imports: map[string]Import{}}
+	return &Service{q: q, host: host, log: log, kick: make(chan struct{}, 1), pace: make(chan time.Duration, 1), imports: map[string]Import{}, reviews: map[string]Review{}}
 }
 
 // File is a path under .zeus/: name is relative to it, as "instructions.md" or "threads/th_1.md".

@@ -110,23 +110,58 @@ func startMemory(t *testing.T) (*stack.Broker, *stack.App, *stack.Machine, *stac
 	return b, app, coord, box, pr
 }
 
-// single-writer: a memory file added on the branch outside the app is held for you; once you keep it, it is memory:
-// the next brief says it and search finds it.
-func TestAMemoryFileAddedOnTheBranchIsMemoryOnceKept(t *testing.T) {
-	b, app, _, box, pr := startMemory(t)
-	app.Subscribe("inbox")
-	// The project's first commit: the writer has taken the branch as it was, so what comes next is a change.
+// reviewCoord is briefCoord that also answers a memory.changed wake: shows the change, then keeps it (accept) or puts
+// it back (reject), and says so in the chat.
+func reviewCoord(action string) string {
+	return `{"rules":[
+ {"match":["memory.changed"],"steps":[
+   {"mcp":"memory_review","args":{"id":"{{env.id}}","action":"show"}},
+   {"mcp":"memory_review","args":{"id":"{{env.id}}","action":"` + action + `"}},
+   {"mcp":"post_message","args":{"text":"reviewed the memory change: ` + action + `"}}]},
+ {"match":["chat.message","start:"],"steps":[
+   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","repo":"acme/web"}}}]},
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
+]}`
+}
+
+// outsideMemory waits until the writer has taken the branch as it was, then adds a memory file on it as a person on
+// GitHub would.
+func outsideMemory(t *testing.T, b *stack.Broker, path string) {
+	t.Helper()
 	stack.Eventually(t, 15*time.Second, "the policy file on the integration branch", func() bool {
 		_, ok := b.GitHub.File("acme/web", "zeus/integration", ".zeus/policy.yaml")
 		return ok
 	})
-	const path = ".zeus/memory/decision/deploys.md"
 	b.GitHub.PutFile("acme/web", "zeus/integration", path,
 		"---\nsubject: \"deploys\"\npinned: true\n---\n\nDeploys go through staging first.\n", "Remember how we deploy")
-	kit.Keep(t, app, kit.HeldChange(t, app, path), true)
+}
+
+// noMemoryCard fails when the Inbox got a card about a change to project memory.
+func noMemoryCard(t *testing.T, app *stack.App) {
+	t.Helper()
+	for _, ev := range app.Events("inbox") {
+		if a := ev.GetApprovalRequested().GetApproval(); a != nil && a.Action == "repository_change" {
+			t.Fatalf("a change to memory reached the Inbox: %s", a.Detail)
+		}
+	}
+}
+
+// single-writer, then the owner 2026-12-17: a memory file added on the branch outside the app is the coordinator's to
+// review, never a card in your Inbox; once it keeps it, it is memory: the next brief says it and search finds it.
+func TestAMemoryFileAddedOnTheBranchIsMemoryOnceTheCoordinatorKeepsIt(t *testing.T) {
+	b, app, coord, box, pr := startMemory(t)
+	app.Subscribe("inbox")
+	coord.SetScenario(reviewCoord("accept"))
+	const path = ".zeus/memory/decision/deploys.md"
+	outsideMemory(t, b, path)
+	kit.ChatSays(t, app, pr.Id, "reviewed the memory change: accept")
+	shown := mcpResult(t, coord, "memory_review")
+	if len(shown) != 2 || !strings.Contains(shown[0], path) || !strings.Contains(shown[0], "Deploys go through staging first.") || !strings.Contains(shown[0], `"change":"added"`) {
+		t.Fatalf("the coordinator's review: %v", shown)
+	}
 	s := schemaOf(t, b, pr.Id)
 	stack.Eventually(t, 15*time.Second, "the kept file is an entry", func() bool {
-		return len(b.Strings(`SELECT id FROM `+s+`.memory_entries WHERE project_id = $1 AND status = 'active' AND body = 'Deploys go through staging first.'`, pr.Id)) == 1
+		return len(b.Strings(`SELECT id FROM `+s+`.memory_entries WHERE project_id = $1 AND status = 'active' AND actor = 'coordinator' AND body = 'Deploys go through staging first.'`, pr.Id)) == 1
 	})
 	th := kit.StartThread(t, app, pr.Id, "start: recall")
 	kit.WaitFinished(t, app, th.Id, 1)
@@ -145,6 +180,27 @@ func TestAMemoryFileAddedOnTheBranchIsMemoryOnceKept(t *testing.T) {
 	if len(found) != 1 || json.Unmarshal([]byte(found[0]), &res) != nil || res.Count != 1 || res.Entries[0]["subject"] != "deploys" || res.Entries[0]["kind"] != "decision" {
 		t.Fatalf("the search: %v", found)
 	}
+	noMemoryCard(t, app)
+}
+
+// The owner 2026-12-17: a memory file added on the branch outside the app that the coordinator rejects is put back,
+// is never memory, and never reaches your Inbox.
+func TestAMemoryFileTheCoordinatorRejectsIsPutBack(t *testing.T) {
+	b, app, coord, _, pr := startMemory(t)
+	app.Subscribe("inbox")
+	coord.SetScenario(reviewCoord("reject"))
+	const path = ".zeus/memory/decision/deploys.md"
+	outsideMemory(t, b, path)
+	kit.ChatSays(t, app, pr.Id, "reviewed the memory change: reject")
+	stack.Eventually(t, 20*time.Second, "the file put back", func() bool {
+		_, ok := b.GitHub.File("acme/web", "zeus/integration", path)
+		return !ok
+	})
+	s := schemaOf(t, b, pr.Id)
+	if n := len(b.Strings(`SELECT id FROM `+s+`.memory_entries WHERE project_id = $1 AND body = 'Deploys go through staging first.'`, pr.Id)); n != 0 {
+		t.Fatalf("%d entries from a change the coordinator put back", n)
+	}
+	noMemoryCard(t, app)
 }
 
 // single-writer: a worker's proposed memory is a row the coordinator reviews, never a pull request. Accepted, the

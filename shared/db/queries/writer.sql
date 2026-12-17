@@ -46,6 +46,9 @@ ON CONFLICT DO NOTHING RETURNING *;
 -- name: SetStateHoldsApproval :exec
 UPDATE state_holds SET approval_id = sqlc.arg(approval_id)::text WHERE id = ANY(sqlc.arg(ids)::text[]);
 
+-- name: StateHold :one
+SELECT * FROM state_holds WHERE id = $1 AND project_id = $2;
+
 -- name: HoldsOfApproval :many
 SELECT * FROM state_holds WHERE approval_id = $1 AND status = 'open' ORDER BY path;
 
