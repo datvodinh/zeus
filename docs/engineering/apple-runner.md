@@ -10,7 +10,8 @@ the fifth is free for a release; a test job waits when its lane is busy ([ci.md]
 stack the UI tests start (`e2e/go/webstack`); a pull request that changes only pages (`*.md`) there starts nothing.
 Its jobs:
 
-- `plan`, on Linux, decides which UI tests run and in how many parts, and gives each macOS job its lane.
+- `plan`, on Linux, decides which UI tests run and in how many parts, and gives each macOS job the lane with the
+  fewest jobs in it at that moment, so no job waits in one lane while another is empty.
 - `build` runs lint and the unit tests (in its first part), compiles the iPhone/iPad app and the Mac app, and runs
   the iPhone UI tests. A pull request with the smoke set is one macOS job of about half an hour. Lint and the unit
   tests do not stop the build: a failure there fails the job at its last step, after the UI tests ran.

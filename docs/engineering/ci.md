@@ -8,7 +8,8 @@ account runs at most 20 jobs at once, five of them on macOS; past that a job wai
 
 One macOS runner is always left for the release. The tests in `apple.yml` hold at most four: every job there takes
 one of four lanes (the concurrency groups `mac-tests-1` to `mac-tests-4`, one job in a lane at a time across every
-run and branch), and a lane's later jobs wait their turn in it. A release uses one macOS runner at a time, so the
+run and branch), and a lane's later jobs wait their turn in it. A run's first job, on Linux, gives each of its macOS
+jobs the lane with the fewest jobs in it. A release uses one macOS runner at a time, so the
 iPhone build of a version starts when it is cut, whatever the pull requests are testing. A new macOS job outside a
 release takes one of the four lanes, never a fifth runner.
 

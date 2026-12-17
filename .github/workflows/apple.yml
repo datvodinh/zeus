@@ -55,6 +55,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 
 concurrency:
   group: apple-${{ github.ref }}
@@ -62,7 +63,8 @@ concurrency:
 
 # The account runs five Mac jobs at once and a release needs one of them the moment it is cut. Every job here takes
 # one of four lanes (the mac-tests-<n> groups, one job in a lane at a time, across every run), so tests never hold
-# more than four. `queue: max` makes a lane's later jobs wait their turn instead of cancelling each other.
+# more than four. `queue: max` makes a lane's later jobs wait their turn instead of cancelling each other. The plan
+# job gives each job the emptiest lane.
 
 jobs:
   # Which UI tests run and in how many parts: the classes a pull request's change touches
@@ -99,14 +101,33 @@ jobs:
             if [ "$n" -eq 0 ]; then ui=false count=1; fi
             if [ "$count" -gt 4 ]; then count=4; fi
           fi
-          # Each part takes the lane after the one before it, starting where the run number points.
-          parts="$(jq -cn --argjson n "$count" --argjson run "$RUN" '[range(1; $n + 1) | {shard: ., lane: (($run + . - 1) % 4 + 1)}]')"
+          # Each job takes the lane with the fewest jobs in it now, so none waits in one lane while another is empty.
+          # Equal lanes are tried from where the run number points; a lane that cannot be read counts as empty.
+          for l in 1 2 3 4; do
+            n="$(gh api "repos/$GITHUB_REPOSITORY/actions/concurrency_groups/mac-tests-$l" --jq .total_count 2> /dev/null || true)"
+            case "$n" in "" | *[!0-9]*) n=0 ;; esac
+            eval "load_$l=$n"
+          done
+          emptiest() {
+            best="" least=""
+            for k in 0 1 2 3; do
+              l=$(((RUN + k) % 4 + 1))
+              eval "n=\$load_$l"
+              if [ -z "$best" ] || [ "$n" -lt "$least" ]; then best=$l least=$n; fi
+            done
+            eval "load_$best=$((least + 1))"
+          }
+          lanes=""
+          for _ in $(seq 1 "$count"); do emptiest && lanes="$lanes $best"; done
+          emptiest
+          # shellcheck disable=SC2086 # one word a lane
+          parts="$(jq -cn '[$ARGS.positional | to_entries[] | {shard: (.key + 1), lane: (.value | tonumber)}]' --args $lanes)"
           {
             echo "classes=$classes"
             echo "count=$count"
             echo "ui=$ui"
             echo "parts=$parts"
-            echo "check_lane=$(((RUN + count) % 4 + 1))"
+            echo "check_lane=$best"
           } | tee -a "$GITHUB_OUTPUT"
   # By hand: only lint, or only the unit tests. A pull request runs them in its build job, so it waits for one Mac.
   check:
