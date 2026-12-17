@@ -124,9 +124,9 @@ struct FeedRowView: View {
             EmptyView()
         case .thread(_, _, let t):
             if !inThread, !tagged.contains(t.id) { ThreadLine(thread: t, hung: hung).padding(.top, hung ? -6 : 0) }
-        case .started(_, let ts, let by, let title, let from, let briefLabel, let brief):
+        case .started(let id, let ts, let by, let title, let from, let briefLabel, let brief):
             if inThread {
-                ThreadStart(by: by, title: title, ts: ts, from: from, briefLabel: briefLabel, brief: brief, project: project)
+                ThreadStart(id: id, by: by, title: title, ts: ts, from: from, briefLabel: briefLabel, brief: brief, project: project)
             }
         case .quiet(_, _, let text):
             QuietLine(text: text)

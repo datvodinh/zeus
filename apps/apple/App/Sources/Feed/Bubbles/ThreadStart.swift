@@ -4,9 +4,10 @@ import DesignSystem
 import SwiftUI
 
 /// How a thread started (design system 67), the first row of its page: a line saying who started it and when, your
-/// own messages word for word with their files, then the brief its agent got. A thread you started yourself shows
-/// only your words: they are the brief.
+/// own messages word for word with their files, then the brief its agent got, folded when it is long (`BriefText`).
+/// A thread you started yourself shows only your words: they are the brief.
 struct ThreadStart: View {
+    let id: String
     let by: String
     let title: String
     let ts: Int64
@@ -33,7 +34,7 @@ struct ThreadStart: View {
             }
             if !brief.isEmpty {
                 GrayBubble(label: briefLabel) {
-                    ProseText(text: brief, project: project, hug: true)
+                    BriefText(id: id, text: brief, project: project)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("thread-brief")

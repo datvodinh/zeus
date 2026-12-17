@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { FakeClient } from "../test/fakeClient.ts";
 import { agentItem, item, messageItem, startedItem, toolItem } from "../test/feedItems.ts";
 import { wrapper } from "../test/render.tsx";
@@ -94,6 +95,44 @@ describe("how a thread started", () => {
     );
     expect(screen.getByTestId("thread-start-line").textContent).toBe("Scheduled · daily 8 AM");
     expect(screen.getByTestId("thread-brief").textContent).toBe("The schedule's taskCheck the backups");
+  });
+
+  test("a long brief shows six lines with Show more, and Show less folds it again", async () => {
+    const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
+      this: Element,
+    ) {
+      return this.classList.contains("brief-text") ? 900 : 0;
+    });
+    show(
+      [startedItem({ brief: "Find why export does nothing on Safari, then every other browser." })],
+      inThread(),
+    );
+    const text = screen.getByTestId("brief-text");
+    expect(text.classList.contains("cut")).toBe(true);
+    expect(text.style.maxHeight).toBe("144px");
+    expect(screen.getByTestId("brief-more").textContent).toBe("Show more");
+    expect(screen.getByTestId("brief-more").getAttribute("aria-expanded")).toBe("false");
+
+    await userEvent.click(screen.getByTestId("brief-more"));
+    expect(text.classList.contains("cut")).toBe(false);
+    expect(text.style.maxHeight).toBe("");
+    expect(screen.getByTestId("brief-more").textContent).toBe("Show less");
+
+    await userEvent.click(screen.getByTestId("brief-more"));
+    expect(text.classList.contains("cut")).toBe(true);
+    tall.mockRestore();
+  });
+
+  test("a brief that fits is whole and has no Show more", () => {
+    const short = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
+      this: Element,
+    ) {
+      return this.classList.contains("brief-text") ? 150 : 0;
+    });
+    show([startedItem({ brief: "Fix it" })], inThread());
+    expect(screen.getByTestId("brief-text").classList.contains("cut")).toBe(false);
+    expect(screen.queryByTestId("brief-more")).toBeNull();
+    short.mockRestore();
   });
 
   test("the chat never draws a start", () => {
