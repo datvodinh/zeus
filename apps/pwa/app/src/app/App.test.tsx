@@ -166,7 +166,7 @@ describe("signed in on a phone", () => {
     vi.mocked(authState).mockResolvedValue(authOf({ signedIn: false }));
     act(() => client.setConnection("signed_out"));
     expect(await screen.findByTestId("signin")).toBeTruthy();
-    expect(client.closed).toBe(true);
+    await waitFor(() => expect(client.closed).toBe(true));
   });
 
   test("activity on a chat, the inbox or the fleet reloads the project list once, shortly after", async () => {
