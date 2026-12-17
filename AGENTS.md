@@ -97,5 +97,6 @@ mise run rename              # apply product.json across the repo
 - GitHub runs every test layer for the lanes a pull request or a push to `main` touches (`ci.yml`), and releases
   every push to `main` that changes a part (`release.yml`), with the iPhone app's upload to TestFlight when the
   app changed. Never dispatch `testflight.yml` after a merge.
-  The Apple tests are dispatched by hand. Before pushing, run `mise run //<lane>:check` for the lanes you touched and
-  the e2e tests of the feature you changed. See `docs/engineering/ci.md`.
+  A pull request runs the Apple tests its change touches (`apple.yml`); the whole iPhone suite runs weekly.
+  Before pushing, run `mise run //<lane>:check` for the lanes you touched and the e2e tests of the feature you
+  changed. See `docs/engineering/ci.md`.
