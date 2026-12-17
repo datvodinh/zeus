@@ -96,7 +96,7 @@ iPad's differences are at the end of this section):
   project's chat, Inbox, Schedules or Machines. What the iPhone pushes over the chat (the Overview, a thread, a
   folder) goes on `nav.projectsPath`, which the Mac shows in the pane beside the chat, with the project's Overview at
   its root. `nav.pane` says whether the pane is open; the chat's threads button opens and closes it, a thread tag in
-  the chat opens it on that thread, and Escape closes it (after the palette and the live frame, below).
+  the chat opens it on that thread, and Escape closes it (after the palette, a filled page and the live frame, below).
 - The pane (`DeskPaneColumn`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
   with a thread's own back button calling `nav.back()`. It has no navigation stack of its own, because a stack
   inside the inspector pushes over the whole main column on macOS 27 and the chat disappears.
@@ -141,8 +141,8 @@ iPad's differences are at the end of this section):
   close and full size. Both only watch. While the screen is live, Open in New Window, first in the thread's ··· menu,
   opens the same screen window.
 - Whether the live frame is open over a thread is `nav.frame`, not the thread page's own state, so the window's Escape
-  reaches it: Escape closes the palette, then the live frame, then the pane, and with none open does nothing
-  (`EscapeStep` in `AppRules`).
+  reaches it: Escape closes the palette, then a page filling the window, then the live frame, then the pane, and with
+  none open does nothing (`EscapeStep` in `AppRules`).
 - Mochi sits in the menu bar (`MacMenuBar`, a `MenuBarExtra` in window style): the open questions, answerable there,
   then the working threads with their x/y and step, and Open. The icon is Mochi's template glyph (`MenuBar` in the
   asset catalog, drawn in `zeus/design-system/mac/menubar`), swapped for the one with a dot while something needs
@@ -171,8 +171,9 @@ iPad's differences are at the end of this section):
   and picture in picture floats over the app (`PipScreen`) and closes the thread in the pane, since there is no
   second window. Changing width carries the Projects stack across, keeping the page on top (`DeskPane`). A project's
   pages have no segmented control. The palette's rows take a tap; arrows, Return and Escape work from a keyboard.
-  Escape closes the live frame, then the pane, from a hardware keyboard too: a key command, off while it would close
-  nothing.
+  Escape gives a filled page back to the pane, then closes the live frame, then the pane, from a hardware keyboard
+  too: a key command, off while it would close nothing. A page with the focus takes the keys before that command, so
+  its web view carries the same Escape and asks to come first (`ArtifactWebKeys`, handed `DeskEscape` by the desk).
 - The iPad's sizes follow its layout (`SizesFollowLayout`): its desk is the Mac's window at the Mac's sizes (chat
   text 19, the input bar 50 tall, round buttons 40), and its compact width is the iPhone at the iPhone's. Each
   layout keeps its own Text size step (`textSizeDesk` and `textSize`), so the desk opens on the Mac's sizes whatever
