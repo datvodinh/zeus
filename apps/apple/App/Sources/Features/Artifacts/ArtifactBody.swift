@@ -5,10 +5,12 @@ import DesignSystem
 import SwiftUI
 
 /// A page, on the content host in a web view of its own: no cookie, no storage of the app's and no request to its
-/// server reach it, and the host's headers keep it off the internet.
+/// server reach it, and the host's headers keep it off the internet. Its rows come through its bridge; rowsMs is
+/// when they last changed.
 struct ArtifactPage: View {
     @Environment(Client.self) private var client
     let a: ArtifactVm
+    var rowsMs: Int64 = 0
     @State private var url: URL?
     @State private var err = ""
 
@@ -17,7 +19,9 @@ struct ArtifactPage: View {
             if !err.isEmpty {
                 ArtifactFailed(title: a.title, err: err) { await load() }
             } else if let url {
-                ArtifactWeb(url: url).ignoresSafeArea(edges: .bottom)
+                ArtifactWeb(url: url, rows: ArtifactRowsLink(client: client, project: a.project, name: a.name, writes: true, rowsMs: rowsMs))
+                    .id(url)
+                    .ignoresSafeArea(edges: .bottom)
             } else {
                 Color.clear
             }

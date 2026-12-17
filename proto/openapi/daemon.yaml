@@ -70,6 +70,27 @@ components:
       schema:
         type: string
   schemas:
+    ArtifactRows:
+      type: object
+      required: [artifact, rows]
+      properties:
+        artifact:
+          type: string
+        rows:
+          type: array
+          items:
+            type: object
+            required: [key, value, by, updated]
+            properties:
+              key:
+                type: string
+              value:
+                description: The row's JSON as it was put
+              by:
+                type: string
+              updated:
+                type: integer
+                format: int64
     FileRef:
       type: object
       required: [path, sha256, size, version]
@@ -372,6 +393,60 @@ paths:
                     type: string
                   answered:
                     type: boolean
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}/rows:
+    get:
+      operationId: runArtifactRows
+      tags: [runs]
+      summary: A page's data, by key, for artifact_rows
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: artifact
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The rows, by key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactRows"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: runArtifactRowsSet
+      tags: [runs]
+      summary: A change to the data of a page the thread made, or a run of its schedule did, for artifact_rows
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [artifact]
+              properties:
+                artifact:
+                  type: string
+                set:
+                  type: object
+                  description: Each key's new value, any JSON of at most 8 KB
+                  additionalProperties: true
+                delete:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Every row after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactRows"
         default:
           $ref: "#/components/responses/Error"
   /v1/artifacts/{run}/files:

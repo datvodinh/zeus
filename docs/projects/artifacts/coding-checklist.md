@@ -49,14 +49,11 @@ Design in [README.md](README.md), Phase 2. Built on the branch `feat/artifacts-k
       worker's brief.
 - [x] 2.6 Docs: the product and engineering pages, `gaps.md`, a change file.
 
-## Phase 3: links
-
-- [ ] 3.1 `artifact_share`, the ask in the Inbox and the chat, the second secret check.
-- [ ] 3.2 Share in the viewer; `artifact_shares` in the broker, hashed tokens, the shared copy.
-- [ ] 3.3 The public viewer; expiry; stop; moving a link asks again.
-
 ## Phase 4: live pages
 
-- [ ] 4.1 The bridge: data rows with no token in the page.
-- [ ] 4.2 Edits in the app.
-- [ ] 4.3 `daemon artifact` for scripts; schedules that republish.
+- [x] 4.1 The bridge: `/lib/bridge.js`, `artifact_rows` in the records, `ArtifactRows`, `ArtifactRowPut` and
+      `ArtifactRowDelete`, `rows_ms` on the record; the web frame's and the Apple web view's answers; `artifact_rows`
+      for the thread.
+- [x] 4.2 Edits in the app: `ArtifactEdit`, the editor sheet on every app, the viewer moving to the new version.
+- [x] 4.3 `daemon artifact` for scripts (`DAEMON_SOCK`, `DAEMON_BIN`); a schedule's later run takes its artifact on.
+- [x] 4.4 Docs: the product and engineering pages, `gaps.md`, a change file.

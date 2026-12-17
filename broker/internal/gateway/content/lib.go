@@ -1,6 +1,7 @@
 package content
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -46,6 +47,10 @@ func NewLib(dir, source string, pins map[string]string, client *http.Client) *Li
 // and open to a page's opaque origin; anything else is not found, and a file the broker cannot fetch is 503.
 func (l *Lib) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := r.PathValue("path")
+	if "/lib/"+p == artifact.BridgePath {
+		serveBridge(w, r)
+		return
+	}
 	sum, ok := l.pins[p]
 	if !ok {
 		http.NotFound(w, r)
@@ -156,4 +161,18 @@ func (l *Lib) fetch(ctx context.Context, p, sum, at string) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), at)
+}
+
+// serveBridge answers the bridge, which is the broker's own: checked again at every load, since a new broker may
+// change it.
+func serveBridge(w http.ResponseWriter, r *http.Request) {
+	sum := sha256.Sum256(artifact.BridgeJS)
+	h := w.Header()
+	h.Set("Content-Type", "text/javascript; charset=utf-8")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("ETag", `"`+hex.EncodeToString(sum[:])+`"`)
+	h.Set("Access-Control-Allow-Origin", "*")
+	h.Set("Cross-Origin-Resource-Policy", "cross-origin")
+	h.Set("X-Content-Type-Options", "nosniff")
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(artifact.BridgeJS))
 }

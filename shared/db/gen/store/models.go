@@ -31,6 +31,7 @@ type Artifact struct {
 	Version   int32
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+	RowsAt    pgtype.Timestamptz
 }
 
 type ArtifactComment struct {
@@ -71,6 +72,15 @@ type ArtifactProposal struct {
 	Version   int32
 	CreatedAt pgtype.Timestamptz
 	DecidedAt pgtype.Timestamptz
+}
+
+type ArtifactRow struct {
+	ProjectID string
+	Name      string
+	Key       string
+	Value     []byte
+	ByName    string
+	UpdatedAt pgtype.Timestamptz
 }
 
 type ArtifactVersion struct {

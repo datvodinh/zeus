@@ -5,7 +5,7 @@ import XCTest
 
 /// Artifacts on iPhone (docs/product/artifacts.md): a thread's doc and page open from the coordinator's cards, the
 /// Overview's row and chips, and See all, which marks the one not opened yet. The page's script runs in a web view of
-/// its own with no cookie, and a link to another page of its host goes nowhere.
+/// its own with no cookie, and a link to another page of its host goes nowhere. Your edit of a doc is its next version.
 final class ArtifactsTests: AppCase {
     override func setUp() async throws {
         try await super.setUp()
@@ -155,6 +155,35 @@ final class ArtifactsTests: AppCase {
     private func widestPage() -> CGFloat {
         let pages = app.webViews.matching(identifier: "artifact-frame")
         return (0..<pages.count).map { pages.element(boundBy: $0).frame.width }.max() ?? 0
+    }
+
+    /// Your edit of a doc is its next version: Edit opens its file, Save as v2 makes it, and the viewer moves to it.
+    func testYourEditOfADocIsItsNextVersion() async throws {
+        try XCTSkipIf(wide)
+        executionTimeAllowance = 300
+        let p = try await broker.project("Billing web")
+        try await broker.coordinator(ArtifactScenarios.coordinator)
+        try await broker.machine("linux-01", scenario: ArtifactScenarios.worker)
+        try await broker.chat(p, "start: plan")
+        _ = try await ArtifactScenarios.ended(broker, p, "start: plan", test: self)
+        try await launch()
+        openChat("Billing web")
+        let plan = card("Q4 plan")
+        see(plan, 60)
+        plan.tap()
+        see(text("Ship on Friday."))
+
+        tap("artifact-edit-open")
+        see(el("artifact-edit"))
+        let box = el("artifact-edit-text")
+        try await eventually("the file is in the editor") { (box.value as? String ?? "").contains("Ship on Friday.") }
+        XCTAssertFalse(el("artifact-edit-save").isEnabled, "Save waits for a change")
+        type("artifact-edit-text", " Then rest.")
+        tap("artifact-edit-save")
+        gone(el("artifact-edit"))
+        try await eventually("the viewer moves to v2") { el("artifact-version").label == "v2" }
+        see(text("Then rest."))
+        XCTAssertFalse(el("artifact-updated").exists, "the viewer moved to your version itself")
     }
 
     private func preview(_ label: String) -> XCUIElement {

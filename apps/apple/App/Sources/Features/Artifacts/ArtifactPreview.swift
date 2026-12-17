@@ -95,7 +95,11 @@ private struct ArtifactPageThumb: View {
     var body: some View {
         Group {
             if let url {
-                ArtifactWeb(url: url, zoom: zoom, preview: true)
+                ArtifactWeb(
+                    url: url, zoom: zoom, preview: true,
+                    rows: ArtifactRowsLink(client: client, project: a.project, name: a.name, writes: false, rowsMs: a.rowsMs)
+                )
+                .id(url)
             } else {
                 Theme.bg
             }

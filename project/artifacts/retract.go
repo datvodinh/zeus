@@ -49,7 +49,7 @@ func (s *Service) Retract(ctx context.Context, project, name, reason string) (ma
 	s.unmirror(ctx, live)
 	out := PB(liveRow(a, live), s.threadTitle(ctx, a.ThreadID))
 	out.Retracted = true
-	s.announce(ctx, out)
+	s.announce(ctx, out, true)
 	s.host.Audit(ctx, "coordinator", "artifact.retract", map[string]any{"project": project, "name": name, "version": a.Version, "reason": reason})
 	return map[string]any{"artifact": name, "status": "retracted"}, nil
 }

@@ -52,6 +52,8 @@ From an app, about a project and its work:
 | `files.list`, `files.search`, `file.versions`, `file.move`, `file.delete`, `file.restore`, `conflict.resolve` | The project folder ([Project files](../apps.md#project-files)) |
 | `asset.list` | The objects in a project's bucket folder, for a project with a repository ([storage](storage.md)) |
 | `artifact.versions`, `artifact.comment_post` | An artifact's versions, newest first, each with its note, kind and the file it opens at; your comment on one part of a version, which goes to the thread that published it too when you send it to the agent ([artifacts](../artifacts.md)) |
+| `artifact.rows`, `artifact.row_put`, `artifact.row_delete` | A page's rows, a row kept in place of the one with its key in your name, and a row taken away: what a page's bridge asks the app for, for that page alone ([artifacts](../artifacts.md#live-pages)) |
+| `artifact.edit` | Your edit of an artifact's file, made the next version over the one you edited; refused when a newer version came in ([artifacts](../artifacts.md#edits-in-the-app)) |
 | `repository.list`, `integration.get`, `integration.propose` | Repositories a new project may name; where the integration branch stands; open its pull request into the default branch |
 | `pr.get`, `pr.files`, `pr.checks`, `pr.merge` | A pull request, its files and checks, read from the git host now; merge it (an app only) |
 

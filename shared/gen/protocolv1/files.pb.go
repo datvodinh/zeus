@@ -1382,7 +1382,10 @@ type Artifact struct {
 	// A doc's first lines, for its card; empty for a page.
 	Excerpt string `protobuf:"bytes,13,opt,name=excerpt,proto3" json:"excerpt,omitempty"`
 	// Taken off every app by the coordinator's artifact_retract: the apps drop it.
-	Retracted     bool `protobuf:"varint,14,opt,name=retracted,proto3" json:"retracted,omitempty"`
+	Retracted bool `protobuf:"varint,14,opt,name=retracted,proto3" json:"retracted,omitempty"`
+	// When its page's rows last changed (bridge.rows in the page, artifact_rows for a thread): an open page reads them
+	// again.
+	RowsMs        int64 `protobuf:"varint,15,opt,name=rows_ms,json=rowsMs,proto3" json:"rows_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1515,6 +1518,473 @@ func (x *Artifact) GetRetracted() bool {
 	return false
 }
 
+func (x *Artifact) GetRowsMs() int64 {
+	if x != nil {
+		return x.RowsMs
+	}
+	return 0
+}
+
+// ArtifactRow is one row of a page's data: a key and a JSON value, kept on the project's computer with the page.
+type ArtifactRow struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// JSON, at most 8 KB.
+	ValueJson string `protobuf:"bytes,2,opt,name=value_json,json=valueJson,proto3" json:"value_json,omitempty"`
+	// Who wrote it last: a person's name, or the title of the thread that did.
+	By            string `protobuf:"bytes,3,opt,name=by,proto3" json:"by,omitempty"`
+	UpdatedMs     int64  `protobuf:"varint,4,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactRow) Reset() {
+	*x = ArtifactRow{}
+	mi := &file_protocol_v1_files_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactRow) ProtoMessage() {}
+
+func (x *ArtifactRow) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactRow.ProtoReflect.Descriptor instead.
+func (*ArtifactRow) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ArtifactRow) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *ArtifactRow) GetValueJson() string {
+	if x != nil {
+		return x.ValueJson
+	}
+	return ""
+}
+
+func (x *ArtifactRow) GetBy() string {
+	if x != nil {
+		return x.By
+	}
+	return ""
+}
+
+func (x *ArtifactRow) GetUpdatedMs() int64 {
+	if x != nil {
+		return x.UpdatedMs
+	}
+	return 0
+}
+
+// ArtifactRows lists a page's rows, by key.
+type ArtifactRows struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactRows) Reset() {
+	*x = ArtifactRows{}
+	mi := &file_protocol_v1_files_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactRows) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactRows) ProtoMessage() {}
+
+func (x *ArtifactRows) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactRows.ProtoReflect.Descriptor instead.
+func (*ArtifactRows) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ArtifactRows) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ArtifactRows) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// ArtifactRowPut keeps a row of a page's data in place of the one with its key.
+type ArtifactRowPut struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Key           string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	ValueJson     string                 `protobuf:"bytes,4,opt,name=value_json,json=valueJson,proto3" json:"value_json,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactRowPut) Reset() {
+	*x = ArtifactRowPut{}
+	mi := &file_protocol_v1_files_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactRowPut) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactRowPut) ProtoMessage() {}
+
+func (x *ArtifactRowPut) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactRowPut.ProtoReflect.Descriptor instead.
+func (*ArtifactRowPut) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ArtifactRowPut) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ArtifactRowPut) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ArtifactRowPut) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *ArtifactRowPut) GetValueJson() string {
+	if x != nil {
+		return x.ValueJson
+	}
+	return ""
+}
+
+// ArtifactRowDelete takes a row of a page's data away.
+type ArtifactRowDelete struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Key           string                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactRowDelete) Reset() {
+	*x = ArtifactRowDelete{}
+	mi := &file_protocol_v1_files_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactRowDelete) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactRowDelete) ProtoMessage() {}
+
+func (x *ArtifactRowDelete) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactRowDelete.ProtoReflect.Descriptor instead.
+func (*ArtifactRowDelete) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ArtifactRowDelete) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ArtifactRowDelete) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ArtifactRowDelete) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+// ArtifactRowList answers ArtifactRows.
+type ArtifactRowList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rows          []*ArtifactRow         `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactRowList) Reset() {
+	*x = ArtifactRowList{}
+	mi := &file_protocol_v1_files_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactRowList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactRowList) ProtoMessage() {}
+
+func (x *ArtifactRowList) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactRowList.ProtoReflect.Descriptor instead.
+func (*ArtifactRowList) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ArtifactRowList) GetRows() []*ArtifactRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+// ArtifactRowResult answers ArtifactRowPut with the row as kept, and ArtifactRowDelete with none.
+type ArtifactRowResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Row           *ArtifactRow           `protobuf:"bytes,1,opt,name=row,proto3" json:"row,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactRowResult) Reset() {
+	*x = ArtifactRowResult{}
+	mi := &file_protocol_v1_files_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactRowResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactRowResult) ProtoMessage() {}
+
+func (x *ArtifactRowResult) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactRowResult.ProtoReflect.Descriptor instead.
+func (*ArtifactRowResult) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ArtifactRowResult) GetRow() *ArtifactRow {
+	if x != nil {
+		return x.Row
+	}
+	return nil
+}
+
+// ArtifactEdit is your edit of an artifact's entry file in the app: its next version, made over base.
+type ArtifactEdit struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name    string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The version you edited: when another is live by then, the edit is refused (stale_base).
+	Base int32 `protobuf:"varint,3,opt,name=base,proto3" json:"base,omitempty"`
+	// The entry file's whole new text.
+	Text          string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactEdit) Reset() {
+	*x = ArtifactEdit{}
+	mi := &file_protocol_v1_files_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactEdit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactEdit) ProtoMessage() {}
+
+func (x *ArtifactEdit) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactEdit.ProtoReflect.Descriptor instead.
+func (*ArtifactEdit) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ArtifactEdit) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ArtifactEdit) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ArtifactEdit) GetBase() int32 {
+	if x != nil {
+		return x.Base
+	}
+	return 0
+}
+
+func (x *ArtifactEdit) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+// ArtifactEdited answers ArtifactEdit with the artifact at its new version.
+type ArtifactEdited struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Artifact      *Artifact              `protobuf:"bytes,1,opt,name=artifact,proto3" json:"artifact,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactEdited) Reset() {
+	*x = ArtifactEdited{}
+	mi := &file_protocol_v1_files_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactEdited) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactEdited) ProtoMessage() {}
+
+func (x *ArtifactEdited) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactEdited.ProtoReflect.Descriptor instead.
+func (*ArtifactEdited) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ArtifactEdited) GetArtifact() *Artifact {
+	if x != nil {
+		return x.Artifact
+	}
+	return nil
+}
+
 // ArtifactChanged is artifact.changed, a new version. In the project chat (id art:<name>) it is the artifact's
 // record; in its thread (id art:<name>@<version>) it marks where the thread published that version.
 type ArtifactChanged struct {
@@ -1526,7 +1996,7 @@ type ArtifactChanged struct {
 
 func (x *ArtifactChanged) Reset() {
 	*x = ArtifactChanged{}
-	mi := &file_protocol_v1_files_proto_msgTypes[22]
+	mi := &file_protocol_v1_files_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1538,7 +2008,7 @@ func (x *ArtifactChanged) String() string {
 func (*ArtifactChanged) ProtoMessage() {}
 
 func (x *ArtifactChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[22]
+	mi := &file_protocol_v1_files_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1551,7 +2021,7 @@ func (x *ArtifactChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactChanged.ProtoReflect.Descriptor instead.
 func (*ArtifactChanged) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{22}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ArtifactChanged) GetArtifact() *Artifact {
@@ -1574,7 +2044,7 @@ type ArtifactRef struct {
 
 func (x *ArtifactRef) Reset() {
 	*x = ArtifactRef{}
-	mi := &file_protocol_v1_files_proto_msgTypes[23]
+	mi := &file_protocol_v1_files_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1586,7 +2056,7 @@ func (x *ArtifactRef) String() string {
 func (*ArtifactRef) ProtoMessage() {}
 
 func (x *ArtifactRef) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[23]
+	mi := &file_protocol_v1_files_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1599,7 +2069,7 @@ func (x *ArtifactRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactRef.ProtoReflect.Descriptor instead.
 func (*ArtifactRef) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{23}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ArtifactRef) GetName() string {
@@ -1641,7 +2111,7 @@ type ArtifactVersions struct {
 
 func (x *ArtifactVersions) Reset() {
 	*x = ArtifactVersions{}
-	mi := &file_protocol_v1_files_proto_msgTypes[24]
+	mi := &file_protocol_v1_files_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1653,7 +2123,7 @@ func (x *ArtifactVersions) String() string {
 func (*ArtifactVersions) ProtoMessage() {}
 
 func (x *ArtifactVersions) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[24]
+	mi := &file_protocol_v1_files_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1666,7 +2136,7 @@ func (x *ArtifactVersions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactVersions.ProtoReflect.Descriptor instead.
 func (*ArtifactVersions) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{24}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ArtifactVersions) GetProject() string {
@@ -1702,7 +2172,7 @@ type ArtifactVersionInfo struct {
 
 func (x *ArtifactVersionInfo) Reset() {
 	*x = ArtifactVersionInfo{}
-	mi := &file_protocol_v1_files_proto_msgTypes[25]
+	mi := &file_protocol_v1_files_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1714,7 +2184,7 @@ func (x *ArtifactVersionInfo) String() string {
 func (*ArtifactVersionInfo) ProtoMessage() {}
 
 func (x *ArtifactVersionInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[25]
+	mi := &file_protocol_v1_files_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1727,7 +2197,7 @@ func (x *ArtifactVersionInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactVersionInfo.ProtoReflect.Descriptor instead.
 func (*ArtifactVersionInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{25}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ArtifactVersionInfo) GetVersion() int32 {
@@ -1796,7 +2266,7 @@ type ArtifactVersionList struct {
 
 func (x *ArtifactVersionList) Reset() {
 	*x = ArtifactVersionList{}
-	mi := &file_protocol_v1_files_proto_msgTypes[26]
+	mi := &file_protocol_v1_files_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1808,7 +2278,7 @@ func (x *ArtifactVersionList) String() string {
 func (*ArtifactVersionList) ProtoMessage() {}
 
 func (x *ArtifactVersionList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[26]
+	mi := &file_protocol_v1_files_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1821,7 +2291,7 @@ func (x *ArtifactVersionList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactVersionList.ProtoReflect.Descriptor instead.
 func (*ArtifactVersionList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{26}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ArtifactVersionList) GetVersions() []*ArtifactVersionInfo {
@@ -1865,7 +2335,7 @@ type ArtifactComment struct {
 
 func (x *ArtifactComment) Reset() {
 	*x = ArtifactComment{}
-	mi := &file_protocol_v1_files_proto_msgTypes[27]
+	mi := &file_protocol_v1_files_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1877,7 +2347,7 @@ func (x *ArtifactComment) String() string {
 func (*ArtifactComment) ProtoMessage() {}
 
 func (x *ArtifactComment) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[27]
+	mi := &file_protocol_v1_files_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1890,7 +2360,7 @@ func (x *ArtifactComment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactComment.ProtoReflect.Descriptor instead.
 func (*ArtifactComment) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{27}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ArtifactComment) GetId() string {
@@ -2008,7 +2478,7 @@ type ArtifactCommented struct {
 
 func (x *ArtifactCommented) Reset() {
 	*x = ArtifactCommented{}
-	mi := &file_protocol_v1_files_proto_msgTypes[28]
+	mi := &file_protocol_v1_files_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2020,7 +2490,7 @@ func (x *ArtifactCommented) String() string {
 func (*ArtifactCommented) ProtoMessage() {}
 
 func (x *ArtifactCommented) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[28]
+	mi := &file_protocol_v1_files_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2033,7 +2503,7 @@ func (x *ArtifactCommented) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactCommented.ProtoReflect.Descriptor instead.
 func (*ArtifactCommented) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{28}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ArtifactCommented) GetComment() *ArtifactComment {
@@ -2059,7 +2529,7 @@ type ArtifactCommentPost struct {
 
 func (x *ArtifactCommentPost) Reset() {
 	*x = ArtifactCommentPost{}
-	mi := &file_protocol_v1_files_proto_msgTypes[29]
+	mi := &file_protocol_v1_files_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2071,7 +2541,7 @@ func (x *ArtifactCommentPost) String() string {
 func (*ArtifactCommentPost) ProtoMessage() {}
 
 func (x *ArtifactCommentPost) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[29]
+	mi := &file_protocol_v1_files_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2084,7 +2554,7 @@ func (x *ArtifactCommentPost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactCommentPost.ProtoReflect.Descriptor instead.
 func (*ArtifactCommentPost) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{29}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ArtifactCommentPost) GetProject() string {
@@ -2146,7 +2616,7 @@ type ArtifactCommentResult struct {
 
 func (x *ArtifactCommentResult) Reset() {
 	*x = ArtifactCommentResult{}
-	mi := &file_protocol_v1_files_proto_msgTypes[30]
+	mi := &file_protocol_v1_files_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2158,7 +2628,7 @@ func (x *ArtifactCommentResult) String() string {
 func (*ArtifactCommentResult) ProtoMessage() {}
 
 func (x *ArtifactCommentResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_files_proto_msgTypes[30]
+	mi := &file_protocol_v1_files_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2171,7 +2641,7 @@ func (x *ArtifactCommentResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactCommentResult.ProtoReflect.Descriptor instead.
 func (*ArtifactCommentResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_files_proto_rawDescGZIP(), []int{30}
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ArtifactCommentResult) GetComment() *ArtifactComment {
@@ -2283,7 +2753,7 @@ const file_protocol_v1_files_proto_rawDesc = "" +
 	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1f\n" +
 	"\vmodified_ms\x18\x04 \x01(\x03R\n" +
-	"modifiedMs\"\xeb\x02\n" +
+	"modifiedMs\"\x84\x03\n" +
 	"\bArtifact\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2301,7 +2771,39 @@ const file_protocol_v1_files_proto_rawDesc = "" +
 	"\n" +
 	"updated_ms\x18\f \x01(\x03R\tupdatedMs\x12\x18\n" +
 	"\aexcerpt\x18\r \x01(\tR\aexcerpt\x12\x1c\n" +
-	"\tretracted\x18\x0e \x01(\bR\tretracted\"D\n" +
+	"\tretracted\x18\x0e \x01(\bR\tretracted\x12\x17\n" +
+	"\arows_ms\x18\x0f \x01(\x03R\x06rowsMs\"m\n" +
+	"\vArtifactRow\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x1d\n" +
+	"\n" +
+	"value_json\x18\x02 \x01(\tR\tvalueJson\x12\x0e\n" +
+	"\x02by\x18\x03 \x01(\tR\x02by\x12\x1d\n" +
+	"\n" +
+	"updated_ms\x18\x04 \x01(\x03R\tupdatedMs\"<\n" +
+	"\fArtifactRows\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"o\n" +
+	"\x0eArtifactRowPut\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03key\x18\x03 \x01(\tR\x03key\x12\x1d\n" +
+	"\n" +
+	"value_json\x18\x04 \x01(\tR\tvalueJson\"S\n" +
+	"\x11ArtifactRowDelete\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03key\x18\x03 \x01(\tR\x03key\"?\n" +
+	"\x0fArtifactRowList\x12,\n" +
+	"\x04rows\x18\x01 \x03(\v2\x18.protocol.v1.ArtifactRowR\x04rows\"?\n" +
+	"\x11ArtifactRowResult\x12*\n" +
+	"\x03row\x18\x01 \x01(\v2\x18.protocol.v1.ArtifactRowR\x03row\"d\n" +
+	"\fArtifactEdit\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04base\x18\x03 \x01(\x05R\x04base\x12\x12\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\"C\n" +
+	"\x0eArtifactEdited\x121\n" +
+	"\bartifact\x18\x01 \x01(\v2\x15.protocol.v1.ArtifactR\bartifact\"D\n" +
 	"\x0fArtifactChanged\x121\n" +
 	"\bartifact\x18\x01 \x01(\v2\x15.protocol.v1.ArtifactR\bartifact\"e\n" +
 	"\vArtifactRef\x12\x12\n" +
@@ -2369,7 +2871,7 @@ func file_protocol_v1_files_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_files_proto_rawDescData
 }
 
-var file_protocol_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_protocol_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_protocol_v1_files_proto_goTypes = []any{
 	(*FileRef)(nil),               // 0: protocol.v1.FileRef
 	(*FileBy)(nil),                // 1: protocol.v1.FileBy
@@ -2393,15 +2895,23 @@ var file_protocol_v1_files_proto_goTypes = []any{
 	(*Assets)(nil),                // 19: protocol.v1.Assets
 	(*Asset)(nil),                 // 20: protocol.v1.Asset
 	(*Artifact)(nil),              // 21: protocol.v1.Artifact
-	(*ArtifactChanged)(nil),       // 22: protocol.v1.ArtifactChanged
-	(*ArtifactRef)(nil),           // 23: protocol.v1.ArtifactRef
-	(*ArtifactVersions)(nil),      // 24: protocol.v1.ArtifactVersions
-	(*ArtifactVersionInfo)(nil),   // 25: protocol.v1.ArtifactVersionInfo
-	(*ArtifactVersionList)(nil),   // 26: protocol.v1.ArtifactVersionList
-	(*ArtifactComment)(nil),       // 27: protocol.v1.ArtifactComment
-	(*ArtifactCommented)(nil),     // 28: protocol.v1.ArtifactCommented
-	(*ArtifactCommentPost)(nil),   // 29: protocol.v1.ArtifactCommentPost
-	(*ArtifactCommentResult)(nil), // 30: protocol.v1.ArtifactCommentResult
+	(*ArtifactRow)(nil),           // 22: protocol.v1.ArtifactRow
+	(*ArtifactRows)(nil),          // 23: protocol.v1.ArtifactRows
+	(*ArtifactRowPut)(nil),        // 24: protocol.v1.ArtifactRowPut
+	(*ArtifactRowDelete)(nil),     // 25: protocol.v1.ArtifactRowDelete
+	(*ArtifactRowList)(nil),       // 26: protocol.v1.ArtifactRowList
+	(*ArtifactRowResult)(nil),     // 27: protocol.v1.ArtifactRowResult
+	(*ArtifactEdit)(nil),          // 28: protocol.v1.ArtifactEdit
+	(*ArtifactEdited)(nil),        // 29: protocol.v1.ArtifactEdited
+	(*ArtifactChanged)(nil),       // 30: protocol.v1.ArtifactChanged
+	(*ArtifactRef)(nil),           // 31: protocol.v1.ArtifactRef
+	(*ArtifactVersions)(nil),      // 32: protocol.v1.ArtifactVersions
+	(*ArtifactVersionInfo)(nil),   // 33: protocol.v1.ArtifactVersionInfo
+	(*ArtifactVersionList)(nil),   // 34: protocol.v1.ArtifactVersionList
+	(*ArtifactComment)(nil),       // 35: protocol.v1.ArtifactComment
+	(*ArtifactCommented)(nil),     // 36: protocol.v1.ArtifactCommented
+	(*ArtifactCommentPost)(nil),   // 37: protocol.v1.ArtifactCommentPost
+	(*ArtifactCommentResult)(nil), // 38: protocol.v1.ArtifactCommentResult
 }
 var file_protocol_v1_files_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.FileEntry.by:type_name -> protocol.v1.FileBy
@@ -2412,15 +2922,18 @@ var file_protocol_v1_files_proto_depIdxs = []int32{
 	1,  // 5: protocol.v1.FileVersion.by:type_name -> protocol.v1.FileBy
 	10, // 6: protocol.v1.FileVersionList.versions:type_name -> protocol.v1.FileVersion
 	20, // 7: protocol.v1.Assets.assets:type_name -> protocol.v1.Asset
-	21, // 8: protocol.v1.ArtifactChanged.artifact:type_name -> protocol.v1.Artifact
-	25, // 9: protocol.v1.ArtifactVersionList.versions:type_name -> protocol.v1.ArtifactVersionInfo
-	27, // 10: protocol.v1.ArtifactCommented.comment:type_name -> protocol.v1.ArtifactComment
-	27, // 11: protocol.v1.ArtifactCommentResult.comment:type_name -> protocol.v1.ArtifactComment
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	22, // 8: protocol.v1.ArtifactRowList.rows:type_name -> protocol.v1.ArtifactRow
+	22, // 9: protocol.v1.ArtifactRowResult.row:type_name -> protocol.v1.ArtifactRow
+	21, // 10: protocol.v1.ArtifactEdited.artifact:type_name -> protocol.v1.Artifact
+	21, // 11: protocol.v1.ArtifactChanged.artifact:type_name -> protocol.v1.Artifact
+	33, // 12: protocol.v1.ArtifactVersionList.versions:type_name -> protocol.v1.ArtifactVersionInfo
+	35, // 13: protocol.v1.ArtifactCommented.comment:type_name -> protocol.v1.ArtifactComment
+	35, // 14: protocol.v1.ArtifactCommentResult.comment:type_name -> protocol.v1.ArtifactComment
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_files_proto_init() }
@@ -2434,7 +2947,7 @@ func file_protocol_v1_files_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_files_proto_rawDesc), len(file_protocol_v1_files_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   31,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

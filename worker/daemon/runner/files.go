@@ -349,7 +349,7 @@ func keepArtifactsOut(dir string) {
 // a publish after the publish gate here; ok is false for any other tool.
 func (r *run) artifactTool(ctx context.Context, tool string, args json.RawMessage) (toolsock.Response, bool) {
 	switch tool {
-	case "artifact_publish", "artifact_get", "artifact_list", "artifact_comments", "artifact_reply":
+	case "artifact_publish", "artifact_get", "artifact_list", "artifact_comments", "artifact_reply", "artifact_rows":
 	default:
 		return toolsock.Response{}, false
 	}
@@ -368,6 +368,8 @@ func (r *run) artifactTool(ctx context.Context, tool string, args json.RawMessag
 		text, err = a.Comments(ctx, args)
 	case "artifact_reply":
 		text, err = a.Reply(ctx, args)
+	case "artifact_rows":
+		text, err = a.Rows(ctx, args)
 	default:
 		text, err = a.List(ctx)
 	}

@@ -1,6 +1,7 @@
 import type { ArtifactVm } from "@app/client";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { markdown } from "../../feed/Markdown.tsx";
+import { useBridge } from "./bridge.ts";
 import { KindPreview, typedKind } from "./kinds/index.ts";
 import { usePage } from "./load.ts";
 import { pictures } from "./words.ts";
@@ -28,9 +29,12 @@ function useFit() {
 
 function PagePreview({ a }: { a: ArtifactVm }) {
   const page = usePage(a.project, a.name, a.version);
+  const frame = useRef<HTMLIFrameElement>(null);
+  useBridge(frame, a.project, a.name, a.rowsMs, false);
   if (!page.url) return null;
   return (
     <iframe
+      ref={frame}
       className="athumbpage"
       src={page.url}
       title={a.title}

@@ -1199,6 +1199,10 @@ public struct ArtifactVm: Equatable, Hashable {
      * A doc's first lines, for its card; empty for a page.
      */
     public var excerpt: String
+    /**
+     * When its page's rows last changed: an open page reads them again.
+     */
+    public var rowsMs: Int64
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1220,7 +1224,10 @@ public struct ArtifactVm: Equatable, Hashable {
          */entry: String, size: Int64, createdMs: Int64, updatedMs: Int64, 
         /**
          * A doc's first lines, for its card; empty for a page.
-         */excerpt: String) {
+         */excerpt: String, 
+        /**
+         * When its page's rows last changed: an open page reads them again.
+         */rowsMs: Int64) {
         self.project = project
         self.name = name
         self.kind = kind
@@ -1234,6 +1241,7 @@ public struct ArtifactVm: Equatable, Hashable {
         self.createdMs = createdMs
         self.updatedMs = updatedMs
         self.excerpt = excerpt
+        self.rowsMs = rowsMs
     }
 
     
@@ -1264,7 +1272,8 @@ public struct FfiConverterTypeArtifactVm: FfiConverterRustBuffer {
                 size: FfiConverterInt64.read(from: &buf), 
                 createdMs: FfiConverterInt64.read(from: &buf), 
                 updatedMs: FfiConverterInt64.read(from: &buf), 
-                excerpt: FfiConverterString.read(from: &buf)
+                excerpt: FfiConverterString.read(from: &buf), 
+                rowsMs: FfiConverterInt64.read(from: &buf)
         )
     }
 
@@ -1282,6 +1291,7 @@ public struct FfiConverterTypeArtifactVm: FfiConverterRustBuffer {
         FfiConverterInt64.write(value.createdMs, into: &buf)
         FfiConverterInt64.write(value.updatedMs, into: &buf)
         FfiConverterString.write(value.excerpt, into: &buf)
+        FfiConverterInt64.write(value.rowsMs, into: &buf)
     }
 }
 

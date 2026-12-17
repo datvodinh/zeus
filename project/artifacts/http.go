@@ -12,6 +12,7 @@ import (
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // What a run reaches over its machine's certificate (proto/openapi/daemon.yaml), and what the apps and the content
@@ -84,7 +85,7 @@ func (s *Service) RunPublish(w http.ResponseWriter, r *http.Request) {
 		Name: q.Get("artifact"), Folder: q.Get("folder"), Kind: q.Get("kind"), Title: q.Get("title"), Note: q.Get("note"),
 		Base: int32(base), Files: files,
 	}
-	if owner, err := s.q.GetArtifact(r.Context(), store.GetArtifactParams{ProjectID: t.ProjectID, Name: p.Name}); p.Name != "" && err == nil && owner.ThreadID != t.ID {
+	if owner, err := s.q.GetArtifact(r.Context(), store.GetArtifactParams{ProjectID: t.ProjectID, Name: p.Name}); p.Name != "" && err == nil && owner.ThreadID != t.ID && !s.sameSchedule(r.Context(), owner.ThreadID, t.ID) {
 		pr, err := s.Propose(r.Context(), p)
 		if err != nil {
 			httpErr(w, err)
@@ -223,4 +224,73 @@ func (s *Service) RunReply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"comment": c.ReplyTo, "answer": c.Id, "answered": true})
+}
+
+// RunRows: GET /v1/artifacts/{run}/rows?artifact=, a page's data, by key.
+func (s *Service) RunRows(w http.ResponseWriter, r *http.Request) {
+	_, t, ok := s.runOf(w, r)
+	if !ok {
+		return
+	}
+	name := r.URL.Query().Get("artifact")
+	rows, err := s.Rows(r.Context(), t.ProjectID, name)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]any{"artifact": name, "rows": rowsJSON(rows)})
+}
+
+// RunRowsSet: POST /v1/artifacts/{run}/rows {"artifact", "set": {key: value}, "delete": [key]}, a change to the data
+// of a page the thread made (or a run of its schedule did), answered with every row after it.
+func (s *Service) RunRowsSet(w http.ResponseWriter, r *http.Request) {
+	_, t, ok := s.runOf(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Artifact string                     `json:"artifact"`
+		Set      map[string]json.RawMessage `json:"set"`
+		Delete   []string                   `json:"delete"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(&body); err != nil {
+		http.Error(w, "the body is {\"artifact\", \"set\": {key: value}, \"delete\": [key]}", http.StatusBadRequest)
+		return
+	}
+	a, err := s.q.GetArtifact(r.Context(), store.GetArtifactParams{ProjectID: t.ProjectID, Name: body.Artifact})
+	if err != nil {
+		httpErr(w, notFound(err, "the project has no artifact "+body.Artifact))
+		return
+	}
+	if a.ThreadID != t.ID && !s.sameSchedule(r.Context(), a.ThreadID, t.ID) {
+		http.Error(w, a.Name+"'s rows are changed by the thread that made it and by the people using it: tell the coordinator what should change", http.StatusForbidden)
+		return
+	}
+	for _, k := range body.Delete {
+		if err := s.DeleteRow(r.Context(), t.ProjectID, a.Name, k); err != nil {
+			httpErr(w, err)
+			return
+		}
+	}
+	for k, v := range body.Set {
+		if _, err := s.PutRow(r.Context(), t.Title, t.ProjectID, a.Name, k, string(v)); err != nil {
+			httpErr(w, err)
+			return
+		}
+	}
+	rows, err := s.Rows(r.Context(), t.ProjectID, a.Name)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]any{"artifact": a.Name, "rows": rowsJSON(rows)})
+}
+
+// rowsJSON is a page's rows as an agent reads them: each value as JSON, not a string of it.
+func rowsJSON(rows []*pb.ArtifactRow) []map[string]any {
+	out := make([]map[string]any, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, map[string]any{"key": r.Key, "value": json.RawMessage(r.ValueJson), "by": r.By, "updated": r.UpdatedMs})
+	}
+	return out
 }

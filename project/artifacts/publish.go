@@ -29,6 +29,10 @@ type Publish struct {
 	// Base is the version this one was made from: the live one, or 0 for a new artifact.
 	Base  int32
 	Files []artifact.File
+	// Person made this version in an app: anyone in the project may, and the artifact stays its thread's.
+	Person string
+	// takes: a later run of the schedule whose run made the artifact publishes it, and takes it on.
+	takes bool
 }
 
 func itoa(v int32) string { return strconv.Itoa(int(v)) }
@@ -87,6 +91,7 @@ func (s *Service) Publish(ctx context.Context, p Publish) (*pb.Artifact, error) 
 		if err != nil {
 			return nil, err
 		}
+		p.takes = p.Person == "" && a.ThreadID != p.Thread
 		if prev, err = s.q.GetArtifactVersion(ctx, store.GetArtifactVersionParams{ProjectID: p.Project, Name: a.Name, Version: a.Version}); err != nil {
 			return nil, err
 		}
@@ -110,7 +115,7 @@ func (s *Service) Publish(ctx context.Context, p Publish) (*pb.Artifact, error) 
 	}
 	out := PB(liveRow(row, v), p.ThreadTitle)
 	s.mirror(ctx, out, p.Files, entries(prev.Files))
-	s.announce(ctx, out)
+	s.announce(ctx, out, p.Person == "")
 	s.host.Audit(ctx, p.Actor, "artifact.publish", map[string]any{"project": p.Project, "name": out.Name, "version": out.Version, "thread": p.Thread, "size": out.Size})
 	return out, nil
 }
@@ -124,7 +129,7 @@ func (s *Service) owned(ctx context.Context, p Publish) (store.Artifact, error) 
 	if err != nil {
 		return a, err
 	}
-	if a.ThreadID != p.Thread {
+	if p.Person == "" && a.ThreadID != p.Thread && !s.sameSchedule(ctx, a.ThreadID, p.Thread) {
 		owner := a.ThreadID
 		if t, err := s.q.GetThread(ctx, a.ThreadID); err == nil {
 			owner = fmt.Sprintf("%q (%s)", t.Title, t.ID)
@@ -135,6 +140,19 @@ func (s *Service) owned(ctx context.Context, p Publish) (store.Artifact, error) 
 		return a, s.stale(ctx, a, p.Base)
 	}
 	return a, nil
+}
+
+// sameSchedule: two threads that runs of one schedule started, so a later run publishes what an earlier one made.
+func (s *Service) sameSchedule(ctx context.Context, a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	ra, err := s.q.ScheduleRunByThread(ctx, pgval.PText(a))
+	if err != nil {
+		return false
+	}
+	rb, err := s.q.ScheduleRunByThread(ctx, pgval.PText(b))
+	return err == nil && ra.ScheduleID == rb.ScheduleID
 }
 
 // stale refuses a version made from base, naming the live one and its note.
@@ -210,7 +228,11 @@ func (s *Service) keep(ctx context.Context, p Publish, entryPath string, files [
 	if err := q.InsertArtifactVersion(ctx, v); err != nil {
 		return store.Artifact{}, store.ArtifactVersion{}, wire.Errf("stale_base", "stale_base: another version of %s was published at the same time: artifact_get it and publish again", name)
 	}
-	a, err := q.SetArtifactLive(ctx, store.SetArtifactLiveParams{ProjectID: p.Project, Name: name, Version: v.Version, Kind: p.Kind, Title: p.Title})
+	owner := ""
+	if p.takes {
+		owner = p.Thread
+	}
+	a, err := q.SetArtifactLive(ctx, store.SetArtifactLiveParams{ProjectID: p.Project, Name: name, Version: v.Version, Kind: p.Kind, Title: p.Title, ThreadID: owner})
 	if err != nil {
 		return store.Artifact{}, store.ArtifactVersion{}, wire.Errf("stale_base", "stale_base: %s moved on while this version came in: artifact_get it and publish again", name)
 	}

@@ -1,9 +1,9 @@
 # Artifacts
 
-> Status, 2026-12-16: In execution. The owner approved the design on 2026-12-16 with the four recommended answers
-> (D1 to D4) and the prototype's three layout picks (L1 to L3), added D5 (only worker threads make artifacts), and
-> asked for it built in four phases, each its own pull request. Phase 1 (publish and view) is built in PR 239 and
-> merges once its checks and the Apple tests pass.
+> Status, 2026-12-17: Built in one change, PR 239. The owner approved the design on 2026-12-16 with the four
+> recommended answers (D1 to D4) and the prototype's three layout picks (L1 to L3) and added D5 (only worker threads
+> make artifacts); on 2026-12-17 asked for everything left in one change, tested once, and kept artifacts inside the
+> project (D3): no public links.
 > Scope: `proto/`, the project side, the broker, the daemon, the Rust core, the web app, the Apple apps; migrations
 > in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -83,7 +83,7 @@ flowchart LR
 | --- | --- | --- |
 | Publish | The worker's daemon | Every file inside the run's folder, no link out of it, no secret's file name (`.env`, keys); the kind's entry; at most 16 MB and 200 files; the run's own connector values, exact, and the secret patterns. A refusal names the file and line, never the value |
 | Intake | The broker, then the project's computer | The broker matches every connector value of the workspace, exact; the computer checks the paths, sizes, kind and patterns again (nothing the worker says is trusted), the owner and the base, and stamps the owner from the run, never from the request |
-| Share | A person | Phase 3: a public link asks an owner or approver, checks for secrets again, pins one version, ends after 30 days, and can be stopped |
+| Share | The project | An artifact never leaves its project (D3): only the project's people see it, in their apps |
 | View | Every app | A doc is drawn natively and runs nothing. An html page runs only on the content host, in a sandbox, with a strip of the app's own above it ("Made by an agent · runs offline") |
 
 ### Showing an html page
@@ -185,14 +185,20 @@ it from its data folder; a broker that cannot fetch answers 503 and the page sho
 | `papaparse@5.7.2` | `papaparse.min.js` |
 | `@tailwindcss/browser@4.3.5` | `dist/index.global.js` |
 
-### Later phases
+### Phase 4: live pages, edits and scripts
 
-- **Phase 3, links:** `artifact_share {artifact, to: "public"}` asks in the Inbox and the chat with the page attached;
-  Share in the viewer for a person; a link shows one version, read only, no sign-in, no comments, not indexed, ends
-  after 30 days and stops on demand; moving it to a newer version asks again. The broker keeps hashed link tokens
-  in its own Postgres (`artifact_shares`) and a copy of the shared version, so a link works while the computer is off.
-- **Phase 4, live pages:** a bridge that reads and writes the project's data rows with no token in the page, edits
-  in the app, and schedules that republish through `daemon artifact`.
+- **Live pages.** A page loads `/lib/bridge.js` and keeps rows by key through `bridge.rows` (`list`, `put`,
+  `remove`, `watch`). It holds no token: the app that shows it answers each call with its own session for that
+  artifact's rows alone, and a preview only reads. The rows are the artifact's (`artifact_rows` in the records), at
+  most 1,000 of at most 8 KB of JSON; a change sends the artifact's record again with `rows_ms`, and every open page
+  reads them again. The thread that made it changes them with `artifact_rows`.
+- **Edits in the app.** Edit in the viewer opens the live version's file; Save makes the next version in the
+  person's name (`ArtifactEdit`), refused when a newer version came in meanwhile. Media is not edited.
+- **Scripts and schedules.** `daemon artifact publish|list|get|rows` calls the run's artifact tools over its socket
+  (`DAEMON_SOCK`, `DAEMON_BIN`); a schedule's later run publishes the next version of what an earlier run made and
+  takes it on.
+
+The product page holds the details: [artifacts.md](../../product/artifacts.md#live-pages).
 
 ## Questions
 
@@ -200,7 +206,7 @@ it from its data folder; a broker that cannot fetch answers 503 and the page sho
 | --- | --- | --- | --- | --- | --- | --- |
 | D1 | Where do versions live? | Git through the writer; the blob store only; a pull request per publish | Git through the writer, a thread's own artifact accepted by rule | 75%: history and review in git, no new road into `.zeus/` | Git through the writer | Owner, 2026-12-16 |
 | D2 | How do artifacts render? | Typed kinds native and html in a sandbox; html only, as Claude does | Typed kinds native, html sandboxed | 70%: native views follow the app's type and work offline; script runs only where it must | Typed native, html sandboxed | Owner, 2026-12-16 |
-| D3 | Public links? | Allowed with an ask, one version, 30 days; nothing leaves the workspace | Allowed with an ask | 70%: sharing a result is the common case; the ask keeps a person on every link | Allowed with an ask | Owner, 2026-12-16 |
+| D3 | Public links? | Allowed with an ask, one version, 30 days; nothing leaves the workspace | Allowed with an ask | 70%: sharing a result is the common case; the ask keeps a person on every link | None: artifacts stay in the project ("I don't need that. Only internally.") | Owner, 2026-12-17 |
 | D4 | Libraries in html pages? | Pinned on the content host; Claude's CDN allowlist | Pinned on the content host | 80%: every outside host is a way out | Pinned on the content host | Owner, 2026-12-16 |
 | D5 | Who makes artifacts? | Worker threads only; workers and the coordinator | Worker threads only | The owner's rule | Worker threads only, never the coordinator | Owner, 2026-12-16 |
 | L1 | Where does the full list live? | See all under the row; an Artifacts tab | See all | 65%: the Overview keeps its tabs on every app | See all | Owner, 2026-12-16 |

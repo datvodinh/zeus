@@ -197,6 +197,65 @@ message Artifact {
   string excerpt = 13;
   // Taken off every app by the coordinator's artifact_retract: the apps drop it.
   bool retracted = 14;
+  // When its page's rows last changed (bridge.rows in the page, artifact_rows for a thread): an open page reads them
+  // again.
+  int64 rows_ms = 15;
+}
+
+// ArtifactRow is one row of a page's data: a key and a JSON value, kept on the project's computer with the page.
+message ArtifactRow {
+  string key = 1;
+  // JSON, at most 8 KB.
+  string value_json = 2;
+  // Who wrote it last: a person's name, or the title of the thread that did.
+  string by = 3;
+  int64 updated_ms = 4;
+}
+
+// ArtifactRows lists a page's rows, by key.
+message ArtifactRows {
+  string project = 1;
+  string name = 2;
+}
+
+// ArtifactRowPut keeps a row of a page's data in place of the one with its key.
+message ArtifactRowPut {
+  string project = 1;
+  string name = 2;
+  string key = 3;
+  string value_json = 4;
+}
+
+// ArtifactRowDelete takes a row of a page's data away.
+message ArtifactRowDelete {
+  string project = 1;
+  string name = 2;
+  string key = 3;
+}
+
+// ArtifactRowList answers ArtifactRows.
+message ArtifactRowList {
+  repeated ArtifactRow rows = 1;
+}
+
+// ArtifactRowResult answers ArtifactRowPut with the row as kept, and ArtifactRowDelete with none.
+message ArtifactRowResult {
+  ArtifactRow row = 1;
+}
+
+// ArtifactEdit is your edit of an artifact's entry file in the app: its next version, made over base.
+message ArtifactEdit {
+  string project = 1;
+  string name = 2;
+  // The version you edited: when another is live by then, the edit is refused (stale_base).
+  int32 base = 3;
+  // The entry file's whole new text.
+  string text = 4;
+}
+
+// ArtifactEdited answers ArtifactEdit with the artifact at its new version.
+message ArtifactEdited {
+  Artifact artifact = 1;
 }
 
 // ArtifactChanged is artifact.changed, a new version. In the project chat (id art:<name>) it is the artifact's

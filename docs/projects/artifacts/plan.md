@@ -2,13 +2,14 @@
 
 Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 [deployment](deployment-checklist.md). The owner approved the design, D1 to D4 and the layout picks L1 to L3 on
-2026-12-16, added D5, and asked for it built, tested, merged and released phase by phase.
+2026-12-16 and added D5. On 2026-12-17 the owner asked for everything left in one change, tested once, merged and
+released, and kept artifacts in the project (D3): phases 1, 2 and 4 ship together in PR 239, and there is no phase 3.
 
 ## Constraints
 
-- A contract change is one pull request a phase: `proto/`, `mise run gen`, and every platform that reads it.
-- The broker keeps no project records: the index, versions and bytes stay on the project's computer, and the broker
-  only signs, checks and passes (phase 3 is the one place it keeps a copy: a shared version).
+- A contract change is one pull request: `proto/`, `mise run gen`, and every platform that reads it.
+- The broker keeps no project records: the index, versions, rows and bytes stay on the project's computer, and the
+  broker only signs, checks and passes.
 - Built on the single writer (PR 237): `.zeus/artifacts/` is written only through `project/state`, and a change on
   the branch is held for the person like any other.
 - An old daemon keeps working: it has no artifact tools, and the new events are unknown to old apps, which skip them.
@@ -21,14 +22,12 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | --- | --- | --- | --- |
 | 1 | Publish and view: `doc` and `html`, the publish, intake and view gates, project only; cards, the row on the Overview, See all, thread chips and the viewer on iPhone, Mac and web; Claude Code's own artifact tools off | proto, shared, project, broker, worker/daemon, apps/shared, apps/pwa, apps/apple, e2e | T1.1 to T1.9 pass; the checks of every lane touched pass |
 | 2 | Kinds and comments: `deck`, `table`, `chart`, `diagram`, `media`; the version menu; comments that wake the thread; the coordinator's review and retract; pinned libraries | the same | T2.x pass |
-| 3 | Links: `artifact_share`, the ask, Share in the viewer, the public viewer, revoke, expiry, the broker's copy | the same | T3.x pass |
 | 4 | Live pages: the bridge, edits in the app, `daemon artifact` for scripts and schedules | the same | T4.x pass |
 
 ## Order
 
 Phase 1 first: it is the road from an agent to a screen that every later phase uses. Phase 2 makes the result
-something people work on; phase 3 lets it leave the project, once comments and versions exist to review it with;
-phase 4 makes pages that change on their own.
+something people work on; phase 4 makes pages that change on their own. All three ship in one change.
 
 ## Test design
 
@@ -53,6 +52,12 @@ One row a behavior. Each phase also runs the checks of its lanes and the e2e tes
 | T2.6 | 2.4 | Another thread's version is a proposal; the coordinator's review shows it, accept makes the next version, reject tells the thread, a stale one is never accepted; retract takes the artifact off every app and git keeps its history | `TestProposal*`, `TestRetract*` in `project/artifacts`; `TestTheCoordinatorShowsArtifactsButNeverMakesThem` in `worker/daemon/coordinator`; `TestAProposalIsReviewedByTheCoordinator` in `e2e/go/artifacts` | integration, unit, e2e:go | `cd e2e/go && go test ./artifacts -run TestAProposalIsReviewedByTheCoordinator` |
 | T2.7 | 2.5 | `/lib/` serves a pinned file only when its bytes have the pinned SHA-256, refuses any other path, answers 503 when it cannot fetch, and a page's CSP allows it | `TestLib*` in `broker/internal/gateway/content`; `TestAPageLoadsOnlyPinnedLibraries` in `e2e/go/artifacts` | unit, e2e:go | `cd e2e/go && go test ./artifacts -run TestAPageLoadsOnlyPinnedLibraries` |
 | T2.8 | 2.1 to 2.3 | The Apple apps draw each kind, the version sheet and comments | `ArtifactWordsTests` in `Shared/Tests/AppRulesTests`; the UI test `ArtifactKindsTests` | apple | `mise run //apps/apple:test` (dispatched) |
+| T4.1 | 4.1 | A page's rows are kept by key with who wrote them, every app hears the record again, a key, value or count past its limit is refused, and from a run only the thread that made the page changes them | `TestRowsAreKeptCheckedAndToldToEveryApp` in `project/artifacts` | integration | `cd project && go test -tags integration ./artifacts` |
+| T4.2 | 4.1, 4.3 | The agent writes rows with `artifact_rows`, the app reads and changes them as a page's bridge does, a script changes them with `daemon artifact rows`, another thread's write is refused, and the content host serves `/lib/bridge.js` | `TestALivePageKeepsRowsEveryoneChanges` in `e2e/go/artifacts` | e2e:go | `cd e2e/go && go test ./artifacts -run TestALivePage` |
+| T4.3 | 4.2 | A person's edit is the next version in their name, the thread keeps the artifact and hears nothing, and a stale, unchanged or media edit is refused | `TestAnEditIsTheNextVersionInYourName` in `project/artifacts`; `TestYourEditIsTheNextVersion` in `e2e/go/artifacts` | integration, e2e:go | `cd e2e/go && go test ./artifacts -run TestYourEdit` |
+| T4.4 | 4.3 | A schedule's later run publishes the next version of an earlier run's artifact with no proposal and takes it on | `TestAScheduleLaterRunTakesItsArtifactOn` in `project/artifacts` | integration | `cd project && go test -tags integration ./artifacts` |
+| T4.5 | 4.1, 4.2 | The web answers a page's bridge and a preview only reads; a row put in one app shows at once in another's page; Edit saves the next version and the viewer moves to it | `bridge.test.ts`, `Edit.test.tsx` in `apps/pwa/app`; `live.spec.ts` in `apps/pwa/e2e` | unit, e2e:web | `mise run //apps/pwa:test`; `mise run e2e:web -- artifacts` |
+| T4.6 | 4.1, 4.2 | The Apple apps take only a page's own calls, and Edit saves a doc's next version | `ArtifactBridgeCallTests` in `Shared/Tests/AppRulesTests`; the UI test `ArtifactsTests.testYourEditOfADocIsItsNextVersion` | apple | `mise run //apps/apple:test` (dispatched) |
 
 ## Release plan
 

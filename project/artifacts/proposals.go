@@ -210,7 +210,7 @@ func (s *Service) accept(ctx context.Context, pr store.ArtifactProposal) (map[st
 	prev, _ := s.q.GetArtifactVersion(ctx, store.GetArtifactVersionParams{ProjectID: pr.ProjectID, Name: pr.Name, Version: pr.Base})
 	out := PB(liveRow(row, nv), s.threadTitle(ctx, row.ThreadID))
 	s.mirror(ctx, out, files, entries(prev.Files))
-	s.announce(ctx, out)
+	s.announce(ctx, out, true)
 	s.host.Deliver(ctx, pr.ThreadID, fmt.Sprintf("The coordinator accepted your proposal %s: it is v%d of %s.", pr.ID, nv.Version, pr.Name), "system", false)
 	s.host.Audit(ctx, "coordinator", "artifact.accept", map[string]any{"project": pr.ProjectID, "name": pr.Name, "proposal": pr.ID, "version": nv.Version})
 	return map[string]any{"proposal": pr.ID, "status": "accepted", "version": nv.Version}, nil

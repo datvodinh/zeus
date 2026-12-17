@@ -50,3 +50,13 @@ Passed 2026-12-16 at `49b024a6` unless it says otherwise: the Go modules' unit a
       `TestTheCoordinatorShowsArtifactsButNeverMakesThem`, `TestAProposalIsReviewedByTheCoordinator`).
 - [x] T2.7 Pinned libraries (`TestLib*`, `TestAPageLoadsOnlyPinnedLibraries`).
 - [ ] T2.8 The Apple apps' kinds, versions and comments (`ArtifactWordsTests`, UI tests `ArtifactKindsTests`).
+
+## Phase 4
+
+- [x] T4.1 Rows on the project side (`TestRowsAreKeptCheckedAndToldToEveryApp`).
+- [x] T4.2 A live page's rows from the agent, the app and a script (`TestALivePageKeepsRowsEveryoneChanges`).
+- [x] T4.3 A person's edit (`TestAnEditIsTheNextVersionInYourName`, `TestYourEditIsTheNextVersion`).
+- [x] T4.4 A schedule's later run takes its artifact on (`TestAScheduleLaterRunTakesItsArtifactOn`).
+- [x] T4.5 The web's bridge and editor (`bridge.test.ts`, `Edit.test.tsx`, Playwright `live.spec.ts`).
+- [ ] T4.6 The Apple apps' bridge calls and editor (`ArtifactBridgeCallTests`, UI test
+      `ArtifactsTests.testYourEditOfADocIsItsNextVersion`).

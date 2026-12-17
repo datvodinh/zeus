@@ -4,12 +4,12 @@ const rows: [IconName, string, string][] = [
   [
     "globe",
     "No internet",
-    "It loads only its own files from its own host. Nothing typed into it can be sent anywhere.",
+    "It loads only its own files from its own host. What you type in it stays in the project, kept with it.",
   ],
   [
     "lock",
     "Away from your session",
-    "It runs on another host with no cookie and no token, so it can’t act as you.",
+    "It runs on another host with no cookie and no token: through the app it keeps its own data, and nothing else.",
   ],
   [
     "shield",

@@ -80,14 +80,16 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   `message_coordinator` (milestones of at most 280 characters, which also show in the chat under the thread's name),
   `react` (one of five emoji on a message, [threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)), `ask_user`
   (questions for you, [approvals.md](approvals.md#questions)), `report_output`, `open_pull_request` (the broker opens it),
-  `artifact_publish`, `artifact_get`, `artifact_list`, `artifact_comments` and `artifact_reply` (what people look at
-  and their comments on it, [artifacts.md](../artifacts.md)),
+  `artifact_publish`, `artifact_get`, `artifact_list`, `artifact_comments`, `artifact_reply` and `artifact_rows`
+  (what people look at, their comments on it and a page's data, [artifacts.md](../artifacts.md)),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
   `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `file_propose`
   (a file of its worktree for the project's files, made from the version its branch started from), `state_get`
   (the live Now board), and on any computer that runs desktops `computer_screenshot`, `computer_click`,
   `computer_type`, `computer_key`, `computer_scroll` (the agent's own desktop, booted at its first call).
 - **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
+  The run gets it as `DAEMON_SOCK` and the daemon as `DAEMON_BIN`, so its scripts publish with
+  `"$DAEMON_BIN" artifact …` ([artifacts.md](../artifacts.md#scripts-and-schedules)).
 - **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.
 - **git** set up with the daemon as its only credential helper. `open_pull_request` first scans the lines the branch
   adds over its base (the integration branch unless it names another) with the checkpoint scanner, and refuses with

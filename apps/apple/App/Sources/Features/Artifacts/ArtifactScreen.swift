@@ -5,8 +5,8 @@ import DesignSystem
 import SwiftUI
 
 /// One artifact (docs/product/artifacts.md, The viewer): its kind, title and version, the thread that made it, a
-/// page's sandbox line, comments on its parts and its versions. It keeps the version it opened on, so a newer one
-/// waits behind "Updated to vN · Show"; on the desk a button fills the window with it.
+/// page's sandbox line, comments on its parts, its versions and your edit of its file. It keeps the version it opened
+/// on, so a newer one waits behind "Updated to vN · Show"; on the desk a button fills the window with it.
 struct ArtifactScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
@@ -21,6 +21,9 @@ struct ArtifactScreen: View {
     @State private var about = false
     @State private var versions = false
     @State private var commenting = false
+    @State private var editing = false
+    /// Your edit was saved: the viewer moves to the version it made when it comes in.
+    @State private var following = false
     @State private var draft: ArtifactAnchor?
     @State private var open: ArtifactAnchor?
     @State private var read: ArtifactBodyVm?
@@ -57,7 +60,11 @@ struct ArtifactScreen: View {
         #endif
         .sheet(isPresented: $about) { ArtifactAbout() }
         .onAppear { if held == nil { held = filled ?? live } }
-        .onChange(of: live) { _, l in if held == nil { held = l } }
+        .onChange(of: live) { _, l in
+            if held == nil { held = l }
+            follow()
+        }
+        .onChange(of: following) { follow() }
         .onChange(of: nav.fill) { _, f in
             // The window's version goes back to the pane with it.
             if filled == nil, let f, f.project == project, f.name == name { held = f }
@@ -88,13 +95,14 @@ struct ArtifactScreen: View {
         .padding(.horizontal, Theme.S.edge)
         .zIndex(1)
         ZStack(alignment: .top) {
-            content(a, m)
+            content(a, m, rowsMs: live?.rowsMs ?? a.rowsMs)
             if let live, live.version > a.version {
                 ArtifactNewer(shown: a.version, live: live.version, picked: picked) { show(live, picked: false) }
             }
         }
         .frame(maxHeight: .infinity)
-        .overlay(alignment: .bottom) { foot(a, count: s.cv.comments.count) }
+        .overlay(alignment: .bottom) { foot(a, live, count: s.cv.comments.count) }
+        .sheet(isPresented: $editing) { ArtifactEditSheet(a: a) { following = true } }
         .sheet(isPresented: phone($versions)) {
             ArtifactVersionsSheet(project: project, name: name, live: live?.version ?? a.version, shown: a.version) { v in pickVersion(v, live) }
         }
@@ -160,9 +168,9 @@ struct ArtifactScreen: View {
     }
 
     @ViewBuilder
-    private func content(_ a: ArtifactVm, _ m: ArtifactMarks) -> some View {
+    private func content(_ a: ArtifactVm, _ m: ArtifactMarks, rowsMs: Int64) -> some View {
         if a.kind == "html" {
-            ArtifactPage(a: a)
+            ArtifactPage(a: a, rowsMs: rowsMs)
                 .overlay {
                     if m.picking { ArtifactPickTarget(at: ArtifactAnchor(anchor: "", label: a.title), pick: m.pick, inset: 4) }
                 }
@@ -183,11 +191,11 @@ struct ArtifactScreen: View {
 
     /// The iPhone's bar at the foot, or comment mode's line; on the desk only comment mode's.
     @ViewBuilder
-    private func foot(_ a: ArtifactVm, count: Int) -> some View {
+    private func foot(_ a: ArtifactVm, _ live: ArtifactVm?, count: Int) -> some View {
         if commenting {
             ArtifactPickBar(kind: a.kind, desk: nav.desk) { commenting = false }
         } else if !nav.desk {
-            ArtifactFootBar(version: a.version, count: count) {
+            ArtifactFootBar(version: a.version, count: count, edit: editable(a, live) ? { editing = true } : nil) {
                 draft = nil
                 open = nil
                 commenting = true
@@ -244,6 +252,17 @@ struct ArtifactScreen: View {
         }
     }
 
+    /// Your edit is made on the live version of a file you can edit.
+    private func editable(_ a: ArtifactVm, _ live: ArtifactVm?) -> Bool {
+        ArtifactEditSheet.editable(a.kind) && a.version == live?.version
+    }
+
+    private func follow() {
+        guard following, let l = client.chat(project).artifacts.first(where: { $0.name == name }), l.version > (held ?? filled)?.version ?? 0 else { return }
+        following = false
+        show(l, picked: false)
+    }
+
     private func pickVersion(_ v: Protocol_V1_ArtifactVersionInfo, _ live: ArtifactVm?) {
         versions = false
         guard let live else { return }
@@ -278,8 +297,8 @@ struct ArtifactScreen: View {
         if nav.desk { nav.back() } else { dismiss() }
     }
 
-    /// Back, the capsule, and on the desk the capsule opens the versions, Comment turns comment mode on, and the last
-    /// button fills the window or gives it back to the pane.
+    /// Back, the capsule, and on the desk the capsule opens the versions, Edit opens the live version's file, Comment
+    /// turns comment mode on, and the last button fills the window or gives it back to the pane.
     private func bar(_ a: ArtifactVm, _ live: ArtifactVm?) -> some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
@@ -307,6 +326,7 @@ struct ArtifactScreen: View {
                 }
                 if filled != nil { Spacer(minLength: 0) }
                 if nav.desk {
+                    if editable(a, live) { editButton }
                     commentButton
                     fillButton(a)
                 }
@@ -339,6 +359,22 @@ struct ArtifactScreen: View {
         .frame(maxWidth: filled == nil ? .infinity : nil, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit)
         .contentShape(Capsule())
         .glassEffect(Theme.glass, in: .capsule)
+    }
+
+    private var editButton: some View {
+        Button {
+            editing = true
+        } label: {
+            Image(systemName: "pencil")
+                .font(.scaled(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
+                .kitTouch()
+        }
+        .buttonStyle(.plain)
+        .glassEffect(Theme.glass, in: .circle)
+        .accessibilityLabel("Edit")
+        .accessibilityIdentifier("artifact-edit-open")
     }
 
     private var commentButton: some View {

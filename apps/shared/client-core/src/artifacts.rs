@@ -24,7 +24,7 @@ impl Core {
                     return;
                 }
                 let key = (a.project.clone(), a.name.clone());
-                let order = |a: &ArtifactVm| (a.created_ms, a.version, a.updated_ms);
+                let order = |a: &ArtifactVm| (a.created_ms, a.version, a.updated_ms, a.rows_ms);
                 let newer = self
                     .artifacts
                     .get(&key)

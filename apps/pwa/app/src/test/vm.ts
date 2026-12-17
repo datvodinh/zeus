@@ -239,6 +239,7 @@ export function artifactVm(over: Partial<ArtifactVm> = {}): ArtifactVm {
     createdMs: 1_000,
     updatedMs: 2_000,
     excerpt: "# Q4 plan\n\nShip the team plan.",
+    rowsMs: 0,
     ...over,
   };
 }

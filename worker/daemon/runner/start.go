@@ -88,6 +88,8 @@ func (r *run) start(ctx context.Context) error {
 	}
 	maps.Copy(env, proxyEnv)
 	sock := filepath.Join(os.TempDir(), "ad-"+r.id+".sock")
+	// The run's scripts reach its artifact tools the way its agent does: "$DAEMON_BIN" artifact ...
+	env["DAEMON_SOCK"], env["DAEMON_BIN"] = sock, r.d.cfg.Self
 	if !r.a.Sandbox {
 		// git asks this daemon for credentials, and the daemon asks the broker: a short-lived token that reads the
 		// task's repositories, and a permit for a push, which goes to the broker's gate through the egress proxy.

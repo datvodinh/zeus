@@ -57,6 +57,7 @@ var tables = []table{
 	{"artifact_versions", byProject, "", ""},
 	{"artifact_comments", byProject, "", ""},
 	{"artifact_proposals", byProject, "", ""},
+	{"artifact_rows", byProject, "", ""},
 	{"state_files", byProject, "", ""},
 	{"state_heads", byProject, "", ""},
 	{"state_holds", byProject, "", ""},

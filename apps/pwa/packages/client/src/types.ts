@@ -72,6 +72,8 @@ export interface ArtifactVm {
   updatedMs: number;
   /** A doc's first lines, for its card; empty for a page. */
   excerpt: string;
+  /** When its page's rows last changed: an open page reads them again. */
+  rowsMs: number;
 }
 
 /** An artifact's card under a message, at the version the message reports. */

@@ -4,11 +4,12 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The iPhone's bar at the foot of the viewer: Comment, with how many there are, and the version, which opens the
-/// list of versions.
+/// The iPhone's bar at the foot of the viewer: Comment, with how many there are, Edit when you can edit the file, and
+/// the version, which opens the list of versions.
 struct ArtifactFootBar: View {
     let version: Int32
     let count: Int
+    let edit: (() -> Void)?
     let comment: () -> Void
     let versions: () -> Void
 
@@ -32,6 +33,18 @@ struct ArtifactFootBar: View {
             .accessibilityLabel("Comment")
             .accessibilityValue(count > 0 ? ArtifactWords.pinLabel(count: count, done: false) : "")
             .accessibilityIdentifier("artifact-comment")
+            if let edit {
+                Button(action: edit) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "pencil").font(.scaled(size: 17, weight: .semibold)).accessibilityHidden(true)
+                        Text("Edit").font(.scaled(size: 16, weight: .semibold))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("artifact-edit-open")
+            }
             Button(action: versions) {
                 HStack(spacing: 7) {
                     Image(systemName: "clock.arrow.circlepath").font(.scaled(size: 17, weight: .semibold)).accessibilityHidden(true)

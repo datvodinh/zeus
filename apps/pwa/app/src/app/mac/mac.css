@@ -458,3 +458,7 @@
   position: fixed;
   z-index: 56;
 }
+/* The pane is a layer of its own: a sheet it opens lifts it over the sidebar and its edge, or they take the clicks. */
+.mac .mpane:has(.msheet) {
+  z-index: 70;
+}

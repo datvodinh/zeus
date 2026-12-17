@@ -13,8 +13,10 @@ struct ArtifactAbout: View {
     }
 
     private static let rows = [
-        Row(icon: "globe", title: "No internet", text: "It loads only its own files from its own host. Nothing typed into it can be sent anywhere."),
-        Row(icon: "lock", title: "Away from your session", text: "It runs on another host with no cookie and no token, so it can\u{2019}t act as you."),
+        Row(icon: "globe", title: "No internet", text: "It loads only its own files from its own host. What you type in it stays in the project, kept with it."),
+        Row(
+            icon: "lock", title: "Away from your session",
+            text: "It runs on another host with no cookie and no token: through the app it keeps its own data, and nothing else."),
         Row(icon: "checkmark.shield", title: "Checked before it was kept", text: "Every file was checked for secrets and the run\u{2019}s keys before it was kept."),
         Row(icon: "person.2", title: "Never a sign-in page", text: "The app never fills a password or a passkey in it, whatever it shows.")
     ]

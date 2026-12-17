@@ -1,3 +1,4 @@
+export { answerBridge, useBridge } from "./bridge.ts";
 export { ArtifactCard } from "./Card.tsx";
 export { ArtifactChip } from "./Chip.tsx";
 export * from "./kinds/index.ts";

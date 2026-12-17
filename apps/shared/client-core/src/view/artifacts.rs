@@ -27,6 +27,8 @@ pub struct ArtifactVm {
     pub updated_ms: i64,
     /// A doc's first lines, for its card; empty for a page.
     pub excerpt: String,
+    /// When its page's rows last changed: an open page reads them again.
+    pub rows_ms: i64,
 }
 
 impl From<&pb::Artifact> for ArtifactVm {
@@ -45,6 +47,7 @@ impl From<&pb::Artifact> for ArtifactVm {
             created_ms: a.created_ms,
             updated_ms: a.updated_ms,
             excerpt: a.excerpt.clone(),
+            rows_ms: a.rows_ms,
         }
     }
 }

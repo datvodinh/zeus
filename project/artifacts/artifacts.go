@@ -88,14 +88,14 @@ func PB(r store.ListArtifactsLiveRow, threadTitle string) *pb.Artifact {
 	return &pb.Artifact{
 		Project: r.ProjectID, Name: r.Name, Kind: r.Kind, Title: r.Title, Version: r.Version, Note: r.Note,
 		Thread: r.ThreadID, ThreadTitle: threadTitle, Entry: r.Entry, Size: r.Size, Excerpt: r.Excerpt,
-		CreatedMs: pgval.Ms(r.CreatedAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
+		CreatedMs: pgval.Ms(r.CreatedAt), UpdatedMs: pgval.Ms(r.UpdatedAt), RowsMs: pgval.Ms(r.RowsAt),
 	}
 }
 
 func liveRow(a store.Artifact, v store.ArtifactVersion) store.ListArtifactsLiveRow {
 	return store.ListArtifactsLiveRow{
 		ProjectID: a.ProjectID, Name: a.Name, ThreadID: a.ThreadID, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
-		Version: v.Version, Kind: v.Kind, Title: v.Title, Note: v.Note, Entry: v.Entry, Size: v.Size, Excerpt: v.Excerpt,
+		RowsAt: a.RowsAt, Version: v.Version, Kind: v.Kind, Title: v.Title, Note: v.Note, Entry: v.Entry, Size: v.Size, Excerpt: v.Excerpt,
 	}
 }
 
@@ -119,13 +119,13 @@ func (s *Service) List(ctx context.Context, project string) ([]*pb.Artifact, err
 }
 
 // announce tells the apps about a new version: the artifact's record in the project's chat, and where it was
-// published in its thread.
-func (s *Service) announce(ctx context.Context, a *pb.Artifact) {
+// published in its thread, unless a person made it in an app.
+func (s *Service) announce(ctx context.Context, a *pb.Artifact, inThread bool) {
 	ev := func(id string) *pb.StreamEvent {
 		return &pb.StreamEvent{Id: id, Body: &pb.StreamEvent_ArtifactChanged{ArtifactChanged: &pb.ArtifactChanged{Artifact: a}}}
 	}
 	s.host.Emit(ctx, eventlog.ChatStream(a.Project), ev("art:"+a.Name))
-	if a.Thread != "" {
+	if a.Thread != "" && inThread {
 		s.host.Emit(ctx, eventlog.ThreadStream(a.Thread), ev("art:"+a.Name+"@"+itoa(a.Version)))
 	}
 }

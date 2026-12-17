@@ -154,6 +154,24 @@ func (q *Queries) CommentsToAgentSince(ctx context.Context, arg CommentsToAgentS
 	return count, err
 }
 
+const countArtifactRows = `-- name: CountArtifactRows :one
+SELECT count(*) FROM artifact_rows WHERE project_id = $1 AND name = $2 AND key <> $3
+`
+
+type CountArtifactRowsParams struct {
+	ProjectID string
+	Name      string
+	Key       string
+}
+
+// The rows a put would leave besides its own key.
+func (q *Queries) CountArtifactRows(ctx context.Context, arg CountArtifactRowsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countArtifactRows, arg.ProjectID, arg.Name, arg.Key)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const decideArtifactProposal = `-- name: DecideArtifactProposal :one
 UPDATE artifact_proposals SET state = $2, reason = $3, version = $4, decided_at = now()
 WHERE id = $1 AND state = 'pending' RETURNING id, project_id, name, base, kind, title, note, entry, files, size, excerpt, thread_id, run_id, actor, state, reason, version, created_at, decided_at
@@ -213,8 +231,26 @@ func (q *Queries) DeleteArtifact(ctx context.Context, arg DeleteArtifactParams) 
 	return err
 }
 
+const deleteArtifactRow = `-- name: DeleteArtifactRow :execrows
+DELETE FROM artifact_rows WHERE project_id = $1 AND name = $2 AND key = $3
+`
+
+type DeleteArtifactRowParams struct {
+	ProjectID string
+	Name      string
+	Key       string
+}
+
+func (q *Queries) DeleteArtifactRow(ctx context.Context, arg DeleteArtifactRowParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteArtifactRow, arg.ProjectID, arg.Name, arg.Key)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getArtifact = `-- name: GetArtifact :one
-SELECT project_id, name, kind, title, thread_id, version, created_at, updated_at FROM artifacts WHERE project_id = $1 AND name = $2
+SELECT project_id, name, kind, title, thread_id, version, created_at, updated_at, rows_at FROM artifacts WHERE project_id = $1 AND name = $2
 `
 
 type GetArtifactParams struct {
@@ -234,6 +270,7 @@ func (q *Queries) GetArtifact(ctx context.Context, arg GetArtifactParams) (Artif
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RowsAt,
 	)
 	return i, err
 }
@@ -330,7 +367,7 @@ func (q *Queries) GetArtifactVersion(ctx context.Context, arg GetArtifactVersion
 
 const insertArtifact = `-- name: InsertArtifact :one
 INSERT INTO artifacts (project_id, name, kind, title, thread_id)
-VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING project_id, name, kind, title, thread_id, version, created_at, updated_at
+VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING project_id, name, kind, title, thread_id, version, created_at, updated_at, rows_at
 `
 
 type InsertArtifactParams struct {
@@ -359,6 +396,7 @@ func (q *Queries) InsertArtifact(ctx context.Context, arg InsertArtifactParams) 
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RowsAt,
 	)
 	return i, err
 }
@@ -568,6 +606,42 @@ func (q *Queries) ListArtifactComments(ctx context.Context, arg ListArtifactComm
 	return items, nil
 }
 
+const listArtifactRows = `-- name: ListArtifactRows :many
+SELECT project_id, name, key, value, by_name, updated_at FROM artifact_rows WHERE project_id = $1 AND name = $2 ORDER BY key LIMIT 1000
+`
+
+type ListArtifactRowsParams struct {
+	ProjectID string
+	Name      string
+}
+
+func (q *Queries) ListArtifactRows(ctx context.Context, arg ListArtifactRowsParams) ([]ArtifactRow, error) {
+	rows, err := q.db.Query(ctx, listArtifactRows, arg.ProjectID, arg.Name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ArtifactRow
+	for rows.Next() {
+		var i ArtifactRow
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Name,
+			&i.Key,
+			&i.Value,
+			&i.ByName,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listArtifactVersions = `-- name: ListArtifactVersions :many
 SELECT version, kind, title, note, entry, thread_id, actor, created_at FROM artifact_versions
 WHERE project_id = $1 AND name = $2 ORDER BY version DESC LIMIT 500
@@ -619,7 +693,7 @@ func (q *Queries) ListArtifactVersions(ctx context.Context, arg ListArtifactVers
 }
 
 const listArtifacts = `-- name: ListArtifacts :many
-SELECT project_id, name, kind, title, thread_id, version, created_at, updated_at FROM artifacts WHERE project_id = $1 ORDER BY updated_at DESC, name
+SELECT project_id, name, kind, title, thread_id, version, created_at, updated_at, rows_at FROM artifacts WHERE project_id = $1 ORDER BY updated_at DESC, name
 `
 
 func (q *Queries) ListArtifacts(ctx context.Context, projectID string) ([]Artifact, error) {
@@ -640,6 +714,7 @@ func (q *Queries) ListArtifacts(ctx context.Context, projectID string) ([]Artifa
 			&i.Version,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.RowsAt,
 		); err != nil {
 			return nil, err
 		}
@@ -652,8 +727,8 @@ func (q *Queries) ListArtifacts(ctx context.Context, projectID string) ([]Artifa
 }
 
 const listArtifactsLive = `-- name: ListArtifactsLive :many
-SELECT a.project_id, a.name, a.thread_id, a.created_at, a.updated_at, v.version, v.kind, v.title, v.note, v.entry,
-       v.size, v.excerpt
+SELECT a.project_id, a.name, a.thread_id, a.created_at, a.updated_at, a.rows_at, v.version, v.kind, v.title, v.note,
+       v.entry, v.size, v.excerpt
 FROM artifacts a
 JOIN artifact_versions v ON v.project_id = a.project_id AND v.name = a.name AND v.version = a.version
 WHERE a.project_id = $1
@@ -666,6 +741,7 @@ type ListArtifactsLiveRow struct {
 	ThreadID  string
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+	RowsAt    pgtype.Timestamptz
 	Version   int32
 	Kind      string
 	Title     string
@@ -691,6 +767,7 @@ func (q *Queries) ListArtifactsLive(ctx context.Context, projectID string) ([]Li
 			&i.ThreadID,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.RowsAt,
 			&i.Version,
 			&i.Kind,
 			&i.Title,
@@ -725,25 +802,63 @@ func (q *Queries) PendingArtifactProposals(ctx context.Context, arg PendingArtif
 	return count, err
 }
 
+const putArtifactRow = `-- name: PutArtifactRow :one
+INSERT INTO artifact_rows (project_id, name, key, value, by_name) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (project_id, name, key) DO UPDATE SET value = excluded.value, by_name = excluded.by_name, updated_at = now()
+RETURNING project_id, name, key, value, by_name, updated_at
+`
+
+type PutArtifactRowParams struct {
+	ProjectID string
+	Name      string
+	Key       string
+	Value     []byte
+	ByName    string
+}
+
+func (q *Queries) PutArtifactRow(ctx context.Context, arg PutArtifactRowParams) (ArtifactRow, error) {
+	row := q.db.QueryRow(ctx, putArtifactRow,
+		arg.ProjectID,
+		arg.Name,
+		arg.Key,
+		arg.Value,
+		arg.ByName,
+	)
+	var i ArtifactRow
+	err := row.Scan(
+		&i.ProjectID,
+		&i.Name,
+		&i.Key,
+		&i.Value,
+		&i.ByName,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const setArtifactLive = `-- name: SetArtifactLive :one
-UPDATE artifacts SET version = $1, kind = $2, title = $3, updated_at = now()
-WHERE project_id = $4 AND name = $5 AND version = $1 - 1 RETURNING project_id, name, kind, title, thread_id, version, created_at, updated_at
+UPDATE artifacts SET version = $1, kind = $2, title = $3, updated_at = now(),
+  thread_id = CASE WHEN $4::text = '' THEN thread_id ELSE $4::text END
+WHERE project_id = $5 AND name = $6 AND version = $1 - 1 RETURNING project_id, name, kind, title, thread_id, version, created_at, updated_at, rows_at
 `
 
 type SetArtifactLiveParams struct {
 	Version   int32
 	Kind      string
 	Title     string
+	ThreadID  string
 	ProjectID string
 	Name      string
 }
 
-// The next version goes live only over the version it was made from.
+// The next version goes live only over the version it was made from. A later run of the schedule that made it takes
+// it on (thread_id); every other version leaves it with its thread (an empty thread_id).
 func (q *Queries) SetArtifactLive(ctx context.Context, arg SetArtifactLiveParams) (Artifact, error) {
 	row := q.db.QueryRow(ctx, setArtifactLive,
 		arg.Version,
 		arg.Kind,
 		arg.Title,
+		arg.ThreadID,
 		arg.ProjectID,
 		arg.Name,
 	)
@@ -757,6 +872,33 @@ func (q *Queries) SetArtifactLive(ctx context.Context, arg SetArtifactLiveParams
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RowsAt,
+	)
+	return i, err
+}
+
+const touchArtifactRows = `-- name: TouchArtifactRows :one
+UPDATE artifacts SET rows_at = now() WHERE project_id = $1 AND name = $2 RETURNING project_id, name, kind, title, thread_id, version, created_at, updated_at, rows_at
+`
+
+type TouchArtifactRowsParams struct {
+	ProjectID string
+	Name      string
+}
+
+func (q *Queries) TouchArtifactRows(ctx context.Context, arg TouchArtifactRowsParams) (Artifact, error) {
+	row := q.db.QueryRow(ctx, touchArtifactRows, arg.ProjectID, arg.Name)
+	var i Artifact
+	err := row.Scan(
+		&i.ProjectID,
+		&i.Name,
+		&i.Kind,
+		&i.Title,
+		&i.ThreadID,
+		&i.Version,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.RowsAt,
 	)
 	return i, err
 }

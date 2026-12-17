@@ -24,10 +24,12 @@ func seedArtifacts(t *testing.T, pool *pgxpool.Pool) {
 		('p1', 'plan', 1, 'doc', 'Plan', 'index.md', '[{"path":"index.md","sha256":"aa","size":1,"mime":"text/markdown"}]', 't1'),
 		('p1', 'plan', 2, 'doc', 'Plan', 'index.md', '[{"path":"index.md","sha256":"bb","size":1,"mime":"text/markdown"},{"path":"a.png","sha256":"aa","size":1,"mime":"image/png"}]', 't1'),
 		('p2', 'plan', 1, 'doc', 'elsewhere', 'index.md', '[{"path":"index.md","sha256":"cc","size":1,"mime":"text/markdown"}]', 't2')`)
+	exec(t, pool, `INSERT INTO artifact_rows (project_id, name, key, value, by_name) VALUES
+		('p1', 'plan', 'ship', '{"done": true}', 'Dana'), ('p2', 'plan', 'ship', '"elsewhere"', 'Lee')`)
 }
 
-// artifacts: a project's artifacts, every version of them and each version's files go with it to another computer,
-// its standby's copy and its backup, and only its own.
+// artifacts: a project's artifacts, every version of them, each version's files and its pages' rows go with it to
+// another computer, its standby's copy and its backup, and only its own.
 func TestAProjectsArtifactsGoWithIt(t *testing.T) {
 	from, to := dbtest.Pool(t), dbtest.Pool(t)
 	seed(t, from)
@@ -42,7 +44,7 @@ func TestAProjectsArtifactsGoWithIt(t *testing.T) {
 			t.Fatalf("the %s batch holds another project's rows", b.table)
 		}
 	}
-	if !slices.Equal(order, []string{"projects", "threads", "project_files", "artifacts", "artifact_versions", "runs", "events", "stream_heads"}) {
+	if !slices.Equal(order, []string{"projects", "threads", "project_files", "artifacts", "artifact_versions", "artifact_rows", "runs", "events", "stream_heads"}) {
 		t.Fatalf("tables exported, in order: %v", order)
 	}
 	if err := inTx(t, to, func(tx pgx.Tx) error {
@@ -62,6 +64,12 @@ func TestAProjectsArtifactsGoWithIt(t *testing.T) {
 	}
 	if got != "plan@1:1,plan@2:2" {
 		t.Fatalf("the versions at the other end: %q", got)
+	}
+	if err := to.QueryRow(context.Background(), `SELECT string_agg(key || '=' || value::text || ' by ' || by_name, ',') FROM artifact_rows`).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != `ship={"done": true} by Dana` {
+		t.Fatalf("the rows at the other end: %q", got)
 	}
 
 	store, err := blob.Open(t.TempDir())
@@ -87,7 +95,7 @@ func TestAProjectsArtifactsGoWithIt(t *testing.T) {
 
 	old := dbtest.Pool(t)
 	seed(t, old)
-	exec(t, old, `DROP TABLE artifact_proposals; DROP TABLE artifact_comments; DROP TABLE artifact_versions; DROP TABLE artifacts`)
+	exec(t, old, `DROP TABLE artifact_rows; DROP TABLE artifact_proposals; DROP TABLE artifact_comments; DROP TABLE artifact_versions; DROP TABLE artifacts`)
 	if got := blobsOf(t, old, store); len(got) != 0 {
 		t.Fatalf("a schema before artifacts names %v", got)
 	}

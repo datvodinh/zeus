@@ -12,6 +12,7 @@ import { AboutSheet } from "./About.tsx";
 import { BottomBar, PickBar, TopBar } from "./Bars.tsx";
 import { Failed, PageView } from "./Body.tsx";
 import { type Anchor, CommentThread, Composer, Pin } from "./Comments.tsx";
+import { EditSheet, editable } from "./Edit.tsx";
 import { Block, KindBody, type Marks } from "./Kinds.tsx";
 import { VersionsMenu, VersionsSheet } from "./Versions.tsx";
 
@@ -41,7 +42,7 @@ function labelOf(b: ArtifactBodyVm | null, anchor: string, title: string): strin
   return (anchor && parts.find((p) => p.anchor === anchor)?.label) || title;
 }
 
-type Over = "about" | "versions" | null;
+type Over = "about" | "versions" | "edit" | null;
 
 // It holds the version it opened on, so a newer one waits behind "Updated to vN · Show" instead of replacing what
 // is being read; one picked from the versions waits behind "Viewing v3 of 4 · Back to v4".
@@ -114,6 +115,7 @@ function Viewer({
   const [commenting, setCommenting] = useState(false);
   const [draft, setDraft] = useState<Anchor | null>(null);
   const [open, setOpen] = useState<Anchor | null>(null);
+  const [follow, setFollow] = useState(false);
   const page = a.kind === "html";
   const { body, err, retry } = useBody(a, !page);
   const present = useMemo(() => anchorsOf(body), [body]);
@@ -138,8 +140,15 @@ function Viewer({
     return () => window.removeEventListener("keydown", k);
   }, [over, draft, commenting, open]);
 
-  const waiting = new Set(cv.comments.filter((c) => c.toAgent && !c.answered).map((c) => c.pin));
   const toLive = () => onShow(live, false);
+  useEffect(() => {
+    if (follow && live.version > a.version) {
+      setFollow(false);
+      onShow(live, false);
+    }
+  }, [follow, live, a.version, onShow]);
+  const edit = editable(a.kind) && a.version === live.version ? () => setOver("edit") : undefined;
+  const waiting = new Set(cv.comments.filter((c) => c.toAgent && !c.answered).map((c) => c.pin));
   const openPin = (anchor: string) => {
     setDraft(null);
     setCommenting(false);
@@ -201,7 +210,7 @@ function Viewer({
   };
   const content = page ? (
     <Block anchor="" label={a.title} m={marks}>
-      <PageView key={a.version} a={a} />
+      <PageView key={a.version} a={a} rowsMs={live.rowsMs} />
     </Block>
   ) : err ? (
     <Failed title={a.title} err={err} retry={retry} />
@@ -231,6 +240,7 @@ function Viewer({
         commenting={commenting}
         menu={wide && over === "versions" ? <VersionsMenu {...versions} /> : null}
         onVersions={() => setOver(over === "versions" ? null : "versions")}
+        onEdit={edit}
         onComment={() => {
           setCommenting(!commenting);
           setDraft(null);
@@ -279,6 +289,7 @@ function Viewer({
             a={a}
             count={cv.comments.length}
             onComment={() => setCommenting(true)}
+            onEdit={edit}
             onVersions={() => setOver("versions")}
           />
         )
@@ -295,6 +306,16 @@ function Viewer({
         </Sheet>
       )}
       {over === "about" && <AboutSheet onClose={() => setOver(null)} />}
+      {over === "edit" && (
+        <EditSheet
+          a={a}
+          onSaved={() => {
+            setOver(null);
+            setFollow(true);
+          }}
+          onClose={() => setOver(null)}
+        />
+      )}
     </div>
   );
 }

@@ -15,7 +15,7 @@ repo root. The iPhone app was built first, and the web app now copies the Mac ap
 | [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/infrastructure/README.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine | [project-host-resilience](../projects/finished/project-host-resilience/README.md), [security-hardening](../projects/security-hardening/README.md) |
 | [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests | [git-source-of-truth](../projects/git-source-of-truth/README.md), [git-host-adapter](../projects/git-host-adapter/README.md), [connectors](../projects/connectors/README.md) |
 | [Workers propose, one writer commits](#workers-propose-one-writer-commits-2026-12-16) | What of [the single-writer design](../projects/finished/single-writer/README.md) is built: scoped keys on a server with no IAM API | [single-writer](../projects/finished/single-writer/README.md) |
-| [Artifacts](#artifacts) | What of [the artifacts design](../projects/artifacts/README.md) is built: public links, live pages, late work, and what a page's sandbox leaves open | [artifacts](../projects/artifacts/README.md) |
+| [Artifacts](#artifacts) | What of [the artifacts design](../projects/artifacts/README.md) is built: late work, and what a page's sandbox leaves open | [artifacts](../projects/artifacts/README.md) |
 | [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events | [persistent-agents](../projects/persistent-agents/README.md) |
 | [Team workspaces](#team-workspaces-2026-12-10) | Members of a workspace, a shared chat, rules and approvals by role | [team-workspaces](../projects/team-workspaces/README.md) |
 | [Usage](#usage-2026-12-10) | Meters per account, usage records, no credit limit, warnings, a backup at a limit, pools, stop switches | [usage](../projects/usage/README.md) |
@@ -102,17 +102,17 @@ and a run's new or changed asset waits there as a proposal until the broker copi
 
 ## Artifacts
 
-[The design](../projects/artifacts/README.md) is approved; phases 1 and 2 are built: worker threads publish seven
-kinds with versions, through the publish and intake gates; every app draws them, lists their versions and takes
-comments that wake the thread; the coordinator reviews proposals and retracts; pages load pinned libraries. All of it
-is private to the project ([artifacts.md](../product/artifacts.md)).
+[The design](../projects/artifacts/README.md) is built: worker threads publish seven kinds with versions, through the
+publish and intake gates; every app draws them, lists their versions and takes comments that wake the thread; the
+coordinator reviews proposals and retracts; pages load pinned libraries and keep rows through their bridge; people
+edit an artifact in the app; scripts and schedules publish. An artifact stays in its project
+([artifacts.md](../product/artifacts.md)).
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Public links | `artifact_share` asks first, one version, read only, 30 days, stopped on demand, a copy in the broker (phase 3) | Every artifact is private to its project |
-| Live pages | A bridge to the project's data rows with no token in the page, edits in the app, `daemon artifact` for scripts and schedules (phase 4) | A page has only its own files |
 | Late work | A version a computer published after its standby took the project over comes back with its files, as a changed project file does ([the late records](../product/infrastructure/hosts.md#the-late-records)) | The late-work report counts its rows under Other records, and its files stay in that computer's blob store |
 | Escape over a filled page on the iPad | A hardware keyboard's Escape gives the page back to the pane, then closes the pane ([apps.md](../product/apps.md#the-mac-window)) | Built as the desk's one Escape key command, its order in `EscapeTests`; `ArtifactsTests` fills the window and goes back by the button only, since a key never reaches the app on GitHub's iPad simulator (no hardware keyboard, 2026-12-17). Not yet checked by hand on an iPad with a keyboard |
+| A live page in the Apple apps | A page's bridge works on the iPhone, the iPad and the Mac as on the web | `ArtifactBridge` answers the page from its main frame; what it takes from a page is checked by `ArtifactBridgeCallTests`, and no UI test taps inside a page, since a tap in a page hangs the next query on GitHub's simulators ([e2e/README.md](../../e2e/README.md)) |
 | A page's last ways out | Nothing a page does reaches another host | On the web a sandboxed frame can send itself to another address with what it holds, which the Apple apps refuse; WebRTC and DNS lookups are outside every content policy ([security.md](../product/infrastructure/security.md#artifacts-pages)) |
 
 ## Persistent agents (2026-12-10)

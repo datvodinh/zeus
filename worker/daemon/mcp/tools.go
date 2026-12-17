@@ -171,6 +171,7 @@ func artifactTools() []m.Tool {
 				`diagram (diagram.json: {"title","direction":"down|right","nodes":[{"id","label","shape":"box|round|diamond"}],"edges":[{"from","to","label"}]}) and ` +
 				`media (media.json: {"title","items":[{"id","file","caption"}]}, or a folder with one picture, MP4 video or sound). ` +
 				"An html page loads anything else only from its own host: " + strings.Join(artifact.LibraryPaths(), ", ") + ". " +
+				"A page keeps data the people using it change, live on every app: load " + artifact.BridgePath + ", then await bridge.rows.list() ([{key, value, by}]), bridge.rows.put(key, value), bridge.rows.remove(key) and bridge.rows.watch(rows => ...), which runs again whenever anyone changes them; bridge is null outside the apps. artifact_rows reads and changes them too. " +
 				"A field the kind does not have is refused, naming the ones it has. A new artifact needs a title; its next version names artifact and the base version you changed. Only the thread that made an artifact publishes its versions: a version of another thread's is a proposal the coordinator reviews. Never write a secret's value in it: the publish is refused, naming the file and line.",
 			Schema: m.Obj(map[string]any{
 				"path": m.Str("the folder, e.g. artifacts/q4-plan, or one file"), "kind": m.Str("doc | html | deck | table | chart | diagram | media"),
@@ -189,6 +190,14 @@ func artifactTools() []m.Tool {
 		{
 			Name: "artifact_comments", Description: "The comments people left on one of the project's artifacts, oldest first: each one's id, the version and what it is on (a slide, a row, a box, a section, an item), its text, whether it was sent to you, and the answers.",
 			Schema: m.Obj(map[string]any{"artifact": m.Str("its name, as artifact_list shows it")}, "artifact"),
+		},
+		{
+			Name: "artifact_rows", Description: "A page's data (its bridge.rows): with only artifact, every row, by key, with who wrote it last; with set or delete, a change to the rows of a page your thread made, which every open page shows at once. Each value is any JSON of at most 8 KB; a page keeps at most 1000 rows.",
+			Schema: m.Obj(map[string]any{
+				"artifact": m.Str("its name, as artifact_list shows it"),
+				"set":      map[string]any{"type": "object", "description": "each key's new value, e.g. {\"task-1\": {\"title\": \"Ship\", \"done\": true}}"},
+				"delete":   m.Arr(map[string]any{"type": "string"}, "keys to take away"),
+			}, "artifact"),
 		},
 		{
 			Name: "artifact_reply", Description: "Answer a comment on an artifact your thread made: what you changed, and in which version, or why nothing changes. Publish the change first, so the answer names the version that addressed it.",

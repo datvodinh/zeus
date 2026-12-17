@@ -17,7 +17,7 @@ const parts: Record<string, string> = {
 export const pickHint = (kind: string, wide: boolean) =>
   `${wide ? "Click" : "Tap"} ${parts[kind] ?? "the page"} to comment`;
 
-/** The bar on top: back, the title with the version (the version menu on the Mac's sizes), Comment and Fill. */
+/** The bar on top: back, the title with the version (the version menu on the Mac's sizes), Edit, Comment and Fill. */
 export function TopBar({
   a,
   back,
@@ -26,6 +26,7 @@ export function TopBar({
   commenting,
   menu,
   onVersions,
+  onEdit,
   onComment,
   onFill,
 }: {
@@ -36,6 +37,7 @@ export function TopBar({
   commenting: boolean;
   menu: ReactNode;
   onVersions: () => void;
+  onEdit?: () => void;
   onComment: () => void;
   onFill: () => void;
 }) {
@@ -71,6 +73,17 @@ export function TopBar({
       )}
       {wide && (
         <>
+          {onEdit && (
+            <button
+              type="button"
+              className="gbtn glass"
+              aria-label="Edit"
+              onClick={onEdit}
+              data-testid="artifact-edit-open"
+            >
+              <Icon name="pencil" size="s" />
+            </button>
+          )}
           <button
             type="button"
             className={commenting ? "gbtn prom" : "gbtn glass"}
@@ -108,16 +121,18 @@ export function PickBar({ kind, wide, onCancel }: { kind: string; wide: boolean;
   );
 }
 
-/** The iPhone's bar at the foot: Comment, with how many there are, and the version, which opens the list. */
+/** The iPhone's bar at the foot: Comment, with how many there are, Edit, and the version, which opens the list. */
 export function BottomBar({
   a,
   count,
   onComment,
+  onEdit,
   onVersions,
 }: {
   a: ArtifactVm;
   count: number;
   onComment: () => void;
+  onEdit?: () => void;
   onVersions: () => void;
 }) {
   return (
@@ -129,6 +144,12 @@ export function BottomBar({
         </span>
         <span>Comment</span>
       </button>
+      {onEdit && (
+        <button type="button" onClick={onEdit} data-testid="artifact-edit-open">
+          <Icon name="pencil" size="s" />
+          <span>Edit</span>
+        </button>
+      )}
       <button type="button" onClick={onVersions} aria-label="Versions" data-testid="artifact-versions-open">
         <Icon name="history" size="s" />
         <span className="mono">v{a.version}</span>

@@ -4,19 +4,11 @@ One production action per item, in order. Authoritative for deploy state. An ite
 it is verified, and only after a person confirms it. A merge to `main` releases the broker and the daemon
 (`release.yml`); the daemon updates itself.
 
-## Phase 1: publish and view
+## The one release: phases 1, 2 and 4
 
-- [ ] R1.1 Release (merge to `main`). Verify: the release workflow publishes the version. Rollback: the previous
+- [ ] R1 Release (merge PR 239 to `main`). Verify: the release workflow publishes the version. Rollback: the previous
       release. Result:
-- [ ] R1.2 The trial broker, its web app and the server's daemon on the new version. Verify: a trial thread
-      publishes a doc and a page; the Overview shows both and the page runs in the sandbox. Rollback: the previous
-      programs. Result:
-
-## Phase 2: kinds and comments
-
-- [ ] R2.1 Release (merge to `main`). Verify: the release workflow publishes the version. Rollback: the previous
-      release. Result:
-- [ ] R2.2 The trial broker, its web app and the server's daemon on the new version; the broker reaches its library
-      source (`LIB_SOURCE`, by default the npm registry's CDN). Verify: a trial thread publishes a deck and a chart,
-      a comment sent to the agent comes back answered with the next version, and a page that loads a pinned library
-      runs it. Rollback: the previous programs. Result:
+- [ ] R2 The trial broker, its web app and the server's daemon on the new version; the records take migrations
+      00056 to 00058 as the daemon starts; the broker reaches its library source (`LIB_SOURCE`, by default the npm
+      registry's CDN). Verify: the broker and the daemon answer at the new version, and the trial's web app loads.
+      Rollback: the previous programs. Result:
