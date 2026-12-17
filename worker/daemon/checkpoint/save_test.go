@@ -2,6 +2,7 @@ package checkpoint
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -43,6 +44,30 @@ func TestWIPCommitIsFlatOnTheBaseWhenTheBranchsOwnCommitsHoldASecret(t *testing.
 				}
 			}
 		})
+	}
+}
+
+// writing checks a file as a Scanner does after writing it anew: an agent writing the moment the commit is made.
+type writing struct{ Scanner }
+
+func (w writing) File(p, rel string) bool {
+	_ = os.WriteFile(p, []byte("x=2\n"), 0o600)
+	return w.Scanner.File(p, rel)
+}
+
+// Bug: a file named as a secret that was written again between staging and its removal made the checkpoint fail, as
+// git refused to drop staged content that matched neither the file nor HEAD (TestNoSecretNamedFileIsInTheCommit...).
+func TestWIPCommitLeavesOutASecretFileWrittenAgainAsItIsChecked(t *testing.T) {
+	t.Parallel()
+	dir, _ := repo(t, map[string]string{"README.md": "# web\n"})
+	write(t, dir, ".env", "x=1\n")
+	write(t, dir, "main.go", "package main\n")
+	wip, m, err := wipCommit(dir, "t1", writing{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tree := gitRun(t, dir, "ls-tree", "-r", "--name-only", wip); tree != "README.md\nmain.go" || !slices.Equal(m.Dropped, []string{".env"}) {
+		t.Fatalf("the commit holds %q, dropped %v", tree, m.Dropped)
 	}
 }
 
