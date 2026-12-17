@@ -26,7 +26,7 @@ const APPLE = "apps/apple/Project.swift";
 const MARKETING = /("MARKETING_VERSION": ")[^"]*(")/g;
 // What a release ships. A commit that touches none of it, or only its tests and pages, is no version.
 const SHIPS = /^(apps|broker|project|shared|worker|proto|design|deploy)\/|^compose\.yaml$/;
-const QUIET = /^apps\/(landing|pwa\/e2e)\/|(^|\/)[Tt]ests?\/|\.md$|_test\.go$|\.test\.[a-z]+$/;
+const QUIET = /^apps\/(landing|pwa\/e2e)\/|(^|\/)[Tt]ests?\/|\.md$|_test\.(go|rs)$|\.test\.[a-z]+$/;
 const MERGE = /^Merge pull request #(\d+) from /;
 
 const numbers = (version) => version.split(".").map(Number);
