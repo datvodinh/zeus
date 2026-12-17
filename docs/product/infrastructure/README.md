@@ -162,7 +162,7 @@ change what every brief reads. GitHub's own rules (rulesets, a second App) were 
 repositories need a paid plan and path rules a Team plan, and no rule can say "this thread's branch only". The
 broker already holds the App key and knows which thread runs where, and the gate speaks git's own protocol, so it
 works on every plan and would on any host that serves git over HTTP; the cost is that pushes cross the broker
-([single-writer D1](../../projects/single-writer/README.md#questions)).
+([single-writer D1](../../projects/finished/single-writer/README.md#questions)).
 
 ### Workers share files through git and S3
 
