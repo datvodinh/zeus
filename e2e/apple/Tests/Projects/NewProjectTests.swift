@@ -253,7 +253,8 @@ final class NewProjectTests: ShotCase {
         XCTAssertTrue(el("make-repository").isSelected)
         XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
         picture("NewProjectLarge")
-        type("project-name", "Pricing study")
+        // Not the name of the repository there already: the App would be asked to make it again.
+        type("project-name", "Pricing notes")
         picture("NewProjectLargeTyped")
         el("project-name").typeText("\n")
         see(el("new-chat-name"))
