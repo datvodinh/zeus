@@ -10,7 +10,7 @@ const DIGEST = `sha256:${"a".repeat(64)}`;
 
 // ko, docker, cosign and syft are stand-ins that write each call to a log; the real builds are in the
 // test checklist (T.10), and a real push needs the registry's token.
-function standIns({ cosign = 0 } = {}) {
+function standIns({ cosign = 0, docker = 0 } = {}) {
   const bin = tempDir();
   const log = join(bin, "calls.log");
   const tool = (name, body) => {
@@ -34,9 +34,10 @@ echo "ko env VERSION=$VERSION RELEASE_KEY=$RELEASE_KEY config=$KO_CONFIG_PATH" >
 [ "$1 $2" = "buildx inspect" ] && exit 1
 while [ $# -gt 0 ]; do
   [ "$1" = --metadata-file ] && printf '{\\n  "containerimage.digest": "${DIGEST}"\\n}\\n' >"$2"
+  [ "$1" = build ] && failing=${docker}
   shift
 done
-exit 0`,
+exit \${failing:-0}`,
   );
   tool("cosign", `exit ${cosign}`);
   tool("syft", "exit 0");
@@ -137,9 +138,28 @@ test("refused: no version, no repository or an unknown image name", () => {
   assert.deepEqual(out.calls, []);
 });
 
-test("a signature that fails stops the release before its SBOM and the next image", () => {
+test("a signature that fails stops the release before its SBOM and before any later image is signed", () => {
   const out = images({ VERSION: "1.2.0", PUSH: "1" }, { cosign: 1 });
   assert.equal(out.code, 1, out.out);
   assert.equal(out.calls.filter((c) => c.startsWith("syft") || c.startsWith("cosign attest")).length, 0);
-  assert.equal(out.calls.filter((c) => c.startsWith("docker buildx build")).length, 0);
+  assert.deepEqual(
+    out.calls.filter((c) => c.startsWith("cosign sign")),
+    [`cosign sign --yes ghcr.io/owner/repo/broker@${DIGEST}`],
+  );
+});
+
+test("a build that fails stops the release before anything is signed, and names the image", () => {
+  const out = images({ VERSION: "1.2.0", PUSH: "1" }, { docker: 1 });
+  assert.equal(out.code, 1, out.out);
+  assert.match(out.out, /the build failed: web backup/);
+  assert.equal(out.calls.filter((c) => c.startsWith("cosign") || c.startsWith("syft")).length, 0);
+});
+
+test("the builder two pushed Dockerfile images share is made once, before they build", () => {
+  const out = images({ VERSION: "1.2.0", PUSH: "1" });
+  assert.equal(out.calls.filter((c) => c.startsWith("docker buildx create")).length, 1);
+  const made = out.calls.findIndex((c) => c.startsWith("docker buildx create"));
+  assert.ok(made < out.calls.findIndex((c) => c.startsWith("docker buildx build")));
+  const broker = images({ VERSION: "1.2.0", PUSH: "1", IMAGE_NAMES: "broker" });
+  assert.equal(broker.calls.filter((c) => c.startsWith("docker buildx")).length, 0);
 });
