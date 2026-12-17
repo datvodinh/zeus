@@ -30,7 +30,7 @@ start OpenBao and SeaweedFS from the same file (`go/kit/devstack.go`); a bucket 
 Every broker keeps its keys in that OpenBao; on a computer without Docker (the Mac runner) the stack uses the one
 already answering on 127.0.0.1:8210.
 Set `E2E_LOGS=1` to print every process log. A web test that fails keeps its broker's logs as `stack-logs.txt` in its
-`test-results` folder.
+`test-results` folder. A broker that did not start for a web test says why, with its log, once the web suite ends.
 
 Scheduled scripts run in a bubblewrap sandbox, and agents in a network namespace whose only way out is the egress
 proxy, where the computer can make one. Where unprivileged user namespaces are blocked (Ubuntu's default AppArmor
