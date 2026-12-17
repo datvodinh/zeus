@@ -3,7 +3,7 @@ import DesignSystem
 import Observation
 import SwiftUI
 
-/// Which briefs are open. Kept outside the rows: a row that scrolls away and back is the size it was left at.
+/// Which folded words are open. Kept outside the rows: a row that scrolls away and back is the size it was left at.
 @MainActor
 @Observable
 final class BriefFolds {
@@ -15,17 +15,23 @@ final class BriefFolds {
     }
 }
 
-/// The words of the coordinator's brief (design system 67). A long one shows six lines, fading out, with Show more
-/// under them; Show less folds it again. A brief that fits, or is a line or two over, is whole with no button.
+/// Long words in a gray bubble (design system 67 and 68): the coordinator's brief shows six lines, a message sent on
+/// to a thread two, fading out, with Show more under them; Show less folds them again. Words that fit, or run a
+/// line or two over, are whole with no button.
 struct BriefText: View {
     let id: String
     let text: String
     let project: String
+    var lines = BriefFold.briefLines
+    /// The button's name for the UI tests.
+    var more = "brief-more"
     @State private var whole = CGFloat.zero
 
-    private static let fade: CGFloat = 36
-    private var cap: CGFloat { CGFloat(160).grown }
-    private var folds: Bool { whole == 0 ? BriefFold.likely(text) : BriefFold.folds(whole: whole, cap: cap) }
+    private var fade: CGFloat { lines > 3 ? 36 : 20 }
+    private var cap: CGFloat { (CGFloat(lines) * 80 / 3).grown }
+    private var folds: Bool {
+        whole == 0 ? BriefFold.likely(text, lines: lines) : BriefFold.folds(whole: whole, cap: cap)
+    }
 
     var body: some View {
         let open = BriefFolds.shared.open.contains(id)
@@ -46,7 +52,7 @@ struct BriefText: View {
                     VStack(spacing: 0) {
                         Theme.mask
                         LinearGradient(colors: [Theme.mask, cut ? .clear : Theme.mask], startPoint: .top, endPoint: .bottom)
-                            .frame(height: Self.fade)
+                            .frame(height: fade)
                     }
                 }
             if folds {
@@ -60,7 +66,7 @@ struct BriefText: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("brief-more")
+                .accessibilityIdentifier(more)
             }
         }
     }

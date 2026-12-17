@@ -194,10 +194,10 @@ struct MarkLine: View {
                     HStack(spacing: 8) {
                         Text("Forwarded to \(Text(marks.forwardedToTitle).fontWeight(.semibold).foregroundStyle(Theme.text2))")
                             .lineLimit(1)
-                        ConnectorCurve()
-                            .stroke(Theme.bg4, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                            .frame(width: 22, height: 14)
-                            .scaleEffect(x: -1, y: 1)
+                        Image(systemName: "arrow.up.right")
+                            .font(.scaled(size: 10, weight: .bold))
+                            .foregroundStyle(Theme.text3)
+                            .accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)

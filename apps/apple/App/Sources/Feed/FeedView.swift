@@ -25,6 +25,8 @@ struct FeedView: View {
     var workingSince: Int64 = 0
     /// The pull requests its messages may name.
     var pulls: [PullVm] = []
+    /// The column's width, to the nearest ten: a thread's pill in a sentence cuts a name that would not fit a line.
+    @State private var width = CGFloat.zero
 
     var body: some View {
         let deleting = MessageActions.shared.deleting
@@ -52,7 +54,6 @@ struct FeedView: View {
             inThread: inThread, inTurn: live?.thread?.inTurn ?? false, failedThread: live?.thread?.state == "failed",
             openThought: marks.openThought, tagged: tagged, pulls: pulls)
         let entries = FeedEntry.list(rows, layout: layout, sight: sight)
-        let hung = inThread ? [] : FeedEntry.hung(entries, rows: rows)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
         FeedStack(rows: entries.count) {
@@ -63,7 +64,7 @@ struct FeedView: View {
                     if let ts = e.mark { TimeMark(ts: ts) }
                     FeedRowView(
                         row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
-                        tagged: tagged, continued: layout.continued.contains(e.id), hung: hung.contains(e.id)
+                        tagged: tagged, continued: layout.continued.contains(e.id)
                     )
                     .modifier(FoundFill(on: e.id == found))
                     if e.id == lastAgent { gitRow }
@@ -83,6 +84,12 @@ struct FeedView: View {
             }
         }
         .region("feed")
+        .onGeometryChange(for: CGFloat.self) {
+            ($0.size.width / 10).rounded() * 10
+        } action: {
+            width = $0
+        }
+        .environment(\.feedWidth, width)
         .environment(\.gitPlace, GitPlace(project: project, stream: stream, pulls: pulls))
     }
 
@@ -109,7 +116,8 @@ struct FeedView: View {
     }
 }
 
-/// Where the feed adds a time mark and which thread posts share the connector above them (design system 28 and 46).
+/// Where the feed adds a time mark and which thread posts follow one from the same thread, so their bubble has no
+/// label of its own (design system 46 and 68).
 /// A coordinator's note in a thread is a relay row of its own (62), so nothing folds here.
 struct FeedLayout {
     var timeMarks: [String: Int64] = [:]

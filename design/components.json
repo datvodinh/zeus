@@ -302,27 +302,51 @@
    },
    "note": "question = needsYou fill, ink digits; unread = raised2 fill"
   },
+  "ThreadIcon": {
+   "props": {
+    "live": "bool"
+   },
+   "size": {
+    "pill": 20,
+    "label": 16
+   },
+   "note": "the message icon alone, in the text's color, wherever a thread is named; pulses while a turn runs"
+  },
   "ThreadTag": {
    "props": {
     "title": "string",
-    "state": "working|needs_you|done|failed|starting"
+    "look": "working|needs|done|failed|idle"
    },
    "size": {
     "height": 26,
-    "glyph": 12
+    "icon": 20
    },
-   "note": "inline in coordinator prose; one width in every state"
+   "note": "a thread named in a sentence: a white pill with a hairline that never breaks across lines"
   },
-  "Connector": {
+  "ThreadPill": {
+   "props": {
+    "title": "string",
+    "look": "working|needs|done|failed|idle",
+    "words": "string"
+   },
+   "size": {
+    "height": 44,
+    "icon": 20
+   },
+   "note": "a thread the coordinator started or moved, as a row in the chat: icon, name, the state in words, chevron"
+  },
+  "ThreadLabel": {
    "props": {
     "title": "string",
     "meta": "string",
+    "look": "working|needs|done|failed|idle",
     "asking": "bool"
    },
    "size": {
-    "height": 24
+    "height": 18,
+    "icon": 16
    },
-   "note": "above a thread's own post"
+   "note": "on top of a thread's bubble in the chat, and over the question it asks"
   },
   "QuestionPanel": {
    "props": {

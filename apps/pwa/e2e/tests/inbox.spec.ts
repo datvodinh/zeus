@@ -105,9 +105,9 @@ test("a Codex thread waiting on the computer's sign-in opens it from the chat ca
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("start: codex build");
   await box.press("Enter");
-  // The thread's line asks, and Open Sign In sits under it.
+  // The thread's pill says it needs you, and Open Sign In sits under it.
   const chip = app.getByTestId("thread-chip").filter({ hasText: "start: codex build" });
-  await expect(chip).toContainText("start: codex build asks");
+  await expect(chip).toContainText("Needs you");
   await expect(chip).not.toContainText("linux-08");
   await app.getByTestId("feed").getByTestId("open-sign-in").click();
   await expect(app).toHaveURL(/\/inbox\/login/);

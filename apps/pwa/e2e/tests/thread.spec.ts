@@ -98,7 +98,7 @@ test("pause stops the run and keeps it paused until you resume", async ({ app, b
   await threadMenu(app, "pause");
   await expect(app.getByTestId("thread-status")).toContainText("Paused");
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("thread-chip").filter({ hasText: "start: slow job" })).toContainText("paused");
+  await expect(app.getByTestId("thread-chip").filter({ hasText: "start: slow job" })).toContainText("Paused");
   await app.goto(`${broker.url}/p/${p}/threads`);
   await expect(app.getByTestId("threads-grid")).toContainText("Paused by you");
   await app.getByTestId("thread-card").filter({ hasText: "start: slow job" }).click();

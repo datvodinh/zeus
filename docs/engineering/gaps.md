@@ -177,7 +177,7 @@ and a run's new or changed asset waits there as a proposal until the broker copi
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
 | "Ask before" settings in the apps | An "Agents ask before" list can shrink the short list | Settings > Network is built in every app (contract v1.69); the short list is fixed (capability writes, publishing, pushing to a default branch, a computer action that sends, buys or deletes) | `apps/apple`, `apps/pwa/app`, `project/policy` |
-| Question panels on the iPhone | Question panels in chat, thread and Inbox; live inline thread tags; the connector on thread posts; confirmations as panels instead of approval rows | Built on the iPhone and the web. Left: an answered Inbox panel goes when the broker settles it instead of staying 5 s after; a tag's working dot doesn't pulse (it is drawn inside the text); a needs-you tag opens the thread rather than scrolling to its question; the web still answers confirmations from their Inbox approval row too | `apps/apple`, `apps/pwa/app` |
+| Question panels on the iPhone | Question panels in chat, thread and Inbox; live inline thread tags; the label on thread posts; confirmations as panels instead of approval rows | Built on the iPhone and the web. Left: an answered Inbox panel goes when the broker settles it instead of staying 5 s after; a tag's working dot doesn't pulse (it is drawn inside the text); a needs-you tag opens the thread rather than scrolling to its question; the web still answers confirmations from their Inbox approval row too | `apps/apple`, `apps/pwa/app` |
 
 ## Sign-ins on each worker, real model lists (contract 17, 2026-12-06)
 
