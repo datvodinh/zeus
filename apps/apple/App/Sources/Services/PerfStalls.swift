@@ -15,7 +15,7 @@ import Foundation
         private var mainPort: thread_t = 0
         private var low: UInt = 0
         private var high: UInt = 0
-        private let pcs = UnsafeMutablePointer<UInt>.allocate(capacity: 96)
+        private let pcs = UnsafeMutablePointer<UInt>.allocate(capacity: 64)
         private var started = false
 
         /// Called on the main thread.
@@ -29,7 +29,7 @@ import Foundation
             beat = CACurrentMediaTime()
             let t = Thread { [self] in watch() }
             t.name = "perf-stalls"
-            t.qualityOfService = .userInteractive
+            t.qualityOfService = .userInitiated
             t.start()
         }
 
@@ -47,17 +47,30 @@ import Foundation
             return out
         }
 
+        /// A stall is sampled for its first 1.5 s only: past that it is the test tool reading the screen.
         private func watch() {
+            var known: [UInt: String] = [:]
             while true {
-                usleep(7000)
+                usleep(24000)
                 lock.lock()
                 let since = CACurrentMediaTime() - beat
                 lock.unlock()
-                guard since > 0.03 else { continue }
+                guard since > 0.03, since < 1.5 else { continue }
                 let n = capture()
                 guard n > 0 else { continue }
                 let stamp = Int(Date().timeIntervalSince1970 * 1000)
-                let names = (0..<n).map { name(pcs[$0]) }.joined(separator: "<")
+                var parts: [String] = []
+                for i in 0..<n {
+                    let pc = pcs[i]
+                    if let k = known[pc] {
+                        parts.append(k)
+                    } else {
+                        let k = name(pc)
+                        known[pc] = k
+                        parts.append(k)
+                    }
+                }
+                let names = parts.joined(separator: "<")
                 lock.lock()
                 lines.append("\(stamp) S \(Int(since * 1000)) \(names)")
                 lock.unlock()
@@ -78,7 +91,7 @@ import Foundation
                 pcs[1] = UInt(state.__lr)
                 n = 2
                 var fp = UInt(state.__fp)
-                while n < 96, fp >= low, fp < high - 16, fp % 8 == 0 {
+                while n < 64, fp >= low, fp < high - 16, fp % 8 == 0 {
                     guard let p = UnsafePointer<UInt>(bitPattern: fp) else { break }
                     pcs[n] = p[1]
                     n += 1

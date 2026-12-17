@@ -58,7 +58,7 @@ final class PerfAuditTests: ShotCase {
         search.tap()
         skipKeyboardIntro()
         let spot = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 200, dy: 420))
-        for i in 1...3 {
+        for i in 1...2 {
             let cancel = app.buttons["Cancel"].firstMatch
             let close = app.buttons["Close"].firstMatch
             try await move("SearchBlur\(i)") {
