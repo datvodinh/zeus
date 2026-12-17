@@ -44,3 +44,14 @@ in [test-checklist.md](test-checklist.md).
 - [x] 3.2 The writer copies an accepted file into assets, checked against its proposal's hash, and commits its
       reference; the project side on a computer has the broker write, delete and unstage. 2026-12-16.
 - [x] 3.3 Docs: the product and engineering pages, `gaps.md`, the OpenAPI spec, a change file. 2026-12-16.
+
+## Finish
+
+- [x] F.1 Current-state pages updated: `docs/product/infrastructure/storage.md`, `secrets.md`, `workers.md`,
+      `hosts.md`, `run-a-broker.md`, `docs/product/agents/coordinator.md`, `schedules.md`, `approvals.md`,
+      `docs/engineering/gaps.md`. 2026-12-16, with each phase.
+- [x] F.2 What is left open is named, and in `gaps.md`: one key for every worker on a server with no IAM API, which
+      the broker cannot scope, so only the read-only mount keeps such a worker from writing the assets; and reads by
+      project, as a worker reads every project's assets in its workspace. Both are the owner's to take up: the first
+      needs another way to scope a bucket's keys, the second a mount per project. 2026-12-17.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-17.

@@ -1,9 +1,9 @@
 # Workers propose, one writer commits
 
-> Status, 2026-12-17: In execution. The owner approved the design on 2026-12-16 with the four recommended answers
+> Status, 2026-12-17: Finished. The owner approved the design on 2026-12-16 with the four recommended answers
 > (D1 to D4). Phase 1 (proposals and one writer), phase 2 (workers lose write keys) and phase 3 (bucket staging) are
-> built, tested and released, 2026-12-16, as 1.5.0, 1.6.0 and 1.7.0. The trial broker runs 1.7.1 since 2026-12-17;
-> its checks wait for a GitHub App and a bucket there, which it does not have.
+> built, tested and released, 2026-12-16, as 1.5.0, 1.6.0 and 1.7.0, and checked on the trial broker on 2026-12-17.
+> Left open: the two gaps in `gaps.md`, Workers propose, one writer commits.
 > Scope: the project side, the broker, the daemon, `shared/seam`; no wire type change (the daemon listener's OpenAPI
 > spec gains the push gate's two routes and the staged-file route); migrations in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
