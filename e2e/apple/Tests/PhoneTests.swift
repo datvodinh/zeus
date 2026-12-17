@@ -260,6 +260,17 @@ final class ThreadTests: AppCase {
 }
 
 final class SettingsTests: AppCase {
+    /// Drags the text size thumb from one step to another. The slider's own adjust stopped a step short on CI and
+    /// the test then ran out of its time: each step it passes moves the page under the finger.
+    private func slide(_ slider: XCUIElement, from: Int, to: Int) {
+        let thumb: CGFloat = 14
+        let at = { (step: Int) -> XCUICoordinate in
+            let x = thumb + (slider.frame.width - 2 * thumb) * CGFloat(step) / 4
+            return slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: x, dy: 0))
+        }
+        at(from).press(forDuration: 0.1, thenDragTo: at(to), withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     func testAccountTextSizeAndTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
@@ -272,10 +283,10 @@ final class SettingsTests: AppCase {
         XCTAssertEqual(size.value as? String, "2 of 5")
         let row = el("sign-out")
         let before = row.frame.height
-        size.adjust(toNormalizedSliderPosition: 1)
+        slide(size, from: 1, to: 4)
         XCTAssertEqual(size.value as? String, "5 of 5")
         XCTAssertGreaterThan(row.frame.height, before)
-        size.adjust(toNormalizedSliderPosition: 0.25)
+        slide(size, from: 4, to: 1)
         XCTAssertEqual(size.value as? String, "2 of 5")
         see(el("sign-out"))
         tap("profile")
