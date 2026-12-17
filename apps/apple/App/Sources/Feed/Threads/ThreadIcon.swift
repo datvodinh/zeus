@@ -40,6 +40,7 @@ struct ThreadIcon: View {
             } animation: { _ in
                 .easeInOut(duration: 0.8)
             }
+            .id(kind)
             .accessibilityHidden(true)
     }
 }
