@@ -244,8 +244,11 @@ final class NewProjectTests: ShotCase {
         try await launch(textSize: 4)
         openSheet()
         see(el("project-name"))
-        // At this size the last row is under the list's own fold.
-        for _ in 0..<4 where !el("make-repository").isHittable { el("project-repos").swipeUp() }
+        // At this size the last row is under the list's own fold: drag from inside the part of the list that shows.
+        let list = el("coordinator-row").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: 140))
+        for _ in 0..<4 where !el("make-repository").isHittable {
+            list.press(forDuration: 0.05, thenDragTo: list.withOffset(CGVector(dx: 0, dy: -220)))
+        }
         tap("make-repository")
         XCTAssertTrue(el("make-repository").isSelected)
         XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
