@@ -40,6 +40,8 @@ struct BriefText: View {
                 }
                 .frame(height: cut ? cap : nil, alignment: .top)
                 .clipped()
+                // A clip alone leaves the words cut away taking touches over the button and the rows under it.
+                .contentShape(Rectangle())
                 .mask {
                     VStack(spacing: 0) {
                         Theme.mask

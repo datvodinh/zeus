@@ -37,22 +37,24 @@ final class ThreadBriefTests: ShotCase {
         see(el("thread-brief"), 30)
         let more = el("brief-more")
         see(more)
-        XCTAssertEqual(more.label, "Show more")
-        let folded = el("thread-brief").frame.height
-        XCTAssertLessThan(folded, 320, "a long brief is cut to six lines")
-        XCTAssertTrue(el("thread-start-line").isHittable, "the start is on screen with its brief folded")
+        // The words' height, from under the label to the button: the bubble's own frame takes in the words cut away.
+        let words = { more.frame.minY - self.el("bubble-label").frame.maxY }
+        let folded = words()
         if shots { shot("ThreadBriefFolded") }
+        XCTAssertEqual(more.label, "Show more")
+        XCTAssertLessThan(folded, 240, "a long brief is cut to six lines")
+        XCTAssertTrue(el("thread-start-line").isHittable, "the start is on screen with its brief folded")
 
         more.tap()
-        try await eventually("Show more opens the whole brief") { self.el("thread-brief").frame.height > folded + 200 }
+        try await eventually("Show more opens the whole brief") { words() > folded + 200 }
+        if shots { shot("ThreadBriefOpen") }
         XCTAssertEqual(el("brief-more").label, "Show less")
         XCTAssertTrue(text("Step 14").exists, "the brief's last line is there")
-        if shots { shot("ThreadBriefOpen") }
 
         // The button is at the end of the open brief, which may be a scroll away.
         for _ in 0..<4 where !el("brief-more").isHittable { el("thread-feed").swipeUp() }
         el("brief-more").tap()
-        try await eventually("Show less folds it again") { abs(self.el("thread-brief").frame.height - folded) < 2 }
+        try await eventually("Show less folds it again") { abs(words() - folded) < 2 }
         XCTAssertEqual(el("brief-more").label, "Show more")
         if wide { return }
 
