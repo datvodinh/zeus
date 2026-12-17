@@ -27,7 +27,7 @@
   width: 14px;
   height: 14px;
   color: var(--l3);
-  transition: transform 0.2s;
+  transition: transform var(--move);
 }
 .arfold[aria-expanded="false"] .i {
   transform: rotate(-90deg);

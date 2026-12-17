@@ -16,7 +16,7 @@ struct ArtifactsRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Button {
-                    withAnimation(.easeOut(duration: 0.2)) { folded.toggle() }
+                    withAnimation(.move) { folded.toggle() }
                 } label: {
                     HStack(spacing: 6) {
                         Text("Artifacts\(Text(verbatim: " \u{00B7} \(artifacts.count)").foregroundStyle(Theme.text3))")

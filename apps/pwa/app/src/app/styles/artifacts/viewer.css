@@ -285,7 +285,7 @@
   display: grid;
   gap: 10px;
   color: var(--l1);
-  animation: cmenu-fade 0.12s ease-out;
+  animation: cmenu-fade var(--fade);
 }
 .kvhead {
   display: flex;
