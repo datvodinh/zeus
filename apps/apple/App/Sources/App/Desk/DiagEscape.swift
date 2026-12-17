@@ -6,16 +6,16 @@
     enum DiagEscape {
         static var found: UIResponder?
 
-        static var last = ""
+        static var last: [String: String] = [:]
 
         static func log(_ s: String) {
             print("ZEUSDIAG \(s)")
         }
 
-        static func once(_ s: String) {
-            guard s != last else { return }
-            last = s
-            log(s)
+        static func once(_ key: String, _ s: String) {
+            guard last[key] != s else { return }
+            last[key] = s
+            log("\(key) \(s)")
         }
 
         static var firstResponder: String {
@@ -25,7 +25,7 @@
             var chain: [String] = []
             var next: UIResponder? = r
             while let n = next, chain.count < 14 {
-                chain.append(String(describing: type(of: n)))
+                chain.append(String(String(describing: type(of: n)).prefix(48)))
                 next = n.next
             }
             return chain.joined(separator: " > ")
@@ -42,6 +42,20 @@
         }
     }
 
+    struct DiagResponder: ViewModifier {
+        @Environment(Nav.self) private var nav
+
+        func body(content: Content) -> some View {
+            content.task {
+                while !Task.isCancelled {
+                    DiagEscape.once("first responder", DiagEscape.firstResponder)
+                    DiagEscape.once("step", "\(nav.escapes(paneShown: nav.pane))")
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+            }
+        }
+    }
+
     struct DiagFillKeys: ViewModifier {
         @Environment(Nav.self) private var nav
         @FocusState private var keys: Bool
@@ -53,30 +67,13 @@
                 .focused($keys)
                 .onKeyPress(.escape) {
                     DiagEscape.log("overlay keypress step=\(nav.escapes(paneShown: true))")
-                    nav.escape(paneShown: true)
-                    return .handled
+                    return .ignored
                 }
                 .onAppear {
                     DiagEscape.log("overlay appears focusOn=\(DiagEscape.focusOn)")
                     if DiagEscape.focusOn { keys = true }
                 }
                 .onChange(of: keys) { _, k in DiagEscape.log("overlay focused=\(k)") }
-                .background {
-                    Button("Escape Key") {
-                        DiagEscape.log("overlay button step=\(nav.escapes(paneShown: true))")
-                        nav.escape(paneShown: true)
-                    }
-                    .keyboardShortcut(.escape, modifiers: [])
-                    .frame(width: 0, height: 0)
-                    .opacity(0)
-                    .accessibilityHidden(true)
-                }
-                .task {
-                    for i in 0..<16 {
-                        DiagEscape.log("t\(i) first responder: \(DiagEscape.firstResponder)")
-                        try? await Task.sleep(for: .milliseconds(500))
-                    }
-                }
         }
     }
 #endif

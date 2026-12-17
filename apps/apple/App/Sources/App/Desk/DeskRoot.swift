@@ -77,6 +77,7 @@ struct DeskRoot: View {
         .onChange(of: nav.pane) { _, on in paneOpen = on }
         .modifier(RootSheets())
         #if os(iOS)
+            .modifier(DiagResponder())
             .onKeyPress(phases: .down) { p in
                 DiagEscape.log("root keypress escape=\(p.key == .escape) first=\(DiagEscape.firstResponder)")
                 return .ignored
