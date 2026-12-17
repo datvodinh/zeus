@@ -27,7 +27,7 @@ func newHolds() *fakeHolds {
 }
 
 // add holds a change to path: before "" is no file there, after "" a removal.
-func (f *fakeHolds) add(id, path, before, after string) store.StateHold {
+func (f *fakeHolds) add(id, path, before, after string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	h := store.StateHold{ID: id, ProjectID: "p1", Path: path, ApprovalID: state.ForCoordinator, Status: "open"}
@@ -38,7 +38,6 @@ func (f *fakeHolds) add(id, path, before, after string) store.StateHold {
 		h.HeadSha = state.BlobSHA([]byte(after))
 	}
 	f.holds[id], f.before[id], f.after[id] = h, before, after
-	return h
 }
 
 func (f *fakeHolds) CoordinatorHolds(_ context.Context, project string) ([]store.StateHold, error) {

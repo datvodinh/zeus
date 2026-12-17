@@ -147,7 +147,7 @@ func TestAChangeTheCoordinatorLeavesUnansweredIsPutBackAfterAWeek(t *testing.T) 
 	w.must(w.s.Watch(ctx, "p1"))
 	w.s.pass(ctx, false)
 	w.s.pass(ctx, false)
-	if got, _ := w.h.repo.file(".zeus/memory/a.md"); got != "one" {
+	if got, ok := w.h.repo.file(".zeus/memory/a.md"); !ok || got != "one" {
 		t.Errorf("a.md is %q a week on, want the writer's version back", got)
 	}
 	if h := w.holds(); h[".zeus/memory/a.md"] != "put_back" || h[".zeus/memory/new.md"] != "open" {
