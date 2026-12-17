@@ -22,8 +22,8 @@ tests live beside the code they test (`docs/engineering/testing.md`).
 - `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners (pull requests that touch the apps, and dispatch).
   A test that reads the text of a page in a web view has the runner evaluate its queries (`XCTDisableRemoteQueryEvaluation`,
   as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s.
-  XCTest then cannot answer the notifications alert of a first launch by itself, so such a test answers it after it
-  launches the app (`ArtifactScenarios.allowNotifications`), or the alert takes its next tap. It
+  XCTest then cannot answer the notifications alert of a first launch, which takes whichever tap comes after it, so
+  `AppCase.launch` has a Debug app not ask in such a test (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`). It
   reads and taps inside the page last: on the runner's simulator a stuck Screen Time service soon leaves the app unable
   to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
   three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`). A key a test presses

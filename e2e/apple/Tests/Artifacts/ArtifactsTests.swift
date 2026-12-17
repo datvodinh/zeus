@@ -22,7 +22,6 @@ final class ArtifactsTests: AppCase {
         executionTimeAllowance = 300
         try await seed(ArtifactScenarios.worker)
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
 
         let plan = card("Q4 plan")
@@ -56,7 +55,8 @@ final class ArtifactsTests: AppCase {
         tap("artifact-sandbox")
         see(el("artifact-about"))
         see(text("No internet"))
-        app.swipeDown(velocity: .fast)
+        // On the sheet itself: a half-height sheet's top edge is at the middle of the screen, where a swipe of the app starts.
+        el("artifact-about").swipeDown(velocity: .fast)
         gone(el("artifact-about"))
         tap("thread-back")
         let opened = preview("Open Release board")
@@ -86,7 +86,6 @@ final class ArtifactsTests: AppCase {
         try await broker.chat(p, "start: notes")
         _ = try await ArtifactScenarios.ended(broker, p, "start: notes", test: self)
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
 
         openOverview()
@@ -153,7 +152,6 @@ final class ArtifactsTests: AppCase {
         #endif
         try await seed(ArtifactScenarios.worker, plan: false)
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
         let board = card("Release board")
         see(board, 60)
@@ -216,7 +214,6 @@ final class ArtifactsShotsTests: ShotCase {
             if start == "start: plan" { plan = id }
         }
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
         see(all("artifact-card").element(boundBy: 1), 60)
         hideKeyboard()
@@ -245,7 +242,8 @@ final class ArtifactsShotsTests: ShotCase {
         tap("artifact-sandbox")
         see(el("artifact-about"))
         shot("ArtifactAbout")
-        dismissSheet()
+        el("artifact-about").swipeDown(velocity: .fast)
+        gone(el("artifact-about"))
         if wide {
             tap("artifact-fill")
             see(button("Back to the Pane"))
@@ -254,7 +252,6 @@ final class ArtifactsShotsTests: ShotCase {
 
         app.terminate()
         try await launch(appearance: "light")
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
         overview()
         see(el("artifacts-row"))
@@ -297,16 +294,6 @@ enum ArtifactScenarios {
         } else {
             UserDefaults.standard.removeObject(forKey: "XCTDisableRemoteQueryEvaluation")
         }
-    }
-
-    /// Answers the notifications alert of the app's first launch on a simulator. XCTest answers it by itself only when
-    /// the app evaluates the queries: with the runner evaluating them it cannot, and the alert takes the next tap.
-    static func allowNotifications() {
-        #if os(iOS)
-            let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            let allow = board.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow")).firstMatch
-            if allow.waitForExistence(timeout: 3) { allow.tap() }
-        #endif
     }
 
     /// Waits until the thread a "start: …" message started has ended its turn; returns its id.
