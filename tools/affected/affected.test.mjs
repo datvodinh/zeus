@@ -41,6 +41,7 @@ const TABLE = [
   ["apps/apple/App/Sources/App.swift", ["apple"]],
   ["worker/sandbox/src/sandbox/live.py", ["python", "e2e"]],
   ["e2e/go/broker_test.go", ["e2e"]],
+  ["e2e/apple/Tests/Chat/ChatTopEdgeTests.swift", ["apple"]],
 ];
 
 test("every row of the affected-lanes table selects its lanes, in the table's order", () => {
