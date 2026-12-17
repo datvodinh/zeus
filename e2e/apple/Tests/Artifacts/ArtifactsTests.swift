@@ -100,23 +100,23 @@ final class ArtifactsTests: AppCase {
         see(el("artifacts-screen"))
     }
 
-    /// The desk: a page opens in the pane, fills the window over the sidebar and the chat, and goes back to the pane
-    /// by its button and by Escape.
+    /// The desk: a card opens the page in the pane beside the chat, and its script runs there. Its name puts it first
+    /// of this class's desk tests, so it is the one that takes the iPad simulator's slow first launch.
+    func testOnTheDeskACardOpensThePageInThePane() async throws {
+        try XCTSkipUnless(wide)
+        executionTimeAllowance = 300
+        try await openBoard()
+        XCTAssertTrue(el("composer").isHittable, "the chat stays beside the pane")
+        // Reading inside the page comes last: on the CI simulator the app soon stops taking taps after it.
+        see(app.webViews.matching(identifier: "artifact-frame").firstMatch.staticTexts["42"], 60)
+    }
+
+    /// The desk: the page fills the window over the sidebar and the chat, and goes back to the pane by its button and
+    /// by Escape, which then closes the pane.
     func testOnTheDeskAPageFillsTheWindow() async throws {
         try XCTSkipUnless(wide)
         executionTimeAllowance = 300
-        #if os(iOS)
-            XCUIDevice.shared.orientation = .landscapeLeft
-        #endif
-        try await seed(ArtifactScenarios.worker, plan: false)
-        try await launch()
-        openChat("Billing web")
-        let board = card("Release board")
-        see(board, 60)
-        board.tap()
-        see(el("pane"))
-        see(el("artifact-frame"))
-        XCTAssertTrue(el("side-inbox").isHittable)
+        try await openBoard()
 
         // What the filled page covers stays in the tree the runner reads, so the page's width says it fills the window.
         tap("artifact-fill")
@@ -136,10 +136,26 @@ final class ArtifactsTests: AppCase {
             app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
             gone(button("Back to the Pane"))
             XCTAssertTrue(el("pane").exists, "Escape gives the page back to the pane before it closes the pane")
+            app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+            gone(el("pane"))
+            XCTAssertTrue(el("side-inbox").isHittable)
         #endif
+    }
 
-        // Reading inside the page comes last: on the CI simulator the app soon stops taking taps after it.
-        see(app.webViews.matching(identifier: "artifact-frame").firstMatch.staticTexts["42"], 60)
+    /// Billing web's board, opened from its card into the pane beside the chat.
+    private func openBoard() async throws {
+        #if os(iOS)
+            XCUIDevice.shared.orientation = .landscapeLeft
+        #endif
+        try await seed(ArtifactScenarios.worker, plan: false)
+        try await launch()
+        openChat("Billing web")
+        let board = card("Release board")
+        see(board, 60)
+        board.tap()
+        see(el("pane"))
+        see(el("artifact-frame"))
+        XCTAssertTrue(el("side-inbox").isHittable)
     }
 
     private func card(_ title: String) -> XCUIElement {
