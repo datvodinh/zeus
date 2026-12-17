@@ -27,6 +27,8 @@ struct FeedView: View {
     var pulls: [PullVm] = []
 
     var body: some View {
+        let t0 = Perf.now()
+        let _ = Perf.hit("FeedView")
         let deleting = MessageActions.shared.deleting
         let deleted = MessageActions.shared.deleted
         let rows = Feed.rows(items, inThread: inThread).filter { r in
@@ -55,6 +57,7 @@ struct FeedView: View {
         let hung = inThread ? [] : FeedEntry.hung(entries, rows: rows)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
+        let _ = Perf.spent("FeedView.derive", since: t0)
         FeedStack(rows: entries.count) {
             ForEach(entries) { e in
                 // One view for each entry, whatever it holds: a stack whose rows may each be none, one or two views

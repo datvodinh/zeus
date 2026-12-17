@@ -22,6 +22,7 @@ struct FeedRowView: View {
     var hung = false
 
     var body: some View {
+        let _ = Perf.hit("FeedRow")
         switch row {
         case .calls(let id, let entries):
             if inThread {

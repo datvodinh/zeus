@@ -26,6 +26,7 @@ struct FeedScroll<Content: View, Top: View>: View {
     @State private var idle = true
 
     var body: some View {
+        let _ = Perf.hit("FeedScroll")
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.mac ? 10 : 12) {
@@ -55,6 +56,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                 let fromEnd = g.contentSize.height - g.visibleRect.maxY
                 return [g.contentSize.height, g.containerSize.height, g.contentInsets.bottom, fromEnd].map { $0.rounded() }
             } action: { _, now in
+                Perf.hit("ScrollGeometry")
                 settle(proxy)
                 stand(fromEnd: now[3], room: now[1])
             }
@@ -175,6 +177,7 @@ struct BottomFade: ViewModifier {
         content.overlay {
             if on {
                 GeometryReader { g in
+                    let _ = Perf.hit("BottomFade")
                     let h = g.safeAreaInsets.bottom + 12
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)

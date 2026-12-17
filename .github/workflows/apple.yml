@@ -258,6 +258,17 @@ jobs:
                grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
                sleep 0.25
              done) &
+            # Scratch (performance audit): a Time Profiler trace of the app from the moment a test prints PERF:TRACE.
+            (for i in $(seq 1 3000); do
+               if grep -q "PERF:TRACE" "$RUNNER_TEMP/test-phone.log" 2>/dev/null; then
+                 pid=$(xcrun simctl spawn "$PHONE" launchctl list | awk '$3 ~ /^UIKitApplication:com\.datvodinh\.zeus\[/ {print $1}' | head -1)
+                 echo "profiling pid $pid" > "$RUNNER_TEMP/xctrace.log"
+                 [ -n "$pid" ] && xcrun xctrace record --template 'Time Profiler' --attach "$pid" --time-limit 100s --no-prompt --output "$RUNNER_TEMP/perf.trace" >> "$RUNNER_TEMP/xctrace.log" 2>&1
+                 break
+               fi
+               grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
+               sleep 0.5
+             done) &
           fi
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
@@ -299,6 +310,15 @@ jobs:
       - name: Export the screenshots
         if: always() && github.event.inputs.shots == 'true'
         run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          d=$(xcrun simctl get_app_container "$PHONE" com.datvodinh.zeus data 2>/dev/null) && cp "$d/Documents/perf.log" "$RUNNER_TEMP/shots/perf.log" || true
+          grep -a -E "MOVE |DONE |PERF:" "$RUNNER_TEMP/test-phone.log" > "$RUNNER_TEMP/shots/moves.log" || true
+          cp "$RUNNER_TEMP/xctrace.log" "$RUNNER_TEMP/shots/" || true
+          if [ -d "$RUNNER_TEMP/perf.trace" ]; then
+            xcrun xctrace export --input "$RUNNER_TEMP/perf.trace" --toc > "$RUNNER_TEMP/shots/trace-toc.xml" 2>&1 || true
+            xcrun xctrace export --input "$RUNNER_TEMP/perf.trace" --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' 2>/dev/null | gzip > "$RUNNER_TEMP/shots/time-profile.xml.gz" || true
+            ls -la "$RUNNER_TEMP/shots" || true
+          fi
           for d in phone pad; do
             [ -d "$RUNNER_TEMP/$d.xcresult" ] || continue
             mkdir -p "$RUNNER_TEMP/shots/$d"

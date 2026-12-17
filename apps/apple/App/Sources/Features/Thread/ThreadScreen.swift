@@ -17,6 +17,7 @@ struct ThreadScreen: View {
     @Namespace private var glass
 
     var body: some View {
+        let _ = Perf.hit("ThreadScreen")
         let tv = client.thread(id)
         let t = tv.thread
         let project = t?.project ?? ""

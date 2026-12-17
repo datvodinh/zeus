@@ -14,6 +14,7 @@ struct PlanPanel: View {
     let close: () -> Void
 
     var body: some View {
+        let _ = Perf.hit("PlanPanel")
         VStack(spacing: 0) {
             HStack(spacing: 9) {
                 MarkGlyph(mark: glyph)

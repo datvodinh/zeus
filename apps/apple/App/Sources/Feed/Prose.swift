@@ -64,6 +64,7 @@ struct ProseText: View {
     var hug = false
 
     var body: some View {
+        let _ = Perf.hit("Prose")
         if MarkdownBlocks.has(text) {
             MarkdownView(text: text, project: project, size: size)
                 .fixedSize(horizontal: false, vertical: true)

@@ -104,7 +104,10 @@
                 .accessibilityIdentifier("chrome-log")
                 .accessibilityLabel(ChromeProbe.shared.log)
                 .allowsHitTesting(false)
-                .onAppear { ChromeProbe.shared.begin() }
+                .onAppear {
+                    ChromeProbe.shared.begin()
+                    PerfProbe.shared.begin()
+                }
         }
     }
 #endif

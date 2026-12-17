@@ -39,6 +39,7 @@ struct Composer: View {
     private var quote: Protocol_V1_Quote? { Quotes.shared.held[quoted] }
 
     var body: some View {
+        let _ = Perf.hit("Composer")
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
         let ph = modelPick == nil ? placeholder : "Message"

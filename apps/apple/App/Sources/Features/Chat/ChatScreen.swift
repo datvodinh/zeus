@@ -14,6 +14,7 @@ struct ChatScreen: View {
     @State private var marked: FoundRow?
 
     var body: some View {
+        let _ = Perf.hit("ChatScreen")
         let chat = client.chat(project)
         let p = model.project(project)
         let name = p?.name ?? ""

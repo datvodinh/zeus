@@ -11,7 +11,11 @@ struct MarkdownView: View {
     var size: CGFloat = Theme.chatSize
 
     var body: some View {
-        MarkdownStack(blocks: MarkdownBlocks.parse(text), project: project, size: size)
+        let t0 = Perf.now()
+        let blocks = MarkdownBlocks.parse(text)
+        let _ = Perf.spent("Markdown.parse", since: t0)
+        let _ = Perf.hit("Markdown")
+        MarkdownStack(blocks: blocks, project: project, size: size)
     }
 }
 
