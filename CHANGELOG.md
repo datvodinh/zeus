@@ -5,6 +5,12 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.9.2 (2026-12-17)
+
+### Web and desktop
+
+- Typing in a long thread no longer redraws the whole conversation on every letter.
+
 ## 1.9.1 (2026-12-17)
 
 ### Everywhere
