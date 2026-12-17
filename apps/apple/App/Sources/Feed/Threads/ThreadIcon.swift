@@ -28,7 +28,7 @@ struct ThreadIcon: View {
             .foregroundStyle(color)
             .frame(width: size, height: size)
             // The pulse is the icon's own: an animation started from onAppear would carry the page's layout along.
-            .phaseAnimator(live && !still ? [1.0, 0.45] : [1.0]) { icon, glow in
+            .phaseAnimator(live && !still && false ? [1.0, 0.45] : [1.0]) { icon, glow in
                 icon.opacity(glow)
             } animation: { _ in
                 .easeInOut(duration: 0.8)
