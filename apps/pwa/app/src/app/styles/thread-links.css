@@ -1,26 +1,191 @@
-/* A thread named inline in the coordinator's text. */
+/* A thread wherever it is named (design system 68): its icon, the inline pill, the row in the chat, the label on its
+ * bubble, and the "To" bubble of a message sent on to it. */
+
+/* The icon: the app's message icon alone, in the color of the words around it. No disc and no hue. */
+.tic {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.tic .i {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+.tic.s {
+  width: 16px;
+  height: 16px;
+}
+.tic.s .i {
+  width: 15px;
+  height: 15px;
+}
+.tic.live {
+  animation: ticpulse 1.6s ease-in-out infinite;
+}
+@keyframes ticpulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tic.live {
+    animation: none;
+  }
+}
+
+/* A thread named in a sentence: one pill that never breaks; a name wider than the line is cut at its end. */
 .ttag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 1px 10px;
-  border-radius: 12px;
-  background: var(--bg3);
+  max-width: 100%;
+  height: 26px;
+  margin: -2px 0;
+  padding: 0 10px 0 3px;
+  border-radius: 13px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--sep);
   color: var(--l1);
   font-weight: 600;
   font-size: 0.9em;
-  vertical-align: baseline;
+  line-height: 20px;
+  letter-spacing: normal;
+  white-space: nowrap;
+  vertical-align: middle;
 }
-.ttag .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
+.ttag > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.ttag.needs {
-  background: var(--tint);
-  color: var(--tint-on);
+
+/* A file or an output that opens is the same white pill with a hairline, as a pull request is (git.css). */
+.chip.opens {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--sep);
 }
-.ttag.needs .dot {
-  border-radius: 2px;
+
+/* A thread as a row in the chat. */
+.tpill {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px 0 12px;
+  border-radius: 22px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--sep);
+  color: var(--l1);
+  font-size: 16px;
+  text-align: left;
+}
+.tpill b {
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tpill-state {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 15px;
+  color: var(--l2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tpill-state.strong {
+  font-weight: 600;
+  color: var(--l1);
+}
+.tpill > .i {
+  color: var(--l3);
+}
+@media (hover: hover) {
+  .tpill:hover {
+    background: var(--bg2);
+  }
+}
+
+/* The label on top of a thread's bubble, and over its question. */
+.tlabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l3);
+  text-align: left;
+  letter-spacing: normal;
+}
+.tlabel b {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tlabel.asking b {
+  color: var(--l1);
+}
+.tlabel > span:not(.tic) {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tlabel > .i {
+  margin-left: auto;
+  padding-left: 10px;
+  box-sizing: content-box;
+}
+.chat .qwrap > .tlabel {
+  margin-bottom: 0;
+}
+
+/* A message sent on to a thread, or to the coordinator: "To" and who, then the message in the second tone. */
+.relay-to {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 600;
+  color: var(--l2);
+  text-align: left;
+}
+button.relay-to {
+  cursor: pointer;
+}
+.relay-way {
+  flex: none;
+  font-size: 12px;
+  line-height: 1;
+}
+.relay-who {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.relay-who b {
+  font-weight: 600;
+}
+.relay .relay-text {
+  color: var(--l2);
 }

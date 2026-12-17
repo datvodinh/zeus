@@ -11,7 +11,7 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 | Lists and forms | `Section`, `Cell`, `Segmented`, `Toggle`, `Radio`, `Sheet`, `StepDots` |
 | Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `Toast` |
 | Projects | `ProjectRow`, `ProjectAvatar`, `CountBadge`, `StatusLine`, `JumpCapsule` |
-| Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadTag`, `Connector`, `QuestionPanel`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
+| Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadIcon`, `ThreadTag`, `ThreadPill`, `ThreadLabel`, `QuestionPanel`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
 | Inbox | `InboxRow`, `InboxItem`, `SwipeDelete`, `LeaseBar` |
 | Schedules | `ScheduleRow`, `ScheduleDetail`, `RunRow`, `RunLog` |
 | Machines and Library | `MachineCard`, `LibraryTile` |
@@ -50,6 +50,31 @@ Status is a glyph plus a word, the same everywhere (`Mark`, `MarkGlyph` and `Sta
 The count badge is the accent with ink digits for questions, and a raised gray for unread. It appears on the Inbox
 and on a project row.
 
+### A thread's icon
+
+A thread has an icon of its own wherever it is named (design system 68): the message icon alone, with no disc
+behind it and no hue, in the color of the words it stands beside (Dat, 2026-12-17, on seeing it as a coloured disc:
+"just icon, not icon inside round circle", "also no color", "just theme color"). It is 20 in a pill, in the thread's
+capsule and in a row of the Overview, and 16 in a label and a status line (18 and 14 on the Mac). On Apple it is the
+`bubble.left` symbol, on the web the kit's `chat` icon.
+
+The icon does not say the thread's state: the words beside it do, and the interface stays monochrome. The icon
+pulses slowly while a turn runs, and holds still under Reduce Motion.
+
+| State | Words beside the icon |
+| --- | --- |
+| Working (waiting for a computer too) | "Step 2 of 5", "Working" |
+| Needs you | "Needs you", in semibold |
+| Done (resolved, ready for review, or at rest) | "Done · 12:10" |
+| Failed | "Failed" |
+| Paused, or a thread this place does not know | "Paused" |
+
+On a card that needs you, which is the accent, the icon is the accent's ink. The rule for the words is `ThreadLook`
+in the shared rules (`AppRules/Threads/ThreadLook.swift`) and `lookOf` on the web
+(`components/thread/ThreadIcon.tsx`, which also names the state for a screen reader); the views are
+`Feed/Threads/ThreadIcon.swift` and `.tic` in `thread-links.css`. Everything that is not a thread (a schedule, a
+computer, the chat's count line) keeps the glyphs above.
+
 ## Chat and thread parts
 
 - **Markdown in chat** (design system 58). A message from the coordinator or an agent, a question and a run's
@@ -69,17 +94,15 @@ and on a project row.
   the sentence stays outside it; a link written as a link stays underlined words. Swift: `Feed/Markdown/InlineCode.swift`
   (the pieces carry a `CodeStyle` and `TagRenderer` fills the chips); web: `code` in `markdown.css`
   (`box-decoration-break: clone`) and the bare address in `feed/Markdown.tsx`.
-- **Relays** (design system 62 and 67, contract 19). A message the coordinator or a thread sent the other is one
-  quiet line on the sender's side: a round mark with an arrow up and right, "Sent to **Fix currency**" in the chat
-  and "Sent to **the coordinator**" in a thread, then the message's first words and a chevron, 16 on iPhone and
-  iPad, 13 on the Mac and the web. Where the coordinator's message arrives, in the thread, it is a gray bubble
-  labelled Coordinator with its words whole (How a thread starts, below). A tap opens the whole
-  message under the line, as Markdown at the line's size (with 2 between lines on iPhone, 4 on the Mac, 18 px lines
-  on the web), hanging from a rail under the mark: it is quoted, so it never stands as tall as the chat around it.
-  "Open thread" ends it in the chat, at the same size in semibold. In the apps the Text size setting scales the line
-  and the message together. The line itself never moves when it opens, and an open row stays open when it scrolls
-  away and back (`RelayFolds`). Swift: `Feed/Relay.swift` (`Relay.size`); web: `feed/Relay.tsx` (a native
-  `details`) and `.relay-body` in `markdown.css`.
+- **Relays** (design system 68, contract 19). A message the coordinator or a thread sent the other is a gray bubble
+  on the sender's side, like every other message. Its label says where it went, an arrow up and right and "To
+  **Fix currency**" in the chat or "To **the coordinator**" in a thread, in 13 pt semibold `text-2`; in the chat the
+  label opens the thread. Under it the message is Markdown in the second text tone, since it is quoted: two lines of
+  it, then Show more, which opens it in place and reads Show less (the brief's fold, `BriefFold.relayLines`; a
+  message a line or two over stays whole). Where the coordinator's message arrives, in the thread, it is a gray
+  bubble labelled Coordinator with its words whole (How a thread starts, below). An open bubble stays open when it
+  scrolls away and back. Swift: `Feed/Relay.swift` over `Feed/Bubbles/BriefText.swift`; web: `feed/Relay.tsx` over
+  `feed/Fold.tsx`, and `.relay-to` in `thread-links.css`.
 - **Presence** (design system 63). Nothing in the apps spins and nothing says "Thinking". What an agent is doing is
   three dots in a soft capsule at the end of its turn, the same height and place in every state, so the feed never
   moves. Thinking is the dots alone, lifting one after another. Words join them only when they say something the dots
@@ -125,20 +148,32 @@ and on a project row.
   are the brief. A thread started before this was recorded shows the brief alone. Swift:
   `Feed/Bubbles/ThreadStart.swift`, `Feed/Bubbles/BriefText.swift`, and `StartLine` and `BriefFold` in the shared
   rules; web: `feed/Started.tsx`, `feed/Brief.tsx`.
-- **The coordinator's bubble** (design system 67, Dat, 2026-12-15: "I also want the coordinator message to be
-  rendered like a message like this"). Each message from the coordinator is a bubble of the page's second gray
-  (`bg-2`), never a color: on the leading side, the bubble radius, 16 by 11 inside, as wide as its words and never
-  wider than the column. Tables and code inside keep their own blocks. In the chat it has no label, since every gray
-  bubble there is the coordinator's; in a thread a 13 pt semibold label in `text-2` names it ("Coordinator" on a
-  note it sent later, "Coordinator's brief" on the start). An agent's own writing in a thread stays flat on the
-  page, so a thread reads as a document and only messages are bubbles. A thread the coordinator started hangs under
-  its bubble: the connector's curve comes down out of the bubble into the line, the thread's state mark leads its
-  title, and "Done · 12:02" (or the three dots while it works) sits at the far edge. Swift:
-  `Feed/Bubbles/GrayBubble.swift`, `Connector(hung:)` and `FeedEntry.hung`; web: `.cbub`, `feed/hung.ts` and
-  `.connector.hung`.
+- **Every message is a bubble** (design system 67 and 68, Dat, 2026-12-15: "I also want the coordinator message to
+  be rendered like a message like this", and 2026-12-17: "the message from worker should also in a bubble").
+  Anything someone says to you is a bubble of the page's second gray (`bg-2`), never a color: on the leading side,
+  the bubble radius, 16 by 11 inside, as wide as its widest part and never wider than the column. Tables and code
+  inside keep their own blocks. The coordinator's bubble in the chat has no label. A thread's post has the thread's
+  label on top, inside the bubble: its icon at 16, its name in 13 pt semibold `text-2`, the time of the post (or
+  "step 2 of 5" while it works through a plan) in `text-3` and a chevron at the far end; the label opens the thread,
+  and posts that follow each other from one thread carry it once. A peer's message is labelled with who sent it. In
+  a thread a label names a message from outside it ("Coordinator" on a note sent later, "Coordinator's brief" on the
+  start). An agent's own writing in its thread stays flat on the page, so a thread reads as a document and only
+  messages are bubbles. Nothing hangs from a bubble: the connector line and its curve are gone. Swift:
+  `Feed/Bubbles/GrayBubble.swift` (its column is `HugColumn`, so a label reaches the far edge without widening the
+  bubble) and `Feed/Threads/ThreadLabel.swift`; web: `.cbub`, `feed/ThreadLabel.tsx`.
+- **Anything you can open is a pill** (design system 68). A thread named in a sentence, a thread the coordinator
+  started, a pull request, a commit, a file and an output are white (`bg`) with a hairline (`sep`), so they stand out
+  on the page and inside a gray bubble alike. A thread named in a sentence is its icon and its name on one pill 26
+  tall that never breaks across lines; a name longer than the line is cut at its end (`ThreadLook.letters` on the
+  Apple apps, an ellipsis on the web). A thread the coordinator started or moved is a row of its own, 44 tall (38 on
+  the Mac): the icon, the name in semibold, the state in words at the far end ("Step 2 of 5", "Needs you" in
+  semibold, "Failed", "Done · 12:10") and a chevron. A thread whose question is open has no row: the label over its
+  question, its name and "asks", stands for it. Swift: `NamedText` and `TagRenderer` in
+  `Feed/Prose.swift`, `Feed/Threads/ThreadPill.swift`, `GitChips.swift`, `Chip(opens:)`; web: `.ttag`, `.tpill` and
+  `.chip.opens` in `thread-links.css`, `.gchip` in `git.css`.
 - **A thread at rest reads Done** (design system 67). One wording everywhere a thread is named: once it is resolved,
-  ready for review, or its turn has ended with something done and nothing waiting, its line in the chat, its status
-  line, its row in the Overview and its Details all read "Done" with the check and the time, whatever its plan says,
+  ready for review, or its turn has ended with something done and nothing waiting, its pill in the chat, its status
+  line, its row in the Overview and its Details all read "Done" and the time, whatever its plan says,
   and the chat's status line no longer counts it as working. The rule is `ThreadVm.rested` in the client core. A
   thread still waiting for its first turn is not at rest.
 - **The pane's edge drags** (design system 66). On the Mac and the wide web window the pane beside the chat is 450

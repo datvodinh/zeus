@@ -2,9 +2,12 @@
  * shown to that height with Show more. The numbers are `BriefFold`'s in the Apple apps' rules. */
 export const briefLines = 6;
 
-/** How far past the folded height a brief must run before it folds: Show more never opens a line or two. */
+/** A message sent on to a thread, in the chat (design system 68): two lines of it, then Show more. */
+export const relayLines = 2;
+
+/** How far past the folded height words must run before they fold: Show more never opens a line or two. */
 const slack = 1 / 3;
 
-export function briefFolds(whole: number, cap: number): boolean {
+export function folds(whole: number, cap: number): boolean {
   return cap > 0 && whole > cap * (1 + slack);
 }

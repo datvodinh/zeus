@@ -1,5 +1,5 @@
-/* The project chat and a thread's feed as the Apple apps draw them: the capsule bar, the status line, connectors over
- * thread posts, your accent bubble and the one-row composer (design system 40, v3.4; mac-spec, Chat). */
+/* The project chat and a thread's feed as the Apple apps draw them: the capsule bar, the status line, the gray
+ * bubbles, your accent bubble and the one-row composer (design system 40, v3.4; mac-spec, Chat). */
 
 /* ---------- the bar: the project capsule centered ---------- */
 .pcap {
@@ -62,43 +62,6 @@
   color: var(--l3);
 }
 
-/* ---------- connectors over a thread's posts ---------- */
-.connector {
-  height: 24px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  font-size: 15px;
-  color: var(--l3);
-  text-align: left;
-}
-.connector b {
-  font-weight: 600;
-  color: var(--l2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.connector.asking b {
-  color: var(--l1);
-}
-.connector > span {
-  font-family: var(--mono);
-  font-size: 14px;
-  white-space: nowrap;
-}
-.ccurve {
-  flex: none;
-  margin-left: 4px;
-  transform: translateY(1px);
-}
-.ccurve path {
-  fill: none;
-  stroke: var(--bg4);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
 .chat .post {
   gap: 8px;
 }
@@ -312,7 +275,7 @@
   padding: 10px 12px;
 }
 
-/* ---------- the coordinator's bubble, a thread's start and the line hung under a bubble (design system 67) ---------- */
+/* ---------- the gray bubble of a message and a thread's start (design system 67 and 68) ---------- */
 .cbub {
   align-self: flex-start;
   min-width: 0;
@@ -332,12 +295,12 @@
   color: var(--l2);
   margin-bottom: 4px;
 }
-/* A long brief at a thread's start: six lines fading into the bubble, and Show more under them. */
-.brief-text.cut {
+/* Long words in a bubble (a brief, a message sent on): a few lines fading into it, and Show more under them. */
+.fold-text.cut {
   position: relative;
   overflow: hidden;
 }
-.brief-text.cut::after {
+.fold-text.cut::after {
   content: "";
   position: absolute;
   left: 0;
@@ -347,7 +310,7 @@
   background: linear-gradient(to bottom, transparent, var(--bg2));
   pointer-events: none;
 }
-.brief-more {
+.fold-more {
   display: block;
   margin-top: 4px;
   padding: 0;
@@ -378,22 +341,4 @@
 .start-from {
   gap: 6px;
   align-items: flex-end;
-}
-.connector.hung {
-  width: 100%;
-  margin-top: -6px;
-}
-.connector.hung .ccurve {
-  transform: translateY(-6px);
-}
-.connector.hung > span {
-  margin-left: auto;
-  flex: none;
-}
-.connector.hung > .i {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2.2;
-  flex: none;
-  color: var(--l2);
 }

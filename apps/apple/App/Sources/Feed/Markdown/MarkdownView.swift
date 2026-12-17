@@ -21,6 +21,7 @@ struct MarkdownStack: View {
     let size: CGFloat
     /// Where a doc's pictures are: its own files, nil for an address it may not show.
     var pictures: ((String) -> URL?)?
+    @Environment(\.proseInk) private var ink
 
     private var gap: CGFloat { Theme.mac ? 4 : 2 }
 
@@ -42,7 +43,7 @@ struct MarkdownStack: View {
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
         case .para(let t):
-            words(t).font(.scaled(size: size)).lineSpacing(gap).foregroundStyle(Theme.text)
+            words(t).font(.scaled(size: size)).lineSpacing(gap).foregroundStyle(ink)
         case .list(let items):
             list(items)
         case .code(let lang, let t):
@@ -99,7 +100,7 @@ struct MarkdownStack: View {
                     words(item.text)
                         .font(.scaled(size: size))
                         .lineSpacing(gap)
-                        .foregroundStyle(item.check == true ? Theme.text2 : Theme.text)
+                        .foregroundStyle(item.check == true ? Theme.text2 : ink)
                 }
                 .padding(.leading, CGFloat(item.level) * (Theme.mac ? 16 : 22))
             }

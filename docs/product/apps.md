@@ -306,9 +306,11 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   divide by the zoom (`rootZoom`).
 - **The chat** (`features/chat/`, `feed/`): your message is the accent bubble; the coordinator's words are a gray
   bubble as wide as their text (`.cbub`, design system 67);
-  a thread's post hangs under a curved connector with the thread's title and time (`feed/Connector.tsx`), one per run
-  of posts; a thread the coordinator starts is one connector line, which hangs under the bubble that started it
-  (`feed/hung.ts`), reads "Done · 12:02" once the thread is at rest and "asks" while its question is open;
+  a thread's post is a gray bubble too, with the thread's icon, title and time as a label on top
+  (`feed/ThreadLabel.tsx`), one per run of posts; a thread the coordinator starts is a white pill of its own
+  (`feed/ThreadPill.tsx`, design system 68) with the thread's icon, which reads "Step 2 of 5"
+  while it works and "Done · 12:02" once the thread is at rest; a thread whose question is open shows "asks" over
+  the question instead;
   tool runs show only inside a thread. The composer is the Mac's one glass row: plus, field, mic (the browser's speech
   recognition where it has one) and Send, which stays in place and is dimmed while the field is empty.
 - **Message actions, menus and motion** (`feed/actions/`, `components/menu/`, owner, 2026-12-10: the web as seamless
@@ -328,7 +330,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   pane in one move of its own (`app/mac/paneMove.ts`, `data-moving`), which the router leaves to it.
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
-  thread's glass capsule (its mark, title and step), then the status line, which reads "✓ Done · 12:02" once the
+  thread's glass capsule (its icon, title and step), then the status line, which reads "Done · 12:02" once the
   thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
   who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble,
   folded to six lines with Show more when it is long (`feed/Brief.tsx`, `briefFold.ts`); a
@@ -527,8 +529,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then
   "Answered" with Undo for 5 s before `question.answer` is sent. Several questions fold into summary rows once answered. A confirmation (`from: policy`) also keeps its
   Inbox approval row; the core drops the approval's chat and thread pointers, since the panel stands for them.
-- Inline thread tags: the coordinator's `[title](thread:<id>)` links become tags with the thread's live state that
-  open the thread; a post from a thread shows under the thread's name.
+- Inline thread tags: the coordinator's `[title](thread:<id>)` links become white pills with the thread's icon in
+  the color of its live state that open the thread; a post from a thread is a bubble under the thread's label.
 - Git ([infrastructure/git.md](infrastructure/git.md#pull-requests-and-changes)): `components/git/` has the chips (`PullChip`, `ChangesChip`,
   `CommitChip`, `QuoteChip`), `features/git/` the page. A chip opens `ChangePage` in the pane beside the chat (checks,
   files, the stacked diff, Merge); Expand opens `DiffWindow` over the app with the files beside the diff and Unified or
@@ -627,10 +629,10 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   nothing to say it is gone and the chat has the row). The feed runs up under the capsules and the buttons with only
   the system's soft edge over it,
   coordinator prose at 21 pt in its gray bubble (`GrayBubble`, design system 67), where
-  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a rounded shape behind
-  the tag's runs on each line; the title is whole and wraps like the words around it, never cut; a tap opens the thread). A thread's own post sits under its
-  connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
-  shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
+  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a white capsule with a hairline behind
+  the tag's runs, the message icon in the text's color; a tag never breaks across lines, a name longer than the line is cut at its end; a tap opens the thread). A thread's own post is a gray bubble with the thread's
+  label on top (`ThreadLabel`), and a thread the coordinator started without naming it shows as a pill of its own (`ThreadPill`, design system 68); a thread that asks
+  shows only its "asks" label above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
   Questions are `QuestionPanel`s (`Feed/QuestionPanel.swift`): one tap answers, the footer holds "Answer in your own
   words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
@@ -652,9 +654,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   row. Threads leads with the project's artifacts when it has any ("Artifacts · N", a row of live previews and See
   all, [artifacts.md](artifacts.md#in-the-apps)), then lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
   too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways; on a card the time never truncates, the thread name gives way) and Done (finished threads, the latest
-  five then "N more"), as rows on the page with no wells: the state glyph, the title and the time of the last
+  five then "N more"), as rows on the page with no wells: the thread's icon, the title and the time of the last
   activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow “Push the branch”?" for a confirmation, the command staying in the panel), and for a working computer thread its live picture, then a chip for each artifact the thread published and the files it made (the chips that fit
-  the width, then "+N"), joined to the glyph by the connector curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
+  the width, then "+N"), joined to the icon by a curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
   the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the
   keyboard up) whose first message starts the thread in the project (`thread.spawn` with
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
@@ -774,7 +776,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   Inbox's card sends at once, with no undo hold, and an approved computer's Details list its fingerprint. The web and desktop client has the same steps in `StepSheet`.
 - **The thread (iPhone, design system v2.1):** a thread is a pushed full page (component 51), zooming out of its
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
-  the back circle, the capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···
+  the back circle, the capsule (the thread's icon, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···
   menu (Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). New Thread and Details
   open as sheets over the page; the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
   plan panel (`PlanPanel`, one plain glass morph with the capsule, back and ··· in one container: done, now and to-do
@@ -836,7 +838,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit uses the input bar's "Editing" chip; Reply puts a card in the input bar (`Feed/Actions/ReplyCard.swift`): a reply arrow, the message's first line and an ×, the same for your own messages, the coordinator's and a thread's (the quote
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
   opens a sheet of the project's threads. A post is always shown whole: nothing folds it and there is no More. A
-  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The time mark is the text font
+  thread's posts that follow each other share one label, and a time mark separates groups ten minutes apart (it names the day when that is not today). The time mark is the text font
   with even digits, not mono.
 - **Git (iPhone, design system v2.5, contract 21):** `Features/Git`. `Prose` finds `pr:` and `commit:` links and
   draws them as a mark and a number (`GitChips`, states folded by the core into `ChatView.pulls` and

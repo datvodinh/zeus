@@ -3,7 +3,7 @@ import { Icon } from "@app/ui";
 import type { ReactNode } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
-import { Mark, markOf } from "../../components/thread/Mark.tsx";
+import { ThreadIcon } from "../../components/thread/ThreadIcon.tsx";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { usePlace } from "../../hooks/usePlace.ts";
@@ -24,11 +24,9 @@ export interface ThreadMenuItem {
   testId: string;
 }
 
-/**
- * A thread's bar (design system v2.1, mac-spec The pane): the back circle, then a glass capsule with the thread's mark,
- * its title and which of the project's threads it is ("3/3"), and the ··· menu. In the Mac's pane the ··· menu and the
- * threads button sit on the toolbar line above, at the window's edge. The status line sits under it: the mark's word and the time it last moved.
- */
+/** A thread's bar (design system v2.1, mac-spec The pane): the back circle, a glass capsule with the thread's icon,
+ * its title and which of the project's threads it is ("3/3"), and the ··· menu, which the Mac's pane has on the
+ * toolbar line above. Under it the status line: the small icon, the state in a word and the time it last moved. */
 export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; menu: ThreadMenuItem[] }) {
   const c = useClient();
   const place = usePlace();
@@ -37,7 +35,7 @@ export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; me
   const at = t ? all.findIndex((x) => x.id === t.id) : -1;
   const capsule = (
     <span className="tcap glass" data-testid="thread-capsule">
-      {t && <Mark kind={markOf(t)} />}
+      {t && <ThreadIcon t={t} />}
       <b data-testid="title">{t?.title ?? ""}</b>
       {at >= 0 && all.length > 1 && (
         <small>
@@ -65,7 +63,7 @@ export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; me
       </div>
       {t && (
         <div className="chat-status" data-testid="thread-status">
-          {t.rested ? <Icon name="check" size="xs" /> : <Mark kind={markOf(t)} />}
+          <ThreadIcon t={t} small />
           <span>
             {t.rested ? "Done" : (words[t.state] ?? "")} · <span className="mono">{clock(t.updatedMs)}</span>
           </span>

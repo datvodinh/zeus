@@ -323,7 +323,7 @@ struct SearchResults: View {
                         ForEach(Array(ts.enumerated()), id: \.element.id) { i, t in
                             if i > 0 { Sep() }
                             Cell(t.title, sub: model.project(t.project)?.name ?? "", action: { nav.open(.thread(t.id)) }) {
-                                StatusWords(t.mark, t.stateLine)
+                                StatusLine(thread: t)
                             }
                             .accessibilityIdentifier("search-thread")
                         }

@@ -3,7 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The 26 tall capsule of the chips in a row (design system 55); in a sentence `NamedText` draws the same one.
+/// The 26 tall capsule of the chips in a row (design system 55), white with a hairline as anything that opens is
+/// (68); in a sentence `NamedText` draws the same one.
 private struct GitCapsule: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -11,7 +12,8 @@ private struct GitCapsule: ViewModifier {
             .padding(.leading, 7)
             .padding(.trailing, 10)
             .frame(height: CGFloat(26).grown)
-            .background(Capsule().fill(Theme.bg3))
+            .background(Capsule().fill(Theme.bg))
+            .overlay(Capsule().strokeBorder(Theme.sep, lineWidth: 1))
             .contentShape(Capsule())
     }
 }
