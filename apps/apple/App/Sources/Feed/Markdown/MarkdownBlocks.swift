@@ -24,6 +24,8 @@ enum MarkdownBlock: Equatable {
     case quote([Self])
     case table(head: [String], align: [Align], rows: [[String]])
     case rule
+    /// A line that is only a picture, in a doc whose own files it may name.
+    case image(alt: String, src: String)
 
     var isHeading: Bool {
         if case .heading = self { return true }
@@ -41,11 +43,13 @@ enum MarkdownBlock: Equatable {
 enum MarkdownBlocks {
     private static var parsed: [String: [MarkdownBlock]] = [:]
 
-    static func parse(_ text: String) -> [MarkdownBlock] {
-        if let b = parsed[text] { return b }
-        let b = MarkdownParse.blocks(text)
+    /// With `images`, a line that is only a picture is a block of its own; without, it stays words, as in a message.
+    static func parse(_ text: String, images: Bool = false) -> [MarkdownBlock] {
+        let key = images ? "\u{1}\(text)" : text
+        if let b = parsed[key] { return b }
+        let b = MarkdownParse.blocks(text, images: images)
         if parsed.count >= 256 { parsed.removeAll(keepingCapacity: true) }
-        parsed[text] = b
+        parsed[key] = b
         return b
     }
 
@@ -64,7 +68,7 @@ enum MarkdownParse {
         return "#>-*+|`~".contains(c) || c.isNumber
     }
 
-    static func blocks(_ text: String) -> [MarkdownBlock] {
+    static func blocks(_ text: String, images: Bool = false) -> [MarkdownBlock] {
         let lines = text.components(separatedBy: "\n")
         var out: [MarkdownBlock] = []
         var para: [String] = []
@@ -92,13 +96,17 @@ enum MarkdownParse {
                 i += 1
             } else if l.hasPrefix(">") {
                 flush()
-                out.append(quote(lines, &i))
+                out.append(quote(lines, &i, images: images))
             } else if let t = table(lines, &i) {
                 flush()
                 out.append(t)
             } else if item(raw) != nil {
                 flush()
                 out.append(list(lines, &i))
+            } else if images, let m = l.wholeMatch(of: /!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"\n]*")?\)/) {
+                flush()
+                out.append(.image(alt: String(m.1), src: String(m.2)))
+                i += 1
             } else {
                 para.append(l)
                 i += 1
@@ -134,7 +142,7 @@ enum MarkdownParse {
         return .code(lang: lang, text: body.joined(separator: "\n"))
     }
 
-    private static func quote(_ lines: [String], _ i: inout Int) -> MarkdownBlock {
+    private static func quote(_ lines: [String], _ i: inout Int, images: Bool) -> MarkdownBlock {
         var body: [String] = []
         while i < lines.count {
             let q = lines[i].trimmingCharacters(in: .whitespaces)
@@ -143,7 +151,7 @@ enum MarkdownParse {
             body.append(String(rest.hasPrefix(" ") ? rest.dropFirst() : rest))
             i += 1
         }
-        return .quote(blocks(body.joined(separator: "\n")))
+        return .quote(blocks(body.joined(separator: "\n"), images: images))
     }
 
     /// A header row, the row of dashes under it, then the rows. Moves `i` only when it is a table.

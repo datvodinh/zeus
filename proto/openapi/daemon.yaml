@@ -70,6 +70,27 @@ components:
       schema:
         type: string
   schemas:
+    ArtifactRows:
+      type: object
+      required: [artifact, rows]
+      properties:
+        artifact:
+          type: string
+        rows:
+          type: array
+          items:
+            type: object
+            required: [key, value, by, updated]
+            properties:
+              key:
+                type: string
+              value:
+                description: The row's JSON as it was put
+              by:
+                type: string
+              updated:
+                type: integer
+                format: int64
     FileRef:
       type: object
       required: [path, sha256, size, version]
@@ -169,6 +190,293 @@ paths:
           description: The checkpoint
           content:
             application/gzip: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}:
+    get:
+      operationId: runArtifactList
+      tags: [runs]
+      summary: The project's artifacts, for artifact_list
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      responses:
+        "200":
+          description: Every artifact, newest first; yours is true for the run's thread's own
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [artifacts]
+                properties:
+                  artifacts:
+                    type: array
+                    items:
+                      type: object
+                      required: [artifact, title, kind, version]
+                      properties:
+                        artifact:
+                          type: string
+                        title:
+                          type: string
+                        kind:
+                          type: string
+                        version:
+                          type: integer
+                        note:
+                          type: string
+                        thread:
+                          type: string
+                        yours:
+                          type: boolean
+                        updated:
+                          type: integer
+                          format: int64
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: runArtifactPublish
+      tags: [runs]
+      summary: A version's files as a tar stream, from artifact_publish; the broker checks them for every connector value first
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [doc, html, deck, table, chart, diagram, media]
+        - name: title
+          in: query
+          description: Required for a new artifact; the next version keeps the title when left out
+          schema:
+            type: string
+        - name: artifact
+          in: query
+          description: The artifact to publish the next version of; left out, a new one
+          schema:
+            type: string
+        - name: base
+          in: query
+          description: The version the change was made from, with artifact
+          schema:
+            type: integer
+            minimum: 1
+        - name: note
+          in: query
+          description: One line on what changed
+          schema:
+            type: string
+        - name: folder
+          in: query
+          description: The folder the files came from, which names a new artifact
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/x-tar: {}
+      responses:
+        "200":
+          description: The version is live; a version of another thread's artifact is a proposal the coordinator reviews instead
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [artifact]
+                properties:
+                  artifact:
+                    type: string
+                  version:
+                    type: integer
+                  title:
+                    type: string
+                  kind:
+                    type: string
+                  files:
+                    type: integer
+                  proposal:
+                    type: string
+                  status:
+                    type: string
+                    enum: [proposed]
+                  next:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}/comments:
+    get:
+      operationId: runArtifactComments
+      tags: [runs]
+      summary: An artifact's comments with their answers, for artifact_comments
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: artifact
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The comments, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [artifact, comments]
+                properties:
+                  artifact:
+                    type: string
+                  comments:
+                    type: array
+                    items:
+                      type: object
+                      required: [comment, version, by, text, sent_to_agent, answered]
+                      properties:
+                        comment:
+                          type: string
+                        version:
+                          type: integer
+                        "on":
+                          type: string
+                        by:
+                          type: string
+                        text:
+                          type: string
+                        sent_to_agent:
+                          type: boolean
+                        answered:
+                          type: boolean
+                        answers:
+                          type: array
+                          items:
+                            type: object
+                            required: [by, text, version]
+                            properties:
+                              by:
+                                type: string
+                              text:
+                                type: string
+                              version:
+                                type: integer
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: runArtifactReply
+      tags: [runs]
+      summary: The thread's answer to a comment on its artifact, for artifact_reply
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment, text]
+              properties:
+                comment:
+                  type: string
+                text:
+                  type: string
+      responses:
+        "200":
+          description: The comment is answered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [comment, answer, answered]
+                properties:
+                  comment:
+                    type: string
+                  answer:
+                    type: string
+                  answered:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}/rows:
+    get:
+      operationId: runArtifactRows
+      tags: [runs]
+      summary: A page's data, by key, for artifact_rows
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: artifact
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The rows, by key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactRows"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: runArtifactRowsSet
+      tags: [runs]
+      summary: A change to the data of a page the thread made, or a run of its schedule did, for artifact_rows
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [artifact]
+              properties:
+                artifact:
+                  type: string
+                set:
+                  type: object
+                  description: Each key's new value, any JSON of at most 8 KB
+                  additionalProperties: true
+                delete:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Every row after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtifactRows"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}/files:
+    get:
+      operationId: runArtifactGet
+      tags: [runs]
+      summary: A version's files as a tar stream, for artifact_get
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: artifact
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: version
+          in: query
+          description: The live version when left out
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: The files; X-Artifact names the version, its kind, title, entry and note as JSON
+          headers:
+            X-Artifact:
+              required: true
+              schema:
+                type: string
+          content:
+            application/x-tar: {}
         default:
           $ref: "#/components/responses/Error"
   /v1/files/{run}:

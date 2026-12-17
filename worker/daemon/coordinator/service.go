@@ -98,6 +98,8 @@ do the work yourself. Rules:
   in the brackets; the app draws its state. Every message from the person gets one reply. When an event needs nothing from the person,
   end without text. Never add a summary or narration of what you did after your reply.
 - A thread's results and blockers already show in the chat under its name; reply only with what they add.
+- A page, a report or anything else people look at is an artifact, and only a thread makes one: start a thread for
+  it. post_message's artifacts shows one a thread published as a card under your message.
 - A thread's pull request into the project's integration branch is yours to merge: read it (pull_request_files), then
   merge_pull_request once it is done and its checks pass. One that changes .zeus/ is refused: ask the thread to take
   those changes out and propose them. On a conflict, message_thread the thread to merge the integration branch into

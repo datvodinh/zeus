@@ -65,6 +65,7 @@ func usage() {
   daemon reach <daemon-url>                           change the URL this machine reaches the broker at (then restart it)
   daemon paired                                       exit 0 when this computer is paired (the install script asks)
   daemon setup [-install-url <url>]                   print what is left to finish on this computer
+  daemon artifact <publish|list|get|rows> ...          a run's artifacts, from its scripts
   daemon version`)
 	os.Exit(2)
 }
@@ -221,6 +222,8 @@ func main() {
 	case "mcp":
 		_ = fs.Parse(args)
 		check(mcpstdio.Serve(ctx, "agent", mcp.AgentTools(*computer), *sock))
+	case "artifact":
+		os.Exit(artifactCLI(os.Getenv("DAEMON_SOCK"), args, os.Stdout, os.Stderr))
 	case "coordinator-mcp":
 		_ = fs.Parse(args)
 		check(mcpstdio.Serve(ctx, "coordinator", coordinator.Tools(), *sock))

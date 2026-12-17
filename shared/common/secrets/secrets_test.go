@@ -69,3 +69,14 @@ func TestMatchTakesBinaryAndLargeInput(t *testing.T) {
 		t.Fatal("a token after 256 KB of bytes was missed")
 	}
 }
+
+func TestIndexIsWhereTheFirstSecretStarts(t *testing.T) {
+	t.Parallel()
+	in := []byte("line one\nkey = ghp_" + strings.Repeat("a", 20) + "\n")
+	if got := Index(in); got != len("line one\nkey = ") {
+		t.Errorf("Index = %d, want %d", got, len("line one\nkey = "))
+	}
+	if got := Index([]byte("nothing here")); got != -1 {
+		t.Errorf("Index of clean text = %d, want -1", got)
+	}
+}

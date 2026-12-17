@@ -1,6 +1,7 @@
 package inbox
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -91,7 +92,7 @@ func TestQuestionsInChatThreadAndInbox(t *testing.T) {
 		})
 	}
 	kit.WaitFinished(t, app, th.Id, 1)
-	if !strings.Contains(box.Calls(), `"disallowed":"AskUserQuestion"`) {
+	if !regexp.MustCompile(`"disallowed":"([^"]*,)?AskUserQuestion[,"]`).MatchString(box.Calls()) {
 		t.Fatal("Claude Code's own ask tool is still on; workers ask through ask_user")
 	}
 	res := kit.McpResults(t, box.Calls(), "ask_user")

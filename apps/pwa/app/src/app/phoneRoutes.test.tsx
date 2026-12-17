@@ -12,9 +12,6 @@ const show = (path: string) =>
 
 test.each([
   ["/p/p1/files", "files"],
-  ["/p/p1/artifacts", "files"],
-  ["/p/p1/artifacts/files", "files"],
-  ["/p/p1/artifacts/assets", "outputs"],
   ["/p/p1/library", "outputs"],
   ["/p/p1/outputs", "outputs"],
   ["/p/p1/schedules", "schedules"],

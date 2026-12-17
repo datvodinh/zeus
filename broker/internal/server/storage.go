@@ -76,3 +76,12 @@ func openBlobs(ctx context.Context, workspace string, cfg *Config) (*blob.Store,
 	c.Transport = metrics.Calls("bucket", nil)
 	return blob.OpenS3(ctx, dir, c, ks)
 }
+
+// compact shrinks the broker's own streams' old events (the Inbox, your computers) to what they fold to.
+func (s *Server) compact(ctx context.Context) {
+	if n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention)); err != nil {
+		s.logger.Error("compact events", "err", err)
+	} else if n > 0 {
+		s.logger.Info("compacted events", "rows", n)
+	}
+}

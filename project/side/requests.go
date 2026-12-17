@@ -44,7 +44,9 @@ func Answers(req *pb.Request) bool {
 		*pb.Request_NodeCalls, *pb.Request_ThreadSetInbound, *pb.Request_ScreenWatch, *pb.Request_ScreenControl,
 		*pb.Request_ScreenInput, *pb.Request_DesktopList, *pb.Request_DesktopOpen, *pb.Request_DesktopClose,
 		*pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff,
-		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose, *pb.Request_EditorTreesGet, *pb.Request_AssetList:
+		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose, *pb.Request_EditorTreesGet, *pb.Request_AssetList,
+		*pb.Request_ArtifactVersions, *pb.Request_ArtifactCommentPost, *pb.Request_ArtifactRows,
+		*pb.Request_ArtifactRowPut, *pb.Request_ArtifactRowDelete, *pb.Request_ArtifactEdit:
 		return true
 	}
 	return false
@@ -104,6 +106,43 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_FileSearch{FileSearch: r}}, nil
+	case *pb.Request_ArtifactVersions:
+		r, err := s.Artifacts.Versions(ctx, p.ArtifactVersions)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactVersions{ArtifactVersions: r}}, nil
+	case *pb.Request_ArtifactCommentPost:
+		c, err := s.Artifacts.Comment(ctx, who.Name, p.ArtifactCommentPost)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactComment{ArtifactComment: &pb.ArtifactCommentResult{Comment: c}}}, nil
+	case *pb.Request_ArtifactRows:
+		rows, err := s.Artifacts.Rows(ctx, p.ArtifactRows.GetProject(), p.ArtifactRows.GetName())
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactRows{ArtifactRows: &pb.ArtifactRowList{Rows: rows}}}, nil
+	case *pb.Request_ArtifactRowPut:
+		rp := p.ArtifactRowPut
+		row, err := s.Artifacts.PutRow(ctx, who.Name, rp.GetProject(), rp.GetName(), rp.GetKey(), rp.GetValueJson())
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactRow{ArtifactRow: &pb.ArtifactRowResult{Row: row}}}, nil
+	case *pb.Request_ArtifactRowDelete:
+		rd := p.ArtifactRowDelete
+		if err := s.Artifacts.DeleteRow(ctx, rd.GetProject(), rd.GetName(), rd.GetKey()); err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactRow{ArtifactRow: &pb.ArtifactRowResult{}}}, nil
+	case *pb.Request_ArtifactEdit:
+		a, err := s.Artifacts.Edit(ctx, who.Name, p.ArtifactEdit)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactEdited{ArtifactEdited: &pb.ArtifactEdited{Artifact: a}}}, nil
 	case *pb.Request_AssetList:
 		r, err := s.Files.AssetList(ctx, p.AssetList)
 		if err != nil {

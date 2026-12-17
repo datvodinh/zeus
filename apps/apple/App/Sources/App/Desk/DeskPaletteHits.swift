@@ -44,7 +44,7 @@ enum DeskPaletteHits {
             }
         let messages = model.projects.flatMap { p in
             client.chat(p.id).items.compactMap { it -> (String, String, String, Int64)? in
-                if case .message(let id, let ts, _, _, let text, _, _, _, _, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
+                if case .message(let id, let ts, _, _, let text, _, _, _, _, _, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
                     return (id, p.id, text.replacingOccurrences(of: "\n", with: " "), ts)
                 }
                 return nil

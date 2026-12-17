@@ -38,7 +38,7 @@ struct FeedRowView: View {
     // swiftlint:disable:next cyclomatic_complexity
     private func item(_ it: Item) -> some View {
         switch it {
-        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, let thread, let threadTitle, let mk):
+        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, let artifacts, let thread, let threadTitle, let mk):
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author != "human")
             } else if author == "human" {
@@ -76,6 +76,7 @@ struct FeedRowView: View {
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                     OutputChips(outputs: outputs, project: project, inThread: inThread)
                     FileChips(project: project, files: files)
+                    ForEach(artifacts, id: \.name) { ArtifactCard(project: project, ref: $0) }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(author == "thread" ? "thread-post" : "coordinator-message")
@@ -180,6 +181,8 @@ struct FeedRowView: View {
             OutputChips(outputs: [o], project: project, inThread: inThread)
         case .relay(let id, _, let thread, let title, let text):
             RelayRow(id: id, thread: thread, title: title, text: text, project: project)
+        case .artifact(_, _, let a):
+            if inThread { ArtifactCard(project: project, ref: ArtifactRefVm(name: a.name, version: a.version, title: a.title, kind: a.kind)) }
         case .turnEnd(_, let ts, let reason):
             switch reason {
             case "", "completed", "end_turn": EmptyView()

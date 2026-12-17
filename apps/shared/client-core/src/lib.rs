@@ -5,10 +5,13 @@
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
+mod artifacts;
 pub mod backup;
 mod core;
 mod error;
 pub mod fold;
+mod items;
+mod kinds;
 mod projects;
 mod screens;
 mod steps;
@@ -19,6 +22,7 @@ pub use protocol::v1 as wire;
 
 pub use crate::core::Core;
 pub use error::BadEvent;
+pub use kinds::artifact_body;
 pub use streams::{FLEET, INBOX, chat_stream, thread_stream};
 
 /// Version of the core, shown in Details and sent in the hello frame.

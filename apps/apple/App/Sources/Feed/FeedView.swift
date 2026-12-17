@@ -41,7 +41,7 @@ struct FeedView: View {
         let tagged = Set(
             items.flatMap { it -> [String] in
                 switch it {
-                case .message(_, _, _, _, let text, _, _, _, _, _, _, _):
+                case .message(_, _, _, _, let text, _, _, _, _, _, _, _, _):
                     guard text.contains("(thread:") else { return [] }
                     return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
                 case .question(_, _, let q) where q.state == "open" && !q.thread.isEmpty:
@@ -147,7 +147,7 @@ struct FeedLayout {
                 }
                 lastTs = it.tsMs
             }
-            if case .message(_, _, let author, _, _, _, _, _, _, let thread, _, _) = it, author == "thread", !thread.isEmpty {
+            if case .message(_, _, let author, _, _, _, _, _, _, _, let thread, _, _) = it, author == "thread", !thread.isEmpty {
                 if !marked, lastPost == thread { continued.insert(r.id) }
                 lastPost = thread
             } else {
@@ -206,7 +206,7 @@ struct Marks {
             if inTurn, case .relay(_, _, let thread, let title, _) = last {
                 sendingTo = thread.isEmpty ? "the coordinator" : title.isEmpty ? "the thread" : title
             }
-            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
+            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
         }
         if !inTurn { openThought = "" }
     }

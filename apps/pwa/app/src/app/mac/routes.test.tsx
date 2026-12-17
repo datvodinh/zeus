@@ -69,9 +69,6 @@ describe("useMacRoute", () => {
   test.each([
     ["/p/p1/threads", "threads"],
     ["/p/p1/files", "files"],
-    ["/p/p1/artifacts", "files"],
-    ["/p/p1/artifacts/files", "files"],
-    ["/p/p1/artifacts/assets", "outputs"],
     ["/p/p1/library", "outputs"],
     ["/p/p1/outputs", "outputs"],
     ["/p/p1/schedules", "schedules"],
@@ -90,6 +87,8 @@ describe("useMacRoute", () => {
     ["/p/p1/schedules/s1/runs/r2", ["SchedulesScreen", { project: "p1", id: "s1", run: "r2" }]],
     ["/p/p1/coordinator", ["CoordinatorScreen", { project: "p1" }]],
     ["/p/p1/threads/new", ["NewThreadPage", { project: "p1" }]],
+    ["/p/p1/artifacts", ["ArtifactsScreen", { project: "p1" }]],
+    ["/p/p1/artifacts/q4-plan", ["ArtifactScreen", { project: "p1", name: "q4-plan" }]],
   ])("%s opens in the pane beside the chat", (path, pane) => {
     expect(route(path).result.current).toMatchObject({ main: chatOf("p1"), pane, chat: true });
   });

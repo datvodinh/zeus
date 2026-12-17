@@ -2,7 +2,6 @@
 /* The order below is the cascade: keep it. */
 @import "./styles/base.css";
 @import "./styles/wide.css";
-@import "./styles/agents.css";
 @import "./styles/add-machine.css";
 @import "./styles/narrow.css";
 @import "./styles/screens.css";
@@ -20,12 +19,17 @@
 @import "./styles/calls/sheet.css";
 @import "./styles/model-capsule.css";
 @import "./styles/files/files.css";
+@import "./styles/artifacts/artifacts.css";
+@import "./styles/artifacts/kinds.css";
+@import "./styles/artifacts/viewer.css";
+@import "./styles/artifacts/edit.css";
 @import "./styles/onboarding/getting-started.css";
 @import "./styles/onboarding/sheets.css";
 @import "./mac/mac.css";
 @import "./mac/mac-pages.css";
 @import "./mac/mac-chat.css";
 @import "./mac/mac-settings.css";
+@import "./styles/artifacts/wide.css";
 @import "./styles/files/editor.css";
 @import "./styles/interaction/actions.css";
 @import "./styles/interaction/menus.css";

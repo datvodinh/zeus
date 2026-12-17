@@ -20,6 +20,7 @@ Beside both layers:
 | [users.md](users.md) | Who uses it, the value they get, how they use it day to day, and what is not known yet about real users |
 | [overview.md](overview.md) | What the system is, the objects you see (project, thread, run, machine), tenancy, what is built |
 | [apps.md](apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone, iPad and Mac apps |
+| [artifacts.md](artifacts.md) | The docs and pages workers publish: the four gates, versions, where they live, the content host, how the apps show them |
 | [design/](design/README.md) | The design system (principles, colors and type, layout, components, states, checklist) and the mascot |
 | [interaction-contract.md](interaction-contract.md) | The agreement between UI and architecture: objects, states, events, screens. Some sections are designed, not built |
 

@@ -4,32 +4,17 @@ import (
 	"bytes"
 	"io"
 	"os"
-	"path"
 
 	"example.com/app/shared/common/secrets"
 )
-
-// Files whose names say they hold secrets never leave the computer, whatever they contain.
-var secretNames = []string{
-	".env", ".env.*", "*.pem", "*.key", "*.p12", "*.p8", "*.pfx", "*.keystore", "*.jks", "id_rsa*", "id_ed25519*", "id_ecdsa*",
-	".npmrc", ".pypirc", ".netrc", "credentials.json", "credentials", "*.tfstate", "secrets.*",
-}
 
 // Scanner flags files that look like secrets: by name, by known secret shapes, or by values this computer was given.
 type Scanner struct {
 	Known [][]byte
 }
 
-// NameSecret reports whether a file name alone marks it as a secret.
-func NameSecret(rel string) bool {
-	base := path.Base(rel)
-	for _, p := range secretNames {
-		if ok, _ := path.Match(p, base); ok {
-			return true
-		}
-	}
-	return false
-}
+// NameSecret reports whether a file name alone marks it as a secret: such files never leave the computer.
+func NameSecret(rel string) bool { return secrets.FileName(rel) }
 
 // Text reports whether the bytes hold a secret.
 func (s Scanner) Text(b []byte) bool {

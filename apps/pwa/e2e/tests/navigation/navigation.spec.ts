@@ -74,9 +74,7 @@ test("Overview Files lists the project's folder, and Outputs what its threads ma
   await expect(app).toHaveURL(new RegExp(`/p/${p}/outputs$`));
   await expect(pane.getByTestId("library-tile")).toContainText("PR #486");
 
-  // A project's old Artifacts address opens Files, its old Library address Outputs.
-  await app.goto(`${broker.url}/p/${p}/artifacts`);
-  await expect(app.getByTestId("overview-files")).toHaveAttribute("aria-selected", "true");
+  // A project's old Library address opens Outputs.
   await app.goto(`${broker.url}/p/${p}/library`);
   await expect(app.getByTestId("overview-outputs")).toHaveAttribute("aria-selected", "true");
 });

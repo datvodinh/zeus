@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use protocol::v1::{StreamEvent, stream_event::Body};
 
-use crate::view::{PullVm, ThreadVm};
+use crate::view::{ArtifactVm, PullVm, ThreadVm};
 use crate::{BadEvent, fold};
 
 /// Folded state of every stream this client has seen.
@@ -15,6 +15,10 @@ pub struct Core {
     pub(crate) threads: HashMap<String, ThreadVm>,
     /// Latest record of each pull request across chats and threads, by project and key.
     pub(crate) pulls: HashMap<(String, String), PullVm>,
+    /// Newest record of each artifact, by project and name, and whether it was retracted.
+    pub(crate) artifacts: HashMap<(String, String), (ArtifactVm, bool)>,
+    /// Every artifact comment and answer, by id: an answered comment's record replaces it.
+    pub(crate) comments: HashMap<String, protocol::v1::ArtifactComment>,
     /// Streams whose replay reached the head at least once.
     pub(crate) loaded: std::collections::HashSet<String>,
     /// Each thread's steps as `thread.steps` paged them, by thread.
@@ -41,6 +45,7 @@ impl Core {
             return None;
         }
         self.note(&ev);
+        self.note_artifact(&ev);
         self.note_removed(&ev);
         let applied = self.streams.entry(stream.clone()).or_default().apply(ev);
         applied.then_some(stream)
@@ -99,7 +104,16 @@ impl Core {
             .filter(|(name, _)| self.loaded.contains(*name))
             .map(|(name, st)| {
                 let evs: Vec<&StreamEvent> = st.events().collect();
-                let keep = &evs[evs.len().saturating_sub(per_stream)..];
+                let cut = evs.len().saturating_sub(per_stream);
+                // Artifacts and their comments are kept however old: a resubscribe asks only for what came after.
+                let keep: Vec<&StreamEvent> = evs
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, ev)| {
+                        *i >= cut || ev.id.starts_with("art:") || ev.id.starts_with("cm:")
+                    })
+                    .map(|(_, ev)| *ev)
+                    .collect();
                 serde_json::json!({ "name": name, "seq": st.seq, "events": keep })
             })
             .collect();
@@ -131,6 +145,7 @@ impl Core {
                 let mut ev = ev;
                 ev.stream.clone_from(&s.name);
                 self.note(&ev);
+                self.note_artifact(&ev);
                 self.note_removed(&ev);
                 let st = self.streams.entry(s.name.clone()).or_default();
                 let key = if ev.id.is_empty() {

@@ -28,6 +28,12 @@ public enum Theme {
         Color(light: Tokens.nativeLightArt3, dark: Tokens.nativeColorArt3), Color(light: Tokens.nativeLightArt4, dark: Tokens.nativeColorArt4),
         Color(light: Tokens.nativeLightArt5, dark: Tokens.nativeColorArt5)
     ]
+    /// The six grays an artifact's chart gives its series, in order (chart-1 to chart-6).
+    public static let chart = [
+        Color(light: Tokens.nativeLightChart1, dark: Tokens.nativeColorChart1), Color(light: Tokens.nativeLightChart2, dark: Tokens.nativeColorChart2),
+        Color(light: Tokens.nativeLightChart3, dark: Tokens.nativeColorChart3), Color(light: Tokens.nativeLightChart4, dark: Tokens.nativeColorChart4),
+        Color(light: Tokens.nativeLightChart5, dark: Tokens.nativeColorChart5), Color(light: Tokens.nativeLightChart6, dark: Tokens.nativeColorChart6)
+    ]
     /// Text bars on the white plate in the Inbox's empty scene.
     public static let artPlateLine = Color(light: Tokens.nativeLightArtPlateLine, dark: Tokens.nativeColorArtPlateLine)
     /// Git's state marks (design system 55), and a diff's lines. Counts are never colored.

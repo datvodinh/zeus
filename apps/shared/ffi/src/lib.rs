@@ -5,7 +5,10 @@
 
 use std::sync::Mutex;
 
-use client_core::view::{ChatView, FleetView, InboxView, PullVm, StepsView, ThreadView, ThreadVm};
+use client_core::view::{
+    ArtifactBodyVm, ArtifactCommentsVm, ArtifactVm, ChatView, FleetView, InboxView, PullVm,
+    StepsView, ThreadView, ThreadVm,
+};
 
 uniffi::setup_scaffolding!();
 
@@ -19,6 +22,13 @@ pub const fn steps_page() -> i32 {
 #[uniffi::export]
 pub fn core_version() -> String {
     client_core::version().to_owned()
+}
+
+/// What an app draws for a version's entry (deck, table, chart, diagram, media, or a doc's sections), read once
+/// here so every app draws the same.
+#[uniffi::export]
+pub fn artifact_body(kind: String, entry: String, text: String) -> ArtifactBodyVm {
+    client_core::artifact_body(&kind, &entry, &text)
 }
 
 #[derive(Debug, uniffi::Error)]
@@ -118,6 +128,26 @@ impl Core {
 
     pub fn pulls(&self, project: String) -> Vec<PullVm> {
         self.core().pulls(&project)
+    }
+
+    /// The project's artifacts, newest first.
+    pub fn artifacts(&self, project: String) -> Vec<ArtifactVm> {
+        self.core().artifacts(&project)
+    }
+
+    /// One artifact's newest record, if this client has it.
+    pub fn artifact(&self, project: String, name: String) -> Option<ArtifactVm> {
+        self.core().artifact(&project, &name)
+    }
+
+    /// An artifact's comments and pins; `present` names the anchors the version on screen has.
+    pub fn artifact_comments(
+        &self,
+        project: String,
+        name: String,
+        present: Vec<String>,
+    ) -> ArtifactCommentsVm {
+        self.core().artifact_comments(&project, &name, &present)
     }
 
     pub fn inbox(&self) -> InboxView {

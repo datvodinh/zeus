@@ -109,3 +109,20 @@ describe("input that is not well formed", () => {
     }
   });
 });
+
+describe("pictures", () => {
+  test("a line that is only a picture is its own block when the text is a document's", () => {
+    expect(blocks("Before\n![Revenue](charts/rev.png)\nAfter", true)).toEqual([
+      { kind: "para", text: "Before" },
+      { kind: "image", alt: "Revenue", src: "charts/rev.png", text: "![Revenue](charts/rev.png)" },
+      { kind: "para", text: "After" },
+    ]);
+    expect(only('![A chart](a.png "Title")', "para").text).toBe('![A chart](a.png "Title")');
+    expect(blocks('![A chart](a.png "Title")', true)[0]).toMatchObject({ kind: "image", src: "a.png" });
+  });
+
+  test("a message's text keeps a picture as words, and a picture inside other words stays words", () => {
+    expect(kinds("![x](a.png)")).toEqual(["para"]);
+    expect(blocks("see ![x](a.png) here", true)).toEqual([{ kind: "para", text: "see ![x](a.png) here" }]);
+  });
+});

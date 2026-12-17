@@ -1,6 +1,9 @@
 package mcp
 
 import (
+	"strings"
+
+	"example.com/app/shared/common/artifact"
 	m "example.com/app/shared/common/mcpstdio"
 )
 
@@ -40,10 +43,11 @@ func AgentTools(computer bool) []m.Tool {
 			}, "title"),
 		},
 		{
-			Name: "report_output", Description: "Attach this thread's result: a pull request you opened, or a link. A file is not a result: commit it in your worktree, push and open_pull_request, then report the pull request; a document for the project's files is proposed with file_propose.",
+			Name: "report_output", Description: "Attach this thread's result: a pull request you opened, or a link. A file is not a result: commit it in your worktree, push and open_pull_request, then report the pull request; a document for the project's files is proposed with file_propose; a result people look at is an artifact (artifact_publish).",
 			Schema: m.Obj(map[string]any{"kind": m.Str("pr | link"), "name": m.Str("short name"), "url": m.Str("the pull request's or the link's URL")}, "name"),
 		},
 	}
+	ts = append(ts, artifactTools()...)
 	ts = append(ts, memoryTools()...)
 	ts = append(ts, sessionTools()...)
 	ts = append(ts, m.Tool{
@@ -152,6 +156,52 @@ func memoryTools() []m.Tool {
 				"path": m.Str("where it goes in the project's files, e.g. notes/plan.md"), "from": m.Str("a file of your worktree to send instead, relative to your folder"),
 				"delete": m.Bool("propose removing the file"),
 			}, "path"),
+		},
+	}
+}
+
+// artifactTools publish what people look at, from a worker's folder: only worker threads make artifacts.
+func artifactTools() []m.Tool {
+	return []m.Tool{
+		{
+			Name: "artifact_publish", Description: "Publish a result people look at as an artifact every app shows. Write it under artifacts/<name>/ in your folder first. Kinds: doc, Markdown (index.md, or a folder with one .md file); html, a page that runs on its own (index.html with its own scripts, styles and pictures, in a sandbox with no network); and kinds every app draws natively from one JSON file: " +
+				`deck (deck.json: {"slides":[{"id":"cover","eyebrow","title","subtitle","text","points":["up to 8"],"columns":[{"title","value","text"}, 2 to 4],"chart":{a chart},"image":"a picture in the folder"}]}, each slide with its own id), ` +
+				`table (table.json: {"title","caption","columns":[{"label","prefix","suffix","decimals"}],"rows":[[one cell a column: text, number, true/false or null]]}, or a CSV whose first line names the columns), ` +
+				`chart (chart.json: {"type":"bar|line|area|pie","title","caption","labels":[...],"series":[{"name","values":[one a label]}],"prefix","suffix","stacked"}), ` +
+				`diagram (diagram.json: {"title","direction":"down|right","nodes":[{"id","label","shape":"box|round|diamond"}],"edges":[{"from","to","label"}]}) and ` +
+				`media (media.json: {"title","items":[{"id","file","caption"}]}, or a folder with one picture, MP4 video or sound). ` +
+				"An html page loads anything else only from its own host: " + strings.Join(artifact.LibraryPaths(), ", ") + ". " +
+				"A page keeps data the people using it change, live on every app: load " + artifact.BridgePath + ", then await bridge.rows.list() ([{key, value, by}]), bridge.rows.put(key, value), bridge.rows.remove(key) and bridge.rows.watch(rows => ...), which runs again whenever anyone changes them; bridge is null outside the apps. artifact_rows reads and changes them too. " +
+				"A field the kind does not have is refused, naming the ones it has. A new artifact needs a title; its next version names artifact and the base version you changed. Only the thread that made an artifact publishes its versions: a version of another thread's is a proposal the coordinator reviews. Never write a secret's value in it: the publish is refused, naming the file and line.",
+			Schema: m.Obj(map[string]any{
+				"path": m.Str("the folder, e.g. artifacts/q4-plan, or one file"), "kind": m.Str("doc | html | deck | table | chart | diagram | media"),
+				"title": m.Str("a few words; needed for a new artifact"), "artifact": m.Str("the artifact's name, to publish its next version"),
+				"base": m.Num("the version your change was made from, with artifact"), "note": m.Str("one line on what this version changes"),
+			}, "path", "kind"),
+		},
+		{
+			Name: "artifact_get", Description: "Put a version of one of the project's artifacts in artifacts/<name>/ of your folder, replacing what is there, to change it and publish its next version.",
+			Schema: m.Obj(map[string]any{"artifact": m.Str("its name, as artifact_list shows it"), "version": m.Num("a version; the live one when left out")}, "artifact"),
+		},
+		{
+			Name: "artifact_list", Description: "The project's artifacts, newest first: name, title, kind, live version and its note, and whether your thread made it.",
+			Schema: m.Obj(map[string]any{}),
+		},
+		{
+			Name: "artifact_comments", Description: "The comments people left on one of the project's artifacts, oldest first: each one's id, the version and what it is on (a slide, a row, a box, a section, an item), its text, whether it was sent to you, and the answers.",
+			Schema: m.Obj(map[string]any{"artifact": m.Str("its name, as artifact_list shows it")}, "artifact"),
+		},
+		{
+			Name: "artifact_rows", Description: "A page's data (its bridge.rows): with only artifact, every row, by key, with who wrote it last; with set or delete, a change to the rows of a page your thread made, which every open page shows at once. Each value is any JSON of at most 8 KB; a page keeps at most 1000 rows.",
+			Schema: m.Obj(map[string]any{
+				"artifact": m.Str("its name, as artifact_list shows it"),
+				"set":      map[string]any{"type": "object", "description": "each key's new value, e.g. {\"task-1\": {\"title\": \"Ship\", \"done\": true}}"},
+				"delete":   m.Arr(map[string]any{"type": "string"}, "keys to take away"),
+			}, "artifact"),
+		},
+		{
+			Name: "artifact_reply", Description: "Answer a comment on an artifact your thread made: what you changed, and in which version, or why nothing changes. Publish the change first, so the answer names the version that addressed it.",
+			Schema: m.Obj(map[string]any{"comment": m.Str("the comment's id, as artifact_comments shows it"), "text": m.Str("your answer")}, "comment", "text"),
 		},
 	}
 }

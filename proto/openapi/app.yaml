@@ -18,6 +18,8 @@ tags:
     description: WebSocket upgrades; what flows over them is in proto/protocol/v1
   - name: files
     description: Project files, thread covers and step pictures, for a signed-in app
+  - name: artifacts
+    description: What worker threads publish, for a signed-in app. An html page runs only on the content host, at the address open signs (/c/<token>/, outside this spec)
   - name: github
     description: The broker's GitHub App, made with GitHub's manifest flow from the one-use link `broker -cmd github-app` prints. No session; the link's state is the proof
   - name: install
@@ -202,6 +204,21 @@ components:
       required: true
       schema:
         type: string
+    ArtifactName:
+      name: name
+      in: path
+      required: true
+      description: The artifact's name, unique in its project
+      schema:
+        type: string
+        pattern: "^[a-z0-9][a-z0-9-]{0,47}$"
+    ArtifactVersion:
+      name: version
+      in: query
+      description: A version of the artifact; the live one when left out
+      schema:
+        type: integer
+        minimum: 0
     FilePath:
       name: path
       in: query
@@ -909,6 +926,77 @@ paths:
           description: The screenshot
           content:
             image/jpeg: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{project}/{name}/raw:
+    get:
+      operationId: artifactFile
+      tags: [artifacts]
+      summary: One file of an artifact's version, the entry when path is empty, with Range; never a page on the app's origin
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectPath"
+        - $ref: "#/components/parameters/ArtifactName"
+        - $ref: "#/components/parameters/ArtifactVersion"
+        - name: path
+          in: query
+          description: The file's path in the artifact's folder; the entry when left out
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The file, as its own type
+          headers:
+            X-Artifact-Version:
+              description: The version served
+              schema:
+                type: integer
+          content:
+            "*/*": {}
+        "206":
+          description: Part of the file, as a video or a sound asks for it
+          headers:
+            X-Artifact-Version:
+              description: The version served
+              schema:
+                type: integer
+          content:
+            "*/*": {}
+        "304":
+          description: The version the app has
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{project}/{name}/open:
+    get:
+      operationId: artifactOpen
+      tags: [artifacts]
+      summary: A signed address of one version's files on the content host, for an html page; it opens for an hour
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectPath"
+        - $ref: "#/components/parameters/ArtifactName"
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The address and when it stops opening
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, expires_ms]
+                properties:
+                  url:
+                    type: string
+                  expires_ms:
+                    type: integer
+                    format: int64
         default:
           $ref: "#/components/responses/Error"
   /v1/backups/{project}:

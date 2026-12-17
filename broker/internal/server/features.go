@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/internal/gateway"
+	"example.com/app/broker/internal/gateway/content"
 	"example.com/app/broker/internal/gateway/deletes"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/relay"
@@ -60,6 +61,8 @@ type edge struct {
 	daemons *gateway.Daemons
 	relay   *relay.Service
 	homes   *homes.Service
+	// content signs, checks and serves artifacts' pages and checks what is published for connector values.
+	content *content.Service
 }
 
 //nolint:gocritic // hugeParam: called once at start
@@ -138,6 +141,10 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		ScheduleJitter: cfg.ScheduleJitter, ScheduleRetry: cfg.ScheduleRetryBackoff,
 	}
 	f.homes.Scrub(context.Background())
+	if s.signer == nil {
+		s.signer = content.NewSigner()
+	}
+	f.content = content.New(content.Config{Workspace: s.workspace, PublicURL: cfg.PublicURL, ContentURL: cfg.ContentURL}, s.signer, f.homes, s.connectorValues)
 	f.relay.Home = func(ctx context.Context, project string) string { return f.homes.Owner(ctx, "project", project) }
 	s.bucket.Writer(s.assetStore, func(ctx context.Context, host, project string) bool {
 		return f.homes.Owner(ctx, "project", project) == host

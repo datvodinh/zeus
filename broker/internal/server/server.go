@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"example.com/app/broker/internal/gateway/content"
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/homes/clock"
@@ -68,6 +69,10 @@ type Config struct {
 	// EditorURL is the origin editors are shown on, e.g. https://editor.example.com: another host name than
 	// PublicURL's that reaches HTTPAddr too. Empty: no editor opens (docs/product/infrastructure/security.md, The editor).
 	EditorURL string
+	// ContentURL is the origin artifacts' pages run on, another host name that reaches HTTPAddr; PublicURL's own when empty.
+	ContentURL string
+	// LibSource is where the libraries pages may load are fetched from, each once and checked against its pin.
+	LibSource string
 	// TLS has the broker serve HTTPS itself with certificates it gets over ACME; off, a proxy in front does.
 	TLS TLS
 	// WebURL is the web server the web app is served from (http://web:8080): the broker passes it every request
@@ -184,6 +189,7 @@ type Server struct {
 	leaf *tls.Certificate
 	// app and dmn serve this workspace's signed-in requests and its computers.
 	app, dmn http.Handler
+	signer   *content.Signer
 }
 
 // Defaults fills the timing knobs that were left at zero.
@@ -244,6 +250,8 @@ type Shared struct {
 	Logger *slog.Logger
 	// Editor is every editor open through this broker; nil shows none.
 	Editor *editor.Hub
+	// Content signs the addresses of artifacts' pages for every workspace; nil makes one of the workspace's own.
+	Content *content.Signer
 	// Owner is the person a workspace belongs to, "" while nobody claimed it.
 	Owner func(ctx context.Context, workspace string) string
 	// First is the broker's first workspace: its operator's own.
@@ -304,7 +312,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs, editors: h.Editor,
 		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
-		taken: h.RepositoryTaken,
+		signer: h.Content, taken: h.RepositoryTaken,
 	}
 	if err := s.openAssets(ctx, &cfg, logger); err != nil {
 		return nil, err
@@ -400,6 +408,7 @@ func (s *Server) appHandler() http.Handler {
 		mux.Handle(pattern, s.onItsComputer(false, h))
 	}
 	mux.HandleFunc("GET /v1/backups/{project}", s.backups.Download)
+	mux.HandleFunc("GET /v1/artifacts/{project}/{name}/open", s.content.Open)
 	return mux
 }
 
@@ -427,7 +436,7 @@ func (s *Server) daemonHandler() http.Handler {
 	mux.HandleFunc("GET /v1/daemon", s.daemons.Serve)
 	mux.HandleFunc("GET /v1/editor/conn", s.editorConn)
 	for pattern, h := range s.MachineRoutes() {
-		mux.Handle(pattern, s.onItsComputer(true, h))
+		mux.Handle(pattern, s.checked(pattern, s.onItsComputer(true, h)))
 	}
 	for pattern, h := range s.push.Routes() {
 		mux.HandleFunc(pattern, h)
@@ -475,15 +484,6 @@ func (s *Server) mediaCert() {
 		s.logger.Warn("the media process's certificate", "err", err)
 	} else if made {
 		s.logger.Info("made the media process's certificate")
-	}
-}
-
-// compact shrinks the broker's own streams' old events (the Inbox, your computers) to what they fold to.
-func (s *Server) compact(ctx context.Context) {
-	if n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention)); err != nil {
-		s.logger.Error("compact events", "err", err)
-	} else if n > 0 {
-		s.logger.Info("compacted events", "rows", n)
 	}
 }
 

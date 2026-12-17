@@ -39,9 +39,11 @@ type Broker struct {
 	httpPort  int
 	// EditorURL is the origin editors are shown on, when the broker was started with Options.Editor.
 	EditorURL string
-	dmnPort   int
-	extra     []string
-	env       []string
+	// ContentURL is the host artifacts' pages run on, when the broker was started with Options.Content.
+	ContentURL string
+	dmnPort    int
+	extra      []string
+	env        []string
 	// owner is the browser Owner signed up with.
 	owner *Browser
 	// setupToken is the first workspace's, as SetupToken first read it.
@@ -83,6 +85,8 @@ type Options struct {
 	KeysInFiles bool
 	// Editor gives the broker an origin for editors: the same listener under another host name (Broker.EditorURL).
 	Editor bool
+	// Content gives the broker a host for artifacts' pages, as Editor does (Broker.ContentURL).
+	Content bool
 	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
 	// it would skew).
 	NoAPICheck bool
@@ -130,6 +134,10 @@ func StartBroker(t testing.TB, o Options) *Broker {
 		// a Go test dials the listener itself (see e2e/go/editor).
 		b.EditorURL = fmt.Sprintf("http://editor.localhost:%d", b.httpPort)
 		b.extra = append(b.extra, "-editor-url", b.EditorURL)
+	}
+	if o.Content {
+		b.ContentURL = fmt.Sprintf("http://content.localhost:%d", b.httpPort)
+		b.extra = append(b.extra, "-content-url", b.ContentURL)
 	}
 	b.extra = append(b.extra, o.Args...)
 	b.env = slices.Clone(o.Env)

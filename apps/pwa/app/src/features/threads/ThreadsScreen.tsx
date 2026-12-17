@@ -1,5 +1,6 @@
-import type { ThreadVm } from "@app/client";
+import type { ArtifactVm, ThreadVm } from "@app/client";
 import { type ReactNode, useState } from "react";
+import { ArtifactChip, ArtifactsRow } from "../../components/artifacts/index.ts";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { PlanLine } from "../../components/thread/PlanLine.tsx";
 import { stateLine } from "../../components/thread/stateLine.ts";
@@ -20,8 +21,21 @@ function when(ms: number): string {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-function Row({ t, line, strong }: { t: ThreadVm; line: ReactNode; strong?: boolean }) {
-  return (
+const none: ArtifactVm[] = [];
+
+function Row({
+  t,
+  line,
+  strong,
+  made = none,
+}: {
+  t: ThreadVm;
+  line: ReactNode;
+  strong?: boolean;
+  /** What the thread published: a chip each, which opens it. */
+  made?: ArtifactVm[];
+}) {
+  const row = (
     <button type="button" className="ovrow" onClick={() => navigate(`/t/${t.id}`)} data-testid="thread-card">
       <span className="ovmark">
         <ThreadIcon t={t} />
@@ -35,6 +49,17 @@ function Row({ t, line, strong }: { t: ThreadVm; line: ReactNode; strong?: boole
       </span>
     </button>
   );
+  if (!made.length) return row;
+  return (
+    <div data-testid="thread-with-artifacts">
+      {row}
+      <div className="ovchips">
+        {made.map((a) => (
+          <ArtifactChip key={a.name} a={a} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function Label({ title, count }: { title: string; count?: number }) {
@@ -46,8 +71,9 @@ function Label({ title, count }: { title: string; count?: number }) {
   );
 }
 
-/** The Overview's Threads tab (design system v2.1, as the iPhone and the Mac draw it): Needs you, Working, then the
- * latest five of Done and "N more". Text rows: the thread's icon, the title and the time, the line under it. */
+/** The Overview's Threads tab (design system v2.1, as the iPhone and the Mac draw it): the project's artifacts, then
+ * Needs you, Working, the latest five of Done and "N more". Text rows: the thread's icon, the title and the time, the
+ * line under it; a thread that published an artifact carries its chips. */
 export function ThreadsScreen({ project }: { project: string }) {
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
   const [more, setMore] = useState(false);
@@ -62,6 +88,7 @@ export function ThreadsScreen({ project }: { project: string }) {
   const asking = ts.filter((t) => t.state === "needs_you" || t.state === "failed" || asked.has(t.id));
   const done = ts.filter((t) => finished(t) && !asking.includes(t));
   const working = ts.filter((t) => !asking.includes(t) && !done.includes(t));
+  const made = (t: ThreadVm) => chat.artifacts.filter((a) => a.thread === t.id);
   const asks = (t: ThreadVm) => {
     const q = asked.get(t.id);
     const prompt = q?.items[0]?.prompt;
@@ -70,6 +97,7 @@ export function ThreadsScreen({ project }: { project: string }) {
   };
   return (
     <div className="ovlist" data-testid="threads-grid">
+      <ArtifactsRow project={project} artifacts={chat.artifacts} />
       {chat.loaded && ts.length === 0 && (
         <div className="empty-scene" data-testid="threads-empty">
           <Mochi state="idle" size={160} />
@@ -80,7 +108,7 @@ export function ThreadsScreen({ project }: { project: string }) {
         <>
           <Label title="Needs you" count={asking.length} />
           {asking.map((t) => (
-            <Row key={t.id} t={t} line={asks(t)} strong />
+            <Row key={t.id} t={t} line={asks(t)} strong made={made(t)} />
           ))}
         </>
       )}
@@ -88,7 +116,7 @@ export function ThreadsScreen({ project }: { project: string }) {
         <>
           <Label title="Working" count={working.length} />
           {working.map((t) => (
-            <Row key={t.id} t={t} line={<PlanLine t={t} />} />
+            <Row key={t.id} t={t} line={<PlanLine t={t} />} made={made(t)} />
           ))}
         </>
       )}
@@ -96,7 +124,7 @@ export function ThreadsScreen({ project }: { project: string }) {
         <>
           <Label title="Done" count={done.length} />
           {(more ? done : done.slice(0, 5)).map((t) => (
-            <Row key={t.id} t={t} line={t.latest || stateLine(t)} />
+            <Row key={t.id} t={t} line={t.latest || stateLine(t)} made={made(t)} />
           ))}
           {done.length > 5 && !more && (
             <button

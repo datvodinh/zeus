@@ -88,6 +88,9 @@ func Move(ctx context.Context, db *sql.DB, workspace, dir string, k Keys) (keyFi
 	return vault.Move(ctx, db, vault.Sealed{Dir: dir, Transit: k.transit(workspace)}, k.kv(workspace))
 }
 
+// On says whether the leaser has a vault: without one, no value is kept.
+func (l *Leaser) On() bool { return l.v != nil }
+
 // Named reads a credential that is one value, the GitHub token, for a lease.
 func (l *Leaser) Named(ctx context.Context, kind, name string) (string, error) {
 	if l.v == nil {

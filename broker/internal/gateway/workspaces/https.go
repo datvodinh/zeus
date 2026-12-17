@@ -16,7 +16,7 @@ func (h *Host) httpsServers(app http.Handler) (https, acme *http.Server, err err
 	}
 	m, err := certmanager.New(certmanager.Config{
 		CacheDir:  filepath.Join(h.cfg.DataDir, "certs"),
-		Hosts:     certmanager.HostsOf(h.cfg.PublicURL, h.cfg.EditorURL),
+		Hosts:     certmanager.HostsOf(h.cfg.PublicURL, h.cfg.EditorURL, h.cfg.ContentURL),
 		Email:     h.cfg.TLS.Email,
 		Directory: h.cfg.TLS.Directory,
 		CAFile:    h.cfg.TLS.CAFile,

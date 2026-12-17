@@ -1,5 +1,6 @@
-/// What a Debug launch from the end-to-end runs asks for (`TestHooks`, `MacWindow`): the look, and the windows the
-/// Mac's picture run opens at launch, since it may open no menu and send no key (e2e/apple/mac_pictures.py).
+/// What a Debug launch from the end-to-end runs asks for (`TestHooks`, `MacWindow`, `Push`): the look, the windows the
+/// Mac's picture run opens at launch, since it may open no menu and send no key (e2e/apple/mac_pictures.py), and
+/// whether the app asks to send notifications.
 public enum TestLaunch {
     /// The app's three looks, named as `AppearanceMode` names them.
     public enum Look: String, CaseIterable, Sendable {
@@ -23,5 +24,11 @@ public enum TestLaunch {
     /// The windows to open, in a fixed order whatever order the settings came in.
     public static func windows(_ env: [String: String]) -> [Window] {
         Window.allCases.filter { env[$0.rawValue] == "1" }
+    }
+
+    /// `E2E_NO_NOTIFICATIONS` "1" keeps the app from asking: a test whose runner evaluates the queries cannot answer
+    /// the system's alert, which would take its next tap whenever it came up.
+    public static func asksNotifications(_ env: [String: String]) -> Bool {
+        env["E2E_NO_NOTIFICATIONS"] != "1"
     }
 }

@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -53,8 +54,7 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 		args = append(args, "--append-system-prompt", s.SystemPrompt)
 	}
 	if s.AllowedTools == nil {
-		// Workers ask the person through the agent server's ask_user, which reaches the chat and the Inbox.
-		args = append(args, "--disallowedTools", "AskUserQuestion")
+		args = append(args, "--disallowedTools", strings.Join(ownTools, ","))
 	}
 	if s.AllowedTools != nil {
 		builtin, mcp := splitTools(s.AllowedTools)
@@ -116,11 +116,16 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	return p, nil
 }
 
+// ownTools are Claude Code's own tools a run never has: it asks the person with ask_user, which reaches the chat and
+// the Inbox, and publishes with artifact_publish, never to claude.ai on the account the computer signed in with.
+var ownTools = []string{"AskUserQuestion", "Artifact", "ArtifactComments", "ArtifactData", "ArtifactCheck"}
+
 func splitTools(ts []string) (builtin, mcp []string) {
 	for _, t := range ts {
-		if strings.HasPrefix(t, "mcp__") {
+		switch {
+		case strings.HasPrefix(t, "mcp__"):
 			mcp = append(mcp, t)
-		} else if t != "" {
+		case t != "" && !slices.Contains(ownTools, t):
 			builtin = append(builtin, t)
 		}
 	}

@@ -38,12 +38,15 @@ into the default branch never conflicts.
 
 It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
-project memory, read usage, the fleet and the connections, and create, update, run or pause schedules.
+project memory, read usage, the fleet and the connections, create, update, run or pause schedules, show an
+artifact a thread published as a card under its message, decide a thread's proposal for another thread's artifact,
+and retract an artifact when you ask.
 
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read a stored
 secret (it sees a connection's description and variable names, never a value), touch a repository's files or run
 commands (its host runs with its own tools off; it reaches only the project's files folder, through `files_*`, for
-short notes), or delete a schedule (yours only). An agent schedule it creates that names no connection is active at
+short notes), make or change an artifact (only worker threads publish them, [artifacts.md](../artifacts.md); it
+starts a thread for one), or delete a schedule (yours only). An agent schedule it creates that names no connection is active at
 once and shows in the chat with Pause; one that runs a script or names a connection waits for you in the Inbox
 ([schedules.md](schedules.md#schedules)).
 
@@ -72,6 +75,7 @@ nothing keeps it warm between wakes.
 | `message.deleted` | You deleted a chat message; disregard it | `principal` |
 | `commitment.due` | A commitment in project memory came due ([Project memory](#project-memory)) | `coordinator` |
 | `memory.upkeep` | The nightly memory upkeep found something that needs judgment | `coordinator` |
+| `artifact.proposal` | A thread published a version of another thread's artifact; the text names the proposal for `artifact_review` | `peer` |
 | `memory.changed` | Memory files were changed on the branch outside the app and wait for its review, never for you ([Project memory](#project-memory)) | `coordinator` |
 | `late.records` | A computer whose standby took its project over is back with work it wrote after the last copy; the thread it became holds `late-records.md` and the changed files (a text file it committed before the takeover is held on the branch instead: in the Inbox, or for its own review when it is memory), to merge and then resolve ([hosts](../infrastructure/hosts.md#the-late-records)) | `relay` |
 
@@ -113,7 +117,7 @@ sequenceDiagram
 - The host gets a fixed system brief (`brief` in `service.go`): it answers or delegates, never does the work itself
   (a short question gets a few sentences; anything that needs files, code, the web, a document, research or more than
   a few lookups becomes `start_thread`, or a message to the thread that owns it, with a one-line reply); its plain
-  text is its reply and streams to you as it writes, `post_message` is only for pointing at threads, an event that needs nothing from you ends without text;
+  text is its reply and streams to you as it writes, `post_message` is only for pointing at threads and showing what they made (a page, a report or anything people look at is an artifact, which only a thread makes), an event that needs nothing from you ends without text;
   open with the outcome or the ask, start threads with needs and never pick a computer, never approve, report idle threads and resolve them
   once their goal is met, curate project memory: review what threads propose, supersede what is no longer true, save
   your decisions and preferences, and record rules only with a cite of your own chat message.
@@ -172,12 +176,12 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 
 | Tool | Does |
 | --- | --- |
-| `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
+| `post_message` | Post a message that points at threads (`thread_refs`), hands you files from the project's files (`files`: paths) or shows artifacts threads published (`artifacts`: names; each a card at its live version, and an unknown name posts nothing and says so). The host's plain text is already its reply |
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, repo, secrets, prefer; `repo` is the project's repository, and another project's is refused), optional `harness`, `model`, and optional `messages`: the ids of the person's chat messages the thread is for, when it is more than the one being answered. The thread keeps those messages word for word with their files (`thread.origin`), shows them at its top, and its agent reads them after the brief |
 | `forward_message` | Pass your chat message (`message`) to a thread word for word; both places show it as forwarded |
 | `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
-| `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
+| `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools, checklist and what it published as artifacts (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
 | `pull_request_files` | What a pull request of the project changes (`number`, optional `repo`, `page`): each file with its status, line counts and patch (4 KB a file, 64 KB in all), `.zeus/` files marked, with a note to have them proposed instead |
@@ -190,6 +194,8 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `memory_supersede` | Replace an entry with a newer one (`text`, and `reason` for why it changed); the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both; a project with a repository commits it to `.zeus/files/`), move to `.trash/`, grep (lines with every word) |
+| `artifact_review` | `show`, `accept` or `reject` (with a `note`) a version a thread proposed for another thread's artifact (`proposal`, from the `artifact.proposal` wake): `show` compares it with the live version; accepted it is the next version, as that thread made it; one made from a version no longer live is never accepted, and that thread is asked to make its change again ([artifacts.md](../artifacts.md#proposals-review-and-retract)) |
+| `artifact_retract` | Take an artifact off every app (`artifact`, and `reason`: what you asked, in your words), only when you ask; its folder is deleted from the repository, whose history keeps it |
 | `files_review` | `show`, `accept` or `reject` (with a `note`) the files threads proposed (`ids`, separated by spaces): `show` gives a diff against the current version; an accepted one is written and committed; one made from a version the file has moved on from comes back `stale` with its text, and nothing is written; one the thread replaced with a later offer answers `replaced`, with the new id in its note |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps and online state, and where set their description, labels and hardware |
 | `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) when it names some, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets`, that a person allows it once for the thread, and that the run reads the values while its transcript shows them redacted |

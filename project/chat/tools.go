@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 
 	"example.com/app/project/inbox"
@@ -57,6 +58,13 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 				return "", err
 			}
 			cm.Files = append(cm.Files, ref)
+		}
+		for _, name := range anyStrings(args["artifacts"]) {
+			ref, err := s.Artifacts.Ref(ctx, project, name)
+			if err != nil {
+				return "", err
+			}
+			cm.Artifacts = append(cm.Artifacts, ref)
 		}
 		if !pointsAtThreads && call.Wake != "" {
 			s.replied.LoadOrStore(call.Wake, &wakeReply{})
@@ -175,6 +183,10 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		return outErr(s.Memory.Supersede(ctx, project, args))
 	case "files_list", "files_read", "files_write", "files_delete", "files_search", "files_review":
 		return outErr(s.Files.Tool(ctx, project, call.Tool, args))
+	case "artifact_review":
+		return outErr(s.Artifacts.Review(ctx, project, args))
+	case "artifact_retract":
+		return outErr(s.Artifacts.Retract(ctx, project, str("artifact"), str("reason")))
 	case "usage":
 		us, err := s.host.Usages(ctx)
 		if err != nil {
@@ -278,6 +290,9 @@ func (s *Coordinator) readThread(ctx context.Context, thread string, since uint6
 			if b.ToolCall.Status == "in_progress" && b.ToolCall.Tool != nil {
 				lines = append(lines, "tool: "+b.ToolCall.Tool.Title)
 			}
+		case *pb.StreamEvent_ArtifactChanged:
+			a := b.ArtifactChanged.Artifact
+			lines = append(lines, "published: "+a.GetTitle()+" v"+strconv.Itoa(int(a.GetVersion()))+" (artifact "+a.GetName()+")")
 		case *pb.StreamEvent_Plan:
 			var steps []string
 			for _, st := range b.Plan.Steps {

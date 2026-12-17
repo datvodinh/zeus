@@ -34,6 +34,12 @@
   --art2: var(--native-color-art-2);
   --art3: var(--native-color-art-3);
   --art4: var(--native-color-art-4);
+  --chart1: var(--native-color-chart-1);
+  --chart2: var(--native-color-chart-2);
+  --chart3: var(--native-color-chart-3);
+  --chart4: var(--native-color-chart-4);
+  --chart5: var(--native-color-chart-5);
+  --chart6: var(--native-color-chart-6);
   --accent: var(--accent-dark);
   --on-accent: var(--native-accent-on-dark);
   /* A faint fill over the page: white at N% in dark, black at half of N% in light. */
@@ -85,6 +91,12 @@
   --art2: var(--native-light-art-2);
   --art3: var(--native-light-art-3);
   --art4: var(--native-light-art-4);
+  --chart1: var(--native-light-chart-1);
+  --chart2: var(--native-light-chart-2);
+  --chart3: var(--native-light-chart-3);
+  --chart4: var(--native-light-chart-4);
+  --chart5: var(--native-light-chart-5);
+  --chart6: var(--native-light-chart-6);
   --accent: var(--accent-light);
   --on-accent: var(--native-accent-on-light);
   --ov: 0 0 0;
@@ -105,7 +117,9 @@
   /* The old names of the main button's fill and label. */
   --tint: var(--accent);
   --tint-on: var(--on-accent);
-  /* Content, the same in both modes: a drawn stand-in for a web page or a terminal, and what sits on a picture. */
+  /* Content, the same in both modes: a drawn stand-in for a web page or a terminal, what sits on a picture, and the
+   * canvas under a page an agent made, white as a browser draws one. */
+  --page-canvas: #fff;
   --shot-page: #f2f2f7;
   --shot-bar: #e5e5ea;
   --shot-dot: #aeaeb2;

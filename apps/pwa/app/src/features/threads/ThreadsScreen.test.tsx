@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
-import { chatView, questionVm, threadVm } from "../../test/vm.ts";
+import { artifactVm, chatView, questionVm, threadVm } from "../../test/vm.ts";
 import { ThreadsScreen } from "./ThreadsScreen.tsx";
 
 afterEach(() => {
@@ -126,4 +126,33 @@ test("a row shows the time today, the weekday within a week, the date before, an
     old.toLocaleDateString([], { month: "short", day: "numeric" }),
     "",
   ]);
+});
+
+test("the project's artifacts lead the tab, and a thread's row carries a chip for each it made", async () => {
+  show({
+    threads: [
+      threadVm({ id: "w1", title: "Plan Q4", state: "working" }),
+      threadVm({ id: "d1", title: "Old work", state: "done" }),
+    ],
+    artifacts: [
+      artifactVm({ name: "board", kind: "html", title: "Release board", thread: "w1", entry: "index.html" }),
+      artifactVm({ name: "q4-plan", title: "Q4 plan", thread: "w1" }),
+    ],
+  });
+  const grid = screen.getByTestId("threads-grid");
+  expect(grid.firstElementChild?.getAttribute("data-testid")).toBe("artifacts-row");
+  expect(screen.getByTestId("artifacts-fold").textContent).toBe("Artifacts · 2");
+  const made = screen.getByTestId("thread-with-artifacts");
+  expect(made.querySelector("b")?.textContent).toBe("Plan Q4");
+  const chips = screen.getAllByTestId("artifact-chip");
+  expect(chips.map((c) => c.textContent)).toEqual(["Release board", "Q4 plan"]);
+  await userEvent.click(chips[1] as HTMLElement);
+  expect(location.pathname).toBe("/p/p1/artifacts/q4-plan");
+  expect(screen.getAllByTestId("thread-card")).toHaveLength(2);
+});
+
+test("with no artifacts there is no row", () => {
+  show({ threads: [threadVm()] });
+  expect(screen.queryByTestId("artifacts-row")).toBeNull();
+  expect(screen.queryByTestId("artifact-chip")).toBeNull();
 });

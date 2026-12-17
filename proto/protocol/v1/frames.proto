@@ -158,6 +158,14 @@ message Request {
     ProjectDelete project_delete = 160;
     BucketAccessGet bucket_access_get = 175;
     AssetList asset_list = 176;
+    // an artifact's versions, newest first; your comment on one
+    ArtifactVersions artifact_versions = 177;
+    ArtifactCommentPost artifact_comment_post = 178;
+    // a page's rows (its bridge.rows); your edit of an artifact in the app
+    ArtifactRows artifact_rows = 179;
+    ArtifactRowPut artifact_row_put = 180;
+    ArtifactRowDelete artifact_row_delete = 181;
+    ArtifactEdit artifact_edit = 182;
   }
 }
 
@@ -220,6 +228,11 @@ message Response {
     EditorTrees editor_trees = 72;
     BucketAccess bucket_access = 73;
     Assets assets = 74;
+    ArtifactVersionList artifact_versions = 75;
+    ArtifactCommentResult artifact_comment = 76;
+    ArtifactRowList artifact_rows = 77;
+    ArtifactRowResult artifact_row = 78;
+    ArtifactEdited artifact_edited = 79;
   }
 }
 

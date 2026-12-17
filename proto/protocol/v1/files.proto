@@ -1,4 +1,4 @@
-// Project files.
+// Project files, and the artifacts worker threads publish for people to look at (docs/product/artifacts.md).
 
 syntax = "proto3";
 
@@ -170,4 +170,179 @@ message Asset {
   int64 size = 2;
   string type = 3;
   int64 modified_ms = 4;
+}
+
+// Artifact is one artifact of a project as its live version has it.
+message Artifact {
+  string project = 1;
+  // Unique in the project: lowercase letters, digits and dashes, e.g. q4-plan.
+  string name = 2;
+  // doc | html | deck | table | chart | diagram | media
+  string kind = 3;
+  string title = 4;
+  // The live version, from 1.
+  int32 version = 5;
+  // The live version's one-line note.
+  string note = 6;
+  // The thread that made it, the only one that publishes its versions.
+  string thread = 7;
+  string thread_title = 8;
+  // The live version's entry file, e.g. index.md or index.html.
+  string entry = 9;
+  // The live version's files, in bytes.
+  int64 size = 10;
+  int64 created_ms = 11;
+  int64 updated_ms = 12;
+  // A doc's first lines, for its card; empty for a page.
+  string excerpt = 13;
+  // Taken off every app by the coordinator's artifact_retract: the apps drop it.
+  bool retracted = 14;
+  // When its page's rows last changed (bridge.rows in the page, artifact_rows for a thread): an open page reads them
+  // again.
+  int64 rows_ms = 15;
+}
+
+// ArtifactRow is one row of a page's data: a key and a JSON value, kept on the project's computer with the page.
+message ArtifactRow {
+  string key = 1;
+  // JSON, at most 8 KB.
+  string value_json = 2;
+  // Who wrote it last: a person's name, or the title of the thread that did.
+  string by = 3;
+  int64 updated_ms = 4;
+}
+
+// ArtifactRows lists a page's rows, by key.
+message ArtifactRows {
+  string project = 1;
+  string name = 2;
+}
+
+// ArtifactRowPut keeps a row of a page's data in place of the one with its key.
+message ArtifactRowPut {
+  string project = 1;
+  string name = 2;
+  string key = 3;
+  string value_json = 4;
+}
+
+// ArtifactRowDelete takes a row of a page's data away.
+message ArtifactRowDelete {
+  string project = 1;
+  string name = 2;
+  string key = 3;
+}
+
+// ArtifactRowList answers ArtifactRows.
+message ArtifactRowList {
+  repeated ArtifactRow rows = 1;
+}
+
+// ArtifactRowResult answers ArtifactRowPut with the row as kept, and ArtifactRowDelete with none.
+message ArtifactRowResult {
+  ArtifactRow row = 1;
+}
+
+// ArtifactEdit is your edit of an artifact's entry file in the app: its next version, made over base.
+message ArtifactEdit {
+  string project = 1;
+  string name = 2;
+  // The version you edited: when another is live by then, the edit is refused (stale_base).
+  int32 base = 3;
+  // The entry file's whole new text.
+  string text = 4;
+}
+
+// ArtifactEdited answers ArtifactEdit with the artifact at its new version.
+message ArtifactEdited {
+  Artifact artifact = 1;
+}
+
+// ArtifactChanged is artifact.changed, a new version. In the project chat (id art:<name>) it is the artifact's
+// record; in its thread (id art:<name>@<version>) it marks where the thread published that version.
+message ArtifactChanged {
+  Artifact artifact = 1;
+}
+
+// ArtifactRef is an artifact's card under a message, naming the version the message reports.
+message ArtifactRef {
+  string name = 1;
+  int32 version = 2;
+  string title = 3;
+  string kind = 4;
+}
+
+// ArtifactVersions lists an artifact's versions, newest first.
+message ArtifactVersions {
+  string project = 1;
+  string name = 2;
+}
+
+// ArtifactVersionInfo is one version of an artifact as the version menu shows it.
+message ArtifactVersionInfo {
+  int32 version = 1;
+  string title = 2;
+  string note = 3;
+  // The thread that published it; empty when a person made it on the branch.
+  string thread = 4;
+  string thread_title = 5;
+  int64 created_ms = 6;
+  // Its kind and the file it opens at: a later version may change either.
+  string kind = 7;
+  string entry = 8;
+}
+
+// ArtifactVersionList answers ArtifactVersions.
+message ArtifactVersionList {
+  repeated ArtifactVersionInfo versions = 1;
+}
+
+// ArtifactComment is a person's comment on an artifact, or the agent's answer to one.
+message ArtifactComment {
+  string id = 1;
+  string project = 2;
+  // The artifact's name.
+  string artifact = 3;
+  // The version it was made on.
+  int32 version = 4;
+  // What it is pinned to: slide:<id>, row:<key>, node:<id>, section:<slug>, item:<id>, or empty for the whole
+  // artifact. It follows the anchor into newer versions.
+  string anchor = 5;
+  // What the anchor showed when the comment was made, e.g. "Slide 2 · Revenue".
+  string label = 6;
+  string text = 7;
+  // human | agent
+  string author = 8;
+  string author_name = 9;
+  // An answer names the comment it answers; the thread that answered is thread.
+  string reply_to = 10;
+  string thread = 11;
+  // Sent to the thread that made the artifact, which answers it.
+  bool to_agent = 12;
+  // A comment sent to the agent that it answered.
+  bool answered = 13;
+  // The version that addressed it, when the answer came after a newer one.
+  int32 answered_in = 14;
+  int64 created_ms = 15;
+}
+
+// ArtifactCommented is artifact.comment, on the project's chat stream (id cm:<id>): a new comment, or one answered.
+message ArtifactCommented {
+  ArtifactComment comment = 1;
+}
+
+// ArtifactCommentPost keeps your comment on an artifact; to_agent also sends it to the thread that made it.
+message ArtifactCommentPost {
+  string project = 1;
+  string name = 2;
+  int32 version = 3;
+  string anchor = 4;
+  string label = 5;
+  string text = 6;
+  bool to_agent = 7;
+}
+
+// ArtifactCommentResult answers ArtifactCommentPost.
+message ArtifactCommentResult {
+  ArtifactComment comment = 1;
 }

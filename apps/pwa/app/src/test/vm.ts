@@ -1,6 +1,7 @@
 // Builders for the view models a faked client hands to screens: every field present, overrides on top.
 import type {
   ApprovalVm,
+  ArtifactVm,
   ChatView,
   DesktopVm,
   FleetView,
@@ -217,7 +218,28 @@ export function chatView(over: Partial<ChatView> = {}): ChatView {
     workingSinceMs: 0,
     threads: [],
     pulls: [],
+    artifacts: [],
     loaded: true,
+    ...over,
+  };
+}
+
+export function artifactVm(over: Partial<ArtifactVm> = {}): ArtifactVm {
+  return {
+    project: "p1",
+    name: "q4-plan",
+    kind: "doc",
+    title: "Q4 plan",
+    version: 1,
+    note: "",
+    thread: "th1",
+    threadTitle: "Plan Q4",
+    entry: "index.md",
+    size: 120,
+    createdMs: 1_000,
+    updatedMs: 2_000,
+    excerpt: "# Q4 plan\n\nShip the team plan.",
+    rowsMs: 0,
     ...over,
   };
 }

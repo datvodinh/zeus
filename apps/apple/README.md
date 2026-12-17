@@ -144,6 +144,22 @@ item moves, new items append at the bottom without shifting anything, and red ma
 - The Live Activity shows the title, the step and up to eight progress bars; the Dynamic Island shows the step count.
   When the thread needs you, Mochi asking takes the leading spot (its head in the compact and minimal island).
 
+## Artifacts
+
+What worker threads publish (`docs/product/artifacts.md`), in `Features/Artifacts/`: the Overview's row
+(`ArtifactsRow`, `ArtifactPreview`, `ArtifactThumb`), See all (`ArtifactsScreen`), the cards and chips
+(`ArtifactCards`), and the viewer (`ArtifactScreen`, `ArtifactBody`). Addresses, the card's line and which files a doc
+may show are `ArtifactWords` in `AppRules/Artifacts/`, tested on Linux.
+
+- A doc is `MarkdownStack` with `images` on: a line that is only a picture draws it, from the version's own files only
+  (`ArtifactWords.bundlePath`); a picture from anywhere else shows its words.
+- A page is `ArtifactWeb`, a `WKWebView` with a non-persistent data store that opens no window, takes no back or
+  forward swipe and cancels every navigation off the page's own address (`ArtifactWebRules`, whose
+  `decidePolicyFor` keeps WebKit's `@MainActor` handler type: without it WebKit never calls the method). A preview
+  is the same at the tile's zoom, taking no touch (on the Mac `ArtifactWebInert` takes no click).
+- On the desk `Nav.fill` lays the viewer over the window (`DeskRoot`): what it covers is hidden from VoiceOver, the
+  Mac's toolbar line goes, and Escape gives it back to the pane first (`EscapeStep.fill`).
+
 ## Screen states
 
 Every screen follows the native states spec (`Common/States.swift`, `Common/Scenes.swift`).

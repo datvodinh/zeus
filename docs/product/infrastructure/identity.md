@@ -74,6 +74,8 @@ Code: `broker/pkg/auth`.
   the session into a broker passkey page. Passkeys and links rely on `/.well-known/apple-app-site-association`, served
   only for `BROKER_APPLE_APP_IDS`.
 - HTTP responses carry `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`.
+  An artifact's page under `/c/` has headers of its own instead: a sandbox, no referrer, and only the app may frame
+  it ([artifacts.md](../artifacts.md#the-content-host)).
   The HTTP listener speaks plain HTTP: put TLS in front of it (see [run-a-broker.md](run-a-broker.md)).
 
 ## Machine identity

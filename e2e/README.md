@@ -20,6 +20,18 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
 - `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners (pull requests that touch the apps, and dispatch).
+  A test that reads the text of a page in a web view has the runner evaluate its queries (`XCTDisableRemoteQueryEvaluation`,
+  as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s.
+  XCTest then cannot answer the notifications alert of a first launch, which takes whichever tap comes after it, so
+  `AppCase.launch` has a Debug app not ask in such a test (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`). It
+  reads and taps inside the page last: on the runner's simulator a stuck Screen Time service soon leaves the app unable
+  to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
+  three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`, `ArtifactKindsTests`). On
+  the iPad simulator GitHub runs, a key `typeKey` presses with no text field focused (Escape) never reaches the app,
+  whichever side evaluates the queries, while its touches and the text typed into a field do: it shows the software
+  keyboard, so no hardware keyboard is attached (an event log in the app, 2026-12-17). `DeskTests.testEscapeOrder`
+  cannot pass there, and `KeyboardTests`' keys are unproven; the desk's Escape is `EscapeTests`' order in `AppRules`
+  and a check by hand.
 
 GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
@@ -45,7 +57,8 @@ Fake Claude scenarios: rules match the prompt by substring, first match wins, so
 `start:` rules (peer and resume prompts quote thread titles). Besides text, tools and MCP calls, a step can sleep
 (`sleep_ms`, cut short by an interrupt, which is how steer is tested), hit the usage limit (`limit`), crash (`fail`) or
 end the turn and then exit (`exit`, a process that closes between turns). Text and MCP arguments take templates: `{{env.x}}`, `{{last.x}}` (the last MCP result) and `{{var.x}}`; each
-`start_thread` result sets `{{var.thread1}}`, `{{var.thread2}}` and so on, in order. `E2E_TIME_MARK_SECONDS` (debug
+`start_thread` result sets `{{var.thread1}}`, `{{var.thread2}}` and so on, in order. A rule's `capture` keeps the first
+group of each pattern it finds in the prompt as `{{var.name}}`, such as the id of the comment a thread was woken to answer. `E2E_TIME_MARK_SECONDS` (debug
 builds) shortens the gap before the app draws a time mark in the chat. Fake Codex steps use `cmd` and `write`
 instead of tools (each asks for approval); it is signed in unless `FAKE_CODEX_SIGNED_OUT` is set, and a device sign-in
 finishes when the test creates `codex-device-ok` (or `codex-device-deny`, or `codex-device-expire` for a code that

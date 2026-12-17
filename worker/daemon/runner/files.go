@@ -16,6 +16,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"example.com/app/shared/common/toolsock"
+	"example.com/app/worker/daemon/artifacts"
 )
 
 // The project folder: every run gets its own copy of the project's files at <work>/projects/<project>/<thread>/,
@@ -328,6 +331,52 @@ func (r *run) syncUp(ctx context.Context) []string {
 func insideDir(dir, p string) bool {
 	rel, err := filepath.Rel(dir, p)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// keepArtifactsOut has git leave artifacts/ out of a worktree's commits: the drafts of what the thread publishes are
+// not part of its pull request. A repository with an artifacts/ folder of its own keeps it as it is.
+func keepArtifactsOut(dir string) {
+	p := filepath.Join(dir, "artifacts")
+	if _, err := os.Stat(p); err == nil {
+		return
+	}
+	if os.MkdirAll(p, 0o750) == nil {
+		_ = os.WriteFile(filepath.Join(p, ".gitignore"), []byte("*\n"), 0o644) //nolint:gosec // a .gitignore in the run's own worktree
+	}
+}
+
+// artifactTool answers the artifact tools, which reach the project's computer over this machine's certificate,
+// a publish after the publish gate here; ok is false for any other tool.
+func (r *run) artifactTool(ctx context.Context, tool string, args json.RawMessage) (toolsock.Response, bool) {
+	switch tool {
+	case "artifact_publish", "artifact_get", "artifact_list", "artifact_comments", "artifact_reply", "artifact_rows":
+	default:
+		return toolsock.Response{}, false
+	}
+	c, base, err := r.d.httpClient()
+	if err != nil {
+		return toolsock.Response{Error: err.Error()}, true
+	}
+	a := artifacts.Run{ID: r.id, Dir: r.cwd, Known: r.scanner().Known, Client: c, Base: base}
+	var text string
+	switch tool {
+	case "artifact_publish":
+		text, err = a.Publish(ctx, args)
+	case "artifact_get":
+		text, err = a.Get(ctx, args)
+	case "artifact_comments":
+		text, err = a.Comments(ctx, args)
+	case "artifact_reply":
+		text, err = a.Reply(ctx, args)
+	case "artifact_rows":
+		text, err = a.Rows(ctx, args)
+	default:
+		text, err = a.List(ctx)
+	}
+	if err != nil {
+		return toolsock.Response{Error: err.Error()}, true
+	}
+	return toolsock.Response{Text: text}, true
 }
 
 // stageUp sends what the run left in its staging folder that changed since it last went up: each file to this

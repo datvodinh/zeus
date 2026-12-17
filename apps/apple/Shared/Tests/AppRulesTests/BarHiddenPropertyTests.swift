@@ -9,7 +9,8 @@ struct BarHiddenPropertyTests {
     private static let routes: [Route] = [
         .chat("p"), .thread("t"), .overview("p"), .newThread("p"), .control("d"), .approval("a"), .inboxItem("i"),
         .change(.work(thread: "t")), .changedFile(.work(thread: "t"), "a.go"), .files("p", "/"), .schedule("p", "s"),
-        .machine("m"), .desktops("m"), .agents, .credential("k"), .library("p"), .settings
+        .machine("m"), .desktops("m"), .agents, .credential("k"), .library("p"), .settings, .artifacts("p"),
+        .artifact("p", "a")
     ]
 
     @Test func hiddenExactlyWhileAScreenOwnerIsInTheStack() throws {

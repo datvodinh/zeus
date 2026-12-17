@@ -2,7 +2,6 @@
 // offers VS Code: the editor page opens the agents' own trees there.
 import { Icon } from "@app/ui";
 import { useState } from "react";
-import { ArtifactTabs } from "../../components/chrome/ArtifactTabs.tsx";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { folder, parent } from "../../components/files/words.ts";
@@ -28,10 +27,9 @@ export function FilesScreen({ project }: { project: string }) {
   return (
     <div>
       <Tbar
-        title={wide ? (p?.name ?? "") : "Artifacts"}
-        sub={wide ? "Artifacts" : undefined}
+        title={wide ? (p?.name ?? "") : "Files"}
+        sub={wide ? "Files" : undefined}
         left={!wide && <Back to={`/p/${project}`} />}
-        right={<ArtifactTabs project={project} on="Files" />}
       />
       {editor && (
         <div className="row edwhere" data-testid="files-where">

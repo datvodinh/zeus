@@ -45,6 +45,8 @@ final class Nav {
     var pip: String?
     /// The thread whose live frame is open over its feed. Here, not in the thread page, so Escape reaches it.
     var frame: String?
+    /// The desk: the artifact filling the window, at the version the pane showed. Here, so Escape reaches it.
+    var fill: ArtifactVm?
     /// A message search found, which its chat scrolls to and marks.
     var found: FoundMessage?
     /// iPhone: the thread an Overview row opened, so its page zooms out of that row.
@@ -229,11 +231,13 @@ final class Nav {
         pane = false
         projectsPath = []
         frame = nil
+        fill = nil
     }
 
     /// What the desk's Escape closes next: the palette, then the live frame, then the pane.
     func escapes(paneShown: Bool) -> EscapeStep {
-        EscapeStep.next(searching: searching, frame: frame, pane: paneShown, pages: projectsPath)
+        let filled = fill.map { Route.artifact($0.project, $0.name) }
+        return EscapeStep.next(searching: searching, filled: filled, frame: frame, pane: paneShown, pages: projectsPath)
     }
 
     func escape(paneShown: Bool) {
@@ -241,6 +245,7 @@ final class Nav {
         case .palette:
             searching = false
             query = ""
+        case .fill: fill = nil
         case .frame: frame = nil
         case .pane: closePane()
         case .nothing: break
@@ -259,13 +264,14 @@ final class Nav {
         let of: (Route) -> Bool = { r in
             switch r {
             case .chat(let p), .threads(let p), .schedules(let p), .overview(let p), .newThread(let p), .files(let p, _),
-                .schedule(let p, _), .scheduleRun(let p, _, _), .library(.some(let p)):
+                .schedule(let p, _), .scheduleRun(let p, _, _), .library(.some(let p)), .artifacts(let p), .artifact(let p, _):
                 p == project
             case .thread(let id): gone(id)
             default: false
             }
         }
         if lastProject == project { lastProject = nil }
+        if fill?.project == project { fill = nil }
         if projectsPath.contains(where: of) { projectsPath = [] }
         if projectSettings == project { projectSettings = nil }
     }
@@ -325,6 +331,8 @@ struct RouteView: View {
         case .newThread(let p): NewThreadPage(project: p)
         case .overview(let p): OverviewScreen(project: p).fileHost()
         case .files(let p, let path): FolderPage(project: p, path: path).fileHost()
+        case .artifacts(let p): ArtifactsScreen(project: p)
+        case .artifact(let p, let name): ArtifactScreen(project: p, name: name).id("\(p)/\(name)")
         case .inbox: InboxScreen()
         case .inboxItem(let id): InboxItemScreen(id: id)
         case .approval(let id): ApprovalScreen(id: id)

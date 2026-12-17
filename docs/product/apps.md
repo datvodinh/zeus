@@ -96,7 +96,7 @@ iPad's differences are at the end of this section):
   project's chat, Inbox, Schedules or Machines. What the iPhone pushes over the chat (the Overview, a thread, a
   folder) goes on `nav.projectsPath`, which the Mac shows in the pane beside the chat, with the project's Overview at
   its root. `nav.pane` says whether the pane is open; the chat's threads button opens and closes it, a thread tag in
-  the chat opens it on that thread, and Escape closes it (after the palette and the live frame, below).
+  the chat opens it on that thread, and Escape closes it (after the palette, a filled page and the live frame, below).
 - The pane (`DeskPaneColumn`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
   with a thread's own back button calling `nav.back()`. It has no navigation stack of its own, because a stack
   inside the inspector pushes over the whole main column on macOS 27 and the chat disappears.
@@ -141,8 +141,8 @@ iPad's differences are at the end of this section):
   close and full size. Both only watch. While the screen is live, Open in New Window, first in the thread's ··· menu,
   opens the same screen window.
 - Whether the live frame is open over a thread is `nav.frame`, not the thread page's own state, so the window's Escape
-  reaches it: Escape closes the palette, then the live frame, then the pane, and with none open does nothing
-  (`EscapeStep` in `AppRules`).
+  reaches it: Escape closes the palette, then a page filling the window, then the live frame, then the pane, and with
+  none open does nothing (`EscapeStep` in `AppRules`).
 - Mochi sits in the menu bar (`MacMenuBar`, a `MenuBarExtra` in window style): the open questions, answerable there,
   then the working threads with their x/y and step, and Open. The icon is Mochi's template glyph (`MenuBar` in the
   asset catalog, drawn in `zeus/design-system/mac/menubar`), swapped for the one with a dot while something needs
@@ -171,8 +171,8 @@ iPad's differences are at the end of this section):
   and picture in picture floats over the app (`PipScreen`) and closes the thread in the pane, since there is no
   second window. Changing width carries the Projects stack across, keeping the page on top (`DeskPane`). A project's
   pages have no segmented control. The palette's rows take a tap; arrows, Return and Escape work from a keyboard.
-  Escape closes the live frame, then the pane, from a hardware keyboard too: a key command, off while it would close
-  nothing.
+  Escape gives a filled page back to the pane, then closes the live frame, then the pane, from a hardware keyboard
+  too: a key command, off while it would close nothing.
 - The iPad's sizes follow its layout (`SizesFollowLayout`): its desk is the Mac's window at the Mac's sizes (chat
   text 19, the input bar 50 tall, round buttons 40), and its compact width is the iPhone at the iPhone's. Each
   layout keeps its own Text size step (`textSizeDesk` and `textSize`), so the desk opens on the Mac's sizes whatever
@@ -276,7 +276,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
   Inbox, Schedules (the agenda) and Machines (Machines, Agents and Connections tabs, `MachinesPage.tsx`) open in the
   main column; `/library` opens the last project's Overview on Outputs, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced (the Mac's Settings window has no Usage), and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Connection) covers the whole window, wherever the page that opens it sits. Old
-  addresses (`/workers`, `/connections`, `/credentials`, `/machines/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
+  addresses (`/workers`, `/connections`, `/credentials`, `/machines/credentials`, `/settings/agents`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
   `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
   `/schedules`) and Machines, with no Search button. Search is the Projects page's field, always under its title
@@ -652,11 +652,12 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
   **Overview** (`Features/Overview/`, design system 43), a full page with back, "Overview" and a glass plus
   that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav
-  row. Threads lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
+  row. Threads leads with the project's artifacts when it has any ("Artifacts · N", a row of live previews and See
+  all, [artifacts.md](artifacts.md#in-the-apps)), then lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
   too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways; on a card the time never truncates, the thread name gives way) and Done (finished threads, the latest
   five then "N more"), as rows on the page with no wells: the thread's icon, the title and the time of the last
-  activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow “Push the branch”?" for a confirmation, the command staying in the panel), and for a working computer thread its live picture and the files it made, joined to the
-  icon by a curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
+  activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow “Push the branch”?" for a confirmation, the command staying in the panel), and for a working computer thread its live picture, then a chip for each artifact the thread published and the files it made (the chips that fit
+  the width, then "+N"), joined to the icon by a curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
   the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the
   keyboard up) whose first message starts the thread in the project (`thread.spawn` with
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
@@ -922,6 +923,25 @@ the message waits as Sending until they are done. Chat messages show your files 
 coordinator's as file cards. The web app copies all of it ([Web app](#web-app), Files and Attachments), with Upload
 File and Project Files on its plus and drop on the chat; search with no project returns nothing from a project held
 on its coordinator's computer ([gaps.md](../engineering/gaps.md#memory-and-project-files)).
+
+## Artifacts
+
+What worker threads publish ([artifacts.md](artifacts.md)), drawn from the core's records: `ChatView.artifacts`
+(newest first), a message's `artifacts` cards, and the thread's `artifact` item where it published. The web app's
+row, previews, cards and chips are in `components/artifacts` and the viewer and See all in `features/artifacts`
+(`/p/:project/artifacts` and `/p/:project/artifacts/:name`, in the pane on a wide window); the Apple apps' are in
+`Features/Artifacts` (`Route.artifacts`, `Route.artifact`), with `ArtifactWords` in `AppRules`.
+
+- The Overview's Threads tab opens with "Artifacts · N" and its row of previews when there are any; the heading folds
+  it (kept per device), See all opens the grid. A thread row carries a chip per artifact it made.
+- A doc is drawn with the app's own Markdown at 17 points in a reading column, its pictures only from its own files;
+  a page runs in a frame at a signed address the app asks for (`/open`) and shares between the row and the viewer
+  for a minute.
+- Which versions you opened is kept on the device (the browser's storage on the web, the app's defaults on Apple), so
+  the dot is per device.
+- On the desk (the Mac, the iPad and a wide web window) the viewer opens in the pane; Fill the Window lays it over
+  the sidebar and the chat, and Escape or the button gives it back to the pane. On the Mac the window's toolbar is
+  hidden while it fills, and the sandbox's sheet has Done.
 
 ## Finish setup
 

@@ -170,6 +170,12 @@
   border: 0;
   background: var(--sep);
 }
+.md-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
 .md a,
 .md-line a {
   color: inherit;

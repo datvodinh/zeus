@@ -3,6 +3,7 @@
 package secrets
 
 import (
+	"path"
 	"regexp"
 	"strings"
 )
@@ -21,3 +22,28 @@ var shapes = regexp.MustCompile(strings.Join([]string{
 
 // Match reports whether b holds something shaped like a secret.
 func Match(b []byte) bool { return shapes.Match(b) }
+
+// Index is where the first thing shaped like a secret starts in b, or -1.
+func Index(b []byte) int {
+	if loc := shapes.FindIndex(b); loc != nil {
+		return loc[0]
+	}
+	return -1
+}
+
+// fileNames are the files whose names say they hold secrets, whatever they contain.
+var fileNames = []string{
+	".env", ".env.*", "*.pem", "*.key", "*.p12", "*.p8", "*.pfx", "*.keystore", "*.jks", "id_rsa*", "id_ed25519*", "id_ecdsa*",
+	".npmrc", ".pypirc", ".netrc", "credentials.json", "credentials", "*.tfstate", "secrets.*",
+}
+
+// FileName reports whether a file's name alone says it holds a secret.
+func FileName(rel string) bool {
+	base := path.Base(rel)
+	for _, p := range fileNames {
+		if ok, _ := path.Match(p, base); ok {
+			return true
+		}
+	}
+	return false
+}

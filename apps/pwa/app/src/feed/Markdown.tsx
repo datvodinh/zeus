@@ -57,7 +57,10 @@ function words(text: string, at: At | undefined, key: string): ReactNode {
   );
 }
 
-function block(b: Block, at: At | undefined, key: string): ReactNode {
+/** Where a document's picture is: its own file's address, or undefined for one it does not hold. */
+export type Pictures = (src: string) => string | undefined;
+
+function block(b: Block, at: At | undefined, key: string, pics?: Pictures): ReactNode {
   switch (b.kind) {
     case "heading": {
       const level = Math.min(b.level, 3);
@@ -110,7 +113,7 @@ function block(b: Block, at: At | undefined, key: string): ReactNode {
     case "quote":
       return (
         <blockquote key={key} className="md-quote" data-testid="markdown-quote">
-          {b.blocks.map((x, i) => block(x, at, `${key}.${i}`))}
+          {b.blocks.map((x, i) => block(x, at, `${key}.${i}`, pics))}
         </blockquote>
       );
     case "table":
@@ -142,16 +145,29 @@ function block(b: Block, at: At | undefined, key: string): ReactNode {
       );
     case "rule":
       return <hr key={key} className="md-rule" />;
+    case "image": {
+      const src = pics?.(b.src);
+      if (!src)
+        return (
+          <p key={key} className="md-p">
+            {b.alt || b.text}
+          </p>
+        );
+      return (
+        <img key={key} className="md-img" src={src} alt={b.alt} loading="lazy" data-testid="markdown-image" />
+      );
+    }
   }
 }
 
 /** A message's text as Markdown (design system 58): headings, lists, tasks, code, quotes, tables and rules, with
- * the threads, pull requests and commits it names as live tags. Blocks sit 14 apart at 21, and code has Copy. */
-export function markdown(text: string, at?: At): ReactNode {
-  const all = blocks(text);
+ * the threads, pull requests and commits it names as live tags. Blocks sit 14 apart at 21, and code has Copy.
+ * `pics`: a document's pictures, drawn only from the files it holds; a message draws none. */
+export function markdown(text: string, at?: At, pics?: Pictures): ReactNode {
+  const all = blocks(text, !!pics);
   const first = all[0];
   // One paragraph is the common case: no wrapper, the words flow as before.
   if (all.length === 1 && first?.kind === "para")
     return <span className="md-line">{words(first.text, at, "0")}</span>;
-  return <div className="md">{all.map((b, i) => block(b, at, String(i)))}</div>;
+  return <div className="md">{all.map((b, i) => block(b, at, String(i), pics))}</div>;
 }

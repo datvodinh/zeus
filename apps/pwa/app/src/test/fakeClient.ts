@@ -1,5 +1,8 @@
 // The client boundary, faked: views a test sets, requests it answers, and a record of what the screen sent.
 import {
+  type ArtifactBodyVm,
+  type ArtifactCommentsVm,
+  type ArtifactVm,
   type ChatView,
   type Client,
   type Connection,
@@ -14,6 +17,7 @@ import {
 } from "@app/client";
 import { type Response, ResponseSchema } from "@app/protocol";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { bodyVm } from "./kindsKit.ts";
 import { chatView, fleetView, inboxView, stepsView, threadView } from "./vm.ts";
 
 /** What a faked request answers with: one case of the Response's result. */
@@ -39,6 +43,10 @@ export class FakeClient {
   steps = new Map<string, StepsView>();
   inbox: InboxView = inboxView();
   fleet: FleetView = fleetView();
+  /** What the core reads from an entry, by the entry's text. */
+  bodies = new Map<string, ArtifactBodyVm>();
+  /** An artifact's comments, by project/name. */
+  comments = new Map<string, ArtifactCommentsVm>();
   closed = false;
 
   private handlers = new Map<string, Handler>();
@@ -56,6 +64,13 @@ export class FakeClient {
     steps: (id: string): StepsView => this.steps.get(id) ?? stepsView({ thread: id }),
     threads: (project: string) => this.core.chat(project).threads,
     pulls: (project: string): PullVm[] => this.pulls.get(project) ?? this.core.chat(project).pulls,
+    artifacts: (project: string): ArtifactVm[] => this.core.chat(project).artifacts,
+    artifact: (project: string, name: string): ArtifactVm | null =>
+      this.core.chat(project).artifacts.find((a) => a.name === name) ?? null,
+    artifactBody: (kind: string, _entry: string, text: string): ArtifactBodyVm =>
+      this.bodies.get(text) ?? bodyVm({ kind, error: "This test set no body for the entry." }),
+    artifactComments: (project: string, name: string, _present: string[]): ArtifactCommentsVm =>
+      this.comments.get(`${project}/${name}`) ?? { comments: [], pins: [] },
     inbox: (): InboxView => this.inbox,
     fleet: (): FleetView => this.fleet,
     cursors: (): { stream: string; sinceSeq: string }[] => [],

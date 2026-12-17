@@ -66,6 +66,9 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		if req.Tool == "file_propose" {
 			return r.proposeFile(ctx, req.Args)
 		}
+		if res, ok := r.artifactTool(ctx, req.Tool, req.Args); ok {
+			return res
+		}
 		if req.Tool == "open_pull_request" {
 			req.Args = r.pullRequestArgs(req.Args)
 			if why := r.branchSecret(req.Args); why != "" {

@@ -56,7 +56,7 @@ extension FeedEntry {
                 return id != s.openThought
             case .thread(_, _, let t):
                 return !s.inThread && !s.tagged.contains(t.id)
-            case .started:
+            case .started, .artifact:
                 return s.inThread
             case .approval(_, _, let a):
                 return a.status == "pending"

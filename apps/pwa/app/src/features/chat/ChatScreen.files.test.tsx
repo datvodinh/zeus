@@ -24,6 +24,7 @@ const mine = (files: { path: string; size: number; mime: string }[], text = ""):
   approvalRefs: [],
   outputs: [],
   files,
+  artifacts: [],
   thread: "",
   threadTitle: "",
 });

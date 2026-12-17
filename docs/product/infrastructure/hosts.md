@@ -414,7 +414,7 @@ The tombstone (`deleted_projects`) is kept for good, with what each computer sti
 (`project/projects/delete.go`) tells each run of the project that is not over to end, then deletes in one
 transaction every row `project/carry` moves (with `state_changes`, which cascades), the project's events on the
 `inbox` and `projects` streams, and then its blobs: files and their versions, checkpoints, covers and step
-pictures. Each computer, on `ProjectForget` (`worker/daemon/forget.go`), removes the folders its runs left
+pictures, and its artifacts' files. Each computer, on `ProjectForget` (`worker/daemon/forget.go`), removes the folders its runs left
 (`work/<thread>` and `work/projects/<project>`, a worktree leaving its repository's list too; a run still there
 keeps its folder), the coordinator's clone (`project/repos/<project>`) and its copies (`copies/<project>` and the
 rows it set aside, `<project>.aside`). The broker deletes the sealed backup and its row, `project_homes`, the asides

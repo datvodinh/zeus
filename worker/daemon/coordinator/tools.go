@@ -37,10 +37,11 @@ func Tools() []m.Tool {
 	}
 	return []m.Tool{
 		{
-			Name: "post_message", Description: "Post a message in the project chat that points at threads (thread_refs). Your plain text is already your reply.",
+			Name: "post_message", Description: "Post a message in the project chat that points at threads (thread_refs) or shows what they made (files, artifacts). Your plain text is already your reply.",
 			Schema: m.Obj(map[string]any{
 				"text": m.Str("markdown"), "thread_refs": m.Arr(m.Str("thread id"), "threads this message is about"),
-				"files": m.Arr(m.Str("path in the project's files"), "files to show as cards under the message"),
+				"files":     m.Arr(m.Str("path in the project's files"), "files to show as cards under the message"),
+				"artifacts": m.Arr(m.Str("artifact name"), "artifacts threads published, shown as cards under the message at their live version"),
 			}, "text"),
 		},
 		{
@@ -159,6 +160,14 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"ids": m.Str("proposal ids, separated by spaces"), "action": m.Str("show | accept | reject"), "note": m.Str("reject: why, kept with the proposal")}, "ids", "action"),
 		},
 		{Name: "files_delete", Description: "Move a file to .trash/ in the project's files.", Schema: m.Obj(map[string]any{"path": m.Str("the file")}, "path")},
+		{
+			Name: "artifact_review", Description: "Show, accept or reject a version a thread proposed for another thread's artifact; the wake names the proposal. show compares it with the live version (files added, changed and removed, the entry's diff). Accepted, it is the next version, as the thread that proposed it made it; one made from an older version than the live one is never accepted, and that thread is asked to make its change again. The thread hears your answer either way. You decide; you never make or change an artifact.",
+			Schema: m.Obj(map[string]any{"proposal": m.Str("the proposal's id"), "action": m.Str("show | accept | reject"), "note": m.Str("reject: why, for the thread that proposed it")}, "proposal", "action"),
+		},
+		{
+			Name: "artifact_retract", Description: "Take an artifact off every app, only when the person asks: its versions, comments and proposals go, and its folder is deleted from the project's repository, whose history keeps it. It cannot be undone from the apps.",
+			Schema: m.Obj(map[string]any{"artifact": m.Str("its name"), "reason": m.Str("what the person asked, in their words")}, "artifact", "reason"),
+		},
 		{
 			Name: "files_search", Description: "Search the project's text files like grep: lines holding every word, case-insensitive.",
 			Schema: m.Obj(map[string]any{"query": m.Str("words"), "prefix": m.Str("only paths under this")}, "query"),
