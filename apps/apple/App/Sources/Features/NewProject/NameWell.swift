@@ -1,7 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// The project's name: large and centered on the iPhone, leading on the Mac. Return creates.
+/// The project's name: large and centered on the iPhone, leading on the Mac. Return creates once the project has all
+/// it needs, and on the iPhone it is Done: it puts the keyboard away either way.
 struct NameWell: View {
     @Binding var name: String
     let typing: FocusState<Bool>.Binding
@@ -18,6 +19,7 @@ struct NameWell: View {
             .autocorrectionDisabled()
             #if os(iOS)
                 .textInputAutocapitalization(.sentences)
+                .submitLabel(.done)
             #endif
             .focused(typing)
             .onSubmit(submit)

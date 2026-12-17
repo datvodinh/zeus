@@ -131,6 +131,58 @@ final class NewProjectTests: ShotCase {
         XCTAssertEqual(made?["repository"] as? String, "acme/market-notes", "the GitHub App made it")
     }
 
+    /// The keyboard never holds the sheet: Done, a touch outside the name and the start of a scroll each put it away,
+    /// and every repository is in reach after it.
+    func testTheKeyboardGoesAndTheFormStaysInReach() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        _ = try await broker.project("Ledger")
+        let names = ["pricing-study", "billing-web", "docs-site", "checkout", "mobile-ci", "landing", "infra"]
+        for name in names { try await broker.repository(name) }
+        try await broker.machine("linux-01", repos: names.map { "acme/\($0)" })
+        try await launch()
+        openSheet()
+        see(repo("checkout"))
+        let up = { self.app.keyboards.count > 0 }, down = { self.app.keyboards.count == 0 }
+
+        type("project-name", "Trials")
+        XCTAssertTrue(up())
+        XCTAssertTrue(el("create-project").isHittable, "Create rides above the keyboard")
+        picture("NewProjectKeyboard")
+        let done = app.keyboards.buttons.matching(NSPredicate(format: "identifier ==[c] 'done' OR label ==[c] 'done'")).firstMatch
+        see(done)
+        done.tap()
+        try await eventually("Done puts the keyboard away") { down() }
+        see(el("new-project-sheet"))
+        XCTAssertFalse(el("create-project").isEnabled, "a name alone creates nothing")
+        XCTAssertEqual(el("project-name").value as? String, "Trials")
+
+        el("project-name").tap()
+        try await eventually("the keyboard is back") { up() }
+        app.staticTexts["New Project"].firstMatch.tap()
+        try await eventually("a touch outside the name puts the keyboard away") { down() }
+        see(el("new-project-sheet"))
+
+        el("project-name").tap()
+        try await eventually("the keyboard is back") { up() }
+        let from = el("coordinator-row").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)))
+        try await eventually("the start of a scroll puts the keyboard away") { down() }
+        picture("NewProjectKeyboardGone")
+
+        // A row touched with the keyboard up is still chosen.
+        el("project-name").tap()
+        try await eventually("the keyboard is back") { up() }
+        let top = repo("pricing-study")
+        top.tap()
+        try await eventually("the keyboard is away") { down() }
+        XCTAssertTrue(top.isSelected, "what is touched still acts")
+        repo("infra").tap()
+        XCTAssertTrue(repo("infra").isSelected, "the last repository is in reach")
+        XCTAssertEqual(el("project-name").value as? String, "Trials", "your name stays")
+        XCTAssertTrue(el("create-project").isEnabled)
+    }
+
     func testNoComputerThenAddingOne() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()

@@ -740,8 +740,10 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   name, the coordinator's computer and the repositories. `MochiRow` is the iPhone's row (native scrolling that snaps,
   twelve looks nine times over, put back in the middle copy when it rests); `MochiGrid` is the Mac's. A repository row
   names its computers (`Repos.items`) and picking one fills an empty name. Create is pinned under the form with a line
-  over it for a failure. Only the repositories scroll; with no room for the whole Coordinator row (the keyboard) the row
-  goes, and at a Text size where the form itself has no room the form scrolls. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
+  over it for a failure. Only the repositories scroll while they have at least 120 of height; when the keyboard or a
+  large Text size leaves less, the whole form scrolls (`FormLaying`). On the iPhone the keyboard never holds the
+  sheet: the name's Return key is Done and puts it away (and creates, once the project has all it needs), and so does
+  a touch anywhere but the name (which still acts: a repository touched is chosen) and the start of a scroll. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
   the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
   Mac). The web's sheet is the Mac's board (`features/onboarding/NewProjectSheet.tsx`, `ProjectFace.tsx`): a round close,
   the name field, twelve Mochis six across and three fills, the Coordinator row and the repository, and one Create.
