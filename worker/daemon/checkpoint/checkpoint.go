@@ -63,6 +63,16 @@ var who = []string{"GIT_AUTHOR_NAME=checkpoint", "GIT_AUTHOR_EMAIL=checkpoint@lo
 // WIPCommit records the work folder as one commit on top of its branch (or on the base when the branch's own commits
 // hold a secret) without touching the branch, the index or the files. It returns the commit and the meta.
 func WIPCommit(dir, thread string, sc Scanner) (string, Meta, error) {
+	return wipCommit(dir, thread, sc)
+}
+
+// fileScanner is what a commit checks its files with: a Scanner, or in a test one that writes as it checks.
+type fileScanner interface {
+	File(p, rel string) bool
+	Text(b []byte) bool
+}
+
+func wipCommit(dir, thread string, sc fileScanner) (string, Meta, error) {
 	m := Meta{Kind: "git", Branch: "thread/" + thread}
 	head, err := git(dir, nil, "rev-parse", "HEAD")
 	if err != nil {
@@ -99,7 +109,8 @@ func WIPCommit(dir, thread string, sc Scanner) (string, Meta, error) {
 		}
 		if sc.File(filepath.Join(dir, rel), rel) {
 			m.Dropped = append(m.Dropped, rel)
-			if _, err := git(dir, env, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel); err != nil {
+			// -f: the file may have been written again since it was staged, and only this commit's own index changes.
+			if _, err := git(dir, env, "rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", rel); err != nil {
 				return "", m, err
 			}
 		}

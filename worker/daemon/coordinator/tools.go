@@ -131,10 +131,11 @@ func Tools() []m.Tool {
 			}),
 		},
 		{
-			Name: "memory_review", Description: "Accept, merge or reject a memory entry a thread proposed. Proposals are listed in your context and in the wake that ends a thread's turn (proposals). Accepted, the entry is active and committed for you.",
+			Name: "memory_review", Description: "Accept, merge or reject a memory entry a thread proposed, or show, accept (keep) or reject (put back) a memory file someone changed on the branch outside the app. Proposals are listed in your context and in the wake that ends a thread's turn (proposals); changed files (hold_ ids) in your context and in memory.changed. Accepted, the entry is active and committed for you. Nobody else is asked about a changed file, and one left a week is put back. Keeping a change to a rule needs cite.",
 			Schema: m.Obj(map[string]any{
-				"id": m.Str("proposal id"), "action": m.Str("accept | merge | reject"),
+				"id": m.Str("proposal id, or a changed file's hold_ id"), "action": m.Str("accept | merge | reject; show for a changed file"),
 				"into": m.Str("merge: the entry to keep"), "text": m.Str("merge: the merged wording"),
+				"cite": m.Str("accepting a change to a rule: the person's chat message id that says to"),
 			}, "id", "action"),
 		},
 		{

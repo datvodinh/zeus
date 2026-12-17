@@ -540,3 +540,30 @@ func (q *Queries) SetStatePushing(ctx context.Context, arg SetStatePushingParams
 	_, err := q.db.Exec(ctx, setStatePushing, arg.ID, arg.Pushing)
 	return err
 }
+
+const stateHold = `-- name: StateHold :one
+SELECT id, project_id, path, head_sha, known_sha, approval_id, status, decided_by, created_at, decided_at FROM state_holds WHERE id = $1 AND project_id = $2
+`
+
+type StateHoldParams struct {
+	ID        string
+	ProjectID string
+}
+
+func (q *Queries) StateHold(ctx context.Context, arg StateHoldParams) (StateHold, error) {
+	row := q.db.QueryRow(ctx, stateHold, arg.ID, arg.ProjectID)
+	var i StateHold
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Path,
+		&i.HeadSha,
+		&i.KnownSha,
+		&i.ApprovalID,
+		&i.Status,
+		&i.DecidedBy,
+		&i.CreatedAt,
+		&i.DecidedAt,
+	)
+	return i, err
+}

@@ -74,7 +74,8 @@ nothing keeps it warm between wakes.
 | `message.deleted` | You deleted a chat message; disregard it | `principal` |
 | `commitment.due` | A commitment in project memory came due ([Project memory](#project-memory)) | `coordinator` |
 | `memory.upkeep` | The nightly memory upkeep found something that needs judgment | `coordinator` |
-| `late.records` | A computer whose standby took its project over is back with work it wrote after the last copy; the thread it became holds `late-records.md` and the changed files (a text file it committed before the takeover waits in the Inbox instead), to merge and then resolve ([hosts](../infrastructure/hosts.md#the-late-records)) | `relay` |
+| `memory.changed` | Memory files were changed on the branch outside the app and wait for its review, never for you ([Project memory](#project-memory)) | `coordinator` |
+| `late.records` | A computer whose standby took its project over is back with work it wrote after the last copy; the thread it became holds `late-records.md` and the changed files (a text file it committed before the takeover is held on the branch instead: in the Inbox, or for its own review when it is memory), to merge and then resolve ([hosts](../infrastructure/hosts.md#the-late-records)) | `relay` |
 
 Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
 instructions, and that only your words approve a step.
@@ -187,7 +188,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
 | `memory_search`, `memory_get` | Find entries (every word must match; `kinds`, `subject`, `include_history`, `limit`, default 10); one entry with its earlier versions, or a subject's entries |
 | `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `expires_at`, `due` (commitments); `done` with the `id` of a kept commitment; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). A rule needs `cite`, the id of your chat message that says it. Memory is the project's: a workspace scope is refused |
-| `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you |
+| `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you. For a memory file changed outside the app (a `hold_` id): `show` it (the version before and after), `accept` keeps it, `reject` puts it back; keeping a change to a rule needs `cite` |
 | `memory_supersede` | Replace an entry with a newer one (`text`, and `reason` for why it changed); the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both; a project with a repository commits it to `.zeus/files/`), move to `.trash/`, grep (lines with every word) |
@@ -243,8 +244,12 @@ Memory is files in the project's repository: one entry a file,
 (`memory_entries`, `project/memory`) are what the project's one writer applied, and the files follow them
 (`memory/files.go`): an entry's change is written to its file through the state writer
 ([storage.md](../infrastructure/storage.md#one-writer)), and nothing is read back from git. A change to `.zeus/memory/` made on the
-branch outside the app is held for you in the Inbox: kept, a changed file changes its entry, a new file is a new
-entry, and a removed file retires its entry; put back, the writer restores its own version. Superseding is git
+branch outside the app is held for the coordinator, never put to you: memory wakes it with `memory.changed`, its
+context lists what waits, and `memory_review` shows each change, then keeps it or puts it back (`memory/held.go`).
+Kept, a changed file changes its entry, a new file is a new entry, and a removed file retires its entry, and the entry
+is the coordinator's; put back, or left undecided for 7 days, the writer restores its own version. A change that
+adds, changes or removes a rule (a file in `rule/`, or one whose front matter names a rule's id) is kept only with
+`cite`, your chat message that says to, and is then yours. Superseding is git
 history: an entry that is no longer active has no file. Memory is a project's: the workspace entries of before were
 copied into each project, and `memory_write` refuses `scope: workspace`. `memory_write` and `memory_supersede` stay,
 since the coordinator cannot edit the repository; a thread proposes.
@@ -259,7 +264,7 @@ Who writes what:
 
 | Who | Can |
 | --- | --- |
-| You | Say it in the chat; the coordinator records rules with your message as the cite. Or change a file in `.zeus/memory/` on the branch and keep the change in the Inbox |
+| You | Say it in the chat; the coordinator records rules with your message as the cite. A file you change in `.zeus/memory/` on the branch goes to the coordinator, which keeps it or puts it back; a rule it keeps only with your words |
 | Coordinator | Write and edit entries, review proposals, supersede. A rule needs a cite of your message, so it is stored as yours |
 | Thread | `memory_propose` up to 3 entries per turn (never commitments): each is a proposal in the records, with no branch and no pull request, which `memory_review` accepts, merges into an entry or rejects. Its own thread sees them at once; others only once accepted |
 
@@ -270,7 +275,8 @@ extra model call.
 **The brief** is the same text for the coordinator and every worker, within 6,000 characters: `# Project memory (as
 of …)`, then for workers **Now** (the state board: other visible threads with state and latest line, the Inbox count,
 the next schedules, within 2,000 characters; derived, never written), **Rules** (your own words), **Open
-commitments**, **Knowledge** (pinned first, then newest) and proposals waiting for review. What does not fit is a
+commitments**, **Knowledge** (pinned first, then newest) and proposals waiting for review; the coordinator's also
+lists the memory files changed outside the app that wait for it. What does not fit is a
 `memory_search` away. Workers see the project's entries.
 
 **Commitments and upkeep** (`memory/upkeep.go`). A commitment can carry `due` (RFC 3339, or `2026-11-27 09:00` or a

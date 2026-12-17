@@ -71,7 +71,7 @@ func (s *Service) Write(ctx context.Context, project string, args map[string]any
 	actor, trust := "coordinator", "coordinator"
 	if kind == "rule" || workspace {
 		// Rules and workspace memory change how every agent behaves, so they come only from the person's words.
-		if _, ok := s.humanSaid(ctx, project, cite); !ok {
+		if !s.humanSaid(ctx, project, cite) {
 			return nil, bad("rules and workspace memory need cite: the id of the person's chat message that says it (propose it to them otherwise)")
 		}
 		actor, trust = "human", "principal"
@@ -186,9 +186,12 @@ func (s *Service) Propose(ctx context.Context, r store.Run, t store.Thread, args
 }
 
 // Review: the coordinator accepts, merges or rejects a proposal. Accepting one that supersedes an entry
-// retires the old one, keeping it for history.
+// retires the old one, keeping it for history. A held change's id reviews a file changed outside the app (held.go).
 func (s *Service) Review(ctx context.Context, project string, args map[string]any) (map[string]any, error) {
 	id, _ := args["id"].(string)
+	if strings.HasPrefix(id, "hold_") {
+		return s.reviewHold(ctx, project, id, args)
+	}
 	action, _ := args["action"].(string)
 	e, err := s.q.GetMemory(ctx, id)
 	if err != nil || !e.ProjectID.Valid || e.ProjectID.String != project {
