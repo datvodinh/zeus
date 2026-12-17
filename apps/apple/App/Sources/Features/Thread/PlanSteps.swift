@@ -67,6 +67,7 @@ struct PlanRow: View {
                     Image(systemName: "checkmark").font(.scaled(size: 11, weight: .bold)).foregroundStyle(Theme.text2)
                         .frame(width: 20, height: 20)
                         .background(Circle().fill(Theme.overlay(0.12)))
+                        .accessibilityHidden(true)
                 } else if now, step.state == "failed" {
                     MarkGlyph(mark: .failed)
                 } else if now {
