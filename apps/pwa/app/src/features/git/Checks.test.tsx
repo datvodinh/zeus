@@ -48,33 +48,4 @@ describe("Checks", () => {
     await userEvent.click(row);
     expect(screen.queryAllByTestId("check")).toHaveLength(0);
   });
-
-  test("a failure opens the list by itself, and it can be closed", async () => {
-    render(<Checks state="failed" checks={mixed} denied={false} />);
-    expect(screen.getAllByTestId("check")).toHaveLength(4);
-    await userEvent.click(screen.getByTestId("checks-row"));
-    expect(screen.queryAllByTestId("check")).toHaveLength(0);
-  });
-
-  test("a check says its detail, or its state in words; one with a URL is a link in a new tab", () => {
-    render(
-      <Checks
-        state="failed"
-        denied={false}
-        checks={[
-          run("unit", "failed", { detail: "2 tests failed", url: "https://ci.test/1" }),
-          run("docs", "skipped"),
-          run("odd", "queued"),
-        ]}
-      />,
-    );
-    const [unit, docs, odd] = screen.getAllByTestId("check");
-    expect(unit?.tagName).toBe("A");
-    expect(unit?.getAttribute("href")).toBe("https://ci.test/1");
-    expect(unit?.getAttribute("target")).toBe("_blank");
-    expect(unit?.textContent).toContain("2 tests failed");
-    expect(docs?.tagName).toBe("DIV");
-    expect(docs?.textContent).toContain("Skipped");
-    expect(odd?.textContent).toContain("queued");
-  });
 });

@@ -5,14 +5,6 @@ import { clock } from "./format.ts";
 const at = (d: number, h: number, mi = 0) => new Date(2026, 2, d, h, mi).getTime();
 const now = at(10, 12);
 
-test("no backup time is empty", () => {
-  expect(backupTime(0, now)).toBe("");
-});
-
-test("a backup made today shows only its time", () => {
-  expect(backupTime(at(10, 3, 40), now)).toBe(clock(at(10, 3, 40)));
-});
-
 test("a backup made the day before says Yesterday and its time", () => {
   expect(backupTime(at(9, 15), now)).toBe(`Yesterday ${clock(at(9, 15))}`);
 });

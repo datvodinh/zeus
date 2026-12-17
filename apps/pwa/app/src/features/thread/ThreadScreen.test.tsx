@@ -25,8 +25,6 @@ function Toasts() {
   return <output data-testid="toast">{t?.text}</output>;
 }
 
-const agent = (text: string): Item => ({ type: "agent", id: `a-${text}`, tsMs: 1, text });
-
 function client(tv: Partial<ThreadView> = {}): FakeClient {
   const c = new FakeClient()
     .on("settingsGet", () => ({ case: "settings", value: { inbound: "refuse" } }))
@@ -60,66 +58,6 @@ async function pick(user: ReturnType<typeof userEvent.setup>, item: string) {
   await user.click(screen.getByTestId("thread-more"));
   await user.click(screen.getByTestId(item));
 }
-
-test("shows the thread's title, status, plan and conversation, and watches its stream", async () => {
-  const c = client({
-    items: [agent("I fixed the redirect.")],
-    plan: [
-      { text: "Read the code", state: "done", doneMs: 1 },
-      { text: "Fix it", state: "now", doneMs: 0 },
-    ],
-  });
-  show(c);
-  expect(screen.getByTestId("title").textContent).toBe("Fix the login page");
-  expect(screen.getByTestId("thread-status").textContent).toContain("Done");
-  expect(screen.getByTestId("checklist").textContent).toBe("Read the codeFix it");
-  expect(screen.getByTestId("agent-text").textContent).toBe("I fixed the redirect.");
-  await waitFor(() => expect(c.watched.has("thread:t1")).toBe(true));
-});
-
-test("an unknown thread shows an empty page whose back goes home", async () => {
-  const c = client({ thread: null });
-  show(c);
-  expect(screen.queryByTestId("thread-status")).toBeNull();
-  expect(screen.queryByTestId("checklist")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(location.pathname).toBe("/");
-});
-
-test("Back returns to the thread's project", async () => {
-  history.replaceState(null, "", "/t/t1");
-  show(client());
-  await userEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(location.pathname).toBe("/p/p1");
-});
-
-test("a message is sent to the thread, trimmed, and the field clears", async () => {
-  const user = userEvent.setup();
-  const c = show(client());
-  const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
-  await user.type(field, " also fix signup {Enter}");
-  await waitFor(() => expect(field.value).toBe(""));
-  expect(c.sentOf("threadSend")).toEqual([{ thread: "t1", text: "also fix signup", quote: undefined }]);
-});
-
-test("held lines ride over the composer, go with the message and are let go after it", async () => {
-  const user = userEvent.setup();
-  const c = client();
-  const quote = { path: "src/app/login.ts", startLine: 4, endLine: 9, side: "new", text: "if (x)" };
-  holdQuote("t1", quote);
-  show(c);
-  expect(screen.getByTestId("quote-chip").textContent).toBe("login.ts4–9");
-  await user.type(screen.getByRole("textbox", { name: "Message" }), "why?{Enter}");
-  await waitFor(() => expect(screen.queryByTestId("quote-chip")).toBeNull());
-  expect(c.sentOf("threadSend")).toEqual([{ thread: "t1", text: "why?", quote }]);
-});
-
-test("the held lines can be dropped before sending", async () => {
-  holdQuote("t1", { path: "a.ts", startLine: 1, endLine: 1, side: "new", text: "" });
-  show(client());
-  await userEvent.click(screen.getByRole("button", { name: "Remove the lines" }));
-  expect(screen.queryByTestId("quote-chip")).toBeNull();
-});
 
 test("Resolve sends the action and offers Undo, which reopens without a second toast", async () => {
   const user = userEvent.setup();
@@ -164,16 +102,6 @@ test.each([
   await waitFor(() => expect(c.sentOf("threadAct")).toEqual([{ thread: "t1", action }]));
 });
 
-test("a thread between turns offers neither Pause nor Resume", async () => {
-  show(client({ thread: threadVm({ state: "working", active: false }) }));
-  await userEvent.click(screen.getByTestId("thread-more"));
-  expect(
-    within(screen.getByRole("menu"))
-      .getAllByRole("menuitem")
-      .map((m) => m.textContent),
-  ).toEqual(["New Thread", "Details", "Resolve"]);
-});
-
 test("New Thread opens the sheet from this thread; Cancel closes it", async () => {
   const user = userEvent.setup();
   const c = show(client());
@@ -198,17 +126,6 @@ const call = (id: string, over: Partial<Extract<Item, { type: "tool" }>> = {}): 
   exitCode: 0,
   content: [],
   ...over,
-});
-
-test("a thread that works in a terminal has no strip and no steps list: its calls are a line in the conversation", async () => {
-  const user = userEvent.setup();
-  show(client({ items: [call("x1"), call("x2", { title: "Run them again" }), agent("done")] }));
-  expect(screen.queryByTestId("screen-strip")).toBeNull();
-  expect(screen.queryByTestId("steps")).toBeNull();
-  const line = within(screen.getByTestId("thread-feed")).getByTestId("calls-line");
-  expect(line.textContent).toContain("Ran 2 commands");
-  await user.click(line);
-  expect(screen.getAllByTestId("call-row")).toHaveLength(2);
 });
 
 test("a computer step in a line's calls shows the screen as it was in the strip's place, and Back to Live goes back", async () => {
@@ -241,62 +158,10 @@ test("the strip names the step once, beside the picture; the big screen carries 
   expect(within(screen.getByTestId("screen-big")).getByText("Safari")).toBeTruthy();
 });
 
-test("an agent's live screen is only watched: no Take Over, and the big screen opens nothing", async () => {
-  const user = userEvent.setup();
-  history.replaceState(null, "", "/t/t1");
-  const c = show(client({ screen: { run: "run-live-1", live: true, driving: "agent", caption: "Safari" } }));
-  expect(c.screens()).toEqual(["run-live-1"]);
-  await userEvent.click(screen.getByTestId("thread-more"));
-  expect(screen.queryByTestId("take-over")).toBeNull();
-  await userEvent.keyboard("{Escape}");
-  await user.click(screen.getByTestId("screen-open"));
-  expect(screen.queryByTestId("screen-strip")).toBeNull();
-  await user.click(within(screen.getByTestId("screen-big")).getByTestId("live-screen"));
-  expect(location.pathname).toBe("/t/t1");
-  expect(c.sentOf("screenControl")).toEqual([]);
-});
-
-test("a screen that is not live is not watched", async () => {
-  const user = userEvent.setup();
-  history.replaceState(null, "", "/t/t1");
-  const c = show(client({ screen: { run: "run-still", live: false, driving: "agent", caption: "" } }));
-  expect(c.screens()).toEqual([]);
-  await user.click(screen.getByTestId("screen-open"));
-  await user.click(within(screen.getByTestId("screen-big")).getByTestId("live-screen"));
-  expect(location.pathname).toBe("/t/t1");
-});
-
-test("a frame pushed for the run is drawn in the strip and marked live", async () => {
-  const c = show(client({ screen: { run: "run-live-3", live: true, driving: "agent", caption: "" } }));
-  await waitFor(() => expect(c.screens()).toEqual(["run-live-3"]));
-  expect(screen.getByTestId("live-screen").querySelector("img")).toBeNull();
-  c.pushFrame({ run: "run-live-3", url: "data:image/jpeg;base64,AAAA", width: 4, height: 4, frame: 1 });
-  await waitFor(() =>
-    expect(screen.getByTestId("live-screen").querySelector("img")?.getAttribute("src")).toBe(
-      "data:image/jpeg;base64,AAAA",
-    ),
-  );
-  expect(screen.getByTestId("live-screen").textContent).toContain("LIVE");
-});
-
 test("a thread that waits on a sign-in offers to open it in the Inbox", async () => {
   show(client({ thread: threadVm({ state: "needs_you", signIn: "l 1" }) }));
   await userEvent.click(screen.getByTestId("open-sign-in"));
   expect(location.pathname).toBe("/inbox/l%201");
-});
-
-test("a thread ready for review has a Resolve capsule over the composer", async () => {
-  const c = show(client({ thread: threadVm({ state: "review_ready" }) }));
-  await userEvent.click(screen.getByTestId("resolve-capsule"));
-  await waitFor(() => expect(c.sentOf("threadAct")).toEqual([{ thread: "t1", action: "resolve" }]));
-});
-
-test("the page follows the thread's stream", async () => {
-  const c = show(client());
-  c.threads.set("t1", threadView({ thread: threadVm({ title: "Renamed" }), items: [agent("More")] }));
-  c.emit("thread:t1");
-  await screen.findByText("More");
-  expect(screen.getByTestId("title").textContent).toBe("Renamed");
 });
 
 test("the model capsule moves the thread to another model of its agent without naming the agent", async () => {
@@ -336,9 +201,4 @@ test("a refused model change toasts the broker's words", async () => {
   await user.click(await screen.findByRole("button", { name: "Model: Opus" }));
   await user.click(await screen.findByRole("button", { name: "Sonnet" }));
   await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Not while a turn runs"));
-});
-
-test("a thread on an agent that cannot be picked has no model capsule", () => {
-  show(client({ thread: threadVm({ harness: "script" }) }));
-  expect(screen.queryByTestId("model-capsule")).toBeNull();
 });

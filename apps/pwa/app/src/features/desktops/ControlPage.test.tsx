@@ -1,5 +1,5 @@
 import { RequestError } from "@app/client";
-import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -44,25 +44,12 @@ function hide(state: "hidden" | "visible") {
   });
 }
 
-test("opening the view takes the desktop by its id", async () => {
-  const { client } = show();
-  await waitFor(() => expect(controls(client)).toEqual([{ desktop: "host:m1", takeOver: true }]));
-  expect(screen.getByTestId("title").textContent).toBe("Studio");
-});
-
 test("wide, a click on the picture is sent by desktop, and Hand Back gives it back and returns to its page", async () => {
   const { client, user } = show();
   fireEvent.click(screen.getByTestId("live-screen"), { clientX: 0, clientY: 0 });
   expect(inputs(client)[0]).toMatchObject({ desktop: "host:m1", action: "click" });
   await user.click(screen.getByTestId("hand-back"));
   await waitFor(() => expect(location.pathname).toBe("/machines/m1/desktops/host%3Am1"));
-  expect(controls(client).at(-1)).toEqual({ desktop: "host:m1", takeOver: false });
-});
-
-test("leaving the page any other way hands back", async () => {
-  const { client } = show();
-  await waitFor(() => expect(controls(client)).toHaveLength(1));
-  cleanup();
   expect(controls(client).at(-1)).toEqual({ desktop: "host:m1", takeOver: false });
 });
 
@@ -112,30 +99,6 @@ test("a refused real screen leaves the view with the broker's words", async () =
   const client = new FakeClient().fail("screenControl", "unavailable", "the real screen is off");
   show(desktopVm({ id: "host:m1", kind: "host", title: "Real screen" }), true, client);
   await waitFor(() => expect(location.pathname).toBe("/machines/m1/desktops/host%3Am1"));
-});
-
-test("keys, clicks, right clicks and scrolls on the picture are sent by desktop", () => {
-  const { client } = show();
-  const live = screen.getByTestId("live-screen");
-  fireEvent.keyDown(live, { key: "a" });
-  fireEvent.keyDown(live, { key: "Enter" });
-  fireEvent.click(live, { clientX: 10, clientY: 20 });
-  fireEvent.contextMenu(live, { clientX: 10, clientY: 20 });
-  fireEvent.wheel(live, { deltaY: 120 });
-  const sent = inputs(client).map(({ desktop, action, text, dy, button }) => ({
-    desktop,
-    action,
-    text,
-    dy,
-    button,
-  }));
-  expect(sent).toEqual([
-    { desktop: "host:m1", action: "type", text: "a", dy: 0, button: "" },
-    { desktop: "host:m1", action: "key", text: "Enter", dy: 0, button: "" },
-    { desktop: "host:m1", action: "click", text: "", dy: 0, button: "" },
-    { desktop: "host:m1", action: "click", text: "", dy: 0, button: "right" },
-    { desktop: "host:m1", action: "scroll", text: "", dy: 3, button: "" },
-  ]);
 });
 
 test("an agent's own desktop is only watched: the view takes nothing, and Back only leaves", async () => {

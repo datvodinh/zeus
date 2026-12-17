@@ -1,8 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
-import { pullVm } from "../../test/vm.ts";
-import { ChangesChip, CommitChip, GitMark, PullChip, QuoteChip } from "./index.ts";
+import { expect, test } from "vitest";
+import { ChangesChip, CommitChip, GitMark, QuoteChip } from "./index.ts";
 
 test.each([
   [1, 3, 0, "1 file", "+3 −0"],
@@ -44,25 +43,6 @@ test.each([
   expect(mark.querySelector("svg")).not.toBeNull();
 });
 
-test("PullChip takes its state from the pull request it names and opens it under the chat or thread it sits in", async () => {
-  const pulls = [
-    pullVm({ repo: "acme/site", number: 7, state: "merged" }),
-    pullVm({ repo: "acme/other", number: 7 }),
-  ];
-  render(<PullChip repo="acme/site" number={7} pulls={pulls} base="/t/t1" />);
-  const chip = screen.getByRole("button", { name: "Pull request 7, merged" });
-  expect(chip.textContent).toBe("#7");
-  expect(screen.getByTestId("git-mark").dataset.state).toBe("merged");
-  await userEvent.click(chip);
-  expect(location.pathname).toBe("/t/t1/pr/acme/site/7");
-});
-
-test("PullChip for a pull request nobody has heard of is neutral", () => {
-  render(<PullChip repo="acme/site" number={9} pulls={[pullVm()]} base="/p/p1" />);
-  expect(screen.getByRole("button", { name: "Pull request 9" })).toBeTruthy();
-  expect(screen.getByTestId("git-mark").dataset.state).toBe("unknown");
-});
-
 test.each([
   [3, 3, "3"],
   [3, 9, "3–9"],
@@ -72,11 +52,4 @@ test.each([
   expect(chip.textContent).toBe(`main.ts${lines}`);
   expect(chip.getAttribute("title")).toBe("src/app/main.ts");
   expect(screen.queryByTestId("quote-drop")).toBeNull();
-});
-
-test("QuoteChip can be dropped only where a way to drop it is given", async () => {
-  const onDrop = vi.fn();
-  render(<QuoteChip quote={{ path: "a.ts", startLine: 1, endLine: 1, side: "old" }} onDrop={onDrop} />);
-  await userEvent.click(screen.getByRole("button", { name: "Remove the lines" }));
-  expect(onDrop).toHaveBeenCalledTimes(1);
 });

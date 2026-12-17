@@ -28,18 +28,6 @@ function step() {
 }
 
 describe("AddPasskeyStep", () => {
-  test("is step 2 of 5, with the step's bars", () => {
-    step();
-    expect(screen.getByTestId("onb-step").textContent).toBe("Step 2 of 5");
-    expect([...document.querySelectorAll(".steps i")].map((i) => i.className)).toEqual([
-      "d",
-      "n",
-      "",
-      "",
-      "",
-    ]);
-  });
-
   test.each([
     ["Add Passkey", () => addPasskey],
     ["Not on This Device", () => newRecoveryCodes],

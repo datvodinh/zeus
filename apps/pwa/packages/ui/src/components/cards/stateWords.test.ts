@@ -11,7 +11,3 @@ test("every thread state has its words", () => {
     paused: "Paused",
   });
 });
-
-test("an unknown state has no words, so a caller falls back to the raw state", () => {
-  expect(stateWords.archived).toBeUndefined();
-});

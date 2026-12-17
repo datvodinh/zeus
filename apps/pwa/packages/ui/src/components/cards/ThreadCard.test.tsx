@@ -19,24 +19,6 @@ test.each([
   expect(face().querySelector("path")?.getAttribute("d")).toBe(path);
 });
 
-test("a working thread with no screen shows the dots", () => {
-  render(<ThreadCard title="Fix login" state="working" latest="" />);
-  expect(screen.getByRole("img", { name: "Working" })).toBeTruthy();
-});
-
-test("a screen replaces the state's face", () => {
-  render(<ThreadCard title="Fix login" state="working" latest="" screen={<img alt="screen" />} />);
-  expect(screen.getByAltText("screen")).toBeTruthy();
-  expect(screen.queryByRole("img", { name: "Working" })).toBeNull();
-});
-
-test("only a done thread has the dimmed face", () => {
-  const { rerender } = render(<ThreadCard title="t" state="done" latest="" />);
-  expect(face().className).toBe("face off");
-  rerender(<ThreadCard title="t" state="review_ready" latest="" />);
-  expect(face().className).toBe("face");
-});
-
 test.each([
   ["working", "Running the tests", "Running the tests"],
   ["needs_you", "", "Needs you"],

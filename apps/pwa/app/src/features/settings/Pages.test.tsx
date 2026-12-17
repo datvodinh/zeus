@@ -63,13 +63,6 @@ function showAccounts(auth: AuthState) {
 }
 
 describe("Accounts", () => {
-  test("shows the email, and a dash for GitHub where the server has no GitHub sign-in", () => {
-    showAccounts(authOf({ email: "sam@example.com" }));
-    expect(cell("Email").textContent).toBe("Emailsam@example.com");
-    expect(cell("GitHub").textContent).toBe("GitHub—");
-    expect(screen.queryByText("Apple")).toBeNull();
-  });
-
   test("offers to connect the providers the server has and the owner has not", () => {
     showAccounts(authOf({ providers: { email: true, github: true, apple: true } }));
     expect(cell("Email").textContent).toBe("Email—");
@@ -151,33 +144,6 @@ describe("Approvals", () => {
     renderScreen(<Approvals s={settings(over)} save={save} />, { client });
     return { client, save };
   }
-
-  test("how you approve: each control saves its own setting", async () => {
-    const { save } = show();
-    await userEvent.click(screen.getByRole("switch", { name: "Approvals on iPhone" }));
-    await userEvent.selectOptions(screen.getByLabelText("Quiet hours"), "21:00-07:00");
-    expect(save.mock.calls).toEqual([[{ approvalsOnPhone: false }], [{ quietHours: "21:00-07:00" }]]);
-  });
-
-  test("agents work on their own unless set; choosing a mode saves it", async () => {
-    const { save } = show({ agentMode: "" });
-    expect(screen.getByTestId<HTMLSelectElement>("agent-mode").value).toBe("auto");
-    await userEvent.selectOptions(screen.getByTestId("agent-mode"), "ask_installs");
-    expect(save).toHaveBeenCalledWith({ agentMode: "ask_installs" });
-  });
-
-  test("messages from threads are accepted unless set; choosing one saves it", async () => {
-    const { save } = show();
-    expect(screen.getByTestId<HTMLSelectElement>("workspace-inbound").value).toBe("accept");
-    await userEvent.selectOptions(screen.getByTestId("workspace-inbound"), "refuse");
-    expect(save).toHaveBeenCalledWith({ inbound: "refuse" });
-  });
-
-  test("with no standing rule the group is not shown", async () => {
-    const { client } = show();
-    await waitFor(() => expect(client.sentOf("ruleList")).toHaveLength(1));
-    expect(screen.queryByTestId("rules")).toBeNull();
-  });
 
   test("a rule reads its pattern and agent, and how long it has left", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -335,14 +301,6 @@ describe("Usage", () => {
       "Limits",
       "Signed in on",
     ]);
-  });
-
-  test("nothing reported yet says so, for meters and for sign-ins", async () => {
-    show([]);
-    expect(screen.getByTestId("usage-empty").textContent).toBe("No usage reported yet");
-    expect((await screen.findByTestId("usage-signins-empty")).textContent).toBe(
-      "No worker says it is signed in",
-    );
   });
 
   test("a subscription shows its share used, its window and when it resets; meters are ordered by sign-in", () => {

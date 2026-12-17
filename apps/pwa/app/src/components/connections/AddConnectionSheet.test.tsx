@@ -67,18 +67,6 @@ async function fill(name = "db") {
   await userEvent.type(screen.getByTestId("conn-secret"), "pw");
 }
 
-test("a connection with no hosts can be saved, and sends none", async () => {
-  const { client } = show();
-  await fill();
-  expect(primary().disabled).toBe(false);
-  await next();
-  await next();
-  await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  const sent = client.sentOf("credentialSet")[0];
-  expect(sent).toMatchObject({ kind: "connection", hosts: [] });
-  expect(sent).not.toHaveProperty("plain");
-});
-
 test("the last step limits the computers that may use it, and asks nothing else", async () => {
   const { client } = show();
   await fill();

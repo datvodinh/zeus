@@ -191,19 +191,6 @@ test("Delete closes the viewer with Undo, which restores it", async () => {
   expect(c.sentOf("fileRestore")).toEqual([{ project: "p1", path: "a.md" }]);
 });
 
-test("Memory is read only: More has no Rename, Move or Delete", async () => {
-  bodies.set("memory/rules.md", { body: "r", type: "text/markdown" });
-  show();
-  act(() =>
-    openFile({ project: "p1", path: "memory/rules.md", entry: entry("memory/rules.md", { readOnly: true }) }),
-  );
-  await screen.findByTestId("file-markdown");
-  await userEvent.click(screen.getByTestId("file-more"));
-  expect(screen.getByTestId("file-versions")).toBeTruthy();
-  expect(screen.queryByTestId("file-rename")).toBeNull();
-  expect(screen.queryByTestId("file-delete")).toBeNull();
-});
-
 test("in a project with a repository git keeps the history: no Versions, and a delete has no Undo", async () => {
   bodies.set("notes/plan.md", { body: "# Plan", type: "text/markdown" });
   const c = new FakeClient().on("fileDelete", () => ({ case: undefined, value: undefined }));

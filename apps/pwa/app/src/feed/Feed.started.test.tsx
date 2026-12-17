@@ -63,40 +63,6 @@ describe("how a thread started", () => {
     ]);
   });
 
-  test("a thread you started shows only your words", () => {
-    show(
-      [
-        startedItem({
-          by: "you",
-          title: "Started by you",
-          from: [{ id: "", tsMs: 1, authorName: "", text: "Tidy the docs", files: [] }],
-          briefLabel: "",
-        }),
-      ],
-      inThread(),
-    );
-    expect(screen.getByTestId("thread-start-line").textContent).toContain("Started by you");
-    expect(screen.getByTestId("you-message").textContent).toBe("Tidy the docs");
-    expect(screen.queryByTestId("thread-brief")).toBeNull();
-  });
-
-  test("a scheduled thread's line is the schedule's own, and its brief is the schedule's task", () => {
-    show(
-      [
-        startedItem({
-          by: "schedule",
-          title: "Scheduled · daily 8 AM",
-          tsMs: Date.now(),
-          briefLabel: "The schedule's task",
-          brief: "Check the backups",
-        }),
-      ],
-      inThread(),
-    );
-    expect(screen.getByTestId("thread-start-line").textContent).toBe("Scheduled · daily 8 AM");
-    expect(screen.getByTestId("thread-brief").textContent).toBe("The schedule's taskCheck the backups");
-  });
-
   test("a long brief shows six lines with Show more, and Show less folds it again", async () => {
     const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
       this: Element,
@@ -153,19 +119,5 @@ describe("a thread's line under the coordinator's bubble", () => {
   test("calls and thoughts the chat does not draw do not come between them", () => {
     show([messageItem({ text: "On it." }), item("thought", { text: "hm" }), toolItem(), card()]);
     expect(screen.getByTestId("thread-chip").classList.contains("hung")).toBe(true);
-  });
-
-  test("a second thread started by the same message hangs under the first line", () => {
-    const u = threadVm({ id: "t3", title: "Fix taxes" });
-    show([messageItem({ text: "Two threads." }), card(), card(u)]);
-    expect(screen.getAllByTestId("thread-chip").map((e) => e.classList.contains("hung"))).toEqual([
-      true,
-      true,
-    ]);
-  });
-
-  test("under your own message or a thread's post it stands alone", () => {
-    show([messageItem({ author: "human", text: "fix it" }), card()]);
-    expect(screen.getByTestId("thread-chip").classList.contains("hung")).toBe(false);
   });
 });

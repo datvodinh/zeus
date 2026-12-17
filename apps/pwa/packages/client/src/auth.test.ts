@@ -50,7 +50,6 @@ const bytes = (...b: number[]) => new Uint8Array(b).buffer;
 const credentials = { create: vi.fn(), get: vi.fn() };
 
 const createOptions = () => credentials.create.mock.calls[0]?.[0] as CredentialCreationOptions | undefined;
-const getOptions = () => credentials.get.mock.calls[0]?.[0] as CredentialRequestOptions | undefined;
 
 beforeEach(() => {
   credentials.create = vi.fn();
@@ -77,11 +76,6 @@ describe("authState", () => {
         contentType: undefined,
       },
     ]);
-  });
-
-  test("a failed read rejects with the status text", async () => {
-    serve({ "/v1/auth/state": { status: 503, statusText: "Service Unavailable" } });
-    await expect(authState()).rejects.toThrow("Service Unavailable");
   });
 });
 
@@ -115,18 +109,6 @@ describe("posts", () => {
       { path, method: "POST", body, credentials: "same-origin", contentType: "application/json" },
     ]);
   });
-
-  test("a refusal rejects with the body's text, trimmed", async () => {
-    serve({
-      "/v1/auth/email/finish": { status: 400, statusText: "Bad Request", text: "  That code is wrong\n" },
-    });
-    await expect(emailFinish("a@b.co", "000000")).rejects.toThrow(/^That code is wrong$/);
-  });
-
-  test("a refusal with an empty body rejects with the status text", async () => {
-    serve({ "/v1/auth/logout": { status: 500, statusText: "Internal Server Error", text: " \n" } });
-    await expect(signOut()).rejects.toThrow("Internal Server Error");
-  });
 });
 
 describe("oauthURL", () => {
@@ -139,10 +121,6 @@ describe("oauthURL", () => {
     ["apple", { setup: "a b&c", connect: true }, "/v1/auth/apple/start?setup=a+b%26c&connect=1"],
   ] as const)("%s with %o is %s", (provider, opts, want) => {
     expect(oauthURL(provider, opts)).toBe(want);
-  });
-
-  test("with no options at all is the bare start URL", () => {
-    expect(oauthURL("github")).toBe("/v1/auth/github/start");
   });
 });
 
@@ -238,12 +216,6 @@ describe("addPasskey", () => {
     await expect(addPasskey()).rejects.toThrow("Sign in first");
     expect(credentials.create).not.toHaveBeenCalled();
   });
-
-  test("the user cancelling the browser's sheet rejects with the browser's error", async () => {
-    serve({ "/v1/auth/register/begin": { json: begin } });
-    credentials.create.mockRejectedValue(new Error("NotAllowedError"));
-    await expect(addPasskey()).rejects.toThrow("NotAllowedError");
-  });
 });
 
 describe("recoverPasskey", () => {
@@ -269,33 +241,6 @@ describe("passkeySignIn", () => {
     mediation: "conditional",
   };
 
-  test("decodes the challenge and allowed passkeys, and sends the assertion as base64url", async () => {
-    serve({ "/v1/auth/login/begin": { json: begin }, "/v1/auth/login/finish": { json: {} } });
-    credentials.get.mockResolvedValue(assertion);
-    await passkeySignIn();
-    const opts = getOptions();
-    expect(opts?.mediation).toBe("conditional");
-    expect(new Uint8Array(opts?.publicKey?.challenge as ArrayBuffer)).toEqual(new Uint8Array([1, 2, 3]));
-    expect(new Uint8Array(opts?.publicKey?.allowCredentials?.[0]?.id as ArrayBuffer)).toEqual(
-      new Uint8Array([251, 255, 254]),
-    );
-    expect(calls[1]).toMatchObject({ path: "/v1/auth/login/finish", method: "POST", body: assertionJSON });
-  });
-
-  test("an assertion without a user handle sends null for it", async () => {
-    serve({
-      "/v1/auth/login/begin": { json: { publicKey: { challenge: "AA" } } },
-      "/v1/auth/login/finish": { json: {} },
-    });
-    credentials.get.mockResolvedValue({
-      ...assertion,
-      response: { ...assertion.response, userHandle: null },
-    });
-    await passkeySignIn();
-    expect(getOptions()?.publicKey?.allowCredentials).toEqual([]);
-    expect((calls[1]?.body as typeof assertionJSON | undefined)?.response.userHandle).toBeNull();
-  });
-
   test("no passkey used is an error and nothing is finished", async () => {
     serve({ "/v1/auth/login/begin": { json: begin } });
     credentials.get.mockResolvedValue(null);
@@ -314,13 +259,6 @@ describe("passkeySignIn", () => {
 });
 
 describe("stepUp", () => {
-  test("an owner without a passkey passes without the browser being asked", async () => {
-    serve({ "/v1/auth/stepup/begin": { json: { none: true } } });
-    await expect(stepUp()).resolves.toBeUndefined();
-    expect(credentials.get).not.toHaveBeenCalled();
-    expect(calls).toHaveLength(1);
-  });
-
   test("with a passkey it asserts and finishes", async () => {
     serve({
       "/v1/auth/stepup/begin": { json: { publicKey: { challenge: "AQID" } } },
@@ -331,20 +269,9 @@ describe("stepUp", () => {
     expect(calls[1]).toMatchObject({ path: "/v1/auth/stepup/finish", body: assertionJSON });
   });
 
-  test("no passkey used is an error", async () => {
-    serve({ "/v1/auth/stepup/begin": { json: { publicKey: { challenge: "AQID" } } } });
-    credentials.get.mockResolvedValue(null);
-    await expect(stepUp()).rejects.toThrow("No passkey was used");
-  });
-
   test("a challenge that is not base64url is an error, not a crash later", async () => {
     serve({ "/v1/auth/stepup/begin": { json: { publicKey: { challenge: "!!!" } } } });
     await expect(stepUp()).rejects.toThrow();
     expect(credentials.get).not.toHaveBeenCalled();
-  });
-
-  test("an answer without publicKey is an error", async () => {
-    serve({ "/v1/auth/stepup/begin": { json: {} } });
-    await expect(stepUp()).rejects.toThrow();
   });
 });

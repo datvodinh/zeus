@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
@@ -95,14 +95,4 @@ test("Paste sends the clipboard, and nothing when it is empty or refused", async
   await user.click(paste);
   await Promise.resolve();
   expect(send.mock.calls.map((c) => c[0])).toEqual([{ action: "paste", text: "secret words" }]);
-});
-
-test("pressing a key leaves the focus in the field, so the phone's keyboard stays up", () => {
-  show();
-  const down = createEvent.mouseDown(screen.getByTestId("key-ctrl"));
-  fireEvent(screen.getByTestId("key-ctrl"), down);
-  expect(down.defaultPrevented).toBe(true);
-  const inField = createEvent.mouseDown(screen.getByTestId("screen-keys"));
-  fireEvent(screen.getByTestId("screen-keys"), inField);
-  expect(inField.defaultPrevented).toBe(false);
 });

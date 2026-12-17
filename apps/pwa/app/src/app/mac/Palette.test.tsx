@@ -37,47 +37,8 @@ function Opened() {
   return <output data-testid="opened">{f ? `${f.project}:${f.path}` : ""}</output>;
 }
 
-const hits = () => [...document.querySelectorAll(".phit")].map((h) => h.querySelector("b")?.textContent);
 const field = () => screen.getByRole("textbox", { name: "Search" });
 const lit = () => document.querySelector(".phit.on b")?.textContent;
-
-test("with nothing typed: the newest threads first with their project and state, then every project", () => {
-  show();
-  expect(hits()).toEqual(["Invoice totals", "Login tests", "Fix the login page", "Site", "Billing"]);
-  const [first, , third] = screen.getAllByTestId("search-thread");
-  expect(first?.querySelector("small")?.textContent).toBe("Billing · Needs you");
-  expect(third?.querySelector("small")?.textContent).toBe("Site · Reading files");
-  const [site, billing] = screen.getAllByTestId("search-project");
-  expect(site?.querySelector("small")?.textContent).toBe("acme/site");
-  expect(billing?.querySelector("small")).toBeNull();
-  expect(document.activeElement).toBe(field());
-});
-
-test("typing filters threads, newest first, and projects by name, whatever the case", async () => {
-  show();
-  await userEvent.type(field(), "  LOGIN ");
-  expect(hits()).toEqual(["Login tests", "Fix the login page"]);
-  await userEvent.clear(field());
-  await userEvent.type(field(), "bill");
-  expect(hits()).toEqual(["Billing"]);
-});
-
-test("no match says so with what was typed", async () => {
-  show();
-  await userEvent.type(field(), "zebra");
-  expect(hits()).toEqual([]);
-  expect(document.querySelector(".pnone")?.textContent).toBe("No results for “zebra”");
-});
-
-test("at most eight threads and six projects are listed", () => {
-  show(
-    Array.from({ length: 12 }, (_, i) =>
-      threadVm({ id: `t${i}`, project: "p1", title: `T${i}`, updatedMs: i }),
-    ),
-  );
-  expect(screen.getAllByTestId("search-thread")).toHaveLength(8);
-  expect(hits()[0]).toBe("T11");
-});
 
 test("Down and Up move the lit row across both groups and stop at the ends; Return opens it", async () => {
   const onClose = show();

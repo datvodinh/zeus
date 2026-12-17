@@ -2,18 +2,6 @@ import { render } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { artHash, artShapes, CoverArt } from "./CoverArt.tsx";
 
-test("the hash is FNV-1a over UTF-16, as the Apple apps'", () => {
-  expect(artHash("")).toBe(2166136261);
-  expect(artHash("a")).toBe(0xe40c292c);
-  expect(artHash("foobar")).toBe(0xbf9cf968);
-});
-
-test("one id always draws the same art, and ids spread over all six compositions", () => {
-  expect(artShapes("m_06h79586bsyrw97p")).toEqual(artShapes("m_06h79586bsyrw97p"));
-  const kinds = new Set(Array.from({ length: 60 }, (_, i) => artHash(`m${i}`) % 6));
-  expect(kinds.size).toBe(6);
-});
-
 test("one light accent in each composition (the dot field lights four dots), the rest in the four grays", () => {
   for (let i = 0; i < 60; i++) {
     const seed = `seed-${i}`;

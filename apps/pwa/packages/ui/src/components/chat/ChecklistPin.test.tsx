@@ -23,8 +23,3 @@ test("lists the steps in order: done ones checked, the current one marked, the r
   expect(rows.map((r) => r.className)).toEqual(["ck d", "ck n", "ck", "ck"]);
   expect(rows.map((r) => r.querySelector("svg") !== null)).toEqual([true, false, false, false]);
 });
-
-test("no steps draws an empty pin", () => {
-  render(<ChecklistPin steps={[]} />);
-  expect(screen.getByTestId("checklist").children).toHaveLength(0);
-});

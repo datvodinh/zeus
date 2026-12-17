@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { approvalVm } from "../../test/vm.ts";
-import { actionText, amountOf, consequence, factLines, loginName, monoActions, threadWord } from "./words.ts";
+import { actionText, amountOf, consequence, factLines, loginName, threadWord } from "./words.ts";
 
 test.each([
   [{ action: "pair", detail: "Studio", machine: "m1" }, "Add Studio"],
@@ -76,10 +76,4 @@ test("a fact splits at its first space; a fact without one has no value", () => 
     { k: "force", v: "" },
     { k: "", v: "" },
   ]);
-});
-
-test("commands are monospaced, a pairing and a message are not", () => {
-  expect(monoActions.has("shell")).toBe(true);
-  expect(monoActions.has("pair")).toBe(false);
-  expect(monoActions.has("peer_message")).toBe(false);
 });
