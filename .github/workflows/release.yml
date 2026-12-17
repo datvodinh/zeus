@@ -142,6 +142,17 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { ref: "${{ needs.cut.outputs.tag }}", fetch-depth: 0, persist-credentials: false }
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      # Six binaries from a cold cache took four minutes. Each version saves its own and starts from the last one's;
+      # only a run on main can write a cache a release reads.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: release-daemon-go-${{ hashFiles('**/go.sum') }}-${{ env.VERSION }}
+          restore-keys: |
+            release-daemon-go-${{ hashFiles('**/go.sum') }}-
+            release-daemon-go-
       # The darwin binaries are signed with the Developer ID and notarized here (.goreleaser.yaml, notarize), so the
       # certificate and the App Store Connect key reach this step and no other. Without them GoReleaser skips it.
       - run: mise run //worker/daemon:dist
