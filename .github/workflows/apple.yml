@@ -174,7 +174,7 @@ jobs:
       LC_ALL: en_US.UTF-8
       # A failed test runs once more in place: on these runners most failures are a slow simulator, and the other
       # way to try again is the whole job, with its build and its boot.
-      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 -retry-tests-on-failure -test-iterations 2
+      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 420 -maximum-test-execution-time-allowance 480 -retry-tests-on-failure -test-iterations 2
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
       # The scroll speed test measures only when it is asked for by name.
@@ -342,8 +342,8 @@ jobs:
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             [ -z "$only" ] && only="$SHOTS_ONLY"
-            # A pictures test walks a dozen boards: more than this runner does in a test's four minutes.
-            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+            # A pictures test walks a dozen boards: more than this runner does in a test's seven minutes.
+            limits="${LIMITS/allowance 420/allowance 900}"; limits="${limits/allowance 480/allowance 900}"
             mkdir -p "$RUNNER_TEMP/shots"
             # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only).
             (seen=" "; for i in $(seq 1 4800); do

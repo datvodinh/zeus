@@ -43,6 +43,8 @@ the script's `also` list.
 
 A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures
 are a slow simulator, and the other way to try again is the whole job, with its build and its boot.
+A test has seven minutes: the same test takes one and a half to over four from one runner to the next (runs
+49956881219 and 49970608089), and a test that runs out of time is not tried again.
 
 ## What a run does
 
