@@ -244,7 +244,10 @@ final class NewProjectTests: ShotCase {
         try await launch(textSize: 4)
         openSheet()
         see(el("project-name"))
+        // At this size the last row is under the list's own fold.
+        for _ in 0..<4 where !el("make-repository").isHittable { el("project-repos").swipeUp() }
         tap("make-repository")
+        XCTAssertTrue(el("make-repository").isSelected)
         XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
         picture("NewProjectLarge")
         type("project-name", "Pricing study")
