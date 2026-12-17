@@ -62,6 +62,9 @@
 
     extension UIApplication {
         @objc func zeusDiagSendEvent(_ event: UIEvent) {
+            if event.type == .touches, let t = event.allTouches?.first, t.phase == .began {
+                DiagEscape.log("touch first=\(DiagEscape.firstResponder)")
+            }
             if let p = event as? UIPressesEvent {
                 let keys = p.allPresses.map { press -> String in
                     let c = press.key?.charactersIgnoringModifiers ?? "?"
