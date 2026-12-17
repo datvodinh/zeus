@@ -13,6 +13,8 @@ on:
       - "e2e/go/webstack/**"
       - "tools/affected/apple-tests.sh"
       - ".github/workflows/apple.yml"
+      # A page changes no build and no test.
+      - "!**/*.md"
   schedule:
     - cron: "0 20 * * 0" # Monday 03:00 Asia/Ho_Chi_Minh, with ci.yml's weekly run
   workflow_dispatch:

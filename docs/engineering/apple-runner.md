@@ -7,7 +7,8 @@ runs at most five macOS jobs at once. `apple.yml` holds at most four of them, in
 the fifth is free for a release; a test job waits when its lane is busy ([ci.md](ci.md)).
 
 `apple.yml` runs on every pull request that touches the Apple apps, the core, the wire types, `e2e/apple` or the web
-stack the UI tests start (`e2e/go/webstack`). Its jobs:
+stack the UI tests start (`e2e/go/webstack`); a pull request that changes only pages (`*.md`) there starts nothing.
+Its jobs:
 
 - `plan`, on Linux, decides which UI tests run and in how many parts, and gives each macOS job its lane.
 - `check` runs lint and the unit tests on one runner.
