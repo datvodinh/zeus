@@ -27,8 +27,8 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   reads and taps inside the page last: on the runner's simulator a stuck Screen Time service soon leaves the app unable
   to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
   three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`). A key a test presses
-  (Escape, a shortcut) reaches the app only after the test has typed in it, as a person with a keyboard has: a tap in
-  a field is not enough, so a test types in the composer before its first key (`DeskTests`, `ArtifactsTests`).
+  (Escape, a shortcut) never reaches the app while the runner evaluates the queries, so such a test hands the
+  evaluation back to the app for the key alone (`ArtifactScenarios.press`).
 
 GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.

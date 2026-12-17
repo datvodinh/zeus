@@ -132,14 +132,12 @@ final class ArtifactsTests: AppCase {
         XCTAssertTrue(el("pane").exists)
 
         #if os(iOS)
-            // Keys reach the app once it has been typed in (e2e/README.md), as a person with a keyboard has.
-            type("composer", "The board")
             tap("artifact-fill")
             see(button("Back to the Pane"))
-            app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+            ArtifactScenarios.press(XCUIKeyboardKey.escape.rawValue, in: app)
             gone(button("Back to the Pane"))
             XCTAssertTrue(el("pane").exists, "Escape gives the page back to the pane before it closes the pane")
-            app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+            ArtifactScenarios.press(XCUIKeyboardKey.escape.rawValue, in: app)
             gone(el("pane"))
             XCTAssertTrue(el("side-inbox").isHittable)
         #endif
@@ -294,6 +292,14 @@ enum ArtifactScenarios {
         } else {
             UserDefaults.standard.removeObject(forKey: "XCTDisableRemoteQueryEvaluation")
         }
+    }
+
+    /// Presses a key with the app evaluating the queries: pressed while the runner evaluates them, a key never reaches
+    /// the app. Only for the key, since the app's evaluation stalls on a query that reaches into a page's text.
+    static func press(_ key: String, in app: XCUIApplication) {
+        readPagesInTheRunner(false)
+        app.typeKey(key, modifierFlags: [])
+        readPagesInTheRunner(true)
     }
 
     /// Waits until the thread a "start: …" message started has ended its turn; returns its id.
