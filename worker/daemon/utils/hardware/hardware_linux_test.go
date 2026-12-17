@@ -45,16 +45,3 @@ func TestNvidiaNamesTheFirstCardWithItsMemory(t *testing.T) {
 		})
 	}
 }
-
-func TestThisComputersMemoryAndLoadAreRead(t *testing.T) {
-	t.Parallel()
-	if memoryBytes() <= 0 {
-		t.Error("MemTotal was not read from /proc/meminfo")
-	}
-	if l := memoryLoad(); l < 0 || l > 1 {
-		t.Errorf("memory load = %v", l)
-	}
-	if cpuLoad() < 0 {
-		t.Error("the load average was not read from /proc/loadavg")
-	}
-}

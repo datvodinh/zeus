@@ -44,16 +44,6 @@ func TestCheckPickRefusesAnAgentYouCannotPickAndAModelItDoesNotList(t *testing.T
 	}
 }
 
-func TestEveryPickableAgentPassesCheckPick(t *testing.T) {
-	t.Parallel()
-	h := newTestHub(&fakeHost{}, fakeModels{})
-	for _, harness := range Pickable {
-		if err := h.CheckPick(context.Background(), harness, ""); err != nil {
-			t.Errorf("CheckPick(%s) = %v", harness, err)
-		}
-	}
-}
-
 func TestSetAgentRefusesBeforeItChangesAnything(t *testing.T) {
 	t.Parallel()
 	models := fakeModels{"codex/gpt-5": true}

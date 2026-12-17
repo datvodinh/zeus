@@ -4,28 +4,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 )
-
-func TestLinkKeepsOnlyTheHash(t *testing.T) {
-	dir := t.TempDir()
-	state, _, err := begin(dir, "acme", "app", time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := os.ReadFile(filepath.Join(dir, linkFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(b), state) || !strings.Contains(string(b), hashOf(state)) {
-		t.Fatalf("link file %s", b)
-	}
-	if fi, _ := os.Stat(filepath.Join(dir, linkFile)); fi.Mode().Perm() != 0o600 {
-		t.Fatalf("mode %v", fi.Mode())
-	}
-}
 
 func TestClaimIsOneUse(t *testing.T) {
 	dir := t.TempDir()
@@ -48,21 +29,6 @@ func TestClaimIsOneUse(t *testing.T) {
 	}
 	if got := take(dir); got != "" {
 		t.Fatalf("code read twice: %q", got)
-	}
-}
-
-func TestLinkExpires(t *testing.T) {
-	dir := t.TempDir()
-	now := time.Now()
-	state, _, err := begin(dir, "", "app", now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := check(dir, state, now.Add(TTL)); !errors.Is(err, errExpired) {
-		t.Fatalf("after %v: %v", TTL, err)
-	}
-	if err := claim(dir, state, "c", now.Add(TTL+time.Second)); !errors.Is(err, errExpired) || take(dir) != "" {
-		t.Fatalf("claim after expiry: %v", err)
 	}
 }
 

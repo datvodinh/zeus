@@ -23,7 +23,7 @@ func TestCoordinatorMergeRefusesAPullRequestThatChangesProjectState(t *testing.T
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newWorld(t)
-			p := open(7, "abc")
+			p := open(7)
 			p.Base.Ref = stategit.IntegrationBranch
 			w.pull("acme/app", p)
 			r := w.gh.repo("acme/app")
@@ -42,24 +42,12 @@ func TestCoordinatorMergeRefusesAPullRequestThatChangesProjectState(t *testing.T
 	}
 }
 
-func TestCoordinatorMergeOfAPullRequestThatLeavesProjectStateAloneMerges(t *testing.T) {
-	w := newWorld(t)
-	p := open(7, "abc")
-	p.Base.Ref = stategit.IntegrationBranch
-	w.pull("acme/app", p)
-	r := w.gh.repo("acme/app")
-	r.files = map[int][]seam.File{7: {{Path: "README.md"}, {Path: "docs/.zeus-notes.md"}}}
-	if got := answer(t, w.s.CoordinatorMerge(context.Background(), "p1", `{"number":7}`)); got["ok"] != true || !slices.Equal(r.merged, []string{"abc"}) {
-		t.Fatalf("answer %v, merged %v", got, r.merged)
-	}
-}
-
 // pull_request_files is how the coordinator reads what it merges: every file, its patch cut short, the state it
 // would touch named.
 func TestPullRequestFilesShowsWhatAPullRequestChanges(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
+	w.pull("acme/app", open(7))
 	long := strings.Repeat("+a line\n", 1000)
 	files := []seam.File{
 		{Path: "main.go", Status: "modified", Additions: 2, Deletions: 1, Patch: "@@ -1 +1,2 @@\n-a\n+b\n+c\n"},

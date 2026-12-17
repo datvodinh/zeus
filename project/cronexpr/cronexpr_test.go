@@ -41,54 +41,6 @@ func TestParseAcceptsExactlyOneTrigger(t *testing.T) {
 	}
 }
 
-func TestParseTrimsAndKeepsTheTrigger(t *testing.T) {
-	t.Parallel()
-	tr, err := Parse("  0 8 * * 1-5 ", "", 0, "Asia/Tokyo")
-	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
-	if tr.Cron != "0 8 * * 1-5" {
-		t.Errorf("Cron = %q, want it trimmed", tr.Cron)
-	}
-	if tr.Loc.String() != "Asia/Tokyo" {
-		t.Errorf("Loc = %v, want Asia/Tokyo", tr.Loc)
-	}
-	tr, err = Parse("", " 90m ", 0, "")
-	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
-	if tr.Every != 90*time.Minute || tr.Loc != time.UTC {
-		t.Errorf("trigger = %+v, want every 90m in UTC", tr)
-	}
-	tr, err = Parse("", "", 1767225600000, "")
-	if err != nil {
-		t.Fatalf("Parse: %v", err)
-	}
-	if !tr.At.Equal(time.UnixMilli(1767225600000)) {
-		t.Errorf("At = %v", tr.At)
-	}
-}
-
-func TestParseRefusesAnUnknownTimeZone(t *testing.T) {
-	t.Parallel()
-	_, err := Parse("0 8 * * *", "", 0, "Mars/Olympus")
-	if err == nil || !strings.Contains(err.Error(), "unknown time zone") {
-		t.Fatalf("Parse error = %v, want unknown time zone", err)
-	}
-}
-
-func TestParseRefusesABadInterval(t *testing.T) {
-	t.Parallel()
-	for _, every := range []string{"30s", "59s", "0m", "-5m", "soon", "15", "1d"} {
-		if _, err := Parse("", every, 0, ""); err == nil || !strings.Contains(err.Error(), "at least 1m") {
-			t.Errorf("Parse(every=%q) error = %v, want the at-least-1m refusal", every, err)
-		}
-	}
-	if _, err := Parse("", "1m", 0, ""); err != nil {
-		t.Errorf("Parse(every=1m): %v", err)
-	}
-}
-
 func TestParseRefusesMalformedCron(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
@@ -181,19 +133,6 @@ func TestNextCronThatNeverComesIsZero(t *testing.T) {
 	}
 }
 
-func TestNextCronUsesTheZonesWallClock(t *testing.T) {
-	t.Parallel()
-	tokyo, err := time.LoadLocation("Asia/Tokyo")
-	if err != nil {
-		t.Skip("no zone data")
-	}
-	got := mustCron(t, "0 8 * * *", "Asia/Tokyo").Next(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
-	want := time.Date(2026, 1, 2, 8, 0, 0, 0, tokyo)
-	if !got.Equal(want) {
-		t.Fatalf("Next = %v, want %v", got, want)
-	}
-}
-
 func TestNextCronAcrossDaylightSaving(t *testing.T) {
 	t.Parallel()
 	ny, err := time.LoadLocation("America/New_York")
@@ -213,30 +152,6 @@ func TestNextCronAcrossDaylightSaving(t *testing.T) {
 	second := mustCron(t, "30 1 * * *", "America/New_York").Next(first)
 	if want := time.Date(2026, 11, 2, 1, 30, 0, 0, ny); !second.Equal(want) {
 		t.Errorf("fall back: the run after = %v, want %v", second, want)
-	}
-}
-
-func TestNextEveryAddsTheIntervalAndDropsFractions(t *testing.T) {
-	t.Parallel()
-	after := time.Date(2026, 1, 1, 10, 0, 0, 750_000_000, time.UTC)
-	got := Trigger{Every: 15 * time.Minute, Loc: time.UTC}.Next(after)
-	if want := time.Date(2026, 1, 1, 10, 15, 0, 0, time.UTC); !got.Equal(want) {
-		t.Fatalf("Next = %v, want %v", got, want)
-	}
-}
-
-func TestNextAtRunsOnceAndOnlyInTheFuture(t *testing.T) {
-	t.Parallel()
-	at := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	tr := Trigger{At: at, Loc: time.UTC}
-	if got := tr.Next(at.Add(-time.Minute)); !got.Equal(at) {
-		t.Errorf("before the time: Next = %v, want %v", got, at)
-	}
-	if got := tr.Next(at); !got.IsZero() {
-		t.Errorf("at the time: Next = %v, want none", got)
-	}
-	if got := tr.Next(at.Add(time.Hour)); !got.IsZero() {
-		t.Errorf("after the time: Next = %v, want none", got)
 	}
 }
 

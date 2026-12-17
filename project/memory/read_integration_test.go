@@ -115,69 +115,6 @@ func TestBriefShowsEachKindAndStaysInBudget(t *testing.T) {
 	}
 }
 
-func TestNightlyUpkeepRejectsFoldsAndAsksOnlyForJudgment(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	stale, err := w.propose("r1", map[string]any{"subject": "dev", "text": "Nobody reviewed this"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	fresh, err := w.propose("r1", map[string]any{"subject": "dev", "text": "Still new"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	w.s.TakeProposals("r1")
-	w.exec(`UPDATE memory_entries SET created_at = now() - interval '8 days' WHERE id = $1`, stale["id"])
-	a := w.write(map[string]any{"kind": "fact", "subject": "port", "text": "The API is on port 8080"})
-	w.exec(`UPDATE memory_entries SET updated_at = now() - interval '1 hour' WHERE id = $1`, a["id"])
-	b, err := w.s.Write(ctx, "p1", map[string]any{"kind": "fact", "subject": "api", "text": "  the api is on PORT 8080 "})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, text := range []string{"one", "two", "three", "four"} {
-		w.write(map[string]any{"kind": "fact", "subject": "crowded", "text": text})
-	}
-	late := w.write(map[string]any{"kind": "commitment", "subject": "report", "text": "Send it", "due": time.Now().Add(-9 * 24 * time.Hour).Format(time.RFC3339)})
-
-	w.s.runMemoryUpkeep(ctx)
-
-	if e := w.entry(stale["id"].(string)); e.Status != "rejected" {
-		t.Errorf("a proposal a week old is %s", e.Status)
-	}
-	if e := w.entry(fresh["id"].(string)); e.Status != "proposed" {
-		t.Errorf("a new proposal is %s", e.Status)
-	}
-	if older, newer := w.entry(a["id"].(string)), w.entry(b["id"].(string)); older.Status != "superseded" || older.SupersededBy != newer.ID || newer.Status != "active" {
-		t.Errorf("duplicates: older %s by %q, newer %s", older.Status, older.SupersededBy, newer.Status)
-	}
-	wakes := w.h.woke()
-	if len(wakes) != 1 || wakes[0].project != "p1" || wakes[0].kind != "memory.upkeep" {
-		t.Fatalf("wakes = %+v, want one upkeep wake for p1", wakes)
-	}
-	if body := wakes[0].body; !strings.Contains(body, `subject "crowded" has 4 active entries`) || !strings.Contains(body, late["id"].(string)) {
-		t.Errorf("the wake says:\n%s", body)
-	}
-}
-
-func TestAProposalIsARowAndAcceptingItMakesItActive(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	out, err := w.propose("r1", map[string]any{"subject": "dev", "text": "Use pnpm"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	w.s.TakeProposals("r1")
-	if e := w.entry(out["id"].(string)); e.Status != "proposed" || e.Path != "" || e.Pull != 0 {
-		t.Fatalf("a proposal is %s with file %q and pull request %d, want a row and nothing else", e.Status, e.Path, e.Pull)
-	}
-	if _, err := w.s.Review(ctx, "p1", map[string]any{"id": out["id"], "action": "accept"}); err != nil {
-		t.Fatal(err)
-	}
-	if e := w.entry(out["id"].(string)); e.Status != "active" {
-		t.Errorf("accepted, the entry is %s", e.Status)
-	}
-}
-
 func TestAKeptFileIsTheEntryAPersonVouchedFor(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()

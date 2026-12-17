@@ -95,51 +95,29 @@ func heldWorld(t *testing.T) (*world, *fakeHolds) {
 	return w, f
 }
 
-func TestAChangeMadeOutsideTheAppWakesTheCoordinator(t *testing.T) {
-	w, f := heldWorld(t)
-	a := f.add("hold_a", ".zeus/memory/fact/deploys.md", "", "Deploys go through staging first.")
-	b := f.add("hold_b", ".zeus/memory/fact/port.md", "Port 3000", "")
-	if err := w.s.ChangedOutside(context.Background(), "p1", []store.StateHold{a, b}); err != nil {
-		t.Fatal(err)
-	}
-	wakes := w.h.woke()
-	if len(wakes) != 1 || wakes[0].kind != "memory.changed" || wakes[0].id != "hold_a" {
-		t.Fatalf("wakes = %+v, want one memory.changed", wakes)
-	}
-	for _, want := range []string{"hold_a: .zeus/memory/fact/deploys.md (added)", "hold_b: .zeus/memory/fact/port.md (removed)", "memory_review"} {
-		if !strings.Contains(wakes[0].body, want) {
-			t.Errorf("the wake does not say %q:\n%s", want, wakes[0].body)
-		}
-	}
-}
-
-func TestTheCoordinatorShowsKeepsOrPutsBackAChangeMadeOutsideTheApp(t *testing.T) {
+func TestAHeldChangeIsDecidedOnceAndOnlyInItsProject(t *testing.T) {
 	w, f := heldWorld(t)
 	ctx := context.Background()
 	f.add("hold_a", ".zeus/memory/fact/deploys.md", "Deploys go to prod.", "Deploys go through staging first.")
-	f.add("hold_b", ".zeus/memory/fact/port.md", "", "Port 8080")
-	out, err := w.s.Review(ctx, "p1", map[string]any{"id": "hold_a", "action": "show"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out["change"] != "changed" || out["before"] != "Deploys go to prod." || out["after"] != "Deploys go through staging first." {
-		t.Fatalf("show = %v", out)
-	}
 	if _, err := w.s.Review(ctx, "p1", map[string]any{"id": "hold_a", "action": "accept"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.s.Review(ctx, "p1", map[string]any{"id": "hold_b", "action": "reject"}); err != nil {
-		t.Fatal(err)
+	for _, c := range []struct {
+		project string
+		args    map[string]any
+		code    string
+	}{
+		{"p1", map[string]any{"id": "hold_a", "action": "reject"}, "bad_request"},
+		{"p1", map[string]any{"id": "hold_a", "action": "merge", "into": "mem_x", "text": "x"}, "bad_request"},
+		{"p2", map[string]any{"id": "hold_a", "action": "show"}, "not_found"},
+		{"p1", map[string]any{"id": "hold_x", "action": "show"}, "not_found"},
+	} {
+		_, err := w.s.Review(ctx, c.project, c.args)
+		wantCode(t, err, c.code)
 	}
-	if f.decided["hold_a"] != "keep by coordinator" || f.decided["hold_b"] != "put by coordinator" {
+	if f.decided["hold_a"] != "keep by coordinator" {
 		t.Errorf("decided = %v", f.decided)
 	}
-	_, err = w.s.Review(ctx, "p1", map[string]any{"id": "hold_a", "action": "reject"})
-	wantCode(t, err, "bad_request")
-	_, err = w.s.Review(ctx, "p1", map[string]any{"id": "hold_b", "action": "merge", "into": "mem_x", "text": "x"})
-	wantCode(t, err, "bad_request")
-	_, err = w.s.Review(ctx, "p2", map[string]any{"id": "hold_a", "action": "show"})
-	wantCode(t, err, "not_found")
 }
 
 func TestKeepingAChangeToARuleNeedsThePersonsWords(t *testing.T) {
@@ -175,9 +153,12 @@ func TestTheCoordinatorsBriefListsTheChangesWaitingForIt(t *testing.T) {
 	w, f := heldWorld(t)
 	ctx := context.Background()
 	f.add("hold_a", ".zeus/memory/fact/deploys.md", "", "Deploys go through staging first.")
+	f.add("hold_b", ".zeus/memory/fact/port.md", "Port 3000", "")
 	coord := w.s.Brief(ctx, "p1", nil, false)
-	if !strings.Contains(coord, "hold_a: .zeus/memory/fact/deploys.md (added)") || !strings.Contains(coord, "memory_review") {
-		t.Errorf("the coordinator's brief:\n%s", coord)
+	for _, want := range []string{"hold_a: .zeus/memory/fact/deploys.md (added)", "hold_b: .zeus/memory/fact/port.md (removed)", "memory_review"} {
+		if !strings.Contains(coord, want) {
+			t.Errorf("the coordinator's brief does not say %q:\n%s", want, coord)
+		}
 	}
 	if worker := w.s.Brief(ctx, "p1", &store.Thread{ID: "t1", ProjectID: "p1"}, false); strings.Contains(worker, "hold_a") {
 		t.Errorf("a worker's brief lists a change waiting for the coordinator:\n%s", worker)

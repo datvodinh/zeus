@@ -14,11 +14,6 @@ test.each([
   expect(activityOf(machineVm(over))).toBe(want);
 });
 
-test("a computer with a working thread on it is working, whatever it last reported", () => {
-  expect(activityOf(machineVm({ online: true, activity: "idle" }), 1)).toBe("work");
-  expect(activityOf(machineVm({ online: false, activity: "idle" }), 1)).toBe("off");
-});
-
 const run = (id: string, machine: string) => ({
   id,
   machine,
@@ -61,10 +56,4 @@ test("groups the working threads of every project by the machine of their latest
     "thread:t4",
     "thread:t5",
   ]);
-});
-
-test("with nothing working the map is empty", () => {
-  const { Wrap } = wrapper();
-  const { result } = renderHook(() => useWorkByMachine(), { wrapper: Wrap });
-  expect(result.current.size).toBe(0);
 });

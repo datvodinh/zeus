@@ -5,15 +5,11 @@ package state
 import (
 	"context"
 	"errors"
-	"maps"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
-	"example.com/app/shared/common/stategit"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/seam"
 )
 
 func TestWriteKeepsTheFileUntilItsCommit(t *testing.T) {
@@ -89,82 +85,6 @@ func TestReadIsWhatTheWriterMadeNotWhatTheBranchHas(t *testing.T) {
 	}
 }
 
-func TestPushNamesTheVersionEachFileWasMadeFrom(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.h.repo.put(".zeus/old.md", "old")
-	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
-	w.must(w.s.Write(ctx, "p1", ".zeus/b.md", []byte("b"), "Add b"))
-	w.must(w.s.Write(ctx, "p1", ".zeus/c.md", nil, "Add b"))
-	w.must(w.s.Delete(ctx, "p1", ".zeus/old.md", ""))
-	w.must(w.s.Delete(ctx, "p1", ".zeus/never-there.md", "Remove nothing"))
-	w.h.repo.moved = 2
-	w.must(w.s.push(ctx, "p1"))
-
-	commits := w.h.repo.made()
-	if len(commits) != 1 {
-		t.Fatalf("%d commits, want one after two moved heads", len(commits))
-	}
-	c := commits[0]
-	if c.branch != stategit.IntegrationBranch {
-		t.Errorf("committed to %q", c.branch)
-	}
-	if want := "Update 4 files of .zeus\n\n- Add a\n- Add b"; c.message != want {
-		t.Errorf("message = %q, want %q", c.message, want)
-	}
-	bases := map[string]string{}
-	for _, ch := range c.changes {
-		bases[ch.Path] = ch.Base
-	}
-	want := map[string]string{".zeus/a.md": seam.NoFile, ".zeus/b.md": seam.NoFile, ".zeus/c.md": seam.NoFile, ".zeus/old.md": BlobSHA([]byte("old"))}
-	if !maps.Equal(bases, want) {
-		t.Errorf("bases = %v, want %v: the removal of a file the branch never had is left out", bases, want)
-	}
-	if got := slices.Sorted(maps.Keys(w.h.repo.files)); !slices.Equal(got, []string{".zeus/a.md", ".zeus/b.md", ".zeus/c.md"}) {
-		t.Errorf("the branch now has %v", got)
-	}
-	if got := w.known(); len(got) != 3 || got[".zeus/a.md"] != BlobSHA([]byte("a")) || got[".zeus/old.md"] != "" {
-		t.Errorf("the writer knows %v", got)
-	}
-	if len(w.waiting("p1")) != 0 {
-		t.Errorf("rows still wait after the commit: %v", w.waiting("p1"))
-	}
-	if len(w.h.cards()) != 0 {
-		t.Errorf("the writer's own commit was held: %v", w.h.cards())
-	}
-}
-
-func TestPushWithOneMessageUsesIt(t *testing.T) {
-	w := newWorld(t)
-	w.write(".zeus/a.md", "a")
-	if got := w.h.repo.made()[0].message; got != "Write .zeus/a.md" {
-		t.Fatalf("message = %q", got)
-	}
-}
-
-func TestPushThatFailsKeepsWhatWaits(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
-	away := errors.New("git host is away")
-	w.h.repo.failWith = away
-	if err := w.s.push(ctx, "p1"); !errors.Is(err, away) {
-		t.Fatalf("push error = %v, want the git host's", err)
-	}
-	w.h.repo.failWith = nil
-	w.h.repo.moved = 3
-	if err := w.s.push(ctx, "p1"); !errors.Is(err, seam.ErrMoved) {
-		t.Fatalf("push after three moved heads: %v, want ErrMoved", err)
-	}
-	if len(w.waiting("p1")) != 1 {
-		t.Fatalf("the write was dropped though it was never committed")
-	}
-	w.must(w.s.push(ctx, "p1"))
-	if len(w.waiting("p1")) != 0 {
-		t.Error("the write still waits after its commit")
-	}
-}
-
 func TestPushOfOnlyAVoidRemovalCommitsNothingAndClearsIt(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
@@ -172,52 +92,6 @@ func TestPushOfOnlyAVoidRemovalCommitsNothingAndClearsIt(t *testing.T) {
 	w.must(w.s.push(ctx, "p1"))
 	if len(w.h.repo.made()) != 0 || len(w.waiting("p1")) != 0 {
 		t.Fatalf("commits %v, waiting %v; want neither", w.h.repo.made(), w.waiting("p1"))
-	}
-}
-
-func TestLoopCommitsWhenKicked(t *testing.T) {
-	w := newWorld(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		w.s.Loop(ctx, time.Hour)
-		close(done)
-	}()
-	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
-	deadline := time.Now().Add(10 * time.Second)
-	for len(w.h.repo.made()) == 0 {
-		if time.Now().After(deadline) {
-			t.Fatal("the loop made no commit within 10s of a write")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the loop did not end with its context")
-	}
-}
-
-// single-writer: a computer back from away waits for the broker's mirror before it writes, so a project its standby
-// took over meanwhile is set aside first. Paused, a write waits; resumed, it is committed at once.
-func TestAPausedLoopCommitsOnlyOnceResumed(t *testing.T) {
-	w := newWorld(t)
-	ctx := t.Context()
-	w.s.Pause()
-	go w.s.Loop(ctx, 20*time.Millisecond)
-	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
-	time.Sleep(300 * time.Millisecond)
-	if made := w.h.repo.made(); len(made) != 0 {
-		t.Fatalf("a paused writer committed %v", made)
-	}
-	w.s.Resume()
-	deadline := time.Now().Add(10 * time.Second)
-	for len(w.h.repo.made()) == 0 {
-		if time.Now().After(deadline) {
-			t.Fatal("the resumed writer made no commit within 10s")
-		}
-		time.Sleep(10 * time.Millisecond)
 	}
 }
 

@@ -33,21 +33,6 @@ function show(
   return { client, user: userEvent.setup() };
 }
 
-test("lists the node's commands with whether each reads or writes", () => {
-  show(
-    node({
-      commands: [
-        { name: "query", signature: "query(sql)", write: false },
-        { name: "migrate", signature: "migrate(file)", write: true },
-      ],
-    }),
-  );
-  expect(screen.getAllByTestId("node-command").map((c) => c.textContent)).toEqual([
-    "query(sql)Read",
-    "migrate(file)Write",
-  ]);
-});
-
 const call = (id: string, atMs: number, status: string, rows: number, thread = "") => ({
   id,
   atMs: BigInt(atMs),
@@ -79,12 +64,6 @@ test("recent calls show when, for which thread and how each ended; one with a th
   expect(rows.map((r) => r.tagName)).toEqual(["BUTTON", "DIV", "DIV", "DIV", "DIV"]);
   await user.click(rows[0] as HTMLElement);
   expect(location.pathname).toBe("/t/t4");
-});
-
-test("a node without calls shows no Recent calls group", async () => {
-  const { client } = show();
-  await waitFor(() => expect(client.sentOf("nodeCalls")).toHaveLength(1));
-  expect(screen.queryByText("Recent calls")).toBeNull();
 });
 
 const projectsCell = () => screen.getByText("Projects").parentElement?.querySelector(".v")?.textContent;

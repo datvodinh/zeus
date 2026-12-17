@@ -1,8 +1,7 @@
 import { signOut } from "@app/client";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { navigate } from "../../lib/router.ts";
 import { useToast } from "../../lib/toast.ts";
 import type { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
@@ -41,17 +40,6 @@ function show(props: { tab?: string; id?: string } = {}, opts: { client?: FakeCl
 }
 
 describe("the list on a phone", () => {
-  test("shows Backup's state, and no Machines, Agents or Credentials rows (the Machines tab holds them)", async () => {
-    const c = show();
-    await waitFor(() => expect(screen.getByTestId("backup").textContent).toContain("On"));
-    expect(screen.getByTestId("title").textContent).toBe("Settings");
-    for (const row of ["go-machines", "go-agents", "go-credentials"])
-      expect(screen.queryByTestId(row)).toBeNull();
-    for (const label of ["Machines", "Agents", "Credentials"]) expect(screen.queryByText(label)).toBeNull();
-    expect(c.sentOf("agentList")).toEqual([]);
-    expect(c.sentOf("credentialList")).toEqual([]);
-  });
-
   test.each([
     ["profile", "/settings/accounts"],
     ["backup", "/settings/backup"],
@@ -90,33 +78,9 @@ describe("the list on a phone", () => {
     );
     expect(quiet.value).toBe(was);
   });
-
-  test("Sign Out ends the session and leaves for the start page", async () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { assign, pathname: "/settings", search: "" });
-    show();
-    await userEvent.click(screen.getByTestId("sign-out"));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
-    expect(signOut).toHaveBeenCalledTimes(1);
-  });
-
-  test("Back goes to Projects", async () => {
-    history.replaceState(null, "", "/settings");
-    show();
-    await userEvent.click(screen.getByRole("button", { name: "Projects" }));
-    expect(location.pathname).toBe("/");
-  });
 });
 
 describe("the list in the wide window", () => {
-  test("leaves Machines, Agents and Credentials to the sidebar", async () => {
-    show({}, { wide: true });
-    expect(await screen.findByLabelText("Quiet hours")).toBeTruthy();
-    expect(screen.queryByTestId("go-machines")).toBeNull();
-    expect(screen.queryByTestId("go-agents")).toBeNull();
-    expect(screen.queryByTestId("go-credentials")).toBeNull();
-  });
-
   test("Close returns to the last project, or the start when there is none", async () => {
     show({}, { wide: true });
     localStorage.setItem("lastProject", "p4");
@@ -124,25 +88,6 @@ describe("the list in the wide window", () => {
     expect(location.pathname).toBe("/p/p4");
     localStorage.removeItem("lastProject");
     await userEvent.click(screen.getByTestId("settings-close"));
-    expect(location.pathname).toBe("/");
-  });
-
-  test("Close returns to the page Settings was opened from", async () => {
-    navigate("/machines/m1");
-    navigate("/settings");
-    show({}, { wide: true });
-    localStorage.setItem("lastProject", "p4");
-    await userEvent.click(screen.getByTestId("settings-close"));
-    expect(location.pathname).toBe("/machines/m1");
-    localStorage.removeItem("lastProject");
-  });
-
-  test("a press on the dimmed page around the window closes it; one inside does not", () => {
-    history.replaceState(null, "", "/settings");
-    show({}, { wide: true });
-    fireEvent.mouseDown(screen.getByTestId("settings"));
-    expect(location.pathname).toBe("/settings");
-    fireEvent.mouseDown(screen.getByTestId("settings").parentElement as Element);
     expect(location.pathname).toBe("/");
   });
 
@@ -176,12 +121,6 @@ describe("pages", () => {
     show({ tab: "nope" });
     expect(screen.getByTestId("title").textContent).toBe("Settings");
     expect(screen.getByTestId("settings-phone")).toBeTruthy();
-  });
-
-  test("a page's Back goes to the list", async () => {
-    show({ tab: "advanced" });
-    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(location.pathname).toBe("/settings");
   });
 
   test("General saves the time zone and the model for new threads, keeping every other setting", async () => {

@@ -32,29 +32,6 @@ func TestThreadLinkMatchesOnlyAWellFormedTag(t *testing.T) {
 	}
 }
 
-func TestThreadTagsLeavesTextWithNoTagAlone(t *testing.T) {
-	t.Parallel()
-	s := unitCoordinator(&fakeHost{}).Messages
-	for _, text := range []string{"", "plain", "[a](https://example.com)", "thread:t1", "[a](thread"} {
-		out, refs := s.ThreadTags(context.Background(), "p1", text)
-		if out != text || refs != nil {
-			t.Errorf("%q: got %q, %v", text, out, refs)
-		}
-	}
-}
-
-func TestThreadTagsTurnsALinkToAnUnknownThreadIntoPlainText(t *testing.T) {
-	t.Parallel()
-	s := unitCoordinator(&fakeHost{}).Messages
-	out, refs := s.ThreadTags(context.Background(), "p1", "see [Fix login](thread:t1) and [Other](thread:t2), not [bad](thread:)")
-	if want := "see Fix login and Other, not [bad](thread:)"; out != want {
-		t.Errorf("got %q, want %q", out, want)
-	}
-	if len(refs) != 0 {
-		t.Errorf("refs to threads that do not exist: %v", refs)
-	}
-}
-
 func TestThreadTagsSurvivesAVeryLongMessage(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{}).Messages

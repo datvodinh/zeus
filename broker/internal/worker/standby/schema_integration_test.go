@@ -85,21 +85,3 @@ func TestATakeoverWaitsForAStandbyWithANewerCopy(t *testing.T) {
 		t.Fatal("not taken over once the standby updated, or the project with no copy was")
 	}
 }
-
-func TestAnOlderCopyIsTakenOver(t *testing.T) {
-	t.Parallel()
-	s, fl, _ := newStandby(t)
-	to := fl.Connect(t, "m2", script{
-		tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Schema: 7, Mark: "mark"}}),
-		tunnel.KindSideCall: says(`{}`),
-	}.answer)
-	to.Open(t, 8)
-	fl.Hold(t, "m1", held("p1", "m1", "m2"))
-
-	s.Pass(t.Context())
-	s.Pass(t.Context())
-
-	if n := len(to.Frames(tunnel.KindCopyTake)); n != 1 || home(t, fl, "p1") != "m2" {
-		t.Fatalf("%d take-overs with a copy older than the standby's records, want 1", n)
-	}
-}

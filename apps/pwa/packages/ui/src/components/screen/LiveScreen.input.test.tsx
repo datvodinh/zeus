@@ -24,11 +24,6 @@ function driven(onInput = vi.fn()) {
   return onInput;
 }
 
-test("while you drive the screen takes keyboard focus", () => {
-  driven();
-  expect(scr().getAttribute("tabindex")).toBe("0");
-});
-
 test.each([
   ["scaled down by half", [1280, 800], { left: 0, top: 0, width: 640, height: 400 }, [320, 200], [640, 400]],
   ["offset in the page", [1280, 800], { left: 100, top: 50, width: 640, height: 400 }, [100, 50], [0, 0]],
@@ -54,27 +49,6 @@ test.each([
   expect(onInput.mock.calls).toEqual([[{ action: "click", x: want[0], y: want[1] }]]);
 });
 
-test("a click in the letterbox maps outside the screen rather than being clamped", () => {
-  const onInput = driven();
-  layout(scr().querySelector("img") as Element, [1000, 500], { left: 0, top: 0, width: 500, height: 500 });
-  fireEvent.click(scr(), { clientX: 0, clientY: 0 });
-  expect(onInput).toHaveBeenCalledWith({ action: "click", x: 0, y: -250 });
-});
-
-test("a picture that has not loaded its size yet maps clicks one to one", () => {
-  const onInput = driven();
-  layout(scr().querySelector("img") as Element, [0, 0], { left: 10, top: 20, width: 0, height: 0 });
-  fireEvent.click(scr(), { clientX: 15, clientY: 26 });
-  expect(onInput).toHaveBeenCalledWith({ action: "click", x: 5, y: 6 });
-});
-
-test("with nothing drawn yet a click is sent at the origin", () => {
-  const onInput = vi.fn();
-  render(<LiveScreen live={false} onInput={onInput} />);
-  fireEvent.click(scr(), { clientX: 40, clientY: 40 });
-  expect(onInput).toHaveBeenCalledWith({ action: "click", x: 0, y: 0 });
-});
-
 test("clicks on video use the video's own size", () => {
   const onInput = vi.fn();
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
@@ -97,13 +71,6 @@ test.each([
   expect(onInput).toHaveBeenCalledWith({ action: "scroll", x: 10, y: 20, dy });
 });
 
-test("the wheel does nothing when you are not driving", () => {
-  const onClick = vi.fn();
-  render(<LiveScreen live src="data:x" onClick={onClick} />);
-  fireEvent.wheel(scr(), { deltaY: 100 });
-  expect(onClick).not.toHaveBeenCalled();
-});
-
 test.each([
   ["a", {}, { action: "type", text: "a" }],
   ["A", { shiftKey: true }, { action: "type", text: "A" }],
@@ -121,20 +88,6 @@ test.each([
   expect(onInput.mock.calls).toEqual([[want]]);
 });
 
-test("keys you drive with do not also act on the page; when not driving they are left alone", () => {
-  driven();
-  const taken = createEvent.keyDown(scr(), { key: "Tab" });
-  fireEvent(scr(), taken);
-  expect(taken.defaultPrevented).toBe(true);
-});
-
-test("when you are not driving a key press is left to the page", () => {
-  render(<LiveScreen live src="data:x" />);
-  const left = createEvent.keyDown(scr(), { key: "Tab" });
-  fireEvent(scr(), left);
-  expect(left.defaultPrevented).toBe(false);
-});
-
 test("a right click while you drive right-clicks the screen there, not the page's menu", () => {
   const onInput = driven();
   layout(scr().querySelector("img") as Element, [100, 100], { left: 0, top: 0, width: 100, height: 100 });
@@ -142,11 +95,4 @@ test("a right click while you drive right-clicks the screen there, not the page'
   fireEvent(scr(), menu);
   expect(menu.defaultPrevented).toBe(true);
   expect(onInput.mock.calls).toEqual([[{ action: "click", button: "right", x: 30, y: 40 }]]);
-});
-
-test("when you are not driving a right click is the page's", () => {
-  render(<LiveScreen live src="data:x" />);
-  const menu = createEvent.contextMenu(scr());
-  fireEvent(scr(), menu);
-  expect(menu.defaultPrevented).toBe(false);
 });

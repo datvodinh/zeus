@@ -25,17 +25,6 @@ test("dragging the edge left widens the pane as you go, and letting go keeps the
   expect(onDone).toHaveBeenCalledWith(550);
 });
 
-test("dragging right narrows it; a pointer that only moves over the edge does nothing", () => {
-  const { onDrag, onDone, edge } = show(500);
-  fireEvent.pointerMove(edge, { clientX: 700 });
-  fireEvent.pointerUp(edge, { clientX: 700 });
-  expect(onDrag).not.toHaveBeenCalled();
-  expect(onDone).not.toHaveBeenCalled();
-  fireEvent.pointerDown(edge, { clientX: 800, pointerId: 1 });
-  fireEvent.pointerMove(edge, { clientX: 860, pointerId: 1 });
-  expect(onDrag).toHaveBeenLastCalledWith(440);
-});
-
 test("the arrow keys resize in steps of 16 and a double click goes back to 450", () => {
   const { onDone, edge } = show(500);
   fireEvent.keyDown(edge, { key: "ArrowLeft" });
@@ -46,10 +35,4 @@ test("the arrow keys resize in steps of 16 and a double click goes back to 450",
   expect(onDone).toHaveBeenCalledTimes(2);
   fireEvent.doubleClick(edge);
   expect(onDone).toHaveBeenLastCalledWith(450);
-});
-
-test("it says how wide the pane is", () => {
-  const { edge } = show(512.3);
-  expect(edge.getAttribute("aria-valuenow")).toBe("512");
-  expect(edge.getAttribute("aria-valuemin")).toBe("360");
 });

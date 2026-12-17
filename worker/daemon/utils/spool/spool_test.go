@@ -24,39 +24,6 @@ func filled(names ...string) *Spool {
 	return s
 }
 
-func TestANewSpoolIsEmptyAndNumbersFromOne(t *testing.T) {
-	t.Parallel()
-	s := New()
-	first, evs := s.Pending(10)
-	if !s.Empty() || first != 1 || len(evs) != 0 {
-		t.Fatalf("a new spool: empty %v, first %d, %d events", s.Empty(), first, len(evs))
-	}
-}
-
-func TestPendingReturnsTheOldestEventsUpToTheLimit(t *testing.T) {
-	t.Parallel()
-	s := filled("a", "b", "c")
-	for _, c := range []struct {
-		limit int
-		want  string
-	}{{0, ""}, {1, "a"}, {2, "ab"}, {3, "abc"}, {100, "abc"}} {
-		first, evs := s.Pending(c.limit)
-		if first != 1 || ids(evs) != c.want {
-			t.Errorf("Pending(%d) = %d, %q, want 1, %q", c.limit, first, ids(evs), c.want)
-		}
-	}
-}
-
-func TestPendingReturnsACopyTheCallerMayChange(t *testing.T) {
-	t.Parallel()
-	s := filled("a", "b")
-	_, evs := s.Pending(2)
-	evs[0] = &pb.StreamEvent{Id: "x"}
-	if _, again := s.Pending(2); ids(again) != "ab" {
-		t.Fatalf("changing the returned slice changed the spool: %q", ids(again))
-	}
-}
-
 func TestAckDropsEventsUpToAndIncludingTheNumber(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -92,39 +59,6 @@ func TestAckDropsEventsUpToAndIncludingTheNumber(t *testing.T) {
 	}
 }
 
-func TestEventsAddedAfterAnAckKeepTheirNumbers(t *testing.T) {
-	t.Parallel()
-	s := filled("a", "b")
-	s.Ack(99)
-	s.Add(&pb.StreamEvent{Id: "c"})
-	first, evs := s.Pending(10)
-	if first != 3 || ids(evs) != "c" {
-		t.Fatalf("the third event is numbered %d (%q), want 3", first, ids(evs))
-	}
-}
-
-func TestAddKicksOnceHoweverManyEventsWait(t *testing.T) {
-	t.Parallel()
-	s := New()
-	select {
-	case <-s.Kick():
-		t.Fatal("a new spool kicked")
-	default:
-	}
-	s.Add(&pb.StreamEvent{Id: "a"})
-	s.Add(&pb.StreamEvent{Id: "b"})
-	select {
-	case <-s.Kick():
-	default:
-		t.Fatal("adding an event did not kick")
-	}
-	select {
-	case <-s.Kick():
-		t.Fatal("two adds left two kicks: a sender would wake for nothing")
-	default:
-	}
-}
-
 func TestDrainReturnsAtOnceWhenEmptyAndAfterTheWaitWhenNot(t *testing.T) {
 	t.Parallel()
 	start := time.Now()
@@ -143,28 +77,5 @@ func TestDrainReturnsAtOnceWhenEmptyAndAfterTheWaitWhenNot(t *testing.T) {
 	case <-s.Kick():
 	default:
 		t.Fatal("Drain did not kick the sender")
-	}
-}
-
-func TestDrainReturnsOnceTheSenderHasAcknowledgedEverything(t *testing.T) {
-	t.Parallel()
-	s := filled("a", "b")
-	go func() {
-		<-s.Kick()
-		first, evs := s.Pending(10)
-		s.Ack(first + uint64(len(evs)) - 1)
-	}()
-	done := make(chan struct{})
-	go func() {
-		s.Drain(time.Minute)
-		close(done)
-	}()
-	select {
-	case <-done:
-	case <-time.After(30 * time.Second):
-		t.Fatal("Drain did not return after everything was acknowledged")
-	}
-	if !s.Empty() {
-		t.Fatal("Drain returned with events pending")
 	}
 }

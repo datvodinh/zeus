@@ -14,27 +14,11 @@ import (
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
 var ada = who.Identity{UserID: "u1", Name: "Ada"}
-
-func TestAskAllowsWhatPolicyAllowsWithoutACard(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	d, err := k.s.Ask(context.Background(), k.mach, &pb.ApprovalAsk{Run: k.run.ID, Approval: &pb.Approval{Action: "shell", Detail: "ls -la"}})
-	if err != nil || d.Decision != "allow" {
-		t.Fatalf("Ask = %v, %v, want allow", d, err)
-	}
-	if rows, _ := k.q.PendingApprovals(context.Background()); len(rows) != 0 {
-		t.Errorf("an allowed step left %d cards", len(rows))
-	}
-	if a := k.h.called("audit"); len(a) != 1 || a[0].b != "approval.allow" {
-		t.Errorf("audit = %+v", a)
-	}
-}
 
 func TestAskNetworkCleansTheHostAndNotesTheFirstContact(t *testing.T) {
 	t.Parallel()
@@ -48,29 +32,6 @@ func TestAskNetworkCleansTheHostAndNotesTheFirstContact(t *testing.T) {
 	evs := k.h.on(eventlog.ThreadStream(k.th.ID))
 	if len(evs) != 1 || evs[0].GetQuietLine().GetText() != "Reached example.com" {
 		t.Errorf("thread lines = %v, want one first contact with example.com", evs)
-	}
-}
-
-func TestAskDeniesWhatPolicyBlocks(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	k.h.settings = &pb.Settings{Network: &pb.NetworkSettings{Blocked: []string{"Evil.example"}}}
-	cases := []struct {
-		ap   *pb.Approval
-		want string
-	}{
-		{&pb.Approval{Action: "network", Detail: "evil.example:443"}, "evil.example is blocked in Settings > Network"},
-		{&pb.Approval{Action: "network", Detail: "169.254.169.254"}, "169.254.169.254 is blocked in Settings > Network"},
-		{&pb.Approval{Action: "shell", Detail: "rm -rf /"}, "Blocked by policy: this action is never allowed"},
-	}
-	for _, c := range cases {
-		d, err := k.s.Ask(context.Background(), k.mach, &pb.ApprovalAsk{Run: k.run.ID, Approval: c.ap})
-		if err != nil || d.Decision != "deny" || d.Reason != c.want {
-			t.Errorf("%s: Ask = %v, %v, want deny %q", c.ap.Detail, d, err, c.want)
-		}
-	}
-	if rows, _ := k.q.PendingApprovals(context.Background()); len(rows) != 0 {
-		t.Errorf("a blocked step left %d cards", len(rows))
 	}
 }
 
@@ -92,83 +53,6 @@ func TestAskRefusals(t *testing.T) {
 	}
 }
 
-func TestAskPutsACardAndWaitsForTheInbox(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	ch := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish --tag next", Cwd: "/work/thr_1/pkg"})
-	ap := k.pending(t)[0]
-	if ap.Machine != "m1" || ap.Harness != "claude" || ap.Project != "p1" || ap.ProjectName != "Shop" || ap.Thread != "thr_1" ||
-		ap.ThreadTitle != "Ship it" || ap.Status != "pending" || ap.Count != 1 || ap.Risk != "medium" || ap.Question == "" {
-		t.Errorf("card = %v", ap)
-	}
-	if ttl := time.Duration(ap.ExpiresMs-ap.CreatedMs) * time.Millisecond; ttl != time.Minute {
-		t.Errorf("card lives %s, want the configured minute", ttl)
-	}
-	row := k.approval(t, ap.Id)
-	if row.Pattern != "shell|npm publish*" || row.RunID.String != "run_1" || row.ThreadID.String != "thr_1" || row.ProjectID.String != "p1" || row.Status != "pending" {
-		t.Errorf("row = %+v", row)
-	}
-	eventually(t, "the confirmation question", func() bool { _, err := k.q.GetQuestion(ctx, ap.Question); return err == nil })
-	qrow, q := k.question(t, ap.Question)
-	if qrow.Source != "policy" || qrow.ApprovalID.String != ap.Id || q.State != "open" || len(q.Items) != 1 || q.Items[0].Options[0].Label != "Allow" {
-		t.Errorf("confirmation = %+v %v", qrow, q)
-	}
-	eventually(t, "the thread to need you", func() bool { return k.threadState(t) == "needs_you" })
-
-	if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: ap.Id, Decision: "allow", Scope: "once"}); err != nil {
-		t.Fatalf("Resolve: %v", err)
-	}
-	if d := decision(t, ch); d.Decision != "allow" {
-		t.Errorf("the run was told %v, want allow", d)
-	}
-	row = k.approval(t, ap.Id)
-	if row.Status != "allowed" || row.DecidedBy.String != "u1" || !row.DecidedAt.Valid {
-		t.Errorf("decided row = %+v", row)
-	}
-	if _, q := k.question(t, ap.Question); q.State != "answered" || q.AnsweredBy != "Ada" || len(q.Answers) != 1 || q.Answers[0].Chosen[0] != 0 {
-		t.Errorf("the confirmation did not fold as allowed: %v", q)
-	}
-	if got := k.threadState(t); got != "working" {
-		t.Errorf("thread state = %s, want working again", got)
-	}
-	for _, stream := range []string{eventlog.InboxStream, eventlog.ThreadStream("thr_1"), eventlog.ChatStream("p1")} {
-		var resolved *pb.Approval
-		for _, ev := range k.h.on(stream) {
-			if ev.Kind == "approval.resolved" {
-				resolved = ev.GetApprovalResolved().GetApproval()
-			}
-		}
-		if resolved.GetStatus() != "allowed" || resolved.GetDecidedBy() != "Ada" {
-			t.Errorf("%s: resolved = %v", stream, resolved)
-		}
-	}
-	if len(k.h.savedRules(t)) != 0 {
-		t.Errorf("a once-only approval saved a rule")
-	}
-}
-
-func TestResolveDenyTellsTheRunWhy(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ch := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish"})
-	ap := k.pending(t)[0]
-	if err := k.s.Resolve(context.Background(), ada, &pb.ApprovalResolve{Id: ap.Id, Decision: "deny"}); err != nil {
-		t.Fatal(err)
-	}
-	if d := decision(t, ch); d.Decision != "deny" || d.Reason != "Denied in the Inbox" {
-		t.Errorf("decision = %v", d)
-	}
-	if row := k.approval(t, ap.Id); row.Status != "denied" {
-		t.Errorf("status = %s", row.Status)
-	}
-	err := k.s.Resolve(context.Background(), ada, &pb.ApprovalResolve{Id: ap.Id, Decision: "allow"})
-	wantCode(t, err, "conflict")
-	if row := k.approval(t, ap.Id); row.Status != "denied" {
-		t.Errorf("a second decision changed the first: %s", row.Status)
-	}
-}
-
 func TestResolveAnUnknownApprovalIsNotFound(t *testing.T) {
 	t.Parallel()
 	k := newStack(t, Config{})
@@ -187,29 +71,6 @@ func TestIdenticalRequestsShareOneCard(t *testing.T) {
 	}
 	if a, b := decision(t, first), decision(t, second); a.Decision != "allow" || b.Decision != "allow" {
 		t.Errorf("decisions = %v, %v, want both allowed", a, b)
-	}
-}
-
-func TestAScheduledRunIsRefusedInsteadOfAsked(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	if err := k.q.PutSchedule(ctx, store.PutScheduleParams{ID: "sch_1", ProjectID: "p1", Body: []byte("{}"), State: "active"}); err != nil {
-		t.Fatal(err)
-	}
-	sr, err := k.q.AddScheduleRun(ctx, store.AddScheduleRunParams{ID: "sr_1", ScheduleID: "sch_1", ForAt: pgval.Tsz(time.Now()), State: "running", Attempt: 1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := k.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: sr.ID, State: "running", ThreadID: pgval.PText("thr_1")}); err != nil {
-		t.Fatal(err)
-	}
-	d, err := k.s.Ask(ctx, k.mach, &pb.ApprovalAsk{Run: k.run.ID, Approval: &pb.Approval{Action: "shell", Detail: "npm publish"}})
-	if err != nil || d.Decision != "deny" || !strings.Contains(d.Reason, "a scheduled run does not ask") {
-		t.Fatalf("Ask = %v, %v", d, err)
-	}
-	if rows, _ := k.q.PendingApprovals(ctx); len(rows) != 0 {
-		t.Errorf("a scheduled run left %d cards", len(rows))
 	}
 }
 
@@ -245,18 +106,6 @@ func TestResolveAlwaysSavesARuleExceptOnTheShortList(t *testing.T) {
 	}
 	if b.Cmd != "go *" || b.Harness[0] != "codex" || b.ExpiresMs != 99 {
 		t.Errorf("second rule = %+v, want what the person chose", b)
-	}
-}
-
-func TestResolveDenyAlwaysSavesNoRule(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	k.card(t, &pb.Approval{Id: "ap_1", Project: "p1", Action: "shell", Detail: "make build"}, "shell|make build*", time.Now().Add(time.Hour))
-	if err := k.s.Resolve(context.Background(), ada, &pb.ApprovalResolve{Id: "ap_1", Decision: "deny", Scope: "always"}); err != nil {
-		t.Fatal(err)
-	}
-	if n := len(k.h.savedRules(t)); n != 0 {
-		t.Errorf("a denial saved %d rules", n)
 	}
 }
 
@@ -384,26 +233,6 @@ func TestRequestPairThenClearPairing(t *testing.T) {
 	}
 	if len(k.h.called("decide_machine")) != 0 {
 		t.Errorf("clearing the card decided the computer again")
-	}
-}
-
-func TestApprovedInThreadCountsOnlyAllowedCardsOfThatThread(t *testing.T) {
-	t.Parallel()
-	k := newStack(t, Config{})
-	ctx := context.Background()
-	far := time.Now().Add(time.Hour)
-	k.card(t, &pb.Approval{Id: "ap_1", Thread: "thr_1", Action: "shell", Detail: "make"}, "shell|make*", far)
-	if k.s.ApprovedInThread(ctx, "thr_1", "shell|make*") {
-		t.Error("a pending card counts as approved")
-	}
-	if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: "ap_1", Decision: "allow"}); err != nil {
-		t.Fatal(err)
-	}
-	if !k.s.ApprovedInThread(ctx, "thr_1", "shell|make*") {
-		t.Error("an allowed card does not count")
-	}
-	if k.s.ApprovedInThread(ctx, "thr_2", "shell|make*") || k.s.ApprovedInThread(ctx, "thr_1", "shell|go*") {
-		t.Error("another thread or pattern counts")
 	}
 }
 

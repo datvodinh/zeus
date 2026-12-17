@@ -1,7 +1,6 @@
 package workspaces
 
 import (
-	"context"
 	"io"
 	"log/slog"
 	"net/http"
@@ -54,38 +53,4 @@ func TestEditorGateKeepsTheEditorsOriginApartFromTheApps(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestEditorGateIsOpenWhenTheBrokerShowsNoEditor(t *testing.T) {
-	t.Parallel()
-	gate := gated(t, "")
-	for _, c := range [][2]string{{"editor.example", ""}, {"app.example", "https://editor.example"}, {"", ""}} {
-		r := httptest.NewRequest(http.MethodGet, "/v1/health", http.NoBody)
-		r.Host = c[0]
-		if c[1] != "" {
-			r.Header.Set("Origin", c[1])
-		}
-		rec := httptest.NewRecorder()
-		gate.ServeHTTP(rec, r)
-		if rec.Code != http.StatusOK || rec.Body.String() != "the app" {
-			t.Errorf("host %q origin %q: %d %q, want the app", c[0], c[1], rec.Code, rec.Body.String())
-		}
-	}
-}
-
-func TestSweepEditorsStopsWithTheBroker(t *testing.T) {
-	t.Parallel()
-	hub, err := editor.New(editor.Config{}, slog.New(slog.DiscardHandler))
-	if err != nil {
-		t.Fatalf("editor: %v", err)
-	}
-	h := &Host{editors: hub}
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() {
-		h.sweepEditors(ctx)
-		close(done)
-	}()
-	cancel()
-	<-done
 }

@@ -3,7 +3,6 @@ package host
 import (
 	"bytes"
 	"context"
-	"encoding/binary"
 	"errors"
 	"log/slog"
 	"sync"
@@ -52,12 +51,6 @@ func (b *broker) next(t *testing.T) *pb.HostFrame {
 		t.Fatal("the service sent no frame")
 		return nil
 	}
-}
-
-func (b *broker) sent() int {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	return len(b.frames)
 }
 
 // newService is a project side that was never opened: no records, no database.
@@ -120,25 +113,6 @@ func packed(t *testing.T, frames ...*pb.HostFrame) []byte {
 		}
 	}
 	return out.Bytes()
-}
-
-// unpacked reads the records of a kept copy back.
-func unpacked(t *testing.T, b []byte) []*pb.HostFrame {
-	t.Helper()
-	var out []*pb.HostFrame
-	for len(b) > 0 {
-		if len(b) < 4 || len(b)-4 < int(binary.BigEndian.Uint32(b)) {
-			t.Fatalf("the copy ends inside a record: %d bytes left", len(b))
-		}
-		n := int(binary.BigEndian.Uint32(b))
-		f := &pb.HostFrame{}
-		if err := proto.Unmarshal(b[4:4+n], f); err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, f)
-		b = b[4+n:]
-	}
-	return out
 }
 
 // keptCopy is the copy of a project as it lies in the store.

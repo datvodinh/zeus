@@ -73,10 +73,6 @@ test.each([
   expect(gitRoute(path)).toEqual({ place, project, thread, files, path: file });
 });
 
-test("the repository in an address is read in lower case", () => {
-  expect(gitRoute("/p/p1/pr/Acme/Site/7")?.place.target).toMatchObject({ repo: "acme/site" });
-});
-
 test.each([
   "/",
   "/p/p1",

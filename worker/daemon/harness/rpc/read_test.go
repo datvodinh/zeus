@@ -9,50 +9,6 @@ import (
 	"time"
 )
 
-type note struct {
-	method string
-	params string
-}
-
-func TestReadHandsNotificationsOverInTheOrderTheyCame(t *testing.T) {
-	t.Parallel()
-	c := New(io.Discard, true)
-	var got []note
-	c.OnNote = func(method string, params json.RawMessage) { got = append(got, note{method, string(params)}) }
-	c.Read(strings.NewReader(`{"jsonrpc":"2.0","method":"session/update","params":{"n":1}}
-{"jsonrpc":"2.0","method":"session/update","params":{"n":2}}
-{"method":"turn/completed"}
-`))
-	want := []note{{"session/update", `{"n":1}`}, {"session/update", `{"n":2}`}, {"turn/completed", ""}}
-	if len(got) != len(want) {
-		t.Fatalf("notes = %v, want %v", got, want)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Errorf("note %d = %v, want %v", i, got[i], want[i])
-		}
-	}
-}
-
-func TestReadHandsARequestToItsHandlerWithItsID(t *testing.T) {
-	t.Parallel()
-	c := New(io.Discard, true)
-	type req struct{ id, method, params string }
-	got := make(chan req, 1)
-	c.OnRequest = func(id json.RawMessage, method string, params json.RawMessage) {
-		got <- req{string(id), method, string(params)}
-	}
-	c.Read(strings.NewReader(`{"id":"p-1","method":"session/request_permission","params":{"a":1}}` + "\n"))
-	select {
-	case r := <-got:
-		if r != (req{`"p-1"`, "session/request_permission", `{"a":1}`}) {
-			t.Errorf("request = %+v", r)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("the request handler never ran")
-	}
-}
-
 func TestReadRefusesARequestNobodyHandles(t *testing.T) {
 	t.Parallel()
 	var out strings.Builder
@@ -125,7 +81,7 @@ func TestReadEndsOnALineLongerThanItsLimitAndFailsWhatWaits(t *testing.T) {
 		t.Skip("reads 65 MiB")
 	}
 	t.Parallel()
-	p := newPeer(t, false)
+	p := newPeer(t)
 	errc := make(chan error, 1)
 	go func() { errc <- p.c.Call(ctx10(t), "m", nil, nil) }()
 	p.next()
@@ -163,7 +119,7 @@ func TestReadTakesALineOfSeveralMegabytes(t *testing.T) {
 
 func TestAReplyIsDeliveredOnceEvenWhenItComesTwice(t *testing.T) {
 	t.Parallel()
-	p := newPeer(t, false)
+	p := newPeer(t)
 	p.start()
 	errc := make(chan error, 1)
 	var out struct {

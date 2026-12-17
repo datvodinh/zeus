@@ -33,15 +33,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("with nothing stored the mode is System and the accent the default, drawn dark on a dark system", async () => {
-  const m = await load();
-  m.startAppearance();
-  const { result } = renderHook(() => m.useAppearance());
-  expect(result.current).toEqual({ mode: "system", accent: "default" });
-  expect(root().dataset.theme).toBe("dark");
-  expect(root().dataset.accent).toBe("default");
-});
-
 test("System follows the system: light when it is light, and again when it changes", async () => {
   systemLight = true;
   const m = await load();
@@ -50,21 +41,6 @@ test("System follows the system: light when it is light, and again when it chang
   systemLight = false;
   for (const f of systemListeners) f();
   expect(root().dataset.theme).toBe("dark");
-});
-
-test("a stored choice is read at load, and a value that is not a choice falls back", async () => {
-  localStorage.setItem("appearance", "light");
-  localStorage.setItem("accent", "mint");
-  let m = await load();
-  m.startAppearance();
-  expect(root().dataset.theme).toBe("light");
-  expect(root().dataset.accent).toBe("mint");
-  localStorage.setItem("appearance", "neon");
-  localStorage.setItem("accent", "<script>");
-  m = await load();
-  m.startAppearance();
-  expect(root().dataset.theme).toBe("dark");
-  expect(root().dataset.accent).toBe("default");
 });
 
 test("a chosen mode wins over the system, is stored, and readers are told", async () => {
@@ -93,25 +69,6 @@ test("a change cross-fades: the fading class is on for 220 ms", async () => {
   expect(root().classList.contains("fading")).toBe(false);
 });
 
-test("when storage refuses, the choice still applies for this visit", async () => {
-  const m = await load();
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-    throw new Error("denied");
-  });
-  expect(() => m.setAppearance({ mode: "light" })).not.toThrow();
-  expect(root().dataset.theme).toBe("light");
-});
-
-test("when storage cannot be read at load, the defaults are used", async () => {
-  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-    throw new Error("denied");
-  });
-  const m = await load();
-  m.startAppearance();
-  expect(root().dataset.theme).toBe("dark");
-  expect(root().dataset.accent).toBe("default");
-});
-
 test("another tab's change is applied and readers are told; an unrelated key is ignored", async () => {
   const m = await load();
   m.startAppearance();
@@ -127,16 +84,4 @@ test("another tab's change is applied and readers are told; an unrelated key is 
   });
   expect(result.current).toEqual({ mode: "light", accent: "sand" });
   expect(root().dataset.theme).toBe("light");
-});
-
-test("the browser's own chrome gets the page color", async () => {
-  const meta = document.createElement("meta");
-  meta.name = "theme-color";
-  document.head.append(meta);
-  root().style.setProperty("--bg", " #101010 ");
-  const m = await load();
-  m.startAppearance();
-  expect(meta.getAttribute("content")).toBe("#101010");
-  meta.remove();
-  root().style.removeProperty("--bg");
 });

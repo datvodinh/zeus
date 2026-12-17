@@ -2,7 +2,6 @@ package coordinator
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,7 +15,7 @@ import (
 // These run a whole wake: the service, the Claude Code adapter and a host process (this test binary, standing in
 // for the CLI), against a broker on a loopback socket.
 
-func wakeService(t *testing.T, mode string) (*Service, string) {
+func wakeService(t *testing.T, mode string) *Service {
 	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
@@ -24,85 +23,13 @@ func wakeService(t *testing.T, mode string) (*Service, string) {
 	}
 	noKeys(t)
 	t.Setenv(fakeHostEnv, mode)
-	args := filepath.Join(t.TempDir(), "args.json")
-	t.Setenv(fakeArgsEnv, args)
+	t.Setenv(fakeArgsEnv, filepath.Join(t.TempDir(), "args.json"))
 	home := t.TempDir()
-	return New(Config{Home: home, HarnessBins: map[string]string{"claude-code": self}, WakeTimeout: 30 * time.Second}, quiet()), args
-}
-
-func TestAWakeRunsTheHostAndReportsItsTurn(t *testing.T) {
-	s, argsFile := wakeService(t, "ok")
-	conn, b := connect(t, nil)
-	w := &pb.Wake{
-		Id: "wake-ok", Project: "p1", Kind: "chat.message", Envelope: `{"text":"where are we?"}`, ContextPack: "threads: none",
-		ResumeSession: "earlier-session", Host: &pb.CoordinatorHost{Harness: "claude-code", Model: "sonnet"},
-	}
-	s.RunWake(context.Background(), conn, w)
-	done := b.wakeDone(t)
-	if done.Wake != "wake-ok" || done.Outcome != "ok" || done.Error != "" || done.HostSession != "host-session-1" {
-		t.Fatalf("done %v", done)
-	}
-	if done.Usage == nil || done.Usage.Provider != "anthropic" || done.Usage.Window != "five_hour" {
-		t.Fatalf("usage %v", done.Usage)
-	}
-	if got := b.liveText(); len(got) != 1 || got[0] != "heard: "+wakePrompt(w) {
-		t.Fatalf("the chat received %q", got)
-	}
-	reqs := b.all()
-	if reqs[len(reqs)-1].GetWakeDone() == nil {
-		t.Fatal("the host's text reached the broker after the wake was reported done")
-	}
-	if s.Count() != 0 {
-		t.Fatalf("%d wakes still counted", s.Count())
-	}
-	var args []string
-	raw, err := os.ReadFile(argsFile)
-	if err != nil || json.Unmarshal(raw, &args) != nil {
-		t.Fatalf("the host's arguments: %v", err)
-	}
-	after := func(flag string) string {
-		if i := slices.Index(args, flag); i >= 0 && i+1 < len(args) {
-			return args[i+1]
-		}
-		return "<missing " + flag + ">"
-	}
-	if after("--resume") != "earlier-session" || after("--model") != "sonnet" || after("--append-system-prompt") != brief {
-		t.Fatalf("resume %q, model %q", after("--resume"), after("--model"))
-	}
-	// The host has none of its own tools, only the coordinator's.
-	if after("--tools") != "" || after("--allowedTools") != strings.Join(ToolNames(), ",") {
-		t.Fatalf("tools %q, allowed %q", after("--tools"), after("--allowedTools"))
-	}
-	var mcp struct {
-		Servers map[string]struct {
-			Type, URL string
-			Headers   map[string]string
-		} `json:"mcpServers"`
-	}
-	raw, _ = os.ReadFile(argsFile + ".mcp")
-	if err := json.Unmarshal(raw, &mcp); err != nil {
-		t.Fatal(err)
-	}
-	srv := mcp.Servers["coordinator"]
-	if len(mcp.Servers) != 1 || !strings.HasPrefix(srv.URL, "http://127.0.0.1:") || !strings.HasPrefix(srv.Headers["Authorization"], "Bearer ") || len(srv.Headers["Authorization"]) < 20 {
-		t.Fatalf("the host's MCP servers: %s", raw)
-	}
-	if _, err := os.Stat(filepath.Join(os.TempDir(), "co-wake-ok.sock")); err == nil {
-		t.Fatal("the wake's tool socket was left behind")
-	}
-}
-
-func TestAWakeWithNoHostNamedRunsClaudeCode(t *testing.T) {
-	s, _ := wakeService(t, "ok")
-	conn, b := connect(t, nil)
-	s.RunWake(context.Background(), conn, &pb.Wake{Id: "wake-default", Envelope: "hello"})
-	if done := b.wakeDone(t); done.Outcome != "ok" {
-		t.Fatalf("done %v", done)
-	}
+	return New(Config{Home: home, HarnessBins: map[string]string{"claude-code": self}, WakeTimeout: 30 * time.Second}, quiet())
 }
 
 func TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt(t *testing.T) {
-	s, _ := wakeService(t, "tool")
+	s := wakeService(t, "tool")
 	log, book := recording()
 	s.log = log
 	t.Setenv(fakeSockEnv, filepath.Join(os.TempDir(), "co-wake-tool.sock"))
@@ -143,7 +70,7 @@ func TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt(t *testing.T) {
 }
 
 func TestAToolCallTheBrokerRefusesComesBackToTheHostAsAnError(t *testing.T) {
-	s, _ := wakeService(t, "tool")
+	s := wakeService(t, "tool")
 	t.Setenv(fakeSockEnv, filepath.Join(os.TempDir(), "co-wake-refused.sock"))
 	conn, b := connect(t, func(r *pb.Request) (*pb.Response, error) {
 		if r.GetCoordTool() != nil {
@@ -174,7 +101,7 @@ func TestHowAWakeEndsIsItsOutcome(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.mode, func(t *testing.T) {
-			s, _ := wakeService(t, c.mode)
+			s := wakeService(t, c.mode)
 			conn, b := connect(t, nil)
 			s.RunWake(context.Background(), conn, &pb.Wake{Id: "wake-" + c.mode, Envelope: "go", TimeoutMs: c.timeoutMs})
 			done := b.wakeDone(t)

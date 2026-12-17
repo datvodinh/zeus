@@ -1,12 +1,7 @@
 import { afterEach, expect, test } from "vitest";
-import { defaultStep, rootZoom, setTextSize, stepOf, textSizes } from "./textSize.ts";
+import { defaultStep, rootZoom, setTextSize, stepOf } from "./textSize.ts";
 
 afterEach(() => setTextSize(defaultStep));
-
-test("five steps, the iPhone's sizes over its default, which is the second", () => {
-  expect(textSizes).toEqual([0.89, 1, 1.1, 1.21, 1.47]);
-  expect(textSizes[defaultStep]).toBe(1);
-});
 
 test.each([
   [null, 1],

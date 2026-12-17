@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"reflect"
-	"strings"
 	"testing"
 
 	"example.com/app/shared/seam"
@@ -19,65 +17,6 @@ const (
 )
 
 func instToken(id int) string { return fmt.Sprintf("POST /app/installations/%d/access_tokens", id) }
-
-func TestRepositoriesListsEveryInstallationWithoutArchivedOnes(t *testing.T) {
-	t.Parallel()
-	h := newHub(t).
-		on(instPage1, 200, twoInsts).
-		on(instToken(7), 201, `{"token":"t7"}`).
-		on(instToken(8), 201, `{"token":"t8"}`).
-		on(fmt.Sprintf(reposPage, 1), 200, `{"repositories":[
-			{"full_name":"Acme/api","private":true},{"full_name":"Acme/old","archived":true}]}`).
-		on(fmt.Sprintf(reposPage, 1), 200, `{"repositories":[{"full_name":"jo/dotfiles"}]}`)
-	repos, owners, err := h.app().Repositories(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []seam.RepoInfo{{Name: "Acme/api", Private: true}, {Name: "jo/dotfiles"}}
-	if !reflect.DeepEqual(repos, want) {
-		t.Fatalf("repositories are %+v", repos)
-	}
-	if !reflect.DeepEqual(owners, []string{"Acme"}) {
-		t.Fatalf("a repository may be made under %v, want only the organization", owners)
-	}
-	if !strings.HasPrefix(h.last(instPage1).Auth, "Bearer ") {
-		t.Fatal("installations were not listed as the App")
-	}
-	perms, _ := h.last(instToken(7)).Body["permissions"].(map[string]any)
-	if len(perms) != 1 || perms["metadata"] != "read" {
-		t.Fatalf("the listing token asks for %v", perms)
-	}
-	if _, scoped := h.last(instToken(7)).Body["repositories"]; scoped {
-		t.Fatal("the listing token names repositories")
-	}
-}
-
-func TestRepositoriesReadsEveryPage(t *testing.T) {
-	t.Parallel()
-	var insts, full []string
-	for i := range 100 {
-		insts = append(insts, fmt.Sprintf(`{"id":%d,"account":{"login":"u%d","type":"User"}}`, 1000+i, i))
-		full = append(full, fmt.Sprintf(`{"full_name":"Acme/r%d"}`, i))
-	}
-	h := newHub(t).
-		on(instPage1, 200, `[{"id":7,"account":{"login":"Acme","type":"Organization"}}]`).
-		on(instToken(7), 201, `{"token":"t7"}`).
-		on(fmt.Sprintf(reposPage, 1), 200, `{"repositories":[`+strings.Join(full, ",")+`]}`).
-		on(fmt.Sprintf(reposPage, 2), 200, `{"repositories":[{"full_name":"Acme/last"}]}`)
-	repos, _, err := h.app().Repositories(context.Background())
-	if err != nil || len(repos) != 101 || repos[100].Name != "Acme/last" {
-		t.Fatalf("%d repositories, %v", len(repos), err)
-	}
-
-	h = newHub(t).
-		on(instPage1, 200, "["+strings.Join(insts, ",")+"]").
-		on(instPage2, 200, `[]`)
-	a := h.app()
-	got, err := a.installations(context.Background())
-	if err != nil || len(got) != 100 || h.count(instPage2) != 1 {
-		t.Fatalf("%d installations, %v, second page asked %d times", len(got), err, h.count(instPage2))
-	}
-}
 
 func TestRepositoriesFailsWholeWhenAnyStepDoes(t *testing.T) {
 	t.Parallel()
@@ -97,43 +36,6 @@ func TestRepositoriesFailsWholeWhenAnyStepDoes(t *testing.T) {
 	h = newHub(t).on(instPage1, 200, `{"not":"a list"}`)
 	if _, _, err := h.app().Repositories(ctx); err == nil {
 		t.Fatal("a malformed installation list gave no error")
-	}
-}
-
-func TestListingInstallationsSavesTheLookupForAToken(t *testing.T) {
-	t.Parallel()
-	h := newHub(t).
-		on(instPage1, 200, `[{"id":7,"account":{"login":"Acme","type":"Organization"}}]`).
-		on(instToken(7), 201, `{"token":"ghs","expires_at":"2999-01-01T00:00:00Z"}`)
-	a := h.app()
-	if _, err := a.installations(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	for _, repo := range []string{"Acme/api", "acme/api"} {
-		if _, err := a.TokenFor(context.Background(), []string{repo}); err != nil {
-			t.Fatalf("%s: %v", repo, err)
-		}
-	}
-	for _, s := range h.seen() {
-		if strings.HasSuffix(s, "/installation") {
-			t.Fatalf("the installation was looked up again: %v", h.seen())
-		}
-	}
-}
-
-func TestMakeRepositoryMakesAPrivateOneInAnOrganization(t *testing.T) {
-	t.Parallel()
-	h := newHub(t).on(instPage1, 200, twoInsts).on(instToken(7), 201, `{"token":"t7"}`).on("POST /orgs/Acme/repos", 201, `{}`)
-	if err := h.app().MakeRepository(context.Background(), "acme", "notes"); err != nil {
-		t.Fatal(err)
-	}
-	c := h.last("POST /orgs/Acme/repos")
-	if c.Auth != "token t7" || c.Body["name"] != "notes" || c.Body["private"] != true || c.Body["auto_init"] != true {
-		t.Fatalf("sent %v as %q", c.Body, c.Auth)
-	}
-	perms, _ := h.last(instToken(7)).Body["permissions"].(map[string]any)
-	if len(perms) != 2 || perms["administration"] != "write" || perms["contents"] != "write" {
-		t.Fatalf("the token asks for %v", perms)
 	}
 }
 

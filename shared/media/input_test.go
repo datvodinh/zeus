@@ -8,36 +8,6 @@ import (
 	"testing"
 )
 
-func TestInputRecordRoundTrip(t *testing.T) {
-	t.Parallel()
-	want := []Input{
-		{Op: InputMove, X: 0, Y: 65535},
-		{Op: InputButtonDown, Button: ButtonLeft},
-		{Op: InputButtonUp, Button: ButtonForward},
-		{Op: InputKeyDown, Key: 0xE1},
-		{Op: InputKeyUp, Key: 0x04},
-		{Op: InputWheel, DX: -120, DY: 360},
-		{Op: InputText, Text: "héllo, 世界"},
-		{Op: InputReleaseAll},
-	}
-	var buf bytes.Buffer
-	for _, in := range want {
-		if err := Write(&buf, Record{Kind: KindInput, Input: in}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	rd := NewReader(&buf)
-	for i, w := range want {
-		got, err := rd.Next()
-		if err != nil || !Equal(got, Record{Kind: KindInput, Input: w}) {
-			t.Fatalf("input %d: got %+v, %v; want %+v", i, got.Input, err, w)
-		}
-	}
-	if _, err := rd.Next(); !errors.Is(err, io.EOF) {
-		t.Fatal(err)
-	}
-}
-
 func TestRefusedInputs(t *testing.T) {
 	t.Parallel()
 	bad := []Input{

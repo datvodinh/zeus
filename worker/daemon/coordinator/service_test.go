@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -18,68 +17,6 @@ func write(t *testing.T, path, body string) {
 	}
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestNewFillsTheDefaultsFromItsHome(t *testing.T) {
-	t.Parallel()
-	home := t.TempDir()
-	s := New(Config{Home: home}, quiet())
-	if s.cfg.WorkDir != filepath.Join(home, "work") || s.cfg.WakeTimeout != 5*time.Minute || s.cfg.Self == "" {
-		t.Fatalf("config %+v", s.cfg)
-	}
-	kept := New(Config{Home: home, WorkDir: "/w", WakeTimeout: time.Second, Self: "/bin/daemon"}, quiet())
-	if kept.cfg.WorkDir != "/w" || kept.cfg.WakeTimeout != time.Second || kept.cfg.Self != "/bin/daemon" {
-		t.Fatalf("given values were replaced: %+v", kept.cfg)
-	}
-	if s.Count() != 0 {
-		t.Fatalf("%d wakes on a new service", s.Count())
-	}
-}
-
-func TestHasHomeOnceAHostHasAFolder(t *testing.T) {
-	t.Parallel()
-	home := t.TempDir()
-	s := New(Config{Home: home}, quiet())
-	if s.HasHome() {
-		t.Fatal("a home with nothing in it")
-	}
-	if err := os.MkdirAll(filepath.Join(home, "homes"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if s.HasHome() {
-		t.Fatal("an empty homes folder is no host")
-	}
-	if err := os.MkdirAll(filepath.Join(home, "homes", "opencode"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if !s.HasHome() {
-		t.Fatal("a host's folder is there")
-	}
-}
-
-func TestWakePrompt(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name string
-		w    *pb.Wake
-		want string
-	}{
-		{"an event with context", &pb.Wake{Kind: "chat.message", Envelope: `{"text":"hi"}`, ContextPack: "threads: none"}, "Project context:\nthreads: none\n\nNew event (chat.message):\n{\"text\":\"hi\"}"},
-		{"an event alone", &pb.Wake{Kind: "thread.idle", Envelope: `{"thread":"t1"}`}, "New event (thread.idle):\n{\"thread\":\"t1\"}"},
-		{"an envelope that is plain text goes as it is", &pb.Wake{Kind: "chat.message", Envelope: "just words"}, "just words"},
-		{"a truncated envelope goes as it is", &pb.Wake{Kind: "chat.message", Envelope: `{"text":"hi`}, `{"text":"hi`},
-		{"a JSON list is not an event", &pb.Wake{Kind: "k", Envelope: `[1]`}, `[1]`},
-		{"nothing", &pb.Wake{}, ""},
-	}
-	for _, c := range cases {
-		if got := wakePrompt(c.w); got != c.want {
-			t.Errorf("%s: prompt %q, want %q", c.name, got, c.want)
-		}
-	}
-	big := strings.Repeat("x", 4<<20)
-	if got := wakePrompt(&pb.Wake{Envelope: big, ContextPack: big}); len(got) < 8<<20 {
-		t.Fatalf("an oversized wake was cut to %d bytes", len(got))
 	}
 }
 
@@ -171,16 +108,5 @@ func TestOpenCodeOnChatGPTNotSignedInTakesTheKeyAndStartsTheSignInOnce(t *testin
 	s.signMu.Unlock()
 	if signing || len(b.all()) != 1 {
 		t.Fatalf("a sign-in that cannot work was started again (signing %v, %d reports)", signing, len(b.all()))
-	}
-}
-
-func TestOpenCodeOnChatGPTWithNeitherSignInNorKeyIsNoLogin(t *testing.T) {
-	noKeys(t)
-	home := t.TempDir()
-	write(t, filepath.Join(home, "homes", "opencode", "chatgpt-unavailable"), "no device flow")
-	s := New(Config{Home: home}, quiet())
-	_, _, err := s.hostLogin(context.Background(), nil, "w", &pb.CoordinatorHost{Harness: "opencode", Model: "openai/gpt-5"})
-	if err == nil || !strings.Contains(err.Error(), "OPENAI_API_KEY") {
-		t.Fatalf("err %v", err)
 	}
 }

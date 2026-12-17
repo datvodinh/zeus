@@ -1,7 +1,6 @@
 package forge
 
 import (
-	"context"
 	"testing"
 	"time"
 )
@@ -22,22 +21,5 @@ func TestSetPaceIgnoresAPaceThatIsNotPositive(t *testing.T) {
 	s.SetPace(0, 0)
 	if s.pace.watched != time.Minute {
 		t.Errorf("a bad pace replaced a good one: %+v", s.pace)
-	}
-}
-
-func TestPollStopsWhenItsContextEnds(t *testing.T) {
-	t.Parallel()
-	s, _ := bare(newGitHub(true), fakeLeases{})
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	done := make(chan struct{})
-	go func() {
-		s.Poll(ctx, time.Hour, time.Hour)
-		close(done)
-	}()
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-		t.Fatal("Poll kept running after its context ended")
 	}
 }

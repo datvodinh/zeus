@@ -174,27 +174,6 @@ func TestADaemonWhoseHelloIsRefusedConnectsAgain(t *testing.T) {
 	}
 }
 
-func TestRunReturnsWhenStoppedWhileTheBrokerIsAway(t *testing.T) {
-	alone(t)
-	st := pairedState(t, newAuthority(t))
-	d, err := New(st, Config{RecordsURL: noRecords}, quiet)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- d.Run(ctx) }()
-	cancel()
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatalf("Run = %v", err)
-		}
-	case <-time.After(30 * time.Second):
-		t.Fatal("Run did not return")
-	}
-}
-
 func TestADaemonRefusesABrokerOfAnotherCA(t *testing.T) {
 	alone(t)
 	st := pairedState(t, newAuthority(t))

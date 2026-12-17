@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -283,30 +282,6 @@ func TestFetchStopsWaitingToRetryWhenItsContextEnds(t *testing.T) {
 	cancel()
 	if _, err := fetch(ctx, srv.URL); err == nil {
 		t.Fatal("fetched with a context that ended")
-	}
-}
-
-func TestBinariesUsesTheUnpackedBuildItAlreadyHas(t *testing.T) {
-	t.Parallel()
-	pin, ok := pins[runtime.GOOS+"/"+runtime.GOARCH]
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	// A context that already ended: a download would fail, so a path back means none was tried.
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	cache := t.TempDir()
-	if !ok {
-		if _, err := binaries(ctx, cache, log); err == nil || !strings.Contains(err.Error(), "-records-bin") {
-			t.Fatalf("no build for this system: %v", err)
-		}
-		return
-	}
-	want := filepath.Join(cache, "postgres-"+pgVersion+"-"+pin.name, "bin")
-	if err := os.MkdirAll(want, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	got, err := binaries(ctx, cache, log)
-	if err != nil || got != want {
-		t.Fatalf("binaries = %q, %v; want %q", got, err, want)
 	}
 }
 

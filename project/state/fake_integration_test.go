@@ -214,36 +214,3 @@ func (w *world) waiting(project string) map[string]store.StateChange {
 	}
 	return out
 }
-
-func (w *world) known() map[string]string {
-	w.t.Helper()
-	rows, err := w.q.KnownStateFiles(context.Background(), "p1")
-	w.must(err)
-	out := map[string]string{}
-	for _, r := range rows {
-		out[r.Path] = r.Sha
-	}
-	return out
-}
-
-// holds is the status of each hold of p1, by path.
-func (w *world) holds() map[string]string {
-	w.t.Helper()
-	rows, err := w.pool.Query(context.Background(), `SELECT path, status FROM state_holds WHERE project_id = 'p1'`)
-	w.must(err)
-	defer rows.Close()
-	out := map[string]string{}
-	for rows.Next() {
-		var p, st string
-		w.must(rows.Scan(&p, &st))
-		out[p] = st
-	}
-	return out
-}
-
-// write keeps a change and commits it.
-func (w *world) write(p, body string) {
-	w.t.Helper()
-	w.must(w.s.Write(context.Background(), "p1", p, []byte(body), "Write "+p))
-	w.must(w.s.push(context.Background(), "p1"))
-}

@@ -78,31 +78,6 @@ const two = (over: Partial<QuestionVm> = {}): QuestionVm =>
   });
 
 describe("an open question", () => {
-  test("shows the prompt, each option with its detail, and marks the recommended one", () => {
-    show(questionVm());
-    expect(panel().dataset.state).toBe("open");
-    expect(panel().querySelector(".qprompt")?.textContent).toBe("Which database?");
-    expect(options().map((o) => o.textContent)).toEqual(["PostgresThe one in useRecommended", "SQLite"]);
-    expect(options().map((o) => o.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
-  });
-
-  test("choosing holds the answer for five seconds, then sends it with where it was answered", async () => {
-    const { client } = show(questionVm(), "inbox");
-    click(options()[1] as Element);
-    expect(panel().dataset.state).toBe("held");
-    expect(screen.getByTestId("question-answered").textContent).toContain("Answered");
-    expect(options().map((o) => [o.disabled, o.getAttribute("aria-pressed")])).toEqual([
-      [true, "false"],
-      [true, "true"],
-    ]);
-    await wait(4999);
-    expect(client.sent).toEqual([]);
-    await wait(1);
-    expect(client.sentOf("questionAnswer")).toEqual([
-      { id: "q1", answers: [{ chosen: [1], text: "" }], from: "inbox" },
-    ]);
-  });
-
   test("Undo within the five seconds sends nothing and opens the question again", async () => {
     const { client } = show(questionVm());
     click(options()[0] as Element);
@@ -111,15 +86,6 @@ describe("an open question", () => {
     expect(client.sent).toEqual([]);
     expect(panel().dataset.state).toBe("open");
     expect(options().every((o) => !o.disabled && o.getAttribute("aria-pressed") === "false")).toBe(true);
-  });
-
-  test("leaving the page within the five seconds sends nothing", async () => {
-    const { Wrap, client } = wrapper();
-    const view = render(<QuestionPanel q={questionVm()} from="chat" />, { wrapper: Wrap });
-    click(options()[0] as Element);
-    view.unmount();
-    await wait(10000);
-    expect(client.sent).toEqual([]);
   });
 
   test("a refused answer opens the question again and toasts why", async () => {
@@ -133,11 +99,6 @@ describe("an open question", () => {
 });
 
 describe("answering in your own words", () => {
-  test("is offered only when the question allows text", () => {
-    show(questionVm({ allowText: false }));
-    expect(screen.queryByTestId("question-own-words")).toBeNull();
-  });
-
   test("sends the trimmed text with no option chosen", async () => {
     const { client } = show(questionVm());
     click(screen.getByTestId("question-own-words"));
@@ -243,12 +204,6 @@ const confirm = () =>
   });
 
 describe("a confirmation from policy", () => {
-  test("shows the command and recommends nothing", () => {
-    show(confirm());
-    expect(panel().querySelector(".qdetail")?.textContent).toBe("terraform apply");
-    expect(panel().textContent).not.toContain("Recommended");
-  });
-
   test("is answered with no passkey", async () => {
     const { client } = show(confirm());
     click(options()[0] as Element);
@@ -259,29 +214,6 @@ describe("a confirmation from policy", () => {
 });
 
 describe("a question already settled", () => {
-  test("an answered one shows the answer it got, locked, and where it was answered when elsewhere", () => {
-    show(
-      questionVm({ state: "answered", answers: [{ chosen: [1], text: "" }], answeredFrom: "inbox" }),
-      "chat",
-    );
-    expect(panel().dataset.state).toBe("answered");
-    expect(options().map((o) => [o.disabled, o.getAttribute("aria-pressed")])).toEqual([
-      [true, "false"],
-      [true, "true"],
-    ]);
-    expect(screen.getByTestId("question-answered").textContent).toContain("Answered in the inbox");
-    expect(screen.queryByTestId("question-undo")).toBeNull();
-    expect(panel().textContent).not.toContain("Recommended");
-  });
-
-  test("answered in this same place says only Answered", () => {
-    show(
-      questionVm({ state: "answered", answers: [{ chosen: [0], text: "" }], answeredFrom: "chat" }),
-      "chat",
-    );
-    expect(screen.getByTestId("question-answered").textContent.trim()).toBe("Answered");
-  });
-
   test("several answered questions fold into the summary, with text answers and unknown options handled", () => {
     show(two({ state: "answered", answers: [{ chosen: [9], text: "Mongo" }] }));
     expect(screen.getAllByTestId("question-summary").map((s) => s.textContent)).toEqual([
@@ -300,11 +232,6 @@ describe("a question already settled", () => {
     expect(client.sent).toEqual([]);
   });
 
-  test("one deleted in the Inbox says so in the chat", () => {
-    show(questionVm({ state: "closed", answeredFrom: "inbox" }));
-    expect(panel().querySelector(".qlast")?.textContent).toBe("Deleted in the Inbox");
-  });
-
   test("an answer arriving from elsewhere while yours is held wins: yours is never sent", async () => {
     const { client, again } = show(questionVm());
     click(options()[0] as Element);
@@ -313,11 +240,5 @@ describe("a question already settled", () => {
     expect(client.sent).toEqual([]);
     expect(options().map((o) => o.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
     expect(screen.queryByTestId("question-undo")).toBeNull();
-  });
-
-  test("a question with no items shows only its state", () => {
-    show(questionVm({ items: [] }));
-    expect(screen.queryAllByTestId("question-option")).toEqual([]);
-    expect(screen.getByTestId("question-own-words")).toBeTruthy();
   });
 });

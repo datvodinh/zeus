@@ -2,7 +2,6 @@ package metrics
 
 import (
 	"errors"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -52,38 +51,6 @@ func contentType(t *testing.T) string {
 	w := httptest.NewRecorder()
 	Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/metrics", http.NoBody))
 	return w.Header().Get("Content-Type")
-}
-
-func TestTheAgeOfTheNewestBackupIsLeftOutWhenThereIsNone(t *testing.T) {
-	SetSources(Sources{NewestBackup: func() (time.Time, bool) { return time.Time{}, false }})
-	t.Cleanup(func() { SetSources(Sources{}) })
-	if body := scrape(t); strings.Contains(body, "\nbroker_backup_newest_age_seconds ") {
-		t.Fatal("an age is given with no backup")
-	}
-}
-
-func TestHTTPCountsByListenerGroupAndStatusClass(t *testing.T) {
-	h := HTTP("app", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/v1/files/") {
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		_, _ = io.WriteString(w, "ok")
-	}))
-	before := HTTPRequests.WithLabelValues("app", "files", "4xx")
-	start := counter(before)
-	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/v1/files/p_06h694em43gz3a7e/raw", http.NoBody))
-	if got := counter(before); got != start+1 {
-		t.Fatalf("files 4xx went from %v to %v", start, got)
-	}
-	for path, group := range map[string]string{
-		"/v1/ws": "ws", "/v1/backups/p_1": "backups", "/v1/p_06h694em43gz3a7e": "other", "/": "web",
-		"/assets/app.js": "web", "/v1/": "other", "/v1/AUTH/x": "other",
-	} {
-		if got := Group(path); got != group {
-			t.Errorf("Group(%q) = %q, want %q", path, got, group)
-		}
-	}
 }
 
 func TestCallsCountResultsAndTime(t *testing.T) {

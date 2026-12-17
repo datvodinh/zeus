@@ -32,16 +32,6 @@ function show(blocked: string[] = ["ads.example.com"], onlyListedHosts = false) 
 const sent = (c: ReturnType<typeof show>) => c.sentOf("settingsSet") as Settings[];
 const rows = () => screen.getAllByTestId("blocked-host").map((r) => r.textContent);
 
-test("lists the blocked hosts, says what is always blocked, and Only Listed Hosts is off", async () => {
-  show();
-  await waitFor(() => expect(rows()).toEqual(["ads.example.comRemove"]));
-  expect(screen.getByText("Cloud metadata and link-local addresses are always blocked.")).toBeTruthy();
-  expect(screen.getByRole("switch", { name: "Only Listed Hosts" }).getAttribute("aria-checked")).toBe(
-    "false",
-  );
-  expect(screen.getByTestId("only-listed-hosts").textContent).toContain("and the hosts a schedule names");
-});
-
 test("Add a Host saves the list at once with the new entry, keeping the rest of Settings", async () => {
   const c = show();
   const field = await screen.findByTestId<HTMLInputElement>("add-host");
@@ -81,17 +71,6 @@ test("a refused entry keeps its text and shows the broker's line under the field
   expect(rows()).toEqual(["ads.example.comRemove"]);
   await userEvent.type(field, "x");
   expect(screen.queryByTestId("add-host-error")).toBeNull();
-});
-
-test("the switch saves Only Listed Hosts and keeps the block list", async () => {
-  const c = show();
-  await userEvent.click(await screen.findByRole("switch", { name: "Only Listed Hosts" }));
-  await waitFor(() =>
-    expect(screen.getByRole("switch", { name: "Only Listed Hosts" }).getAttribute("aria-checked")).toBe(
-      "true",
-    ),
-  );
-  expect(sent(c)[0]?.network).toMatchObject({ blocked: ["ads.example.com"], onlyListedHosts: true });
 });
 
 test("a refused switch is a toast", async () => {

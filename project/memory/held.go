@@ -127,9 +127,6 @@ func (s *Service) reviewHold(ctx context.Context, project, id string, args map[s
 		}
 		return out, nil
 	}
-	if h.Status != "open" {
-		return nil, bad("this change is already %s", holdJSON(h)["status"])
-	}
 	keep, by := action == "accept", "coordinator"
 	if keep && s.touchesRule(ctx, h.Path, after) {
 		cite, _ := args["cite"].(string)
@@ -140,7 +137,7 @@ func (s *Service) reviewHold(ctx context.Context, project, id string, args map[s
 	}
 	h, err = s.holds.DecideHold(ctx, project, id, keep, by)
 	if errors.Is(err, state.ErrDecided) {
-		return nil, bad("this change is already decided")
+		return nil, bad("this change is already %s", holdJSON(h)["status"])
 	}
 	if err != nil {
 		return nil, err

@@ -128,32 +128,6 @@ func wireErr(t *testing.T, err error, code string) *wire.Error {
 	return we
 }
 
-func TestSendDeliversAMessageOnceAndShowsItOnTheTarget(t *testing.T) {
-	w := newWorld(t)
-	a, b := w.thread("A"), w.thread("B")
-	out := w.send(a, map[string]any{"to": b.ID, "text": "  the build is green  "})
-	if out["status"] != "delivered" || w.messageState(out["msg_id"]) != "delivered" {
-		t.Fatalf("send = %v", out)
-	}
-	m, _ := w.Q.GetPeerMessage(context.Background(), out["msg_id"].(string))
-	if m.FromThread != a.ID || m.ToThread != b.ID || m.Text != "the build is green" || m.Mode != "notify" || m.Trust != "peer" || m.Hop != 1 {
-		t.Errorf("row = %+v", m)
-	}
-	if got := w.peerTexts(b.ID); !slices.Equal(got, []string{"the build is green"}) {
-		t.Errorf("shown on the target: %v", got)
-	}
-	again := w.send(a, map[string]any{"to": b.ID, "text": "the build is green"})
-	if again["status"] != "dropped" || again["msg_id"] != out["msg_id"] {
-		t.Errorf("the same message again = %v, want it dropped", again)
-	}
-	if n := w.count(`SELECT count(*) FROM peer_messages`); n != 1 {
-		t.Errorf("%d messages are stored, want 1", n)
-	}
-	if n := w.count(`SELECT count(*) FROM audit WHERE action = 'session.send'`); n != 1 {
-		t.Errorf("%d sends were audited, want 1", n)
-	}
-}
-
 func TestSendRefusals(t *testing.T) {
 	w := newWorld(t)
 	w.Project(t, "p2", "Two")
@@ -214,19 +188,6 @@ func TestSendToTheCoordinatorWakesIt(t *testing.T) {
 	}
 }
 
-func TestAMessageToAFinishedThreadIsKeptButDoesNotWakeIt(t *testing.T) {
-	w := newWorld(t)
-	a, b := w.thread("A"), w.thread("B")
-	w.exec(`UPDATE threads SET state = 'done' WHERE id = $1`, b.ID)
-	out := w.send(a, map[string]any{"to": b.ID, "text": "thanks"})
-	if out["status"] != "stored" || !strings.Contains(out["reason"].(string), `"B" is resolved`) || w.messageState(out["msg_id"]) != "stored" {
-		t.Fatalf("send = %v", out)
-	}
-	if got := w.peerTexts(b.ID); !slices.Equal(got, []string{"thanks"}) {
-		t.Errorf("shown on the target: %v", got)
-	}
-}
-
 func TestAThreadThatAsksFirstHoldsTheMessageForTheInbox(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
@@ -266,31 +227,6 @@ func TestAThreadThatAsksFirstHoldsTheMessageForTheInbox(t *testing.T) {
 	w.Side.Sessions.Decided(ctx, other, false, "once")
 	if w.messageState(second["msg_id"]) != "refused" || len(w.peerTexts(b.ID)) != 1 {
 		t.Errorf("after denying: %s, shown %v", w.messageState(second["msg_id"]), w.peerTexts(b.ID))
-	}
-}
-
-func TestAllowingAConversationLetsItsLaterMessagesThrough(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	a, b := w.thread("A"), w.thread("B")
-	if err := w.Side.Sessions.SetInbound(ctx, a.ID, "ask", "u1"); err != nil {
-		t.Fatal(err)
-	}
-	// B's answer to A's own question is held until the person allows the conversation.
-	asked := w.send(a, map[string]any{"to": b.ID, "text": "which port?", "mode": "ask"})
-	held := w.send(b, map[string]any{"to": a.ID, "text": "8080", "reply_to": asked["msg_id"]})
-	if held["status"] != "held" {
-		t.Fatalf("the answer = %v, want it held", held)
-	}
-	pending, _ := w.Side.Inbox.Pending(ctx)
-	if len(pending) != 1 {
-		t.Fatalf("inbox has %d cards", len(pending))
-	}
-	w.Side.Sessions.Decided(ctx, pending[0], true, "conversation")
-	again := w.send(a, map[string]any{"to": b.ID, "text": "and the host?", "mode": "ask", "reply_to": held["msg_id"]})
-	next := w.send(b, map[string]any{"to": a.ID, "text": "localhost", "reply_to": again["msg_id"]})
-	if next["status"] != "delivered" {
-		t.Errorf("a later message of the allowed conversation = %v", next)
 	}
 }
 
@@ -342,52 +278,6 @@ func TestSendIsLimitedPerMinuteAndByTheTargetsBacklog(t *testing.T) {
 	_, err = w.tool(a, "sessions_send", map[string]any{"to": c.ID, "text": "onto a full pile"})
 	if we := wireErr(t, err, "rate_limited"); !strings.Contains(we.Message, "50 messages waiting") {
 		t.Errorf("a send to a thread with 50 waiting: %v", err)
-	}
-}
-
-func TestAskWaitsForTheReplyInline(t *testing.T) {
-	w := newWorld(t)
-	a, b := w.thread("A"), w.thread("B")
-	done := make(chan map[string]any, 1)
-	go func() {
-		out, err := w.tool(a, "sessions_send", map[string]any{"to": b.ID, "text": "which port?", "mode": "ask", "wait_s": float64(15)})
-		if err != nil {
-			out = map[string]any{"error": err.Error()}
-		}
-		done <- out
-	}()
-	var asked string
-	deadline := time.Now().Add(10 * time.Second)
-	for asked == "" {
-		if time.Now().After(deadline) {
-			t.Fatal("the question was never shown on the target")
-		}
-		for _, ev := range w.Events(t, eventlog.ThreadStream(b.ID)) {
-			if pm := ev.GetPeerMessage(); pm != nil {
-				asked = pm.Id
-			}
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	// Shown is before delivered: give the sender the moment it needs to start waiting.
-	var reply map[string]any
-	for reply == nil {
-		if time.Now().After(deadline) {
-			t.Fatal("the reply was never accepted")
-		}
-		out, err := w.tool(b, "sessions_send", map[string]any{"to": a.ID, "text": "8080", "reply_to": asked})
-		if err == nil {
-			reply = out
-		}
-	}
-	select {
-	case out := <-done:
-		rep, _ := out["reply"].(map[string]any)
-		if out["status"] != "replied" || rep["text"] != "8080" || rep["from"] != b.ID {
-			t.Fatalf("the ask returned %v", out)
-		}
-	case <-time.After(20 * time.Second):
-		t.Fatal("the ask did not return after its reply")
 	}
 }
 

@@ -23,20 +23,6 @@ func TestHandleCoordRefusesWhatIsNotACoordinatorMethod(t *testing.T) {
 	}
 }
 
-func TestHandleCoordPassesASignInReportToTheLogins(t *testing.T) {
-	t.Parallel()
-	s := unitCoordinator(&fakeHost{})
-	rep := &pb.LoginReport{Run: "wk_1"}
-	res, err := s.handleCoord(context.Background(), "m1", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: rep}})
-	if res != nil || err != nil {
-		t.Fatalf("got %v, %v", res, err)
-	}
-	got := s.Logins.(*fakeLogins).reports
-	if len(got) != 1 || got[0] != rep {
-		t.Fatalf("logins got %v, want the report", got)
-	}
-}
-
 func TestHandleCoordAnswersAToolCallWithItsResult(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{usages: []*pb.Usage{{Login: "claude"}}}

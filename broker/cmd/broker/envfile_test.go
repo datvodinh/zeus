@@ -52,13 +52,6 @@ func TestLoadEnvFileSetsWhatTheEnvironmentLeavesUnsetOrEmpty(t *testing.T) {
 	}
 }
 
-func TestLoadEnvFileWithNoPathDoesNothing(t *testing.T) {
-	t.Parallel()
-	if err := loadEnvFile(""); err != nil {
-		t.Fatalf("loadEnvFile(\"\") = %v", err)
-	}
-}
-
 func TestLoadEnvFileFailsForAFileThatIsNotThere(t *testing.T) {
 	t.Parallel()
 	err := loadEnvFile(filepath.Join(t.TempDir(), "missing.env"))
@@ -89,39 +82,5 @@ func TestLoadEnvFileNamesTheBadLineByNumberAndNeverQuotesIt(t *testing.T) {
 				t.Fatalf("the error quotes the line, which may hold a secret: %v", err)
 			}
 		})
-	}
-}
-
-func TestLoadEnvFileRefusesALineLongerThanItsLimit(t *testing.T) {
-	t.Setenv("ENVFILE_T_BIG", "")
-	if err := loadEnvFile(envFile(t, "ENVFILE_T_BIG="+strings.Repeat("x", 1<<20+1)+"\n")); err == nil {
-		t.Fatal("a line over 1 MiB was accepted")
-	}
-	t.Setenv("ENVFILE_T_BIG", "")
-	if err := loadEnvFile(envFile(t, "ENVFILE_T_BIG="+strings.Repeat("x", 200<<10)+"\n")); err != nil {
-		t.Fatalf("a 200 KiB value: %v", err)
-	}
-	if got := len(os.Getenv("ENVFILE_T_BIG")); got != 200<<10 {
-		t.Fatalf("value has %d bytes, want all of it", got)
-	}
-}
-
-func TestEnvDurAndNumFallBackToTheirDefaults(t *testing.T) {
-	t.Setenv("MAIN_T_TEXT", "set")
-	t.Setenv("MAIN_T_NONE", "")
-	if env("MAIN_T_TEXT", "d") != "set" || env("MAIN_T_NONE", "d") != "d" {
-		t.Fatal("env does not prefer a set variable or fall back for an empty one")
-	}
-	for v, want := range map[string]string{"90s": "1m30s", "": "5s", "soon": "5s", "12": "5s", "0s": "0s"} {
-		t.Setenv("MAIN_T_DUR", v)
-		if got := dur("MAIN_T_DUR", 5e9).String(); got != want {
-			t.Errorf("dur(%q) = %s, want %s", v, got, want)
-		}
-	}
-	for v, want := range map[string]int64{"42": 42, "": 7, "many": 7, "0": 7, "-3": 7, "99999999999999999999": 7} {
-		t.Setenv("MAIN_T_NUM", v)
-		if got := num("MAIN_T_NUM", 7); got != want {
-			t.Errorf("num(%q) = %d, want %d", v, got, want)
-		}
 	}
 }

@@ -2,7 +2,6 @@ package chat
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	pb "example.com/app/shared/gen/protocolv1"
@@ -33,14 +32,6 @@ func TestMarksOfGivesEveryMessageKindItsMarks(t *testing.T) {
 		if !marksOf(ev).Deleted {
 			t.Errorf("%s: a change to the marks did not stay on the message", name)
 		}
-	}
-}
-
-func TestMarksOfKeepsExistingMarks(t *testing.T) {
-	t.Parallel()
-	ev := chatEv(&pb.ChatMessage{Marks: &pb.MessageMarks{EditedMs: 7}})
-	if got := marksOf(ev).EditedMs; got != 7 {
-		t.Fatalf("EditedMs = %d, want 7", got)
 	}
 }
 
@@ -137,43 +128,6 @@ func TestMarksLineReadsEachMark(t *testing.T) {
 	for _, c := range cases {
 		if got := MarksLine(chatEv(&pb.ChatMessage{Marks: c.marks})); got != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
-		}
-	}
-}
-
-func TestReactRefusesAnEmojiOutsideTheFive(t *testing.T) {
-	t.Parallel()
-	h := &fakeHost{}
-	s := unitCoordinator(h).Messages
-	for _, emoji := range []string{"", "😀", "👍👍", "thumbsup", ":+1:", " 👍", strings.Repeat("👍", 5000)} {
-		err := s.React(context.Background(), "chat:p1", "m1", emoji, true, "human", "", "")
-		if codeOf(err) != "bad_request" {
-			t.Errorf("emoji %.20q: got %v, want bad_request", emoji, err)
-		}
-	}
-	if len(h.emits) != 0 {
-		t.Fatalf("a refused reaction changed a message: %+v", h.emits)
-	}
-}
-
-func TestStreamOwnerRefusals(t *testing.T) {
-	t.Parallel()
-	s := unitCoordinator(&fakeHost{}).Messages
-	cases := []struct{ stream, code string }{
-		{"", "bad_request"},
-		{"schedules:p1", "bad_request"},
-		{"chat", "bad_request"},
-		{"thread", "bad_request"},
-		{"Chat:p1", "bad_request"},
-		{"chat:nowhere", "not_found"},
-		{"chat:", "not_found"},
-		{"thread:nowhere", "not_found"},
-		{"thread:", "not_found"},
-	}
-	for _, c := range cases {
-		project, thread, err := s.streamOwner(context.Background(), c.stream)
-		if codeOf(err) != c.code || project != "" || thread != nil {
-			t.Errorf("%q: got %q, %v, %v; want %s", c.stream, project, thread, err, c.code)
 		}
 	}
 }

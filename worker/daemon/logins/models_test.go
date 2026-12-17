@@ -8,13 +8,11 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	pb "example.com/app/shared/gen/protocolv1"
 )
 
 func TestListModelsRefusals(t *testing.T) {
 	bare(t)
-	d, _, _ := service(t, nil)
+	d, _ := service(t, nil)
 	ctx := context.Background()
 	if _, _, _, err := d.listModels(ctx, "no-such-harness"); err == nil || !strings.Contains(err.Error(), "no-such-harness") {
 		t.Fatalf("unknown harness: %v", err)
@@ -49,7 +47,7 @@ func TestListModelsAsksCodexWithTheSignInARunWouldUse(t *testing.T) {
 			bare(t)
 			t.Setenv(fakeCodexEnv, "out")
 			t.Setenv("OPENAI_API_KEY", c.key)
-			d, _, dir := service(t, map[string]string{"codex": self})
+			d, dir := service(t, map[string]string{"codex": self})
 			if c.signedIn {
 				write(t, filepath.Join(dir, "homes", "codex", "auth.json"), "{}")
 			}
@@ -74,40 +72,5 @@ func TestListModelsAsksCodexWithTheSignInARunWouldUse(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func modelsReport(t *testing.T, b *broker) *pb.Models {
-	t.Helper()
-	eventually(t, "the models report", func() bool { return len(b.models()) == 1 })
-	return b.models()[0]
-}
-
-func TestModelsProbeReportsTheListToTheBroker(t *testing.T) {
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	bare(t)
-	t.Setenv(fakeCodexEnv, "in")
-	d, b, _ := service(t, map[string]string{"codex": self})
-	before := time.Now().UnixMilli()
-	d.OnModelsProbe(context.Background(), &pb.ModelsProbe{Harness: "codex"})
-	m := modelsReport(t, b)
-	if m.Harness != "codex" || m.Error != "" || m.Login != "subscription" || m.CliVersion != "0.9.1" || len(m.Models) != 1 {
-		t.Fatalf("report %v", m)
-	}
-	if m.FetchedMs < before || m.FetchedMs > time.Now().UnixMilli() {
-		t.Fatalf("fetched at %d", m.FetchedMs)
-	}
-}
-
-func TestModelsProbeReportsWhyThereIsNoList(t *testing.T) {
-	bare(t)
-	d, b, _ := service(t, nil)
-	d.OnModelsProbe(context.Background(), &pb.ModelsProbe{Harness: "codex"})
-	m := modelsReport(t, b)
-	if m.Harness != "codex" || m.Error != errNoCLI.Error() || len(m.Models) != 0 {
-		t.Fatalf("report %v", m)
 	}
 }

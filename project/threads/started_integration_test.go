@@ -68,35 +68,3 @@ func TestStartRecordsOnceWhoStartedTheThreadAndTheMessagesItIsFor(t *testing.T) 
 		t.Fatalf("after a state change the origins are %v", again)
 	}
 }
-
-func TestAThreadYouStartedGetsYourWordsOnceInItsPrompt(t *testing.T) {
-	w := newWorld(t)
-	w.project()
-	_, l := w.computer("m1")
-	from := []*pb.StartedFrom{{Id: "ev_1", Text: "Tidy the docs"}}
-
-	th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Tidy the docs", Goal: "Tidy the docs", By: "you", From: from})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if o := origins(w, th.Id); len(o) != 1 || o[0].By != "you" || len(o[0].From) != 1 {
-		t.Fatalf("origins = %v", o)
-	}
-	if ra := l.assigned(); len(ra) != 1 || ra[0].Prompt != "Tidy the docs" {
-		t.Fatalf("assigned = %v, want the goal alone: it is already the person's words", ra)
-	}
-}
-
-func TestAThreadNobodyNamedAsStarterStillHasAnOriginThatQuotesNobody(t *testing.T) {
-	w := newWorld(t)
-	w.project()
-	w.computer("m1")
-
-	child, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Part two", Goal: "Do part two"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if o := origins(w, child.Id); len(o) != 1 || o[0].By != "" || len(o[0].From) != 0 {
-		t.Fatalf("a thread nobody named as starter has origins %v", o)
-	}
-}

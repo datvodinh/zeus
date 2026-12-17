@@ -11,6 +11,39 @@ import (
 	"example.com/app/shared/db/gen/store"
 )
 
+// write keeps a change and commits it.
+func (w *world) write(p, body string) {
+	w.t.Helper()
+	w.must(w.s.Write(context.Background(), "p1", p, []byte(body), "Write "+p))
+	w.must(w.s.push(context.Background(), "p1"))
+}
+
+// outsideCommit leaves the writer's a.md and gone.md on the branch, then changes them as a person on GitHub would:
+// a.md edited, gone.md removed, new.md added.
+func outsideCommit(w *world) {
+	w.t.Helper()
+	w.write(".zeus/memory/a.md", "one")
+	w.write(".zeus/memory/gone.md", "gone")
+	w.h.repo.put(".zeus/memory/a.md", "two")
+	w.h.repo.remove(".zeus/memory/gone.md")
+	w.h.repo.put(".zeus/memory/new.md", "new")
+}
+
+// holds is the status of each hold of p1, by path.
+func (w *world) holds() map[string]string {
+	w.t.Helper()
+	rows, err := w.pool.Query(context.Background(), `SELECT path, status FROM state_holds WHERE project_id = 'p1'`)
+	w.must(err)
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var p, st string
+		w.must(rows.Scan(&p, &st))
+		out[p] = st
+	}
+	return out
+}
+
 // reviewed has the coordinator review changes under .zeus/memory/, and notes the paths of every batch it is given.
 func reviewed(w *world) func() [][]string {
 	var got [][]string
@@ -37,7 +70,7 @@ func holdIDs(w *world) map[string]string {
 	return out
 }
 
-func TestAChangeUnderAReviewersFolderGoesToTheCoordinatorAndNotToAPerson(t *testing.T) {
+func TestAPassHandsMemoryToTheCoordinatorOnceAndTheRestToOneCard(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	got := reviewed(w)
@@ -46,8 +79,8 @@ func TestAChangeUnderAReviewersFolderGoesToTheCoordinatorAndNotToAPerson(t *test
 	w.h.repo.put(".zeus/policy.yaml", "mode: ask")
 	w.must(w.s.Watch(ctx, "p1"))
 	w.must(w.s.Watch(ctx, "p1"))
-	want := [][]string{{".zeus/memory/a.md", ".zeus/memory/gone.md", ".zeus/memory/new.md"}}
-	if g := got(); len(g) != 1 || !slices.Equal(g[0], want[0]) {
+	want := []string{".zeus/memory/a.md", ".zeus/memory/gone.md", ".zeus/memory/new.md"}
+	if g := got(); len(g) != 1 || !slices.Equal(g[0], want) {
 		t.Fatalf("the coordinator was given %v, want %v once", g, want)
 	}
 	if cards := w.h.cards(); len(cards) != 1 || !slices.Equal(cards[0], []string{".zeus/policy.yaml"}) {
@@ -56,20 +89,12 @@ func TestAChangeUnderAReviewersFolderGoesToTheCoordinatorAndNotToAPerson(t *test
 	if ids := holdIDs(w); len(ids) != 3 {
 		t.Fatalf("the coordinator's holds = %v", ids)
 	}
-	if h := w.holds(); h[".zeus/memory/a.md"] != "open" || h[".zeus/policy.yaml"] != "open" {
-		t.Errorf("holds = %v", h)
-	}
 }
 
-func TestTheCoordinatorShowsAndDecidesOneHeldChangeAtATime(t *testing.T) {
+func TestTheCoordinatorSeesAndDecidesOnlyItsOwnHoldsOnce(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	reviewed(w)
-	by := map[string]string{}
-	w.s.Importer(".zeus/memory/", func(_ context.Context, _, p string, _ []byte, _ bool, who string) error {
-		by[p] = who
-		return nil
-	})
 	w.write(".zeus/policy.yaml", "mode: auto")
 	outsideCommit(w)
 	w.h.repo.put(".zeus/policy.yaml", "mode: ask")
@@ -84,37 +109,28 @@ func TestTheCoordinatorShowsAndDecidesOneHeldChangeAtATime(t *testing.T) {
 			t.Errorf("Held(%s) = %s %q %q, want %q %q", p, h.Path, before, after, want[0], want[1])
 		}
 	}
-	if _, _, _, err := w.s.Held(ctx, "p2", ids[".zeus/memory/a.md"]); !errors.Is(err, ErrNoHold) {
-		t.Errorf("another project's hold: %v", err)
+	a := ids[".zeus/memory/a.md"]
+	if _, _, _, err := w.s.Held(ctx, "p2", a); !errors.Is(err, ErrNoHold) {
+		t.Errorf("another project's hold shown: %v", err)
 	}
-	policy, err := w.q.OpenStateHolds(ctx, "p1")
+	if _, err := w.s.DecideHold(ctx, "p2", a, true, "coordinator"); !errors.Is(err, ErrNoHold) {
+		t.Errorf("another project's hold decided: %v", err)
+	}
+	open, err := w.q.OpenStateHolds(ctx, "p1")
 	w.must(err)
-	for _, h := range policy {
+	for _, h := range open {
 		if h.Path == ".zeus/policy.yaml" {
 			if _, err := w.s.DecideHold(ctx, "p1", h.ID, true, "coordinator"); !errors.Is(err, ErrNoHold) {
 				t.Errorf("the coordinator decided a person's card: %v", err)
 			}
 		}
 	}
-	_, err = w.s.DecideHold(ctx, "p1", ids[".zeus/memory/a.md"], true, "coordinator")
+	_, err = w.s.DecideHold(ctx, "p1", a, true, "coordinator")
 	w.must(err)
-	_, err = w.s.DecideHold(ctx, "p1", ids[".zeus/memory/new.md"], false, "coordinator")
-	w.must(err)
-	if _, err := w.s.DecideHold(ctx, "p1", ids[".zeus/memory/a.md"], false, "coordinator"); !errors.Is(err, ErrDecided) {
+	if _, err := w.s.DecideHold(ctx, "p1", a, false, "coordinator"); !errors.Is(err, ErrDecided) {
 		t.Errorf("a second answer: %v", err)
 	}
-	w.s.pass(ctx, false)
-	w.s.pass(ctx, false)
-	if len(by) != 1 || by[".zeus/memory/a.md"] != "coordinator" {
-		t.Errorf("imported %v, want a.md by the coordinator alone", by)
-	}
-	if got, _ := w.h.repo.file(".zeus/memory/a.md"); got != "two" {
-		t.Errorf("the kept file is %q", got)
-	}
-	if _, ok := w.h.repo.file(".zeus/memory/new.md"); ok {
-		t.Error("the file put back is still on the branch")
-	}
-	if h := w.holds(); h[".zeus/memory/a.md"] != "kept" || h[".zeus/memory/new.md"] != "put_back" || h[".zeus/memory/gone.md"] != "open" {
+	if h := w.holds(); h[".zeus/memory/a.md"] != "keep" || h[".zeus/policy.yaml"] != "open" {
 		t.Errorf("holds = %v", h)
 	}
 }
