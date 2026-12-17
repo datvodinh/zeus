@@ -11,7 +11,7 @@
   cursor: pointer;
   touch-action: none;
   user-select: none;
-  transition: inset 0.35s;
+  transition: inset var(--move);
 }
 .pip-tl,
 .pip-tr {

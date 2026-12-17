@@ -244,7 +244,11 @@ final class ThreadTests: AppCase {
         capsule.tap()
         see(el("plan-panel"))
         XCTAssertTrue(all("plan-step").matching(NSPredicate(format: "label CONTAINS %@", "Open the PR")).firstMatch.exists)
-        tap("plan-close")
+        // The steps hang under the capsule, which stays where it was and closes them (design system 69).
+        XCTAssertTrue(capsule.isHittable, "the capsule stays while the plan is open")
+        XCTAssertGreaterThan(el("plan-panel").frame.minY, capsule.frame.maxY)
+        XCTAssertFalse(el("plan-close").exists)
+        capsule.tap()
         gone(el("plan-panel"))
         see(el("thread-feed"))
         tap("thread-more")

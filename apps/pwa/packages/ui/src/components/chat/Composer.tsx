@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "../basics/Icon.tsx";
+import { useSlide } from "./slide.ts";
 import { useWriting } from "./writing.ts";
 
 export function Composer({
@@ -73,7 +74,9 @@ export function Composer({
       setBusy(false);
     }
   };
-  const cls = ["composer glass", above || tray ? "tall" : "", writing.on || dictation.on ? "writing" : ""];
+  const wide = writing.on || dictation.on;
+  useSlide(form, "writing", wide);
+  const cls = ["composer glass", above || tray ? "tall" : "", wide ? "writing" : ""];
   return (
     <>
       <div className="cshade" aria-hidden="true" />

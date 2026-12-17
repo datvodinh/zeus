@@ -37,7 +37,7 @@ struct ZoomPan: ViewModifier {
                             } : nil
                 )
                 .onTapGesture(count: 2) {
-                    withAnimation(.spring(duration: 0.3)) {
+                    withAnimation(.move) {
                         zoom = zoom > 1 ? 1 : 2.5
                         offset = .zero
                     }

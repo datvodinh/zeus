@@ -34,7 +34,7 @@
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     moving = true
-                                    withAnimation(.snappy(duration: 0.3)) { show(i) }
+                                    withAnimation(.move) { show(i) }
                                 }
                         }
                     }

@@ -13,6 +13,15 @@ test("thread: checklist, one line of calls that opens to output and diff, output
   const pin = app.getByTestId("checklist");
   await expect(pin).toContainText("Open the PR");
   await expect(pin.locator(".ck.d")).toHaveCount(3, { timeout: 60_000 });
+  // The plan hangs under the capsule, which counts its steps and stays while they are open (design system 69).
+  const plan = app.getByTestId("thread-capsule");
+  await expect(app.getByTestId("plan-count")).toHaveText(/^\d\/\d$/);
+  await expect(pin).toBeHidden();
+  await plan.click();
+  await expect(pin).toBeVisible();
+  await expect(plan).toBeVisible();
+  await app.keyboard.press("Escape");
+  await expect(pin).toBeHidden();
   await expect(app.getByTestId("agent-text").first()).toContainText("Reproduced.");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.");
 

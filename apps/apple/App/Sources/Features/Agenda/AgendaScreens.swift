@@ -136,7 +136,7 @@ struct SchedulesHome: View {
             }
             if !done.isEmpty {
                 Button {
-                    withAnimation(.snappy) { showDone.toggle() }
+                    withAnimation(.move) { showDone.toggle() }
                 } label: {
                     HStack(spacing: 8) {
                         MarkGlyph(mark: .done)

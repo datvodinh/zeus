@@ -173,7 +173,7 @@ struct Loading<Content: View, Skeleton: View>: View {
                 }
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: shown)
+        .animation(.fade, value: shown)
         .task(id: "\(ready) \(failed == nil)") {
             if ready {
                 if shown == .skeleton {
@@ -273,8 +273,8 @@ struct ConnectionCapsule: View {
                 .accessibilityIdentifier("offline")
             }
         }
-        .animation(.easeOut(duration: 0.2), value: visible)
-        .animation(.easeOut(duration: 0.2), value: k)
+        .animation(.fade, value: visible)
+        .animation(.fade, value: k)
         .task(id: k == nil) {
             guard k != nil else {
                 visible = false
@@ -334,7 +334,7 @@ struct CardPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .brightness(configuration.isPressed ? 0.03 : 0)
-            .animation(configuration.isPressed ? .easeOut(duration: 0.1) : .spring(duration: 0.3), value: configuration.isPressed)
+            .animation(configuration.isPressed ? .fade : .move, value: configuration.isPressed)
     }
 }
 
@@ -350,7 +350,7 @@ private struct OfflineDimmed: ViewModifier {
         content
             .disabled(!online)
             .opacity(online ? 1 : 0.3)
-            .animation(.easeOut(duration: 0.2), value: online)
+            .animation(.fade, value: online)
     }
 }
 

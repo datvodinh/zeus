@@ -75,9 +75,9 @@ struct FeedScroll<Content: View, Top: View>: View {
             }
             .onChange(of: last) { _, _ in
                 if nearBottom {
-                    withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                    withAnimation(.fade) { proxy.scrollTo("bottom", anchor: .bottom) }
                 } else {
-                    withAnimation(.easeOut(duration: 0.2)) { fresh = true }
+                    withAnimation(.fade) { fresh = true }
                 }
             }
             .modifier(RevealScroll(proxy: proxy, id: reveal, done: revealed))
@@ -85,7 +85,7 @@ struct FeedScroll<Content: View, Top: View>: View {
             .overlay(alignment: .bottom) {
                 if let jump {
                     Button {
-                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo(jump.id, anchor: .center) }
+                        withAnimation(.move) { proxy.scrollTo(jump.id, anchor: .center) }
                     } label: {
                         HStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.onAccent).frame(width: 9, height: 9)
@@ -153,13 +153,13 @@ extension FeedScroll {
         if near != nearBottom { nearBottom = near }
         if near, fresh { fresh = false }
         let away = FeedLaying.far(fromEnd: fromEnd, room: room)
-        if away != far { withAnimation(.easeOut(duration: 0.2)) { far = away } }
+        if away != far { withAnimation(.fade) { far = away } }
     }
 
     /// One tap all the way down. The feed lays its rows out lazily, so the animated jump aims at an estimated end and
     /// can stop short; once it lands, the rows near the end are real and a second, instant jump finishes on them.
     func toBottom(_ proxy: ScrollViewProxy) {
-        withAnimation(.snappy(duration: 0.25)) {
+        withAnimation(.move) {
             proxy.scrollTo("bottom", anchor: .bottom)
         } completion: {
             proxy.scrollTo("bottom", anchor: .bottom)

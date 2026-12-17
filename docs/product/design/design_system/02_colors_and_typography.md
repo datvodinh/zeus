@@ -89,7 +89,7 @@ The interface is monochrome. These are the only colors with a meaning, and nothi
 | `git-open` | `#3fb950` | `#1a7f37` | An open pull request |
 | `git-merged` | `#a371f7` | `#8250df` | A merged pull request |
 | `git-closed` | `#ff453a` | `#d70015` | A closed pull request |
-| `thread-working` | `#4c9dff` | `#0a66d8` | The icon of a thread that is working (design system 68) |
+| `thread-working` | `#4c9dff` | `#0a66d8` | The icon of a thread that is working (design system 68), and the step in hand in its plan (69) |
 | `thread-done` | `#3fb950` | `#1a7f37` | The icon of a thread that is done |
 | `thread-idle` | `#8e8e93` | `#8e8e93` | The icon of a paused thread |
 | `diff-added`, `diff-removed` | green and red at 16% | green at 14%, red at 12% | Lines in a diff |

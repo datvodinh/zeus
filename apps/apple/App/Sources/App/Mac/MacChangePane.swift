@@ -42,7 +42,7 @@
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ChangeBody(change: change, expand: expand) { path in
-                                withAnimation(.snappy(duration: 0.28)) { to.scrollTo(path, anchor: .top) }
+                                withAnimation(.move) { to.scrollTo(path, anchor: .top) }
                             }
                             .padding(.horizontal, Theme.S.edge)
                             ForEach(change.files, id: \.path) { section($0) }

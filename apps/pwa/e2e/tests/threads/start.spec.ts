@@ -97,8 +97,8 @@ test("a long brief is folded to a few lines until you ask for the rest", async (
 
   await more.click();
   await expect(more).toHaveText("Show less");
-  expect((await text.boundingBox())?.height ?? 0).toBeGreaterThan(folded * 2);
+  await expect.poll(async () => (await text.boundingBox())?.height ?? 0).toBeGreaterThan(folded * 2);
   await more.click();
   await expect(more).toHaveText("Show more");
-  expect(Math.round((await text.boundingBox())?.height ?? 0)).toBe(Math.round(folded));
+  await expect.poll(async () => Math.round((await text.boundingBox())?.height ?? 0)).toBe(Math.round(folded));
 });

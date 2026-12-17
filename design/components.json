@@ -101,7 +101,8 @@
   },
   "ChecklistPin": {
    "props": {
-    "steps": "{text,state:done|now|todo}[]"
+    "steps": "{text,state:done|now|todo}[]",
+    "rested": "boolean?"
    }
   },
   "Composer": {

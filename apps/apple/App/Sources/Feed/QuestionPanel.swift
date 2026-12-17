@@ -48,8 +48,8 @@ struct QuestionPanel: View {
                     summary.transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: current)
-            .animation(.easeInOut(duration: 0.3), value: folded)
+            .animation(.fade, value: current)
+            .animation(.move, value: folded)
             footer
         }
         .padding(page ? 0 : 8)
@@ -292,7 +292,7 @@ struct QuestionPanel: View {
             }
         }
         .frame(height: 52)
-        .animation(.easeOut(duration: 0.2), value: held != nil)
+        .animation(.fade, value: held != nil)
     }
 
     private func choose(_ k: Int, item: QuestionItemVm, index i: Int) {

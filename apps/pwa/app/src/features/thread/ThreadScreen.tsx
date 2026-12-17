@@ -1,6 +1,6 @@
-// A thread: its bar and status line, a computer thread's screen strip, checklist, conversation with its calls as lines, and Details.
+// A thread: its bar with the plan under its capsule, the status line, a computer thread's screen strip, the conversation with its calls as lines, and Details.
 import type { StepRowVm, ThreadView } from "@app/client";
-import { ChecklistPin, LiveScreen } from "@app/ui";
+import { LiveScreen } from "@app/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
@@ -132,11 +132,6 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
             <ScreenStrip tv={tv} face={<Screen tv={tv} small />} onOpen={() => setBig(true)} />
           )}
           <div className="feed" ref={feed} data-testid="thread-feed">
-            {tv.plan.length > 0 && (
-              <div style={{ paddingTop: 8 }}>
-                <ChecklistPin steps={tv.plan} />
-              </div>
-            )}
             <Feed
               items={tv.items}
               stream={`thread:${id}`}

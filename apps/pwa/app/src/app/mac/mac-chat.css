@@ -144,6 +144,7 @@
   padding: 0 16px;
   height: 52px;
   flex: none;
+  position: relative;
 }
 .mac .mpane .thbar {
   height: 48px;
@@ -296,11 +297,12 @@
   margin-bottom: 4px;
 }
 /* Long words in a bubble (a brief, a message sent on): a few lines fading into it, and Show more under them. */
-.fold-text.cut {
+.fold-text.folds {
   position: relative;
   overflow: hidden;
+  transition: max-height var(--move);
 }
-.fold-text.cut::after {
+.fold-text.folds::after {
   content: "";
   position: absolute;
   left: 0;
@@ -309,6 +311,11 @@
   height: 36px;
   background: linear-gradient(to bottom, transparent, var(--bg2));
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--fade);
+}
+.fold-text.cut::after {
+  opacity: 1;
 }
 .fold-more {
   display: block;

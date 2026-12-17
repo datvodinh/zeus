@@ -269,7 +269,7 @@
 .swd-body {
   position: relative;
   background: var(--bg);
-  transition: transform 0.25s ease-out;
+  transition: transform var(--move);
   touch-action: pan-y;
 }
 .swd-body.drag {

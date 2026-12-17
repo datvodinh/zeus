@@ -13,7 +13,7 @@ struct ChecksWell: View {
         let shown = open ?? (state == "failed")
         VStack(spacing: 0) {
             Button {
-                withAnimation(.snappy(duration: 0.2)) { open = !shown }
+                withAnimation(.move) { open = !shown }
             } label: {
                 HStack(spacing: 8) {
                     Text("Checks").font(.scaled(size: 19)).foregroundStyle(Theme.text)

@@ -28,7 +28,7 @@ test("Back plays the move in reverse; the bar folds when you touch outside and k
   await expect(bar).toHaveClass(/writing/);
   await expect(capsule).toBeVisible();
   await field.fill("a draft");
-  expect((await bar.boundingBox())?.height ?? 0).toBeGreaterThan(rest + 20);
+  await expect.poll(async () => (await bar.boundingBox())?.height ?? 0).toBeGreaterThan(rest + 20);
 
   await app.getByTestId("thread-feed").tap({ position: { x: 40, y: 200 } });
   await expect(bar).not.toHaveClass(/writing/);

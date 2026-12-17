@@ -177,7 +177,7 @@ final class PlanShotsTests: ShotCase {
         tap("thread-capsule")
         see(el("plan-panel"))
         shot("ThreadPlan")
-        tap("plan-close")
+        tap("thread-capsule")
         gone(el("plan-panel"))
 
         // The coordinator's notes are bubbles where they arrived (design system 67), among the thread's first rows,

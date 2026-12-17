@@ -8,6 +8,11 @@ export default {
         filter: (t) => (t.$type ?? t.type) === "dimension",
         transform: (t) => `CGFloat(${parseFloat(t.$value ?? t.value)})`,
       },
+      "time/swift/seconds": {
+        type: "value",
+        filter: (t) => (t.$type ?? t.type) === "duration",
+        transform: (t) => `Double(${parseFloat(t.$value ?? t.value) / 1000})`,
+      },
     },
   },
   source: ["../design/tokens.json"],
@@ -18,7 +23,7 @@ export default {
       files: [{ destination: "tokens.gen.css", format: "css/variables" }],
     },
     swift: {
-      transforms: ["attribute/cti", "name/camel", "color/ColorSwiftUI", "size/swift/px"],
+      transforms: ["attribute/cti", "name/camel", "color/ColorSwiftUI", "size/swift/px", "time/swift/seconds"],
       buildPath: "../apps/apple/Shared/Sources/Tokens/",
       files: [
         {

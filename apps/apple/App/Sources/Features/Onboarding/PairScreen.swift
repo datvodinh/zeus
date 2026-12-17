@@ -51,7 +51,7 @@ struct PairScreen: View {
                     .transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: stage)
+            .animation(.fade, value: stage)
         } foot: {
             MacStepNav(back: agents ? { agents = false } : back, skip: agents || done ? nil : skip)
             if let waiting, let draft {

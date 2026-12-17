@@ -19,7 +19,7 @@ struct CopyCommandButton: View {
         }
         .buttonStyle(.pillPrimaryLarge)
         .disabled(pair.command.isEmpty)
-        .animation(.easeOut(duration: 0.15), value: pair.copied)
+        .animation(.fade, value: pair.copied)
         .accessibilityIdentifier("copy-command")
     }
 }

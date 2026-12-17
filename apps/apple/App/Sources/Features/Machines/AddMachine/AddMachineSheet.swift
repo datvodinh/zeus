@@ -49,7 +49,7 @@ struct AddMachineSheet: View {
             } bar: {
                 bar(waiting, stage: stage, failure: p?.failure ?? "", name: p?.machineName ?? "")
             }
-            .animation(.easeInOut(duration: 0.2), value: stage)
+            .animation(.fade, value: stage)
         }
         .padding(.top, 10)
         .padding(.horizontal, Theme.S.edge)
@@ -110,7 +110,7 @@ struct AddMachineSheet: View {
             }
         }
         .padding(.bottom, 30)
-        .animation(.easeInOut(duration: 0.2), value: draft == nil)
+        .animation(.fade, value: draft == nil)
     }
 }
 

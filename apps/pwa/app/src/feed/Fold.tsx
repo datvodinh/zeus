@@ -2,7 +2,8 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { folds as foldsAt } from "./briefFold.ts";
 
 /** Words shown to a number of lines, fading into their bubble, with Show more under them; Show less folds them
- * again. Words that fit, or run a line or two over, are whole with no button. */
+ * again. Words that fit, or run a line or two over, are whole with no button. Opening and folding is a Move: the
+ * box grows to the words' own height, which is why that height is kept. */
 export function Fold({
   lines,
   className,
@@ -40,8 +41,8 @@ export function Fold({
   return (
     <>
       <div
-        className={cut ? `${className} fold-text cut` : `${className} fold-text`}
-        style={cut ? { maxHeight: size.cap } : undefined}
+        className={`${className} fold-text${folded ? " folds" : ""}${cut ? " cut" : ""}`}
+        style={folded ? { maxHeight: cut ? size.cap : size.whole } : undefined}
         ref={text}
         data-testid={testId}
       >
