@@ -112,17 +112,6 @@ func (h *host) said() []string {
 	return slices.Clone(h.calls)
 }
 
-// lastEvent is the latest event and the stream it went on.
-func (h *host) lastEvent(t *testing.T) (string, *pb.StreamEvent) {
-	t.Helper()
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if len(h.events) == 0 {
-		t.Fatal("no event was emitted")
-	}
-	return h.streams[len(h.streams)-1], h.events[len(h.events)-1]
-}
-
 func (h *host) eventCount() int {
 	h.mu.Lock()
 	defer h.mu.Unlock()

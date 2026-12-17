@@ -56,3 +56,46 @@ test("a thread opens on your own message and the coordinator's brief; the chat's
   await expect(pane).toHaveCount(0);
   await expect(app.getByTestId("mac-window")).not.toHaveAttribute("data-moving");
 });
+
+test("a long brief is folded to a few lines until you ask for the rest", async ({ app, broker }) => {
+  const goal = Array.from(
+    { length: 14 },
+    (_, i) => `Step ${i + 1}: read what the checkout does on Safari and write down each place it differs.`,
+  ).join("\n\n");
+  const p = await broker.project("Billing web");
+  await broker.coordinator(
+    JSON.stringify({
+      rules: [
+        {
+          match: ["chat.message", "start:"],
+          steps: [
+            { mcp: "start_thread", args: { title: "{{env.text}}", goal, needs: { kind: "code" } } },
+            { mcp: "post_message", args: { text: "On it. I started [it](thread:{{last.thread}}) for you." } },
+          ],
+        },
+      ],
+    }),
+  );
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/p/${p}`);
+  const box = app.getByRole("textbox", { name: "Message" });
+  await box.fill("start: long brief");
+  await box.press("Enter");
+  await app.getByTestId("thread-chip").filter({ hasText: "start: long brief" }).click({ timeout: 60_000 });
+
+  const brief = app.getByTestId("pane").getByTestId("thread-brief");
+  const text = brief.getByTestId("brief-text");
+  const more = brief.getByTestId("brief-more");
+  await expect(more).toHaveText("Show more");
+  const line = await text.evaluate((el) => Number.parseFloat(getComputedStyle(el).lineHeight));
+  const folded = (await text.boundingBox())?.height ?? 0;
+  expect(Math.round(folded)).toBe(Math.round(line * 6));
+  await expect(text).toContainText("Step 14");
+
+  await more.click();
+  await expect(more).toHaveText("Show less");
+  expect((await text.boundingBox())?.height ?? 0).toBeGreaterThan(folded * 2);
+  await more.click();
+  await expect(more).toHaveText("Show more");
+  expect(Math.round((await text.boundingBox())?.height ?? 0)).toBe(Math.round(folded));
+});

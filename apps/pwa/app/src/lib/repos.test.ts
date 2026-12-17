@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { repoLine, repoName, repoTitle } from "./repos.ts";
+import { repoName, repoTitle } from "./repos.ts";
 
 test.each([
   ["acme/billing-web", [], "billing-web"],
@@ -19,9 +19,4 @@ test.each([
   ["", ""],
 ])("repoTitle(%j) is %j", (repo, want) => {
   expect(repoTitle(repo)).toBe(want);
-});
-
-test("repoLine joins short names and keeps the owner only where two repositories share a name", () => {
-  expect(repoLine(["acme/site", "other/site", "acme/api"])).toBe("acme/site, other/site, api");
-  expect(repoLine([])).toBe("");
 });

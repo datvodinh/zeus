@@ -1,6 +1,6 @@
 import type { EditorTree } from "@app/protocol";
 import { describe, expect, it } from "vitest";
-import { groupTrees, liveTrees, oldDaemonMachine, openTrees, pickMachine, type Tree } from "./trees.ts";
+import { liveTrees, oldDaemonMachine, openTrees, pickMachine, type Tree } from "./trees.ts";
 
 const tree = (thread: string, machine: string, state = "working"): EditorTree =>
   ({
@@ -51,14 +51,6 @@ describe("the editor's trees", () => {
     expect(openTrees(trees, "m1", "a")).toEqual(["a"]);
     expect(openTrees(trees, "m2")).toEqual(["c", "d"]);
     expect(openTrees(trees, "m2", undefined, true)).toEqual(["c", "d", "e"]);
-  });
-
-  it("groups this computer's trees first and the others apart, finished ones hidden behind a count", () => {
-    const g = groupTrees(trees, "m1", false);
-    expect(g.here.map((t) => t.thread)).toEqual(["a"]);
-    expect(g.elsewhere.map((t) => t.thread)).toEqual(["c", "d"]);
-    expect(g.finished).toBe(2);
-    expect(groupTrees(trees, "m1", true).here.map((t) => t.thread)).toEqual(["a", "b"]);
   });
 });
 

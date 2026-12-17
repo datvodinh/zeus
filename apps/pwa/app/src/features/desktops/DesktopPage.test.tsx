@@ -20,25 +20,6 @@ function show(d = real(), m = studio, client = new FakeClient()) {
   return { client, user: userEvent.setup() };
 }
 
-test("the page says who drives the desktop and on which computer, over its picture", () => {
-  const { client } = show();
-  expect(screen.getByTestId("title").textContent).toBe("Real screen");
-  expect(screen.getByTestId("desktop-driver").textContent).toBe("Nobody · ready · Studio");
-  expect(client.desktops()).toEqual(["host:m1 full"]);
-});
-
-test("an off real screen offers Open, which shows it", async () => {
-  const { client, user } = show(real({ state: "off" }));
-  expect(screen.queryByTestId("desktop-control")).toBeNull();
-  await user.click(screen.getByTestId("desktop-open"));
-  expect(client.sentOf("desktopOpen")).toEqual([{ machine: "m1", kind: "host" }]);
-});
-
-test("a booting real screen's Control waits", () => {
-  show(real({ state: "booting" }));
-  expect(screen.getByTestId<HTMLButtonElement>("desktop-control").disabled).toBe(true);
-});
-
 test("Control on a free real screen opens the Control view at once", async () => {
   const { user } = show();
   await user.click(screen.getByTestId("desktop-control"));

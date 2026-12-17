@@ -55,7 +55,6 @@ struct DeskRoot: View {
         .modifier(MacWindow(pane: pane))
         .background(Theme.bg.ignoresSafeArea())
         .overlay { filled }
-        .environment(\.deskEscape, DeskEscape(next: { nav.escapes(paneShown: pane) }, run: { nav.escape(paneShown: pane) }))
         .overlay { if nav.searching { DeskPalette().transition(.opacity) } }
         .animation(.easeOut(duration: 0.15), value: nav.searching)
         .fileHost()

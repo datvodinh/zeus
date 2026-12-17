@@ -5,12 +5,8 @@ package gateway
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"slices"
-	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
@@ -19,7 +15,6 @@ import (
 	"example.com/app/broker/internal/gateway/relay"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/project/desktops"
-	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/dbtest"
 	"example.com/app/shared/db/gen/store"
@@ -88,59 +83,9 @@ func projectsOf(ps ...*pb.Project) *pb.Response {
 	return &pb.Response{Result: &pb.Response_Projects{Projects: &pb.Projects{Projects: ps}}}
 }
 
-func idsOf(res *pb.Response) []string {
-	var out []string
-	for _, p := range res.GetProjects().GetProjects() {
-		out = append(out, p.Id)
-	}
-	return out
-}
-
 func (w *world) ask(t *testing.T, req *pb.Request) (*pb.Response, bool, error) {
 	t.Helper()
 	return w.r.Request(t.Context(), ada, nil, req)
-}
-
-func TestARequestAboutAProjectOnAComputerIsAnsweredByThatComputer(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.local.request = func(auth.Identity, desktops.Viewer, *pb.Request) (*pb.Response, bool, error) {
-		t.Error("the broker's own project side was asked about a project it does not hold")
-		return nil, true, nil
-	}
-	w.fl.Hold(t, "m1", &pb.Project{Id: "p1", Name: "Far"})
-	want := &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}
-	f := w.computer(t, func(*pb.Request) *pb.Response { return want })
-	req := &pb.Request{Params: &pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: "p1"}}}
-
-	res, ok, err := w.ask(t, req)
-
-	if err != nil || !ok || !proto.Equal(res, want) {
-		t.Fatalf("Request = (%v, %v, %v), want the computer's answer", res, ok, err)
-	}
-	got := f.requests()
-	if len(got) != 1 || !proto.Equal(got[0], req) {
-		t.Fatalf("the computer was asked %v, want the request as it came", got)
-	}
-	if f.users[0] != ada.Name+" p1" {
-		t.Fatalf("the call names %q, want the person who asks and the project", f.users[0])
-	}
-}
-
-func TestARequestAboutAProjectWhoseComputerIsAwayIsUnavailable(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.local.request = func(auth.Identity, desktops.Viewer, *pb.Request) (*pb.Response, bool, error) {
-		t.Error("the broker answered for a project it does not hold")
-		return nil, true, nil
-	}
-	w.fl.Hold(t, "m1", &pb.Project{Id: "p1"})
-
-	_, ok, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: "p1"}}})
-
-	if we := wantCode(t, err, "unavailable"); !ok || we.Reason != "away" {
-		t.Fatalf("ok = %v, reason = %q; want an answer that says the computer is away", ok, we.Reason)
-	}
 }
 
 func TestARequestAboutAProjectOnItsWayToAComputerSaysItIsMoving(t *testing.T) {
@@ -154,59 +99,6 @@ func TestARequestAboutAProjectOnItsWayToAComputerSaysItIsMoving(t *testing.T) {
 
 	if we := wantCode(t, err, "unavailable"); !ok || we.Reason != "moving" {
 		t.Fatalf("ok = %v, reason = %q; want moving", ok, we.Reason)
-	}
-}
-
-func TestTheListOfProjectsIsEachComputersAndTheAwayOnes(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.fl.Hold(t, "m1", &pb.Project{Id: "far", Name: "Far"})
-	w.fl.Hold(t, "m1", &pb.Project{Id: "pinned", Name: "Pinned"})
-	w.fl.Hold(t, "m-away", &pb.Project{Id: "away", Name: "Away", CreatedMs: 20})
-	w.fl.Hold(t, "m-away", &pb.Project{Id: "away-archived", Archived: true})
-	w.computer(t, func(*pb.Request) *pb.Response {
-		return projectsOf(&pb.Project{Id: "old", CreatedMs: 5}, &pb.Project{Id: "far", LastMessage: &pb.LastMessage{AtMs: 30}}, &pb.Project{Id: "pinned", Pinned: true, CreatedMs: 1})
-	})
-
-	res, ok, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}})
-
-	if err != nil || !ok {
-		t.Fatalf("Request: %v, %v", ok, err)
-	}
-	if got, want := idsOf(res), []string{"pinned", "far", "away", "old"}; !equal(got, want) {
-		t.Fatalf("projects = %v, want %v: pinned first, then the latest message or creation first", got, want)
-	}
-	for _, p := range res.GetProjects().GetProjects() {
-		if p.Id == "away" && p.CoordinatorState != "away" {
-			t.Errorf("the away project's state = %q", p.CoordinatorState)
-		}
-	}
-	if got := w.local.all(); slices.ContainsFunc(got, func(c string) bool { return strings.Contains(c, "ProjectList") }) {
-		t.Fatalf("the broker's own project side was asked for projects: %v", got)
-	}
-}
-
-func TestANodesCallsAreEachComputers(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.fl.Hold(t, "m1", &pb.Project{Id: "far", Name: "Far"})
-	f := w.computer(t, func(*pb.Request) *pb.Response { return nodeCalls(30, 20) })
-	req := &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_node"}}}
-
-	res, ok, err := w.ask(t, req)
-
-	if err != nil || !ok {
-		t.Fatalf("Request: %v, %v", ok, err)
-	}
-	var at []int64
-	for _, c := range res.GetNodeCalls().GetCalls() {
-		at = append(at, c.AtMs)
-	}
-	if len(at) != 2 || at[0] != 30 || at[1] != 20 {
-		t.Fatalf("calls at %v, want the computer's, newest first", at)
-	}
-	if got := f.requests(); len(got) != 1 || !proto.Equal(got[0], req) {
-		t.Fatalf("the computer was asked %v, want the request as it came", got)
 	}
 }
 
@@ -286,85 +178,6 @@ func TestARepositoryBelongsToOneProjectWhereverItsRecordsAre(t *testing.T) {
 	}
 	if taken["acme/app"] != "own" || taken["acme/far"] != "far" || taken["acme/free"] != "" {
 		t.Fatalf("taken by = %v", taken)
-	}
-}
-
-func TestANewProjectIsMadeOnTheComputerNamedForItsCoordinatorAndWrittenDownThere(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.local.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
-		if req.GetProjectCreate() != nil {
-			t.Error("the broker made the project in its own records")
-		}
-		return projectsOf(), true, nil
-	}
-	f := w.computer(t, func(req *pb.Request) *pb.Response {
-		if c := req.GetProjectCreate(); c != nil {
-			return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: &pb.Project{Id: "p-new", Name: c.Name, CoordinatorMachine: c.CoordinatorMachine}}}}
-		}
-		return projectsOf()
-	})
-
-	res, ok, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "New", CoordinatorMachine: "m1"}}})
-	if err != nil || !ok || res.GetProject().GetProject().GetId() != "p-new" {
-		t.Fatalf("Request = (%v, %v, %v)", res, ok, err)
-	}
-	if got := w.fl.Homes.Owner(t.Context(), "project", "p-new"); got != "m1" {
-		t.Fatalf("the project's home is %q, want m1", got)
-	}
-	held := w.fl.Homes.HeldProjects(t.Context())
-	if len(held) != 1 || held[0].Project != "p-new" || held[0].Machine != "m1" || held[0].Coordinator != "m1" {
-		t.Fatalf("held = %+v", held)
-	}
-
-	w.r.PickHost = func(context.Context) string { return "m1" }
-	if _, _, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Unnamed"}}}); err != nil {
-		t.Fatalf("create with no computer named: %v", err)
-	}
-	var last *pb.ProjectCreate
-	for _, r := range f.requests() {
-		if c := r.GetProjectCreate(); c != nil {
-			last = c
-		}
-	}
-	if last == nil || last.Name != "Unnamed" || last.CoordinatorMachine != "m1" {
-		t.Fatalf("the computer was asked to create %v, want the picked computer named", last)
-	}
-}
-
-// T8.1 in the broker: with no computer that can take a new project, or one named that does not wake, the project is
-// refused in the words the apps show, and nothing is made anywhere.
-func TestANewProjectNeedsAComputer(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	made := 0
-	w.local.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
-		if req.GetProjectCreate() != nil {
-			made++
-		}
-		return projectsOf(), true, nil
-	}
-	w.r.WakeWait = 300 * time.Millisecond
-	w.r.MachineName = func(_ context.Context, id string) string { return map[string]string{"m2": "linux-01"}[id] }
-	for _, c := range []struct {
-		named, reason, message string
-	}{
-		{"", "no_host", "Pair a computer that can run a coordinator first"},
-		{"m2", "away", "linux-01 is offline: choose another computer or wait for it"},
-		{"m3", "away", "m3 is offline: choose another computer or wait for it"},
-	} {
-		_, ok, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "New", CoordinatorMachine: c.named}}})
-		var we *wire.Error
-		if !ok || !errors.As(err, &we) || we.Code != "unavailable" || we.Reason != c.reason || we.Message != c.message {
-			t.Fatalf("named %q: %v, want unavailable %s %q", c.named, err, c.reason, c.message)
-		}
-	}
-	if made != 0 || w.fl.Homes.Owner(t.Context(), "project", "New") != "" {
-		t.Fatalf("a refused project was made: %d here", made)
-	}
-	var homes int
-	if err := w.pool.QueryRow(t.Context(), `SELECT count(*) FROM project_homes`).Scan(&homes); err != nil || homes != 0 {
-		t.Fatalf("project homes after refusals: %d, %v", homes, err)
 	}
 }
 

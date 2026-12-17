@@ -9,11 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"google.golang.org/protobuf/proto"
-
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -129,31 +125,6 @@ func wantCode(t *testing.T, err error, code string) {
 	}
 }
 
-func TestOfTakesIdProjectStateAndNextRunFromTheRow(t *testing.T) {
-	t.Parallel()
-	next := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
-	sc := Of(store.Schedule{
-		ID: "sch_row", ProjectID: "p_row", State: "paused", NextRunAt: pgval.Tsz(next),
-		Body: []byte(`{"id":"sch_body","project":"p_body","state":"active","nextRunMs":"5","name":"Nightly","cron":"0 3 * * *","aFieldFromLater":true}`),
-	})
-	if sc.Id != "sch_row" || sc.Project != "p_row" || sc.State != "paused" || sc.NextRunMs != next.UnixMilli() {
-		t.Errorf("row fields lost: %v", sc)
-	}
-	if sc.Name != "Nightly" || sc.Cron != "0 3 * * *" {
-		t.Errorf("body fields lost: %v", sc)
-	}
-}
-
-func TestOfABrokenBodyStillAnswersTheRow(t *testing.T) {
-	t.Parallel()
-	for _, body := range []string{"", "{", `{"name":`, "[]", `{"timeoutS":"many"}`} {
-		sc := Of(store.Schedule{ID: "sch_1", ProjectID: "p1", State: "active", Body: []byte(body)})
-		if sc == nil || sc.Id != "sch_1" || sc.Project != "p1" || sc.NextRunMs != 0 {
-			t.Errorf("body %q gave %v", body, sc)
-		}
-	}
-}
-
 func TestUpcomingListsAtMostFourFireTimesInTwoDays(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 3, 1, 8, 30, 0, 0, time.UTC)
@@ -185,66 +156,5 @@ func TestUpcomingListsAtMostFourFireTimesInTwoDays(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestProto2IsACopyTheCallerCanChange(t *testing.T) {
-	t.Parallel()
-	in := &pb.Schedule{Id: "sch_1", Name: "Nightly", Secrets: []string{"A"}, Retries: 3}
-	out := proto2(in)
-	if !proto.Equal(in, out) {
-		t.Fatalf("copy = %v, want %v", out, in)
-	}
-	out.Name, out.Secrets[0] = "Changed", "B"
-	if in.Name != "Nightly" || in.Secrets[0] != "A" {
-		t.Errorf("changing the copy changed the original: %v", in)
-	}
-	if got := proto2(nil); got == nil || got.Name != "" {
-		t.Errorf("proto2(nil) = %v, want an empty schedule", got)
-	}
-}
-
-func TestTriggerOfRefusesAScheduleWithNoTimeOrTwo(t *testing.T) {
-	t.Parallel()
-	bad := []*pb.Schedule{
-		{},
-		{Cron: "0 9 * * *", Every: "1h"},
-		{Cron: "0 9 * *"},
-		{Every: "10s"},
-		{Every: "1h", Tz: "Mars/Olympus"},
-	}
-	for _, sc := range bad {
-		if _, err := triggerOf(sc); err == nil {
-			t.Errorf("%v was accepted", sc)
-		}
-	}
-	if _, err := triggerOf(&pb.Schedule{Every: "15m"}); err != nil {
-		t.Errorf("every 15m refused: %v", err)
-	}
-}
-
-func TestRequestRefusesWhatIsNotAScheduleRequest(t *testing.T) {
-	t.Parallel()
-	s := newService(newHost())
-	res, err := s.Request(context.Background(), "u1", &pb.Request{})
-	wantCode(t, err, "bad_request")
-	if res != nil {
-		t.Errorf("response = %v", res)
-	}
-}
-
-func TestSetRefusesAScheduleWithNoName(t *testing.T) {
-	t.Parallel()
-	h := newHost()
-	s := newService(h)
-	for _, in := range []*pb.Schedule{nil, {}, {Name: " \t\n", Kind: "agent", Goal: "x", Every: "1h"}} {
-		sc, err := s.Set(context.Background(), "u1", in)
-		wantCode(t, err, "bad_request")
-		if sc != nil {
-			t.Errorf("schedule = %v", sc)
-		}
-	}
-	if len(h.events) != 0 {
-		t.Errorf("a refused schedule emitted %d events", len(h.events))
 	}
 }

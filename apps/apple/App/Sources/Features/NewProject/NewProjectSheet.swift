@@ -13,7 +13,7 @@ struct NewProjectSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            header.modifier(TouchClosesKeyboard(alone: false))
             ProjectForm(draft: draft, create: create, typing: $typing)
             VStack(spacing: 12) {
                 CreateStatus(failed: draft.failed)
@@ -22,6 +22,7 @@ struct NewProjectSheet: View {
             .padding(.horizontal, Theme.S.edge)
             .padding(.top, typing && !Theme.mac ? 0 : 6)
             .padding(.bottom, Theme.mac ? 20 : typing ? 10 : 26)
+            .modifier(TouchClosesKeyboard(alone: false))
         }
         .padding(.top, 10)
         .ignoresSafeArea(.container, edges: .bottom)

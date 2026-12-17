@@ -61,4 +61,20 @@ struct FeedLayingTests {
         #expect(!FeedLaying.adrift(content: 900, top: -40, bottom: 760))
         #expect(!FeedLaying.adrift(content: 0, top: 0, bottom: 800))
     }
+
+    @Test func aFeedAtItsEndIsNearAndNotFar() {
+        #expect(FeedLaying.near(fromEnd: -110))
+        #expect(!FeedLaying.far(fromEnd: -110, room: 730))
+        #expect(FeedLaying.near(fromEnd: 0))
+        #expect(FeedLaying.near(fromEnd: 80))
+        #expect(!FeedLaying.near(fromEnd: 81))
+    }
+
+    @Test func theArrowWantsMostOfAScreenAndNeverLessThan240() {
+        #expect(!FeedLaying.far(fromEnd: 438, room: 730))
+        #expect(FeedLaying.far(fromEnd: 439, room: 730))
+        #expect(!FeedLaying.far(fromEnd: 240, room: 200))
+        #expect(FeedLaying.far(fromEnd: 241, room: 200))
+        #expect(!FeedLaying.far(fromEnd: 240, room: 0))
+    }
 }

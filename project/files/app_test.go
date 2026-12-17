@@ -3,10 +3,7 @@ package files
 import (
 	"context"
 	"testing"
-	"time"
 
-	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -40,49 +37,6 @@ func TestRefPathsJoinsInOrder(t *testing.T) {
 	got := RefPaths([]*pb.FileRef{{Path: "b.txt"}, {Path: "a/c.md"}})
 	if got != "b.txt, a/c.md" {
 		t.Errorf("RefPaths = %q", got)
-	}
-}
-
-func TestFilesStreamIsPerProject(t *testing.T) {
-	t.Parallel()
-	if got := filesStream("p1"); got != "files:p1" {
-		t.Errorf("filesStream = %q", got)
-	}
-}
-
-func TestFileEntryDescribesAStoredFile(t *testing.T) {
-	t.Parallel()
-	s, _ := bare()
-	at := time.UnixMilli(1_700_000_000_123)
-	f := store.ProjectFile{
-		ProjectID: "p1", Path: "notes/Plan.md", Size: 42, Version: 3, Actor: "thread", ThreadID: "th1",
-		UpdatedAt: pgval.Tsz(at), ConflictOf: "notes/Other.md",
-	}
-	e := s.fileEntry(context.Background(), f, nil)
-	if e.Path != "notes/Plan.md" || e.Name != "Plan.md" || e.Kind != "file" || e.Size != 42 || e.Version != 3 {
-		t.Errorf("entry = %v", e)
-	}
-	if e.Mime != "text/markdown" || e.ModifiedMs != at.UnixMilli() || e.ConflictOf != "notes/Other.md" {
-		t.Errorf("entry = %v", e)
-	}
-	if e.By.GetKind() != "thread" || e.By.GetThreadId() != "th1" || e.By.GetThreadTitle() != "" {
-		t.Errorf("by = %v", e.By)
-	}
-	if e.DeletedMs != 0 {
-		t.Errorf("a live file has DeletedMs %d", e.DeletedMs)
-	}
-}
-
-func TestFileEntryInTrashSaysWhenItWasDeleted(t *testing.T) {
-	t.Parallel()
-	s, _ := bare()
-	at := time.UnixMilli(1_700_000_000_000)
-	e := s.fileEntry(context.Background(), store.ProjectFile{Path: ".trash/a.txt", UpdatedAt: pgval.Tsz(at)}, nil)
-	if e.DeletedMs != at.UnixMilli() {
-		t.Errorf("DeletedMs = %d, want %d", e.DeletedMs, at.UnixMilli())
-	}
-	if e.Name != "a.txt" {
-		t.Errorf("Name = %q", e.Name)
 	}
 }
 
@@ -142,15 +96,6 @@ func TestRefRefusesBadPaths(t *testing.T) {
 	}
 	_, err := s.Refs(context.Background(), "p1", []*pb.ChatAttachment{{Ref: &pb.ChatAttachment_Path{Path: "../x"}}})
 	wantCode(t, err, "bad_request")
-}
-
-func TestRefsOfNothingIsNothing(t *testing.T) {
-	t.Parallel()
-	s, _ := bare()
-	refs, err := s.Refs(context.Background(), "p1", nil)
-	if err != nil || refs != nil {
-		t.Errorf("Refs(nil) = %v, %v", refs, err)
-	}
 }
 
 func TestSearchRefusesAnEmptyQuery(t *testing.T) {

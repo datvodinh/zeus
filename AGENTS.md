@@ -90,12 +90,15 @@ mise run rename              # apply product.json across the repo
   changes, rewrite that page; git keeps what it said before.
 - Never edit an existing file in `docs/audits/` or `docs/projects/finished/`: they are point in time and the pre-commit
   hook refuses it. A correction is a new dated audit; a finished project is reopened by moving it back out.
-- Tests (`docs/engineering/testing.md`): a change ships with its tests, written first. Unit tests beside the code in
-  every module, an integration test where packages meet (`*_integration_test.go` behind the `integration` tag when it
-  needs Postgres), an end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) when it crosses a module boundary, and
-  a bug fix also ships a property test for the rule it restored (`*_prop_test.go`, `docs/engineering/property-tests.md`).
+- Tests (`docs/engineering/testing.md`): a change ships with its tests, written first. Start at the flow: an
+  end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) for what a person or a machine reaches. A unit test beside
+  the code only for what no flow shows (an error path, a table of inputs, a rule about timing or limits, the security
+  packages), an integration test only where no flow crosses (`*_integration_test.go` behind the `integration` tag
+  when it needs Postgres), one test per behavior, and a bug fix also ships a property test for the rule it restored
+  (`*_prop_test.go`, `docs/engineering/property-tests.md`).
 - GitHub runs every test layer for the lanes a pull request or a push to `main` touches (`ci.yml`), and releases
   every push to `main` that changes a part (`release.yml`), with the iPhone app's upload to TestFlight when the
   app changed. Never dispatch `testflight.yml` after a merge.
-  The Apple tests are dispatched by hand. Before pushing, run `mise run //<lane>:check` for the lanes you touched and
-  the e2e tests of the feature you changed. See `docs/engineering/ci.md`.
+  A pull request runs the Apple tests its change touches (`apple.yml`); the whole iPhone suite runs weekly.
+  Before pushing, run `mise run //<lane>:check` for the lanes you touched and the e2e tests of the feature you
+  changed. See `docs/engineering/ci.md`.

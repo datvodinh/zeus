@@ -133,6 +133,7 @@ func (s *Service) watch(ctx context.Context, pr store.Project, r seam.Repo) erro
 		}
 	}
 	slices.Sort(paths)
+	s.expire(ctx, pr.ID)
 	var fresh []store.StateHold
 	for _, p := range paths {
 		now, was := head[p], known[p]
@@ -172,7 +173,8 @@ func orNoFile(sha string) string {
 	return sha
 }
 
-// ask puts the new holds, and any earlier one whose card was never made, in front of a person as one card.
+// ask hands the new holds, and any earlier one nobody was asked about, to their folder's reviewer, and puts the rest
+// in front of a person as one card.
 func (s *Service) ask(ctx context.Context, project string, fresh []store.StateHold) error {
 	if open, err := s.q.OpenStateHolds(ctx, project); err == nil {
 		for _, h := range open {
@@ -181,19 +183,16 @@ func (s *Service) ask(ctx context.Context, project string, fresh []store.StateHo
 			}
 		}
 	}
-	if len(fresh) == 0 {
-		return nil
+	fresh, err := s.toCoordinator(ctx, project, fresh)
+	if err != nil || len(fresh) == 0 {
+		return err
 	}
 	id, err := s.host.Hold(ctx, project, fresh)
 	if err != nil {
 		return err
 	}
-	hs := make([]string, len(fresh))
-	for i, h := range fresh {
-		hs[i] = h.ID
-	}
 	s.log.Info("changes the writer did not make are held", "project", project, "files", len(fresh), "approval", id)
-	return s.q.SetStateHoldsApproval(ctx, store.SetStateHoldsApprovalParams{ApprovalID: id, Ids: hs})
+	return s.q.SetStateHoldsApproval(ctx, store.SetStateHoldsApprovalParams{ApprovalID: id, Ids: idsOf(fresh)})
 }
 
 // Decide is a person's answer to a card of held changes: keep takes them into the records, otherwise the writer

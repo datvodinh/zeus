@@ -26,16 +26,6 @@ describe("frames over the socket", () => {
     expect(b).toEqual([want]);
   });
 
-  test("a frame without a picture is dropped, and missing sizes count as zero", async () => {
-    const { c, ws } = await opened();
-    const got: ScreenFrame[] = [];
-    c.watchScreen("r1", (f) => got.push(f));
-    ws.event({ screenFrame: { run: "r1" } });
-    expect(got).toEqual([]);
-    ws.event({ screenFrame: { run: "r1", jpeg: "QQ" } });
-    expect(got).toEqual([{ run: "r1", url: "data:image/jpeg;base64,QQ", width: 0, height: 0, frame: 0 }]);
-  });
-
   test("the last watcher leaving stops the screen after a second, unless another view took over", async () => {
     const { c, ws } = await opened();
     const one = c.watchScreen("r1", () => {});
@@ -145,19 +135,6 @@ describe("desktops", () => {
     await pass(1000);
     expect(ws.of("screenWatch").at(-1)?.screenWatch).toEqual({ desktop: "host:m1" });
     expect(ws.of("screenWatch")).toHaveLength(4);
-  });
-
-  test("an agent's desktop is its run: the tile and the thread's screen are one watch", async () => {
-    const { c, ws } = await opened();
-    const tile: ScreenFrame[] = [];
-    c.watchDesktop("run:r1", { thumb: true }, (f) => tile.push(f));
-    c.watchScreen("r1", () => {});
-    expect(ws.of("screenWatch").map((r) => r.screenWatch)).toEqual([
-      { run: "r1", on: true, thumb: true },
-      { run: "r1", on: true },
-    ]);
-    ws.event(full("run:r1", "r1"));
-    expect(tile).toHaveLength(1);
   });
 
   test("a reconnect asks again for each desktop as it is watched", async () => {

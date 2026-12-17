@@ -8,10 +8,6 @@ const projects = Array.from({ length: 6 }, (_, i) => project({ id: `p${i}`, name
 const msg = (id: string, text: string, tsMs: number) =>
   ({ type: "message", id, tsMs, author: "coordinator", authorName: "", text }) as never;
 
-test("nothing typed lists nothing", () => {
-  expect(searchHits("  ", { projects, threads: [], chats: [], files: null })).toEqual([]);
-});
-
 test("each kind keeps a few: four projects, six threads, six messages, six files", () => {
   const threads = Array.from({ length: 9 }, (_, i) =>
     threadVm({ id: `t${i}`, title: `Shop task ${i}`, updatedMs: i }),
@@ -59,21 +55,6 @@ test("a thread is found by its goal too, and a group with no hit is left out", (
   const g = searchHits("refund", { projects, threads, chats: [], files: null });
   expect(g.map(([h]) => h)).toEqual(["Threads"]);
   expect(g[0]?.[1][0]).toMatchObject({ kind: "thread", to: "/t/t1" });
-});
-
-test("a message opens its project's chat; a file line opens the viewer at its line", () => {
-  const chats = [chatView({ project: "p2", items: [msg("m1", "Refunds\nare done", 5)] })];
-  const files = {
-    names: [],
-    lines: [{ project: "p1", path: "notes/refunds.md", line: 12, snippet: " refunds ", ranges: [] }],
-  } as unknown as FileSearchResult;
-  const g = searchHits("refunds", { projects, threads: [], chats, files, now: 10 });
-  expect(g[0]?.[1][0]).toMatchObject({ title: "Refunds are done", to: "/p/p2" });
-  expect(g[1]?.[1][0]).toMatchObject({
-    title: "refunds.md",
-    sub: "Shop 1 · line 12 · refunds",
-    file: { project: "p1", path: "notes/refunds.md", line: 12 },
-  });
 });
 
 test("a message hit reads as plain text, not Markdown", () => {

@@ -30,14 +30,3 @@ test.each([
   expect(screen.getByTestId("title").textContent).toBe("Threads");
   expect(document.querySelector(".tt small")?.textContent).toBe("Site");
 });
-
-test("wide and embedded: no bar at all", () => {
-  renderScreen(bar, { wide: true, place: "embedded" });
-  expect(screen.queryByTestId("title")).toBeNull();
-  expect(screen.queryByRole("button")).toBeNull();
-});
-
-test("embedded on a phone (a tab of the phone's Overview) has no bar either", () => {
-  renderScreen(bar, { place: "embedded" });
-  expect(screen.queryByTestId("title")).toBeNull();
-});

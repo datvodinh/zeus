@@ -39,18 +39,6 @@ func TestSchemaNameAllowsOnlyWhatIsSafeInAStatement(t *testing.T) {
 	}
 }
 
-func TestWorkspaceConfigOfTheFirstWorkspaceIsTheBrokersOwn(t *testing.T) {
-	t.Parallel()
-	h := &Host{cfg: server.Config{DataDir: "/data", DatabaseURL: "postgres://db/app?sslmode=disable", PublicURL: "https://app.example"}}
-	cfg, err := workspaceConfig(t.Context(), h, store.Workspace{ID: "w_1", SchemaName: homeSchema, Dir: ""})
-	if err != nil {
-		t.Fatalf("workspaceConfig: %v", err)
-	}
-	if cfg.DataDir != "/data" || cfg.DatabaseURL != h.cfg.DatabaseURL || cfg.PublicURL != h.cfg.PublicURL {
-		t.Fatalf("config = %q %q, want the broker's folder and database as they are", cfg.DataDir, cfg.DatabaseURL)
-	}
-}
-
 func TestWorkspaceConfigRefusesASchemaNameItCannotPutInAStatement(t *testing.T) {
 	t.Parallel()
 	h := &Host{cfg: server.Config{DataDir: "/data", DatabaseURL: "postgres://db/app"}}

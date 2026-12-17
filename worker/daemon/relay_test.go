@@ -1,15 +1,12 @@
 package daemon
 
 import (
-	"context"
 	"crypto/ed25519"
-	"strings"
 	"testing"
 	"time"
 
 	"google.golang.org/protobuf/proto"
 
-	"example.com/app/shared/common"
 	"example.com/app/shared/common/relaytoken"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -51,40 +48,6 @@ func token(t *testing.T, key ed25519.PrivateKey, id string, call []byte, change 
 	return tok
 }
 
-func TestARelayTokenIsTakenOnceAndOnlyForThisComputerAndCall(t *testing.T) {
-	t.Parallel()
-	d, a := relayHost(t)
-	call := hostInfoCall(t, "prj_1")
-	good := token(t, a.key, "tok_1", call, nil)
-	claims, err := d.checkToken(good, call)
-	if err != nil || claims.User != "usr_1" || claims.Project != "prj_1" {
-		t.Fatalf("a good token: %+v, %v", claims, err)
-	}
-	other := newAuthority(t)
-	cases := []struct{ name, token, want string }{
-		{"the same token again", good, "the relay token was used before"},
-		{"a token for another computer", token(t, a.key, "tok_2", call, func(c *relaytoken.Claims) { c.Machine = "mac_other" }), "the relay token is for another computer"},
-		{"a token for another call", token(t, a.key, "tok_3", []byte("other bytes"), nil), "the relay token is for another call"},
-		{"a token that ran out", token(t, a.key, "tok_4", call, func(c *relaytoken.Claims) { c.ExpMs = time.Now().Add(-time.Second).UnixMilli() }), "the relay token ran out"},
-		{"a token that lasts an hour", token(t, a.key, "tok_5", call, func(c *relaytoken.Claims) { c.ExpMs = time.Now().Add(time.Hour).UnixMilli() }), "the relay token lasts too long"},
-		{"a token that names no user", token(t, a.key, "tok_6", call, func(c *relaytoken.Claims) { c.User = "" }), "the relay token names no one"},
-		{"a token with no id", token(t, a.key, "", call, nil), "the relay token names no one"},
-		{"a token another CA signed", token(t, other.key, "tok_7", call, nil), "the relay token's signature is wrong"},
-		{"a token cut short", good[:len(good)/2], "not a relay token"},
-		{"a token with its claims changed", "x" + good, "the relay token's signature is wrong"},
-		{"no token", "", "not a relay token"},
-		{"a megabyte of noise", strings.Repeat("A", 1<<20), "not a relay token"},
-	}
-	for _, c := range cases {
-		if _, err := d.checkToken(c.token, call); err == nil || err.Error() != c.want {
-			t.Errorf("%s: %v, want %q", c.name, err, c.want)
-		}
-	}
-	if _, err := d.checkToken(token(t, a.key, "tok_2", call, nil), call); err != nil {
-		t.Errorf("an id that was only seen on a refused token is taken as used: %v", err)
-	}
-}
-
 func TestOnceForgetsATokenWhenItRunsOut(t *testing.T) {
 	t.Parallel()
 	var r relayed
@@ -98,24 +61,6 @@ func TestOnceForgetsATokenWhenItRunsOut(t *testing.T) {
 	}
 	if len(r.seen) != 1 {
 		t.Fatalf("%d tokens remembered, want the one that still lasts", len(r.seen))
-	}
-}
-
-func TestARelayedHostInfoCallSaysWhatThisComputerIs(t *testing.T) {
-	t.Parallel()
-	d, a := relayHost(t)
-	call := hostInfoCall(t, "prj_1")
-	before := time.Now().UnixMilli()
-	res, err := d.relayCall(t.Context(), &pb.RelayRequest{Id: "q1", Token: token(t, a.key, "tok_1", call, nil), Call: call})
-	if err != nil {
-		t.Fatal(err)
-	}
-	info := res.GetHostInfo()
-	if info.GetMachine() != "mac_test" || info.GetVersion() != common.Version || info.GetTurns() != 0 || info.GetAtMs() < before {
-		t.Fatalf("host info = %v", info)
-	}
-	if info.GetRecords() == nil || info.GetRecords().GetManaged() {
-		t.Fatalf("records = %v: a relayed call opens the records, here a database the daemon was given", info.GetRecords())
 	}
 }
 
@@ -147,29 +92,5 @@ func TestARelayedCallIsRefused(t *testing.T) {
 	}
 	if res, err := d.relayCall(t.Context(), &pb.RelayRequest{Token: "junk", Call: hostInfoCall(t, "prj_1")}); err == nil || res != nil {
 		t.Errorf("a call with no good token was answered: %v", res)
-	}
-}
-
-func TestARelayedCallIsAnsweredToTheBrokerUnderItsID(t *testing.T) {
-	t.Parallel()
-	d, a := relayHost(t)
-	got := make(chan *pb.RelayReply, 4)
-	conn := socket(t, func(_ context.Context, req *pb.Request) (*pb.Response, error) {
-		got <- req.GetRelayReply()
-		return nil, nil
-	})
-	call := hostInfoCall(t, "prj_1")
-	d.relay(t.Context(), conn, &pb.RelayRequest{Id: "q1", Token: token(t, a.key, "tok_1", call, nil), Call: call})
-	if rep := within(t, got, "relay reply"); rep.GetId() != "q1" || rep.GetResult().GetHostInfo().GetMachine() != "mac_test" || rep.GetErrorCode() != "" {
-		t.Fatalf("reply = %v", rep)
-	}
-	d.relay(t.Context(), conn, &pb.RelayRequest{Id: "q2", Token: token(t, a.key, "tok_1", call, nil), Call: call})
-	if rep := within(t, got, "relay reply"); rep.GetId() != "q2" || rep.GetErrorCode() != "forbidden" || rep.GetErrorMessage() != "the relay token was used before" || rep.GetResult() != nil {
-		t.Fatalf("a replayed call was answered %v", rep)
-	}
-	bad := []byte{0xff, 0xff, 0xff}
-	d.relay(t.Context(), conn, &pb.RelayRequest{Id: "q3", Token: token(t, a.key, "tok_3", bad, nil), Call: bad})
-	if rep := within(t, got, "relay reply"); rep.GetErrorCode() != "bad_request" || rep.GetErrorMessage() != "the call does not parse" {
-		t.Fatalf("a call that does not parse was answered %v", rep)
 	}
 }

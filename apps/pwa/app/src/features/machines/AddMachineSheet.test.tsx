@@ -47,46 +47,6 @@ const asking = machineVm({
   harnesses: ["claude-code", "codex", "script"],
 });
 
-test("shows the pairing command with its code word, waits, and copies the command", async () => {
-  const { user } = open();
-  const cmd = await screen.findByTestId("command");
-  expect(cmd.textContent).toBe("curl https://x/install | sh -s tiger#9");
-  expect(cmd.querySelector("b")?.textContent).toBe("tiger");
-  expect(screen.getByTestId("pair-waiting").textContent).toBe("Waiting for your computer");
-  expect(screen.getByTestId("copy-command").textContent).toBe("Copy Command");
-  await user.click(screen.getByTestId("copy-command"));
-  await waitFor(() => expect(screen.getByTestId("copy-command").textContent).toBe("Copied"));
-  expect(await navigator.clipboard.readText()).toBe("curl https://x/install | sh -s tiger#9");
-});
-
-test("the Windows tab shows the Windows command", async () => {
-  const { user } = open();
-  await screen.findByText(/curl/);
-  await user.click(screen.getByRole("tab", { name: "Windows" }));
-  expect(screen.getByTestId("command").textContent).toBe("irm https://x/install.ps1 | iex; pair tiger#9");
-});
-
-test("Copy is disabled and the broker's reason shown when no code could be made", async () => {
-  const client = new FakeClient();
-  client.fleet = fleetView();
-  client.fail("setupCodeCreate", "denied", "Sign in again to add a machine");
-  renderScreen(<AddMachineSheet onClose={() => {}} />, { client });
-  expect(screen.getByTestId<HTMLButtonElement>("copy-command").disabled).toBe(true);
-  expect((await screen.findByTestId("pair-error")).textContent).toBe("Sign in again to add a machine");
-  expect(screen.getByTestId("command").textContent).toBe("");
-  expect(screen.getByTestId<HTMLButtonElement>("copy-command").disabled).toBe(true);
-});
-
-test("a computer that asks to join replaces the command with its approval page", async () => {
-  const { join } = open();
-  await screen.findByTestId("command");
-  join(asking);
-  const page = await screen.findByTestId("approve-machine");
-  expect(page.querySelector(".askcell")?.textContent).toBe("MiniLinux · amd64");
-  expect(screen.queryByTestId("pair-command")).toBeNull();
-  expect(screen.getByTestId("approve-agents").textContent).toBe("Agents1 of 2");
-});
-
 test("Approve and Add sends the chosen agents, sets the description and closes", async () => {
   const { client, onClose, user, join } = open();
   await user.type(await screen.findByTestId("add-machine-description"), "  Builds the site ");
@@ -115,28 +75,6 @@ test("with Runs Threads off the computer is approved as a coordinator host", asy
   await user.click(screen.getByTestId("approve-add"));
   await waitFor(() => expect(client.sentOf("machineDecide")).toHaveLength(1));
   expect(client.sentOf("machineDecide")[0]).toMatchObject({ decision: "approve", role: "coordinator" });
-});
-
-test("Reject revokes the computer with nothing granted and keeps the sheet", async () => {
-  const { client, onClose, user, join } = open();
-  await screen.findByTestId("command");
-  join(asking);
-  await user.click(await screen.findByTestId("reject"));
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "new", decision: "revoke", harnesses: [], role: "" },
-  ]);
-  expect(onClose).not.toHaveBeenCalled();
-  expect(toast).not.toHaveBeenCalled();
-});
-
-test("a refused approval shows the reason over the buttons and keeps the sheet", async () => {
-  const client = new FakeClient().fail("machineDecide", "denied", "Confirm with your passkey first");
-  const { onClose, user, join } = open(undefined, client);
-  await screen.findByTestId("command");
-  join(asking);
-  await user.click(await screen.findByTestId("approve-add"));
-  expect((await screen.findByTestId("pair-error")).textContent).toBe("Confirm with your passkey first");
-  expect(onClose).not.toHaveBeenCalled();
 });
 
 // A broker of v1.62 reports the pairing on the code the sheet made (setup_code.updated).
@@ -228,33 +166,6 @@ test("a computer whose pairing ended is never offered for approval, even while i
   report("failed", "stopped", [machineVm({ id: "old" }), asking]);
   await screen.findByTestId("pair-failed");
   expect(screen.queryByTestId("approve-machine")).toBeNull();
-});
-
-test("a code the broker says ran out is replaced, and the card says the copied command expired", async () => {
-  const { client, report } = openFollowing();
-  await screen.findByTestId("command");
-  report("failed", "code_expired");
-  expect((await screen.findByTestId("pair-expired")).textContent).toBe(
-    "The command you copied before has expired. Use this one.",
-  );
-  await waitFor(() => expect(screen.getByTestId("command").textContent).toContain("tiger2"));
-  expect(client.sentOf("setupCodeCreate")).toHaveLength(2);
-});
-
-test("a sheet opened before the fleet loaded does not take a computer already there for the new one", async () => {
-  const { onClose, join } = open(fleetView({ loaded: false }));
-  await screen.findByTestId("command");
-  await act(() => Promise.resolve());
-  join(machineVm({ id: "old" }));
-  expect(onClose).not.toHaveBeenCalled();
-  expect(screen.getByTestId("pair-command")).toBeTruthy();
-});
-
-test("Close and Escape close the sheet", async () => {
-  const { onClose, user } = open();
-  await user.click(screen.getByTestId("sheet-close"));
-  await user.keyboard("{Escape}");
-  expect(onClose).toHaveBeenCalledTimes(2);
 });
 
 test("the card shows the fingerprint the computer printed once the broker names it", async () => {

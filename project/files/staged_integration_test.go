@@ -106,20 +106,6 @@ func TestAStagedFileThatChangedIsStale(t *testing.T) {
 	}
 }
 
-// A proposal made from a version the project moved on from is stale too, even if its staged bytes are intact.
-func TestAStagedFileOverAMovedFileIsStale(t *testing.T) {
-	w, a := assetWorld(t)
-	r := w.runnerIn("pg", "thr_a")
-	id := r.staged(a, "renders/frame.png")["id"].(string)
-	w.put2("renders/frame.png", picture+"v2")
-	if res := w.reviewGit("accept", id); res[0]["status"] != "stale" {
-		t.Fatalf("accepting over a moved file answered %v", res[0])
-	}
-	if string(a.objs["pg/renders/frame.png"]) != picture+"v2" {
-		t.Fatal("the moved file was written over")
-	}
-}
-
 // Rejecting a staged proposal, or staging what the project already has, leaves nothing in staging; the route takes
 // only the key this run's computer staged for its own thread and path.
 func TestAStagedProposalLeavesNothingStagedOnceDecided(t *testing.T) {

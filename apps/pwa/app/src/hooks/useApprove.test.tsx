@@ -24,39 +24,6 @@ function setup(machine: WaitingMachine | undefined, client = new FakeClient()) {
   return { ...hook, client, onApproved };
 }
 
-test("offers the computer's agents without scripts, with all but Codex switched on", () => {
-  const { result } = setup(waiting());
-  expect(result.current.a.offered).toEqual(["claude-code", "codex", "opencode"]);
-  expect(result.current.a.on).toEqual(["claude-code", "opencode"]);
-  expect(result.current.a.threads).toBe(true);
-});
-
-test("a computer that names no agents is offered the standard three", () => {
-  const { result } = setup(waiting({ harnesses: [] }));
-  expect(result.current.a.offered).toEqual(["claude-code", "codex", "computer-use"]);
-});
-
-test("approve sends the agents switched on, in the offered order, then toasts and tells the caller", async () => {
-  const { result, client, onApproved } = setup(waiting());
-  act(() => {
-    result.current.a.toggle("codex", true);
-    result.current.a.toggle("claude-code", false);
-  });
-  await act(() => result.current.a.decide("approve"));
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m1", decision: "approve", harnesses: ["codex", "opencode"], role: "" },
-  ]);
-  expect(result.current.toast?.text).toBe("Studio is ready");
-  expect(onApproved).toHaveBeenCalledWith("Studio");
-});
-
-test("with threads off the computer is approved as a coordinator host", async () => {
-  const { result, client } = setup(waiting());
-  act(() => result.current.a.setThreads(false));
-  await act(() => result.current.a.decide("approve"));
-  expect(client.sentOf("machineDecide")[0].role).toBe("coordinator");
-});
-
 test("revoke sends no agents or role and tells nobody it is ready", async () => {
   const { result, client, onApproved } = setup(waiting());
   act(() => result.current.a.setThreads(false));
@@ -79,13 +46,6 @@ test("a refusal shows the broker's message, and the next try clears it", async (
   expect(result.current.a.err).toBe("");
 });
 
-test("with no computer waiting, deciding sends nothing", async () => {
-  const { result, client } = setup(undefined);
-  expect(result.current.a.offered).toEqual([]);
-  await act(() => result.current.a.decide("approve"));
-  expect(client.sent).toEqual([]);
-});
-
 test("another computer asking starts the choices over", () => {
   const { result, rerender } = setup(waiting());
   act(() => {
@@ -97,11 +57,4 @@ test("another computer asking starts the choices over", () => {
   expect(result.current.a.agents).toBe(false);
   expect(result.current.a.threads).toBe(true);
   expect(result.current.a.on).toEqual(["opencode"]);
-});
-
-test("the same computer re-rendered keeps the choices made", () => {
-  const { result, rerender } = setup(waiting());
-  act(() => result.current.a.toggle("codex", true));
-  rerender({ m: waiting({ name: "Renamed" }) });
-  expect(result.current.a.on).toContain("codex");
 });

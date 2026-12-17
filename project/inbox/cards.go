@@ -48,7 +48,7 @@ func (s *Service) RepositoryChange(ctx context.Context, project string, paths []
 		detail = fmt.Sprintf("Commits on %s changed %d files of %s/: %s", stategit.IntegrationBranch, len(paths), stategit.Folder, strings.Join(paths, ", "))
 	}
 	ap, err := s.card(ctx, project, "repository_change", detail,
-		"Someone changed the project's memory, schedules, files or settings outside the app. Approve keeps the change, and "+
+		"Someone changed the project's schedules, files or settings outside the app. Approve keeps the change, and "+
 			"every brief follows it; Deny puts back the version before it. Until you decide, nothing reads it.", "")
 	if err != nil {
 		return "", err

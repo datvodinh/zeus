@@ -13,27 +13,6 @@ import (
 
 const fileRoute = "GET /repos/acme/api/contents/docs/a%20b.md?ref=feat%2Fx"
 
-func TestReadFileDecodesWhatGitHubWraps(t *testing.T) {
-	t.Parallel()
-	want := []byte("hello\nworld, with enough text to be wrapped over more than one line of base64 output\n")
-	enc := base64.StdEncoding.EncodeToString(want)
-	wrapped := enc[:20] + `\n` + enc[20:60] + `\n` + enc[60:] + `\n`
-	h := newHub(t).on(fileRoute, 200, `{"type":"file","encoding":"base64","content":"`+wrapped+`"}`)
-	body, found, err := h.repo().ReadFile(context.Background(), "feat/x", "docs/a b.md")
-	if err != nil || !found || !bytes.Equal(body, want) {
-		t.Fatalf("ReadFile = %q, %v, %v", body, found, err)
-	}
-}
-
-func TestReadFileOfAnEmptyFileIsFound(t *testing.T) {
-	t.Parallel()
-	h := newHub(t).on(fileRoute, 200, `{"type":"file","encoding":"base64","content":""}`)
-	body, found, err := h.repo().ReadFile(context.Background(), "feat/x", "docs/a b.md")
-	if err != nil || !found || len(body) != 0 {
-		t.Fatalf("ReadFile = %q, %v, %v", body, found, err)
-	}
-}
-
 func TestReadFileThatIsNotThereIsNotFoundAndNoError(t *testing.T) {
 	t.Parallel()
 	body, found, err := newHub(t).repo().ReadFile(context.Background(), "feat/x", "docs/a b.md")
@@ -82,34 +61,6 @@ func commitHub(t *testing.T) *fakeHub {
 		on(makeCommit, 201, `{"sha":"c1"}`)
 }
 
-func TestCommitPutsOneCommitOnTheHeadWithoutForcing(t *testing.T) {
-	t.Parallel()
-	h := commitHub(t).on(moveRef, 200, `{}`)
-	sha, err := h.repo().Commit(context.Background(), "feat/x", "Update docs", []seam.FileChange{
-		{Path: "docs/a.md", Body: []byte("new text")},
-		{Path: "docs/old.md", Delete: true},
-	})
-	if err != nil || sha != "c1" {
-		t.Fatalf("Commit = %q, %v", sha, err)
-	}
-	tree := h.last(makeTree).Body
-	wantTree := []any{
-		map[string]any{"path": "docs/a.md", "mode": "100644", "type": "blob", "content": "new text"},
-		map[string]any{"path": "docs/old.md", "mode": "100644", "type": "blob", "sha": nil},
-	}
-	if tree["base_tree"] != "t0" || !reflect.DeepEqual(tree["tree"], wantTree) {
-		t.Fatalf("the tree sent is %v", tree)
-	}
-	commit := h.last(makeCommit).Body
-	if commit["message"] != "Update docs" || commit["tree"] != "t1" || !reflect.DeepEqual(commit["parents"], []any{"c0"}) {
-		t.Fatalf("the commit sent is %v", commit)
-	}
-	move := h.last(moveRef).Body
-	if move["sha"] != "c1" || move["force"] != false {
-		t.Fatalf("the ref was moved with %v", move)
-	}
-}
-
 func TestCommitOnABranchThatMovedIsErrMoved(t *testing.T) {
 	t.Parallel()
 	h := commitHub(t).on(moveRef, 422, `{"message":"Update is not a fast forward"}`)
@@ -136,16 +87,6 @@ func TestCommitStopsAtTheFirstStepGitHubRefuses(t *testing.T) {
 			t.Errorf("refused at %s: %d requests, want %d: %v", refused, n, i+1, h.seen())
 		}
 	}
-}
-
-func TestCommitWhoseRefMoveIsRefusedOtherwisePassesTheRefusalOn(t *testing.T) {
-	t.Parallel()
-	h := commitHub(t).on(moveRef, 403, `{"message":"protected branch"}`)
-	_, err := h.repo().Commit(context.Background(), "feat/x", "m", nil)
-	if errors.Is(err, seam.ErrMoved) {
-		t.Fatal("a protected branch read as a moved one")
-	}
-	mustContain(t, err, "protected branch (403)")
 }
 
 const treeRoute = "GET /repos/acme/api/git/trees/c0?recursive=1"

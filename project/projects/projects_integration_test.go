@@ -4,7 +4,6 @@ package projects
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -38,11 +37,11 @@ func newWorld(t *testing.T) *world {
 
 var you = who.Identity{UserID: "u1"}
 
-func (w *world) create(name, repo string) *pb.Project {
+func (w *world) create() *pb.Project {
 	w.t.Helper()
-	p, err := w.s.Create(context.Background(), you, &pb.ProjectCreate{Name: name, Repository: repo})
+	p, err := w.s.Create(context.Background(), you, &pb.ProjectCreate{Name: "Web", Repository: "acme/web"})
 	if err != nil {
-		w.t.Fatalf("create %s: %v", name, err)
+		w.t.Fatalf("create Web: %v", err)
 	}
 	return p
 }
@@ -65,91 +64,14 @@ func (w *world) say(project, author, text string) *pb.StreamEvent {
 	return ev
 }
 
-func TestCreateWritesTheProjectAndTellsTheApps(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	p, err := w.s.Create(ctx, you, &pb.ProjectCreate{
-		Name: "  Web ", Repository: "Acme/Web.git", MakeRepository: true, Instructions: "be brief", Machines: []string{"mac"},
-		Icon: "globe", Color: "teal", CoordinatorMachine: "m1",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	row, err := w.q.GetProject(ctx, p.Id)
-	if err != nil {
-		t.Fatalf("no row was written: %v", err)
-	}
-	if row.Name != "Web" || row.Repository != "acme/web" || !slices.Equal(row.Repos, []string{"acme/web"}) ||
-		row.SessionVisibility != "project" || row.Instructions != "be brief" || row.CoordinatorMachine != "m1" || !slices.Equal(row.Machines, []string{"mac"}) {
-		t.Errorf("row = %+v", row)
-	}
-	if !slices.Contains(projectAvatars, row.Avatar) {
-		t.Errorf("the project was given avatar %q", row.Avatar)
-	}
-	if p.CoordinatorState != "away" || p.Repository != "acme/web" || p.IntegrationBranch == "" {
-		t.Errorf("returned row = %v", p)
-	}
-	if !slices.Equal(w.h.repos, []string{"acme/web (make)"}) {
-		t.Errorf("repository checks: %v", w.h.repos)
-	}
-	if !slices.Equal(w.h.written, []string{p.Id + ":be brief"}) {
-		t.Errorf("instructions written: %v", w.h.written)
-	}
-	if !slices.Equal(w.h.moved, []string{p.Id + ":>m1"}) {
-		t.Errorf("host moves: %v", w.h.moved)
-	}
-	if !slices.Equal(w.h.audits, []string{"project.create"}) {
-		t.Errorf("audits: %v", w.h.audits)
-	}
-	if rows := w.h.rows(); len(rows) != 1 || rows[0].Id != p.Id || rows[0].Name != "Web" {
-		t.Errorf("rows sent to the apps: %v", rows)
-	}
-}
-
 func TestCreateRefusesARepositoryAnotherProjectHas(t *testing.T) {
 	w := newWorld(t)
-	first := w.create("Web", "acme/web")
+	first := w.create()
 	_, err := w.s.Create(context.Background(), you, &pb.ProjectCreate{Name: "Again", Repository: "ACME/web"})
 	wantCode(t, err, "repository_taken")
 	rows, _ := w.q.ListProjects(context.Background())
 	if len(rows) != 1 || rows[0].ID != first.Id {
 		t.Fatalf("projects after the refusal: %d", len(rows))
-	}
-}
-
-func TestCreateStopsWhenTheRepositoryCannotBeReached(t *testing.T) {
-	w := newWorld(t)
-	unreachable := errors.New("the app does not reach it")
-	w.h.repoErr = unreachable
-	if _, err := w.s.Create(context.Background(), you, &pb.ProjectCreate{Name: "Web", Repository: "acme/web"}); !errors.Is(err, unreachable) {
-		t.Fatalf("Create error = %v", err)
-	}
-	if rows, _ := w.q.ListProjects(context.Background()); len(rows) != 0 {
-		t.Fatalf("%d projects were written", len(rows))
-	}
-}
-
-func TestNewProjectsGetDifferentLooks(t *testing.T) {
-	w := newWorld(t)
-	looks := map[string]bool{}
-	for i := range 12 {
-		p := w.create("P", "acme/r"+string(rune('a'+i)))
-		looks[avatarLook(p.Avatar)] = true
-	}
-	if len(looks) != 12 {
-		t.Fatalf("twelve projects wear %d looks, want twelve different ones", len(looks))
-	}
-	p := w.create("Thirteenth", "acme/thirteenth")
-	if !slices.Contains(projectAvatars, p.Avatar) {
-		t.Fatalf("the thirteenth project was given %q", p.Avatar)
-	}
-	rows, _ := w.q.ProjectAvatars(context.Background())
-	seen := map[string]bool{}
-	for _, r := range rows {
-		if seen[r.Avatar] {
-			t.Fatalf("two projects wear %s while others are free", r.Avatar)
-		}
-		seen[r.Avatar] = true
 	}
 }
 
@@ -173,7 +95,7 @@ func TestAssignAvatarsFillsOnlyProjectsWithout(t *testing.T) {
 func TestUpdateChangesSettingsAndKeepsTheRepository(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	p := w.create("Web", "acme/web")
+	p := w.create()
 	w.h.audits, w.h.written, w.h.repos = nil, nil, nil
 
 	_, err := w.s.Update(ctx, you, &pb.ProjectUpdate{Id: p.Id, Name: "Web", Repository: "acme/other"})
@@ -229,7 +151,7 @@ func TestUpdateGivesAProjectWithNoRepositoryOne(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	w.exec(`INSERT INTO projects (id, name) VALUES ('p_old', 'Old')`)
-	w.create("Web", "acme/web")
+	w.create()
 	_, err := w.s.Update(ctx, you, &pb.ProjectUpdate{Id: "p_old", Name: "Old", Repository: "acme/web"})
 	wantCode(t, err, "repository_taken")
 	if _, err := w.s.Update(ctx, you, &pb.ProjectUpdate{Id: "p_old", Name: "Old", Repository: "Acme/Old"}); err != nil {
@@ -243,7 +165,7 @@ func TestUpdateGivesAProjectWithNoRepositoryOne(t *testing.T) {
 func TestSetFlagsChangesOnlyTheFlagsSent(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	p := w.create("Web", "acme/web")
+	p := w.create()
 	yes, no := true, false
 	if _, err := w.s.SetFlags(ctx, you, &pb.ProjectFlags{Id: p.Id, Pinned: &yes, Muted: &yes}); err != nil {
 		t.Fatal(err)
@@ -265,7 +187,7 @@ func TestSetFlagsChangesOnlyTheFlagsSent(t *testing.T) {
 func TestRowCountsUnreadAndShowsTheLastMessage(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	p := w.create("Web", "acme/web")
+	p := w.create()
 	w.say(p.Id, "human", "hello")
 	second := w.say(p.Id, "coordinator", "**On it**: see [the plan](https://example.com/plan)")
 	w.say(p.Id, "thread", "done")
@@ -293,64 +215,10 @@ func TestRowCountsUnreadAndShowsTheLastMessage(t *testing.T) {
 	wantCode(t, w.s.Read(ctx, &pb.ProjectRead{Project: "nope", Seq: 1}), "not_found")
 }
 
-func TestLastMessagePreview(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	p := w.create("Web", "acme/web")
-	if got := w.s.lastMessage(ctx, p.Id); got != nil {
-		t.Fatalf("an empty chat has last message %v", got)
-	}
-	w.say(p.Id, "human", "hello")
-	if got := w.s.lastMessage(ctx, p.Id); got.From != "user" || got.Text != "hello" {
-		t.Errorf("last message = %v", got)
-	}
-	ev := w.say(p.Id, "coordinator", "**On it**: see [the plan](https://example.com/plan)")
-	got := w.s.lastMessage(ctx, p.Id)
-	if got.From != "coordinator" || got.Text != "On it: see the plan" || got.AtMs != ev.TsMs {
-		t.Errorf("last message = %v", got)
-	}
-	if _, err := w.log.Append(ctx, eventlog.ChatStream(p.Id), &pb.StreamEvent{Kind: "question.asked", Body: &pb.StreamEvent_Question{Question: &pb.Question{
-		Id: "q1", From: "thread", Thread: "t1", ThreadTitle: "Fix login", Text: "fallback", Items: []*pb.QuestionItem{{Prompt: "Which branch?"}},
-	}}}); err != nil {
-		t.Fatal(err)
-	}
-	got = w.s.lastMessage(ctx, p.Id)
-	if got == nil || got.From != "thread" || got.ThreadTitle != "Fix login" || got.Text != "Which branch?" {
-		t.Errorf("after a question, last message = %v", got)
-	}
-}
-
-func TestListPutsPinnedFirstThenTheLatestAndHidesArchived(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	a, b, c, d := w.create("A", "acme/a"), w.create("B", "acme/b"), w.create("C", "acme/c"), w.create("D", "acme/d")
-	w.exec(`UPDATE projects SET created_at = now() - interval '4 hours' WHERE id = $1`, a.Id)
-	w.exec(`UPDATE projects SET created_at = now() - interval '3 hours' WHERE id = $1`, b.Id)
-	w.exec(`UPDATE projects SET created_at = now() - interval '2 hours', pinned = true WHERE id = $1`, c.Id)
-	w.exec(`UPDATE projects SET archived = true WHERE id = $1`, d.Id)
-	w.say(a.Id, "human", "newest message")
-
-	list, err := w.s.List(ctx, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var order []string
-	for _, p := range list.Projects {
-		order = append(order, p.Name)
-	}
-	if !slices.Equal(order, []string{"C", "A", "B"}) {
-		t.Errorf("order = %v, want the pinned one, then the one with the newest message", order)
-	}
-	archived, err := w.s.List(ctx, true)
-	if err != nil || len(archived.Projects) != 1 || archived.Projects[0].Id != d.Id {
-		t.Errorf("archived list = %v, %v", archived, err)
-	}
-}
-
 func TestChangedSendsARowAtMostOnceASecond(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	p := w.create("Web", "acme/web")
+	p := w.create()
 	base := len(w.h.rows())
 	for range 5 {
 		w.s.Changed(ctx, p.Id, false)

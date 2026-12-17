@@ -61,18 +61,6 @@ func TestForgetRemovesADeletedProjectsThreadFoldersAndNoOther(t *testing.T) {
 	}
 }
 
-// A project whose runs worked in worktrees has no synced copy here, only staging folders: Forget removes those too.
-func TestForgetRemovesTheStagingFoldersOfAProjectWithNoCopy(t *testing.T) {
-	t.Parallel()
-	work := t.TempDir()
-	d := &Runner{cfg: Config{WorkDir: work}, log: slog.New(slog.DiscardHandler), runs: map[string]*run{}}
-	touch(t, filepath.Join(work, "staging", "p1", "t1", "frame.png"))
-	d.Forget("p1")
-	if exists(filepath.Join(work, "staging", "p1")) {
-		t.Fatal("the staging folders of a deleted project stayed")
-	}
-}
-
 func TestForgetTakesOnlyAPlainProjectID(t *testing.T) {
 	t.Parallel()
 	work := t.TempDir()

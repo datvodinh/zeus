@@ -332,6 +332,34 @@
   color: var(--l2);
   margin-bottom: 4px;
 }
+/* A long brief at a thread's start: six lines fading into the bubble, and Show more under them. */
+.brief-text.cut {
+  position: relative;
+  overflow: hidden;
+}
+.brief-text.cut::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36px;
+  background: linear-gradient(to bottom, transparent, var(--bg2));
+  pointer-events: none;
+}
+.brief-more {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--l2);
+  font: inherit;
+  font-size: 13px;
+  line-height: 24px;
+  font-weight: 500;
+  cursor: pointer;
+}
 .chat .started {
   gap: 12px;
 }

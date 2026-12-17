@@ -172,8 +172,7 @@ iPad's differences are at the end of this section):
   second window. Changing width carries the Projects stack across, keeping the page on top (`DeskPane`). A project's
   pages have no segmented control. The palette's rows take a tap; arrows, Return and Escape work from a keyboard.
   Escape gives a filled page back to the pane, then closes the live frame, then the pane, from a hardware keyboard
-  too: a key command, off while it would close nothing. A page with the focus takes the keys before that command, so
-  its web view carries the same Escape and asks to come first (`ArtifactWebKeys`, handed `DeskEscape` by the desk).
+  too: a key command, off while it would close nothing.
 - The iPad's sizes follow its layout (`SizesFollowLayout`): its desk is the Mac's window at the Mac's sizes (chat
   text 19, the input bar 50 tall, round buttons 40), and its compact width is the iPhone at the iPhone's. Each
   layout keeps its own Text size step (`textSizeDesk` and `textSize`), so the desk opens on the Mac's sizes whatever
@@ -329,7 +328,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
   thread's glass capsule (its mark, title and step), then the status line, which reads "✓ Done · 12:02" once the
   thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
-  who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble; a
+  who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble,
+  folded to six lines with Show more when it is long (`feed/Brief.tsx`, `briefFold.ts`); a
   note the coordinator sends later is a gray bubble labelled Coordinator where it arrived. Only a thread that drives a screen has the
   72 px strip above the conversation, which opens the screen big (a computer thread has it while it waits for its
   screen too); terminal work has none. In the conversation each run of calls is one gray line (`feed/calls/`, design
@@ -742,8 +742,10 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   name, the coordinator's computer and the repositories. `MochiRow` is the iPhone's row (native scrolling that snaps,
   twelve looks nine times over, put back in the middle copy when it rests); `MochiGrid` is the Mac's. A repository row
   names its computers (`Repos.items`) and picking one fills an empty name. Create is pinned under the form with a line
-  over it for a failure. Only the repositories scroll; with no room for the whole Coordinator row (the keyboard) the row
-  goes, and at a Text size where the form itself has no room the form scrolls. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
+  over it for a failure. Only the repositories scroll while they have at least 120 of height; when the keyboard or a
+  large Text size leaves less, the whole form scrolls (`FormLaying`). On the iPhone the keyboard never holds the
+  sheet: the name's Return key is Done and puts it away (and creates, once the project has all it needs), and so does
+  a touch anywhere but the name (which still acts: a repository touched is chosen) and the start of a scroll. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
   the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
   Mac). The web's sheet is the Mac's board (`features/onboarding/NewProjectSheet.tsx`, `ProjectFace.tsx`): a round close,
   the name field, twelve Mochis six across and three fills, the Coordinator row and the repository, and one Create.
@@ -797,10 +799,14 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   above the message box or its distance from its end changes, and looks three more times on its own (120, 350 and
   700 ms), until you touch it (`FeedScroll`): a thread already loaded is laid out before the message box has taken
   its room, and without this its last lines sat behind the box. A feed at rest that finds none of itself on screen
-  moves to its end (`FeedLaying.adrift`), so a page can never stay empty until you scroll. The page shows its
+  moves to its end (`FeedLaying.adrift`), so a page can never stay empty until you scroll. Whether a feed is at its
+  end (new activity keeps it there) and whether it is far enough away for the arrow back are read from those same
+  numbers each time they change (`FeedLaying.near`, `FeedLaying.far`). The page shows its
   skeleton from the first frame and cross-fades into the thread (`Loading(eager:)`). Its first row is how the thread
   started (`ThreadStart`, design system 67): who started it and when, your own messages with their files, then the
-  coordinator's brief in a gray bubble. Each run of calls in it is one gray line (`CallsLine` in
+  coordinator's brief in a gray bubble. A long brief is folded to six lines with Show more (`BriefText`; the rule
+  is `BriefFold` in the shared rules, and `BriefFolds` keeps which are open so a row that scrolls away comes back
+  the size it was left). Each run of calls in it is one gray line (`CallsLine` in
   `Feed/Calls/`, design system 66; the words are `CallWords` in the shared rules, the same as the web's): "Ran 2
   commands, edited 1 file", the call still running by name with the dots, failures counted in red. The line opens its
   calls (`CallsPanel`): on iPhone a sheet at half height that pulls up to full (`callsHost`), on the Mac and a wide

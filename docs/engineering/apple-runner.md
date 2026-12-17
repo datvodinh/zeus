@@ -7,31 +7,66 @@ runs at most five macOS jobs at once. `apple.yml` holds at most four of them, in
 the fifth is free for a release; a test job waits when its lane is busy ([ci.md](ci.md)).
 
 `apple.yml` runs on every pull request that touches the Apple apps, the core, the wire types, `e2e/apple` or the web
-stack the UI tests start (`e2e/go/webstack`): `lint`, `unit` and `build` (with the iPhone UI tests). A pull request runs
-`build` in six parts, each with every sixth test class by name, since one runner takes over an hour for the
-whole suite; with `lint` and `unit` that is eight jobs, two to a lane. A dispatch runs one `build`, on the lane its
-run number ends in. A fork's
-pull request runs it once its run is approved, with no secrets: none of its jobs use one. A dispatch runs a single
-part (below). `testflight.yml` builds and uploads when a release calls it, or when dispatched.
+stack the UI tests start (`e2e/go/webstack`); a pull request that changes only pages (`*.md`) there starts nothing.
+Its jobs:
+
+- `plan`, on Linux, decides which UI tests run and in how many parts, and gives each macOS job the lane with the
+  fewest jobs in it at that moment, so no job waits in one lane while another is empty.
+- `build` runs lint and the unit tests (in its first part), compiles the iPhone/iPad app and the Mac app, and runs
+  the iPhone UI tests. A pull request with the smoke set is one macOS job of about half an hour. Lint and the unit
+  tests do not stop the build: a failure there fails the job at its last step, after the UI tests ran.
+- `check` runs only for a dispatch with `lint` or `unit`.
+
+A fork's pull request runs it once its run is approved, with no secrets: none of its jobs use one. `testflight.yml`
+builds and uploads when a release calls it, or when dispatched.
+
+## Which UI tests a run takes
+
+The whole iPhone suite is about 200 minutes of tests on these runners (a test takes one to three minutes), and the
+account has five Macs. So a pull request runs the classes its change touches, and the whole suite runs weekly on
+`main` (Monday 03:00 Asia/Ho_Chi_Minh, with `ci.yml`'s weekly run) and on `-f full=true`, in six parts.
+
+`tools/affected/apple-tests.sh` reads the changed paths and prints the classes
+(`git diff --name-only origin/main... | tools/affected/apple-tests.sh`):
+
+| Changed path | Classes |
+| --- | --- |
+| A test file under `e2e/apple/Tests/` | The classes in that file |
+| A helper under `e2e/apple/Tests/<folder>/` (no class of its own) | Every class in that folder |
+| `apps/apple/App/Sources/Features/<Feature>/` | The classes named after the feature (`Chat` finds `ChatTests`, `ChatTopEdgeTests`), the ones in the test folder of that name, the extras the script lists for it (`MessagesTests` for `Chat`), and the smoke set |
+| Anything else that starts the workflow: shared Swift, the core, `proto/`, the test base classes, the web stack | The smoke set: `SignInTests`, `ProjectsTests`, `ChatTests`, `ThreadTests`, `SettingsTests`, about ten minutes |
+| Docs (`*.md`) and the Shared package's unit tests | None: `build` only compiles |
+
+The classes go six to a part, in at most four parts. A change that can reach any screen (the core's contract, the
+design system) should also get a dispatch with `full`. A new feature whose tests carry another name gets a line in
+the script's `also` list.
+
+A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures
+are a slow simulator, and the other way to try again is the whole job, with its build and its boot.
 
 ## What a run does
 
-1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`).
+1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`; on a
+   miss it compiles through sccache, so crates that did not change come from the Actions cache).
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
 3. Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
    a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
    `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
-   without a window (`simctl bootstatus -b`) and removes any earlier install of the app.
-5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-0` for a dispatch).
+   without a window (`simctl bootstatus -b`) and removes any earlier install of the app. A cold boot takes six to
+   seven minutes, and starting it earlier, behind the build or behind the stack's start, saves nothing: on the
+   runner's three cores and 7 GB the build took 15 minutes instead of 5 in one try, and the stack's start 9 instead
+   of 3 in the other (runs 49956881219 and 49966912564).
+5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-1` for a run of one part).
 
 ## Inputs (manual runs)
 
-`gh workflow run apple.yml --ref <branch>` with no input runs the three jobs, with the whole suite in one `build`. Each input below
-narrows it. `apple.yml` can also be called from another workflow (`workflow_call`); nothing calls it yet.
+`gh workflow run apple.yml --ref <branch>` with no input runs `build` alone, with the whole suite in one job (over
+three hours: use `full` for the whole suite). Each input below narrows it. `apple.yml` can also be called from another workflow (`workflow_call`); nothing calls it yet.
 
 | Input | Effect |
 | --- | --- |
+| `full` | The whole iPhone suite in six parts, as the weekly run does |
 | `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `DeskTests`, `WideTests` and `LiveScreenTests` |
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner |
 | `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |

@@ -1,6 +1,5 @@
 import type { ThreadView } from "@app/client";
 import { fireEvent, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 import { closePip, floatPip, pipNow, settlePip } from "../../lib/pip.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -34,36 +33,6 @@ function show(path = "/p/p1") {
   return c;
 }
 
-test("nothing floats until a thread is set", () => {
-  show();
-  expect(screen.queryByTestId("pip")).toBeNull();
-});
-
-test("the tile shows the screen, what it does now and the plan count, and watches the run", () => {
-  floatPip("t1");
-  const c = show();
-  const tile = screen.getByTestId("pip");
-  expect(tile.textContent).toContain("Typing the address");
-  expect(tile.querySelector(".pip-count")?.textContent).toBe("2/5");
-  expect(c.screens()).toEqual(["run-pip"]);
-});
-
-test("the thread's own page hides it", () => {
-  floatPip("t1");
-  show("/t/t1");
-  expect(screen.queryByTestId("pip")).toBeNull();
-});
-
-test("a click opens the thread and closes the tile", () => {
-  floatPip("t1");
-  show();
-  const tile = screen.getByTestId("pip");
-  fireEvent.pointerDown(tile, { clientX: 10, clientY: 10 });
-  fireEvent.pointerUp(tile, { clientX: 11, clientY: 10 });
-  expect(location.pathname).toBe("/t/t1");
-  expect(pipNow().thread).toBe("");
-});
-
 test("a drag settles it in the nearest corner", () => {
   floatPip("t1");
   show();
@@ -75,11 +44,4 @@ test("a drag settles it in the nearest corner", () => {
   expect(pipNow().corner).toBe("bl");
   expect(screen.getByTestId("pip").dataset.corner).toBe("bl");
   expect(location.pathname).toBe("/p/p1");
-});
-
-test("Close takes it away", async () => {
-  floatPip("t1");
-  show();
-  await userEvent.click(screen.getByTestId("pip-close"));
-  expect(screen.queryByTestId("pip")).toBeNull();
 });

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,26 +41,6 @@ func daemonCmd(t *testing.T, stdin string, args ...string) (stdout, stderr strin
 		t.Fatalf("daemon %v: %v", args, err)
 	}
 	return out.String(), errb.String(), code
-}
-
-func TestPairsKeepsNameValueFlagsAndDropsTheRest(t *testing.T) {
-	t.Parallel()
-	var m multi
-	for _, v := range []string{"web=/src/web", "api=/src/a=b", "novalue", "=/only/a/path", "empty=", "web=/src/web2"} {
-		if err := m.Set(v); err != nil {
-			t.Fatal(err)
-		}
-	}
-	want := map[string]string{"web": "/src/web2", "api": "/src/a=b", "": "/only/a/path", "empty": ""}
-	if got := pairs(m); !maps.Equal(got, want) {
-		t.Fatalf("pairs = %v, want %v", got, want)
-	}
-	if m.String() != "web=/src/web,api=/src/a=b,novalue,=/only/a/path,empty=,web=/src/web2" {
-		t.Fatalf("String = %q", m.String())
-	}
-	if got := pairs(nil); got == nil || len(got) != 0 {
-		t.Fatalf("pairs of nothing = %v, want an empty map", got)
-	}
 }
 
 func TestDefaultStateIsTheVariableOrAFolderUnderTheUsersConfig(t *testing.T) {

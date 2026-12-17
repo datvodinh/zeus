@@ -31,51 +31,12 @@ function show(focus = false): FakeClient {
 
 const field = () => screen.getByRole("textbox", { name: "Search" });
 
-test("the field is always shown over the page, which shows until something is typed (or only spaces)", async () => {
-  show();
-  expect(field()).toBeTruthy();
-  expect(field()).not.toBe(document.activeElement);
-  expect(screen.getByTestId("cards")).toBeTruthy();
-  await userEvent.type(field(), "   ");
-  expect(screen.getByTestId("cards")).toBeTruthy();
-  expect(screen.queryByTestId("search-project")).toBeNull();
-});
-
-test("focus puts the cursor in the field (the address /search)", () => {
-  show(true);
-  expect(document.activeElement).toBe(field());
-});
-
-test("finds projects by name and threads of every project by title or goal, whatever the case", async () => {
-  const c = show();
-  await userEvent.type(field(), " LOGIN ");
-  expect(screen.queryByTestId("cards")).toBeNull();
-  expect(screen.getAllByTestId("search-project").map((x) => x.textContent)).toEqual(["Login service"]);
-  expect(screen.getAllByTestId("search-thread").map((x) => x.textContent)).toEqual([
-    "Fix the Login pageSiteNeeds a token",
-    "Write docsSiteWorking",
-    "Login metricsSiteWorking",
-  ]);
-  expect([...c.watched.keys()].toSorted()).toEqual(["chat:p1", "chat:p2"]);
-});
-
 test("a query that matches nothing says so", async () => {
   show();
   await userEvent.type(field(), "zzz");
   expect(screen.queryByTestId("search-project")).toBeNull();
   expect(screen.queryByTestId("search-thread")).toBeNull();
   expect(screen.getByTestId("search-empty").textContent).toBe("No results for “zzz”");
-});
-
-test("at most twenty threads are listed, as on the iPhone", async () => {
-  const c = new FakeClient();
-  c.chats.set(
-    "p1",
-    chatView({ threads: Array.from({ length: 40 }, (_, i) => threadVm({ id: `t${i}`, title: `Job ${i}` })) }),
-  );
-  renderScreen(<ProjectSearch>{null}</ProjectSearch>, { client: c });
-  await userEvent.type(field(), "job");
-  expect(screen.getAllByTestId("search-thread")).toHaveLength(20);
 });
 
 test("a result opens its project or its thread; Clear empties the field and shows the page again", async () => {

@@ -131,6 +131,8 @@ final class ArtifactsTests: AppCase {
         XCTAssertTrue(el("pane").exists)
 
         #if os(iOS)
+            // Keys reach the app once it has been typed in (e2e/README.md), as a person with a keyboard has.
+            type("composer", "The board")
             tap("artifact-fill")
             see(button("Back to the Pane"))
             app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])

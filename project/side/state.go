@@ -64,9 +64,11 @@ func (h stateHost) Hold(ctx context.Context, project string, holds []store.State
 	return h.s.Inbox.RepositoryChange(ctx, project, paths)
 }
 
-// keepers take a change a person kept on the branch into the records of the feature whose file it is.
+// keepers take a change kept on the branch into the records of the feature whose file it is. Memory's changes are
+// the coordinator's to review, never a card for the person.
 func (s *Side) keepers() {
 	s.State.Importer(memory.Folder, s.Memory.Import)
+	s.State.Reviewer(memory.Folder, s.Memory.ChangedOutside)
 	s.State.Importer(schedules.Folder, s.Schedules.Import)
 	s.State.Importer(files.GitFolder, s.Files.Import)
 	s.State.Importer(artifacts.Folder, s.Artifacts.Import)

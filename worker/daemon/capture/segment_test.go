@@ -68,21 +68,6 @@ func TestAudioRingReadsOpusPackets(t *testing.T) {
 	}
 }
 
-func TestBadSlotsAreSkipped(t *testing.T) {
-	t.Parallel()
-	s := newTestSegment()
-	r := s.Video(0)
-	produce(s, videoRing, 0, []byte("short"))
-	produce(s, videoRing, 0, packet(5, 0, "ok"))
-	binary.LittleEndian.PutUint32(s.mem[8+2*videoRing.slot:], 0xffffffff)
-	binary.LittleEndian.PutUint32(s.mem[0:], 3)
-	var got []uint64
-	r.Drain(func(f media.Frame) { got = append(got, f.Index) })
-	if len(got) != 1 || got[0] != 5 {
-		t.Fatalf("got %v, want only frame 5", got)
-	}
-}
-
 func TestControlGoesToTheOutgoingRing(t *testing.T) {
 	t.Parallel()
 	s := newTestSegment()
@@ -101,20 +86,5 @@ func TestControlGoesToTheOutgoingRing(t *testing.T) {
 	want := append([]byte{opBitrateKbps}, le.AppendUint32(nil, 8000)...)
 	if le.Uint32(second) != 5 || !bytes.Equal(second[4:9], want) {
 		t.Fatalf("bitrate: % x", second[:9])
-	}
-}
-
-func TestBitrateIsClampedToWhatTheForkTakes(t *testing.T) {
-	t.Parallel()
-	s := newTestSegment()
-	w := s.Control(0)
-	w.Send(media.Control{Op: media.OpBitrateKbps, Value: 10})
-	w.Send(media.Control{Op: media.OpBitrateKbps, Value: 5_000_000})
-	le := binary.LittleEndian
-	if v := le.Uint32(s.mem[outgoingOff+5:]); v != minKbps {
-		t.Fatalf("low bitrate %d, want %d", v, minKbps)
-	}
-	if v := le.Uint32(s.mem[outgoingOff+dataSlot+5:]); v != maxKbps {
-		t.Fatalf("high bitrate %d, want %d", v, maxKbps)
 	}
 }

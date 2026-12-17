@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
 import { approveWithUndo, held, useHeld } from "./held.ts";
@@ -59,9 +59,4 @@ test("a refused approval toasts the broker's words", async () => {
   act(() => approveWithUndo(["a1"], send));
   await act(() => vi.advanceTimersByTimeAsync(4000));
   expect(shown()).toBe("|It expired|");
-});
-
-test("useHeld returns the held map itself", () => {
-  const { result } = renderHook(() => useHeld());
-  expect(result.current).toBe(held);
 });

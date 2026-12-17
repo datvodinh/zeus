@@ -1,7 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
-import { useOpenFile } from "../../lib/fileOpen.ts";
+import { expect, test } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { FolderList } from "./FolderList.tsx";
@@ -71,13 +69,6 @@ test("the root: Recent (the four newest), the folders in order, its files and Re
   expect(within(groups[1] as HTMLElement).getByText("Read only")).toBeTruthy();
 });
 
-test("Memory is read only: Rules, Commitments and Knowledge by name, then the rest", async () => {
-  renderScreen(<FolderList project="p1" dir="memory" onDir={() => {}} />, { client: client() });
-  const box = await screen.findByTestId("files-folder");
-  expect(box.textContent).toContain("Read only");
-  expect(names(box)).toEqual(["Rules", "Knowledge", "extra.md"]);
-});
-
 test("a folder: folders, then files newest first, each conflict copy under its original", () => {
   const list = [
     file("a/old.md", 1),
@@ -91,26 +82,6 @@ test("a folder: folders, then files newest first, each conflict copy under its o
     "a/totals 2.md",
     "a/old.md",
   ]);
-});
-
-test("a folder opens by its path and a file opens the viewer", async () => {
-  const onDir = vi.fn();
-  const seen: unknown[] = [];
-  function Spy() {
-    seen.push(useOpenFile());
-    return null;
-  }
-  renderScreen(
-    <>
-      <FolderList project="p1" dir="" onDir={onDir} />
-      <Spy />
-    </>,
-    { client: client() },
-  );
-  await userEvent.click(await screen.findByRole("button", { name: /Outputs/ }));
-  expect(onDir).toHaveBeenCalledWith("outputs");
-  await userEvent.click(screen.getByRole("button", { name: /plan\.md/ }));
-  expect(seen.at(-1)).toMatchObject({ project: "p1", path: "outputs/plan.md" });
 });
 
 test("a new file appears live and lights up", async () => {

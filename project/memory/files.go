@@ -217,8 +217,9 @@ func memoryGone(e store.MemoryEntry) string {
 	return e.Status
 }
 
-// Import takes a memory file a person kept on the branch into the index: a changed file changes its entry, a new
-// file is a new entry, and a removed file retires its entry. The person kept it, so a rule is taken as theirs.
+// Import takes a memory file kept on the branch into the index: a changed file changes its entry, a new file is a
+// new entry, and a removed file retires its entry. An entry the coordinator kept is its own; a rule is always the
+// person's, as the coordinator keeps one only with their words.
 func (s *Service) Import(ctx context.Context, project, p string, body []byte, found bool, by string) error {
 	es, err := s.q.ProjectMemory(ctx, pgval.PText(project))
 	if err != nil {
@@ -254,10 +255,14 @@ func (s *Service) Import(ctx context.Context, project, p string, body []byte, fo
 		}
 	}
 	sha := state.BlobSHA(body)
+	actor, trust := "human", "principal"
+	if strings.HasPrefix(by, "coordinator") && f.kind != "rule" {
+		actor, trust = "coordinator", "coordinator"
+	}
 	if cur != nil {
 		_, err := s.q.MemoryFromFile(ctx, store.MemoryFromFileParams{
 			ID: cur.ID, Body: f.text, Kind: f.kind, Subject: f.subject, Pinned: f.pinned, ExpiresAt: f.expires, DueAt: f.due,
-			Status: "active", Path: p, Mirrored: sha, Actor: "human", Trust: "principal",
+			Status: "active", Path: p, Mirrored: sha, Actor: actor, Trust: trust,
 		})
 		if err == nil {
 			_ = s.q.InsertMemoryVersion(ctx, store.InsertMemoryVersionParams{EntryID: cur.ID, Version: cur.Version, Body: cur.Body, Actor: cur.Actor, UpdatedAt: cur.UpdatedAt})
@@ -270,7 +275,7 @@ func (s *Service) Import(ctx context.Context, project, p string, body []byte, fo
 	}
 	ne, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
 		ID: id, ProjectID: pgval.PText(project), Kind: f.kind, Subject: f.subject, Body: f.text, Pinned: f.pinned,
-		Status: "active", Actor: "human", Trust: "principal", ExpiresAt: f.expires, Cite: "kept from the repository by " + by,
+		Status: "active", Actor: actor, Trust: trust, ExpiresAt: f.expires, Cite: "kept from the repository by " + by,
 	})
 	if err != nil {
 		return err

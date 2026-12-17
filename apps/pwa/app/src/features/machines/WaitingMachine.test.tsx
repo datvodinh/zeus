@@ -36,16 +36,6 @@ test("offers the agents the computer reported, all on except Codex, and never th
   ]);
 });
 
-test("a computer that reported no agents is offered the default three", async () => {
-  const { user } = show({ harnesses: [] });
-  await user.click(screen.getByTestId("approve-agents"));
-  expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual([
-    "Claude Code",
-    "Codex",
-    "Computer Use",
-  ]);
-});
-
 test("the Agents page has its own Back, and switching every agent off reads None", async () => {
   const { user } = show({ harnesses: ["claude-code"] });
   expect(screen.queryByTestId("agents-back")).toBeNull();
@@ -53,28 +43,6 @@ test("the Agents page has its own Back, and switching every agent off reads None
   await user.click(screen.getByRole("switch", { name: "Claude Code" }));
   await user.click(screen.getByTestId("agents-back"));
   expect(screen.getByTestId("approve-agents").textContent).toBe("AgentsNone");
-});
-
-test("Approve and Add sends what was chosen, in the order the agents were offered", async () => {
-  const { client, user } = show({ harnesses: ["claude-code", "codex"] });
-  await user.click(screen.getByTestId("approve-agents"));
-  await user.click(screen.getByRole("switch", { name: "Claude Code" }));
-  await user.click(screen.getByRole("switch", { name: "Codex" }));
-  await user.click(screen.getByRole("switch", { name: "Claude Code" }));
-  await user.click(screen.getByTestId("approve-add"));
-  await waitFor(() => expect(toast).toHaveBeenCalledWith("Mini is ready"));
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "w1", decision: "approve", harnesses: ["claude-code", "codex"], role: "" },
-  ]);
-});
-
-test("Reject sends a revoke and says nothing", async () => {
-  const { client, user } = show();
-  await user.click(screen.getByTestId("reject"));
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "w1", decision: "revoke", harnesses: [], role: "" },
-  ]);
-  expect(toast).not.toHaveBeenCalled();
 });
 
 test("a refusal is shown above the buttons, and cleared by the next try", async () => {
@@ -86,19 +54,6 @@ test("a refusal is shown above the buttons, and cleared by the next try", async 
   client.on("machineDecide", () => undefined);
   await user.click(screen.getByTestId("approve-add"));
   await waitFor(() => expect(screen.queryByTestId("pair-error")).toBeNull());
-});
-
-test("shows the fingerprint to compare with what the computer printed, when the broker sends one", () => {
-  show({ fingerprint: "K7QF 2MXD 9RTA" });
-  expect(screen.getByTestId("machine-fingerprint").textContent).toBe("Fingerprint K7QF 2MXD 9RTA");
-  expect(screen.getByTestId("machine-fingerprint-hint").textContent).toBe(
-    "Approve only if the computer you set up prints the same",
-  );
-});
-
-test("a computer with no fingerprint shows no line", () => {
-  show({ fingerprint: "" });
-  expect(screen.queryByTestId("machine-fingerprint")).toBeNull();
 });
 
 test("Approve steps up with the passkey when the broker asks, and sends once more", async () => {

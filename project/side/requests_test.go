@@ -9,7 +9,7 @@ import (
 
 func TestRequestLeavesControlSideRequestsToTheControlSide(t *testing.T) {
 	t.Parallel()
-	s, _ := unitSide(fakeDB{})
+	s := unitSide(fakeDB{})
 	for _, req := range []*pb.Request{
 		{},
 		{Params: &pb.Request_Subscribe{Subscribe: &pb.Subscribe{}}},
@@ -46,7 +46,7 @@ func TestRequestAnswersItsOwnRequestsEvenWithARefusal(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			s, _ := unitSide(fakeDB{})
+			s := unitSide(fakeDB{})
 			res, ok, err := s.Request(context.Background(), ada, nil, c.req)
 			if res != nil || !ok || codeOf(err) != c.code {
 				t.Fatalf("got %v, %v, %v; want it answered with %s", res, ok, err, c.code)
@@ -57,7 +57,7 @@ func TestRequestAnswersItsOwnRequestsEvenWithARefusal(t *testing.T) {
 
 func TestRequestPassesOnAStoreFailure(t *testing.T) {
 	t.Parallel()
-	s, _ := unitSide(fakeDB{})
+	s := unitSide(fakeDB{})
 	for _, req := range []*pb.Request{
 		{Params: &pb.Request_ThreadList{ThreadList: &pb.ThreadList{Project: "p1"}}},
 		{Params: &pb.Request_OutputList{OutputList: &pb.OutputList{Project: "p1"}}},
@@ -72,7 +72,7 @@ func TestRequestPassesOnAStoreFailure(t *testing.T) {
 
 func TestRequestListsWhatAnEmptyStoreHolds(t *testing.T) {
 	t.Parallel()
-	s, _ := unitSide(fakeDB{})
+	s := unitSide(fakeDB{})
 	res, ok, err := s.Request(context.Background(), ada, nil, &pb.Request{Params: &pb.Request_AgentList{AgentList: &pb.AgentList{}}})
 	if !ok || err != nil || res.GetAgents() == nil {
 		t.Fatalf("agents: got %v, %v, %v", res, ok, err)

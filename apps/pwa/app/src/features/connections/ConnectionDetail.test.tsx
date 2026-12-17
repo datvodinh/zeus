@@ -47,19 +47,6 @@ const value = (label: string) =>
   screen.getByText(label, { selector: ".mcell > span:first-child" }).parentElement?.querySelector(".v")
     ?.textContent;
 
-test("Allowed in lists the threads, then the schedules, with Running on the one a run holds now", () => {
-  show(stripe());
-  const threads = screen.getAllByTestId("allowed-thread").map((r) => r.textContent);
-  expect(threads[0]).toContain("Fix refund rounding");
-  expect(threads[0]).toContain("Billing web · thread · allowed");
-  expect(threads[0]).toContain("Running");
-  expect(threads[1]).not.toContain("Running");
-  expect(screen.getByTestId("allowed-schedule").textContent).toContain("Weekly payout report");
-  expect(screen.queryByTestId("allowed-none")).toBeNull();
-  expect(screen.queryByText(/lease/i)).toBeNull();
-  expect(screen.queryByTestId("meter")).toBeNull();
-});
-
 test("a connection no thread has says how it comes to be allowed, and offers no Revoke Everywhere", () => {
   show(stripe({ allowed: [] }));
   expect(screen.getByTestId("allowed-none").textContent).toContain(

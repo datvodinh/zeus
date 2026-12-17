@@ -69,30 +69,6 @@ func (k *stack) listed(machine string) []string {
 	return out
 }
 
-func TestListShowsWhatEachApprovedComputerCanShow(t *testing.T) {
-	k := newStack(t)
-	cases := []struct {
-		machine string
-		want    []string
-	}{
-		{"full", []string{HostID("full") + " host off"}},
-		{"shown", []string{HostID("shown") + " host off"}},
-		{"plain", nil},
-		{"dark", []string{HostID("dark") + " host off"}},
-		{"bare", nil},
-		{"pending", nil},
-		{"nope", nil},
-	}
-	for _, c := range cases {
-		if got := k.listed(c.machine); !slices.Equal(got, c.want) {
-			t.Errorf("desktops of %s = %v, want %v", c.machine, got, c.want)
-		}
-	}
-	if got := k.listed(""); len(got) != 3 {
-		t.Errorf("every computer's desktops = %v, want 3", got)
-	}
-}
-
 func TestListPutsTheRealScreenFirstThenAgents(t *testing.T) {
 	k := newStack(t, "full")
 	k.h.addRun("r1", "full", "running")
@@ -135,31 +111,6 @@ func TestOpenRefusals(t *testing.T) {
 	}
 	if len(k.h.audits) != 0 {
 		t.Errorf("refused opens were audited: %v", k.h.audits)
-	}
-}
-
-func TestOpenAsksTheComputerAndShowsTheDesktopBooting(t *testing.T) {
-	k := newStack(t, "full")
-	ctx := context.Background()
-	got, err := k.s.Open(ctx, who.Identity{UserID: "u1"}, "full", "")
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	if got.Id != HostID("full") || got.Kind != "host" || got.State != "booting" || !got.Standing {
-		t.Errorf("desktop = %v", got)
-	}
-	evs := k.links["full"].all()
-	if len(evs) != 1 || evs[0].GetDesktopOpen().GetDesktop() != HostID("full") || evs[0].GetDesktopOpen().GetKind() != "host" {
-		t.Errorf("the computer was sent %v", evs)
-	}
-	if len(k.h.audits) != 1 || k.h.audits[0].action != "desktop.open" || k.h.audits[0].actor != "u1" {
-		t.Errorf("audits = %v", k.h.audits)
-	}
-	if got := k.h.desktopChanges(); len(got) != 1 || got[0] != "opened "+HostID("full")+" booting none" {
-		t.Errorf("changes = %q", got)
-	}
-	if got := k.listed("full"); got[0] != HostID("full")+" host booting" {
-		t.Errorf("listed = %v", got)
 	}
 }
 

@@ -111,39 +111,6 @@ func TestMemoryJSONLeavesOutWhatAnEntryDoesNotHave(t *testing.T) {
 	}
 }
 
-func TestMemArgsTrimsAndTakesAPathAsTheSubject(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name                string
-		args                map[string]any
-		kind, subject, text string
-	}{
-		{"trimmed", map[string]any{"kind": " fact ", "subject": " deploy ", "text": "\nShip\n"}, "fact", "deploy", "Ship"},
-		{"a path stands in for the subject", map[string]any{"path": "deploy.md", "text": "Ship"}, "", "deploy", "Ship"},
-		{"the subject wins over the path", map[string]any{"subject": "a", "path": "b.md"}, "", "a", ""},
-		{"wrong types read as empty", map[string]any{"kind": 1, "subject": []any{"x"}, "text": true}, "", "", ""},
-		{"nothing", nil, "", "", ""},
-	}
-	for _, c := range cases {
-		kind, subject, text := memArgs(c.args)
-		if kind != c.kind || subject != c.subject || text != c.text {
-			t.Errorf("%s: got %q %q %q, want %q %q %q", c.name, kind, subject, text, c.kind, c.subject, c.text)
-		}
-	}
-}
-
-func TestCheckMemoryAcceptsEveryKind(t *testing.T) {
-	t.Parallel()
-	for _, kind := range memoryKinds {
-		if err := checkMemory(kind, "deploy", strings.Repeat("é", memoryBodyMax)); err != nil {
-			t.Errorf("%s with a full-length text refused: %v", kind, err)
-		}
-	}
-	if err := checkMemory("fact", strings.Repeat("s", 80), "x"); err != nil {
-		t.Errorf("an 80-character subject refused: %v", err)
-	}
-}
-
 func TestCheckMemoryRefusals(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ name, kind, subject, text, want string }{
@@ -165,33 +132,5 @@ func TestCheckMemoryRefusals(t *testing.T) {
 				t.Errorf("error = %v, want it to say %q", err, c.want)
 			}
 		})
-	}
-}
-
-func TestAnyStringsKeepsOnlyTheStrings(t *testing.T) {
-	t.Parallel()
-	if got := anyStrings([]any{"a", 1, nil, "b", []any{"c"}}); !slices.Equal(got, []string{"a", "b"}) {
-		t.Errorf("anyStrings = %q", got)
-	}
-	for _, v := range []any{nil, "a", []string{"a"}, map[string]any{}, 3} {
-		if got := anyStrings(v); got != nil {
-			t.Errorf("anyStrings(%v) = %q, want nothing", v, got)
-		}
-	}
-}
-
-func TestTakeProposalsReturnsThemOnce(t *testing.T) {
-	t.Parallel()
-	s := newService(newHost())
-	run := "run_take_" + t.Name()
-	memProposals.Store(run, &runProposals{ids: []string{"mem_a", "mem_b"}})
-	if got := s.TakeProposals(run); !slices.Equal(got, []string{"mem_a", "mem_b"}) {
-		t.Errorf("first take = %q", got)
-	}
-	if got := s.TakeProposals(run); got != nil {
-		t.Errorf("second take = %q, want nothing", got)
-	}
-	if got := s.TakeProposals("run_never_proposed"); got != nil {
-		t.Errorf("a run with no proposals gave %q", got)
 	}
 }

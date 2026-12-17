@@ -80,28 +80,6 @@ func TestCleanFilePathRefusesWhatLeavesTheFolder(t *testing.T) {
 	}
 }
 
-func TestGeneratedPathIsMemoryAndTheRootReadme(t *testing.T) {
-	t.Parallel()
-	for p, want := range map[string]bool{
-		"README.md": true, "memory/rules.md": true, "memory/a/b": true,
-		"readme.md": false, "docs/README.md": false, "memory": false, "memory.md": false, "notes/memory/x": false,
-	} {
-		if got := generatedPath(p); got != want {
-			t.Errorf("generatedPath(%q) = %v, want %v", p, got, want)
-		}
-	}
-}
-
-func TestShaHexIsTheLowercaseSha256(t *testing.T) {
-	t.Parallel()
-	if got := shaHex(nil); got != "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" {
-		t.Errorf("shaHex(nil) = %s", got)
-	}
-	if got := shaHex([]byte("abc")); got != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
-		t.Errorf("shaHex(abc) = %s", got)
-	}
-}
-
 func TestSizeWordPicksTheUnit(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

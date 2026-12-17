@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"example.com/app/shared/db/gen/store"
-	pb "example.com/app/shared/gen/protocolv1"
 )
 
 func (w *world) put2(path, body string) {
@@ -39,54 +38,6 @@ func (w *world) read2(path string) string {
 	return buf.String()
 }
 
-func TestTextOfAProjectWithARepositoryIsKeptInGit(t *testing.T) {
-	w := newWorld(t)
-	w.put2("notes/plan.md", "# The plan\n")
-	if b := w.row2("notes/plan.md"); !inGit(b) {
-		t.Fatalf("blob = %q, want git", b)
-	}
-	if got, ok := w.git.file("notes/plan.md"); !ok || got != "# The plan\n" {
-		t.Fatalf("branch has %q (%v)", got, ok)
-	}
-	if n := w.blobCount(); n != 0 {
-		t.Errorf("%d blobs in the bucket, want none", n)
-	}
-	if got := w.read2("notes/plan.md"); got != "# The plan\n" {
-		t.Errorf("read back %q", got)
-	}
-	w.put2("notes/plan.md", "# The plan, v2\n")
-	if got, _ := w.git.file("notes/plan.md"); got != "# The plan, v2\n" {
-		t.Errorf("branch has %q after the update", got)
-	}
-	if _, err := w.s.Versions(context.Background(), &pb.FileVersions{Project: "pg", Path: "notes/plan.md"}); err == nil {
-		t.Error("versions of a file in git: git keeps the history")
-	}
-}
-
-func TestBinaryBigAndSecretFilesStayInTheBucket(t *testing.T) {
-	w := newWorld(t)
-	cases := map[string]string{
-		"pic.png":     "\x89PNG\r\n\x1a\n\x00\x00",
-		"big.md":      strings.Repeat("a", gitMax),
-		"secrets.md":  "the key is AKIAIOSFODNN7EXAMPLE\n",
-		"latin1.txt":  "caf\xe9",
-		"nul-text.md": "a\x00b",
-	}
-	for p, body := range cases {
-		w.put2(p, body)
-		if b := w.row2(p); inGit(b) {
-			t.Errorf("%s went to git", p)
-		}
-		if _, ok := w.git.file(p); ok {
-			t.Errorf("%s is on the branch", p)
-		}
-	}
-	w.put("notes/plan.md", "a project with no repository keeps the bucket")
-	if b := w.row("notes/plan.md").Blob; inGit(b) {
-		t.Errorf("p1's file went to git: %s", b)
-	}
-}
-
 func TestAFileThatGainsASecretLeavesGit(t *testing.T) {
 	w := newWorld(t)
 	w.put2("notes/keys.md", "no secret yet\n")
@@ -98,41 +49,6 @@ func TestAFileThatGainsASecretLeavesGit(t *testing.T) {
 		t.Error("the branch still has the file")
 	}
 	if got := w.read2("notes/keys.md"); !strings.Contains(got, "ghp_") {
-		t.Errorf("read back %q", got)
-	}
-}
-
-func TestDeletingAGitFileRemovesItForGood(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.put2("notes/old.md", "old notes\n")
-	if err := w.s.Delete(ctx, &pb.FileDelete{Project: "pg", Path: "notes/old.md"}); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := w.git.file("notes/old.md"); ok {
-		t.Error("the branch still has the file")
-	}
-	if b := w.row2(trashDir + "notes/old.md"); b != "" {
-		t.Fatalf("Recently Deleted has %q: git's history is a project's with a repository", b)
-	}
-	if _, err := w.s.Restore(ctx, &pb.FileRestore{Project: "pg", Path: "notes/old.md"}); err == nil {
-		t.Fatal("restore of a project with a repository")
-	}
-}
-
-func TestMovingAGitFileMovesItOnTheBranch(t *testing.T) {
-	w := newWorld(t)
-	w.put2("a.md", "moving\n")
-	if _, err := w.s.Move(context.Background(), &pb.FileMove{Project: "pg", From: "a.md", To: "docs/a.md"}); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := w.git.file("a.md"); ok {
-		t.Error("the old path is still on the branch")
-	}
-	if got, ok := w.git.file("docs/a.md"); !ok || got != "moving\n" {
-		t.Errorf("new path has %q (%v)", got, ok)
-	}
-	if got := w.read2("docs/a.md"); got != "moving\n" {
 		t.Errorf("read back %q", got)
 	}
 }

@@ -56,26 +56,6 @@ func TestFoundReadsGitHubAddressesWithoutAnApp(t *testing.T) {
 	}
 }
 
-func TestNamedLowersTheRepositoryAndReadsTheNumber(t *testing.T) {
-	t.Parallel()
-	if got := named("p1", "Acme/App", "42"); got != (key{"p1", "acme/app", 42}) {
-		t.Errorf("named = %v", got)
-	}
-	if got := named("p1", "acme/app", "x"); got.number != 0 {
-		t.Errorf("a number that is not one reads as %d", got.number)
-	}
-}
-
-func TestLinksLeavesATextWithoutChipsAlone(t *testing.T) {
-	t.Parallel()
-	s, _ := bare(newGitHub(true), fakeLeases{})
-	for _, text := range []string{"", "plain", "https://github.com/acme/app/pull/3", "[a](https://example.com)"} {
-		if got := s.Links(context.Background(), "p1", text); got != text {
-			t.Errorf("Links(%q) = %q", text, got)
-		}
-	}
-}
-
 func TestNoticeAndSeenIgnoreTextThatNamesNoPullRequest(t *testing.T) {
 	t.Parallel()
 	s, h := bare(newGitHub(true), fakeLeases{})

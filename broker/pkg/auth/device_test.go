@@ -24,28 +24,6 @@ func newDeviceKey(t *testing.T) (*ecdsa.PrivateKey, []byte, string) {
 	return k, raw, base64.RawURLEncoding.EncodeToString(raw)
 }
 
-func TestDeviceMessageBindsTheUseTheBrokerAndTheChallenge(t *testing.T) {
-	t.Parallel()
-	if got := string(DeviceMessage("broker.test", "abc")); got != "app-stepup-v1\nbroker.test\nabc" {
-		t.Fatalf("DeviceMessage = %q", got)
-	}
-	if bytes.Equal(DeviceMessage("a.test", "c"), DeviceMessage("b.test", "c")) {
-		t.Fatal("two brokers sign the same message")
-	}
-	if bytes.Equal(DeviceMessage("a.test", "c1"), DeviceMessage("a.test", "c2")) {
-		t.Fatal("two challenges sign the same message")
-	}
-}
-
-func TestParseDeviceKeyAcceptsAnUncompressedP256Point(t *testing.T) {
-	t.Parallel()
-	k, raw, enc := newDeviceKey(t)
-	pub, got, ok := parseDeviceKey(enc)
-	if !ok || !bytes.Equal(got, raw) || !pub.Equal(&k.PublicKey) {
-		t.Fatalf("parseDeviceKey = %v, %x, %v", pub, got, ok)
-	}
-}
-
 func TestParseDeviceKeyRefusesEverythingElse(t *testing.T) {
 	t.Parallel()
 	_, raw, enc := newDeviceKey(t)

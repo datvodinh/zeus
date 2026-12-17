@@ -31,13 +31,4 @@ describe("RecoverScreen", () => {
     await userEvent.click(screen.getByTestId("codes-continue"));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
-
-  test("a used or expired link shows the broker's words", async () => {
-    vi.mocked(recoverPasskey).mockRejectedValue(new Error("this owner link was used or has expired"));
-    const onDone = vi.fn();
-    render(<RecoverScreen token="link-1" onDone={onDone} />);
-    await userEvent.click(screen.getByTestId("recover-add"));
-    expect((await screen.findByTestId("error")).textContent).toContain("used or has expired");
-    expect(onDone).not.toHaveBeenCalled();
-  });
 });

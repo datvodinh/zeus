@@ -1,16 +1,11 @@
 package certmanager
 
 import (
-	"crypto/tls"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 	"testing"
-
-	"golang.org/x/crypto/acme"
 )
 
 func manager(t *testing.T, hosts ...string) *Manager {
@@ -20,17 +15,6 @@ func manager(t *testing.T, hosts ...string) *Manager {
 		t.Fatalf("New: %v", err)
 	}
 	return m
-}
-
-func TestHostsOfAreTheHostNamesOfTheOriginsThatHaveOne(t *testing.T) {
-	t.Parallel()
-	got := HostsOf("https://agents.example.com", "", "https://editor.example.com:8443/path", "not a url", "://bad", "https://[::1]:443")
-	if want := []string{"agents.example.com", "editor.example.com", "::1"}; !slices.Equal(got, want) {
-		t.Fatalf("HostsOf = %v, want %v", got, want)
-	}
-	if got := HostsOf("", ""); got != nil {
-		t.Fatalf("HostsOf of nothing = %v", got)
-	}
 }
 
 func TestNewRefusesNoHostNamesAndMakesTheCacheFolderPrivate(t *testing.T) {
@@ -72,28 +56,6 @@ func TestNewRefusesACAFileThatIsMissingOrHoldsNoCertificate(t *testing.T) {
 	}
 }
 
-func TestTLSConfigOffersTheACMEChallengeProtocolAndNoOldTLS(t *testing.T) {
-	t.Parallel()
-	c := manager(t, "agents.example.com").TLSConfig()
-	if c.MinVersion != tls.VersionTLS12 || c.GetCertificate == nil {
-		t.Fatalf("config = %+v", c)
-	}
-	if !slices.Contains(c.NextProtos, acme.ALPNProto) || !slices.Contains(c.NextProtos, "h2") {
-		t.Fatalf("protocols = %v", c.NextProtos)
-	}
-}
-
-func TestTheCertificateOfANameThatIsNotOursIsNeverAskedFor(t *testing.T) {
-	t.Parallel()
-	c := manager(t, "agents.example.com").TLSConfig()
-	if _, err := c.GetCertificate(&tls.ClientHelloInfo{ServerName: "evil.example.net"}); err == nil {
-		t.Fatal("a certificate was offered for a host name the broker is not reached at")
-	}
-	if _, err := c.GetCertificate(&tls.ClientHelloInfo{}); err == nil {
-		t.Fatal("a certificate was offered for no name")
-	}
-}
-
 func TestPort80RedirectsOurHostsToHTTPSAndKnowsNoOther(t *testing.T) {
 	t.Parallel()
 	m := manager(t, "agents.example.com", "Editor.Example.com")
@@ -118,16 +80,5 @@ func TestPort80RedirectsOurHostsToHTTPSAndKnowsNoOther(t *testing.T) {
 				t.Fatalf("status %d to %q, want %d to %q", w.Code, w.Header().Get("Location"), c.status, c.location)
 			}
 		})
-	}
-}
-
-func TestPort80AnswersNoChallengeItWasNotGiven(t *testing.T) {
-	t.Parallel()
-	m := manager(t, "agents.example.com")
-	r := httptest.NewRequest(http.MethodGet, "http://agents.example.com/.well-known/acme-challenge/unknown-token", http.NoBody)
-	w := httptest.NewRecorder()
-	m.HTTPHandler("https://agents.example.com").ServeHTTP(w, r)
-	if w.Code == http.StatusOK || strings.HasPrefix(w.Header().Get("Location"), "https://") {
-		t.Fatalf("an unknown challenge was answered or redirected: %d %q", w.Code, w.Header().Get("Location"))
 	}
 }

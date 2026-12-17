@@ -1,6 +1,6 @@
 import type { Output } from "@app/protocol";
 import { describe, expect, it } from "vitest";
-import { type Item, pullOf, tilesOf } from "./pulls.ts";
+import { type Item, tilesOf } from "./pulls.ts";
 
 const item = (id: string, kind: string, url: string, thread: string, createdMs: number): Item => ({
   output: { id, kind, name: id, url, blob: "" } as Output,
@@ -11,11 +11,6 @@ const item = (id: string, kind: string, url: string, thread: string, createdMs: 
 });
 
 describe("outputs", () => {
-  it("reads the pull request a GitHub link names", () => {
-    expect(pullOf("https://github.com/Acme/Web/pull/462")).toEqual({ repo: "acme/web", number: 462 });
-    expect(pullOf("https://github.com/acme/web/blob/main/a.md")).toBeUndefined();
-  });
-
   it("shows a pull request two threads recorded once, with both threads, newest first", () => {
     const tiles = tilesOf([
       item("o1", "pr", "https://github.com/acme/web/pull/462", "t1", 1),

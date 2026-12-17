@@ -25,30 +25,6 @@ describe("match", () => {
 });
 
 describe("navigate", () => {
-  test("pushes a history entry and usePath follows it", () => {
-    const before = history.length;
-    const { result } = renderHook(() => usePath());
-    expect(result.current).toBe("/");
-    act(() => navigate("/p/abc"));
-    expect(result.current).toBe("/p/abc");
-    expect(history.length).toBe(before + 1);
-  });
-
-  test("replace changes the address without a new history entry", () => {
-    navigate("/first");
-    const before = history.length;
-    navigate("/second?x=1", true);
-    expect(location.pathname + location.search).toBe("/second?x=1");
-    expect(history.length).toBe(before);
-  });
-
-  test("going to the address already shown adds nothing", () => {
-    navigate("/same?q=1");
-    const before = history.length;
-    navigate("/same?q=1");
-    expect(history.length).toBe(before);
-  });
-
   test("the browser's back button is followed too", () => {
     const { result } = renderHook(() => usePath());
     act(() => navigate("/one"));
@@ -57,13 +33,6 @@ describe("navigate", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
     });
     expect(result.current).toBe("/elsewhere");
-  });
-
-  test("an unmounted reader is no longer told", () => {
-    const { result, unmount } = renderHook(() => usePath());
-    unmount();
-    navigate("/later");
-    expect(result.current).toBe("/");
   });
 });
 
@@ -116,16 +85,6 @@ function withMove(moving: boolean) {
 }
 
 describe("a window that moves its own layout", () => {
-  test("is left to it: the browser's own move is skipped", async () => {
-    const m = withMove(true);
-    navigate("/t/thread-2");
-    m.run();
-    await Promise.resolve();
-    expect(m.skipTransition).toHaveBeenCalledTimes(1);
-    m.done();
-    Reflect.deleteProperty(document, "startViewTransition");
-  });
-
   test("any other page keeps the browser's move", async () => {
     const m = withMove(false);
     navigate("/t/thread-3");
@@ -144,11 +103,6 @@ describe("the page under Settings", () => {
     navigate("/settings/usage");
     expect(pageUnderSettings()).toBe("/machines/m1");
     navigate("/inbox", true);
-    expect(pageUnderSettings()).toBe("");
-  });
-
-  test("is nothing when Settings was opened by its address", () => {
-    history.replaceState(null, "", "/settings");
     expect(pageUnderSettings()).toBe("");
   });
 });

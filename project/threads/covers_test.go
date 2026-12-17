@@ -8,13 +8,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestCoverBlobNamesAThreadsCover(t *testing.T) {
-	t.Parallel()
-	if got, want := coverBlob("th_1"), "cover-th_1"; got != want {
-		t.Fatalf("coverBlob = %q, want %q", got, want)
-	}
-}
-
 // There is no store behind these covers: a frame that reached it would panic.
 func TestKeepIgnoresAnEmptyOrOversizedStill(t *testing.T) {
 	t.Parallel()

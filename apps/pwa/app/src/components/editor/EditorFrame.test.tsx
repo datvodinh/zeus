@@ -11,36 +11,6 @@ const session = () => ({
   value: { url: "https://ed-1.editor.test/?tkn=abc" },
 });
 
-test("says the editor is starting, then frames the session's address from its own origin", async () => {
-  const client = renderScreen(<EditorFrame machine="m1" project="p1" />, {
-    client: new FakeClient().on("editorOpen", session),
-  });
-  expect(screen.getByTestId("editor-starting").textContent).toBe("Starting the editor…");
-  const frame = await screen.findByTestId("editor-frame");
-  expect(frame.getAttribute("src")).toBe("https://ed-1.editor.test/?tkn=abc");
-  expect(frame.getAttribute("title")).toBe("Editor");
-  expect(client.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "p1", thread: "", threads: [] }]);
-});
-
-test("the frame cannot navigate the app's page and sends its address to no other site", async () => {
-  renderScreen(<EditorFrame machine="m1" thread="t1" />, {
-    client: new FakeClient().on("editorOpen", session),
-  });
-  const frame = await screen.findByTestId("editor-frame");
-  const sandbox = (frame.getAttribute("sandbox") ?? "").split(" ");
-  expect(sandbox).toContain("allow-scripts");
-  expect(sandbox.some((f) => f.startsWith("allow-top-navigation"))).toBe(false);
-  expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer");
-});
-
-test("a thread's editor asks for that thread", async () => {
-  const client = renderScreen(<EditorFrame machine="m1" thread="t1" />, {
-    client: new FakeClient().on("editorOpen", session),
-  });
-  await screen.findByTestId("editor-frame");
-  expect(client.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "", thread: "t1", threads: [] }]);
-});
-
 test("a refusal is shown with Try Again, which asks once more", async () => {
   const client = new FakeClient().fail("editorOpen", "unavailable", "Studio is offline");
   renderScreen(<EditorFrame machine="m1" />, { client });

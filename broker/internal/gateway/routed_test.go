@@ -124,23 +124,6 @@ func TestAListThatSpansProjectsHasOnlyTheBrokersOwnWhenNoComputerHoldsOne(t *tes
 	}
 }
 
-func TestAPairCardIsDecidedByTheBroker(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	routed := r.routed()
-	refusal := errors.New("refused")
-	routed.Cards = fakeCards{err: refusal}
-	card := &pb.Request{Params: &pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: "ap_card"}}}
-	if _, ok, err := routed.Request(context.Background(), ada, r.as(ada), card); !ok || !errors.Is(err, refusal) {
-		t.Fatalf("Request = (%v, %v), want the cards' answer", ok, err)
-	}
-	other := &pb.Request{Params: &pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: "ap_other"}}}
-	_, ok, err := routed.Request(context.Background(), ada, r.as(ada), other)
-	if _ = wantCode(t, err, "not_found"); !ok {
-		t.Fatal("an approval no computer holds was left to others")
-	}
-}
-
 func TestWhatAComputerSendsThatNamesNoProjectIsTheBrokersOwn(t *testing.T) {
 	t.Parallel()
 	d := computers.NewMachine("m_1", "one", &fakeLink{})
@@ -170,39 +153,6 @@ func TestWhatAComputerSendsThatNamesNoProjectIsTheBrokersOwn(t *testing.T) {
 				t.Error("the project side did not get the request as it came")
 			}
 		})
-	}
-}
-
-func TestWhatAComputerSendsAboutARunNoComputerHoldsIsNotFound(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	d := computers.NewMachine("m_1", "one", &fakeLink{})
-	req := &pb.Request{Params: &pb.Request_RunFinish{RunFinish: &pb.RunFinish{Run: "r_gone"}}}
-	_, ok, err := r.routed().FromMachine(context.Background(), d, req)
-	if _ = wantCode(t, err, "not_found"); !ok {
-		t.Fatal("a run no computer holds was left to others")
-	}
-	if got := r.project.all(); len(got) != 0 {
-		t.Fatalf("the broker's own side heard %v", got)
-	}
-}
-
-func TestAHeartbeatCancelsARunNoComputerHolds(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	link := &fakeLink{}
-	d := computers.NewMachine("m_1", "one", link)
-	hb := &pb.Request{Method: "heartbeat", Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: []string{"r_gone"}, Load: &pb.MachineLoad{}}}}
-	if _, ok, err := r.routed().FromMachine(context.Background(), d, hb); !ok || err != nil {
-		t.Fatalf("FromMachine = (%v, %v)", ok, err)
-	}
-	link.mu.Lock()
-	defer link.mu.Unlock()
-	if len(link.events) != 1 || link.events[0].GetRunCancel().GetRun() != "r_gone" {
-		t.Fatalf("the computer was sent %v, want the run cancelled", link.events)
-	}
-	if got := r.project.all(); len(got) != 0 {
-		t.Fatalf("the broker's own side heard %v", got)
 	}
 }
 

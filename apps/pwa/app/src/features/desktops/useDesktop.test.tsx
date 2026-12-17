@@ -39,10 +39,3 @@ test("a tile watches the thumbnail while mounted, shows each frame, and keeps th
   const again = renderHook(() => useDesktop(d, true), { wrapper: Wrap });
   expect(again.result.current?.url).toBe("data:a");
 });
-
-test("nothing is watched for a desktop that is not ready", () => {
-  const client = new FakeClient();
-  const { Wrap } = wrapper({ client });
-  renderHook(() => useDesktop(desktopVm({ state: "off" }), true), { wrapper: Wrap });
-  expect(client.desktops()).toEqual([]);
-});

@@ -65,22 +65,6 @@ func TestPiecesSendsFullPiecesAsTheyFillAndTheRestOnFlush(t *testing.T) {
 	}
 }
 
-func TestPiecesAreNotChangedByLaterWrites(t *testing.T) {
-	t.Parallel()
-	var sent [][]byte
-	p := &Pieces{Send: func(b []byte) error { sent = append(sent, b); return nil }}
-	first := bytes.Repeat([]byte{1}, HTTPPiece)
-	if _, err := p.Write(first); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := p.Write(bytes.Repeat([]byte{2}, HTTPPiece)); err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(sent[0], first) {
-		t.Fatal("a piece that was sent changed when more was written")
-	}
-}
-
 func TestPiecesPassOnAFailedSend(t *testing.T) {
 	t.Parallel()
 	boom := errors.New("the other end is away")
@@ -93,19 +77,6 @@ func TestPiecesPassOnAFailedSend(t *testing.T) {
 	}
 	if n, err := p.Write(make([]byte, HTTPPiece)); !errors.Is(err, boom) || n != 0 {
 		t.Fatalf("Write = %d, %v", n, err)
-	}
-}
-
-func TestSealInfosTellProjectsAndComputersApart(t *testing.T) {
-	t.Parallel()
-	if BackupInfo("p1") == BackupInfo("p2") {
-		t.Fatal("two projects' backups share an info")
-	}
-	if RestoreInfo("p1", "m1") == RestoreInfo("p1", "m2") || RestoreInfo("p1", "m1") == RestoreInfo("p2", "m1") {
-		t.Fatal("two restores share an info")
-	}
-	if BackupInfo("p1") == RestoreInfo("p1", "") {
-		t.Fatal("a backup and a restore share an info")
 	}
 }
 

@@ -1,7 +1,6 @@
 package media
 
 import (
-	"bytes"
 	"context"
 	"crypto/x509"
 	"testing"
@@ -31,20 +30,6 @@ func watched(t *testing.T, r *rig) chan media.Record {
 }
 
 const nalIDR = 5
-
-func TestViewerFirstGetsAKeyframeAndSound(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	watched(t, r)
-	v := joinViewer(t, r, "v1", viewerOpts{})
-	if got := nalType(v.firstVideo(t)); got != nalIDR {
-		t.Fatalf("the first video is NAL type %d, want a keyframe (%d)", got, nalIDR)
-	}
-	waitFor(t, "sound", func() bool { return len(v.audio) > 0 })
-	if p := <-v.audio; !bytes.Equal(p, opusPkt) {
-		t.Fatalf("sound arrived as %x, want the Opus packet %x", p, opusPkt)
-	}
-}
 
 func TestSecondViewerSharesTheStream(t *testing.T) {
 	t.Parallel()

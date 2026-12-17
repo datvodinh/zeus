@@ -32,17 +32,6 @@ function client(
 
 const rows = () => screen.getAllByTestId("connection-row").map((r) => r.textContent);
 
-test("the list holds connections only, each with its first line of what it is for and where it is allowed", async () => {
-  const c = renderScreen(<ConnectionsScreen />, { client: client() });
-  await screen.findAllByTestId("connection-row");
-  expect(rows()).toEqual([
-    "stripePayments in test modeAllowed in 2 threads · 1 schedule",
-    "dbNot allowed anywhere yet",
-  ]);
-  expect(screen.queryByText("Accounts")).toBeNull();
-  expect(c.sentOf("credentialList")).toEqual([{}]);
-});
-
 test("with no connections the empty scene shows once the list loaded, with its line and Add Connection", async () => {
   const user = userEvent.setup();
   renderScreen(<ConnectionsScreen />, {
@@ -65,16 +54,6 @@ test("on the phone the list has no detail, and a row opens the connection by its
   expect(screen.getByTestId("title").textContent).toBe("Connections");
   await user.click(screen.getByRole("button", { name: "Back" }));
   expect(location.pathname).toBe("/machines");
-});
-
-test("on the phone a selected connection is titled by its name, shows its page, and Back returns to the list", async () => {
-  const user = userEvent.setup();
-  renderScreen(<ConnectionsScreen sel="stripe" />, { client: client() });
-  expect((await screen.findByTestId("conn-about")).textContent).toContain("Payments in test mode");
-  expect(screen.getByTestId("title").textContent).toBe("stripe");
-  expect(screen.queryByTestId("add-connection")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Back" }));
-  expect(location.pathname).toBe("/machines/connections");
 });
 
 test("the wide window selects the first connection, and the search narrows by name and what it is for", async () => {

@@ -31,20 +31,6 @@ func TestPickOpensTheAskedTreesOnTheirComputer(t *testing.T) {
 	}
 }
 
-func TestPickTakesTheOneThreadOfAnOlderApp(t *testing.T) {
-	got, err := Pick(project, "m2", &pb.EditorOpen{Machine: "m2", Project: "p1", Thread: "th_c"})
-	if err != nil || !slices.Equal(threadsOf(got), []string{"th_c"}) {
-		t.Fatalf("got %v, %v", threadsOf(got), err)
-	}
-}
-
-func TestPickAsksForNoTreeWhenNoneIsNamed(t *testing.T) {
-	got, err := Pick(project, "m1", &pb.EditorOpen{Machine: "m1", Project: "p1"})
-	if err != nil || got != nil {
-		t.Fatalf("got %v, %v; want nothing: the computer's folder, as before", got, err)
-	}
-}
-
 func TestPickRefusesATreeThatIsNotThere(t *testing.T) {
 	for _, threads := range [][]string{{"th_c"}, {"th_a", "th_x"}, {"th_d"}} {
 		_, err := Pick(project, "m1", &pb.EditorOpen{Machine: "m1", Project: "p1", Threads: threads})

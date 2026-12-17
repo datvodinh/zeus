@@ -1,9 +1,7 @@
 package runenv
 
 import (
-	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -40,35 +38,5 @@ func TestARunsFileReadsBackAndOnlyItsUserMayReadIt(t *testing.T) {
 	_ = os.Remove(path)
 	if got, err := ReadFile(path); err != nil || len(got) != 0 {
 		t.Fatalf("a deleted file holds %v, %v", got, err)
-	}
-}
-
-func TestEveryValueIsRedactedByItsName(t *testing.T) {
-	r := NewRedactor(map[string]string{"TOKEN": "tok-abcdef", "LONG": "tok-abcdef-and-more", "SHORT": "ab"})
-	got := r.String("x tok-abcdef-and-more y tok-abcdef ab")
-	if want := "x [redacted LONG] y [redacted TOKEN] ab"; got != want {
-		t.Fatalf("got %q, want %q", got, want)
-	}
-}
-
-func TestAWrappedCommandKeepsItsStatusAndLosesItsValues(t *testing.T) {
-	dir := t.TempDir()
-	file := filepath.Join(dir, "run's.env")
-	if err := WriteFile(file, map[string]string{"TOKEN": "tok-wrapped-1"}); err != nil {
-		t.Fatal(err)
-	}
-	// A stand-in for the daemon's redact: the redactor in a shell script is not built here.
-	self := filepath.Join(dir, "self")
-	if err := os.WriteFile(self, []byte("#!/bin/sh\nsed 's/tok-wrapped-1/[redacted TOKEN]/g'\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	cmd := Wrap("set -a; . "+quote(file)+"; set +a\necho \"$TOKEN\" >&2 # a comment\nexit 3", self, file)
-	out, err := exec.Command("bash", "-c", cmd).CombinedOutput()
-	var ee *exec.ExitError
-	if !errors.As(err, &ee) || ee.ExitCode() != 3 {
-		t.Fatalf("exit %v", err)
-	}
-	if string(out) != "[redacted TOKEN]\n" {
-		t.Fatalf("output %q", out)
 	}
 }

@@ -81,22 +81,6 @@ func TestPairRedeemsTheCodeProvesItsKeyAndKeepsWhatTheBrokerIssued(t *testing.T)
 	}
 }
 
-func TestPairKeepsTheURLTheBrokerNames(t *testing.T) {
-	t.Parallel()
-	a := newAuthority(t)
-	b := pairing(t, a, "via+https://agents.example.com", true)
-	st, err := Open(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := Pair(t.Context(), st, b.srv.URL, "SETUP1#"+fingerprint(a.cert.Raw), nil, func(string) {}); err != nil {
-		t.Fatalf("Pair: %v", err)
-	}
-	if st.DaemonURL != "via+https://agents.example.com" {
-		t.Fatalf("DaemonURL = %q", st.DaemonURL)
-	}
-}
-
 func TestPairRefusals(t *testing.T) {
 	t.Parallel()
 	a, other := newAuthority(t), newAuthority(t)

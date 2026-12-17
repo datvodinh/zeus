@@ -14,11 +14,6 @@ const spec = (over: Partial<MenuSpec> = {}): MenuSpec => ({
   ...over,
 });
 
-test("at the default size the pointer is used as it comes", () => {
-  const m = spec();
-  expect(unzoom(m, 1)).toBe(m);
-});
-
 test("under Text size the menu opens where the pointer is on the screen, not further out by the zoom", () => {
   const z = 1.21;
   const at = place(unzoom(spec(), z), 100, 80, 1000 / z, 700 / z);

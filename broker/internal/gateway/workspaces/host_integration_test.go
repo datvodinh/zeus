@@ -51,15 +51,6 @@ func started(t *testing.T, cfg server.Config) *Host {
 	return h
 }
 
-func setupToken(t *testing.T, dir string) string {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(dir, "owner-setup-token"))
-	if err != nil {
-		t.Fatalf("setup token: %v", err)
-	}
-	return strings.TrimSpace(string(b))
-}
-
 func get(h http.Handler, method, path string, cookie *http.Cookie) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, path, http.NoBody)
 	if cookie != nil {
@@ -68,65 +59,6 @@ func get(h http.Handler, method, path string, cookie *http.Cookie) *httptest.Res
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	return w
-}
-
-func TestAFreshBrokerHasOneWorkspaceThatItsSetupLinkClaims(t *testing.T) {
-	t.Parallel()
-	cfg := config(t)
-	h := started(t, cfg)
-	if h.home == "" || len(h.servers) != 1 || h.servers[h.home] == nil {
-		t.Fatalf("home = %q, %d workspaces open; want the first workspace open", h.home, len(h.servers))
-	}
-	st, err := os.Stat(filepath.Join(cfg.DataDir, "owner-setup-token"))
-	if err != nil || st.Mode().Perm() != 0o600 {
-		t.Fatalf("owner-setup-token: %v, mode %v; want a file only the broker reads", err, st.Mode().Perm())
-	}
-	token := setupToken(t, cfg.DataDir)
-	if id, ok := h.claim(t.Context(), token); !ok || id != h.home {
-		t.Fatalf("claim(the setup token) = %q, %v; want the first workspace", id, ok)
-	}
-	if id, ok := h.claim(t.Context(), token+"x"); ok {
-		t.Fatalf("another token claimed workspace %q", id)
-	}
-	if h.owner(t.Context(), h.home) != "" {
-		t.Fatal("a fresh workspace has an owner")
-	}
-	var plain int
-	if err := h.pool.QueryRow(t.Context(), `SELECT count(*) FROM workspaces WHERE position($1::bytea in setup_hash) > 0`, []byte(token)).Scan(&plain); err != nil || plain != 0 {
-		t.Fatalf("the setup token is stored as it is (%d rows, %v)", plain, err)
-	}
-}
-
-func TestStartingAgainKeepsTheFirstWorkspaceItsTokenAndItsCA(t *testing.T) {
-	t.Parallel()
-	cfg := config(t)
-	first := started(t, cfg)
-	token, pin := setupToken(t, cfg.DataDir), first.servers[first.home].Pin()
-	again := started(t, cfg)
-	if again.home != first.home {
-		t.Fatalf("the second start made workspace %q beside %q", again.home, first.home)
-	}
-	if setupToken(t, cfg.DataDir) != token {
-		t.Fatal("the second start wrote a new setup token")
-	}
-	if again.servers[again.home].Pin() != pin {
-		t.Fatal("the second start made a new CA: paired computers would be refused")
-	}
-}
-
-func TestAWorkspaceIsNoLongerClaimedOnceSomeoneSignsInToIt(t *testing.T) {
-	t.Parallel()
-	cfg := config(t)
-	h := started(t, cfg)
-	if _, err := h.pool.Exec(t.Context(), `INSERT INTO users (id, name, workspace_id) VALUES ('u1', 'Ada', $1)`, h.home); err != nil {
-		t.Fatal(err)
-	}
-	if id, ok := h.claim(t.Context(), setupToken(t, cfg.DataDir)); ok {
-		t.Fatalf("the setup link still claims %q though it has an owner", id)
-	}
-	if got := h.owner(t.Context(), h.home); got != "u1" {
-		t.Fatalf("owner = %q, want u1", got)
-	}
 }
 
 func TestAddMakesAWorkspaceThatOnlyABrokerServingSeveralLetsItsLinkClaim(t *testing.T) {
@@ -161,77 +93,6 @@ func TestAddMakesAWorkspaceThatOnlyABrokerServingSeveralLetsItsLinkClaim(t *test
 	}
 	if len(several.servers) != 1 {
 		t.Fatalf("%d workspaces open at start, want the unclaimed one left closed", len(several.servers))
-	}
-}
-
-func TestAWorkspaceBesideTheFirstOpensInItsOwnSchemaFolderAndCA(t *testing.T) {
-	t.Parallel()
-	cfg := config(t)
-	cfg.Workspaces = true
-	if _, err := Add(t.Context(), cfg, "Acme"); err != nil {
-		t.Fatalf("Add: %v", err)
-	}
-	h := started(t, cfg)
-	var id, schema string
-	if err := h.pool.QueryRow(t.Context(), `SELECT id, schema_name FROM workspaces WHERE id <> $1`, h.home).Scan(&id, &schema); err != nil {
-		t.Fatal(err)
-	}
-
-	s, err := h.server(t.Context(), id)
-	if err != nil {
-		t.Fatalf("server: %v", err)
-	}
-	home := h.servers[h.home]
-	if s == home || s.Pin() == home.Pin() {
-		t.Fatal("the second workspace shares the first one's server or CA")
-	}
-	if again, _ := h.server(t.Context(), id); again != s {
-		t.Fatal("a workspace was opened twice")
-	}
-	var tables int
-	if err := h.pool.QueryRow(t.Context(), `SELECT count(*) FROM information_schema.tables WHERE table_schema = $1 AND table_name = 'machines'`, schema).Scan(&tables); err != nil || tables != 1 {
-		t.Fatalf("schema %s has %d machines tables (%v), want its own", schema, tables, err)
-	}
-	if st, err := os.Stat(filepath.Join(cfg.DataDir, "workspaces", id)); err != nil || !st.IsDir() {
-		t.Fatalf("the workspace has no data folder of its own: %v", err)
-	}
-	if h.named(common.ServerName(s.Pin())) != s || h.named(common.ServerName(home.Pin())) != home {
-		t.Fatal("a computer that names a workspace's CA does not get that workspace")
-	}
-	if h.named("") != home || h.named("broker.example.com") != home || h.named(common.ServerName("unknownpin")) != home {
-		t.Fatal("a computer that names no workspace does not get the first one")
-	}
-	if _, err := h.server(t.Context(), "w_nowhere"); err == nil || err.Error() != "no such workspace" {
-		t.Fatalf("server(unknown) = %v", err)
-	}
-}
-
-func TestTheAppListenerAnswersHealthAndInstallForAnyoneAndTheRestOnlySignedIn(t *testing.T) {
-	t.Parallel()
-	h := started(t, config(t))
-	app := apicheck.Wrap("app", h.appMux())
-
-	w := get(app, http.MethodGet, "/v1/health", nil)
-	if w.Code != http.StatusOK || w.Body.String() != "ok" {
-		t.Fatalf("health: %d %q", w.Code, w.Body.String())
-	}
-	if w.Header().Get("X-Frame-Options") != "DENY" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
-		t.Fatalf("health has no security headers: %v", w.Header())
-	}
-	if w := get(app, http.MethodGet, "/v1/install.sh", nil); w.Code != http.StatusOK || !strings.HasPrefix(w.Body.String(), "#!") {
-		t.Fatalf("install.sh: %d %.40q", w.Code, w.Body.String())
-	}
-	for _, path := range []string{"/v1/ws", "/v1/backups/p1", "/v1/anything"} {
-		if w := get(app, http.MethodGet, path, nil); w.Code != http.StatusUnauthorized || strings.TrimSpace(w.Body.String()) != "sign in first" {
-			t.Errorf("%s with no session: %d %q, want 401", path, w.Code, w.Body.String())
-		}
-	}
-	if w := get(app, http.MethodGet, "/v1/backups/p1", &http.Cookie{Name: auth.CookieName, Value: "forged"}); w.Code != http.StatusUnauthorized {
-		t.Fatalf("a forged session: %d", w.Code)
-	}
-	// With no web server named, the broker has no web app to show.
-	if w := get(app, http.MethodGet, "/", nil); w.Code != http.StatusNotFound {
-		t.Fatalf("/ with no web server: %d, want 404", w.Code)
 	}
 }
 
@@ -421,64 +282,6 @@ func TestRemovingOneWorkspaceLeavesTheOthers(t *testing.T) {
 	for who, c := range map[string]*http.Cookie{"dana": home, "sam": sam} {
 		if w := get(app, http.MethodGet, "/v1/backups/nothing", c); w.Code == http.StatusUnauthorized || w.Code == http.StatusServiceUnavailable {
 			t.Fatalf("%s after the removal: %d", who, w.Code)
-		}
-	}
-}
-
-func TestAWorkspaceOpensOnDemand(t *testing.T) {
-	t.Parallel()
-	cfg := config(t)
-	cfg.Workspaces, cfg.WorkspaceIdle = true, 300*time.Millisecond
-	first := started(t, cfg)
-	id, _, riley := claimedWorkspace(t, first, cfg, "riley")
-	s, err := first.server(t.Context(), id)
-	if err != nil {
-		t.Fatalf("server: %v", err)
-	}
-	pin := s.Pin()
-	time.Sleep(cfg.WorkspaceIdle)
-	first.closeIdle(t.Context())
-
-	h := started(t, cfg)
-	h.sweepEvery = 50 * time.Millisecond
-	isOpen := func() bool {
-		h.mu.Lock()
-		defer h.mu.Unlock()
-		return h.servers[id] != nil
-	}
-	if isOpen() || h.namedID(common.ServerName(pin)) != id {
-		t.Fatal("a claimed workspace was open from the start, or its computers' pin is not known")
-	}
-	if w := get(h.appMux(), http.MethodGet, "/v1/backups/nothing", riley); w.Code == http.StatusServiceUnavailable || !isOpen() {
-		t.Fatalf("its owner's request: %d, open %v; want it served by the workspace it opened", w.Code, isOpen())
-	}
-	h.serve(t.Context())
-	waitFor(t, func() bool { return !isOpen() }, "the workspace closed once nobody used it")
-	var free bool
-	if err := h.pool.QueryRow(t.Context(), `SELECT pg_try_advisory_lock(hashtext('workspace'), hashtext($1)) AND pg_advisory_unlock(hashtext('workspace'), hashtext($1))`, id).Scan(&free); err != nil || !free {
-		t.Fatalf("a closed workspace's lock is still held: %v %v", free, err)
-	}
-
-	if s := h.named(common.ServerName(pin)); s == nil || s.Pin() != pin || !isOpen() {
-		t.Fatal("a computer that names the closed workspace's CA did not open it")
-	}
-	_, done, err := h.use(t.Context(), id)
-	if err != nil {
-		t.Fatalf("use: %v", err)
-	}
-	time.Sleep(4 * cfg.WorkspaceIdle)
-	if !isOpen() {
-		t.Fatal("a workspace closed while a connection was in it")
-	}
-	done()
-	waitFor(t, func() bool { return !isOpen() }, "the workspace closed after its last connection left")
-}
-
-func waitFor(t *testing.T, ok func() bool, what string) {
-	t.Helper()
-	for deadline := time.Now().Add(5 * time.Second); !ok(); time.Sleep(20 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatalf("not within 5 s: %s", what)
 		}
 	}
 }

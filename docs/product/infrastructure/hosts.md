@@ -213,8 +213,9 @@ aside. When it is back, it reports it, and the project's coordinator reviews it 
    every other table's late rows. A changed file's bytes go beside the report under `files/`: a sealed file's from
    its blob, still in the first computer's blob store since setting aside deletes rows and not blobs, and a text
    file's from its write still waiting for the state writer's commit. A text file the first computer committed before
-   the takeover is on the branch instead, a change the project's writer did not make, held in the Inbox
-   ([storage](storage.md#one-writer)): the report names it there, and the project has it once you keep it.
+   the takeover is on the branch instead, a change the project's writer did not make, held in the Inbox, or for the
+   coordinator when it is memory ([storage](storage.md#one-writer)): the report names it there, and the project has
+   it once it is kept.
 4. **Carried and kept once.** The broker carries the pieces (`late.out.next`) to the computer that holds the project
    (`late.begin`, `late.piece`, `late.commit`), holding that computer's snapshot meanwhile (`homes.Give`) so no move
    takes the project out halfway. The receiver writes the files into the project's files, under

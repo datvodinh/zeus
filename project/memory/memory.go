@@ -109,21 +109,21 @@ func checkMemory(kind, subject, text string) error {
 	return nil
 }
 
-// humanSaid returns the person's chat message with this id in the project, so a rule can cite their own words.
-func (s *Service) humanSaid(ctx context.Context, project, id string) (string, bool) {
+// humanSaid says whether id is a chat message of the person's in the project, so a rule can cite their own words.
+func (s *Service) humanSaid(ctx context.Context, project, id string) bool {
 	if id == "" {
-		return "", false
+		return false
 	}
 	evs, err := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 2000)
 	if err != nil {
-		return "", false
+		return false
 	}
 	for _, ev := range evs {
 		if m := ev.GetChatMessage(); m != nil && ev.Id == id && m.Author == "human" {
-			return m.Text, true
+			return true
 		}
 	}
-	return "", false
+	return false
 }
 
 func (s *Service) pinnedFull(ctx context.Context, project string, workspace bool) bool {
@@ -152,13 +152,19 @@ type Service struct {
 	log   *eventlog.Log
 	host  Host
 	files *state.Service
+	// holds are the memory files changed outside the app that the coordinator reviews: the writer's, through files.
+	holds heldChanges
 	slog  *slog.Logger
 	syncs syncs
 }
 
 // New builds project memory; files is the state writer its files go through, nil where memory is rows only.
 func New(q *store.Queries, log *eventlog.Log, host Host, files *state.Service, logger *slog.Logger) *Service {
-	return &Service{q: q, log: log, host: host, files: files, slog: logger}
+	s := &Service{q: q, log: log, host: host, files: files, slog: logger}
+	if files != nil {
+		s.holds = files
+	}
+	return s
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

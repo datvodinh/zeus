@@ -9,8 +9,8 @@ and its lasting memory, the agents' included; it is hosted on GitHub today, and 
 or another can fill. Work lands there as pull requests; the coordinator merges them into the project's
 integration branch, and only you merge into the default branch. Project memory is files in `.zeus/memory/`, one
 entry a file ([coordinator.md](coordinator.md#project-memory)). `.zeus/` has one writer: threads propose, the
-coordinator or you decide, and a change made there outside the app waits for you
-([storage.md](../infrastructure/storage.md#one-writer)). How far the rest of `.zeus/` is built is in
+coordinator or you decide, and a change made there outside the app waits for you, or for the coordinator when it
+is memory ([storage.md](../infrastructure/storage.md#one-writer)). How far the rest of `.zeus/` is built is in
 [gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06).
 
 ```mermaid
