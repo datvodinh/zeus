@@ -256,9 +256,10 @@ workflow has no Test action for `AppMac` yet, so the menu bar icon and the Dock 
 - Every version that changes the app is uploaded to TestFlight by its release (`docs/engineering/development.md`,
   Releases): `release.yml` calls `testflight.yml` at the version's tag, which builds the signed iPhone app on
   GitHub's `xcode-27` runner with the version as its marketing version. Don't dispatch anything after a merge to
-  ship it. `testflight.yml` first waits up to two minutes for Xcode Cloud's commit status (`App | TestFlight`),
-  follows a queued build to its end (Xcode Cloud cancels its builds when it is out of hours), and uploads nothing
-  only when Xcode Cloud uploaded that commit; dispatched by hand it stops with an error there, and the `force`
+  ship it. `testflight.yml` sets the build up first and then, just before it archives, reads Xcode Cloud's commit
+  status (`App | TestFlight`, `tools/release/xcode-cloud.sh`): no status two minutes after the commit means Xcode
+  Cloud left it alone, a queued build is followed to its end (Xcode Cloud cancels its builds when it is out of
+  hours), and nothing is uploaded only when Xcode Cloud uploaded that commit; dispatched by hand it stops with an error there, and the `force`
   input skips the check. Nothing runs on pull requests.
 - `MARKETING_VERSION` in `Project.swift` is written by the release. Never change it by hand.
 - Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build it starts takes one, failed or not.

@@ -17,3 +17,5 @@ mise run perf                                    # the speed tests in go/perf
   whole suite runs weekly and with `full` (`docs/engineering/apple-runner.md`). The Mac app's XCUITests (`MacUITests`) run on Xcode Cloud.
 - A change that crosses a module boundary ships an end-to-end test here. Before pushing, run the tests of the feature
   you changed.
+- GitHub runs `go/` as four parts side by side, dealt by the seconds in `go/parts.txt`
+  (`tools/affected/parts.sh`). A new package runs without a line there; give it one when it takes over a minute.
