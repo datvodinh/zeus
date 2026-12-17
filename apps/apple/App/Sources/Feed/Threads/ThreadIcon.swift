@@ -22,18 +22,29 @@ struct ThreadIcon: View {
 
     private var color: Color { ink ?? (inverted ? Theme.onAccent : size < Self.pill ? Theme.text2 : Theme.text) }
 
-    var body: some View {
+    private var symbol: some View {
         Image(systemName: Self.glyph)
             .font(.system(size: size * 0.78, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: size, height: size)
-            // The pulse is the icon's own: an animation started from onAppear would carry the page's layout along.
-            .phaseAnimator(live && !still ? [1.0, 0.45] : [1.0]) { icon, glow in
-                icon.opacity(glow)
-            } animation: { _ in
-                .easeInOut(duration: 0.8)
-            }
             .accessibilityHidden(true)
+    }
+
+    var body: some View {
+        // Still and pulsing are two views: phases changed on a view that stays never start the pulse again, so an
+        // icon on screen before its turn began would not pulse. The pulse is the icon's own: one started from
+        // onAppear would carry the page's layout along.
+        Group {
+            if live, !still {
+                symbol.phaseAnimator([1.0, 0.45]) { icon, glow in
+                    icon.opacity(glow)
+                } animation: { _ in
+                    .easeInOut(duration: 0.8)
+                }
+            } else {
+                symbol
+            }
+        }
     }
 }
 
