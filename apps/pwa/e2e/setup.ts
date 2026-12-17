@@ -11,7 +11,8 @@ export default async function setup() {
   const p = spawn("go", ["test", "-count=1", "-run", "^TestWebStack$", "-timeout", "60m", "./webstack"], {
     cwd: join(root, "e2e", "go"),
     env: { ...process.env, E2E_WEB_STACK: file },
-    stdio: process.env.E2E_LOGS ? "inherit" : ["ignore", "ignore", "inherit"],
+    // go test prints only what failed, when it ends: that is where a broker that did not start says why.
+    stdio: ["ignore", "inherit", "inherit"],
   });
   const started = Date.now();
   while (!existsSync(file) || !readFileSync(file, "utf8")) {
