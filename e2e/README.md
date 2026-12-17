@@ -24,7 +24,7 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s. It
   reads and taps inside the page last: on the runner's simulator a stuck Screen Time service soon leaves the app unable
   to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
-  three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`).
+  three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`, `ArtifactKindsTests`).
 
 GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
