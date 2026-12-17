@@ -157,7 +157,7 @@ describe("signed in on a phone", () => {
     const { client } = start();
     await screen.findByTestId("projects");
     act(() => client.setConnection("offline"));
-    expect(screen.getByTestId("offline").textContent).toBe("Reconnecting…");
+    expect((await screen.findByTestId("offline")).textContent).toBe("Reconnecting…");
   });
 
   test("a connection that ends signed out reads the session again and returns to sign-in, closing the client", async () => {
