@@ -10,9 +10,10 @@ wait_for="${XCODE_CLOUD_WAIT:-120}"
 poll="${XCODE_CLOUD_POLL:-10}"
 
 if [ "${FORCE:-}" = true ]; then echo "upload=true" && exit 0; fi
-commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq '.sha + " " + .commit.committer.date')"
+# The commit's time as seconds, from gh's own jq: date(1) reads a timestamp differently on Linux and on a Mac.
+commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq '.sha + " " + (.commit.committer.date | fromdateiso8601 | tostring)')"
 sha="${commit%% *}"
-pushed="$(date -u -d "${commit#* }" +%s 2>/dev/null || date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "${commit#* }" +%s)"
+pushed="${commit#* }"
 
 # A status that comes is followed to its end: out of hours Xcode Cloud queues a build and then cancels it.
 state=""

@@ -13,7 +13,7 @@ const SHA = "a".repeat(40);
 function check({ states = [""], age = 600, env = {} } = {}) {
   const bin = tempDir();
   const reads = join(bin, "reads");
-  const pushed = new Date(Date.now() - age * 1000).toISOString().replace(/\.\d+Z$/, "Z");
+  const pushed = Math.floor(Date.now() / 1000) - age;
   const list = states.map((s) => (s ? `[{"context":"App | TestFlight","state":"${s}"}]` : "[]"));
   writeFileSync(
     join(bin, "gh"),
