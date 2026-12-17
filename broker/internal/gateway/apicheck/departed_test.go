@@ -4,6 +4,7 @@ package apicheck
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -29,3 +30,23 @@ func TestAnAnswerCutShortByAClientThatLeftIsNotChecked(t *testing.T) {
 		t.Errorf("line = %+v, want an empty answer a client did get refused", l)
 	}
 }
+
+func TestARequestCutShortByAClientThatLeftIsNotChecked(t *testing.T) {
+	ck, report := check(t)
+	cut := io.MultiReader(strings.NewReader(`{"name":`), errReader{io.ErrUnexpectedEOF})
+	r := httptest.NewRequest(http.MethodPost, "/v1/things", cut)
+	r.Header.Set("Content-Type", "application/json")
+	ck.wrap(answer(403, "text/plain", "the upload stopped")).ServeHTTP(httptest.NewRecorder(), r)
+	if l := report()[0]; l.Error != "" || l.Op != "makeThing" || l.Status != 403 {
+		t.Errorf("line = %+v, want the exchange reported with neither side checked", l)
+	}
+	ck, report = check(t)
+	do(ck.wrap(answer(204, "", "")), "POST", "/v1/things", `{"name":`)
+	if l := report()[0]; !strings.Contains(l.Error, "request: ") {
+		t.Errorf("line = %+v, want a whole body that is wrong refused", l)
+	}
+}
+
+type errReader struct{ err error }
+
+func (r errReader) Read([]byte) (int, error) { return 0, r.err }

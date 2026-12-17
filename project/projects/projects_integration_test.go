@@ -5,6 +5,8 @@ package projects
 import (
 	"context"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -245,5 +247,39 @@ func TestChangedSendsARowAtMostOnceASecond(t *testing.T) {
 	w.s.Changed(ctx, "nope", true)
 	if got := len(w.h.rows()); got != base+2 {
 		t.Errorf("a row went out for a project that is not there")
+	}
+}
+
+func TestARowReadFirstIsSentFirst(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	p := w.create()
+	var sends atomic.Int32
+	held, letGo := make(chan struct{}), make(chan struct{})
+	w.h.sending = func() {
+		if sends.Add(1) == 1 {
+			close(held)
+			<-letGo
+		}
+	}
+	var wg sync.WaitGroup
+	wg.Go(func() { w.s.Changed(ctx, p.Id, true) })
+	<-held
+	w.exec(`UPDATE projects SET name = 'Later' WHERE id = $1`, p.Id)
+	second := make(chan struct{})
+	wg.Go(func() {
+		w.s.Changed(ctx, p.Id, true)
+		close(second)
+	})
+	// The second change waits for the first to be sent: were it sent now, the older row would leave last.
+	select {
+	case <-second:
+	case <-time.After(200 * time.Millisecond):
+	}
+	close(letGo)
+	wg.Wait()
+	rows := w.h.rows()
+	if last := rows[len(rows)-1]; last.Name != "Later" {
+		t.Fatalf("the last row sent is %q, the one read before the change", last.Name)
 	}
 }

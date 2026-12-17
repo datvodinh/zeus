@@ -226,7 +226,8 @@ Golden streams in `proto/testdata` exercise the fold.
 The Projects list is a list of chats (contract 18). `project.list` answers whole rows, pinned first and then by the
 latest message (`project.list {archived: true}` lists the archived ones), and the `projects` stream carries
 `project.changed` with the whole row (`p:<id>`) whenever it changes, at most once a second per project
-(`project/projects/rows.go`; any event on a project's chat stream schedules it). A row is:
+(`project/projects/rows.go`; any event on a project's chat stream schedules it). A project's rows are read and sent
+one at a time, so the last one on the stream is the newest. A row is:
 
 - `avatar`: `<look>-<tone>` from `design/avatars.json` (twelve Mochi busts, three circle tones). The broker picks the
   first look no other project uses, starting at FNV-1a of the project id, and gives older projects theirs on start.
@@ -315,7 +316,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   (`ContextMenu.tsx`, opened by `useHold`): the five reactions, Reply, Copy, Forward, Edit (yours) and Delete. The
   marks show as on the iPhone (`Marks.tsx`): reaction chips (hanging off your bubble), Edited, Forwarded to or from,
   the quoted reply in your bubble, and "Deleted · Undo" for five seconds before `message.delete` goes out. Reply and
-  Edit put a card in the box (`MessageBox.tsx`); Forward opens the sheet of the project's threads (`ForwardSheet.tsx`).
+  Edit put a card in the box (`MessageBox.tsx`, which also keeps the words you type, so a letter redraws the box and
+  not the screen around it); Forward opens the sheet of the project's threads (`ForwardSheet.tsx`).
   Project rows (Pin, Mute, Archive), Inbox rows (Delete), schedule and agenda rows (Run Now, Pause or Resume) and
   thread links (a peek, Open, Resolve or Reopen, Stop) have the same menu. The chat and a thread have the
   scroll-to-bottom button over the box (`ScrollDown.tsx`), keep a draft per box (`lib/drafts.ts`), and float Resolve

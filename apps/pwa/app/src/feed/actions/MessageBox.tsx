@@ -1,5 +1,5 @@
-import { Icon, type IconName } from "@app/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Composer, Icon, type IconName } from "@app/ui";
+import { type ComponentProps, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useClient } from "../../hooks/useClient.ts";
 import { draftOf, keepDraft } from "../../lib/drafts.ts";
 import { toast } from "../../lib/toast.ts";
@@ -74,4 +74,48 @@ export function useMessageBox(stream: string, send: (text: string, replyTo: stri
     focusKey: a.focus,
     onEscape: editing ? stopEdit : replying ? () => actions.cancel() : undefined,
   };
+}
+
+type Rest = Omit<
+  ComponentProps<typeof Composer>,
+  "onSend" | "text" | "onText" | "focusKey" | "onEscape" | "above"
+>;
+
+/** The input box holding its own words, so a letter typed redraws the box and not the screen around it. */
+export function MessageBox({
+  stream,
+  send,
+  lead,
+  giveBackRef,
+  ...rest
+}: Rest & {
+  stream: string;
+  send: (text: string, replyTo: string) => Promise<void>;
+  /** Over the words, before the reply or edit card (a thread's quote). */
+  lead?: ReactNode;
+  /** Filled with the way to put words back in the box (a message that could not go). */
+  giveBackRef?: RefObject<(text: string) => void>;
+}) {
+  const box = useMessageBox(stream, send);
+  useEffect(() => {
+    if (giveBackRef) giveBackRef.current = box.onText;
+  });
+  return (
+    <Composer
+      {...rest}
+      onSend={box.onSend}
+      text={box.text}
+      onText={box.onText}
+      focusKey={box.focusKey}
+      onEscape={box.onEscape}
+      above={
+        (lead ?? box.above) && (
+          <>
+            {lead}
+            {box.above}
+          </>
+        )
+      }
+    />
+  );
 }

@@ -22,14 +22,13 @@ tests live beside the code they test (`docs/engineering/testing.md`).
 - `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners (pull requests that touch the apps, and dispatch).
   A test that reads the text of a page in a web view has the runner evaluate its queries (`XCTDisableRemoteQueryEvaluation`,
   as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s.
-  XCTest then cannot answer the notifications alert of a first launch by itself, so such a test answers it after it
-  launches the app (`ArtifactScenarios.allowNotifications`), or the alert takes its next tap. It
+  XCTest then cannot answer the notifications alert of a first launch, which takes whichever tap comes after it, so
+  `AppCase.launch` has a Debug app not ask in such a test (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`). It
   reads and taps inside the page last: on the runner's simulator a stuck Screen Time service soon leaves the app unable
   to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
   three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`, `ArtifactKindsTests`). A
-  key a test presses (Escape, a shortcut) reaches the app only after the test has typed in it, as a person with a
-  keyboard has: a tap in a field is not enough, so a test types in the composer before its first key (`DeskTests`,
-  `ArtifactsTests`).
+  key a test presses (Escape, a shortcut) never reaches the app while the runner evaluates the queries, so such a test
+  hands the evaluation back to the app for the key alone (`ArtifactScenarios.press`).
 
 GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
@@ -40,7 +39,7 @@ start OpenBao and SeaweedFS from the same file (`go/kit/devstack.go`); a bucket 
 Every broker keeps its keys in that OpenBao; on a computer without Docker (the Mac runner) the stack uses the one
 already answering on 127.0.0.1:8210.
 Set `E2E_LOGS=1` to print every process log. A web test that fails keeps its broker's logs as `stack-logs.txt` in its
-`test-results` folder.
+`test-results` folder. A broker that did not start for a web test says why, with its log, once the web suite ends.
 
 Scheduled scripts run in a bubblewrap sandbox, and agents in a network namespace whose only way out is the egress
 proxy, where the computer can make one. Where unprivileged user namespaces are blocked (Ubuntu's default AppArmor

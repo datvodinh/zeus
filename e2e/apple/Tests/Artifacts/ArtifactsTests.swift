@@ -22,7 +22,6 @@ final class ArtifactsTests: AppCase {
         executionTimeAllowance = 300
         try await seed(ArtifactScenarios.worker)
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
 
         let plan = card("Q4 plan")
@@ -56,7 +55,8 @@ final class ArtifactsTests: AppCase {
         tap("artifact-sandbox")
         see(el("artifact-about"))
         see(text("No internet"))
-        app.swipeDown(velocity: .fast)
+        // On the sheet itself: a half-height sheet's top edge is at the middle of the screen, where a swipe of the app starts.
+        el("artifact-about").swipeDown(velocity: .fast)
         gone(el("artifact-about"))
         tap("thread-back")
         let opened = preview("Open Release board")
@@ -86,7 +86,6 @@ final class ArtifactsTests: AppCase {
         try await broker.chat(p, "start: notes")
         _ = try await ArtifactScenarios.ended(broker, p, "start: notes", test: self)
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
 
         openOverview()
@@ -133,14 +132,12 @@ final class ArtifactsTests: AppCase {
         XCTAssertTrue(el("pane").exists)
 
         #if os(iOS)
-            // Keys reach the app once it has been typed in (e2e/README.md), as a person with a keyboard has.
-            type("composer", "The board")
             tap("artifact-fill")
             see(button("Back to the Pane"))
-            app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+            ArtifactScenarios.press(XCUIKeyboardKey.escape.rawValue, in: app)
             gone(button("Back to the Pane"))
             XCTAssertTrue(el("pane").exists, "Escape gives the page back to the pane before it closes the pane")
-            app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+            ArtifactScenarios.press(XCUIKeyboardKey.escape.rawValue, in: app)
             gone(el("pane"))
             XCTAssertTrue(el("side-inbox").isHittable)
         #endif
@@ -153,7 +150,6 @@ final class ArtifactsTests: AppCase {
         #endif
         try await seed(ArtifactScenarios.worker, plan: false)
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
         let board = card("Release board")
         see(board, 60)
@@ -216,7 +212,6 @@ final class ArtifactsShotsTests: ShotCase {
             if start == "start: plan" { plan = id }
         }
         try await launch()
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
         see(all("artifact-card").element(boundBy: 1), 60)
         hideKeyboard()
@@ -245,7 +240,8 @@ final class ArtifactsShotsTests: ShotCase {
         tap("artifact-sandbox")
         see(el("artifact-about"))
         shot("ArtifactAbout")
-        dismissSheet()
+        el("artifact-about").swipeDown(velocity: .fast)
+        gone(el("artifact-about"))
         if wide {
             tap("artifact-fill")
             see(button("Back to the Pane"))
@@ -254,7 +250,6 @@ final class ArtifactsShotsTests: ShotCase {
 
         app.terminate()
         try await launch(appearance: "light")
-        ArtifactScenarios.allowNotifications()
         openChat("Billing web")
         overview()
         see(el("artifacts-row"))
@@ -299,14 +294,12 @@ enum ArtifactScenarios {
         }
     }
 
-    /// Answers the notifications alert of the app's first launch on a simulator. XCTest answers it by itself only when
-    /// the app evaluates the queries: with the runner evaluating them it cannot, and the alert takes the next tap.
-    static func allowNotifications() {
-        #if os(iOS)
-            let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            let allow = board.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow")).firstMatch
-            if allow.waitForExistence(timeout: 3) { allow.tap() }
-        #endif
+    /// Presses a key with the app evaluating the queries: pressed while the runner evaluates them, a key never reaches
+    /// the app. Only for the key, since the app's evaluation stalls on a query that reaches into a page's text.
+    static func press(_ key: String, in app: XCUIApplication) {
+        readPagesInTheRunner(false)
+        app.typeKey(key, modifierFlags: [])
+        readPagesInTheRunner(true)
     }
 
     /// Waits until the thread a "start: …" message started has ended its turn; returns its id.

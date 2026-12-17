@@ -134,14 +134,17 @@ func (c *checker) wrap(h http.Handler) http.Handler {
 		route, params, routeErr := c.router.FindRoute(r)
 		var reqIn *openapi3filter.RequestValidationInput
 		var problems []string
+		sent := &sentBody{ReadCloser: r.Body}
 		if routeErr == nil {
 			line.Op = route.Operation.OperationID
+			r.Body = sent
 			reqIn = &openapi3filter.RequestValidationInput{
 				Request: r, PathParams: params, Route: route,
 				Options: &openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc, MultiError: true},
 			}
-			// ValidateRequest reads the body and puts it back for the handler.
-			if err := openapi3filter.ValidateRequest(r.Context(), reqIn); err != nil {
+			// ValidateRequest reads the body and puts it back for the handler. A body that stopped before its end is a
+			// client that left while sending it (a daemon stopped mid-upload), not a request that breaks the spec.
+			if err := openapi3filter.ValidateRequest(r.Context(), reqIn); err != nil && sent.err == nil {
 				problems = append(problems, "request: "+oneLine(err))
 			}
 		}
@@ -152,7 +155,7 @@ func (c *checker) wrap(h http.Handler) http.Handler {
 		case routeErr != nil && line.Status < 400:
 			// The broker answers a route the spec does not have.
 			problems = append(problems, "no operation in the spec: "+oneLine(routeErr))
-		case routeErr == nil && !rec.hijacked && r.Context().Err() == nil:
+		case routeErr == nil && !rec.hijacked && sent.err == nil && r.Context().Err() == nil:
 			// A client that went away (a computer turned off mid-request) got no answer: only one that did is checked.
 			resIn := &openapi3filter.ResponseValidationInput{
 				RequestValidationInput: reqIn, Status: line.Status, Header: rec.header(),
@@ -166,6 +169,20 @@ func (c *checker) wrap(h http.Handler) http.Handler {
 		line.Error = strings.Join(problems, "; ")
 		c.report.write(line)
 	})
+}
+
+// sentBody is a request's body that remembers when reading it failed.
+type sentBody struct {
+	io.ReadCloser
+	err error
+}
+
+func (b *sentBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		b.err = err
+	}
+	return n, err
 }
 
 func oneLine(err error) string {

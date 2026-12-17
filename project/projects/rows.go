@@ -292,6 +292,8 @@ type rowPacer struct {
 	mu      sync.Mutex
 	last    map[string]time.Time
 	pending map[string]bool
+	// turns has one lock a project: its rows are read and sent one at a time.
+	turns map[string]*sync.Mutex
 }
 
 // projectChanged puts the project's row on the projects stream: now when the last one went out over a second ago
@@ -318,12 +320,32 @@ func (s *Service) Changed(ctx context.Context, project string, now bool) {
 	}
 	p.last[project] = time.Now()
 	p.mu.Unlock()
-	pr, err := s.q.GetProject(ctx, project)
-	if err != nil {
-		return
-	}
-	s.host.Emit(ctx, Stream, &pb.StreamEvent{
-		Id: "p:" + project, Kind: "project.changed",
-		Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: s.Row(ctx, pr)}},
+	p.inTurn(project, func() {
+		pr, err := s.q.GetProject(ctx, project)
+		if err != nil {
+			return
+		}
+		s.host.Emit(ctx, Stream, &pb.StreamEvent{
+			Id: "p:" + project, Kind: "project.changed",
+			Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: s.Row(ctx, pr)}},
+		})
 	})
+}
+
+// inTurn runs send, which reads a project's row and puts it on the stream, once no other send for that project is
+// running: of two changes at once, the row read last is the one sent last.
+func (p *rowPacer) inTurn(project string, send func()) {
+	p.mu.Lock()
+	if p.turns == nil {
+		p.turns = map[string]*sync.Mutex{}
+	}
+	turn := p.turns[project]
+	if turn == nil {
+		turn = &sync.Mutex{}
+		p.turns[project] = turn
+	}
+	p.mu.Unlock()
+	turn.Lock()
+	defer turn.Unlock()
+	send()
 }
