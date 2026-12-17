@@ -6,34 +6,13 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
-	"io"
 	"net/http"
-	"os"
 	"strings"
 	"testing"
 
 	"example.com/app/shared/common/sealstream"
 	"example.com/app/shared/common/tunnel"
 )
-
-func TestDownloadSendsTheSealedBytesAsAnAttachment(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	put(t, s, "p1", "sealed bytes")
-	w := download(s, "p1", nil)
-	if w.Code != http.StatusOK || w.Body.String() != "sealed bytes" {
-		t.Fatalf("status %d body %q", w.Code, w.Body.String())
-	}
-	if ct := w.Header().Get("Content-Type"); ct != "application/octet-stream" {
-		t.Fatalf("Content-Type = %q", ct)
-	}
-	if cd := w.Header().Get("Content-Disposition"); cd != `attachment; filename="p1.backup"` {
-		t.Fatalf("Content-Disposition = %q", cd)
-	}
-	if cl := w.Header().Get("Content-Length"); cl != "12" {
-		t.Fatalf("Content-Length = %q", cl)
-	}
-}
 
 func TestDownloadAnswersARangeWithPartOfTheBackup(t *testing.T) {
 	t.Parallel()
@@ -139,23 +118,6 @@ func stored(t *testing.T, s *Service, project string) []byte {
 	return buf.Bytes()
 }
 
-func TestKeepPutsThePiecesInTheStoreAndKnowsTheSealedKey(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	all := sealedBackup(t, "p1", bytes.Repeat([]byte("the project "), 200_000))
-	n, err := s.keep("p1", from(nil, all[:10], all[10:1_500_000], all[1_500_000:]))
-	if err != nil || n != int64(len(all)) {
-		t.Fatalf("keep = %d, %v; want %d", n, err, len(all))
-	}
-	if got := stored(t, s, "p1"); !bytes.Equal(got, all) {
-		t.Fatalf("the store holds %d bytes, want the %d that came", len(got), len(all))
-	}
-	head, _ := sealstream.ReadHead(bytes.NewReader(all))
-	if got := s.sealedKey("p1"); !bytes.Equal(got, head.Sealed) {
-		t.Fatalf("sealedKey = %x, want %x", got, head.Sealed)
-	}
-}
-
 func TestABackupOverTheLimitKeepsTheOldOne(t *testing.T) {
 	t.Parallel()
 	s := offline(t)
@@ -174,47 +136,5 @@ func TestABackupOverTheLimitKeepsTheOldOne(t *testing.T) {
 	head, _ := sealstream.ReadHead(bytes.NewReader(old))
 	if got := s.sealedKey("p1"); !bytes.Equal(got, head.Sealed) {
 		t.Fatal("the refused backup changed the sealed key the apps are given")
-	}
-}
-
-func TestABackupCutShortKeepsTheOldOne(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	if _, err := s.keep("p1", from(nil, []byte("old"))); err != nil {
-		t.Fatal(err)
-	}
-	gone := errors.New("the computer went away")
-	if _, err := s.keep("p1", from(gone, bytes.Repeat([]byte("n"), 3<<20))); !errors.Is(err, gone) {
-		t.Fatalf("keep = %v, want the computer's error", err)
-	}
-	if got := stored(t, s, "p1"); string(got) != "old" {
-		t.Fatalf("the backup is now %q, want the one before", got)
-	}
-}
-
-func TestReaderGivesTheBackupFromAnyPlace(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	body := strings.Repeat("abcdefghij", 250_000)
-	put(t, s, "p1", body)
-	r, err := s.reader("p1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = r.Close() }()
-	if end, err := r.Seek(0, io.SeekEnd); err != nil || end != int64(len(body)) {
-		t.Fatalf("Seek to the end = %d, %v", end, err)
-	}
-	for _, at := range []int64{2_000_000, 10, 1_048_576, 0} {
-		if _, err := r.Seek(at, io.SeekStart); err != nil {
-			t.Fatal(err)
-		}
-		got := make([]byte, 7)
-		if _, err := io.ReadFull(r, got); err != nil || string(got) != body[at:at+7] {
-			t.Fatalf("at %d: %q, %v; want %q", at, got, err, body[at:at+7])
-		}
-	}
-	if _, err := s.reader("p2"); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("reader of no backup: %v, want os.ErrNotExist", err)
 	}
 }

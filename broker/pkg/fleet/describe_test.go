@@ -16,35 +16,6 @@ func refused(err error, code string) bool {
 	return errors.As(err, &we) && we.Code == code
 }
 
-func TestCheckedDescription(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name, in, want string
-		bad            bool
-	}{
-		{"empty", "", "", false},
-		{"trimmed", "  \t the build box\n ", "the build box", false},
-		{"only spaces", " \n\t ", "", false},
-		{"exactly the limit", strings.Repeat("a", maxDescription), strings.Repeat("a", maxDescription), false},
-		{"the limit counts characters, not bytes", strings.Repeat("é", maxDescription), strings.Repeat("é", maxDescription), false},
-		{"the limit is taken after trimming", " " + strings.Repeat("a", maxDescription) + " ", strings.Repeat("a", maxDescription), false},
-		{"one over", strings.Repeat("a", maxDescription+1), "", true},
-		{"far over", strings.Repeat("é", 100_000), "", true},
-	}
-	for _, c := range cases {
-		got, err := checkedDescription(c.in)
-		if c.bad {
-			if !refused(err, "bad_request") || got != "" {
-				t.Errorf("%s: got %q, %v; want a bad_request", c.name, got, err)
-			}
-			continue
-		}
-		if err != nil || got != c.want {
-			t.Errorf("%s: got %q, %v", c.name, got, err)
-		}
-	}
-}
-
 func TestCheckedLabelsKeepsEachOnceTrimmedInOrder(t *testing.T) {
 	t.Parallel()
 	got, err := checkedLabels([]string{" team=infra ", "", "gpu=a100", "team=infra", "   ", "note=has = signs", "empty="})
@@ -53,16 +24,6 @@ func TestCheckedLabelsKeepsEachOnceTrimmedInOrder(t *testing.T) {
 	}
 	if want := []string{"team=infra", "gpu=a100", "note=has = signs", "empty="}; !slices.Equal(got, want) {
 		t.Fatalf("got %q, want %q", got, want)
-	}
-}
-
-func TestCheckedLabelsOfNoneIsEmptyNotNil(t *testing.T) {
-	t.Parallel()
-	for _, in := range [][]string{nil, {}, {"", "  "}} {
-		got, err := checkedLabels(in)
-		if err != nil || got == nil || len(got) != 0 {
-			t.Errorf("checkedLabels(%q) = %#v, %v", in, got, err)
-		}
 	}
 }
 

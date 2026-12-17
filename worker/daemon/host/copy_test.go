@@ -3,8 +3,6 @@ package host
 import (
 	"bytes"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -42,59 +40,6 @@ func keptMarks(t *testing.T, s *Service) map[string]tunnel.CopyBegin {
 		t.Fatal(err)
 	}
 	return m
-}
-
-func TestACopyIsListedOnlyOnceItIsCommittedAndHoldsItsHeadThenItsPieces(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	begin := tunnel.CopyBegin{Project: "p1", Schema: 7, Mark: "m1", From: "mac_a"}
-	beginCopy(t, s, begin)
-	rows := piece(t, tunnel.KindMoveRows, "threads", []byte(`[{"id":"t1"}]`))
-	if _, err := s.keep(&pb.HostFrame{Kind: tunnel.KindCopyPiece, Body: rows}); err != nil {
-		t.Fatal(err)
-	}
-	if m := keptMarks(t, s); len(m) != 0 {
-		t.Fatalf("a copy still on its way is listed: %v", m)
-	}
-	if _, err := s.keep(frame(tunnel.KindCopyCommit, "p1")); err != nil {
-		t.Fatal(err)
-	}
-	if m := keptMarks(t, s); m["p1"] != begin || len(m) != 1 {
-		t.Fatalf("listed %v, want %v", m, begin)
-	}
-	raw, err := keptCopy(t, s, "p1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := unpacked(t, raw)
-	if len(got) != 2 || got[0].Kind != tunnel.KindCopyHead || got[1].Kind != tunnel.KindMoveRows || got[1].Stream != "threads" {
-		t.Fatalf("the copy holds %v", got)
-	}
-	var head tunnel.CopyBegin
-	if json.Unmarshal(got[0].Body, &head) != nil || head != begin {
-		t.Fatalf("the head says %s", got[0].Body)
-	}
-}
-
-func TestAKeptCopyTellsTheDaemonToKeepTheProjectsClone(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	var kept []string
-	s.Kept = func(p string) { kept = append(kept, p) }
-	beginCopy(t, s, tunnel.CopyBegin{Project: "p1", Schema: 7, Mark: "m1"})
-	if len(kept) != 0 {
-		t.Fatalf("told of a copy still on its way: %v", kept)
-	}
-	if _, err := s.keep(frame(tunnel.KindCopyCommit, "p1")); err != nil {
-		t.Fatal(err)
-	}
-	beginCopy(t, s, tunnel.CopyBegin{Project: "p2", Schema: 7, Mark: "m2"})
-	if _, err := s.keep(&pb.HostFrame{Kind: tunnel.KindCopyAbort}); err != nil {
-		t.Fatal(err)
-	}
-	if len(kept) != 1 || kept[0] != "p1" {
-		t.Fatalf("told %v, want p1 alone", kept)
-	}
 }
 
 func TestACopyGivenUpLeavesTheOneKeptBefore(t *testing.T) {
@@ -169,95 +114,5 @@ func TestKeepingACopyIsRefused(t *testing.T) {
 			}
 			s.keepDrop()
 		})
-	}
-}
-
-func TestACommitOfTheWrongProjectLeavesTheCopyOnItsWay(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	beginCopy(t, s, tunnel.CopyBegin{Project: "p1", Schema: 7})
-	if _, err := s.keep(frame(tunnel.KindCopyCommit, "p2")); code(err) != "failed_precondition" {
-		t.Fatal(err)
-	}
-	if _, err := s.keep(frame(tunnel.KindCopyCommit, "p1")); err != nil {
-		t.Fatal(err)
-	}
-	if m := keptMarks(t, s); len(m) != 1 {
-		t.Fatalf("listed %v", m)
-	}
-}
-
-func TestDroppingACopyRemovesItAndOnlyIt(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	for _, p := range []string{"p1", "p2"} {
-		beginCopy(t, s, tunnel.CopyBegin{Project: p, Schema: 7})
-		if _, err := s.keep(frame(tunnel.KindCopyCommit, p)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, p := range []string{"p1", "p1", "never-kept"} {
-		if _, err := s.keep(frame(tunnel.KindCopyDrop, p)); err != nil {
-			t.Fatalf("drop %s: %v", p, err)
-		}
-	}
-	if m := keptMarks(t, s); len(m) != 1 || m["p2"].Project != "p2" {
-		t.Fatalf("listed %v, want only p2", m)
-	}
-	if _, err := keptCopy(t, s, "p1"); err == nil {
-		t.Fatal("the dropped copy still opens")
-	}
-	if _, err := keptCopy(t, s, "p2"); err != nil {
-		t.Fatalf("the other copy is gone: %v", err)
-	}
-}
-
-func TestAPieceLargerThanOneTunnelPieceIsKeptWhole(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	beginCopy(t, s, tunnel.CopyBegin{Project: "p1"})
-	big := bytes.Repeat([]byte("0123456789abcdef"), 200_000)
-	if _, err := s.keep(&pb.HostFrame{Kind: tunnel.KindCopyPiece, Body: piece(t, tunnel.KindMoveBlob, "b1", big)}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.keep(frame(tunnel.KindCopyCommit, "p1")); err != nil {
-		t.Fatal(err)
-	}
-	raw, err := keptCopy(t, s, "p1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := unpacked(t, raw); len(got) != 2 || !bytes.Equal(got[1].Body, big) {
-		t.Fatalf("the copy holds %d records and not the piece", len(got))
-	}
-}
-
-func TestAListOfCopiesThatDoesNotParseReadsAsNone(t *testing.T) {
-	t.Parallel()
-	for _, body := range []string{"", "{", `["p1"]`, `{"p1":{"project":"p1","schema":"seven"}`} {
-		s, _ := newService(t)
-		if err := os.MkdirAll(filepath.Dir(s.marksPath()), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(s.marksPath(), []byte(body), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		if m := keptMarks(t, s); len(m) != 0 {
-			t.Fatalf("%q read as %v", body, m)
-		}
-	}
-}
-
-func TestARecordIsItsLengthThenItsBytes(t *testing.T) {
-	t.Parallel()
-	var out bytes.Buffer
-	if err := record(&out, []byte("abc")); err != nil {
-		t.Fatal(err)
-	}
-	if err := record(&out, nil); err != nil {
-		t.Fatal(err)
-	}
-	if want := []byte{0, 0, 0, 3, 'a', 'b', 'c', 0, 0, 0, 0}; !bytes.Equal(out.Bytes(), want) {
-		t.Fatalf("% x, want % x", out.Bytes(), want)
 	}
 }

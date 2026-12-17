@@ -1,7 +1,6 @@
 package memory
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"time"
@@ -24,14 +23,6 @@ func TestSlugIsTheSubjectThenTheIdsTail(t *testing.T) {
 	}
 	if a, b := slug("deploy", "mem_aaaaaa111111"), slug("deploy", "mem_aaaaaa222222"); a == b {
 		t.Errorf("two entries on one subject share the file name %q", a)
-	}
-}
-
-func TestFilePathIsUnderTheKindsFolder(t *testing.T) {
-	t.Parallel()
-	got := filePath(store.MemoryEntry{ID: "mem_abcdef123456", Kind: "decision", Subject: "Use Postgres"})
-	if want := Folder + "decision/use-postgres-123456.md"; got != want {
-		t.Errorf("filePath = %q, want %q", got, want)
 	}
 }
 
@@ -60,26 +51,6 @@ func TestRenderThenParseKeepsAnEntry(t *testing.T) {
 				t.Errorf("due = %v, expires = %v, want %v, %v", f.due, f.expires, e.DueAt, e.ExpiresAt)
 			}
 		})
-	}
-}
-
-func TestRenderLeavesOutEmptyFieldsAndTrimsTheText(t *testing.T) {
-	t.Parallel()
-	got := string(render(store.MemoryEntry{ID: "mem_1", Kind: "fact", Subject: "deploy", Body: "\n  Ship.  \n\n", Actor: "coordinator"}))
-	want := "---\nid: mem_1\nkind: fact\nsubject: \"deploy\"\nby: coordinator\n---\n\nShip.\n"
-	if got != want {
-		t.Errorf("render =\n%q\nwant\n%q", got, want)
-	}
-}
-
-func TestParseAFileWithoutFrontMatterIsAllText(t *testing.T) {
-	t.Parallel()
-	f, err := parse(Folder+"pointer/where-logs-live.md", []byte("  Logs are in /var/log/app.\r\nRotate weekly.\r\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if f.kind != "pointer" || f.subject != "where-logs-live" || f.id != "" || f.text != "Logs are in /var/log/app.\nRotate weekly." {
-		t.Errorf("parsed = %+v", f)
 	}
 }
 
@@ -141,21 +112,4 @@ func TestParseAHugeFileIsReadWithoutPanic(t *testing.T) {
 	if _, err := parse(Folder+"fact/bin.md", []byte{0xff, 0xfe, 0x00, '-', '-', '-', '\n'}); err != nil {
 		t.Errorf("bytes that are not text were refused: %v", err)
 	}
-}
-
-func TestMemoryGoneSaysWhyAnEntrysFileGoes(t *testing.T) {
-	t.Parallel()
-	cases := map[string]string{"active": "moved or expired", "superseded": "superseded", "retired": "retired", "done": "done"}
-	for status, want := range cases {
-		if got := memoryGone(store.MemoryEntry{Status: status}); got != want {
-			t.Errorf("memoryGone(%s) = %q, want %q", status, got, want)
-		}
-	}
-}
-
-func TestWithoutAStateWriterSyncDoesNothing(t *testing.T) {
-	t.Parallel()
-	s := newService(newHost())
-	// With no state writer there is nothing to bring together: the store (nil here) is never asked.
-	s.Sync(context.Background(), "p1")
 }

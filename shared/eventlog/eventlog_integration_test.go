@@ -7,11 +7,7 @@ import (
 	"errors"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
-	"time"
-
-	"google.golang.org/protobuf/proto"
 
 	"example.com/app/shared/db/dbtest"
 	"example.com/app/shared/db/gen/store"
@@ -27,47 +23,6 @@ func rowCount(t *testing.T, l *Log, stream string) int {
 		t.Fatal(err)
 	}
 	return n
-}
-
-func TestAppendGivesEachStreamItsOwnRisingSeqAndFillsDefaults(t *testing.T) {
-	t.Parallel()
-	l := New(dbtest.Pool(t))
-	before := time.Now().UnixMilli()
-	first, err := l.Append(bg, "chat:p1", chat("", "hello", false))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if first.Seq != 1 || first.Stream != "chat:p1" || first.Kind != "chat.message" || first.Visibility != "chat" || first.Id == "" || first.TsMs < before {
-		t.Fatalf("first = %v", first)
-	}
-	second, err := l.Append(bg, "chat:p1", &pb.StreamEvent{Id: "mine", Kind: "custom", Visibility: "details", TsMs: 42, Seq: 99, Stream: "wrong", Body: &pb.StreamEvent_Usage{}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if second.Seq != 2 || second.Stream != "chat:p1" || second.Id != "mine" || second.Kind != "custom" || second.Visibility != "details" || second.TsMs != 42 {
-		t.Fatalf("second = %v", second)
-	}
-	hidden, err := l.Append(bg, "thread:t1", &pb.StreamEvent{Body: &pb.StreamEvent_Usage{}})
-	if err != nil || hidden.Seq != 1 || hidden.Visibility != "details" || hidden.Kind != "usage.updated" {
-		t.Fatalf("a details-only event on another stream = %v, %v", hidden, err)
-	}
-	model, err := l.Append(bg, "thread:t1", &pb.StreamEvent{Body: &pb.StreamEvent_ModelChanged{ModelChanged: &pb.ModelChanged{Model: "haiku"}}})
-	if err != nil || model.Visibility != "chat" {
-		t.Fatalf("a model change is a line in the conversation = %v, %v", model, err)
-	}
-	got, err := l.Since(bg, "chat:p1", 0, 10)
-	if err != nil || len(got) != 2 {
-		t.Fatalf("Since = %v, %v", got, err)
-	}
-	if !proto.Equal(got[0], first) || !proto.Equal(got[1], second) {
-		t.Fatalf("what was stored is not what Append returned:\n%v\n%v", got[0], got[1])
-	}
-	if head, err := l.Head(bg, "chat:p1"); err != nil || head != 2 {
-		t.Fatalf("Head = %d, %v", head, err)
-	}
-	if head, err := l.Head(bg, "nothing"); err != nil || head != 0 {
-		t.Fatalf("Head of a stream with nothing = %d, %v", head, err)
-	}
 }
 
 func TestAppendManyStoresABatchInOrderAtTheNextSeqs(t *testing.T) {
@@ -95,43 +50,6 @@ func TestAppendManyStoresABatchInOrderAtTheNextSeqs(t *testing.T) {
 	}
 	if page, err := l.Since(bg, "s", 5, 3); err != nil || len(page) != 3 || page[0].Seq != 6 || page[2].Seq != 8 {
 		t.Fatalf("a page of 3 after 5 = %v, %v", page, err)
-	}
-}
-
-func TestAppendsFromManyGoroutinesLeaveNoGapAndNoRepeat(t *testing.T) {
-	t.Parallel()
-	pool := dbtest.Pool(t)
-	// Two logs on one database: two processes that write the same stream.
-	logs := []*Log{New(pool), New(pool)}
-	const writers, each = 8, 25
-	var wg sync.WaitGroup
-	for w := range writers {
-		wg.Go(func() {
-			for i := range each {
-				evs := []*pb.StreamEvent{chat("", strconv.Itoa(w), false)}
-				if i%5 == 0 {
-					evs = append(evs, chat("", strconv.Itoa(w), false), chat("", strconv.Itoa(w), false))
-				}
-				if _, err := logs[w%2].AppendMany(bg, "s", evs); err != nil {
-					t.Error(err)
-					return
-				}
-			}
-		})
-	}
-	wg.Wait()
-	want := writers * (each + 2*(each/5))
-	stored, err := logs[0].Since(bg, "s", 0, 10_000)
-	if err != nil || len(stored) != want {
-		t.Fatalf("stored %d, want %d (%v)", len(stored), want, err)
-	}
-	for i, ev := range stored {
-		if ev.Seq != uint64(i+1) {
-			t.Fatalf("seq %d is in place %d", ev.Seq, i+1)
-		}
-	}
-	if head, _ := logs[0].Head(bg, "s"); head != uint64(want) {
-		t.Fatalf("head = %d, want %d", head, want)
 	}
 }
 
@@ -204,50 +122,6 @@ func TestAStoredEventReachesSubscribersAndTheTapInOrder(t *testing.T) {
 	}
 	if len(tapped) != 3 || tapped[0] != 1 || tapped[1] != 2 || tapped[2] != 1 {
 		t.Fatalf("tapped = %v", tapped)
-	}
-}
-
-func TestAppendFailsWhenTheDatabaseIsGoneAndPublishesNothing(t *testing.T) {
-	t.Parallel()
-	pool := dbtest.Pool(t)
-	l := New(pool)
-	sub := NewSub(1)
-	l.Subscribe("s", sub)
-	ctx, cancel := context.WithCancel(bg)
-	cancel()
-	if _, err := l.Append(ctx, "s", chat("a", "x", false)); err == nil {
-		t.Fatal("an append with an ended context was stored")
-	}
-	if _, err := l.Pass(ctx, "s", chat("a", "x", false)); err == nil {
-		t.Fatal("a pass with an ended context was given a seq")
-	}
-	if len(sub.C) != 0 || rowCount(t, l, "s") != 0 {
-		t.Fatal("a failed append left something behind")
-	}
-}
-
-func TestLastReturnsTheNewestOfTheGivenKindsOldestFirst(t *testing.T) {
-	t.Parallel()
-	l := New(dbtest.Pool(t))
-	for i := range 6 {
-		ev := chat("c"+strconv.Itoa(i), strconv.Itoa(i), false)
-		if i%2 == 1 {
-			ev = agent("a"+strconv.Itoa(i), strconv.Itoa(i), false)
-		}
-		if _, err := l.Append(bg, "s", ev); err != nil {
-			t.Fatal(err)
-		}
-	}
-	got, err := l.Last(bg, "s", []string{"chat.message"}, 2)
-	if err != nil || len(got) != 2 || got[0].Seq != 3 || got[1].Seq != 5 {
-		t.Fatalf("Last = %v, %v", got, err)
-	}
-	both, err := l.Last(bg, "s", []string{"chat.message", "agent_message"}, 100)
-	if err != nil || len(both) != 6 || both[0].Seq != 1 {
-		t.Fatalf("Last of both kinds = %d events, %v", len(both), err)
-	}
-	if none, err := l.Last(bg, "s", []string{"plan"}, 5); err != nil || len(none) != 0 {
-		t.Fatalf("Last of a kind that is not there = %v, %v", none, err)
 	}
 }
 

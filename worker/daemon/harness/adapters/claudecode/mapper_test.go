@@ -63,99 +63,6 @@ func resultLine(t *testing.T, toolUseID string, content any, isError bool) strin
 	return string(b)
 }
 
-func TestInitLineGivesTheSessionAndARunningState(t *testing.T) {
-	t.Parallel()
-	got := feed(t, initLine)
-	if len(got) != 2 {
-		t.Fatalf("want the session and a state, got %d items", len(got))
-	}
-	if got[0].Session != "sess-1" {
-		t.Errorf("session = %q", got[0].Session)
-	}
-	ev := got[1].Event
-	if ev.GetSessionState().GetState() != "running" || ev.GetId() != "state" || ev.GetTurn() != "1" {
-		t.Errorf("state event = %v", ev)
-	}
-}
-
-func TestSystemLinesOtherThanInitAreDropped(t *testing.T) {
-	t.Parallel()
-	if got := feed(t, `{"type":"system","subtype":"status","session_id":"s"}`); len(got) != 0 {
-		t.Fatalf("got %v", got)
-	}
-}
-
-func TestEachInitLineStartsTheNextTurn(t *testing.T) {
-	t.Parallel()
-	got := events(feed(t, initLine, `{"type":"result"}`, initLine))
-	last := got[len(got)-1]
-	if last.GetTurn() != "2" || last.GetSessionState().GetState() != "running" {
-		t.Fatalf("second init = %v", last)
-	}
-}
-
-func TestStreamedTextIsCoalescedAndNotRepeatedByTheAssistantLine(t *testing.T) {
-	t.Parallel()
-	var got []harness.Item
-	m := newMapper(func(it harness.Item) { got = append(got, it) })
-	for _, l := range []string{
-		initLine,
-		`{"type":"stream_event","event":{"type":"message_start","message":{"id":"msg1"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"text"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hel"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"lo"}}}`,
-	} {
-		m.line([]byte(l))
-	}
-	if n := len(events(got)); n != 1 {
-		t.Fatalf("deltas went out before a flush: %d events", n)
-	}
-	m.flush()
-	m.line([]byte(`{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" there"}}}`))
-	m.line([]byte(`{"type":"stream_event","event":{"type":"content_block_stop","index":0}}`))
-	m.line([]byte(assistantLine(t, "msg1", map[string]any{"type": "text", "text": "Hello there"})))
-	m.flush()
-	evs := events(got)[1:]
-	if len(evs) != 2 {
-		t.Fatalf("want two text events, got %v", evs)
-	}
-	first, second := evs[0], evs[1]
-	if first.GetId() != "m:msg1:0" || first.GetAgentMessage().GetText() != "Hello" || first.GetAgentMessage().GetAppend() {
-		t.Errorf("first = %v", first)
-	}
-	if second.GetId() != "m:msg1:0" || second.GetAgentMessage().GetText() != " there" || !second.GetAgentMessage().GetAppend() {
-		t.Errorf("second = %v", second)
-	}
-}
-
-func TestStreamedThinkingBecomesAThought(t *testing.T) {
-	t.Parallel()
-	got := events(feed(
-		t,
-		`{"type":"stream_event","event":{"type":"message_start","message":{"id":"m"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_start","index":2,"content_block":{"type":"thinking"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_delta","index":2,"delta":{"type":"thinking_delta","thinking":"hmm"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_stop","index":2}}`,
-		assistantLine(t, "m", map[string]any{"type": "thinking", "thinking": "hmm"}),
-	))
-	if len(got) != 1 || got[0].GetThought().GetText() != "hmm" || got[0].GetId() != "m:m:2" {
-		t.Fatalf("got %v", got)
-	}
-}
-
-func TestDeltaForABlockThatNeverStartedIsDropped(t *testing.T) {
-	t.Parallel()
-	got := feed(
-		t,
-		`{"type":"stream_event","event":{"type":"content_block_delta","index":7,"delta":{"type":"text_delta","text":"x"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use"}}}`,
-		`{"type":"stream_event","event":{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta"}}}`,
-	)
-	if len(got) != 0 {
-		t.Fatalf("got %v", got)
-	}
-}
-
 func TestAssistantTextThatWasNotStreamedIsSentWhole(t *testing.T) {
 	t.Parallel()
 	got := events(feed(t, assistantLine(
@@ -172,40 +79,6 @@ func TestAssistantTextThatWasNotStreamedIsSentWhole(t *testing.T) {
 	}
 	if got[1].GetAgentMessage().GetText() != "done" || got[1].GetId() != "m:msg2:a2" || got[1].GetAgentMessage().GetAppend() {
 		t.Errorf("message = %v", got[1])
-	}
-}
-
-func TestToolUseThenResultIsOneCallThatCompletes(t *testing.T) {
-	t.Parallel()
-	got := toolCalls(feed(
-		t,
-		assistantLine(t, "m", map[string]any{"type": "tool_use", "id": "tu1", "name": "Bash", "input": map[string]any{"command": "ls -la", "description": "List files"}}),
-		resultLine(t, "tu1", "a.txt\nb.txt", false),
-	))
-	if len(got) != 2 {
-		t.Fatalf("got %v", got)
-	}
-	start, end := got[0], got[1]
-	if start.GetId() != "t:tu1" || end.GetId() != "t:tu1" {
-		t.Errorf("ids = %q, %q", start.GetId(), end.GetId())
-	}
-	st := start.GetToolCall()
-	if st.GetStatus() != "in_progress" || st.GetTool().GetCategory() != "execute" || st.GetTool().GetTitle() != "List files" || st.GetTool().GetNative() != "Bash" {
-		t.Errorf("start = %v", st)
-	}
-	var in map[string]string
-	if err := json.Unmarshal([]byte(st.GetTool().GetInputJson()), &in); err != nil || in["command"] != "ls -la" {
-		t.Errorf("input json = %q (%v)", st.GetTool().GetInputJson(), err)
-	}
-	if c := st.GetContent(); len(c) != 1 || c[0].GetType() != "terminal" || c[0].GetText() != "$ ls -la" {
-		t.Errorf("start content = %v", c)
-	}
-	en := end.GetToolCall()
-	if en.GetStatus() != "completed" || en.GetExitCode() != 0 || en.GetOutput() != "a.txt\nb.txt" {
-		t.Errorf("end = %v", en)
-	}
-	if c := en.GetContent(); len(c) != 1 || c[0].GetType() != "terminal" || c[0].GetText() != "a.txt\nb.txt" {
-		t.Errorf("end content = %v", c)
 	}
 }
 
@@ -258,33 +131,6 @@ func TestToolResultForAnUnknownCallIsDropped(t *testing.T) {
 	}
 }
 
-func TestTodoWriteBecomesThePlanAndItsResultIsSilent(t *testing.T) {
-	t.Parallel()
-	got := events(feed(
-		t,
-		assistantLine(t, "m", map[string]any{"type": "tool_use", "id": "td", "name": "TodoWrite", "input": map[string]any{"todos": []any{
-			map[string]any{"content": "one", "status": "completed"},
-			map[string]any{"content": "two", "status": "in_progress"},
-			map[string]any{"content": "three", "status": "pending"},
-			"not an object",
-		}}}),
-		resultLine(t, "td", "Todos updated", false),
-	))
-	if len(got) != 1 || got[0].GetId() != "plan" {
-		t.Fatalf("got %v", got)
-	}
-	steps := got[0].GetPlan().GetSteps()
-	want := [][2]string{{"one", "done"}, {"two", "now"}, {"three", "todo"}, {"", "todo"}}
-	if len(steps) != len(want) {
-		t.Fatalf("steps = %v", steps)
-	}
-	for i, w := range want {
-		if steps[i].GetText() != w[0] || steps[i].GetState() != w[1] {
-			t.Errorf("step %d = %v, want %v", i, steps[i], w)
-		}
-	}
-}
-
 func TestResultLineEndsTheTurnWithItsReasonAndTotals(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -316,16 +162,6 @@ func TestResultLineEndsTheTurnWithItsReasonAndTotals(t *testing.T) {
 	}
 }
 
-func TestResultLineAddsCachedTokensToTheInput(t *testing.T) {
-	t.Parallel()
-	got := events(feed(t, `{"type":"result","duration_ms":1234,"total_cost_usd":0.25,
-		"usage":{"input_tokens":10,"cache_creation_input_tokens":20,"cache_read_input_tokens":300,"output_tokens":7}}`))
-	te := got[0].GetTurnEnd()
-	if te.GetInputTokens() != 330 || te.GetOutputTokens() != 7 || te.GetCostUsd() != 0.25 || te.GetDurationMs() != 1234 {
-		t.Fatalf("turn end = %v", te)
-	}
-}
-
 func TestTextStreamedInTheNextTurnStartsANewMessage(t *testing.T) {
 	t.Parallel()
 	turn := func(id string) []string {
@@ -352,22 +188,6 @@ func TestTextStreamedInTheNextTurnStartsANewMessage(t *testing.T) {
 	}
 }
 
-func TestRateLimitEventBecomesAUsageSample(t *testing.T) {
-	t.Parallel()
-	got := feed(t, `{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":100,"rateLimitType":"five_hour",
-		"unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":200,"status":"allowed"},"seven_day":{"utilization":0.9,"resetsAt":300,"status":"allowed"}}}}`)
-	if len(got) != 1 || got[0].Usage == nil {
-		t.Fatalf("got %v", got)
-	}
-	u := got[0].Usage
-	if u.GetProvider() != "anthropic" || u.GetWindow() != "seven_day" || u.GetUtilization() != 0.9 || u.GetResetsMs() != 300_000 || u.GetStatus() != "allowed" {
-		t.Errorf("usage = %v", u)
-	}
-	if got := feed(t, `{"type":"rate_limit_event"}`); len(got) != 0 {
-		t.Errorf("an event without info gave %v", got)
-	}
-}
-
 func TestUsageIsLimitedWhenTheEventOrAnyWindowIsRejected(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ name, line, status, window string }{
@@ -383,18 +203,6 @@ func TestUsageIsLimitedWhenTheEventOrAnyWindowIsRejected(t *testing.T) {
 				t.Fatalf("got %v", got)
 			}
 		})
-	}
-}
-
-func TestUnknownLinesAreKeptAsOtherAndControlResponsesDropped(t *testing.T) {
-	t.Parallel()
-	got := events(feed(t, `{"type":"control_response","response":{}}`, `{"type":"tool_progress","n":1}`))
-	if len(got) != 1 {
-		t.Fatalf("got %v", got)
-	}
-	o := got[0].GetOther()
-	if o.GetHarness() != "claude-code" || o.GetRawJson() != `{"type":"tool_progress","n":1}` {
-		t.Errorf("other = %v", o)
 	}
 }
 

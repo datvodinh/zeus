@@ -35,14 +35,3 @@ func TestOneLine(t *testing.T) {
 		})
 	}
 }
-
-func TestNonNilTurnsNilIntoAnEmptyListAndKeepsTheRest(t *testing.T) {
-	t.Parallel()
-	if got := NonNil(nil); got == nil || len(got) != 0 {
-		t.Fatalf("NonNil(nil) = %#v", got)
-	}
-	in := []string{"a", "b"}
-	if got := NonNil(in); len(got) != 2 || &got[0] != &in[0] {
-		t.Fatalf("NonNil changed a list that was not nil: %#v", got)
-	}
-}

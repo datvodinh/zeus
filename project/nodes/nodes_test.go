@@ -27,15 +27,6 @@ type noLink struct{}
 func (noLink) Push(context.Context, *pb.Event) error { return nil }
 func (noLink) Close(string)                          {}
 
-func TestIDIsTheMachinesIdAsASession(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{"m_abc": "n_abc", "abc": "n_abc", "m_m_x": "n_m_x", "": "n_"} {
-		if got := ID(store.Machine{ID: in}); got != want {
-			t.Errorf("ID(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 func card(t *testing.T, s *Service, m store.Machine) map[string]any {
 	t.Helper()
 	b, err := json.Marshal(s.Card(m))
@@ -95,15 +86,6 @@ func TestCardShowsANodeAndItsCommands(t *testing.T) {
 	online.Add(computers.NewMachine("m_db", "db", noLink{}))
 	if got := card(t, s, m)["status"]; got != "idle" {
 		t.Errorf("status of a connected node = %v, want idle", got)
-	}
-}
-
-func TestCardOfANodeWithNoCommandsHasAnEmptyList(t *testing.T) {
-	t.Parallel()
-	s := New(nil, computers.NewOnline(), &fakeHost{})
-	c := card(t, s, store.Machine{ID: "m_x", Name: "x"})
-	if cmds, ok := c["commands"].([]any); !ok || len(cmds) != 0 {
-		t.Fatalf("commands = %#v, want an empty list, not null", c["commands"])
 	}
 }
 

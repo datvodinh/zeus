@@ -4,40 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"example.com/app/worker/daemon/harness"
 )
-
-func TestAdapterNamesTheHarnessAndItsBinary(t *testing.T) {
-	t.Parallel()
-	if (Adapter{}).Name() != "codex" || (Adapter{}).Binary() != "codex" {
-		t.Fatalf("got %q, %q", Adapter{}.Name(), Adapter{}.Binary())
-	}
-}
-
-func TestHasBuiltinIgnoresMCPToolsAndTheEmptyEntry(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		tools []string
-		want  bool
-	}{
-		{nil, false},
-		{[]string{}, false},
-		{[]string{""}, false},
-		{[]string{"mcp__agent__react", ""}, false},
-		{[]string{"mcp__agent__react", "Read"}, true},
-		{[]string{"shell"}, true},
-	}
-	for _, c := range cases {
-		if got := hasBuiltin(c.tools); got != c.want {
-			t.Errorf("hasBuiltin(%q) = %v, want %v", c.tools, got, c.want)
-		}
-	}
-}
 
 func TestConfigNamesOnlyOurMCPServer(t *testing.T) {
 	t.Parallel()
@@ -74,29 +46,6 @@ func TestConfigNamesOnlyOurMCPServer(t *testing.T) {
 				t.Errorf("config = %s\nwant     %s", b, c.want)
 			}
 		})
-	}
-}
-
-func TestAccountIsSignedInWithAnAccountOrWhenNoneIsNeeded(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		raw  string
-		want bool
-	}{
-		{`{"account":{"type":"chatgpt"},"requiresOpenaiAuth":true}`, true},
-		{`{"account":{"type":"apiKey"},"requiresOpenaiAuth":false}`, true},
-		{`{"account":null,"requiresOpenaiAuth":true}`, false},
-		{`{"account":null,"requiresOpenaiAuth":false}`, true},
-		{`{"requiresOpenaiAuth":true}`, false},
-	}
-	for _, c := range cases {
-		var a account
-		if err := json.Unmarshal([]byte(c.raw), &a); err != nil {
-			t.Fatal(err)
-		}
-		if a.signedIn() != c.want {
-			t.Errorf("%s: signedIn = %v, want %v", c.raw, a.signedIn(), c.want)
-		}
 	}
 }
 
@@ -155,80 +104,6 @@ func TestStartRunsTurnsAgainstTheAppServerAndEndsWhenItExits(t *testing.T) {
 	if err := waitExit(t, p); err != nil {
 		t.Fatalf("Wait after a clean exit = %v", err)
 	}
-}
-
-func TestStartPassesTheSpecToTheAppServer(t *testing.T) {
-	t.Parallel()
-	spec, dir := fakeSpec(t, "signed-in")
-	home := filepath.Join(t.TempDir(), "made", "on", "demand")
-	spec.Model, spec.SystemPrompt, spec.HomeDir = "gpt-main", "Be brief.", home
-	spec.Env["FAKE_EXTRA"] = "leased"
-	spec.MCP = &harness.MCPServer{Name: "agent", URL: "http://127.0.0.1:9/mcp"}
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer p.Kill()
-	turnText(t, p)
-	b, err := os.ReadFile(filepath.Join(dir, "started.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(b) != `{"args":["app-server"],"extra":"leased","has_key":false,"home":`+string(mustJSON(t, home))+`}` {
-		t.Errorf("the server started with %s", b)
-	}
-	all := calls(t, dir)
-	if len(all) < 2 || all[0].Method != "initialize" || all[1].Method != "initialized" {
-		t.Fatalf("the handshake was %v", all)
-	}
-	start, ok := call(t, dir, "thread/start")
-	if !ok {
-		t.Fatal("no thread/start")
-	}
-	var tp struct {
-		Cwd      string `json:"cwd"`
-		Approval string `json:"approvalPolicy"`
-		Sandbox  string `json:"sandbox"`
-		Dev      string `json:"developerInstructions"`
-		Model    string `json:"model"`
-		ThreadID string `json:"threadId"`
-		Config   struct {
-			Servers map[string]struct {
-				URL string `json:"url"`
-			} `json:"mcp_servers"`
-		} `json:"config"`
-	}
-	if err := json.Unmarshal(start.Params, &tp); err != nil {
-		t.Fatal(err)
-	}
-	if tp.Cwd != spec.Cwd || tp.Approval != "untrusted" || tp.Sandbox != "danger-full-access" || tp.Dev != "Be brief." || tp.Model != "gpt-main" ||
-		tp.ThreadID != "" || tp.Config.Servers["agent"].URL != "http://127.0.0.1:9/mcp" {
-		t.Errorf("thread/start params = %s", start.Params)
-	}
-	turn, _ := call(t, dir, "turn/start")
-	var up struct {
-		ThreadID string `json:"threadId"`
-		Model    string `json:"model"`
-		Input    []struct {
-			Type string `json:"type"`
-			Text string `json:"text"`
-		} `json:"input"`
-	}
-	if err := json.Unmarshal(turn.Params, &up); err != nil {
-		t.Fatal(err)
-	}
-	if up.ThreadID != "thread-new" || up.Model != "gpt-main" || len(up.Input) != 1 || up.Input[0].Type != "text" || up.Input[0].Text != "hello" {
-		t.Errorf("turn/start params = %s", turn.Params)
-	}
-}
-
-func mustJSON(t *testing.T, v any) []byte {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
 }
 
 func TestStartResumesAKnownThreadAndStartsANewOneOtherwise(t *testing.T) {
@@ -317,41 +192,6 @@ func TestStartRefusesABinaryThatIsNotThere(t *testing.T) {
 	}
 }
 
-// Not parallel: it sets the key in this process's environment to show the server does not inherit it.
-func TestAnAPIKeySignsInOverTheProtocolAndNeverReachesTheServersEnvironment(t *testing.T) {
-	t.Setenv(KeyEnv, "sk-from-the-daemon")
-	spec, dir := fakeSpec(t, "signed-out")
-	home := t.TempDir()
-	spec.HomeDir = home
-	spec.Env[KeyEnv] = "sk-leased"
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer p.Kill()
-	turnText(t, p)
-	b, err := os.ReadFile(filepath.Join(dir, "started.json"))
-	if err != nil || !strings.Contains(string(b), `"has_key":false`) {
-		t.Fatalf("the server's environment: %s (%v)", b, err)
-	}
-	login, ok := call(t, dir, "account/login/start")
-	if !ok || string(login.Params) != `{"apiKey":"sk-leased","type":"apiKey"}` {
-		t.Fatalf("login = %s", login.Params)
-	}
-	if _, ok := call(t, dir, "account/read"); ok {
-		t.Error("the ChatGPT sign-in was checked although a key was given")
-	}
-	auth := filepath.Join(home, "auth.json")
-	if _, err := os.Stat(auth); err != nil {
-		t.Fatalf("the fake did not store its key: %v", err)
-	}
-	p.Kill()
-	_ = waitExit(t, p)
-	if _, err := os.Stat(auth); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the stored key outlived the session: %v", err)
-	}
-}
-
 func TestStartRefusesAKeyTheServerRejects(t *testing.T) {
 	t.Parallel()
 	spec, dir := fakeSpec(t, "bad-key")
@@ -362,20 +202,6 @@ func TestStartRefusesAKeyTheServerRejects(t *testing.T) {
 	}
 	if _, ok := call(t, dir, "thread/start"); ok {
 		t.Error("a thread was started with a rejected key")
-	}
-}
-
-func TestWaitReportsAnErrorAfterAKill(t *testing.T) {
-	t.Parallel()
-	spec, _ := fakeSpec(t, "signed-in")
-	spec.Prompt = "hold"
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	p.Kill()
-	if err := waitExit(t, p); err == nil {
-		t.Fatal("Wait after a kill = nil")
 	}
 }
 

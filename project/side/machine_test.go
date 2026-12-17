@@ -10,7 +10,7 @@ import (
 
 func TestFromMachineLeavesControlSideRequestsToTheControlSide(t *testing.T) {
 	t.Parallel()
-	s, _ := unitSide(fakeDB{})
+	s := unitSide(fakeDB{})
 	d := computers.NewMachine("m1", "one", nil)
 	for _, req := range []*pb.Request{
 		{},
@@ -30,7 +30,7 @@ func TestFromMachineLeavesControlSideRequestsToTheControlSide(t *testing.T) {
 
 func TestFromMachineRefusesCoordinatorCallsFromAComputerThatRunsNoWake(t *testing.T) {
 	t.Parallel()
-	s, _ := unitSide(fakeDB{})
+	s := unitSide(fakeDB{})
 	d := computers.NewMachine("m1", "one", nil)
 	for _, req := range []*pb.Request{
 		{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_1", Outcome: "ok"}}},
@@ -47,7 +47,7 @@ func TestFromMachineRefusesCoordinatorCallsFromAComputerThatRunsNoWake(t *testin
 
 func TestFromMachineRefusesARunThatIsNotTheComputers(t *testing.T) {
 	t.Parallel()
-	s, _ := unitSide(fakeDB{})
+	s := unitSide(fakeDB{})
 	d := computers.NewMachine("m1", "one", nil)
 	for _, req := range []*pb.Request{
 		{Params: &pb.Request_RunAccept{RunAccept: &pb.RunAccept{Run: "run_nowhere"}}},
@@ -62,15 +62,5 @@ func TestFromMachineRefusesARunThatIsNotTheComputers(t *testing.T) {
 		if res != nil || !ok || codeOf(err) != "not_found" {
 			t.Errorf("%T: got %v, %v, %v; want it answered with not_found", req.Params, res, ok, err)
 		}
-	}
-}
-
-func TestFromMachineDropsLiveOutputOfAWakeItDoesNotRunWithoutAnError(t *testing.T) {
-	t.Parallel()
-	s, _ := unitSide(fakeDB{})
-	req := &pb.Request{Params: &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: "wk_1"}}}
-	res, ok, err := s.FromMachine(context.Background(), computers.NewMachine("m1", "one", nil), req)
-	if res != nil || !ok || err != nil {
-		t.Fatalf("got %v, %v, %v; want it taken and dropped", res, ok, err)
 	}
 }

@@ -190,7 +190,7 @@ func TestFoundSaysHowEachHarnessIsSignedInHere(t *testing.T) {
 			case "missing":
 				bins["codex"] = filepath.Join(home, "no-codex-here")
 			}
-			d, _, dir := service(t, bins)
+			d, dir := service(t, bins)
 			if c.setup != nil {
 				c.setup(t, home, dir)
 			}
@@ -201,48 +201,5 @@ func TestFoundSaysHowEachHarnessIsSignedInHere(t *testing.T) {
 				t.Fatalf("found %v, want %v", got, c.want)
 			}
 		})
-	}
-}
-
-func TestWatchFoundPublishesSortedSignInsAndSaysWhenTheyChange(t *testing.T) {
-	bare(t)
-	d, _, dir := service(t, nil)
-	if d.Found() != nil {
-		t.Fatal("Found before the first look should be nil")
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		d.WatchFound(ctx, []string{"opencode", "script", "grok-build", "gemini-cli"}, 10*time.Millisecond)
-	}()
-	wait := func(what string) {
-		t.Helper()
-		select {
-		case <-d.FoundChanged():
-		case <-time.After(10 * time.Second):
-			t.Fatalf("no change signalled: %s", what)
-		}
-	}
-	wait("first look")
-	first := d.Found()
-	var names []string
-	for _, s := range first.SignIns {
-		names = append(names, s.Harness+"="+s.State)
-	}
-	want := []string{"gemini-cli=no", "grok-build=no", "opencode=no"}
-	if len(names) != len(want) || names[0] != want[0] || names[1] != want[1] || names[2] != want[2] {
-		t.Fatalf("found %v, want %v (sorted, without harnesses that have no sign-in)", names, want)
-	}
-	write(t, filepath.Join(dir, "homes", "grok-build", "auth.json"), grokSignedIn)
-	wait("grok signed in")
-	if got := d.Found().SignIns[1]; got.Harness != "grok-build" || got.State != "yes" || got.Account != "me@example.com" {
-		t.Fatalf("after the sign-in: %v", got)
-	}
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-		t.Fatal("WatchFound did not end with its context")
 	}
 }

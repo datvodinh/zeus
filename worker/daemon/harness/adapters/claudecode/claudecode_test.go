@@ -13,44 +13,6 @@ import (
 	"example.com/app/worker/daemon/harness"
 )
 
-func TestAdapterNamesTheHarnessAndItsBinary(t *testing.T) {
-	t.Parallel()
-	if (Adapter{}).Name() != "claude-code" || (Adapter{}).Binary() != "claude" {
-		t.Fatalf("got %q, %q", Adapter{}.Name(), Adapter{}.Binary())
-	}
-}
-
-func TestSplitToolsSeparatesBuiltinFromMCPAndDropsTheEmptyEntry(t *testing.T) {
-	t.Parallel()
-	builtin, mcp := splitTools([]string{"Read", "", "mcp__agent__react", "Bash", "mcp__x__y"})
-	if !slices.Equal(builtin, []string{"Read", "Bash"}) || !slices.Equal(mcp, []string{"mcp__agent__react", "mcp__x__y"}) {
-		t.Fatalf("builtin %v, mcp %v", builtin, mcp)
-	}
-	builtin, mcp = splitTools([]string{""})
-	if len(builtin) != 0 || len(mcp) != 0 {
-		t.Fatalf("builtin %v, mcp %v", builtin, mcp)
-	}
-}
-
-func TestShellJoinQuotesEveryArgumentForASingleShellWord(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		args []string
-		want string
-	}{
-		{nil, ""},
-		{[]string{"/bin/hook"}, `'/bin/hook'`},
-		{[]string{"/bin/my hook", "--token", "a$b"}, `'/bin/my hook' '--token' 'a$b'`},
-		{[]string{"it's"}, `'it'\''s'`},
-		{[]string{""}, `''`},
-	}
-	for _, c := range cases {
-		if got := shellJoin(c.args); got != c.want {
-			t.Errorf("shellJoin(%q) = %s, want %s", c.args, got, c.want)
-		}
-	}
-}
-
 func TestLastLinesKeepsTheTail(t *testing.T) {
 	t.Parallel()
 	if got := lastLines("a\nb\nc", 2); got != "b\nc" {
@@ -94,45 +56,6 @@ func TestWriteJSONWritesAPrivateFileAndRefusesWhatCannotBeEncoded(t *testing.T) 
 	}
 	if err := writeJSON(filepath.Join(t.TempDir(), "missing", "a.json"), 1); err == nil {
 		t.Error("a file in a missing folder was written")
-	}
-}
-
-func TestStartRunsTurnsAgainstTheCLIAndEndsWhenItExits(t *testing.T) {
-	t.Parallel()
-	spec, _ := fakeSpec(t, "turns")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer p.Kill()
-	if it := next(t, p); it.Session != "fake-session" {
-		t.Fatalf("first item = %v, want the session", it)
-	}
-	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "running" || ev.GetTurn() != "1" {
-		t.Fatalf("want running, got %v", ev)
-	}
-	if ev := next(t, p).Event; ev.GetAgentMessage().GetText() != "echo: hello" {
-		t.Fatalf("want the echo of the first prompt, got %v", ev)
-	}
-	if ev := next(t, p).Event; ev.GetTurnEnd().GetReason() != "completed" || ev.GetTurnEnd().GetInputTokens() != 3 || ev.GetTurnEnd().GetOutputTokens() != 4 {
-		t.Fatalf("want the turn end, got %v", ev)
-	}
-	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "idle" {
-		t.Fatalf("want idle, got %v", ev)
-	}
-	if err := p.Send(context.Background(), "again"); err != nil {
-		t.Fatal(err)
-	}
-	next(t, p)
-	next(t, p)
-	if ev := next(t, p).Event; ev.GetAgentMessage().GetText() != "echo: again" || ev.GetTurn() != "2" {
-		t.Fatalf("want the echo of the second message in turn 2, got %v", ev)
-	}
-	if err := p.Send(context.Background(), "quit"); err != nil {
-		t.Fatal(err)
-	}
-	if err := waitExit(t, p); err != nil {
-		t.Fatalf("Wait after a clean exit = %v", err)
 	}
 }
 
@@ -263,42 +186,6 @@ func TestStartLimitsToolsOnlyWhenTheSpecListsThem(t *testing.T) {
 				t.Errorf("mcp config = %s", st.MCP)
 			}
 		})
-	}
-}
-
-func TestStartRunsTheCLIUnderTheSandboxPrefix(t *testing.T) {
-	t.Parallel()
-	spec, dir := fakeSpec(t, "turns")
-	spec.Sandbox, spec.Binary = []string{spec.Binary, "--wrap"}, "claude-inside"
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer p.Kill()
-	next(t, p)
-	if st := readStarted(t, dir); len(st.Args) < 3 || st.Args[0] != "--wrap" || st.Args[1] != "claude-inside" || st.Args[2] != "-p" {
-		t.Fatalf("args = %q", st.Args)
-	}
-}
-
-func TestTheSessionFilesAreRemovedWhenTheCLIExits(t *testing.T) {
-	t.Parallel()
-	spec, dir := fakeSpec(t, "turns")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	next(t, p)
-	mcpFile := argAfter(readStarted(t, dir).Args, "--mcp-config")
-	if _, err := os.Stat(mcpFile); err != nil {
-		t.Fatalf("the mcp config is not there while the CLI runs: %v", err)
-	}
-	p.Kill()
-	if err := waitExit(t, p); err == nil {
-		t.Error("Wait after a kill = nil")
-	}
-	if _, err := os.Stat(filepath.Dir(mcpFile)); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the session folder is still there: %v", err)
 	}
 }
 

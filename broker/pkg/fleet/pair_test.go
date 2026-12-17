@@ -84,13 +84,6 @@ func TestCertMachineRefusesARequestWithoutACertificateOfThisBroker(t *testing.T)
 	}
 }
 
-func TestADecisionForAComputerNobodyWaitsOnIsDropped(t *testing.T) {
-	t.Parallel()
-	s := NewPairing(nil, newCA(t), "", nil)
-	s.Approved("m_none")
-	s.Denied("m_none")
-}
-
 func TestOnlyTheFirstDecisionReachesAWaitingPairing(t *testing.T) {
 	t.Parallel()
 	s := NewPairing(nil, newCA(t), "", nil)

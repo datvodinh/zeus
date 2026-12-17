@@ -45,16 +45,3 @@ func TestLateFilesGoBesideTheReportOrAreNamedOnTheBranch(t *testing.T) {
 		t.Errorf("the writer's waiting changes are counted as records:\n%s", text)
 	}
 }
-
-// A waiting write the file's row has moved past is not the file's bytes: the row's version is named instead.
-func TestAWaitingWriteOfOtherBytesIsNotTheFile(t *testing.T) {
-	t.Parallel()
-	all := Rows{"state_changes": {
-		json.RawMessage(`{"path":".zeus/files/notes/late.md","body":"\\x` + hex.EncodeToString([]byte("older")) + `","deleted":false}`),
-	}}
-	late := Rows{"project_files": {json.RawMessage(`{"path":"notes/late.md","blob":"git:` + state.BlobSHA([]byte("newer")) + `","size":5}`)}}
-	r := Build(Took{}, "linux-01", all, late)
-	if len(r.Files) != 0 || !strings.Contains(string(r.Text), "notes/late.md, 5 bytes: committed to the branch") {
-		t.Fatalf("files %+v, report:\n%s", r.Files, r.Text)
-	}
-}

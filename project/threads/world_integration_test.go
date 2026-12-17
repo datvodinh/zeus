@@ -117,16 +117,6 @@ func (l *link) assigned() []*pb.RunAssigned {
 	return out
 }
 
-func (l *link) cancels() []*pb.RunCancel {
-	var out []*pb.RunCancel
-	for _, ev := range l.events() {
-		if c := ev.GetRunCancel(); c != nil {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
 // machine is an approved computer with these harnesses; it is not connected until connect.
 func (w *world) machine(id string, facts computers.Facts) store.Machine {
 	w.t.Helper()
@@ -198,15 +188,6 @@ func (w *world) events(stream string) []*pb.StreamEvent {
 		w.t.Fatalf("read %s: %v", stream, err)
 	}
 	return evs
-}
-
-// kinds are the kinds of a stream's events, in order.
-func (w *world) kinds(stream string) []string {
-	var out []string
-	for _, ev := range w.events(stream) {
-		out = append(out, eventlog.KindOf(ev))
-	}
-	return out
 }
 
 func (w *world) count(sql string, args ...any) int {

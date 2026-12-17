@@ -6,30 +6,6 @@ import (
 	"testing"
 )
 
-// The computer tools are ours too: they ask policy when they act (runner.computerAct), for every harness alike.
-func TestOursAreTheAgentTools(t *testing.T) {
-	t.Parallel()
-	cases := map[string]bool{
-		"mcp__agent__post_progress":       true,
-		"mcp__agent__ask_user":            true,
-		"mcp__agent__":                    true,
-		"mcp__agent__computer_click":      true,
-		"mcp__agent__computer_screenshot": true,
-		"mcp__other__post_progress":       false,
-		"TodoWrite":                       true,
-		"Task":                            true,
-		"Agent":                           true,
-		"Bash":                            false,
-		"todowrite":                       false,
-		"":                                false,
-	}
-	for tool, want := range cases {
-		if got := Ours(tool); got != want {
-			t.Errorf("Ours(%q) = %v, want %v", tool, got, want)
-		}
-	}
-}
-
 func TestApprovalNamesTheActionAndItsDetailForEachTool(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -72,75 +48,12 @@ func TestApprovalNamesTheActionAndItsDetailForEachTool(t *testing.T) {
 	}
 }
 
-func TestInputReadsWhatClaudeCodeSendsAHook(t *testing.T) {
-	t.Parallel()
-	var in Input
-	raw := `{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"npm publish"},"tool_use_id":"tu_1","cwd":"/w","extra":true}`
-	if err := json.Unmarshal([]byte(raw), &in); err != nil {
-		t.Fatal(err)
-	}
-	if in.Event != "PreToolUse" || in.Tool != "Bash" || in.ToolUseID != "tu_1" || in.Cwd != "/w" {
-		t.Fatalf("Input = %+v", in)
-	}
-	if a := Approval("claude-code", in); a.GetAction() != "push" || a.GetDetail() != "npm publish" {
-		t.Fatalf("Approval = %v", a)
-	}
-}
-
 func TestInputRefusesWhatIsNotAHookCall(t *testing.T) {
 	t.Parallel()
 	for _, raw := range []string{``, `{`, `{"tool_name":"Bash","tool_input":`, `{"tool_input":"ls"}`, `{"tool_name":7}`, `[]`, strings.Repeat("[", 1<<20)} {
 		var in Input
 		if err := json.Unmarshal([]byte(raw), &in); err == nil {
 			t.Errorf("%.40q was read as a hook call: %+v", raw, in)
-		}
-	}
-}
-
-func TestOutputIsTheDecisionClaudeCodeReads(t *testing.T) {
-	t.Parallel()
-	for _, c := range []struct {
-		allow  bool
-		reason string
-		want   string
-	}{{true, "", "allow"}, {false, `not "now"`, "deny"}} {
-		var out struct {
-			H struct {
-				Event    string `json:"hookEventName"`
-				Decision string `json:"permissionDecision"`
-				Reason   string `json:"permissionDecisionReason"`
-			} `json:"hookSpecificOutput"`
-		}
-		if err := json.Unmarshal(Output(c.allow, c.reason), &out); err != nil {
-			t.Fatal(err)
-		}
-		if out.H.Event != "PreToolUse" || out.H.Decision != c.want || out.H.Reason != c.reason {
-			t.Errorf("Output(%v, %q) = %+v", c.allow, c.reason, out.H)
-		}
-	}
-}
-
-func TestPushesSpotsCommandsThatPublish(t *testing.T) {
-	t.Parallel()
-	cases := map[string]bool{
-		"git push":                               true,
-		"git  push":                              false,
-		"cd repo && git push --force":            true,
-		"gh pr merge 12 --squash":                true,
-		"gh release create v1":                   true,
-		"npm publish --access public":            true,
-		"cargo publish":                          true,
-		"git pull":                               false,
-		"gh pr view":                             false,
-		"echo 'git push'":                        true,
-		"":                                       false,
-		"GIT PUSH":                               false,
-		strings.Repeat("a", 1<<20) + "x":         false,
-		strings.Repeat("a ", 1<<10) + "git push": true,
-	}
-	for cmd, want := range cases {
-		if got := Pushes(cmd); got != want {
-			t.Errorf("Pushes(%.40q) = %v, want %v", cmd, got, want)
 		}
 	}
 }

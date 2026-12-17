@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"reflect"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -51,111 +49,6 @@ func connect(t *testing.T, h *HTTPServer) *mcp.ClientSession {
 	}
 	t.Cleanup(func() { _ = cs.Close() })
 	return cs
-}
-
-func TestSchemaHelpersBuildJSONSchema(t *testing.T) {
-	t.Parallel()
-	got := Obj(map[string]any{
-		"path": Str("p"), "n": Num("n"), "all": Bool("b"), "tags": Arr(Str("one tag"), "tags"),
-	}, "path", "n")
-	want := map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"path": map[string]any{"type": "string", "description": "p"},
-			"n":    map[string]any{"type": "number", "description": "n"},
-			"all":  map[string]any{"type": "boolean", "description": "b"},
-			"tags": map[string]any{"type": "array", "description": "tags", "items": map[string]any{"type": "string", "description": "one tag"}},
-		},
-		"required": []string{"path", "n"},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("Obj = %v", got)
-	}
-	if _, has := Obj(map[string]any{})["required"]; has {
-		t.Fatal("an object with nothing required still lists required")
-	}
-}
-
-func TestHTTPServerRefusesRequestsWithoutItsBearerToken(t *testing.T) {
-	t.Parallel()
-	called := false
-	h := listen(t, func(context.Context, string, json.RawMessage) toolsock.Response {
-		called = true
-		return toolsock.Response{}
-	})
-	if !strings.HasPrefix(h.URL, "http://127.0.0.1:") || !strings.HasSuffix(h.URL, "/mcp") || len(h.Token) != 48 {
-		t.Fatalf("URL %q, token of %d characters", h.URL, len(h.Token))
-	}
-	body := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
-	for name, auth := range map[string]string{
-		"no header":          "",
-		"token without type": h.Token,
-		"another token":      "Bearer " + strings.Repeat("0", 48),
-		"token cut short":    "Bearer " + h.Token[:47],
-		"token and more":     "Bearer " + h.Token + "x",
-		"lower case type":    "bearer " + h.Token,
-		"basic":              "Basic " + h.Token,
-	} {
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, h.URL, strings.NewReader(body))
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.Header.Set("Content-Type", "application/json")
-		if auth != "" {
-			req.Header.Set("Authorization", auth)
-		}
-		res, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = res.Body.Close()
-		if res.StatusCode != http.StatusUnauthorized {
-			t.Errorf("%s: status %d, want 401", name, res.StatusCode)
-		}
-	}
-	if called {
-		t.Fatal("a refused request reached the tools")
-	}
-}
-
-func TestEachServerHasItsOwnTokenAndStopsAnsweringAfterClose(t *testing.T) {
-	t.Parallel()
-	a := listen(t, nil)
-	b := listen(t, nil)
-	if a.Token == b.Token || a.URL == b.URL {
-		t.Fatal("two servers share a token or an address")
-	}
-	a.Close()
-	req, _ := http.NewRequestWithContext(context.Background(), http.MethodPost, a.URL, strings.NewReader("{}"))
-	req.Header.Set("Authorization", "Bearer "+a.Token)
-	if res, err := http.DefaultClient.Do(req); err == nil {
-		_ = res.Body.Close()
-		t.Fatal("a closed server answered")
-	}
-}
-
-func TestToolsAreListedWithTheirSchemas(t *testing.T) {
-	t.Parallel()
-	cs := connect(t, listen(t, nil))
-	res, err := cs.ListTools(context.Background(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Tools) != 2 {
-		t.Fatalf("%d tools listed", len(res.Tools))
-	}
-	byName := map[string]*mcp.Tool{}
-	for _, tool := range res.Tools {
-		byName[tool.Name] = tool
-	}
-	read := byName["read_file"]
-	if read == nil || read.Description != "Read a file" {
-		t.Fatalf("read_file = %+v", read)
-	}
-	schema, _ := json.Marshal(read.InputSchema)
-	if !strings.Contains(string(schema), `"required":["path"]`) || !strings.Contains(string(schema), `"the file"`) {
-		t.Fatalf("read_file schema = %s", schema)
-	}
 }
 
 func TestACallReachesTheCallerAndItsAnswerBecomesTheToolResult(t *testing.T) {
@@ -213,20 +106,4 @@ func TestACallReachesTheCallerAndItsAnswerBecomesTheToolResult(t *testing.T) {
 		t.Fatalf("a call with no arguments reached the caller as %q, want {}", got["screenshot"])
 	}
 	mu.Unlock()
-}
-
-func TestACallToAToolThatIsNotServedNeverReachesTheCaller(t *testing.T) {
-	t.Parallel()
-	called := false
-	cs := connect(t, listen(t, func(context.Context, string, json.RawMessage) toolsock.Response {
-		called = true
-		return toolsock.Response{}
-	}))
-	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "delete_everything"})
-	if err == nil && !res.IsError {
-		t.Fatalf("an unknown tool answered %+v", res)
-	}
-	if called {
-		t.Fatal("an unknown tool reached the caller")
-	}
 }

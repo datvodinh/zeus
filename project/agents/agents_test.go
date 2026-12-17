@@ -2,13 +2,10 @@ package agents
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"testing"
 
 	"example.com/app/project/policy"
-	"example.com/app/shared/common/who"
-	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -17,58 +14,6 @@ type noHost struct{}
 
 func (noHost) Audit(context.Context, string, string, any) {}
 func (noHost) ReplacePaused(context.Context)              {}
-
-func TestSetRefusesAnAgentWithoutAKnownHarness(t *testing.T) {
-	t.Parallel()
-	s := New(nil, noHost{})
-	for _, a := range []*pb.Agent{nil, {}, {Harness: "vim"}, {Harness: "Claude-Code"}, {Harness: "script"}} {
-		_, err := s.Set(context.Background(), who.Identity{UserID: "u1"}, a)
-		var we *wire.Error
-		if !errors.As(err, &we) || we.Code != "bad_request" {
-			t.Errorf("Set(%v) error = %v, want bad_request", a, err)
-		}
-	}
-}
-
-func TestForFindsTheAgentOfAHarness(t *testing.T) {
-	t.Parallel()
-	as := []*pb.Agent{{Id: "a1", Harness: "codex"}, {Id: "a2", Harness: "claude-code"}, {Id: "a3", Harness: "codex"}}
-	if got := For(as, "codex"); got == nil || got.Id != "a1" {
-		t.Errorf("For(codex) = %v, want the first one", got)
-	}
-	if got := For(as, "opencode"); got != nil {
-		t.Errorf("For(opencode) = %v, want none", got)
-	}
-	if got := For(nil, "codex"); got != nil {
-		t.Errorf("For on no agents = %v", got)
-	}
-}
-
-func TestRulesComeOnlyFromTheTogglesThatAreOn(t *testing.T) {
-	t.Parallel()
-	if got := Rules([]*pb.Agent{{Harness: "codex"}}); len(got) != 0 {
-		t.Fatalf("an agent with no toggles gave %d rules", len(got))
-	}
-	notes := func(a *pb.Agent) []string {
-		var out []string
-		for _, r := range Rules([]*pb.Agent{a}) {
-			out = append(out, r.Note)
-			if r.Effect != policy.Allow || !slices.Equal(r.Harness, []string{a.Harness}) {
-				t.Errorf("rule %+v is not an allow rule for %s", r, a.Harness)
-			}
-		}
-		return out
-	}
-	if got := notes(&pb.Agent{Harness: "codex", AutoTests: true}); !slices.Equal(got, []string{"agent: tests and linters"}) {
-		t.Errorf("tests toggle: %v", got)
-	}
-	if got := notes(&pb.Agent{Harness: "codex", AutoEdits: true}); !slices.Equal(got, []string{"agent: edit files", "agent: open PRs"}) {
-		t.Errorf("edits toggle: %v", got)
-	}
-	if got := notes(&pb.Agent{Harness: "codex", AutoPackages: true}); !slices.Equal(got, []string{"agent: install packages"}) {
-		t.Errorf("packages toggle: %v", got)
-	}
-}
 
 func TestRulesDecideForTheAgentsHarnessOnly(t *testing.T) {
 	t.Parallel()

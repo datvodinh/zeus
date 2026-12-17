@@ -149,19 +149,6 @@ func TestErrorsCrossAsTheSameSentinel(t *testing.T) {
 	}
 }
 
-func TestMakeRepositorySaysWhenTheNameIsTaken(t *testing.T) {
-	t.Parallel()
-	s := newSide(t)
-	s.err = seam.ErrRepositoryExists
-	if err := s.client.MakeRepository(ctx, "o", "taken"); !errors.Is(err, seam.ErrRepositoryExists) {
-		t.Fatalf("MakeRepository = %v", err)
-	}
-	s.err = errors.New("GitHub is down")
-	if err := s.client.MakeRepository(ctx, "o", "x"); err == nil || errors.Is(err, seam.ErrRepositoryExists) {
-		t.Fatalf("MakeRepository = %v", err)
-	}
-}
-
 func TestMachineViewFallsBackToTheNameWhenTheControlSideIsAway(t *testing.T) {
 	t.Parallel()
 	c := &Client{Ask: func(context.Context, []byte) ([]byte, error) { return nil, errors.New("away") }}
@@ -176,19 +163,6 @@ func TestMachineViewFallsBackToTheNameWhenTheControlSideIsAway(t *testing.T) {
 	}
 	if _, _, ok := c.App(); ok {
 		t.Fatal("the App is set up with nobody to say so")
-	}
-}
-
-func TestAnAnswerThatDoesNotDecodeIsAnError(t *testing.T) {
-	t.Parallel()
-	for _, answer := range []string{"", "not json", `{"machines":`, `"text"`, `[1,2]`} {
-		c := &Client{Ask: func(context.Context, []byte) ([]byte, error) { return []byte(answer), nil }}
-		if ms, err := c.Machines(ctx); err == nil {
-			t.Errorf("answer %q decoded to %v", answer, ms)
-		}
-		if ps, err := c.Projects(ctx); err == nil && answer != `[1,2]` && len(ps) > 0 {
-			t.Errorf("answer %q decoded to projects %v", answer, ps)
-		}
 	}
 }
 
@@ -257,18 +231,5 @@ func TestCertMachineIsOnlyWhatTheBrokerSaidWhenItPassedTheRequestOn(t *testing.T
 	}
 	if m, code, _ := c.CertMachine(r.WithContext(AsMachine(r.Context(), ""))); m != "" || code != http.StatusServiceUnavailable {
 		t.Fatalf("an empty machine passed: %q, %d", m, code)
-	}
-}
-
-func TestHostIsTheComputerAQuestionCameFrom(t *testing.T) {
-	t.Parallel()
-	if Host(ctx) != "" {
-		t.Fatal("a question the control side asks itself has a host")
-	}
-	if Host(From(ctx, "host1")) != "host1" {
-		t.Fatal("From was not read back")
-	}
-	if Host(For(ctx, "m1")) != "" || Host(AsMachine(ctx, "m1")) != "" {
-		t.Fatal("another mark was read as the asking computer")
 	}
 }

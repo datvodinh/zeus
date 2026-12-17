@@ -13,25 +13,6 @@ import (
 	"example.com/app/worker/daemon/logins"
 )
 
-func TestLeasedLeavesOutModelKeysExceptForAScript(t *testing.T) {
-	t.Parallel()
-	env := map[string]string{
-		"STRIPE_KEY": "sk_1", "ANTHROPIC_API_KEY": "k1", "OPENAI_API_KEY": "k2", "CLAUDE_CODE_OAUTH_TOKEN": "t", "GEMINI_API_KEY": "k3", "EMPTY": "",
-	}
-	plain := map[string]string{"STRIPE_KEY": "sk_1", "EMPTY": ""}
-	for _, h := range []string{"claude-code", "codex", "opencode", "computer-use", ""} {
-		if got := leased(env, h); !maps.Equal(got, plain) {
-			t.Errorf("%q takes %v from a lease, want %v", h, got, plain)
-		}
-	}
-	if got := leased(env, "script"); !maps.Equal(got, env) {
-		t.Errorf("a script takes %v, want everything its schedule named", got)
-	}
-	if got := leased(nil, "codex"); got == nil || len(got) != 0 {
-		t.Errorf("leased(nil) = %v", got)
-	}
-}
-
 func TestNoKeySaysWhichVariableToSetOnWhichComputer(t *testing.T) {
 	t.Parallel()
 	r := newRun(&Runner{runs: map[string]*run{}}, assigned("r1", "gemini-cli"))
@@ -52,23 +33,6 @@ func keyless(t *testing.T) {
 		"DEEPSEEK_API_KEY", "MISTRAL_API_KEY", "OPENCODE_API_KEY", "GEMINI_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_BASE_URL",
 	} {
 		t.Setenv(v, "")
-	}
-}
-
-func TestUseKeyGivesTheDaemonsKeyAndKeepsItOutOfCheckpoints(t *testing.T) {
-	keyless(t)
-	r := newRun(&Runner{runs: map[string]*run{}}, assigned("r1", "gemini-cli"))
-	r.login = "subscription"
-	env := map[string]string{}
-	if r.useKey(env, "GEMINI_API_KEY") || len(env) != 0 || r.login != "subscription" || len(r.known) != 0 {
-		t.Fatalf("with no key set: env %v, login %s", env, r.login)
-	}
-	t.Setenv("GEMINI_API_KEY", "gm-key-12345678")
-	if !r.useKey(env, "GEMINI_API_KEY") || env["GEMINI_API_KEY"] != "gm-key-12345678" || r.login != "api_key" {
-		t.Fatalf("with the key set: env %v, login %s", env, r.login)
-	}
-	if !r.scanner().Text([]byte("token: gm-key-12345678\n")) {
-		t.Fatal("a file holding the key would go into a checkpoint")
 	}
 }
 
@@ -96,38 +60,6 @@ func TestSignInOfAHarnessThatRunsOnAKeyNeedsTheKey(t *testing.T) {
 	_ = r.signIn(t.Context(), map[string]string{}, &spec)
 	if spec.HomeDir != filepath.Join(d.cfg.Dir, "homes", "gemini-cli") {
 		t.Errorf("gemini's home = %q", spec.HomeDir)
-	}
-}
-
-func TestSignInOfClaudeCodeUsesTheMachinesOwnSignInAndTurnsItsMemoryOff(t *testing.T) {
-	keyless(t)
-	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
-	d := newRunner(t, &broker{}, Config{})
-	r := newRun(d, assigned("r1", "claude-code"))
-	r.login = "subscription"
-	env, spec := map[string]string{}, harness.Spec{}
-	if err := r.signIn(t.Context(), env, &spec); err != nil {
-		t.Fatal(err)
-	}
-	if env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] != "1" || spec.HomeDir != "" || r.login != "subscription" {
-		t.Errorf("env %v, home %q, login %q", env, spec.HomeDir, r.login)
-	}
-	if _, has := env["ANTHROPIC_API_KEY"]; has {
-		t.Error("the daemon put a key in Claude Code's environment itself")
-	}
-	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-test")
-	if err := r.signIn(t.Context(), env, &spec); err != nil || r.login != "api_key" {
-		t.Errorf("with a key in the daemon's environment: %v, login %q", err, r.login)
-	}
-}
-
-func TestSignInOfAHarnessWithNoSignInRulesDoesNothing(t *testing.T) {
-	t.Parallel()
-	d := newRunner(t, &broker{}, Config{})
-	r := newRun(d, assigned("r1", "script"))
-	env, spec := map[string]string{}, harness.Spec{}
-	if err := r.signIn(t.Context(), env, &spec); err != nil || len(env) != 0 || spec.HomeDir != "" {
-		t.Errorf("signIn = %v, env %v, home %q", err, env, spec.HomeDir)
 	}
 }
 

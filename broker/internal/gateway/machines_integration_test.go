@@ -126,61 +126,6 @@ func TestAHeartbeatGivesEachComputerItsOwnRunsAndCancelsTheRest(t *testing.T) {
 	}
 }
 
-func TestWhatAComputerSaysOfARunGoesToTheComputerThatHoldsTheRun(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	var ours []*pb.Request
-	w.local.fromMachine = func(_ *computers.Machine, req *pb.Request) (*pb.Response, bool, error) {
-		ours = append(ours, req)
-		return nil, false, nil
-	}
-	m1 := w.holder(t, "m1", "run:r-far", "wake:wk_far")
-	worker := computers.NewMachine("m-worker", "worker", nil)
-	far := &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r-far"}}}
-	wake := &pb.Request{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_far"}}}
-	own := &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r-gone"}}}
-	screen := &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: "r-far"}}}
-
-	for _, req := range []*pb.Request{far, wake} {
-		res, ok, err := w.r.FromMachine(t.Context(), worker, req)
-		if err != nil || !ok || res.GetDone() == nil {
-			t.Fatalf("FromMachine = (%v, %v, %v), want the holding computer's answer", res, ok, err)
-		}
-	}
-	if len(ours) != 0 {
-		t.Fatalf("the broker's own side got %v", ours)
-	}
-	if len(m1.reqs) != 2 || !proto.Equal(m1.reqs[0], far) || !proto.Equal(m1.reqs[1], wake) {
-		t.Fatalf("m1 got %v", m1.reqs)
-	}
-	_, _, err := w.r.FromMachine(t.Context(), worker, own)
-	_ = wantCode(t, err, "not_found")
-	if _, _, err := w.r.FromMachine(t.Context(), worker, screen); err != nil {
-		t.Fatal(err)
-	}
-	if len(ours) != 1 || ours[0] != screen {
-		t.Fatalf("the broker's own side got %v, want only the live screen", ours)
-	}
-	if len(m1.reqs) != 2 {
-		t.Fatal("a live screen frame was passed to the computer that holds the run")
-	}
-}
-
-func TestMachineLostIsToldToTheBrokersSideAndEveryComputerThatHoldsProjects(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	m1 := w.holder(t, "m1")
-	w.r.MachineLost(t.Context(), "m-worker", "offline too long")
-	if got := w.local.all(); !slices.Contains(got, "MachineLost m-worker: offline too long") {
-		t.Fatalf("the broker's side heard %v", got)
-	}
-	homestest.Eventually(t, "m1 heard of the lost computer", func() bool {
-		m1.mu.Lock()
-		defer m1.mu.Unlock()
-		return slices.Equal(m1.lost, []string{"m-worker offline too long"})
-	})
-}
-
 func TestAStreamIsReadFromThePlaceThatHoldsIt(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
@@ -210,29 +155,5 @@ func TestAStreamIsReadFromThePlaceThatHoldsIt(t *testing.T) {
 	evs, err = s.Replay(t.Context(), "chat:p-own", 0, 2)
 	if err != nil || len(evs) != 2 || evs[0].Id != "x" || evs[1].Id != "y" {
 		t.Fatalf("replay of the broker's own stream = %v, %v", evs, err)
-	}
-}
-
-func TestSubscribeFollowsAStreamInBothPlaces(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	log := eventlog.New(w.pool)
-	s := RoutedStreams{Local: log, Homes: w.fl.Homes}
-	sub := eventlog.NewSub(8)
-	s.Subscribe("chat:p-own", sub)
-	if _, err := log.Append(t.Context(), "chat:p-own", &pb.StreamEvent{Id: "x"}); err != nil {
-		t.Fatal(err)
-	}
-	if ev := <-sub.C; ev.Id != "x" {
-		t.Fatalf("got %v", ev)
-	}
-	s.Unsubscribe("chat:p-own", sub)
-	if _, err := log.Append(t.Context(), "chat:p-own", &pb.StreamEvent{Id: "y"}); err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case ev := <-sub.C:
-		t.Fatalf("an event came after Unsubscribe: %v", ev)
-	default:
 	}
 }

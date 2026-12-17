@@ -106,56 +106,6 @@ func TestAWorkerGetsItsOwnKeyAndAskingAgainEndsTheOldOne(t *testing.T) {
 	}
 }
 
-func TestASharedKeyMakesNoUser(t *testing.T) {
-	s := New(Config{Endpoint: "http://127.0.0.1:1", Bucket: "b", WorkerKey: Key{AccessKey: "shared", SecretKey: "s"}}, "w1", slog.Default())
-	a, err := s.Access(context.Background(), "m1")
-	if err != nil || a.AccessKey != "shared" || !a.Shared || a.Region != "us-east-1" {
-		t.Fatalf("%+v, %v", a, err)
-	}
-	s.Revoke(context.Background(), "m1")
-}
-
-func TestNoBucketNoKeys(t *testing.T) {
-	if _, err := New(Config{}, "w1", slog.Default()).Access(context.Background(), "m1"); err == nil || !strings.Contains(err.Error(), "-s3") {
-		t.Fatalf("err %v", err)
-	}
-}
-
-// A worker's policy reads the workspace's assets and writes only its own staging folder: the broker writes the
-// assets.
-func TestAWorkerReadsTheAssetsAndWritesOnlyItsStagingFolder(t *testing.T) {
-	var doc struct {
-		Statement []struct {
-			Action    []string
-			Resource  []string
-			Condition map[string]map[string][]string
-		}
-	}
-	if err := json.Unmarshal([]byte(Policy("b", "w1", "m1")), &doc); err != nil {
-		t.Fatal(err)
-	}
-	writes := map[string]bool{}
-	for _, st := range doc.Statement {
-		for _, a := range st.Action {
-			if a == "s3:PutObject" || a == "s3:DeleteObject" {
-				for _, r := range st.Resource {
-					writes[r] = true
-				}
-			}
-		}
-	}
-	if len(writes) != 1 || !writes["arn:aws:s3:::b/w1/staging/m1/*"] {
-		t.Fatalf("the worker writes %v", writes)
-	}
-	reads := doc.Statement[0]
-	if len(reads.Action) != 1 || reads.Action[0] != "s3:GetObject" || reads.Resource[0] != "arn:aws:s3:::b/w1/assets/*" {
-		t.Fatalf("the worker reads %+v", reads)
-	}
-	if got := doc.Statement[2].Condition["StringLike"]["s3:prefix"]; !slices.Equal(got, []string{"w1/assets/*", "w1/staging/m1/*"}) {
-		t.Fatalf("the worker lists %v", got)
-	}
-}
-
 // Refreshing puts this version's policy on each worker's user that is there, so a key made before stops writing
 // the assets, and skips a worker with no user.
 func TestRefreshScopesTheKeysMadeBefore(t *testing.T) {

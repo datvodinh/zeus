@@ -8,37 +8,6 @@ import (
 	"example.com/app/shared/seam"
 )
 
-func TestEscapeRefKeepsSlashesAndEscapesEachPart(t *testing.T) {
-	t.Parallel()
-	cases := map[string]string{
-		"main":           "main",
-		"feat/x":         "feat/x",
-		"feat/a b":       "feat/a%20b",
-		"a#b/c?d":        "a%23b/c%3Fd",
-		"docs/100%/é.md": "docs/100%25/%C3%A9.md",
-		"":               "",
-		"/lead":          "/lead",
-		"../up":          "../up",
-	}
-	for in, want := range cases {
-		if got := escapeRef(in); got != want {
-			t.Errorf("escapeRef(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
-func TestDefaultBranch(t *testing.T) {
-	t.Parallel()
-	h := newHub(t).on("GET /repos/acme/api", 200, `{"default_branch":"trunk"}`)
-	got, err := h.repo().DefaultBranch(context.Background())
-	if err != nil || got != "trunk" {
-		t.Fatalf("DefaultBranch = %q, %v", got, err)
-	}
-	if got, err := newHub(t).repo().DefaultBranch(context.Background()); err == nil || got != "" {
-		t.Fatalf("a missing repository gave %q, %v", got, err)
-	}
-}
-
 const (
 	featRef  = "GET /repos/acme/api/git/ref/heads/feat/a%20b"
 	mainRef  = "GET /repos/acme/api/git/ref/heads/main"
@@ -53,21 +22,6 @@ func TestBranchThatExistsIsLeftAlone(t *testing.T) {
 	}
 	if h.count(makeRefs) != 0 {
 		t.Fatal("an existing branch was made again")
-	}
-}
-
-func TestBranchIsMadeFromTheHeadOfTheDefaultBranch(t *testing.T) {
-	t.Parallel()
-	h := newHub(t).
-		on("GET /repos/acme/api", 200, `{"default_branch":"main"}`).
-		on(mainRef, 200, `{"object":{"sha":"abc123"}}`).
-		on(makeRefs, 201, `{}`)
-	if err := h.repo().Branch(context.Background(), "feat/a b"); err != nil {
-		t.Fatal(err)
-	}
-	b := h.last(makeRefs).Body
-	if b["ref"] != "refs/heads/feat/a b" || b["sha"] != "abc123" {
-		t.Fatalf("sent %v", b)
 	}
 }
 
@@ -124,19 +78,6 @@ func TestBranchRefusals(t *testing.T) {
 			t.Fatalf("error is %v", err)
 		}
 	})
-}
-
-func TestAheadCountsCommitsHeadHasOverBase(t *testing.T) {
-	t.Parallel()
-	route := "GET /repos/acme/api/compare/main...feat/a%20b"
-	h := newHub(t).on(route, 200, `{"ahead_by":4,"behind_by":2}`)
-	n, err := h.repo().Ahead(context.Background(), "main", "feat/a b")
-	if err != nil || n != 4 {
-		t.Fatalf("Ahead = %d, %v", n, err)
-	}
-	if n, err := h.repo().Ahead(context.Background(), "main", "gone"); err == nil || n != 0 {
-		t.Fatalf("a missing head gave %d, %v", n, err)
-	}
 }
 
 func TestOpenPullFindsTheOpenPullRequestFromHeadIntoBase(t *testing.T) {

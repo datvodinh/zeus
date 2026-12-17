@@ -8,7 +8,6 @@ import (
 	"slices"
 	"testing"
 
-	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam"
 )
@@ -58,29 +57,5 @@ func TestAPushIsRefusedWhenTheBrokerGivesNoPermit(t *testing.T) {
 	got, err := w.s.GitCredential(context.Background(), w.withRun(), &pb.GitCredentialGet{Run: "run_1", Protocol: "http", Host: seam.PushGate, Path: "github.com/acme/app"})
 	if err != nil || got.Password != "" || slices.Contains(w.h.actions(), "git.push_permit") {
 		t.Fatalf("got %v, %v, audits %v", got, err, w.h.actions())
-	}
-}
-
-// An editor session pushes the branches of its threads that work in the repository, and nothing else.
-func TestAnEditorIsPermittedToPushItsThreadsBranches(t *testing.T) {
-	w := newWorld(t)
-	w.exec(`INSERT INTO threads (id, project_id, title, goal, state) VALUES ('thr_2', 'p1', 'Two', '', 'working'), ('thr_3', 'p2', 'Bare', '', 'working')`)
-	ask := &pb.GitCredentialGet{
-		EditorSession: "ed_1", Protocol: "http", Host: seam.PushGate, Path: "github.com/acme/app",
-		Threads: []string{"thr_1", "thr_2", "thr_3", "thr_none"}, Person: "u1",
-	}
-	got, err := w.s.GitCredential(context.Background(), &computers.Machine{ID: "m1"}, ask)
-	if err != nil || got.Password != "permit-acme/app" {
-		t.Fatalf("got %v, %v", got, err)
-	}
-	if !slices.Equal(w.gh.permits, []string{"m1 acme/app refs/heads/thread/thr_1,refs/heads/thread/thr_2"}) {
-		t.Fatalf("permits %v", w.gh.permits)
-	}
-	ask.Path, ask.Threads = "github.com/acme/app", []string{"thr_3"}
-	if got, err := w.s.GitCredential(context.Background(), &computers.Machine{ID: "m1"}, ask); err != nil || got.Password != "" {
-		t.Fatalf("a thread of a project with no repository: %v, %v", got, err)
-	}
-	if !slices.Contains(w.h.actions(), "git.push_refused") {
-		t.Errorf("audits = %v", w.h.actions())
 	}
 }

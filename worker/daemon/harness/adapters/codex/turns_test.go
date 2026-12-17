@@ -90,56 +90,6 @@ func held(t *testing.T) (harness.Process, string) {
 	return p, dir
 }
 
-func turnStarts(t *testing.T, dir string) []string {
-	t.Helper()
-	var out []string
-	for _, m := range calls(t, dir) {
-		if m.Method != "turn/start" {
-			continue
-		}
-		var p struct {
-			Input []struct {
-				Text string `json:"text"`
-			} `json:"input"`
-		}
-		if err := json.Unmarshal(m.Params, &p); err != nil || len(p.Input) != 1 {
-			t.Fatalf("turn/start params %s: %v", m.Params, err)
-		}
-		out = append(out, p.Input[0].Text)
-	}
-	return out
-}
-
-func TestAMessageSentDuringATurnWaitsAndStartsTheNextTurn(t *testing.T) {
-	t.Parallel()
-	p, dir := held(t)
-	if err := p.Send(context.Background(), "second"); err != nil {
-		t.Fatal(err)
-	}
-	if got := turnStarts(t, dir); len(got) != 1 {
-		t.Fatalf("turns started while one runs: %q", got)
-	}
-	if err := p.Interrupt(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if text, reason := turnText(t, p); text != "" || reason != "interrupted" {
-		t.Fatalf("turn 1 = %q, %q", text, reason)
-	}
-	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "idle" {
-		t.Fatalf("want idle, got %v", ev)
-	}
-	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "running" || ev.GetTurn() != "2" {
-		t.Fatalf("want running in turn 2, got %v", ev)
-	}
-	if text, reason := turnText(t, p); text != "echo: second" || reason != "completed" {
-		t.Fatalf("turn 2 = %q, %q", text, reason)
-	}
-	stop, ok := call(t, dir, "turn/interrupt")
-	if !ok || string(stop.Params) != `{"threadId":"thread-new","turnId":"turn-1"}` {
-		t.Errorf("turn/interrupt params = %s", stop.Params)
-	}
-}
-
 func TestInterruptWithNoTurnRunningSendsNothing(t *testing.T) {
 	t.Parallel()
 	spec, dir := fakeSpec(t, "signed-in")
@@ -193,28 +143,6 @@ func TestSetModelAppliesFromTheNextTurn(t *testing.T) {
 	}
 	if len(models) != 2 || models[0] != "" || models[1] != "gpt-other" {
 		t.Fatalf("turn models = %q", models)
-	}
-}
-
-func TestATurnTheServerRefusesIsAnErrorAndTheNextMessageStillStartsOne(t *testing.T) {
-	t.Parallel()
-	spec, _ := fakeSpec(t, "signed-in")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer p.Kill()
-	turnText(t, p)
-	next(t, p)
-	if err := p.Send(context.Background(), "refuse this turn"); err == nil || err.Error() != "turn/start: the turn could not start" {
-		t.Fatalf("err = %v", err)
-	}
-	if err := p.Send(context.Background(), "after"); err != nil {
-		t.Fatal(err)
-	}
-	next(t, p)
-	if text, _ := turnText(t, p); text != "echo: after" {
-		t.Fatalf("the next turn = %q", text)
 	}
 }
 

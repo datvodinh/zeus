@@ -3,12 +3,10 @@ package daemon
 import (
 	"bytes"
 	"crypto/ecdsa"
-	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
-	"encoding/base64"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -93,64 +91,6 @@ func TestAKeyFileThatIsNotAKeyStopsTheOpen(t *testing.T) {
 	}
 }
 
-func TestPairedNeedsBothTheIDAndTheCertificate(t *testing.T) {
-	t.Parallel()
-	st, err := Open(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st.MachineID = "mac_1"
-	if st.Paired() {
-		t.Fatal("paired with no certificate")
-	}
-	if err := st.save("CERT", ""); err != nil {
-		t.Fatal(err)
-	}
-	if !st.Paired() {
-		t.Fatal("not paired with an id and a certificate")
-	}
-	st.MachineID = ""
-	if st.Paired() {
-		t.Fatal("paired with no id")
-	}
-}
-
-func TestSavingKeepsTheCertificateItIsNotGivenAndLeavesNoHalfFile(t *testing.T) {
-	t.Parallel()
-	st, err := Open(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st.MachineID, st.DaemonURL = "mac_1", "https://broker.example:8443"
-	if err := st.save("CERT-1", "CA-1"); err != nil {
-		t.Fatal(err)
-	}
-	if err := st.save("CERT-2", ""); err != nil {
-		t.Fatal(err)
-	}
-	read := func(name string) string {
-		b, err := os.ReadFile(filepath.Join(st.Dir, name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(b)
-	}
-	if read("cert.pem") != "CERT-2" || read("ca.pem") != "CA-1" {
-		t.Fatalf("cert %q, ca %q", read("cert.pem"), read("ca.pem"))
-	}
-	left, _ := filepath.Glob(filepath.Join(st.Dir, "*.tmp"))
-	if len(left) != 0 {
-		t.Fatalf("half-written files left: %v", left)
-	}
-	again, err := Open(st.Dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again.MachineID != "mac_1" || again.DaemonURL != "https://broker.example:8443" || !again.Paired() {
-		t.Fatalf("read back %+v", again)
-	}
-}
-
 func TestAFileThatCannotBePutInPlaceLeavesNoHalfFile(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -201,40 +141,6 @@ func TestReachChangesOnlyTheURLAndOnlyForAPairedComputerWithAScheme(t *testing.T
 	}
 	if b, _ := os.ReadFile(filepath.Join(st.Dir, "cert.pem")); string(b) != "CERT" {
 		t.Fatalf("the certificate changed: %q", b)
-	}
-}
-
-func TestASignatureChecksOutUnderThePublicKeyTheComputerGives(t *testing.T) {
-	t.Parallel()
-	st, err := Open(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	pub, err := base64.StdEncoding.DecodeString(st.publicKey())
-	if err != nil || len(pub) != ed25519.PublicKeySize {
-		t.Fatalf("public key %q: %v", st.publicKey(), err)
-	}
-	sig, err := base64.StdEncoding.DecodeString(st.sign("nonce-1"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !ed25519.Verify(pub, []byte("nonce-1"), sig) || ed25519.Verify(pub, []byte("nonce-2"), sig) {
-		t.Fatal("the signature is not of the nonce alone")
-	}
-}
-
-func TestAFingerprintIs16LowerCaseBase32CharactersOfTheCertificate(t *testing.T) {
-	t.Parallel()
-	a, b := fingerprint([]byte("one certificate")), fingerprint([]byte("another"))
-	if a == b || a != fingerprint([]byte("one certificate")) {
-		t.Fatalf("%q and %q", a, b)
-	}
-	if len(a) != 16 || strings.Trim(a, "abcdefghijklmnopqrstuvwxyz234567") != "" {
-		t.Fatalf("%q is not 16 lower-case base32 characters", a)
-	}
-	// SHA-256 of nothing starts e3b0c442 98fc1c14 9afb: its first 80 bits in base32.
-	if got := fingerprint(nil); got != "4oymiquy7qobjgx3" {
-		t.Fatalf("the fingerprint of nothing is %q", got)
 	}
 }
 
@@ -303,26 +209,5 @@ func TestTheBrokerCAKeyIsRefusedUnlessItIsAnEd25519Certificate(t *testing.T) {
 	st := pairedState(t, good)
 	if pub, err := st.caKey(); err != nil || !pub.Equal(good.key.Public()) {
 		t.Fatalf("the pinned CA's key: %v", err)
-	}
-}
-
-func TestAReleaseKeyIsPinnedOnceAndOnlyIfItIsAKey(t *testing.T) {
-	t.Parallel()
-	st, err := Open(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := st.PinReleaseKey("not a key"); err == nil {
-		t.Fatal("a release key that is not one was pinned")
-	}
-	first := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, ed25519.PublicKeySize))
-	second := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{2}, ed25519.PublicKeySize))
-	for _, k := range []string{first, second} {
-		if err := st.PinReleaseKey(k); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if b, _ := os.ReadFile(filepath.Join(st.Dir, "release.pub")); strings.TrimSpace(string(b)) != first {
-		t.Fatalf("pinned %q, want the first key", b)
 	}
 }

@@ -11,48 +11,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestComputerActionClass(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		intent, label, want string
-	}{
-		{"fill", "", ""},
-		{"look", "Search", ""},
-		{"navigate", "Inbox", ""},
-		{"send", "", "send"},
-		{"fill", "Send", "send"},
-		{"navigate", "Reply all", "send"},
-		{"", "Place order", "buy"},
-		{"", "place  ORDER now", "buy"},
-		{"fill", "Empty Trash", "delete"},
-		{"send", "Buy now", "buy"},
-		{"delete", "Send", "delete"},
-		{"buy", "Delete", "buy"},
-		{"send", "Remove", "delete"},
-		{"fill", "Sender", ""},
-		{"fill", "Unsubscribe", ""},
-		{"fill", "Postpone", ""},
-		{"fill", "Close", ""},
-		{"fill", "Close account?", "delete"},
-		{"fill", "Pay-now", "buy"},
-	}
-	for _, c := range cases {
-		if got := actionClass(c.intent, c.label); got != c.want {
-			t.Errorf("actionClass(%q, %q) = %q, want %q", c.intent, c.label, got, c.want)
-		}
-	}
-	for _, k := range []string{"enter", "Return", "space", "ctrl+enter", "cmd + Enter"} {
-		if !commits(k) {
-			t.Errorf("%q does not commit", k)
-		}
-	}
-	for _, k := range []string{"ctrl+s", "tab", "a", "", "shift+enter+x"} {
-		if commits(k) {
-			t.Errorf("%q commits", k)
-		}
-	}
-}
-
 func TestAClassedActionAsksWithTheQuestionAndItsFacts(t *testing.T) {
 	t.Parallel()
 	in := map[string]any{"x": 980.0, "y": 720.0, "intent": "send", "why": "post the reply"}

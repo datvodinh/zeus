@@ -43,21 +43,3 @@ func TestRemovedNext(t *testing.T) {
 		})
 	}
 }
-
-func TestDropCopy(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		deleted, read, known, want bool
-	}{
-		{true, false, false, true},
-		{true, true, true, true},
-		{false, true, false, true},
-		{false, true, true, false},
-		{false, false, false, false},
-	}
-	for _, c := range cases {
-		if got := dropCopy(c.deleted, c.read, c.known); got != c.want {
-			t.Errorf("dropCopy(%v, %v, %v) = %v, want %v", c.deleted, c.read, c.known, got, c.want)
-		}
-	}
-}

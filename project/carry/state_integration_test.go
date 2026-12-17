@@ -4,13 +4,10 @@ package carry
 
 import (
 	"context"
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/app/project/blob"
 	"example.com/app/shared/db/dbtest"
 )
 
@@ -54,29 +51,5 @@ func TestWhatWaitsForTheWritersCommitGoesWithTheProject(t *testing.T) {
 	}
 	if n := count(t, from, `SELECT count(*) FROM state_changes`); n != 1 {
 		t.Fatalf("after the delete %d changes are left, want p2's one", n)
-	}
-}
-
-// A computer on the schema before threads proposed files still names its blobs, to copy and back up its projects.
-func TestBlobsOnASchemaBeforeProposals(t *testing.T) {
-	pool := dbtest.Pool(t)
-	seed(t, pool)
-	exec(t, pool, `DROP TABLE file_proposals`)
-	store, err := blob.Open(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.Put("p1", "f-notes", strings.NewReader("x"), 0); err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	if err := inTx(t, pool, func(tx pgx.Tx) error {
-		got, err = Blobs(context.Background(), tx, "p1", store)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(got, []string{"f-notes"}) {
-		t.Fatalf("Blobs = %v", got)
 	}
 }

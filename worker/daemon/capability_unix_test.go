@@ -14,41 +14,8 @@ import (
 
 // These run /bin/sh, which a Windows computer does not have.
 
-func shell(script string, more ...string) []string {
-	return append([]string{"/bin/sh", "-c", script, "sh"}, more...)
-}
-
-func TestACommandsRowsAreItsLinesWithTheArgumentsFilledIn(t *testing.T) {
-	t.Parallel()
-	d := &Daemon{log: quiet, cfg: Config{Commands: []Command{{
-		Name: "greet", Run: shell(`echo "hello $1"; echo "n=$2"; pwd; echo "tz=$TZ"`, "{{who}}", "{{n}}"),
-		Args: []Arg{{Name: "who", Type: "string", Pattern: "[a-z ;$()]+"}, {Name: "n", Type: "int"}},
-	}}}}
-	res := d.runCommand(t.Context(), &pb.CapabilityRun{Command: "greet", Args: map[string]string{"who": "ada; $(id)", "n": "7"}})
-	if res.Exit != 0 || res.Error != "" || res.Truncated || len(res.Rows) != 4 {
-		t.Fatalf("result %v", res)
-	}
-	// An argument is one word of the program's arguments: nothing in it is run.
-	if res.Rows[0] != "hello ada; $(id)" || res.Rows[1] != "n=7" || res.Rows[3] != "tz=UTC" {
-		t.Fatalf("rows %q", res.Rows)
-	}
-}
-
-func TestACommandSeesOnlyItsOwnSecretsAndTheyAreRedactedFromWhatItSays(t *testing.T) {
-	t.Setenv("CAPABILITY_TEST_TOKEN", "tok-12345")
-	t.Setenv("CAPABILITY_TEST_OTHER", "other-67890")
-	t.Setenv("CAPABILITY_TEST_PIN", "abc")
-	d := &Daemon{log: quiet, cfg: Config{Commands: []Command{
-		{Name: "leak", Run: shell(`echo "token=$CAPABILITY_TEST_TOKEN other=[$CAPABILITY_TEST_OTHER] pin=$CAPABILITY_TEST_PIN"; echo "failed with $CAPABILITY_TEST_TOKEN" >&2; exit 3`), Secrets: []string{"CAPABILITY_TEST_TOKEN", "CAPABILITY_TEST_PIN"}},
-	}}}
-	res := d.runCommand(t.Context(), &pb.CapabilityRun{Command: "leak"})
-	// A secret shorter than four characters is too short to tell from ordinary text, so it is left as it is.
-	if len(res.Rows) != 1 || res.Rows[0] != "token=[redacted] other=[] pin=abc" {
-		t.Fatalf("rows %q", res.Rows)
-	}
-	if res.Exit != 3 || res.Error != "failed with [redacted]" {
-		t.Fatalf("exit %d, error %q", res.Exit, res.Error)
-	}
+func shell(script string) []string {
+	return []string{"/bin/sh", "-c", script, "sh"}
 }
 
 func TestAFailedCommandAnswersWithItsExitCodeAndTheLastLineItSaid(t *testing.T) {

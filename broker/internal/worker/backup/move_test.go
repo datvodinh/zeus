@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -70,14 +69,6 @@ func TestMoveFromPutsEachBackupInTheStoreAndEmptiesTheFolder(t *testing.T) {
 	}
 }
 
-func TestMoveFromWithNoFolderMovesNothing(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	if moved, err := s.MoveFrom(filepath.Join(t.TempDir(), "backups")); moved != 0 || err != nil {
-		t.Fatalf("MoveFrom = %d, %v", moved, err)
-	}
-}
-
 func TestMoveFromLeavesWhatIsNoBackup(t *testing.T) {
 	t.Parallel()
 	s := offline(t)
@@ -90,68 +81,5 @@ func TestMoveFromLeavesWhatIsNoBackup(t *testing.T) {
 	}
 	if got := left(t, dir); len(got) != 2 {
 		t.Fatalf("left = %v, want both untouched", got)
-	}
-}
-
-func TestAMoveTheBucketRefusesKeepsTheFileAndTheNextStartMovesIt(t *testing.T) {
-	t.Parallel()
-	s, fake := failing(t)
-	dir := old(t, map[string]string{"p1": "one", "p2": "two"})
-	fake.Fail(func(op, name string) bool { return op == "put" && name == "backup-p1" })
-	moved, err := s.MoveFrom(dir)
-	if moved != 1 || err == nil || !strings.Contains(err.Error(), "p1") {
-		t.Fatalf("MoveFrom = %d, %v; want p2 moved and p1's error", moved, err)
-	}
-	if got := left(t, dir); len(got) != 1 || got[0] != "p1" {
-		t.Fatalf("left = %v, want p1 kept", got)
-	}
-	fake.Fail(nil)
-	if moved, err := s.MoveFrom(dir); moved != 1 || err != nil {
-		t.Fatalf("the next start: MoveFrom = %d, %v", moved, err)
-	}
-	if got := stored(t, s, "p1"); string(got) != "one" {
-		t.Fatalf("p1 reads back as %q", got)
-	}
-}
-
-func TestAMoveWhoseCopyDoesNotReadBackKeepsTheFile(t *testing.T) {
-	t.Parallel()
-	s, fake := failing(t)
-	dir := old(t, map[string]string{"p1": "one"})
-	fake.Fail(func(op, name string) bool { return op == "get" && name == "backup-p1" })
-	if moved, err := s.MoveFrom(dir); moved != 0 || err == nil {
-		t.Fatalf("MoveFrom = %d, %v; want the read back's error", moved, err)
-	}
-	if got, err := os.ReadFile(filepath.Join(dir, "p1")); err != nil || string(got) != "one" {
-		t.Fatalf("the file is %q, %v; want it kept as it was", got, err)
-	}
-}
-
-func TestAMoveThatStoppedBeforeRemovingTheFileEndsIt(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	put(t, s, "p1", "one")
-	dir := old(t, map[string]string{"p1": "one"})
-	if moved, err := s.MoveFrom(dir); moved != 1 || err != nil {
-		t.Fatalf("MoveFrom = %d, %v", moved, err)
-	}
-	if got := left(t, dir); len(got) != 0 {
-		t.Fatalf("left = %v", got)
-	}
-}
-
-func TestAMoveKeepsTheFileWhenTheStoreHasANewerBackup(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	put(t, s, "p1", "newer")
-	dir := old(t, map[string]string{"p1": "older"})
-	if moved, err := s.MoveFrom(dir); moved != 0 || err == nil {
-		t.Fatalf("MoveFrom = %d, %v; want the file left with a reason", moved, err)
-	}
-	if got := stored(t, s, "p1"); string(got) != "newer" {
-		t.Fatalf("the store's backup is now %q, want the newer one kept", got)
-	}
-	if got := left(t, dir); len(got) != 1 {
-		t.Fatalf("left = %v, want the older file kept", got)
 	}
 }

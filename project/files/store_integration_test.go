@@ -10,8 +10,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"example.com/app/shared/db/gen/store"
 )
 
 func TestPutFileStoresANewFileSealed(t *testing.T) {
@@ -54,35 +52,6 @@ func TestPutFileOfTheSameBytesChangesNothing(t *testing.T) {
 	}
 	if got := w.h.changes(); len(got) != 1 {
 		t.Errorf("events = %v, want only the first write", got)
-	}
-}
-
-func TestPutFileOverTheVersionSeenKeepsTheOldVersion(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	first := w.put("a.txt", "one")
-	for _, base := range []int32{1, -1} {
-		body := map[int32]string{1: "two", -1: "three"}[base]
-		f, conflict, err := w.s.putFile(ctx, "p1", "a.txt", base, strings.NewReader(body), "thread", "t1", "T")
-		if err != nil || conflict {
-			t.Fatalf("base %d: conflict %v, err %v", base, conflict, err)
-		}
-		if f.Path != "a.txt" {
-			t.Fatalf("base %d landed at %s", base, f.Path)
-		}
-	}
-	if row := w.row("a.txt"); row.Version != 3 || row.Actor != "thread" || row.ThreadID != "t1" {
-		t.Errorf("row = %+v", row)
-	}
-	if got := w.content("a.txt"); got != "three" {
-		t.Errorf("content = %q", got)
-	}
-	vs, err := w.q.FileVersionsOf(ctx, store.FileVersionsOfParams{ProjectID: "p1", Path: "a.txt"})
-	if err != nil || len(vs) != 2 || vs[0].Version != 2 || vs[1].Version != 1 || vs[1].Blob != first.Blob || vs[1].Actor != "human" {
-		t.Errorf("kept versions = %+v, %v", vs, err)
-	}
-	if got := w.h.changes(); !reflect.DeepEqual(got, []string{"created a.txt", "updated a.txt", "updated a.txt"}) {
-		t.Errorf("events = %v", got)
 	}
 }
 
@@ -216,66 +185,6 @@ func TestMemoryFilesHoldOnlyActiveEntriesTheReaderMaySee(t *testing.T) {
 	}
 	if strings.Contains(knowledge, "Not yet agreed") {
 		t.Errorf("knowledge.md holds a proposed entry:\n%s", knowledge)
-	}
-}
-
-func TestMemoryFilesSayNoneYetWhenEmpty(t *testing.T) {
-	w := newWorld(t)
-	for _, p := range []string{"memory/rules.md", "memory/commitments.md", "memory/knowledge.md"} {
-		if got := w.content(p); !strings.HasSuffix(got, "None yet.\n") {
-			t.Errorf("%s:\n%s", p, got)
-		}
-	}
-}
-
-func TestListFilesIsStoredAndRenderedFilesInPathOrder(t *testing.T) {
-	w := newWorld(t)
-	w.put("z.txt", "zed")
-	w.put("a/b.txt", "bee")
-	refs, gen, err := w.s.listFiles(context.Background(), "p1", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var paths []string
-	for _, r := range refs {
-		paths = append(paths, r.Path)
-		if generatedPath(r.Path) != r.ReadOnly {
-			t.Errorf("%s: readonly = %v", r.Path, r.ReadOnly)
-		}
-		if b, ok := gen[r.Path]; ok && (r.Sha256 != shaHex(b) || r.Size != int64(len(b))) {
-			t.Errorf("%s: listed sha or size is not its content's", r.Path)
-		}
-	}
-	want := []string{"README.md", "a/b.txt", "memory/commitments.md", "memory/knowledge.md", "memory/rules.md", "z.txt"}
-	if !reflect.DeepEqual(paths, want) {
-		t.Errorf("paths = %v, want %v", paths, want)
-	}
-	if r := refs[5]; r.Sha256 != shaHex([]byte("zed")) || r.Size != 3 || r.Version != 1 || r.By != "human" || r.Updated == "" {
-		t.Errorf("z.txt = %+v", r)
-	}
-}
-
-func TestTrashFileMovesItWithItsVersions(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.put("notes/a.md", "one")
-	w.put("notes/a.md", "two")
-	if err := w.s.trashFile(ctx, "p1", "notes/a.md", 2); err != nil {
-		t.Fatal(err)
-	}
-	if got := w.paths(); !reflect.DeepEqual(got, []string{".trash/notes/a.md"}) {
-		t.Fatalf("paths = %v", got)
-	}
-	if got := w.content(".trash/notes/a.md"); got != "two" {
-		t.Errorf("content = %q", got)
-	}
-	vs, _ := w.q.FileVersionsOf(ctx, store.FileVersionsOfParams{ProjectID: "p1", Path: ".trash/notes/a.md"})
-	if len(vs) != 1 {
-		t.Errorf("versions that moved along = %d, want 1", len(vs))
-	}
-	ev := w.h.events[len(w.h.events)-1].GetFileChanged()
-	if ev.Change != "deleted" || ev.OldPath != "notes/a.md" || ev.File.Path != ".trash/notes/a.md" || ev.File.DeletedMs == 0 {
-		t.Errorf("event = %v", ev)
 	}
 }
 

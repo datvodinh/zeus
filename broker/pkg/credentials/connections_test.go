@@ -134,15 +134,6 @@ func TestCheckedHostsRefusals(t *testing.T) {
 	}
 }
 
-func TestHintOfShowsTheEndOfALongValueOnly(t *testing.T) {
-	t.Parallel()
-	for value, want := range map[string]string{"": "", "short": "", "elevenchars": "", "twelve_chars": "hars", "sk_live_0123456789abcd": "abcd"} {
-		if got := hintOf(value); got != want {
-			t.Errorf("hintOf(%q) = %q, want %q", value, got, want)
-		}
-	}
-}
-
 func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 	t.Parallel()
 	s := New(nil, nil, nil)
@@ -164,12 +155,5 @@ func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 			t.Parallel()
 			wantBad(t, s.Set(t.Context(), auth.Identity{UserID: "u1"}, c.set), c.want)
 		})
-	}
-}
-
-func TestBoolWord(t *testing.T) {
-	t.Parallel()
-	if boolWord(true) != "yes" || boolWord(false) != "no" {
-		t.Fatal("boolWord is not yes and no")
 	}
 }

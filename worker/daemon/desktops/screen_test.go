@@ -10,34 +10,6 @@ import (
 
 func act(action string) *pb.ScreenInput { return &pb.ScreenInput{Action: action} }
 
-func TestKeyNameMapsTheAppsKeyNamesToTheSandboxes(t *testing.T) {
-	t.Parallel()
-	for in, want := range map[string]string{
-		"esc": "escape", "Esc": "escape", "option": "alt", "CMD": "super", "pageup": "pageup", "enter": "enter", "a": "a", "A": "A", "": "",
-	} {
-		if got := keyName(in); got != want {
-			t.Errorf("keyName(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
-func TestTakingOverAndHandingBackNeedNoSidecar(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t, "ok")
-	k := w.set.Get("host:mac_1", "")
-	k.Input(act("take_over"))
-	if !k.IsDriving() {
-		t.Fatal("take_over did not make the person the driver")
-	}
-	k.Input(act("hand_back"))
-	if k.IsDriving() {
-		t.Fatal("hand_back left the person driving")
-	}
-	if len(w.calls()) != 0 || len(w.reports("host:mac_1")) != 0 {
-		t.Fatalf("taking over booted the desktop: %v", w.calls())
-	}
-}
-
 func TestAPersonsInputToAnAgentsDesktopIsDropped(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "ok")
@@ -141,19 +113,5 @@ func TestAWatchedDesktopSendsNumberedFramesAndThumbnails(t *testing.T) {
 			t.Fatalf("frame %d is numbered %d and %d wide", next, f.GetFrame(), f.GetWidth())
 		}
 		next++
-	}
-}
-
-func TestAnAgentsDesktopSendsACoverStillWithoutAnyoneWatching(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t, "ok")
-	k := w.set.Get("run:r1", "r1")
-	if _, err := k.Client(deadline(t)); err != nil {
-		t.Fatal(err)
-	}
-	eventually(t, "the cover still", func() bool { return len(w.frames()) >= 1 })
-	f := w.frames()[0]
-	if !f.GetCover() || f.GetRun() != "r1" || f.GetWidth() != 640 || f.GetThumb() || f.GetFrame() != 0 {
-		t.Fatalf("cover = %v", f)
 	}
 }

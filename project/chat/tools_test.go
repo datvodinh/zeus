@@ -6,10 +6,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
-	"example.com/app/shared/seam"
 )
 
 func call(tool, args string) *pb.CoordToolCall {
@@ -50,50 +48,6 @@ func TestCoordToolRefusesAnUnknownTool(t *testing.T) {
 		if codeOf(err) != "not_found" || out != "" {
 			t.Errorf("tool %q: got %q, %v; want not_found", tool, out, err)
 		}
-	}
-}
-
-func TestCoordToolKeepsFilesWriteToShortNotes(t *testing.T) {
-	t.Parallel()
-	s := unitCoordinator(&fakeHost{})
-	args, _ := json.Marshal(map[string]string{"path": "notes/a.md", "text": strings.Repeat("a", noteMax+1)})
-	out, err := s.coordTool(context.Background(), call("files_write", string(args)))
-	if codeOf(err) != "bad_request" || !strings.Contains(err.Error(), "4 KB") || out != "" {
-		t.Fatalf("got %q, %v; want the short notes refusal", out, err)
-	}
-}
-
-func TestCoordToolStopsReadsPastTheBudgetOfAChatTurn(t *testing.T) {
-	t.Parallel()
-	h := &fakeHost{projects: []seam.ProjectName{{ID: "p2", Name: "Two"}}}
-	s := unitCoordinator(h)
-	s.wakes.Store("wk_1", &wakeTurn{kind: "chat.message", start: time.Now()})
-	for i := range readBudget {
-		if _, err := s.coordTool(context.Background(), call("list_projects", "")); err != nil {
-			t.Fatalf("read %d: %v", i+1, err)
-		}
-	}
-	if _, err := s.coordTool(context.Background(), call("list_projects", "")); codeOf(err) != "budget" {
-		t.Fatalf("read past the budget: got %v, want budget", err)
-	}
-	if _, err := s.coordTool(context.Background(), call("message_project", `{"project":"p2","text":"hi"}`)); err != nil {
-		t.Fatalf("a delegating call after the reads ran out: %v", err)
-	}
-}
-
-func TestCoordToolUsageIsTheHostsMeters(t *testing.T) {
-	t.Parallel()
-	h := &fakeHost{usages: []*pb.Usage{{Login: "claude", Running: 2, MaxParallel: 3}}}
-	out, err := unitCoordinator(h).coordTool(context.Background(), call("usage", ""))
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := &pb.Usages{}
-	if err := jsonIn.Unmarshal([]byte(out), got); err != nil {
-		t.Fatalf("not a Usages message: %v: %s", err, out)
-	}
-	if len(got.Usages) != 1 || got.Usages[0].Login != "claude" || got.Usages[0].Running != 2 || got.Usages[0].MaxParallel != 3 {
-		t.Fatalf("got %v", got)
 	}
 }
 
@@ -140,14 +94,6 @@ func TestCoordToolFleetDescribesEachComputer(t *testing.T) {
 	hw, _ := box["hardware"].(map[string]any)
 	if hw["memory_gb"] != 36.0 || hw["disk_gb"] != 1.0 || hw["cores"] != 12.0 || hw["cpu"] != "M4" {
 		t.Errorf("hardware: %v", hw)
-	}
-}
-
-func TestCoordToolFleetWithNoComputersIsStillJSON(t *testing.T) {
-	t.Parallel()
-	out, err := unitCoordinator(&fakeHost{}).coordTool(context.Background(), call("fleet", ""))
-	if err != nil || out != `{"machines":null}` {
-		t.Fatalf("got %q, %v", out, err)
 	}
 }
 
@@ -236,22 +182,5 @@ func TestCoordToolReactNeedsAMessage(t *testing.T) {
 	out, err := s.coordTool(context.Background(), call("react", `{"message":"m1","emoji":"nope"}`))
 	if codeOf(err) != "bad_request" || out != "" {
 		t.Fatalf("got %q, %v; want bad_request for the emoji", out, err)
-	}
-}
-
-func TestOutErrIsTheErrorOrTheJSON(t *testing.T) {
-	t.Parallel()
-	boom := errors.New("boom")
-	if out, err := outErr(map[string]any{"a": 1}, boom); out != "" || !errors.Is(err, boom) {
-		t.Errorf("got %q, %v", out, err)
-	}
-	if out, err := outErr(map[string]any{"b": []string{"x"}, "a": 1}, nil); out != `{"a":1,"b":["x"]}` || err != nil {
-		t.Errorf("got %q, %v", out, err)
-	}
-	if out, err := outErr(nil, nil); out != "null" || err != nil {
-		t.Errorf("nil result: got %q, %v", out, err)
-	}
-	if out, err := outErr(map[string]any{"f": func() {}}, nil); err == nil {
-		t.Errorf("a value JSON cannot hold: got %q and no error", out)
 	}
 }

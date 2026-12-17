@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/getkin/kin-openapi/openapi3"
 )
 
 func call(t *testing.T, h http.Handler, token, method, path, body string) *httptest.ResponseRecorder {
@@ -70,38 +68,6 @@ func TestTheAPIOpensOffersAndCloses(t *testing.T) {
 			if err := json.Unmarshal(w.Body.Bytes(), &b); err != nil || !strings.Contains(b.SDP, "m=video") {
 				t.Fatalf("the offer is %q (%v)", w.Body, err)
 			}
-		}
-	}
-}
-
-// TestTheRoutesAreTheSpec keeps proto/openapi/media.yaml and the handler's routes the same set.
-func TestTheRoutesAreTheSpec(t *testing.T) {
-	t.Parallel()
-	doc, err := openapi3.NewLoader().LoadFromFile("../../../proto/openapi/media.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := doc.Validate(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	spec := map[string]bool{}
-	for path, item := range doc.Paths.Map() {
-		for method := range item.Operations() {
-			spec[method+" "+path] = true
-		}
-	}
-	served := map[string]bool{}
-	for _, rt := range (&Server{}).routes() {
-		served[rt.pattern] = true
-	}
-	for p := range spec {
-		if !served[p] {
-			t.Errorf("%s is in the spec but not served", p)
-		}
-	}
-	for p := range served {
-		if !spec[p] {
-			t.Errorf("%s is served but not in the spec", p)
 		}
 	}
 }

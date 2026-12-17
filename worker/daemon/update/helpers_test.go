@@ -138,12 +138,12 @@ func (f *fixture) sign(manifest []byte) *pb.DaemonUpdate {
 }
 
 // taken reports whether the offer was accepted: a checked binary is ready to try.
-func (f *fixture) taken() (Release, bool) {
+func (f *fixture) taken() bool {
 	select {
-	case r := <-f.u.Ready():
-		return r, true
+	case <-f.u.Ready():
+		return true
 	default:
-		return Release{}, false
+		return false
 	}
 }
 

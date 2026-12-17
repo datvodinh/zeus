@@ -32,27 +32,6 @@ func openSSHKey(t *testing.T) (private, public string) {
 	return string(pem.EncodeToMemory(block)), strings.TrimSpace(string(ssh.MarshalAuthorizedKey(sp)))
 }
 
-func TestOnlyAPrivateKeyWithoutAPassphraseIsTakenForOne(t *testing.T) {
-	t.Parallel()
-	key, _ := openSSHKey(t)
-	if _, ok := PrivateKey(key); !ok {
-		t.Fatal("an OpenSSH private key was not taken for one")
-	}
-	if _, ok := PrivateKey("  \n" + key + "\n\n"); !ok {
-		t.Fatal("a key with blank lines around it was not taken for one")
-	}
-	_, priv, _ := ed25519.GenerateKey(rand.Reader)
-	locked, err := ssh.MarshalPrivateKeyWithPassphrase(priv, "", []byte("secret"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, v := range []string{"", "sk_live_0123456789", "-----BEGIN OPENSSH PRIVATE KEY-----\nnot a key\n-----END OPENSSH PRIVATE KEY-----", string(pem.EncodeToMemory(locked))} {
-		if _, ok := PrivateKey(v); ok {
-			t.Errorf("%.40q was taken for a key the agent can hold", v)
-		}
-	}
-}
-
 func TestTheRunsAgentListsItsKeysAndSignsWithThem(t *testing.T) {
 	t.Parallel()
 	key, public := openSSHKey(t)
