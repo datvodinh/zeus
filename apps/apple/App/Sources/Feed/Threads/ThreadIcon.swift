@@ -27,12 +27,9 @@ struct ThreadIcon: View {
             .font(.system(size: size * 0.78, weight: .semibold))
             .foregroundStyle(color)
             .frame(width: size, height: size)
-            // The pulse is the icon's own: an animation started from onAppear would carry the page's layout along.
-            .phaseAnimator(live && !still && false ? [1.0, 0.45] : [1.0]) { icon, glow in
-                icon.opacity(glow)
-            } animation: { _ in
-                .easeInOut(duration: 0.8)
-            }
+            // The pulse is the symbol's own effect, which the system draws: a pulse SwiftUI animates redraws the glass
+            // capsule around the icon on every frame, and a thread at rest then drops frames.
+            .symbolEffect(.pulse, options: .repeat(.continuous), isActive: live && !still)
             .accessibilityHidden(true)
     }
 }
