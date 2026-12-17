@@ -103,7 +103,7 @@
   .mcap {
     height: 32px;
     border-radius: 16px;
-    max-width: 124px;
+    max-width: none;
     font-size: 14px;
   }
   .mpop {
@@ -113,8 +113,20 @@
   }
   /* A phone-width bar with a capsule (design system 60 and 67): one row at rest, the capsule put away; two rows
    * while you write, the words, then plus, the capsule and Send. */
+  .composer .mcapbox {
+    transition: opacity var(--fade);
+  }
+  /* At rest the capsule is out of the row and fades where it stood, while plus, the mic and Send slide (useSlide). */
   .composer:not(.writing) .mcapbox {
-    display: none;
+    position: absolute;
+    left: 48px;
+    bottom: 6px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--fade),
+      visibility 0s linear var(--native-motion-fade);
   }
   .composer.writing:has(.mcapbox) {
     flex-wrap: wrap;
@@ -131,6 +143,8 @@
   }
   .composer.writing:has(.mcapbox) .mcapbox {
     margin-right: auto;
+    min-width: 0;
+    flex: 0 1 auto;
   }
   .mpoplist button {
     min-height: 52px;

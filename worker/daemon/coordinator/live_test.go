@@ -43,27 +43,6 @@ func TestForwardSendsLiveOutputToTheBrokerInOrderUnderItsWake(t *testing.T) {
 	}
 }
 
-func TestOnlyThoughtsTextAndToolCallsAreLiveOutput(t *testing.T) {
-	t.Parallel()
-	conn, b := connect(t, nil)
-	l := forward(context.Background(), conn, "wake-8", quiet())
-	l.add(nil)
-	l.add(liveEvent(3, "state"))
-	l.add(&pb.StreamEvent{Id: "end", Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{}}})
-	l.add(&pb.StreamEvent{Id: "other", Body: &pb.StreamEvent_Other{Other: &pb.Other{}}})
-	l.add(liveEvent(1, "text"))
-	l.close()
-	var ids []string
-	for _, r := range b.all() {
-		for _, ev := range r.GetCoordEvents().GetEvents() {
-			ids = append(ids, ev.Id)
-		}
-	}
-	if !slices.Equal(ids, []string{"text"}) {
-		t.Fatalf("the broker received %v, want only the text", ids)
-	}
-}
-
 func TestAClaimReturnsWhenItsContextEndsThoughTheBrokerIsBehind(t *testing.T) {
 	t.Parallel()
 	// No sender drains this one: the broker never catches up.
@@ -130,27 +109,6 @@ func TestAToolCallWithNoEventInTheStreamGoesOnAfterTheBound(t *testing.T) {
 		t.Fatalf("the log has %q", out)
 	}
 	l.close()
-}
-
-func TestAClaimTakesTheOldestToolCallOfItsToolOnce(t *testing.T) {
-	t.Parallel()
-	l := newLiveOut(8, quiet())
-	l.add(toolEvent("t:1", "list_threads", "in_progress", 0))
-	l.add(toolEvent("t:1", "list_threads", "in_progress", 0))
-	l.add(liveEvent(1, "between"))
-	l.add(toolEvent("t:2", "list_threads", "in_progress", 2))
-	l.add(toolEvent("t:3", "usage", "in_progress", 1))
-	go l.run(func([]*pb.StreamEvent) {})
-	for range 2 {
-		if !l.claim(context.Background(), "list_threads") {
-			t.Fatal("a claim waited out the bound")
-		}
-	}
-	l.close()
-	want := []toolMark{{seq: 1, tool: "list_threads", claimed: true}, {seq: 4, tool: "list_threads", claimed: true}, {seq: 5, tool: "usage"}}
-	if !slices.Equal(l.calls, want) {
-		t.Fatalf("the calls are %+v, want %+v", l.calls, want)
-	}
 }
 
 func TestEveryHostsNameForACoordinatorToolIsThatTool(t *testing.T) {

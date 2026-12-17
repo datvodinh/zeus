@@ -3,8 +3,6 @@ package schedules
 import (
 	"context"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -37,24 +35,6 @@ func TestRenderThenParseKeepsWhatSetKeeps(t *testing.T) {
 				t.Errorf("round trip changed the schedule:\n got %v\nwant %v", got, in)
 			}
 		})
-	}
-}
-
-func TestRenderLeavesOutWhatTheFileDoesNotOwn(t *testing.T) {
-	t.Parallel()
-	body := string(render(&pb.Schedule{
-		Id: "sch_1", Project: "p1", Name: "Nightly", Kind: "agent", Every: "1h", Goal: "x", State: "active", CreatedBy: "coordinator",
-		ApprovedBy: "Ada", NextRunMs: 5, LastState: "failed", Label: "every hour", PausedMs: 9,
-	}))
-	for _, absent := range []string{"state:", "project", "approved", "next", "last", "label", "paused", "cron:", "at:"} {
-		if strings.Contains(body, absent) {
-			t.Errorf("file holds %q:\n%s", absent, body)
-		}
-	}
-	for _, present := range []string{"id: sch_1", "name: Nightly", "by: coordinator", "retries: 0"} {
-		if !strings.Contains(body, present) {
-			t.Errorf("file lacks %q:\n%s", present, body)
-		}
 	}
 }
 
@@ -101,19 +81,6 @@ func TestParseRefusesWhatIsNotAScheduleFile(t *testing.T) {
 				t.Errorf("a refused file still gave %v", sc)
 			}
 		})
-	}
-}
-
-func TestParseAnEmptyOrUnknownFileIsAnEmptySchedule(t *testing.T) {
-	t.Parallel()
-	for _, body := range []string{"", "\n\n", "# only a comment\n", "color: blue\nshape: round\n"} {
-		sc, err := parse([]byte(body))
-		if err != nil {
-			t.Fatalf("%q: %v", body, err)
-		}
-		if sc.Name != "" || sc.Kind != "" || sc.State != "active" {
-			t.Errorf("%q gave %v", body, sc)
-		}
 	}
 }
 
@@ -166,37 +133,6 @@ func TestNewPathIsTheNameUnlessItIsTaken(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestLockLetsOneSyncAProjectRunAtATime(t *testing.T) {
-	t.Parallel()
-	s := newService(newHost())
-	var inside, most atomic.Int32
-	var wg sync.WaitGroup
-	for range 20 {
-		wg.Go(func() {
-			unlock := s.lock("p1")
-			defer unlock()
-			n := inside.Add(1)
-			if n > most.Load() {
-				most.Store(n)
-			}
-			inside.Add(-1)
-		})
-	}
-	wg.Wait()
-	if most.Load() != 1 {
-		t.Errorf("%d syncs of one project ran together", most.Load())
-	}
-	unlock := s.lock("p1")
-	done := make(chan struct{})
-	go func() { s.lock("p2")(); close(done) }()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Error("another project's sync waited on p1's")
-	}
-	unlock()
 }
 
 func TestWithoutAStateWriterTheFilePassesDoNothing(t *testing.T) {

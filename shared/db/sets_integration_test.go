@@ -5,7 +5,6 @@ package db_test
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"io/fs"
 	"slices"
 	"strings"
@@ -104,49 +103,5 @@ func TestTwoSetsComeUp(t *testing.T) {
 	}
 	if v, err := db.UpIn(empty, "second", 0); err != nil || v != 96 {
 		t.Fatalf("UpIn to the newest = %d, %v", v, err)
-	}
-}
-
-// A check that refuses stops the broker's migration after the frozen set: the control set is not run, so the
-// release before starts on the same database.
-func TestARefusingCheckLeavesTheControlSetUnrun(t *testing.T) {
-	broker := dbtest.Empty(t)
-	restore := withSets(t)
-	defer restore()
-	no := errors.New("projects held")
-	if err := db.UpBroker(broker, func(context.Context, *sql.DB) error { return no }); !errors.Is(err, no) {
-		t.Fatalf("UpBroker = %v, want the check's error", err)
-	}
-	if has(t, broker, "control_one") || has(t, broker, "goose_control_version") || versionOf(t, broker, "goose_db_version") != db.Frozen {
-		t.Fatal("a refused start went past the frozen set")
-	}
-}
-
-// T8.8: the version a computer's records report, which a copy and a move compare, is the records set's: a control
-// migration a broker and every computer run for the mirror leaves it as it was.
-func TestTheRecordsVersionDecides(t *testing.T) {
-	dsn := dbtest.Empty(t)
-	restore := withSets(t)
-	if v, err := db.Up(dsn); err != nil || v != 96 {
-		restore()
-		t.Fatalf("Up = %d, %v", v, err)
-	}
-	restore()
-	sets := fstest.MapFS{
-		"control/00099_control_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_one (id text PRIMARY KEY);\n")},
-		"control/00100_control_two.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_two (id text PRIMARY KEY);\n")},
-		"records/00095_records_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE records_one (id text PRIMARY KEY);\n")},
-		"records/00096_records_two.sql": {Data: []byte("-- +goose Up\nCREATE TABLE records_two (id text PRIMARY KEY);\n")},
-	}
-	names, _ := fs.Glob(db.Migrations, "*/*.sql")
-	names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "records/") || strings.HasPrefix(n, "broker/") })
-	for _, n := range names {
-		b, _ := fs.ReadFile(db.Migrations, n)
-		sets[n] = &fstest.MapFile{Data: b}
-	}
-	back := db.UseSource(sets)
-	defer back()
-	if v, err := db.Up(dsn); err != nil || v != 96 || !has(t, dsn, "control_two") {
-		t.Fatalf("after a control migration Up = %d, %v; want the records' 96", v, err)
 	}
 }

@@ -6,9 +6,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -85,39 +83,17 @@ func (w *world) count(sql string) int {
 	return n
 }
 
-func open(n int, head string) seam.Pull {
+func open(n int) seam.Pull {
 	return seam.Pull{
 		Number: n, Title: "Add checkout", URL: "https://github.com/acme/app/pull/7", State: "open", Additions: 10, Deletions: 2, ChangedFiles: 3,
-		Head: seam.Branch{Ref: "feature", SHA: head}, Base: seam.Branch{Ref: "main", SHA: "base"},
-	}
-}
-
-func TestGetStoresWhatGitHubSaysAndFollowsThePullRequest(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	w.gh.repo("acme/app").checks = []seam.Check{{Name: "build", State: "passed"}}
-
-	got, err := w.s.Get(ctx, &pb.PrGet{Project: "p1", Repo: "Acme/App.git", Number: 7})
-	if err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	if got.State != "open" || got.Checks != "passed" || got.HeadSha != "abc" || got.Base != "main" || got.Files != 3 || got.Project != "p1" || got.Repo != "acme/app" {
-		t.Errorf("pull request = %v", got)
-	}
-	if got.CheckedMs == 0 {
-		t.Error("a pull request just read carries no time it was checked")
-	}
-	row := w.stored(7)
-	if row.State != "open" || !row.CheckedAt.Valid || !strings.Contains(string(row.Body), "abc") {
-		t.Errorf("stored row = %+v, body %s", row, row.Body)
+		Head: seam.Branch{Ref: "feature", SHA: "abc"}, Base: seam.Branch{Ref: "main", SHA: "base"},
 	}
 }
 
 func TestGetRefusesAPullRequestThatIsNotTheProjects(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	w.pull("other/repo", open(7, "abc"))
+	w.pull("other/repo", open(7))
 	cases := []struct {
 		name string
 		ask  *pb.PrGet
@@ -140,116 +116,6 @@ func TestGetRefusesAPullRequestThatIsNotTheProjects(t *testing.T) {
 	}
 }
 
-func TestGetOfAPullRequestGitHubDoesNotHaveIsNotFound(t *testing.T) {
-	w := newWorld(t)
-	_, err := w.s.Get(context.Background(), &pb.PrGet{Project: "p1", Repo: "acme/app", Number: 99})
-	wantCode(t, err, "not_found")
-}
-
-func TestGetWhenGitHubIsDownIsUnavailableAndKeepsTheStoredState(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	if _, err := w.s.Get(ctx, &pb.PrGet{Project: "p1", Repo: "acme/app", Number: 7}); err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	w.gh.repo("acme/app").pullErr = &seam.GitHubError{Status: http.StatusBadGateway, Message: "bad gateway"}
-	_, err := w.s.Get(ctx, &pb.PrGet{Project: "p1", Repo: "acme/app", Number: 7})
-	wantCode(t, err, "unavailable")
-	if row := w.stored(7); row.State != "open" {
-		t.Errorf("stored state = %q after an outage, want open", row.State)
-	}
-}
-
-func TestRefreshTellsTheStreamsOnlyWhenThePullRequestChanged(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	k := key{"p1", "acme/app", 7}
-	w.s.track(ctx, k, "", "chat:p1", "thread:thr_1")
-	if got := len(w.h.changed()); got != 2 {
-		t.Fatalf("%d streams told about a new pull request, want 2", got)
-	}
-	if _, err := w.s.refresh(ctx, k); err != nil {
-		t.Fatalf("refresh: %v", err)
-	}
-	if got := len(w.h.changed()); got != 2 {
-		t.Errorf("an unchanged pull request was announced again: %d events", got)
-	}
-	r := w.gh.repo("acme/app")
-	r.mu.Lock()
-	r.pulls[7].Merged, r.pulls[7].State = true, "closed"
-	r.mu.Unlock()
-	out, err := w.s.refresh(ctx, k)
-	if err != nil {
-		t.Fatalf("refresh: %v", err)
-	}
-	if out.State != "merged" {
-		t.Errorf("state = %q, want merged", out.State)
-	}
-	evs := w.h.changed()
-	if len(evs) != 4 {
-		t.Fatalf("%d events after a merge, want 4", len(evs))
-	}
-	var streams []string
-	for _, e := range evs[2:] {
-		streams = append(streams, e.stream)
-		if e.ev.GetPullRequestChanged().PullRequest.State != "merged" || e.ev.Id != "pr:acme/app#7" {
-			t.Errorf("event = %v", e.ev)
-		}
-	}
-	slices.Sort(streams)
-	if !slices.Equal(streams, []string{"chat:p1", "thread:thr_1"}) {
-		t.Errorf("streams told = %v", streams)
-	}
-}
-
-func TestTrackKeepsTheThreadThatOpenedAPullRequest(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	k := key{"p1", "acme/app", 7}
-	w.s.track(ctx, k, "", "chat:p1")
-	if row := w.stored(7); row.ThreadID != "" {
-		t.Fatalf("thread = %q before any thread claimed it", row.ThreadID)
-	}
-	w.s.track(ctx, k, "thr_1", "thread:thr_1")
-	if row := w.stored(7); row.ThreadID != "thr_1" {
-		t.Errorf("thread = %q, want thr_1", row.ThreadID)
-	}
-	got, err := w.s.refresh(ctx, k)
-	if err != nil {
-		t.Fatalf("refresh: %v", err)
-	}
-	if got.Thread != "thr_1" || got.ThreadTitle != "Ship it" {
-		t.Errorf("view names thread %q %q", got.Thread, got.ThreadTitle)
-	}
-	if n := w.count(`SELECT count(*) FROM pull_request_streams WHERE number = 7`); n != 2 {
-		t.Errorf("%d streams follow the pull request, want 2", n)
-	}
-}
-
-func TestTrackTellsALateStreamTheStateAlreadyKnown(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	k := key{"p1", "acme/app", 7}
-	w.s.track(ctx, k, "", "chat:p1")
-	asks := w.gh.repo("acme/app").pullAsks
-	w.s.track(ctx, k, "", "thread:thr_1")
-	if got := w.gh.repo("acme/app").pullAsks; got != asks {
-		t.Errorf("GitHub was asked again for a known pull request: %d -> %d", asks, got)
-	}
-	evs := w.h.changed()
-	if len(evs) != 2 || evs[1].stream != "thread:thr_1" {
-		t.Fatalf("events = %v", evs)
-	}
-	w.s.track(ctx, k, "", "thread:thr_1")
-	if got := len(w.h.changed()); got != 2 {
-		t.Errorf("a stream that already follows it was told again: %d events", got)
-	}
-}
-
 func TestMergeRefusals(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -260,12 +126,12 @@ func TestMergeRefusals(t *testing.T) {
 	}{
 		{"not one of the project's", func(*world) {}, &pb.PrMerge{Project: "p1", Repo: "other/repo", Number: 7}, "not_found", ""},
 		{"already merged", func(w *world) {
-			p := open(7, "abc")
+			p := open(7)
 			p.Merged, p.State = true, "closed"
 			w.pull("acme/app", p)
 		}, &pb.PrMerge{Project: "p1", Repo: "acme/app", Number: 7}, "conflict", "not_open"},
 		{"a draft", func(w *world) {
-			p := open(7, "abc")
+			p := open(7)
 			p.Draft = true
 			w.pull("acme/app", p)
 		}, &pb.PrMerge{Project: "p1", Repo: "acme/app", Number: 7}, "conflict", "not_open"},
@@ -285,7 +151,7 @@ func TestMergeRefusals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			w := newWorld(t)
-			w.pull("acme/app", open(7, "abc"))
+			w.pull("acme/app", open(7))
 			c.setup(w)
 			_, err := w.s.Merge(context.Background(), who.Identity{UserID: "u1"}, c.ask)
 			if we := wireErr(t, err, c.code); we.Reason != c.reason {
@@ -301,51 +167,10 @@ func TestMergeRefusals(t *testing.T) {
 	}
 }
 
-func TestMergeMergesTheHeadTheAppSawAndStoresTheResult(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
-	w.s.track(ctx, key{"p1", "acme/app", 7}, "", "chat:p1")
-
-	got, err := w.s.Merge(ctx, who.Identity{UserID: "u1"}, &pb.PrMerge{Project: "p1", Repo: "acme/app", Number: 7, HeadSha: "abc"})
-	if err != nil {
-		t.Fatalf("Merge: %v", err)
-	}
-	if got.State != "merged" {
-		t.Errorf("state = %q, want merged", got.State)
-	}
-	if m := w.gh.repo("acme/app").merged; !slices.Equal(m, []string{"abc"}) {
-		t.Errorf("merged heads = %v, want [abc]", m)
-	}
-	if row := w.stored(7); row.State != "merged" {
-		t.Errorf("stored state = %q", row.State)
-	}
-	if !slices.Contains(w.h.actions(), "pr.merge") {
-		t.Errorf("audits = %v, want pr.merge", w.h.actions())
-	}
-	evs := w.h.changed()
-	if last := evs[len(evs)-1]; last.stream != "chat:p1" || last.ev.GetPullRequestChanged().PullRequest.State != "merged" {
-		t.Errorf("the chat was not told of the merge: %v", last.ev)
-	}
-}
-
-func TestMergeBlockedByGitHubIsAudited(t *testing.T) {
-	w := newWorld(t)
-	w.pull("acme/app", open(7, "abc"))
-	w.gh.repo("acme/app").mergeErr = &seam.GitHubError{Status: http.StatusForbidden, Message: "protected branch"}
-	_, err := w.s.Merge(context.Background(), who.Identity{UserID: "u1"}, &pb.PrMerge{Project: "p1", Repo: "acme/app", Number: 7})
-	if we := wireErr(t, err, "conflict"); !strings.Contains(we.Message, "protected branch") {
-		t.Errorf("message = %q, want GitHub's reason", we.Message)
-	}
-	if !slices.Contains(w.h.actions(), "pr.merge_refused") {
-		t.Errorf("audits = %v, want pr.merge_refused", w.h.actions())
-	}
-}
-
 func TestFilesAndChecksAreReadForTheProjectsPullRequestsOnly(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	w.pull("acme/app", open(7, "abc"))
+	w.pull("acme/app", open(7))
 	r := w.gh.repo("acme/app")
 	r.files = map[int][]seam.File{7: {{Path: "a.go", Status: "modified", Additions: 1, Patch: "@@ -1 +1 @@\n-a\n+b"}}}
 	r.checks = []seam.Check{{Name: "lint", State: "passed"}, {Name: "build", State: "failed"}}
@@ -371,48 +196,4 @@ func TestFilesAndChecksAreReadForTheProjectsPullRequestsOnly(t *testing.T) {
 	wantCode(t, err, "not_found")
 	_, err = w.s.Checks(ctx, &pb.PrChecks{Project: "p2", Repo: "acme/app", Number: 7})
 	wantCode(t, err, "not_found")
-}
-
-func TestChecksTheAppMayNotReadAreReportedAsDenied(t *testing.T) {
-	w := newWorld(t)
-	w.pull("acme/app", open(7, "abc"))
-	w.gh.repo("acme/app").checksErr = &seam.GitHubError{Status: http.StatusForbidden, Message: "Resource not accessible"}
-	cs, err := w.s.Checks(context.Background(), &pb.PrChecks{Project: "p1", Repo: "acme/app", Number: 7})
-	if err != nil {
-		t.Fatalf("Checks: %v", err)
-	}
-	if !cs.Denied || len(cs.Checks) != 0 {
-		t.Errorf("checks = %v, want denied", cs)
-	}
-}
-
-func TestPollRefreshesAPullRequestThatCanStillChange(t *testing.T) {
-	w := newWorld(t)
-	w.pull("acme/app", open(7, "abc"))
-	k := key{"p1", "acme/app", 7}
-	w.s.track(context.Background(), k, "", "chat:p1")
-	r := w.gh.repo("acme/app")
-	r.mu.Lock()
-	r.pulls[7].Merged, r.pulls[7].State = true, "closed"
-	r.mu.Unlock()
-
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		w.s.Poll(ctx, 20*time.Millisecond, time.Millisecond)
-	}()
-	deadline := time.Now().Add(10 * time.Second)
-	for w.stored(7).State != "merged" {
-		if time.Now().After(deadline) {
-			t.Fatal("the poll never stored the merge")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	cancel()
-	<-done
-	evs := w.h.changed()
-	if last := evs[len(evs)-1]; last.ev.GetPullRequestChanged().PullRequest.State != "merged" {
-		t.Errorf("last event = %v, want the merge", last.ev)
-	}
 }

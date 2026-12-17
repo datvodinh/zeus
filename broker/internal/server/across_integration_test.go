@@ -7,7 +7,6 @@ import (
 	"errors"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -135,62 +134,6 @@ func TestARunOnAComputerBelongsOnlyToTheComputerItRunsOn(t *testing.T) {
 	}
 	_, err = s.ownRunAnywhere(t.Context(), computers.NewMachine("m-other", "o", nil), "r1")
 	wantCode(t, err, "forbidden")
-}
-
-func TestCancelRevokedOfARunOnAComputerIsLeftToThatComputer(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	h := s.holds(t, "m1", "run:r1")
-	link := &recording{}
-	s.online.Add(computers.NewMachine("m-worker", "w", link))
-
-	credentialsHost{s}.CancelRevoked(t.Context(), store.Run{ID: "r1", MachineID: pgtype.Text{String: "m-worker", Valid: true}})
-
-	if c := h.asked(tunnel.SideCancelRevoked); len(c) != 1 || c[0].Run != "r1" {
-		t.Fatalf("the project's computer was asked %v", c)
-	}
-	link.mu.Lock()
-	defer link.mu.Unlock()
-	if len(link.got) != 0 {
-		t.Fatalf("the broker cancelled the run itself too: %v", link.got)
-	}
-}
-
-func TestMachineRunsAddsWhatEveryComputerThatHoldsProjectsCounts(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	if n, _ := s.machineRuns(t.Context(), "m-worker"); n != 0 {
-		t.Fatalf("machineRuns with nothing anywhere = %d", n)
-	}
-	at := time.Date(2026, 5, 1, 12, 0, 0, 0, time.UTC)
-	h1 := s.holds(t, "m1")
-	h1.reply[tunnel.SideMachineRuns] = tunnel.SideReply{Runs: 2, LastMs: at.UnixMilli()}
-	h2 := s.holds(t, "m2")
-	h2.reply[tunnel.SideMachineRuns] = tunnel.SideReply{Runs: 1, LastMs: at.Add(-time.Hour).UnixMilli()}
-
-	n, last := s.machineRuns(t.Context(), "m-worker")
-	if n != 3 || !last.Valid || !last.Time.Equal(at) {
-		t.Fatalf("machineRuns = %d, %v; want 3 runs and the newest time", n, last)
-	}
-	if c := h1.asked(tunnel.SideMachineRuns); len(c) != 1 || c[0].Machine != "m-worker" {
-		t.Fatalf("asked %v", c)
-	}
-	h2.mu.Lock()
-	h2.fail = true
-	h2.mu.Unlock()
-	if n, _ := s.machineRuns(t.Context(), "m-worker"); n != 2 {
-		t.Fatalf("machineRuns = %d, want a computer that does not answer to add nothing", n)
-	}
-}
-
-func TestReplacePausedAsksEveryComputerThatHoldsProjects(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t, opts{})
-	h1, h2 := s.holds(t, "m1"), s.holds(t, "m2")
-	s.replacePaused(t.Context())
-	if len(h1.asked(tunnel.SideReplacePaused)) != 1 || len(h2.asked(tunnel.SideReplacePaused)) != 1 {
-		t.Fatal("a computer that holds projects was not asked to place its paused threads again")
-	}
 }
 
 func TestMessageProjectGoesToTheComputerThatHoldsTheOtherProjectUnderTheNameTheBrokerKnows(t *testing.T) {

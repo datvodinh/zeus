@@ -1,10 +1,10 @@
-// Messages between the coordinator and a thread (design system 62 and 67): the chat shows "Sent to <thread>", a line
-// that opens in place to the whole message; the thread shows the coordinator's note as a gray bubble and its own
-// "Sent to the coordinator" line. An address typed bare is drawn as code that opens it (61). With SHOTS=<dir> it saves pictures.
+// Messages between the coordinator and a thread (design system 68): the chat shows a gray "To <thread>" bubble, two
+// lines of it until Show more; the thread shows the coordinator's note and its own "To the coordinator" bubble. An
+// address typed bare is drawn as code that opens it (61). With SHOTS=<dir> it saves pictures.
 import { expect, test } from "../../support/stack.ts";
 
 const note =
-  "Use the EU rates from `rates.json`.\n\nSign in at https://rates.example.test:8443/setup. Then **re-run** the export.";
+  "Use the EU rates from `rates.json`.\n\nSign in at https://rates.example.test:8443/setup. Then **re-run** the export.\n\nKeep the old export until the new one matches it line for line.";
 
 const coordinator = JSON.stringify({
   rules: [
@@ -48,37 +48,39 @@ test("relays: the chat folds what the coordinator sent, the thread shows it as a
   await box.fill("start: fix the rounding");
   await box.press("Enter");
 
-  // The chat: what the coordinator sent, folded to one line with the message's first words.
+  // The chat: what the coordinator sent, a gray bubble that says who it went to, folded to two lines.
   const sent = app.getByTestId("relay-sent");
   await expect(sent).toHaveCount(1, { timeout: 60_000 });
-  await expect(sent.locator("summary")).toContainText("Sent to Fix currency rounding");
-  await expect(sent.locator("summary")).toContainText("Use the EU rates from rates.json.");
-  await expect(sent.getByTestId("relay-body")).toBeHidden();
-  await sent.locator("summary").click();
+  await expect(sent).toHaveClass(/cbub/);
+  await expect(sent.getByTestId("relay-open")).toHaveText(/To Fix currency rounding/);
   const body = sent.getByTestId("relay-body");
-  await expect(body).toBeVisible();
+  await expect(body).toContainText("Use the EU rates from rates.json.");
+  const folded = (await body.boundingBox())?.height ?? 0;
+  await sent.getByTestId("relay-more").click();
+  await expect(sent.getByTestId("relay-more")).toHaveText("Show less");
+  // It opens as a move, so the box is on its way for a moment.
+  await expect.poll(async () => (await body.boundingBox())?.height ?? 0).toBeGreaterThan(folded * 2);
   await expect(body.locator("code").first()).toHaveText("rates.json");
   await expect(body.locator("strong")).toHaveText("re-run");
   // The bare address is code that opens it, and the full stop after it stays outside.
   const url = body.locator("a.md-url");
   await expect(url).toHaveAttribute("href", "https://rates.example.test:8443/setup");
   await expect(url.locator("code")).toHaveText("https://rates.example.test:8443/setup");
-  // The thread's own post still reads in the chat under its name.
+  // The thread's own post reads in the chat as a gray bubble under its name.
   const post = app.getByTestId("thread-post").filter({ hasText: "Rates applied, the export is running." });
   await expect(post).toBeVisible({ timeout: 60_000 });
-  // The open message is quoted: the line's size, under the chat's.
-  const size = (l: typeof body) => l.evaluate((e) => getComputedStyle(e).fontSize);
-  const words = body.locator(".ctext");
-  expect(await size(words)).toBe(await size(sent.locator("summary")));
-  expect(Number.parseFloat(await size(words))).toBeLessThan(
-    Number.parseFloat(await size(post.locator(".ctext"))),
-  );
+  await expect(post.locator(".cbub").getByTestId("connector")).toContainText("Fix currency rounding");
+  // The message sent on is said in the chat's own size, in the second text tone.
+  const look = (l: typeof body, k: "fontSize" | "color") =>
+    l.evaluate((e, key) => getComputedStyle(e)[key], k);
+  expect(await look(body, "fontSize")).toBe(await look(post.locator(".ctext"), "fontSize"));
+  expect(await look(body, "color")).not.toBe(await look(post.locator(".ctext"), "color"));
 
   const dir = process.env.SHOTS;
   if (dir) await app.screenshot({ path: `${dir}/relay-chat.png` });
 
   // The thread: the coordinator's note, a gray bubble with its words whole, and the thread's own message to it.
-  await body.getByRole("button", { name: "Open thread" }).click();
+  await sent.getByTestId("relay-open").click();
   const pane = app.getByTestId("pane");
   const got = pane.getByTestId("coordinator-note");
   await expect(got).toHaveCount(1);
@@ -86,8 +88,7 @@ test("relays: the chat folds what the coordinator sent, the thread shows it as a
   await expect(got).toContainText("Use the EU rates from rates.json.");
   const back = pane.getByTestId("relay-sent");
   await expect(back).toHaveCount(1);
-  await expect(back.locator("summary")).toContainText("Sent to the coordinator");
-  await back.locator("summary").click();
+  await expect(back.locator(".relay-to")).toHaveText(/To the coordinator/);
   await expect(back.getByTestId("relay-body")).toHaveText("Rates applied, the export is running.");
   if (dir) await app.screenshot({ path: `${dir}/relay-thread.png` });
 });

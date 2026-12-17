@@ -47,7 +47,7 @@ final class MessageActions {
     func delete(_ m: MessageRef, model: AppModel) {
         if editing?.id == m.id { editing = nil }
         if replying?.id == m.id { replying = nil }
-        withAnimation(.easeOut(duration: 0.25)) { _ = deleting.insert(m.id) }
+        withAnimation(.move) { _ = deleting.insert(m.id) }
         timers[m.id]?.cancel()
         timers[m.id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.undoSeconds))
@@ -60,7 +60,7 @@ final class MessageActions {
                             $0.message = m.id
                         })) != nil
             self?.timers[m.id] = nil
-            withAnimation(.easeOut(duration: 0.25)) {
+            withAnimation(.fade) {
                 self?.deleting.remove(m.id)
                 if ok { _ = self?.deleted.insert(m.id) }
             }
@@ -78,7 +78,7 @@ final class MessageActions {
     func undo(_ id: String) {
         timers[id]?.cancel()
         timers[id] = nil
-        _ = withAnimation(.easeOut(duration: 0.25)) { deleting.remove(id) }
+        _ = withAnimation(.move) { deleting.remove(id) }
     }
 
     func edit(_ m: MessageRef) {
@@ -168,7 +168,7 @@ struct ReactionRow: View {
                 ReactionChip(emoji: c.emoji, count: c.count, mine: c.mine, ref: ref, ring: ring)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: marks.chips.map(\.emoji))
+        .animation(.fade, value: marks.chips.map(\.emoji))
     }
 }
 
@@ -194,10 +194,10 @@ struct MarkLine: View {
                     HStack(spacing: 8) {
                         Text("Forwarded to \(Text(marks.forwardedToTitle).fontWeight(.semibold).foregroundStyle(Theme.text2))")
                             .lineLimit(1)
-                        ConnectorCurve()
-                            .stroke(Theme.bg4, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                            .frame(width: 22, height: 14)
-                            .scaleEffect(x: -1, y: 1)
+                        Image(systemName: "arrow.up.right")
+                            .font(.scaled(size: 10, weight: .bold))
+                            .foregroundStyle(Theme.text3)
+                            .accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)

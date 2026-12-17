@@ -65,7 +65,7 @@ struct PlanCard: View {
                     .padding(.bottom, i < steps.count - 1 ? 14 : 0)
                     Spacer(minLength: 0)
                 }
-                .animation(.easeOut(duration: 0.25), value: s.state)
+                .animation(.fade, value: s.state)
             }
         }
         .padding(.vertical, 4)
@@ -102,8 +102,9 @@ struct ActivityCapsule: View {
     }
 }
 
-/// The status shapes: a word always goes with one, never color alone. Running is a pulsing white dot, needs you a white
-/// rounded square, then clock, check, pause, a ring for offline and the only red, a circled × for failed.
+/// The status shapes of everything but a thread (a thread has its icon, `ThreadIcon`): a word always goes with one.
+/// Running is a pulsing white dot, needs you a white rounded square, then clock, check, pause, a ring for offline and
+/// a red circled × for failed.
 enum Mark {
     case running, needsYou, scheduled, done, paused, offline, failed, none
 }
@@ -141,27 +142,14 @@ struct MarkGlyph: View {
     }
 }
 
-extension ThreadVm {
-    var mark: Mark {
-        switch state {
-        case "working": inTurn ? .running : .none
-        case "needs_you": .needsYou
-        case "done", "review_ready": .done
-        case "failed": .failed
-        case "paused": .paused
-        default: .none
-        }
-    }
-}
-
-/// The status line under a name: glyph, then the words in 14 pt secondary, shimmering only during a turn.
+/// A thread's status line under its name: its icon, then the words in 14 pt secondary, shimmering only during a turn.
 struct StatusLine: View {
     let thread: ThreadVm
     var inverted = false
 
     var body: some View {
         HStack(spacing: 6) {
-            MarkGlyph(mark: thread.mark, ink: inverted)
+            ThreadIcon(live: thread.inTurn, size: ThreadIcon.label, inverted: inverted)
             Text(thread.stateLine)
                 .font(Theme.F.status)
                 .lineLimit(1)

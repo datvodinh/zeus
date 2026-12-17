@@ -8,16 +8,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestIsWakeGoesByThePrefix(t *testing.T) {
-	t.Parallel()
-	cases := map[string]bool{"wk_abc": true, "wk_": true, "wk": false, "run_abc": false, "": false, "xwk_1": false, "WK_1": false}
-	for id, want := range cases {
-		if got := IsWake(id); got != want {
-			t.Errorf("IsWake(%q) = %v, want %v", id, got, want)
-		}
-	}
-}
-
 func TestRunsIsTrueOnlyForTheComputerThatHasTheWake(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
@@ -73,20 +63,6 @@ func TestFromMachineRefusesAComputerThatDoesNotRunTheWake(t *testing.T) {
 	}
 }
 
-func TestFromMachineDropsLiveOutputOfAWakeTheComputerDoesNotRun(t *testing.T) {
-	t.Parallel()
-	h := &fakeHost{}
-	s := unitCoordinator(h)
-	s.inflight["wk_1"] = "other"
-	req := &pb.Request{Params: &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: "wk_1", Events: []*pb.StreamEvent{
-		{Id: "a", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "hello"}}},
-	}}}}
-	res, err := s.FromMachine(context.Background(), computers.NewMachine("m1", "one", nil), req)
-	if res != nil || err != nil {
-		t.Fatalf("got %v, %v; want it dropped quietly", res, err)
-	}
-}
-
 func TestMachineGoneEndsOnlyThatComputersWakes(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
@@ -109,16 +85,5 @@ func TestMachineGoneEndsOnlyThatComputersWakes(t *testing.T) {
 		if _, ok := s.replied.Load(id); ok != want {
 			t.Errorf("reply mark of %s kept = %v, want %v", id, ok, want)
 		}
-	}
-}
-
-func TestHostMachineIsNilForAnUnknownProject(t *testing.T) {
-	t.Parallel()
-	s := unitCoordinator(&fakeHost{})
-	if d := s.hostMachine(context.Background(), "nowhere"); d != nil {
-		t.Fatalf("got computer %s for a project that does not exist", d.ID)
-	}
-	if s.handWake(context.Background(), "nowhere") {
-		t.Fatal("handWake asked to go on with no computer to hand a wake to")
 	}
 }

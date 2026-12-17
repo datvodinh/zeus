@@ -33,7 +33,7 @@ flowchart TD
   project chat (`schedule.created` on `chat:<project>`), where you can pause it, and is active at once when it is an
   agent schedule naming no connection; a script schedule, or one naming a connection, waits for you
   (`pending_approval`, no next run, `run_now` refused) with a card in the Inbox that says what it runs and which
-  connections it uses ([single-writer](../../projects/single-writer/README.md), D3). Approve and it is active (and
+  connections it uses ([single-writer](../../projects/finished/single-writer/README.md), D3). Approve and it is active (and
   its connections reach its runs, as you allowed them); Deny and it is paused. A decision counts only while the
   schedule still says what its card showed: a newer change has a card of its own, and the older one goes. Saving it
   in an app, pausing or deleting it takes its card away too. An update keeps a paused schedule paused. Only you can

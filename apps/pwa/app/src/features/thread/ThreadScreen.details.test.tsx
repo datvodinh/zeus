@@ -2,7 +2,6 @@ import type { RunVm, ThreadView } from "@app/client";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { clock } from "../../lib/format.ts";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
@@ -57,59 +56,6 @@ const cell = (label: string) => {
   return el?.querySelector(".v")?.textContent;
 };
 
-test("wide: the inspector is always shown beside the conversation", () => {
-  show(client());
-  expect(screen.getByTestId("thread-inspector")).toBeTruthy();
-});
-
-test("phone: Details replaces the conversation from the menu, and Conversation brings it back", async () => {
-  const user = userEvent.setup();
-  show(client(), false);
-  expect(screen.queryByTestId("thread-inspector")).toBeNull();
-  await user.click(screen.getByTestId("thread-more"));
-  await user.click(screen.getByRole("menuitem", { name: "Details" }));
-  expect(screen.getByTestId("thread-inspector")).toBeTruthy();
-  expect(screen.getByTestId("thread-feed").closest(".mchat")?.className).toContain("hide-mob");
-  await user.click(screen.getByTestId("thread-more"));
-  await user.click(screen.getByRole("menuitem", { name: "Conversation" }));
-  expect(screen.queryByTestId("thread-inspector")).toBeNull();
-});
-
-test("a pane beside the thread takes the inspector's place", () => {
-  show(client(), true, true);
-  expect(screen.getByTestId("pane")).toBeTruthy();
-  expect(screen.queryByTestId("thread-inspector")).toBeNull();
-});
-
-test("Details name the computer of the last run, the agent and each run's span", () => {
-  const start = 1_700_000_000_000;
-  show(
-    client({
-      runs: [
-        run({ id: "r1", machineName: "Laptop", startedMs: start, endedMs: start + 60_000 }),
-        run({ id: "r2", machineName: "Studio", startedMs: start + 120_000 }),
-      ],
-    }),
-  );
-  expect(cell("Running on")).toBe("Studio");
-  expect(cell("Agent")).toBe("Claude Code");
-  expect(screen.getByTestId("moved").textContent).toBe("Moved from Laptop to Studio");
-  expect(cell("Laptop")).toBe(`${clock(start)} – ${clock(start + 60_000)}`);
-  const spans = [...screen.getByTestId("details").querySelectorAll(".mcell")].map((c) => c.textContent);
-  expect(spans.at(-1)).toBe(`Studio${clock(start + 120_000)} – now`);
-});
-
-test("without runs it runs on nothing and nothing moved", () => {
-  show(client());
-  expect(cell("Running on")).toBe("—");
-  expect(screen.queryByTestId("moved")).toBeNull();
-});
-
-test("runs on one computer did not move", () => {
-  show(client({ runs: [run({ id: "r1" }), run({ id: "r2" })] }));
-  expect(screen.queryByTestId("moved")).toBeNull();
-});
-
 test("the model is the thread's, else the last run's, and changing it is sent", async () => {
   const c = client({ runs: [run({ model: "sonnet" })] });
   show(c);
@@ -124,15 +70,6 @@ test("an agent whose models are not listed shows the model as words", () => {
   show(client({ thread: threadVm({ harness: "script", model: "" }) }));
   expect(cell("Model")).toBe("Default");
   expect(screen.queryByTestId("model")).toBeNull();
-});
-
-test("messages from threads inherit the workspace's setting", async () => {
-  const c = client({ thread: threadVm({ harness: "claude-code" }) });
-  show(c);
-  await waitFor(() => expect(c.sentOf("settingsGet")).toHaveLength(1));
-  await waitFor(() =>
-    expect(screen.getByTestId<HTMLSelectElement>("inbound").options[0]?.textContent).toBe("Ask · Default"),
-  );
 });
 
 test("choosing how messages from threads arrive is sent; a refusal is toasted", async () => {

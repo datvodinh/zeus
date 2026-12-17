@@ -56,7 +56,7 @@ struct OverviewThreads: View {
                             }
                             if done.count > 5, !moreDone {
                                 Button {
-                                    withAnimation(.easeOut(duration: 0.2)) { moreDone = true }
+                                    withAnimation(.fade) { moreDone = true }
                                 } label: {
                                     Text("\(done.count - 5) more").font(.scaled(size: 17)).foregroundStyle(Theme.text2)
                                         .padding(.leading, 34)
@@ -69,7 +69,7 @@ struct OverviewThreads: View {
                             }
                         }
                     }
-                    .animation(.easeOut(duration: 0.3), value: ts.map { "\($0.id):\($0.state)" })
+                    .animation(.move, value: ts.map { "\($0.id):\($0.state)" })
                     .padding(.horizontal, 16)
                     .padding(.bottom, 32)
                 }
@@ -103,8 +103,8 @@ struct OverviewThreads: View {
     }
 }
 
-/// One thread on the Overview: its state glyph, the title and the time of its last activity, the latest line, then
-/// the live picture and the files it made, joined to the glyph by the chat's connector curve.
+/// One thread on the Overview: its icon, the title and the time of its last activity, the latest line, then the live
+/// picture and the files it made, joined to the icon by a curve.
 struct OverviewThreadRow: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
@@ -122,7 +122,7 @@ struct OverviewThreadRow: View {
             && (t.needsKind == "computer" || client.thread(t.id).screen != nil)
         let chips = picture || !files.isEmpty
         HStack(alignment: .top, spacing: 12) {
-            MarkGlyph(mark: glyph(t))
+            ThreadIcon(live: t.inTurn)
                 .frame(width: 22, height: 24)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -176,15 +176,6 @@ struct OverviewThreadRow: View {
     private func open() {
         nav.zoomThread = thread.id
         nav.open(.thread(thread.id))
-    }
-
-    private func glyph(_ t: ThreadVm) -> Mark {
-        if t.rested { return .done }
-        return switch t.state {
-        case "working": .running
-        case "done", "review_ready": .done
-        default: t.mark
-        }
     }
 
     private func id(_ t: ThreadVm) -> String {

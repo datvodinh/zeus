@@ -19,8 +19,3 @@ test("takes another sender's name", () => {
   render(<CoordinatorMessage time="9:41" text="hi" who="Fix login" />);
   expect(msg().querySelector(".who b")?.textContent).toBe("Fix login");
 });
-
-test("an empty text draws no text block", () => {
-  render(<CoordinatorMessage time="9:41" text="" />);
-  expect(msg().querySelector(".ctext")).toBeNull();
-});

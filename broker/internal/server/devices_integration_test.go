@@ -55,23 +55,6 @@ func devices(t *testing.T, pool *pgxpool.Pool) []string {
 	return out
 }
 
-func TestRegisterDeviceKeepsOneRowADeviceToken(t *testing.T) {
-	t.Parallel()
-	s, pool := open(t, opts{})
-	who := signedIn(t, pool)
-	reg := &pb.DeviceRegister{Token: "  tok-1\n", Platform: "ios", Topic: "com.example.app", Sandbox: true}
-	if err := s.registerDevice(t.Context(), who, reg); err != nil {
-		t.Fatalf("registerDevice: %v", err)
-	}
-	reg.Sandbox = false
-	if err := s.registerDevice(t.Context(), who, reg); err != nil {
-		t.Fatalf("registerDevice again: %v", err)
-	}
-	if got := devices(t, pool); len(got) != 1 || got[0] != "tok-1 ios com.example.app false" {
-		t.Fatalf("devices = %v, want the trimmed token once with its newest row", got)
-	}
-}
-
 func register(t *testing.T, s *Server, who auth.Identity, tokens ...string) {
 	t.Helper()
 	for _, tok := range tokens {

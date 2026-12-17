@@ -25,7 +25,7 @@ public struct BoardSwitch: View {
         }
         .frame(width: w, height: h)
         .contentShape(Capsule())
-        .onTapGesture { withAnimation(.snappy(duration: 0.2)) { isOn.toggle() } }
+        .onTapGesture { withAnimation(.move) { isOn.toggle() } }
         .accessibilityAddTraits([.isButton, .isToggle])
         .accessibilityValue(isOn ? "On" : "Off")
     }
@@ -108,7 +108,7 @@ public struct PillButtonStyle: ButtonStyle {
         }
         .opacity(configuration.isPressed && kind != .main ? 0.8 : enabled ? 1 : 0.4)
         .scaleEffect(configuration.isPressed ? 0.97 : 1)
-        .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+        .animation(.move, value: configuration.isPressed)
     }
 
     private var foreground: Color {

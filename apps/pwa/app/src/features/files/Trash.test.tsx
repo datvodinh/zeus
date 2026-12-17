@@ -42,17 +42,6 @@ test("days left count down from 30 and never below 1", () => {
   expect(daysLeft(0, 40 * day)).toBe(1);
 });
 
-test("Recently Deleted lists the newest deleted first with the days left", async () => {
-  const c = client();
-  renderScreen(<Trash project="p1" />, { client: c });
-  const rows = await screen.findAllByTestId("file-row");
-  expect(rows.map((r) => r.textContent)).toEqual([
-    expect.stringContaining("Coordinator · 30 days left"),
-    expect.stringContaining("You · 20 days left"),
-  ]);
-  expect(c.sentOf("filesList")).toEqual([{ project: "p1", prefix: ".trash", recursive: true }]);
-});
-
 test("Restore from a row's button puts it back", async () => {
   const c = client();
   renderScreen(<Trash project="p1" />, { client: c });

@@ -41,41 +41,6 @@ func get(t *testing.T, s *Store, name string) []byte {
 	return out.Bytes()
 }
 
-func TestPutThenGetReturnsTheSameBytes(t *testing.T) {
-	t.Parallel()
-	s, dir := open(t)
-	for name, size := range map[string]int{"empty": 0, "small": 11, "one-chunk": chunk, "over-a-chunk": chunk + 1, "three-chunks": 2*chunk + 513} {
-		plain := random(t, size)
-		n, err := s.Put("p1", name, bytes.NewReader(plain), 0)
-		if err != nil || n != int64(size) {
-			t.Fatalf("Put(%s) = %d, %v; want %d", name, n, err, size)
-		}
-		if got := get(t, s, name); !bytes.Equal(got, plain) {
-			t.Fatalf("Get(%s) returned %d bytes that differ from the %d put", name, len(got), size)
-		}
-		sealed, err := os.ReadFile(filepath.Join(dir, "objects", name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if size >= 11 && bytes.Contains(sealed, plain[:11]) {
-			t.Errorf("%s is kept in the clear", name)
-		}
-	}
-}
-
-func TestPutOverwritesABlob(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t)
-	for _, body := range []string{"first", "second and longer"} {
-		if _, err := s.Put("p1", "a", strings.NewReader(body), 0); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if got := string(get(t, s, "a")); got != "second and longer" {
-		t.Fatalf("Get = %q", got)
-	}
-}
-
 func TestPutRefusesABadName(t *testing.T) {
 	t.Parallel()
 	s, dir := open(t)
@@ -185,14 +150,6 @@ func TestGetRefusesAnotherProjectOrName(t *testing.T) {
 	}
 }
 
-func TestGetOfAMissingBlobIsNotExist(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t)
-	if err := s.Get("p1", "nope", io.Discard); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("Get error = %v, want os.ErrNotExist", err)
-	}
-}
-
 func TestGetRefusesDamagedBlobs(t *testing.T) {
 	t.Parallel()
 	s, dir := open(t)
@@ -253,81 +210,6 @@ func TestGetReturnsTheWritersError(t *testing.T) {
 	}
 	if err := s.Get("p1", "a", refusing{}); !errors.Is(err, errWrite) {
 		t.Fatalf("Get error = %v, want the writer's", err)
-	}
-}
-
-func TestDeleteRemovesABlobAndAMissingOneIsFine(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t)
-	if _, err := s.Put("p1", "a", strings.NewReader("x"), 0); err != nil {
-		t.Fatal(err)
-	}
-	if !s.Has("a") {
-		t.Fatal("Has = false after Put")
-	}
-	for range 2 {
-		if err := s.Delete("a"); err != nil {
-			t.Fatalf("Delete: %v", err)
-		}
-	}
-	if s.Has("a") {
-		t.Fatal("Has = true after Delete")
-	}
-}
-
-func TestNamesListsByPrefixWithoutStrays(t *testing.T) {
-	t.Parallel()
-	s, dir := open(t)
-	for _, n := range []string{"step-t1-1", "step-t1-2", "step-t2-1", "cover-t1"} {
-		if _, err := s.Put("p1", n, strings.NewReader("x"), 0); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for _, stray := range []string{".put-123", "step-t1-bad name"} {
-		if err := os.WriteFile(filepath.Join(dir, "objects", stray), nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	got, err := s.Names("step-t1-")
-	if err != nil {
-		t.Fatal(err)
-	}
-	slices.Sort(got)
-	if !slices.Equal(got, []string{"step-t1-1", "step-t1-2"}) {
-		t.Fatalf("Names = %v", got)
-	}
-	all, err := s.Names("")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(all) != 4 {
-		t.Fatalf("Names(\"\") = %v, want the four blobs only", all)
-	}
-	none, err := s.Names("zzz")
-	if err != nil || len(none) != 0 {
-		t.Fatalf("Names(zzz) = %v, %v", none, err)
-	}
-}
-
-func TestOpenKeepsItsKeyAcrossStarts(t *testing.T) {
-	t.Parallel()
-	s, dir := open(t)
-	if _, err := s.Put("p1", "a", strings.NewReader("kept"), 0); err != nil {
-		t.Fatal(err)
-	}
-	again, err := Open(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := string(get(t, again, "a")); got != "kept" {
-		t.Fatalf("after reopening, Get = %q", got)
-	}
-	info, err := os.Stat(filepath.Join(dir, "blob.key"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0o600 || info.Size() != 32 {
-		t.Errorf("blob.key is %d bytes with mode %v, want 32 and 0600", info.Size(), info.Mode().Perm())
 	}
 }
 

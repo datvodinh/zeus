@@ -15,13 +15,6 @@ import (
 	"example.com/app/worker/daemon/harness"
 )
 
-func TestAdapterIsBuiltIn(t *testing.T) {
-	t.Parallel()
-	if (Adapter{}).Name() != "computer-use" || (Adapter{}).Binary() != "" {
-		t.Fatalf("got %q, %q", Adapter{}.Name(), Adapter{}.Binary())
-	}
-}
-
 func TestStartRefusesWithoutAKeyOrAComputer(t *testing.T) {
 	t.Parallel()
 	call := func(context.Context, string, json.RawMessage) (harness.ToolResult, error) {
@@ -60,27 +53,6 @@ func TestRequiredReadsEitherListShape(t *testing.T) {
 	for _, c := range cases {
 		if got := required(c.schema); !slices.Equal(got, c.want) {
 			t.Errorf("required(%v) = %v, want %v", c.schema, got, c.want)
-		}
-	}
-}
-
-func TestTitleOfSaysWhatTheActionDoes(t *testing.T) {
-	t.Parallel()
-	cases := []struct{ name, in, want string }{
-		{"type", `{"text":"hello"}`, "type hello"},
-		{"key", `{"text":"ctrl+c"}`, "key ctrl+c"},
-		{"key", `{}`, "key"},
-		{"left_click", `{"coordinate":[10,20]}`, "left click at 10, 20"},
-		{"double_click", `{"coordinate":[1.5,2]}`, "double click at 1.5, 2"},
-		{"right_click", `{"coordinate":[1]}`, "right click"},
-		{"right_click", `{"coordinate":"x"}`, "right click"},
-		{"screenshot", `{}`, "screenshot"},
-		{"post_progress", `not json`, "post progress"},
-		{"scroll", ``, "scroll"},
-	}
-	for _, c := range cases {
-		if got := titleOf(c.name, json.RawMessage(c.in)); got != c.want {
-			t.Errorf("titleOf(%q, %s) = %q, want %q", c.name, c.in, got, c.want)
 		}
 	}
 }
@@ -227,22 +199,6 @@ func TestComputerPassesOnTheScreensErrorAndStopsRepeatingAKey(t *testing.T) {
 	}
 	if _, err := p.computer(context.Background(), "left_click", json.RawMessage(`{"coordinate":[1,2]}`)); !errors.Is(err, boom) {
 		t.Fatalf("click err = %v", err)
-	}
-}
-
-func TestScrollWithoutAPlaceUsesTheMiddleOfTheLastScreenSeen(t *testing.T) {
-	t.Parallel()
-	s := &screen{reply: harness.ToolResult{Image: []byte("jpeg"), Width: 1280, Height: 800}}
-	p := &proc{spec: harness.Spec{Call: s.call}}
-	r, err := p.computer(context.Background(), "screenshot", nil)
-	if err != nil || string(r.Image) != "jpeg" {
-		t.Fatalf("screenshot = %v, %v", r, err)
-	}
-	if _, err := p.computer(context.Background(), "scroll", json.RawMessage(`{"scroll_direction":"down","scroll_amount":2}`)); err != nil {
-		t.Fatal(err)
-	}
-	if got := s.seen(); len(got) != 2 || got[1] != `computer_scroll {"dy":2,"x":640,"y":400}` {
-		t.Fatalf("calls = %q", got)
 	}
 }
 

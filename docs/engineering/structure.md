@@ -209,7 +209,7 @@ and `deny` lists), and only `broker/internal/server` imports them all.
 App/Sources/
   App/          App.swift, Root, Nav, ProjectTabs, sign-in; Mac/ holds the Mac window and scenes
   Features/
-    Thread/     ThreadScreen.swift, ThreadInspector.swift, PlanPanel.swift, …
+    Thread/     ThreadScreen.swift, ThreadHead.swift, PlanSteps.swift, ThreadInspector.swift, …
     Chat/  Inbox/  Projects/  Machines/  Schedules/  Agents/  Credentials/
     Files/  Desktops/  SignIn/  Onboarding/  Settings/  Agenda/
   Feed/         the transcript Chat and Thread share

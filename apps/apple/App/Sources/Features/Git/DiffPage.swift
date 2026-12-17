@@ -66,7 +66,7 @@ struct DiffPage: View {
     private func arrow(_ symbol: String, _ label: String, _ id: String, to: Int) -> some View {
         let on = change.files.indices.contains(to)
         return Button {
-            withAnimation(.easeOut(duration: 0.15)) { path = change.files[to].path }
+            withAnimation(.fade) { path = change.files[to].path }
         } label: {
             Image(systemName: symbol).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(on ? Theme.text : Theme.text3)
                 .frame(width: 48, height: 56)

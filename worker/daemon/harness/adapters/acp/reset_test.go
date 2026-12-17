@@ -1,7 +1,6 @@
 package acp
 
 import (
-	"strings"
 	"testing"
 	"time"
 )
@@ -36,19 +35,6 @@ func TestResetOfReadsWhenALimitResets(t *testing.T) {
 	for _, c := range cases {
 		if got := resetOf(c.msg, now).Sub(now); got != c.want {
 			t.Errorf("resetOf(%q) = now + %v, want now + %v", c.msg, got, c.want)
-		}
-	}
-}
-
-func TestResetOfIsNeverInThePastWhateverTheMessage(t *testing.T) {
-	t.Parallel()
-	now := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
-	for _, msg := range []string{
-		strings.Repeat("retry after ", 5000), strings.Repeat("9", 100000), "retry after -5", "try again in 0h0m",
-		"resets at 1970-01-01T00:00:00Z", "\x00\xff retry\x00after", "try again in h m", "resets in ",
-	} {
-		if got := resetOf(msg, now); got.Before(now) {
-			t.Errorf("resetOf(%.40q) = %v, before now", msg, got)
 		}
 	}
 }

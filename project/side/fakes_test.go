@@ -105,12 +105,11 @@ type fakeStepUp bool
 func (f fakeStepUp) SteppedUp(context.Context, who.Identity) bool { return bool(f) }
 
 // unitSide is the project side built over a store with no rows.
-func unitSide(db fakeDB) (*Side, *fakeControl) {
-	c := &fakeControl{}
+func unitSide(db fakeDB) *Side {
 	return New(Config{}.WithDefaults(), Deps{
 		Q: store.New(db), Online: computers.NewOnline(), Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Control: c, StepUp: fakeStepUp(false),
-	}), c
+		Control: &fakeControl{}, StepUp: fakeStepUp(false),
+	})
 }
 
 func codeOf(err error) string {

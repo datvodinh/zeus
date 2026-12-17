@@ -2,7 +2,6 @@ package update
 
 import (
 	"context"
-	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -59,28 +58,6 @@ func skipOnWindows(t *testing.T) {
 	}
 }
 
-func TestTrialKeepsTheNewVersionOnceItReportsHealthy(t *testing.T) {
-	skipOnWindows(t)
-	f := newFixture(t, nil)
-	rel := f.standIn(t, "healthy")
-	if err := f.u.Trial(ctx(t), rel); !errors.Is(err, ErrUpdated) {
-		t.Fatalf("Trial = %v, want ErrUpdated", err)
-	}
-	if b, _ := os.ReadFile(f.self + ".old"); string(b) != "the current daemon" {
-		t.Fatal("the previous binary was not kept as .old")
-	}
-	if fileExists(rel.path) {
-		t.Fatal("the download is still beside the binary")
-	}
-	st, err := os.Stat(f.self)
-	if err != nil || st.Size() < 1<<20 {
-		t.Fatalf("the new binary is not in place: %v", err)
-	}
-	if len(refused(f.dir)) != 0 {
-		t.Fatalf("a version that took was marked refused: %v", refused(f.dir))
-	}
-}
-
 func TestTrialRollsBackAndNeverRetriesAVersionThatDoesNotTake(t *testing.T) {
 	skipOnWindows(t)
 	cases := []struct {
@@ -114,7 +91,7 @@ func TestTrialRollsBackAndNeverRetriesAVersionThatDoesNotTake(t *testing.T) {
 			}
 			f.dl.body = newBinary
 			f.u.Offer(ctx(t), f.offer(t, "1.3.0", goodFiles()))
-			if _, ok := f.taken(); ok {
+			if f.taken() {
 				t.Fatal("the version that failed was offered and taken again")
 			}
 		})

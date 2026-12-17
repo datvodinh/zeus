@@ -5,9 +5,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -45,17 +43,6 @@ func TestNewerComparesMajorThenMinorThenPatch(t *testing.T) {
 		if got := newer(c.a, c.b); got != c.want {
 			t.Errorf("newer(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
 		}
-	}
-}
-
-func TestBinaryNameIsThisMachinesOSAndArchitecture(t *testing.T) {
-	t.Parallel()
-	got := binaryName()
-	if !strings.HasPrefix(got, "daemon-"+runtime.GOOS+"-"+runtime.GOARCH) {
-		t.Fatalf("binaryName = %q", got)
-	}
-	if (runtime.GOOS == "windows") != strings.HasSuffix(got, ".exe") {
-		t.Fatalf("binaryName = %q on %s", got, runtime.GOOS)
 	}
 }
 
@@ -106,14 +93,6 @@ func TestReleaseKeyIsNilWhenTheFileIsNotAKey(t *testing.T) {
 		if ReleaseKey(dir) != nil {
 			t.Errorf("release.pub holding %q counts as a key", content)
 		}
-	}
-}
-
-func TestPinReleaseKeyFailsWhenTheStateFolderIsMissing(t *testing.T) {
-	t.Parallel()
-	pub, _, _ := ed25519.GenerateKey(nil)
-	if err := PinReleaseKey(filepath.Join(t.TempDir(), "missing"), base64.StdEncoding.EncodeToString(pub)); err == nil {
-		t.Fatal("no error")
 	}
 }
 

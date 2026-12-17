@@ -62,8 +62,7 @@ private struct WorkLines: View {
                 StatusWords(.offline, Text("\(work.machineName) is offline").font(.scaled(size: 17)))
             } else if let thread {
                 HStack(spacing: 8) {
-                    let mark: Mark = thread.state == "working" ? .running : thread.mark
-                    if mark != .none { MarkGlyph(mark: mark) }
+                    ThreadIcon(live: thread.inTurn, size: ThreadIcon.label)
                     state(thread).font(.scaled(size: 17)).foregroundStyle(Theme.text2)
                 }
             }
@@ -108,15 +107,15 @@ struct ThreadTag: View {
         Button {
             nav.returnToThread(id)
         } label: {
-            HStack(spacing: 4) {
-                if let thread, thread.mark != .none { MarkGlyph(mark: thread.mark) }
+            HStack(spacing: 6) {
+                if let thread { ThreadIcon(live: thread.inTurn, size: ThreadIcon.label) }
                 Text(title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
             }
-            .opacity(["done", "review_ready"].contains(thread?.state ?? "") ? 0.62 : 1)
-            .padding(.leading, 7)
+            .padding(.leading, 5)
             .padding(.trailing, 10)
             .frame(height: CGFloat(26).grown)
-            .background(Capsule().fill(Theme.bg3))
+            .background(Capsule().fill(Theme.bg))
+            .overlay(Capsule().strokeBorder(Theme.sep, lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

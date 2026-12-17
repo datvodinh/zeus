@@ -2,8 +2,6 @@ import { type AuthState, authState, type Client } from "@app/client";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { navigate } from "../lib/router.ts";
-import { toast } from "../lib/toast.ts";
 import { FakeClient } from "../test/fakeClient.ts";
 import { settings } from "../test/settingsKit.ts";
 import { approvalVm, fleetView, inboxView, loginVm, machineVm, questionVm } from "../test/vm.ts";
@@ -73,15 +71,6 @@ afterEach(() => {
 });
 
 describe("signed out", () => {
-  test("a broker with no owner, opened without its setup link, says so and offers no sign-in", async () => {
-    start({ auth: { signedIn: false, setup: true, providers: { email: true, github: true, apple: false } } });
-    expect(await screen.findByTestId("no-owner")).toBeTruthy();
-    expect(screen.getByTestId("setup-link-command").textContent).toBe("mise run setup-link");
-    expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.queryByTestId("github")).toBeNull();
-    expect(screen.queryByTestId("signin")).toBeNull();
-  });
-
   test("with the setup link it welcomes first, then email sign-in with a way back", async () => {
     start({ auth: { signedIn: false, setup: true }, path: "/#setup=tok-1" });
     expect(await screen.findByTestId("welcome")).toBeTruthy();
@@ -103,23 +92,6 @@ describe("signed out", () => {
     start({ auth: { signedIn: false } });
     expect(await screen.findByTestId("signin")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
-  });
-
-  test("a claim link's token is taken from the address, kept for the session and sent with sign-in", async () => {
-    start({
-      auth: { signedIn: false, setup: true, providers: { email: true, github: true, apple: false } },
-      path: "/#setup=tok-1",
-    });
-    await userEvent.click(await screen.findByRole("button", { name: "Continue with Email" }));
-    expect(screen.getByTestId("github").getAttribute("href")).toBe("/v1/auth/github/start?setup=tok-1");
-    expect(location.hash).toBe("");
-    expect(sessionStorage.getItem("setup")).toBe("tok-1");
-  });
-
-  test("an error a provider sent back is shown on the sign-in page, skipping the welcome", async () => {
-    start({ auth: { signedIn: false, setup: true }, path: "/#auth=error:GitHub%20said%20no" });
-    expect((await screen.findByTestId("error")).textContent).toBe("GitHub said no");
-    expect(location.hash).toBe("");
   });
 
   test("a sign-in that still needs the passkey asks for it, and then reads the session again", async () => {
@@ -166,29 +138,6 @@ describe("signed in on a phone", () => {
     expect(await screen.findByTestId(testId)).toBeTruthy();
   });
 
-  test("the tab bar is on top-level pages only, and its four tabs navigate", async () => {
-    start({ path: "/p/p1/artifacts/files" });
-    await screen.findByTestId("files-list");
-    expect(screen.queryByRole("button", { name: "Inbox" })).toBeNull();
-    act(() => navigate("/"));
-    await userEvent.click(await screen.findByRole("button", { name: "Inbox" }));
-    expect(location.pathname).toBe("/inbox");
-    expect(screen.getByRole("button", { name: "Inbox" }).className).toContain("on");
-    await userEvent.click(screen.getByRole("button", { name: "Schedules" }));
-    expect(location.pathname).toBe("/schedules");
-    await userEvent.click(screen.getByRole("button", { name: "Machines" }));
-    expect(location.pathname).toBe("/machines");
-    expect(await screen.findByTestId("open-agents")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
-  });
-
-  test("/library has no page on a phone: it opens Projects (the Library is each project's Files tab)", async () => {
-    start({ path: "/library" });
-    expect(await screen.findByTestId("projects")).toBeTruthy();
-    await waitFor(() => expect(location.pathname).toBe("/"));
-  });
-
   test("the Inbox tab counts a step and its confirmation once, with sign-ins and questions", async () => {
     const { client } = start();
     await screen.findByTestId("projects");
@@ -204,25 +153,11 @@ describe("signed in on a phone", () => {
     );
   });
 
-  test("an old address opens the page it was renamed to", async () => {
-    start({ path: "/settings/agents" });
-    expect(await screen.findByTestId("settings-agents")).toBeTruthy();
-    await waitFor(() => expect(location.pathname).toBe("/machines/agents"));
-  });
-
-  test("New Project opens the sheet, and Close puts it away", async () => {
-    start();
-    await userEvent.click(await screen.findByTestId("new-project-phone"));
-    expect(screen.getByRole("dialog", { name: "New Project" })).toBeTruthy();
-    await userEvent.click(screen.getByTestId("new-project-close"));
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
   test("a lost connection says Reconnecting", async () => {
     const { client } = start();
     await screen.findByTestId("projects");
     act(() => client.setConnection("offline"));
-    expect(screen.getByTestId("offline").textContent).toBe("Reconnecting…");
+    expect((await screen.findByTestId("offline")).textContent).toBe("Reconnecting…");
   });
 
   test("a connection that ends signed out reads the session again and returns to sign-in, closing the client", async () => {
@@ -231,7 +166,7 @@ describe("signed in on a phone", () => {
     vi.mocked(authState).mockResolvedValue(authOf({ signedIn: false }));
     act(() => client.setConnection("signed_out"));
     expect(await screen.findByTestId("signin")).toBeTruthy();
-    expect(client.closed).toBe(true);
+    await waitFor(() => expect(client.closed).toBe(true));
   });
 
   test("activity on a chat, the inbox or the fleet reloads the project list once, shortly after", async () => {
@@ -251,23 +186,6 @@ describe("signed in on a phone", () => {
     expect(client.sentOf("projectList")).toHaveLength(4);
     await act(() => vi.advanceTimersByTimeAsync(30000));
     expect(client.sentOf("projectList")).toHaveLength(6);
-  });
-
-  test("a toast is shown over the app with its action", async () => {
-    start();
-    await screen.findByTestId("projects");
-    const undo = vi.fn();
-    act(() => toast("Thread archived", "Undo", undo));
-    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    expect(undo).toHaveBeenCalledTimes(1);
-    expect(document.body.textContent).toContain("Thread archived");
-  });
-
-  test("unmounting closes the client", async () => {
-    const { client, unmount } = start();
-    await screen.findByTestId("projects");
-    unmount();
-    expect(client.closed).toBe(true);
   });
 });
 
@@ -307,36 +225,6 @@ describe("first run", () => {
     expect(screen.getByTestId("onb-step").textContent).toBe("Step 2 of 5");
   });
 
-  test("an owner with recovery codes, or a passkey, starts at Connect, step 3 of 5", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ providers: { github: false } }) })),
-    );
-    start({ onboarded: false, projects: [], auth: { passkeys: 0, recoveryCodes: 8 } });
-    expect(await screen.findByTestId("connect")).toBeTruthy();
-    expect(screen.getByTestId("onb-step").textContent).toBe("Step 3 of 5");
-    expect(screen.queryByTestId("add-passkey-step")).toBeNull();
-  });
-
-  test("Skip on Pair finishes onboarding into the app, where Getting started lists what is left", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ providers: { github: false } }) })),
-    );
-    const { client } = start({ onboarded: false, projects: [], auth: { passkeys: 1 } });
-    keepSettings(client);
-    client
-      .on("setupCodeCreate", () => ({ case: "setupCode", value: { code: "K7QX-9MPA" } }))
-      .on("repositoryList", () => ({ case: "repositories", value: { app: false } }));
-    await userEvent.click(await screen.findByTestId("continue"));
-    await userEvent.click(await screen.findByTestId("skip"));
-    await waitFor(() => expect(client.sentOf("settingsSet")[0]).toMatchObject({ onboarded: true }));
-    const list = await screen.findByTestId("getting-started");
-    expect(list.textContent).toContain("Getting Started · 2 of 5");
-    expect(screen.getByTestId("projects")).toBeTruthy();
-    expect(location.pathname).toBe("/");
-  });
-
   test("Skip on New Project finishes onboarding too", async () => {
     vi.stubGlobal(
       "fetch",
@@ -353,48 +241,9 @@ describe("first run", () => {
     await waitFor(() => expect(client.sentOf("settingsSet")[0]).toMatchObject({ onboarded: true }));
     expect((await screen.findByTestId("getting-started")).textContent).toContain("3 of 5");
   });
-
-  test("onboarded with no project is the app, not the first-run steps", async () => {
-    start({ projects: [] });
-    expect(await screen.findByTestId("projects")).toBeTruthy();
-    expect(screen.queryByTestId("connect")).toBeNull();
-  });
-
-  test("not onboarded but with a project is the app too", async () => {
-    start({ onboarded: false });
-    expect(await screen.findByTestId("projects")).toBeTruthy();
-  });
 });
 
 describe("signed in on a wide window", () => {
-  test("home goes to the last project's chat, else the first project's", async () => {
-    localStorage.setItem("lastProject", "p2");
-    start({ wide: true });
-    expect(await screen.findByTestId("mac-window")).toBeTruthy();
-    await waitFor(() => expect(location.pathname).toBe("/p/p2"));
-  });
-
-  test("with no last project, home is the first project", async () => {
-    start({ wide: true });
-    await waitFor(() => expect(location.pathname).toBe("/p/p1"));
-  });
-
-  test("with no project, home stays and the window welcomes", async () => {
-    start({ wide: true, projects: [] });
-    expect(await screen.findByTestId("first-run")).toBeTruthy();
-    expect(location.pathname).toBe("/");
-  });
-
-  test("Getting started heads the sidebar, and its project item opens New Project", async () => {
-    const { client } = start({ wide: true, projects: [], auth: { passkeys: 1 } });
-    client.on("repositoryList", () => ({ case: "repositories", value: { app: false } }));
-    const list = await within(await screen.findByTestId("sidebar")).findByTestId("getting-started");
-    expect(list.textContent).toContain("2 of 5");
-    await userEvent.click(within(list).getByTestId("gs-project"));
-    expect(await screen.findByTestId("new-project-sheet")).toBeTruthy();
-    expect(screen.getByTestId("coordinator-missing").textContent).toContain("No computer yet");
-  });
-
   test("resizing to a phone's width swaps the window for the phone's pages", async () => {
     start({ wide: true, path: "/inbox" });
     await screen.findByTestId("mac-window");

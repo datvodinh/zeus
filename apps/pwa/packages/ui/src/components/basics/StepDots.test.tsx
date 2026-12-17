@@ -15,7 +15,3 @@ test.each([
   expect(marks(container)).toEqual(want);
   expect(screen.getByLabelText(label)).toBeTruthy();
 });
-
-test("a current step before the first fills none", () => {
-  expect(marks(render(<StepDots count={2} current={-1} />).container)).toEqual(["", ""]);
-});

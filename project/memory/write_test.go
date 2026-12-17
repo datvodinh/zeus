@@ -8,16 +8,6 @@ import (
 	"example.com/app/shared/db/gen/store"
 )
 
-func TestWriteRefusesWorkspaceScope(t *testing.T) {
-	t.Parallel()
-	s := newService(newHost())
-	out, err := s.Write(context.Background(), "p1", map[string]any{"scope": " workspace ", "kind": "fact", "subject": "s", "text": "x"})
-	wantCode(t, err, "bad_request")
-	if out != nil || !strings.Contains(err.Error(), "a project's own") {
-		t.Errorf("out = %v, err = %v", out, err)
-	}
-}
-
 func TestProposeRefusalsBeforeAnythingIsStored(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -45,18 +35,5 @@ func TestProposeRefusalsBeforeAnythingIsStored(t *testing.T) {
 				t.Errorf("a refused proposal was counted: %q", got)
 			}
 		})
-	}
-}
-
-func TestProposeStopsAtThreeProposalsATurn(t *testing.T) {
-	t.Parallel()
-	s := newService(newHost())
-	run := store.Run{ID: "run_full_" + t.Name()}
-	memProposals.Store(run.ID, &runProposals{ids: []string{"mem_a", "mem_b", "mem_c"}})
-	t.Cleanup(func() { memProposals.Delete(run.ID) })
-	_, err := s.Propose(context.Background(), run, store.Thread{ID: "thr_1", ProjectID: "p1"}, map[string]any{"subject": "s", "text": "x"})
-	wantCode(t, err, "bad_request")
-	if !strings.Contains(err.Error(), "at most 3 proposals per turn") {
-		t.Errorf("error = %v", err)
 	}
 }

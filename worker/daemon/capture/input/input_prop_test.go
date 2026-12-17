@@ -14,7 +14,7 @@ import (
 func TestNothingStaysHeld(t *testing.T) {
 	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
-		j, r, _ := newTest()
+		j, r := newTest()
 		ops := []media.InputOp{media.InputKeyDown, media.InputKeyUp, media.InputButtonDown, media.InputButtonUp}
 		for range rapid.IntRange(0, 60).Draw(t, "n") {
 			op := rapid.SampledFrom(ops).Draw(t, "op")

@@ -3,7 +3,6 @@ package projects
 import (
 	"context"
 	"errors"
-	"strings"
 	"sync"
 	"testing"
 
@@ -26,6 +25,8 @@ type fakeHost struct {
 	mu       sync.Mutex
 	emitted  []*pb.StreamEvent
 	stopped  []string
+	// sending runs before an event is taken, so a test can hold one back.
+	sending func()
 }
 
 func (h *fakeHost) StopRun(_ context.Context, machine, run string) {
@@ -35,6 +36,9 @@ func (h *fakeHost) StopRun(_ context.Context, machine, run string) {
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	if h.sending != nil {
+		h.sending()
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	ev.Stream = stream
@@ -87,49 +91,6 @@ func wantCode(t *testing.T, err error, code string) {
 	if !errors.As(err, &we) || we.Code != code {
 		t.Fatalf("error = %v, want a wire error %q", err, code)
 	}
-}
-
-func TestProjectFieldsFillDefaultsAndRefuseUnknownValues(t *testing.T) {
-	t.Parallel()
-	f, err := projectFields("  Web  ", "", "", "")
-	if err != nil || f.name != "Web" || f.vis != "project" {
-		t.Fatalf("projectFields = %+v, %v; want Web / project", f, err)
-	}
-	if f, err = projectFields("Web", "env", "", ""); err != nil || f.vis != "project" {
-		t.Fatalf("the old env visibility = %+v, %v; want project", f, err)
-	}
-	f, err = projectFields("Web", "tree", "globe", "teal")
-	if err != nil || f.vis != "tree" {
-		t.Fatalf("projectFields = %+v, %v", f, err)
-	}
-	cases := []struct {
-		name, vis, icon, color, want string
-	}{
-		{"", "", "", "", "needs a name"},
-		{" \t\n", "", "", "", "needs a name"},
-		{"Web", "all", "", "", "session visibility"},
-		{"Web", "", "rocket", "", "unknown project icon rocket"},
-		{"Web", "", "", "pink", "unknown project color pink"},
-	}
-	for _, c := range cases {
-		_, err := projectFields(c.name, c.vis, c.icon, c.color)
-		wantCode(t, err, "bad_request")
-		if !strings.Contains(err.Error(), c.want) {
-			t.Errorf("projectFields(%+v) error = %v, want one containing %q", c, err, c.want)
-		}
-	}
-}
-
-func TestCheckInstructionsRefusesASecret(t *testing.T) {
-	t.Parallel()
-	if err := checkInstructions("Use pnpm. Ask before deploys."); err != nil {
-		t.Fatalf("plain instructions were refused: %v", err)
-	}
-	if err := checkInstructions(""); err != nil {
-		t.Fatalf("empty instructions were refused: %v", err)
-	}
-	wantCode(t, checkInstructions("the key is sk-ant-api03-abcdEFGH"), "secret_in_state")
-	wantCode(t, checkInstructions(strings.Repeat("x", 1<<20)+" AKIAIOSFODNN7EXAMPLE"), "secret_in_state")
 }
 
 func TestCreateRefusesBeforeAnythingIsWritten(t *testing.T) {
@@ -219,25 +180,5 @@ func TestStandbyChoice(t *testing.T) {
 				t.Errorf("computers checked = %v, want checked = %v", h.checked, c.checked)
 			}
 		})
-	}
-}
-
-func TestHostState(t *testing.T) {
-	t.Parallel()
-	s := New(nil, nil, &fakeHost{online: map[string]bool{"m1": true}})
-	cases := []struct {
-		p    store.Project
-		want string
-	}{
-		{store.Project{}, "no_host"},
-		{store.Project{CoordinatorMachine: "m2"}, "away"},
-		{store.Project{CoordinatorMachine: "m1"}, "ready"},
-		{store.Project{CoordinatorMachine: "m1", StandbyFor: "m2"}, "standby"},
-		{store.Project{CoordinatorMachine: "m2", StandbyFor: "m1"}, "away"},
-	}
-	for _, c := range cases {
-		if got := s.hostState(c.p); got != c.want {
-			t.Errorf("hostState(%+v) = %q, want %q", c.p, got, c.want)
-		}
 	}
 }

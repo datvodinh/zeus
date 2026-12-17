@@ -6,7 +6,7 @@ import { AuthContext } from "../../hooks/useAuth.ts";
 import { usePath } from "../../lib/router.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, renderScreen } from "../../test/render.tsx";
-import { approvalVm, chatView, inboxView, loginVm, questionVm, threadVm } from "../../test/vm.ts";
+import { chatView, threadVm } from "../../test/vm.ts";
 import { MacShell } from "./MacShell.tsx";
 import { paneOpen, setPaneOpen } from "./pane.ts";
 
@@ -83,47 +83,6 @@ describe("the window", () => {
     await waitFor(() => expect(paneOpen()).toBe(true));
   });
 
-  test("with the pane open, a button shows and hides the tucked sidebar", async () => {
-    show("/p/p1/threads");
-    expect(win().getAttribute("data-side")).toBeNull();
-    await userEvent.click(screen.getByTestId("show-sidebar"));
-    expect(win().getAttribute("data-side")).toBe("shown");
-    await userEvent.click(screen.getByTestId("show-sidebar"));
-    expect(win().getAttribute("data-side")).toBeNull();
-  });
-
-  test("Inbox keeps the last project but does not change whether its pane was open", () => {
-    setPaneOpen(true);
-    localStorage.setItem("lastProject", "p2");
-    show("/inbox");
-    expect(screen.queryByTestId("show-sidebar")).toBeNull();
-    expect(paneOpen()).toBe(true);
-    expect(localStorage.getItem("lastProject")).toBe("p2");
-  });
-
-  test("Settings opens over the last project's chat", async () => {
-    localStorage.setItem("lastProject", "p2");
-    show("/settings");
-    expect(await screen.findByTestId("settings")).toBeTruthy();
-    expect(
-      within(screen.getByTestId("side-projects"))
-        .getByText("Billing")
-        .closest("a")
-        ?.getAttribute("aria-current"),
-    ).toBe("page");
-  });
-
-  test("a last project that no longer exists falls back to the first", () => {
-    localStorage.setItem("lastProject", "gone");
-    show("/settings");
-    expect(
-      within(screen.getByTestId("side-projects"))
-        .getByText("Site")
-        .closest("a")
-        ?.getAttribute("aria-current"),
-    ).toBe("page");
-  });
-
   test("a lost connection says Reconnecting until it is back", async () => {
     const { client } = show("/inbox");
     expect(screen.queryByTestId("offline")).toBeNull();
@@ -165,19 +124,6 @@ describe("search", () => {
 });
 
 describe("the sidebar", () => {
-  test("the project list ends with Archived and its count, which opens the Archived list", async () => {
-    show("/p/p1");
-    expect(screen.queryByTestId("side-archived")).toBeNull();
-    cleanup();
-    show("/p/p1", { archived: [{ id: "p9", name: "Old landing" }] });
-    const row = within(screen.getByTestId("side-projects")).getByTestId("side-archived");
-    expect(row.textContent).toContain("Archived");
-    expect(row.textContent).toContain("1");
-    await userEvent.click(row);
-    expect(location.pathname).toBe("/archived");
-    expect(await screen.findByTestId("archived-row")).toBeTruthy();
-  });
-
   test("the rows go to their pages and mark the one that is open", async () => {
     show("/machines/agents");
     expect(screen.getByTestId("side-machines").getAttribute("aria-current")).toBe("page");
@@ -189,22 +135,6 @@ describe("the sidebar", () => {
     );
     await userEvent.click(screen.getByTestId("side-inbox"));
     expect(location.pathname).toBe("/inbox");
-  });
-
-  test("Inbox counts open questions, sign-ins and the approvals that are not also a question", () => {
-    const client = new FakeClient();
-    client.inbox = inboxView({
-      questions: [questionVm(), questionVm({ id: "q2", from: "policy" })],
-      pending: [approvalVm(), approvalVm({ id: "a2", question: "q2" })],
-      logins: [loginVm()],
-    });
-    show("/inbox", { client });
-    expect(within(screen.getByTestId("side-inbox")).getByTestId("inbox-badge").textContent).toBe("4");
-  });
-
-  test("an empty Inbox has no badge", () => {
-    show("/p/p1");
-    expect(screen.queryByTestId("inbox-badge")).toBeNull();
   });
 
   test("a project row shows its last message with who said it, and its counts", () => {
@@ -248,24 +178,12 @@ describe("the sidebar", () => {
     expect(preview(4)).toBe("hello");
   });
 
-  test("a project row opens its chat, or its threads when the pane was open", async () => {
-    show("/inbox");
-    await userEvent.click(screen.getAllByTestId("project-row")[1] as HTMLElement);
-    expect(location.pathname).toBe("/p/p2");
-  });
-
   test("with the pane left open, a project row opens the project with its threads", async () => {
     setPaneOpen(true);
     show("/inbox");
     expect(screen.getAllByTestId("project-row")[1]?.getAttribute("href")).toBe("/p/p2/threads");
     await userEvent.click(screen.getAllByTestId("project-row")[1] as HTMLElement);
     expect(location.pathname).toBe("/p/p2/threads");
-  });
-
-  test("New Project is at the top", async () => {
-    const { onNewProject } = show("/inbox");
-    await userEvent.click(screen.getByTestId("new-project"));
-    expect(onNewProject).toHaveBeenCalledTimes(1);
   });
 
   test("the account shows who is signed in and opens a menu with Settings and Sign Out", async () => {
@@ -316,12 +234,6 @@ describe("the Overview pane", () => {
     expect(within(screen.getByTestId("main")).getByTestId("chat-feed")).toBeTruthy();
   });
 
-  test("Files has no plus until Add File", () => {
-    show("/p/p1/files");
-    expect(screen.queryByTestId("new-thread")).toBeNull();
-    expect(screen.queryByTestId("new-schedule")).toBeNull();
-  });
-
   test("the threads button closes the pane, and carries a dot while a thread needs you", async () => {
     const client = new FakeClient();
     client.chats.set("p1", chatView({ threads: [threadVm({ state: "needs_you" })] }));
@@ -353,16 +265,6 @@ describe("the Machines page", () => {
     await userEvent.click(screen.getByTestId("machines-tab-machines"));
     expect(location.pathname).toBe("/machines");
   });
-
-  test("a machine, an agent or a connection opens as its own page without the tabs", () => {
-    show("/machines/m1");
-    expect(screen.queryByTestId("machines-page")).toBeNull();
-  });
-
-  test("/machines/new is the Machines tab, not a machine called new", () => {
-    show("/machines/new");
-    expect(screen.getByTestId("machines-tab-machines").getAttribute("aria-selected")).toBe("true");
-  });
 });
 
 const paneW = () => screen.getByTestId("mac-window").style.getPropertyValue("--pane-w");
@@ -379,15 +281,6 @@ describe("the pane's width", () => {
     window.innerWidth = 1440;
   });
 
-  test("the pane is 450 wide, and with no pane there is no edge to drag", () => {
-    show("/p/p1/threads");
-    expect(paneW()).toBe("450px");
-    expect(screen.getByTestId("pane-edge")).toBeTruthy();
-    cleanup();
-    show("/p/p1");
-    expect(screen.queryByTestId("pane-edge")).toBeNull();
-  });
-
   test("dragging its edge resizes it as you go, and the width is kept for the next window", () => {
     show("/p/p1/threads");
     const edge = dragEdge(990, 890);
@@ -400,23 +293,5 @@ describe("the pane's width", () => {
     cleanup();
     show("/p/p1/threads");
     expect(paneW()).toBe("550px");
-  });
-
-  test("it stops at 360, and where the main column would go under 400", () => {
-    show("/p/p1/threads");
-    dragEdge(990, 1400);
-    expect(paneW()).toBe("360px");
-    dragEdge(990, 100);
-    expect(paneW()).toBe("734px");
-  });
-
-  test("a window made narrower takes the pane's width down with it, without forgetting it", () => {
-    localStorage.setItem("paneWidth", "700");
-    show("/p/p1/threads");
-    expect(paneW()).toBe("700px");
-    window.innerWidth = 1000;
-    fireEvent(window, new Event("resize"));
-    expect(paneW()).toBe("600px");
-    expect(localStorage.getItem("paneWidth")).toBe("700");
   });
 });

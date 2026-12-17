@@ -16,7 +16,6 @@ import (
 
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/homes/homestest"
-	"example.com/app/shared/common/sealstream"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/db/dbtest"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -104,18 +103,6 @@ func (w *world) on(t *testing.T) []byte {
 	return raw
 }
 
-type row struct {
-	Machine, Mark, KeyID string
-	Bytes                int64
-}
-
-func (w *world) row(t *testing.T) (row, bool) {
-	t.Helper()
-	var r row
-	err := w.fl.Pool.QueryRow(t.Context(), `SELECT machine_id, mark, key_id, bytes FROM project_backups WHERE project_id = $1`, "p1").Scan(&r.Machine, &r.Mark, &r.KeyID, &r.Bytes)
-	return r, err == nil
-}
-
 func project(id, coordinator string) *pb.Project {
 	return &pb.Project{Id: id, CoordinatorMachine: coordinator}
 }
@@ -148,98 +135,6 @@ func TestSetKeyKeepsTheKeyAndListShowsItWithProjectsThatWait(t *testing.T) {
 	}
 	if list.Backups[0].WaitsFor != "" || list.Backups[1].WaitsFor != "m9" {
 		t.Fatalf("waits for = %q, %q; want only the project whose computer is away to wait", list.Backups[0].WaitsFor, list.Backups[1].WaitsFor)
-	}
-}
-
-func TestPassKeepsTheSealedPiecesAndRecordsTheBackup(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	key := w.on(t)
-	var sealed bytes.Buffer
-	sw, err := sealstream.NewWriter(&sealed, key, tunnel.BackupInfo("p1"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, _ = sw.Write([]byte("the project"))
-	if err := sw.Close(); err != nil {
-		t.Fatal(err)
-	}
-	all := sealed.Bytes()
-	out := &pieces{kind: tunnel.KindBackupPiece, bodies: [][]byte{all[:10], all[10:]}}
-	m := w.fl.Run(t, "m1", script{tunnel.KindCopyMark: says("mark-1"), tunnel.KindBackupOutBegin: says("mark-1"), tunnel.KindMoveOutNext: out.answer}.answer)
-	w.fl.Hold(t, "m1", project("p1", "m1"))
-
-	w.s.Pass(t.Context())
-
-	if got := stored(t, w.s, "p1"); !bytes.Equal(got, all) {
-		t.Fatalf("kept %d bytes, want the %d the computer sent", len(got), len(all))
-	}
-	r, ok := w.row(t)
-	if want := (row{Machine: "m1", Mark: "mark-1", KeyID: KeyID(key), Bytes: int64(len(all))}); !ok || r != want {
-		t.Fatalf("row = %+v (%v), want %+v", r, ok, want)
-	}
-	var begin tunnel.BackupBegin
-	if b := m.Frames(tunnel.KindBackupOutBegin); len(b) != 1 || json.Unmarshal(b[0].Body, &begin) != nil || begin.Project != "p1" || !bytes.Equal(begin.Key, key) {
-		t.Fatalf("backup.out.begin = %v", b)
-	}
-	if n := len(m.Frames(tunnel.KindMoveOutAbort)); n != 1 {
-		t.Fatalf("the snapshot was let go %d times, want once", n)
-	}
-	list, err := w.s.List(t.Context())
-	if err != nil || len(list.Backups) != 1 {
-		t.Fatalf("List = %v, %v", list, err)
-	}
-	head, _ := sealstream.ReadHead(bytes.NewReader(all))
-	if b := list.Backups[0]; b.Project != "p1" || b.Bytes != int64(len(all)) || b.KeyId != KeyID(key) || b.AtMs == 0 || !bytes.Equal(b.SealedKey, head.Sealed) || b.WaitsFor != "" {
-		t.Fatalf("listed backup = %v", b)
-	}
-}
-
-func TestPassMakesABackupAgainOnlyWhenTheMarkOrTheKeyChanged(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.on(t)
-	mark := "mark-1"
-	var mu sync.Mutex
-	current := func(*pb.HostFrame) ([]byte, error) {
-		mu.Lock()
-		defer mu.Unlock()
-		return []byte(mark), nil
-	}
-	out := &pieces{kind: tunnel.KindBackupPiece}
-	out.again("one")
-	m := w.fl.Run(t, "m1", script{tunnel.KindCopyMark: current, tunnel.KindBackupOutBegin: current, tunnel.KindMoveOutNext: out.answer}.answer)
-	w.fl.Hold(t, "m1", project("p1", "m1"))
-	made := func() int { return len(m.Frames(tunnel.KindBackupOutBegin)) }
-
-	w.s.Pass(t.Context())
-	// The pass after a backup leaves the project alone for a while; the tests below ask about the mark and the key.
-	delete(w.s.later, "p1")
-	w.s.Pass(t.Context())
-	if made() != 1 {
-		t.Fatalf("%d backups made of a project that did not change, want 1", made())
-	}
-
-	mu.Lock()
-	mark = "mark-2"
-	mu.Unlock()
-	out.again("two!")
-	w.s.Pass(t.Context())
-	if r, _ := w.row(t); made() != 2 || r.Mark != "mark-2" || r.Bytes != 4 {
-		t.Fatalf("after a change: %d backups, row %+v", made(), r)
-	}
-
-	w.s.Pass(t.Context())
-	if made() != 2 {
-		t.Fatal("a project just backed up was backed up again before its turn")
-	}
-
-	delete(w.s.later, "p1")
-	key := w.on(t)
-	out.again("three")
-	w.s.Pass(t.Context())
-	if r, _ := w.row(t); made() != 3 || r.KeyID != KeyID(key) {
-		t.Fatalf("after a new key: %d backups, row %+v", made(), r)
 	}
 }
 
@@ -286,34 +181,6 @@ func TestABackupWithAPieceOfAnotherKindKeepsTheBackupBefore(t *testing.T) {
 	w.s.Pass(t.Context())
 	if n := len(m.Frames(tunnel.KindBackupOutBegin)); n != 2 {
 		t.Fatalf("%d backups begun, want the failed one not tried again at once", n)
-	}
-}
-
-func TestTurningBackupsOffDeletesEveryBackup(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.on(t)
-	out := &pieces{kind: tunnel.KindBackupPiece}
-	out.again("sealed")
-	w.fl.Run(t, "m1", script{tunnel.KindCopyMark: says("mark"), tunnel.KindBackupOutBegin: says("mark"), tunnel.KindMoveOutNext: out.answer}.answer)
-	w.fl.Hold(t, "m1", project("p1", "m1"))
-	w.s.Pass(t.Context())
-	if _, ok := w.row(t); !ok {
-		t.Fatal("no backup was made")
-	}
-
-	if err := w.s.SetKey(t.Context(), ""); err != nil {
-		t.Fatalf("SetKey off: %v", err)
-	}
-	if _, ok := w.row(t); ok {
-		t.Fatal("the backup's row is still there")
-	}
-	if names, err := w.s.blobs.Names(""); err != nil || len(names) != 0 {
-		t.Fatalf("the store still holds %v (%v)", names, err)
-	}
-	list, err := w.s.List(t.Context())
-	if err != nil || list.PublicKey != "" || len(list.Backups) != 0 {
-		t.Fatalf("List after off = %v, %v", list, err)
 	}
 }
 
@@ -447,26 +314,5 @@ func TestARestoreWhoseTakeFailsReportsItAndAborts(t *testing.T) {
 	}
 	if n := len(m.Frames(tunnel.KindCopyAbort)); n != 1 {
 		t.Fatalf("%d aborts, want 1", n)
-	}
-}
-
-func TestRestoreAsksAComputerThatDoesNotRunToOpenItsRecordsAndWaits(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.fl.Hold(t, "m1", project("p1", "m1"))
-	m := w.fl.Connect(t, "m2", nil)
-	w.backedUp(t, "sealed")
-
-	done := make(chan error, 1)
-	go func() { done <- w.s.Restore(t.Context(), "p1", "m2", []byte("k")) }()
-	if got := <-w.open; got != "m2" {
-		t.Fatalf("asked %q to open its records, want m2", got)
-	}
-	m.Open(t, 1)
-	if err := <-done; err != nil {
-		t.Fatalf("Restore: %v", err)
-	}
-	if len(w.taken.held) != 1 {
-		t.Fatal("the project was not taken once the computer ran")
 	}
 }

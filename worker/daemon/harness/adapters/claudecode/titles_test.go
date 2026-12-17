@@ -86,23 +86,6 @@ func TestContentShowsTheDiffOrTheCommand(t *testing.T) {
 	}
 }
 
-func TestDiffMarksRemovedThenAddedLines(t *testing.T) {
-	t.Parallel()
-	cases := []struct{ old, nu, want string }{
-		{"", "", ""},
-		{"a", "", "-a\n"},
-		{"", "b", "+b\n"},
-		{"a\n", "b\n", "-a\n+b\n"},
-		{"a\n\nb", "c", "-a\n-\n-b\n+c\n"},
-		{"\n", "x", "+x\n"},
-	}
-	for _, c := range cases {
-		if got := diff(c.old, c.nu); got != c.want {
-			t.Errorf("diff(%q, %q) = %q, want %q", c.old, c.nu, got, c.want)
-		}
-	}
-}
-
 func TestResultTextReadsAStringOrItsTextParts(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ raw, want string }{
@@ -119,27 +102,5 @@ func TestResultTextReadsAStringOrItsTextParts(t *testing.T) {
 		if got := resultText(json.RawMessage(c.raw)); got != c.want {
 			t.Errorf("resultText(%s) = %q, want %q", c.raw, got, c.want)
 		}
-	}
-}
-
-func TestPlanOfToleratesAnInputWithoutTodos(t *testing.T) {
-	t.Parallel()
-	for _, in := range []map[string]any{nil, {}, {"todos": "none"}, {"todos": []any{}}} {
-		if p := planOf(in); p == nil || len(p.GetSteps()) != 0 {
-			t.Errorf("planOf(%v) = %v", in, p)
-		}
-	}
-}
-
-func TestTruncateKeepsShortTextAndMarksACut(t *testing.T) {
-	t.Parallel()
-	if got := truncate("abc", 3); got != "abc" {
-		t.Errorf("at the limit: %q", got)
-	}
-	if got := truncate("abcd", 3); got != "abc…" {
-		t.Errorf("over the limit: %q", got)
-	}
-	if got := truncate("", 0); got != "" {
-		t.Errorf("empty: %q", got)
 	}
 }

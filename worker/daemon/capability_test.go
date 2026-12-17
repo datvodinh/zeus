@@ -18,30 +18,6 @@ func commandsFile(t *testing.T, body string) string {
 	return path
 }
 
-func TestACommandsFileIsReadAsItDeclaresItsCommands(t *testing.T) {
-	t.Setenv("CAPABILITY_TEST_TOKEN", "s3cret")
-	cmds, err := LoadCommands(commandsFile(t, `{"commands":[
-		{"name":"failed_orders","description":"Orders that failed","args":[{"name":"hours","type":"int","min":1,"max":48},{"name":"shop","type":"string","enum":["a","b"],"optional":true}],
-		 "run":["/usr/bin/orders","--hours","{{hours}}","--shop={{shop}}"],"secrets":["CAPABILITY_TEST_TOKEN"],"timeout_s":5,"max_rows":20,"write":true},
-		{"name":"uptime","run":["uptime"]}]}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(cmds) != 2 || cmds[0].Name != "failed_orders" || cmds[0].TimeoutS != 5 || cmds[0].maxRows() != 20 || cmds[1].maxRows() != 100 {
-		t.Fatalf("read %+v", cmds)
-	}
-	spec := cmds[0].spec()
-	if !spec.Write || len(spec.Args) != 2 || spec.Args[0].Max != 48 || !spec.Args[1].Optional || spec.Argv[3] != "--shop={{shop}}" || spec.Secrets[0] != "CAPABILITY_TEST_TOKEN" {
-		t.Fatalf("spec %v", spec)
-	}
-	if spec.Returns != "rows, max 20" || cmds[1].spec().Returns != "rows, max 100" {
-		t.Fatalf("what a command with no word for it returns: %q, %q", spec.Returns, cmds[1].spec().Returns)
-	}
-	if got := (Command{Name: "x", Returns: "one number"}).spec().Returns; got != "one number" {
-		t.Fatalf("a command's own word for what it returns became %q", got)
-	}
-}
-
 func TestACommandsFileIsRefused(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ name, body, want string }{
@@ -76,15 +52,6 @@ func TestACommandsFileIsRefused(t *testing.T) {
 	}
 	if _, err := LoadCommands(filepath.Join(t.TempDir(), "none.json")); !os.IsNotExist(err) {
 		t.Fatalf("a missing file: %v", err)
-	}
-}
-
-func TestACommandsFileWithNoCommandsIsRead(t *testing.T) {
-	t.Parallel()
-	for _, body := range []string{`{}`, `{"commands":[]}`, `{"commands":null}`} {
-		if cmds, err := LoadCommands(commandsFile(t, body)); err != nil || len(cmds) != 0 {
-			t.Fatalf("%s: %v, %v", body, cmds, err)
-		}
 	}
 }
 

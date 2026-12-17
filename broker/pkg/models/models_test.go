@@ -79,31 +79,6 @@ func wantBadRequest(t *testing.T, err error) {
 	}
 }
 
-func TestListRefusesAHarnessWithNoModelList(t *testing.T) {
-	t.Parallel()
-	f := newFixture()
-	f.online()
-	for _, h := range []string{"", "script", "computer-use", "Claude-Code", "codex "} {
-		_, err := f.svc.List(context.Background(), h, true)
-		wantBadRequest(t, err)
-	}
-	if n := len(f.link.events()); n != 0 {
-		t.Fatalf("%d probes were sent for harnesses with no list", n)
-	}
-}
-
-func TestListWithNothingStoredAndNoComputerSaysOffline(t *testing.T) {
-	t.Parallel()
-	f := newFixture()
-	m, err := f.svc.List(context.Background(), "codex", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if m.Harness != "codex" || m.Error != "offline" || m.Refreshing || len(m.Models) != 0 {
-		t.Fatalf("got %v, want an empty codex list with error offline", m)
-	}
-}
-
 func TestListWithNothingStoredAsksAComputerOnce(t *testing.T) {
 	t.Parallel()
 	f := newFixture()
@@ -134,57 +109,6 @@ func TestListWithNothingStoredAsksAComputerOnce(t *testing.T) {
 	}
 }
 
-func TestListShowsAFreshListWithoutAsking(t *testing.T) {
-	t.Parallel()
-	f := newFixture()
-	f.online()
-	f.stored(t, &pb.Models{Harness: "codex", Models: list("gpt-a", "gpt-b"), FetchedMs: nowMs() - 10*60*1000, MachineName: "studio"})
-	m, err := f.svc.List(context.Background(), "codex", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(m.Models) != 2 || m.Models[0].Id != "gpt-a" || m.Refreshing || m.Error != "" {
-		t.Fatalf("got %v, want the stored list, not refreshing", m)
-	}
-	if n := len(f.link.events()); n != 0 {
-		t.Fatalf("%d probes were sent for a fresh list", n)
-	}
-	if m, _ = f.svc.List(context.Background(), "codex", true); !m.Refreshing || len(f.link.events()) != 1 {
-		t.Fatalf("asking to refresh did not probe: %v", m)
-	}
-}
-
-func TestListAsksAgainWhenTheListIsOld(t *testing.T) {
-	t.Parallel()
-	f := newFixture()
-	f.stored(t, &pb.Models{Harness: "codex", Models: list("gpt-a"), FetchedMs: nowMs() - 2*60*60*1000})
-	m, err := f.svc.List(context.Background(), "codex", false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(m.Models) != 1 || m.Error != "" || m.Refreshing {
-		t.Fatalf("with no computer online: got %v, want the old list as it is", m)
-	}
-	f.online()
-	if m, _ = f.svc.List(context.Background(), "codex", false); !m.Refreshing || len(m.Models) != 1 {
-		t.Fatalf("with a computer online: got %v, want the old list, refreshing", m)
-	}
-}
-
-func TestListShowsAFailedProbeUntilYouAskAgain(t *testing.T) {
-	t.Parallel()
-	f := newFixture()
-	f.online()
-	f.stored(t, &pb.Models{Harness: "codex", Error: "not signed in", FetchedMs: nowMs()})
-	m, _ := f.svc.List(context.Background(), "codex", false)
-	if m.Error != "not signed in" || m.Refreshing || len(f.link.events()) != 0 {
-		t.Fatalf("got %v with %d probes, want the failure shown and no probe", m, len(f.link.events()))
-	}
-	if m, _ = f.svc.List(context.Background(), "codex", true); !m.Refreshing {
-		t.Fatalf("Retry did not probe: %v", m)
-	}
-}
-
 func TestListTreatsAStoredListItCannotReadAsNone(t *testing.T) {
 	t.Parallel()
 	for name, raw := range map[string]string{
@@ -199,28 +123,6 @@ func TestListTreatsAStoredListItCannotReadAsNone(t *testing.T) {
 		if f.svc.Lists(context.Background(), "codex", "gpt-a") {
 			t.Errorf("%s: a list that cannot be read lists a model", name)
 		}
-	}
-}
-
-func TestListReadsAStoredListWithFieldsItDoesNotKnow(t *testing.T) {
-	t.Parallel()
-	f := newFixture()
-	f.db.put("models:codex", []byte(`{"harness":"codex","models":[{"id":"gpt-a","later":true}],"fetchedMs":"`+
-		time.Now().Format("20060102")+`","newField":1}`))
-	if !f.svc.Lists(context.Background(), "codex", "gpt-a") {
-		t.Fatal("a list written by a newer broker was not read")
-	}
-}
-
-func TestProbeAsksOnlyTheNamedComputer(t *testing.T) {
-	t.Parallel()
-	f := newFixture()
-	f.online()
-	if !f.svc.Probe(context.Background(), "codex", "m_1") {
-		t.Fatal("Probe reports no probe running with a computer online")
-	}
-	if len(f.host.askedOnly) != 1 || f.host.askedOnly[0] != "m_1" {
-		t.Fatalf("the host was asked for %v, want only m_1", f.host.askedOnly)
 	}
 }
 

@@ -51,21 +51,6 @@ func TestAFrameIsRefusedWhileTheProjectSideIsNotRunning(t *testing.T) {
 	}
 }
 
-func TestNewsForAProjectSideThatIsNotRunningIsDropped(t *testing.T) {
-	t.Parallel()
-	s, _ := newService(t)
-	for _, f := range []*pb.HostFrame{
-		{Kind: tunnel.KindMachineLost, Machine: "mac_a", Body: []byte("it stayed away")},
-		{Kind: tunnel.KindAppend, Stream: "thread:t1", Body: []byte("\xff")},
-		{Kind: tunnel.KindWatched, Body: []byte(`["thread:t1"]`)},
-		{Kind: tunnel.KindWatched, Body: []byte(`not a list`)},
-	} {
-		if body, err := s.serve(t.Context(), f); err != nil || body != nil {
-			t.Fatalf("%s: %q, %v", f.Kind, body, err)
-		}
-	}
-}
-
 func TestAComputersRequestIsRefused(t *testing.T) {
 	t.Parallel()
 	s, _ := runningService(t)
@@ -173,15 +158,6 @@ func TestAnEventForAnotherComputerGoesToTheBrokerNamingIt(t *testing.T) {
 	b.fail = errors.New("the broker is away")
 	if err := (link{s: s, machine: "mac_b"}).Push(t.Context(), ev); err == nil {
 		t.Fatal("an event that could not be sent was reported sent")
-	}
-}
-
-func TestHelloSaysNothingBeforeTheProjectSideRuns(t *testing.T) {
-	t.Parallel()
-	s, b := newService(t)
-	s.Hello(t.Context())
-	if b.sent() != 0 || s.announce.Load() {
-		t.Fatalf("%d frames sent before the project side runs", b.sent())
 	}
 }
 

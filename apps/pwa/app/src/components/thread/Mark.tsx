@@ -1,4 +1,3 @@
-import type { ThreadVm } from "@app/client";
 import { Icon } from "@app/ui";
 
 export type MarkKind =
@@ -11,29 +10,9 @@ export type MarkKind =
   | "failed"
   | "none";
 
-/** A thread's status shape (design system, Status): a word always goes with one, never color alone. */
-export function markOf(t: ThreadVm): MarkKind {
-  switch (t.state) {
-    case "working":
-      return t.active ? "running" : "none";
-    case "needs_you":
-      return "needsYou";
-    case "done":
-    case "review_ready":
-      return "done";
-    case "failed":
-      return "failed";
-    case "paused":
-      return "paused";
-    default:
-      return "none";
-  }
-}
-
-/**
- * The status shapes: running is a pulsing dot, needs you a rounded square in the accent, then clock, check, pause,
- * a ring for offline and the only red, a circled × for failed. 14 square.
- */
+/** The status shapes of everything but a thread, which has its icon (`ThreadIcon`): a pulsing dot for running, a
+ * rounded square in the accent for needs you, then clock, check, pause, a ring and a circled ×. 14 square, and a
+ * word always goes with one. */
 export function Mark({ kind }: { kind: MarkKind }) {
   if (kind === "none") return null;
   return (

@@ -51,8 +51,9 @@ final class PlanShotsTests: ShotCase {
     func testPlanThreadsAndMessages() async throws {
         try XCTSkipUnless(shots)
         try XCTSkipIf(wide)
-        // Eleven boards and two waits on a running step: more than the four minutes a test gets by default.
-        executionTimeAllowance = 300
+        // Seventeen boards and two waits on a running step: about six minutes on a CI simulator, more than the four
+        // a test gets by default.
+        executionTimeAllowance = 600
         let pid = try await broker.project("Billing web")
         try await broker.coordinator(Self.coordinator)
         try await broker.machine("linux-02", scenario: Self.worker)
@@ -177,7 +178,7 @@ final class PlanShotsTests: ShotCase {
         tap("thread-capsule")
         see(el("plan-panel"))
         shot("ThreadPlan")
-        tap("plan-close")
+        tap("thread-capsule")
         gone(el("plan-panel"))
 
         // The coordinator's notes are bubbles where they arrived (design system 67), among the thread's first rows,

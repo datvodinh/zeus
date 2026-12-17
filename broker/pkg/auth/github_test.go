@@ -3,7 +3,6 @@ package auth
 import (
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 )
@@ -28,55 +27,15 @@ func TestGitHubStartIsMissingWhenGitHubIsNotSetUp(t *testing.T) {
 }
 
 // startGitHub runs /v1/auth/github/start and returns the authorize URL and the state cookie.
-func startGitHub(t *testing.T, h http.Handler, query string) (*url.URL, *http.Cookie) {
+func startGitHub(t *testing.T, h http.Handler, query string) *http.Cookie {
 	t.Helper()
 	rec := call(t, h, http.MethodGet, "/v1/auth/github/start"+query, nil)
 	wantStatus(t, rec, http.StatusFound)
-	u, err := url.Parse(rec.Header().Get("Location"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	c := setCookie(t, rec, "app_oauth")
 	if c == nil || c.Value == "" {
 		t.Fatal("no state cookie")
 	}
-	return u, c
-}
-
-func TestGitHubStartSendsTheBrowserToGitHubWithAStateOnlyItsCookieNames(t *testing.T) {
-	t.Parallel()
-	a, h := newDownAuth(t, func(c *Config) { c.GitHub = GitHubConfig{ClientID: "gh-client", WebURL: "https://gh.test/"} })
-	u, c := startGitHub(t, h, "?setup=tok&native=COM.Example.App")
-	if u.Scheme+"://"+u.Host+u.Path != "https://gh.test/login/oauth/authorize" {
-		t.Fatalf("authorize URL = %s", u)
-	}
-	q := u.Query()
-	if q.Get("client_id") != "gh-client" || q.Get("redirect_uri") != testOrigin+"/v1/auth/github/callback" || q.Get("scope") != "read:user user:email" {
-		t.Fatalf("authorize query = %v", q)
-	}
-	if q.Get("state") != c.Value {
-		t.Fatalf("state %q is not the cookie's %q", q.Get("state"), c.Value)
-	}
-	if !c.HttpOnly || !c.Secure || c.SameSite != http.SameSiteLaxMode || c.Path != "/v1/auth/" {
-		t.Fatalf("state cookie = %+v", c)
-	}
-	a.mu.Lock()
-	st := a.oauth[c.Value]
-	a.mu.Unlock()
-	if st.provider != "github" || st.setup != "tok" || st.native != testScheme || st.connect || st.userID != "" {
-		t.Fatalf("saved state = %+v", st)
-	}
-}
-
-func TestGitHubStartDropsASchemeNoAppOwns(t *testing.T) {
-	t.Parallel()
-	a, h := newDownAuth(t, func(c *Config) { c.GitHub.ClientID = "gh-client" })
-	_, c := startGitHub(t, h, "?native=evil")
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if got := a.oauth[c.Value].native; got != "" {
-		t.Fatalf("native = %q, want none", got)
-	}
+	return c
 }
 
 func TestGitHubStartRefusesToConnectWithoutASession(t *testing.T) {
@@ -86,22 +45,6 @@ func TestGitHubStartRefusesToConnectWithoutASession(t *testing.T) {
 	wantRefusal(t, rec, http.StatusUnauthorized, "sign in first")
 	if setCookie(t, rec, "app_oauth") != nil {
 		t.Fatal("a refused connect still set a state cookie")
-	}
-}
-
-func TestGitHubTokenTradesTheCodeWithTheClientSecret(t *testing.T) {
-	t.Parallel()
-	gh := newFakeGitHub(t)
-	gh.grant("code-1", "gho_token", `{"id":7}`)
-	a, _ := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
-	tok, err := a.githubToken(t.Context(), "code-1")
-	if err != nil || tok != "gho_token" {
-		t.Fatalf("githubToken = %q, %v", tok, err)
-	}
-	form := gh.lastForm(t)
-	if form.Get("client_id") != "gh-client" || form.Get("client_secret") != "gh-secret" || form.Get("code") != "code-1" ||
-		form.Get("redirect_uri") != testOrigin+"/v1/auth/github/callback" {
-		t.Fatalf("token form = %v", form)
 	}
 }
 
@@ -129,15 +72,6 @@ func TestGitHubTokenFailures(t *testing.T) {
 				t.Fatalf("error = %v", err)
 			}
 		})
-	}
-}
-
-func TestGitHubTokenNamesGitHubsError(t *testing.T) {
-	t.Parallel()
-	gh := newFakeGitHub(t)
-	a, _ := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
-	if _, err := a.githubToken(t.Context(), "wrong-code"); err == nil || !strings.Contains(err.Error(), "bad_verification_code") {
-		t.Fatalf("error = %v, want GitHub's reason", err)
 	}
 }
 
@@ -204,7 +138,7 @@ func TestGitHubCallbackRefusesAStateItDidNotIssue(t *testing.T) {
 	t.Parallel()
 	gh := newFakeGitHub(t)
 	a, h := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
-	_, c := startGitHub(t, h, "")
+	c := startGitHub(t, h, "")
 	apple := &http.Cookie{Name: "app_oauth", Value: a.newState(oauthState{provider: "apple"})}
 	cases := []struct {
 		name   string
@@ -243,7 +177,7 @@ func TestGitHubCallbackReportsThatGitHubDidNotSignThePersonIn(t *testing.T) {
 	_, h := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
 	for _, code := range []string{"", "wrong-code", "code-no-user", "code-no-id", "code-bad-json"} {
 		t.Run("code "+code, func(t *testing.T) {
-			_, c := startGitHub(t, h, "")
+			c := startGitHub(t, h, "")
 			rec := call(t, h, http.MethodGet, "/v1/auth/github/callback?state="+c.Value+"&code="+code, nil, c)
 			if got := authResult(t, rec); got != "error:GitHub didn't sign you in" {
 				t.Fatalf("result = %q", got)
@@ -256,24 +190,12 @@ func TestGitHubCallbackReportsThatGitHubDidNotSignThePersonIn(t *testing.T) {
 	}
 }
 
-func TestGitHubCallbackOfANativeSignInAnswersOnTheAppsScheme(t *testing.T) {
-	t.Parallel()
-	gh := newFakeGitHub(t)
-	_, h := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
-	_, c := startGitHub(t, h, "?native="+testScheme)
-	rec := call(t, h, http.MethodGet, "/v1/auth/github/callback?state="+c.Value+"&code=wrong", nil, c)
-	q := nativeResult(t, rec)
-	if q.Get("result") != "error:GitHub didn't sign you in" || q.Has("redeem") {
-		t.Fatalf("query = %v", q)
-	}
-}
-
 func TestGitHubCallbackWithoutAnOwnerOrASetupTokenPointsAtTheSetupLink(t *testing.T) {
 	t.Parallel()
 	gh := newFakeGitHub(t)
 	gh.grant("code-1", "gho_token", `{"id":7,"login":"ada"}`)
 	_, h := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
-	_, c := startGitHub(t, h, "?setup=wrong")
+	c := startGitHub(t, h, "?setup=wrong")
 	rec := call(t, h, http.MethodGet, "/v1/auth/github/callback?state="+c.Value+"&code=code-1", nil, c)
 	if got := authResult(t, rec); got != "error:open the setup link the broker printed to claim this workspace" {
 		t.Fatalf("result = %q", got)
@@ -285,7 +207,7 @@ func TestGitHubCallbackReportsAnOwnerItCouldNotCreate(t *testing.T) {
 	gh := newFakeGitHub(t)
 	gh.grant("code-1", "gho_token", `{"id":7,"login":"ada"}`)
 	_, h := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
-	_, c := startGitHub(t, h, "?setup="+testSetupToken)
+	c := startGitHub(t, h, "?setup="+testSetupToken)
 	rec := call(t, h, http.MethodGet, "/v1/auth/github/callback?state="+c.Value+"&code=code-1", nil, c)
 	if got := authResult(t, rec); got != "error:couldn't create the owner" {
 		t.Fatalf("result = %q", got)

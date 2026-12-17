@@ -110,7 +110,7 @@ final class ShotsTests: ShotCase {
             tap("thread-capsule")
             if el("plan-panel").waitForExistence(timeout: 5) {
                 shot("ThreadPlan")
-                tap("plan-close")
+                tap("thread-capsule")
                 gone(el("plan-panel"))
             }
         }

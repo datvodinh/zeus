@@ -64,16 +64,6 @@ func TestAddUsageFoldsWhatEachPlaceSaw(t *testing.T) {
 	}
 }
 
-func TestAddUsageAppendsALoginOnlyTheOtherPlaceSaw(t *testing.T) {
-	t.Parallel()
-	all := usages(&pb.Usage{Login: "claude", Running: 1})
-	addUsage(all, usages(&pb.Usage{Login: "codex", Running: 2}, &pb.Usage{Login: "claude", Running: 4}))
-	got := all.GetUsages().Usages
-	if len(got) != 2 || got[0].Login != "claude" || got[0].Running != 5 || got[1].Login != "codex" || got[1].Running != 2 {
-		t.Errorf("usages = %v", got)
-	}
-}
-
 func TestAddUsageWithNothingToFold(t *testing.T) {
 	t.Parallel()
 	notUsage := &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}

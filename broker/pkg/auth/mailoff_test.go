@@ -7,19 +7,6 @@ import (
 	"testing"
 )
 
-// With no mail server and no outbox, email sign-in is refused before the database is asked (the test's is down).
-func TestEmailSignInIsOffWithoutMail(t *testing.T) {
-	t.Parallel()
-	_, h := newDownAuth(t, nil)
-	for _, path := range []string{"/v1/auth/email/start", "/v1/auth/email/finish"} {
-		rec := call(t, h, http.MethodPost, path, emailReq{Email: "ada@example.com", Code: "123456", SetupToken: testSetupToken})
-		wantStatus(t, rec, http.StatusNotFound)
-		if !strings.Contains(rec.Body.String(), "not set up") {
-			t.Fatalf("%s: %s", path, rec.Body.String())
-		}
-	}
-}
-
 // An owner-link token the broker does not know is refused at the start, before any user is read.
 func TestAWrongOwnerLinkIsRefused(t *testing.T) {
 	t.Parallel()

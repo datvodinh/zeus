@@ -35,7 +35,7 @@ struct DeskFirstRun: View {
         .padding(.bottom, 36)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg.ignoresSafeArea())
-        .onAppear { withAnimation(.easeOut(duration: 0.25).delay(0.08)) { shown = true } }
+        .onAppear { withAnimation(.fade.delay(0.08)) { shown = true } }
         .region("first-run")
     }
 }

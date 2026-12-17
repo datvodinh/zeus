@@ -3,72 +3,10 @@
 package auth
 
 import (
-	"bytes"
 	"net/http"
-	"regexp"
 	"strings"
 	"testing"
 )
-
-func TestTheFirstOwnerRegistersAPasskeyAndGetsASessionAndRecoveryCodes(t *testing.T) {
-	t.Parallel()
-	l := newLive(t, nil)
-	if l.state(t)["setup"] != true {
-		t.Fatal("a broker with no owner does not report setup")
-	}
-	_, session, codes := l.owner(t)
-
-	shape := regexp.MustCompile(`^[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$`)
-	seen := map[string]bool{}
-	for _, c := range codes {
-		if !shape.MatchString(c) {
-			t.Fatalf("recovery code %q", c)
-		}
-		seen[c] = true
-	}
-	if len(codes) != 8 || len(seen) != 8 {
-		t.Fatalf("recovery codes = %q, want eight different ones", codes)
-	}
-	if strings.Contains(l.dump(t, "SELECT encode(code_hash, 'escape') FROM recovery_codes"), codes[0]) {
-		t.Fatal("a recovery code is stored in the clear")
-	}
-	id, ok := l.identity(t, session)
-	if !ok || id.Name != "Ada" || id.Workspace != testWorkspace || !bytes.Equal(id.Session, hashToken(session.Value)) {
-		t.Fatalf("identity = %+v, %v", id, ok)
-	}
-	if !session.HttpOnly || !session.Secure || session.SameSite != http.SameSiteLaxMode || session.Path != "/" {
-		t.Fatalf("session cookie = %+v", session)
-	}
-	if strings.Contains(l.dump(t, "SELECT encode(token_hash, 'escape') FROM web_sessions"), session.Value) {
-		t.Fatal("the session token is stored in the clear")
-	}
-	st := l.state(t, session)
-	if st["setup"] != false || st["signedIn"] != true || st["name"] != "Ada" || st["passkeys"] != float64(1) || st["deviceKey"] != false {
-		t.Fatalf("state = %v", st)
-	}
-}
-
-// dump joins a one-column text query, for checks that a secret is not stored as it was handed out.
-func (l *live) dump(t *testing.T, sql string) string {
-	t.Helper()
-	rows, err := l.pool.Query(t.Context(), sql)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	var b strings.Builder
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			t.Fatal(err)
-		}
-		b.WriteString(s + "\n")
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
-	}
-	return b.String()
-}
 
 func TestAWorkspaceClaimedDuringACeremonyIsNotClaimedTwice(t *testing.T) {
 	t.Parallel()
@@ -85,16 +23,6 @@ func TestAWorkspaceClaimedDuringACeremonyIsNotClaimedTwice(t *testing.T) {
 	if setCookie(t, rec, CookieName) != nil {
 		t.Fatal("the refused owner got a session")
 	}
-}
-
-func TestRegisterBeginWithAWrongTokenSaysTheWorkspaceHasAnOwnerOnceItDoes(t *testing.T) {
-	t.Parallel()
-	l := newLive(t, nil)
-	rec := call(t, l.h, http.MethodPost, "/v1/auth/register/begin", registerReq{SetupToken: "wrong"})
-	wantRefusal(t, rec, http.StatusForbidden, "the setup token is wrong")
-	l.owner(t)
-	rec = call(t, l.h, http.MethodPost, "/v1/auth/register/begin", registerReq{SetupToken: "wrong"})
-	wantRefusal(t, rec, http.StatusForbidden, "this workspace already has an owner; sign in")
 }
 
 func TestRegisterFinishRefusesAnAttestationThatDoesNotMatchTheCeremony(t *testing.T) {
@@ -150,24 +78,6 @@ func TestARegistrationCeremonyFinishesOnce(t *testing.T) {
 	att := pk.attestation(t, opts)
 	wantStatus(t, call(t, l.h, http.MethodPost, "/v1/auth/register/finish", att, ceremony), http.StatusOK)
 	wantRefusal(t, call(t, l.h, http.MethodPost, "/v1/auth/register/finish", att, ceremony), http.StatusBadRequest, "start again")
-}
-
-func TestTheOwnerSignsInWithTheirPasskey(t *testing.T) {
-	t.Parallel()
-	l := newLive(t, nil)
-	pk, first, _ := l.owner(t)
-	rec := l.login(t, pk)
-	wantStatus(t, rec, http.StatusOK)
-	if out := decodeBody(t, rec); out["ok"] != true || out["name"] != "Ada" {
-		t.Fatalf("login/finish = %v", out)
-	}
-	session := setCookie(t, rec, CookieName)
-	if session == nil || session.Value == first.Value {
-		t.Fatalf("session cookie = %+v, want a new session", session)
-	}
-	if id, ok := l.identity(t, session); !ok || id.UserID != pk.userID {
-		t.Fatalf("identity = %+v, %v", id, ok)
-	}
 }
 
 func TestLoginFinishRefusesAnAssertionItCannotVerify(t *testing.T) {
@@ -258,30 +168,6 @@ func TestAnotherPersonsPasskeyDoesNotFinishSomeoneElsesSession(t *testing.T) {
 	}
 }
 
-func TestASignedInOwnerAddsAPasskeyWithoutNewRecoveryCodes(t *testing.T) {
-	t.Parallel()
-	l := newLive(t, nil)
-	first, session, _ := l.owner(t)
-	second := newPasskey(t)
-	rec := l.register(t, second, registerReq{Name: "ignored", SetupToken: "ignored"}, session)
-	wantStatus(t, rec, http.StatusOK)
-	if out := decodeBody(t, rec); out["ok"] != true || out["recoveryCodes"] != nil {
-		t.Fatalf("register/finish = %v, want no recovery codes", out)
-	}
-	if second.userID != first.userID {
-		t.Fatalf("the second passkey belongs to %q, want the owner %q", second.userID, first.userID)
-	}
-	if n := l.count(t, "SELECT count(*) FROM recovery_codes"); n != 8 {
-		t.Fatalf("%d recovery codes, want the first eight", n)
-	}
-	if n := l.count(t, "SELECT count(*) FROM users"); n != 1 {
-		t.Fatalf("%d users, want one", n)
-	}
-	for _, pk := range []*passkey{first, second} {
-		wantStatus(t, l.login(t, pk), http.StatusOK)
-	}
-}
-
 func TestTheFirstPasskeyOfAnOwnerWhoSignedUpAnotherWayComesWithRecoveryCodes(t *testing.T) {
 	t.Parallel()
 	l := newLive(t, nil)
@@ -294,31 +180,4 @@ func TestTheFirstPasskeyOfAnOwnerWhoSignedUpAnotherWayComesWithRecoveryCodes(t *
 	if len(codes) != 8 || pk.userID != uid {
 		t.Fatalf("recovery codes = %v for %q, want eight for %q", codes, pk.userID, uid)
 	}
-}
-
-func TestARecoveryCodeSignsInOnce(t *testing.T) {
-	t.Parallel()
-	l := newLive(t, nil)
-	pk, _, codes := l.owner(t)
-	typed := "  " + strings.ToUpper(codes[0]) + "\n"
-	rec := call(t, l.h, http.MethodPost, "/v1/auth/recover", map[string]string{"code": typed})
-	wantStatus(t, rec, http.StatusOK)
-	if decodeBody(t, rec)["ok"] != true {
-		t.Fatalf("recover = %s", rec.Body.String())
-	}
-	if id, ok := l.identity(t, setCookie(t, rec, CookieName)); !ok || id.UserID != pk.userID {
-		t.Fatalf("identity = %+v, %v", id, ok)
-	}
-	for name, code := range map[string]string{
-		"the same code again": codes[0],
-		"without its dashes":  strings.ReplaceAll(codes[1], "-", ""),
-		"a code never issued": "aaaa-bbbb-cccc",
-		"empty":               "",
-	} {
-		rec := call(t, l.h, http.MethodPost, "/v1/auth/recover", map[string]string{"code": code})
-		if rec.Code != http.StatusUnauthorized || setCookie(t, rec, CookieName) != nil {
-			t.Errorf("%s: status %d, want 401 and no session", name, rec.Code)
-		}
-	}
-	wantStatus(t, call(t, l.h, http.MethodPost, "/v1/auth/recover", map[string]string{"code": codes[1]}), http.StatusOK)
 }

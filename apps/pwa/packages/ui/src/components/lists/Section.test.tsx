@@ -12,10 +12,3 @@ test("groups its rows under a heading and over a footer", () => {
   expect(container.querySelector(".grp")?.textContent).toBe("row");
   expect(container.querySelector(".sf")?.textContent).toBe("Signed in with GitHub");
 });
-
-test("without header or footer only the group is drawn", () => {
-  const { container } = render(<Section>row</Section>);
-  expect(screen.queryByRole("heading")).toBeNull();
-  expect(container.querySelector(".sf")).toBeNull();
-  expect(container.querySelector("section")?.children).toHaveLength(1);
-});

@@ -111,7 +111,7 @@
   }
 }
 .pin .ck.d i .i {
-  color: var(--bg);
+  color: var(--l2);
   width: 11px;
   height: 11px;
   stroke-width: 2.6;

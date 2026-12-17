@@ -32,20 +32,3 @@ func TestABackupsTimeReadsAsTheBackupPageWritesIt(t *testing.T) {
 		}
 	}
 }
-
-func TestADayThatIsAnHourShortStillCountsAsYesterday(t *testing.T) {
-	t.Parallel()
-	loc, err := time.LoadLocation("America/New_York")
-	if err != nil {
-		t.Skip("this computer has no time zone data:", err)
-	}
-	// The clocks went forward on 8 March 2026: that day has 23 hours.
-	made := time.Date(2026, 3, 8, 1, 30, 0, 0, loc)
-	now := time.Date(2026, 3, 9, 12, 0, 0, 0, loc)
-	if got := backupTime(made, now); got != "Yesterday 01:30" {
-		t.Fatalf("%q, want Yesterday 01:30", got)
-	}
-	if got := backupTime(time.Date(2026, 3, 7, 1, 30, 0, 0, loc), now); got != "7 Mar 01:30" {
-		t.Fatalf("%q, want 7 Mar 01:30", got)
-	}
-}

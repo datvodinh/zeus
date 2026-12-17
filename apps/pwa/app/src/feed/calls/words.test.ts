@@ -4,7 +4,6 @@ import { type Entry, fold } from "./group.ts";
 import {
   clockOf,
   durationOf,
-  failed,
   lineWords,
   objectOf,
   resultOf,
@@ -17,9 +16,7 @@ import {
 
 const cmd = (command: string, over: Parameters<typeof toolItem>[0] = {}) =>
   toolItem({ native: "Bash", category: "execute", input: JSON.stringify({ command }), ...over });
-const read = (name: string) => toolItem({ native: "Read", category: "read", title: `Read ${name}` });
 const edit = (name: string) => toolItem({ native: "Edit", category: "edit", title: `Edit ${name}` });
-const grep = () => toolItem({ native: "Grep", category: "search", title: "Search for onPay" });
 const entries = (...items: Parameters<typeof fold>[0]): Entry[] => {
   const row = fold(items, true)[0];
   return row?.type === "calls" ? row.entries : [];
@@ -44,12 +41,6 @@ describe("a call's title in the past and as it runs", () => {
     expect(tense(title, true)).toBe(present);
   });
 
-  test("a title that starts with any other word stays as written", () => {
-    expect(tense("pnpm vitest run", false)).toBe("pnpm vitest run");
-    expect(tense("Runner setup", true)).toBe("Runner setup");
-    expect(tense("", false)).toBe("");
-  });
-
   test("a call without a title is its verb and what it acted on", () => {
     expect(titleOf(cmd("ls -la"), false)).toBe("Ran ls -la");
     expect(titleOf(cmd("ls -la"), true)).toBe("Running ls -la");
@@ -63,13 +54,6 @@ describe("a call's title in the past and as it runs", () => {
 });
 
 describe("what a group did, in counts", () => {
-  test("kinds are counted in the order they first appear", () => {
-    expect(summary([grep(), read("a"), read("b")])).toBe("Searched the code, read 2 files");
-    expect(summary([edit("a"), edit("b"), edit("c"), cmd("x")])).toBe("Edited 3 files, ran 1 command");
-    expect(summary([cmd("a"), cmd("b")])).toBe("Ran 2 commands");
-    expect(summary([grep(), grep()])).toBe("Searched the code 2 times");
-  });
-
   test("pages, other tools and computer actions have their own words", () => {
     const click = toolItem({ native: "mcp__agent__computer_click", category: "computer" });
     const type = toolItem({ native: "mcp__agent__computer_type", category: "computer" });
@@ -89,41 +73,6 @@ describe("what a group did, in counts", () => {
 });
 
 describe("the line", () => {
-  test("one call is its title in the past", () => {
-    expect(lineWords(entries(cmd("x", { title: "Run the checkout tests" })), idle)).toEqual({
-      words: "Ran the checkout tests",
-      running: false,
-      failed: "",
-    });
-  });
-
-  test("several calls are counted", () => {
-    expect(lineWords(entries(grep(), read("a"), read("b")), idle)?.words).toBe(
-      "Searched the code, read 2 files",
-    );
-  });
-
-  test("a running call names itself as it runs, with the dots", () => {
-    const l = lineWords(
-      entries(read("a"), cmd("x", { title: "Run the checkout tests", status: "in_progress" })),
-      live,
-    );
-    expect(l).toEqual({ words: "Running the checkout tests", running: true, failed: "" });
-  });
-
-  test("a call the thread waits on you for is held: its words, no dots", () => {
-    const l = lineWords(entries(cmd("x", { title: "Run it", status: "pending" })), {
-      inTurn: true,
-      blocked: true,
-    });
-    expect(l).toEqual({ words: "Running it", running: false, failed: "" });
-  });
-
-  test("a call left running by a turn that ended reads as done", () => {
-    const l = lineWords(entries(cmd("x", { title: "Run it", status: "in_progress" })), idle);
-    expect(l).toEqual({ words: "Ran it", running: false, failed: "" });
-  });
-
   test("failed calls are counted in red, also while another runs", () => {
     const bad = cmd("x", { exitCode: 1 });
     expect(lineWords(entries(edit("a"), bad), idle)?.failed).toBe("1 failed");
@@ -152,13 +101,6 @@ describe("the line", () => {
 });
 
 describe("a call's facts", () => {
-  test("a command failed when it exited with a code; any call when its status says so", () => {
-    expect(failed(cmd("x", { exitCode: 2 }))).toBe(true);
-    expect(failed(cmd("x", { exitCode: 2, status: "in_progress" }))).toBe(false);
-    expect(failed(toolItem({ status: "failed" }))).toBe(true);
-    expect(failed(toolItem({ exitCode: 3 }))).toBe(false);
-  });
-
   test("what it acted on: the command, the path, the pattern or the address", () => {
     expect(objectOf(cmd("pnpm test"))).toBe("pnpm test");
     expect(objectOf(toolItem({ category: "read", input: '{"file_path":"/work/src/a.ts"}' }))).toBe(

@@ -41,7 +41,7 @@ struct StateScene: View {
             OnVisit {
                 start = Date()
                 visible = true
-                withAnimation(.spring(duration: 0.35)) { shown = true }
+                withAnimation(.move) { shown = true }
             }
         )
         .onDisappear { visible = false }
@@ -349,7 +349,7 @@ struct StateView: View {
                 #if DEBUG && os(iOS)
                     ChromeProbe.shared.note("scene \(scene.rawValue)")
                 #endif
-                withAnimation(.easeOut(duration: 0.25).delay(0.08)) { titleShown = true }
+                withAnimation(.fade.delay(0.08)) { titleShown = true }
             })
     }
 }

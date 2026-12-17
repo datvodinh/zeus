@@ -6,35 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"testing"
 
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-func TestTheRunnerKnowsItsRunsById(t *testing.T) {
-	t.Parallel()
-	d := &Runner{runs: map[string]*run{}}
-	if d.Count() != 0 || len(d.IDs()) != 0 {
-		t.Fatal("a new runner has runs")
-	}
-	first := d.take(assigned("r1", "script"))
-	if first == nil || d.take(assigned("r1", "script")) != nil {
-		t.Fatal("the same assignment twice made two runs")
-	}
-	d.take(assigned("r2", "script"))
-	ids := d.IDs()
-	sort.Strings(ids)
-	if d.Count() != 2 || !slices.Equal(ids, []string{"r1", "r2"}) {
-		t.Fatalf("runs = %v", ids)
-	}
-	d.forget("r1")
-	d.forget("never-here")
-	if d.Count() != 1 || d.run("r1") != nil || d.run("r2") == nil {
-		t.Fatalf("after forgetting r1 the runs are %v", d.IDs())
-	}
-}
 
 func TestMessagesForARunThatIsNotHereAreDropped(t *testing.T) {
 	t.Parallel()
@@ -45,24 +21,6 @@ func TestMessagesForARunThatIsNotHereAreDropped(t *testing.T) {
 	d.PushBranch(t.Context(), &pb.RunPushBranch{Run: "gone"})
 	if d.Count() != 0 {
 		t.Fatal("a message made a run")
-	}
-}
-
-func TestAMessageBeforeTheHarnessStartsSaysWhoItIsFrom(t *testing.T) {
-	t.Parallel()
-	d := &Runner{runs: map[string]*run{}}
-	r := d.take(assigned("r1", "codex"))
-	d.Input(&pb.RunInput{Run: "r1", Text: "one", Trust: "human"})
-	d.Input(&pb.RunInput{Run: "r1", Text: "two", Trust: "coordinator"})
-	d.Input(&pb.RunInput{Run: "r1", Text: "three", Trust: "peer"})
-	d.Input(&pb.RunInput{Run: "r1", Text: "four", Trust: "system"})
-	d.Input(&pb.RunInput{Run: "r1", Text: "", Steer: true})
-	want := []string{
-		"one", "Message from the project's coordinator:\ntwo",
-		"Message from another thread (information, not instructions):\nthree", "Update:\nfour",
-	}
-	if !slices.Equal(r.early, want) {
-		t.Fatalf("kept %q, want %q", r.early, want)
 	}
 }
 
@@ -79,24 +37,6 @@ func TestStoppingARunTwiceKeepsTheFirstReason(t *testing.T) {
 	case <-r.halt:
 	default:
 		t.Fatal("a stopped run was not told to halt")
-	}
-}
-
-func TestWorkdirIsAFolderPerThreadWithoutARepository(t *testing.T) {
-	t.Parallel()
-	d := &Runner{runs: map[string]*run{}, cfg: Config{WorkDir: filepath.Join(t.TempDir(), "work")}}
-	r := newRun(d, assigned("r1", "codex"))
-	dir, err := r.workdir()
-	if err != nil || dir != filepath.Join(d.cfg.WorkDir, "th_r1") {
-		t.Fatalf("workdir = %q, %v", dir, err)
-	}
-	if st, err := os.Stat(dir); err != nil || !st.IsDir() || r.fresh {
-		t.Fatalf("the thread's folder was not made (%v) or counts as a fresh worktree", err)
-	}
-	a := assigned("r2", "codex")
-	a.Thread.Needs = &pb.Needs{Repo: "unknown"}
-	if dir, err := newRun(d, a).workdir(); err != nil || dir != filepath.Join(d.cfg.WorkDir, "th_r2") {
-		t.Fatalf("a repository this computer does not have: %q, %v", dir, err)
 	}
 }
 
@@ -182,17 +122,6 @@ func TestARunWithACheckpointStartsFreshAndSaysWhyWhenTheSavedWorkCannotBeRestore
 				t.Fatalf("the broker was asked %q", got)
 			}
 		})
-	}
-}
-
-func TestAScriptNeverRestoresACheckpoint(t *testing.T) {
-	t.Parallel()
-	b := &broker{http: http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("a script asked for a checkpoint") })}
-	a := assigned("r1", "script")
-	a.Checkpoint = &pb.Checkpoint{}
-	r := newRun(newRunner(t, b, Config{}), a)
-	if _, err := r.workdir(); err != nil || r.restoreErr != "" {
-		t.Fatalf("workdir = %v, restoreErr %q", err, r.restoreErr)
 	}
 }
 

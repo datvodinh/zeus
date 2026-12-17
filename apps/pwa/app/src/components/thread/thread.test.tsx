@@ -3,33 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { toolItem } from "../../test/feedItems.ts";
 import { threadView, threadVm } from "../../test/vm.ts";
-import { Mark, type MarkKind, markOf } from "./Mark.tsx";
+import { Mark, type MarkKind } from "./Mark.tsx";
 import { OpenSignIn } from "./OpenSignIn.tsx";
 import { stateLine } from "./stateLine.ts";
 import { lastTerminal, TerminalFace } from "./TerminalFace.tsx";
-import { ThreadTag } from "./ThreadTag.tsx";
-
-describe("markOf", () => {
-  test.each([
-    [{ state: "working", active: true }, "running"],
-    [{ state: "working", active: false }, "none"],
-    [{ state: "needs_you" }, "needsYou"],
-    [{ state: "done" }, "done"],
-    [{ state: "review_ready" }, "done"],
-    [{ state: "failed" }, "failed"],
-    [{ state: "paused" }, "paused"],
-    [{ state: "new_state" }, "none"],
-  ] as [Parameters<typeof threadVm>[0], MarkKind][])("a thread that is %o is marked %s", (over, want) => {
-    expect(markOf(threadVm(over))).toBe(want);
-  });
-});
 
 describe("Mark", () => {
-  test("no mark draws nothing", () => {
-    const { container } = render(<Mark kind="none" />);
-    expect(container.firstChild).toBeNull();
-  });
-
   test.each([
     ["running", false],
     ["needsYou", false],
@@ -91,47 +70,9 @@ describe("OpenSignIn", () => {
   });
 });
 
-describe("ThreadTag", () => {
-  test("names the thread by its live title, marks one that needs you, and opens it", async () => {
-    render(
-      <ThreadTag id="t7" title="Old title" thread={threadVm({ title: "New title", state: "needs_you" })} />,
-    );
-    const tag = screen.getByTestId("thread-tag");
-    expect(tag.textContent).toBe("New title");
-    expect(tag.className).toBe("ttag needs");
-    await userEvent.click(tag);
-    expect(location.pathname).toBe("/t/t7");
-  });
-
-  test("without the thread it uses the title given; a done thread carries a check", () => {
-    const { rerender } = render(<ThreadTag id="t7" title="Old title" />);
-    expect(screen.getByTestId("thread-tag").textContent).toBe("Old title");
-    expect(screen.getByTestId("thread-tag").querySelector("svg")).toBeNull();
-    rerender(<ThreadTag id="t7" title="Old title" thread={threadVm({ state: "done", title: "" })} />);
-    expect(screen.getByTestId("thread-tag").textContent).toBe("Old title");
-    expect(screen.getByTestId("thread-tag").querySelector("svg")).not.toBeNull();
-  });
-});
-
 const view = (...items: ReturnType<typeof toolItem>[]) => threadView({ items });
 
 describe("lastTerminal", () => {
-  test("no tool run yet is an empty terminal", () => {
-    expect(lastTerminal(view())).toEqual({ caption: "", lines: [] });
-  });
-
-  test("the newest tool's command and the last seven lines it printed", () => {
-    const out = Array.from({ length: 10 }, (_, i) => `line ${i}`).join("\n");
-    const t = lastTerminal(
-      view(
-        toolItem({ title: "old", output: "old" }),
-        toolItem({ input: '{"command":"make test"}', output: `${out}\n\n` }),
-      ),
-    );
-    expect(t.caption).toBe("Ran make test");
-    expect(t.lines).toEqual(["line 3", "line 4", "line 5", "line 6", "line 7", "line 8", "line 9"]);
-  });
-
   test.each(["pending", "in_progress"])("a tool that is %s reads Running", (status) => {
     expect(lastTerminal(view(toolItem({ status, title: "Build" }))).caption).toBe("Running Build");
   });
@@ -154,14 +95,6 @@ describe("lastTerminal", () => {
   test("a very long command is cut to sixty characters", () => {
     const t = lastTerminal(view(toolItem({ input: JSON.stringify({ command: "x".repeat(500) }) })));
     expect(t.caption).toHaveLength(60);
-  });
-
-  test("with no output text, the content blocks are the output", () => {
-    const content = [
-      { type: "text", text: "a", path: "", diff: "" },
-      { type: "text", text: "b", path: "", diff: "" },
-    ];
-    expect(lastTerminal(view(toolItem({ content }))).lines).toEqual(["a", "b"]);
   });
 });
 

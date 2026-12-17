@@ -11,7 +11,7 @@ import (
 func TestOpenGivesTheComputerTheTreesAndOpensItsWorkspace(t *testing.T) {
 	t.Parallel()
 	h := newHub(t, Config{})
-	link := reporting(h, "m1", &pb.EditorReport{Folder: "/tmp/ed-1/trees.code-workspace", Workspace: true})
+	link := reporting(h, &pb.EditorReport{Folder: "/tmp/ed-1/trees.code-workspace", Workspace: true})
 	trees := []*pb.EditorTree{{Thread: "th_a", Title: "Fix login", Machine: "m1"}, {Thread: "th_b", Title: "Docs", Machine: "m1"}}
 	got, err := h.Open(t.Context(), "u1", Target{ID: "m1", Offers: true, Link: link, Trees: trees}, &pb.EditorOpen{Project: "p1", Threads: []string{"th_a", "th_b"}})
 	if err != nil {
@@ -33,21 +33,10 @@ func TestOpenGivesTheComputerTheTreesAndOpensItsWorkspace(t *testing.T) {
 	}
 }
 
-func TestAnOlderComputerOpensAFolderAndTheSessionSaysSo(t *testing.T) {
-	t.Parallel()
-	h := newHub(t, Config{})
-	link := reporting(h, "m1", &pb.EditorReport{Folder: "/w/projects/p1"})
-	trees := []*pb.EditorTree{{Thread: "th_a", Machine: "m1"}}
-	got, err := h.Open(t.Context(), "u1", Target{ID: "m1", Offers: true, Link: link, Trees: trees}, &pb.EditorOpen{Project: "p1", Threads: []string{"th_a"}})
-	if err != nil || got.Workspace || !strings.Contains(got.Url, "&folder=") {
-		t.Fatalf("session = %v, %v", got, err)
-	}
-}
-
 func TestOpenStartsAnotherEditorForOtherTrees(t *testing.T) {
 	t.Parallel()
 	h := newHub(t, Config{})
-	link := reporting(h, "m1", &pb.EditorReport{Folder: "/w", Workspace: true})
+	link := reporting(h, &pb.EditorReport{Folder: "/w", Workspace: true})
 	a := Target{ID: "m1", Offers: true, Link: link, Trees: []*pb.EditorTree{{Thread: "th_a"}}}
 	b := Target{ID: "m1", Offers: true, Link: link, Trees: []*pb.EditorTree{{Thread: "th_a"}, {Thread: "th_b"}}}
 	one, _ := h.Open(t.Context(), "u1", a, &pb.EditorOpen{Project: "p1"})

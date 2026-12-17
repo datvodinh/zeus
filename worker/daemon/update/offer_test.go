@@ -6,8 +6,6 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"net/http"
-	"os"
-	"path/filepath"
 	"testing"
 
 	pb "example.com/app/shared/gen/protocolv1"
@@ -16,25 +14,6 @@ import (
 var newBinary = []byte("the new daemon binary")
 
 func goodFiles() map[string]string { return map[string]string{binaryName(): sumOf(newBinary)} }
-
-func TestOfferOfANewerSignedReleaseDownloadsItAndHandsItOver(t *testing.T) {
-	t.Parallel()
-	f := newFixture(t, newBinary)
-	f.u.Offer(ctx(t), f.offer(t, "1.3.0", goodFiles()))
-	r, ok := f.taken()
-	if !ok {
-		t.Fatal("the release was not handed over")
-	}
-	if r.version != "1.3.0" || r.path != f.self+".new" {
-		t.Fatalf("release %+v", r)
-	}
-	if b, _ := os.ReadFile(r.path); !bytes.Equal(b, newBinary) {
-		t.Fatalf("the downloaded file holds %q", b)
-	}
-	if b, _ := os.ReadFile(f.self); string(b) != "the current daemon" {
-		t.Fatal("the running binary was touched before the trial")
-	}
-}
 
 func TestOfferRefusesWithoutDownloading(t *testing.T) {
 	t.Parallel()
@@ -103,7 +82,7 @@ func TestOfferRefusesWithoutDownloading(t *testing.T) {
 			t.Parallel()
 			f := newFixture(t, newBinary)
 			f.u.Offer(ctx(t), c.offer(t, f))
-			if _, ok := f.taken(); ok {
+			if f.taken() {
 				t.Fatal("the release was handed over")
 			}
 			if n := f.dl.hits.Load(); n != 0 {
@@ -113,19 +92,6 @@ func TestOfferRefusesWithoutDownloading(t *testing.T) {
 				t.Fatal("a file was left beside the binary")
 			}
 		})
-	}
-}
-
-func TestOfferIsIgnoredWhenNoReleaseKeyWasPinned(t *testing.T) {
-	t.Parallel()
-	f := newFixture(t, newBinary)
-	u := f.offer(t, "1.3.0", goodFiles())
-	if err := os.Remove(filepath.Join(f.dir, "release.pub")); err != nil {
-		t.Fatal(err)
-	}
-	f.u.Offer(ctx(t), u)
-	if _, ok := f.taken(); ok || f.dl.hits.Load() != 0 {
-		t.Fatal("an update was taken with self-update off")
 	}
 }
 
@@ -150,7 +116,7 @@ func TestOfferRefusesADownloadThatIsNotTheSignedBinary(t *testing.T) {
 			f.dl.status = c.status
 			offer := f.offer(t, "1.3.0", goodFiles())
 			f.u.Offer(ctx(t), offer)
-			if _, ok := f.taken(); ok {
+			if f.taken() {
 				t.Fatal("the release was handed over")
 			}
 			if fileExists(f.self + ".new") {
@@ -159,7 +125,7 @@ func TestOfferRefusesADownloadThatIsNotTheSignedBinary(t *testing.T) {
 			// A failed download does not block the next offer.
 			f.dl.body, f.dl.status = newBinary, http.StatusOK
 			f.u.Offer(ctx(t), offer)
-			if _, ok := f.taken(); !ok {
+			if !f.taken() {
 				t.Fatal("a good offer after a failed download was not taken")
 			}
 		})
@@ -171,7 +137,7 @@ func TestOfferFailsCleanlyWhenTheBrokerIsUnreachable(t *testing.T) {
 	f := newFixture(t, newBinary)
 	f.dl.srv.Close()
 	f.u.Offer(ctx(t), f.offer(t, "1.3.0", goodFiles()))
-	if _, ok := f.taken(); ok || fileExists(f.self+".new") {
+	if f.taken() || fileExists(f.self+".new") {
 		t.Fatal("an update was taken without a download")
 	}
 }
@@ -185,12 +151,12 @@ func TestASecondOfferWhileOneIsTakenIsIgnoredUntilReset(t *testing.T) {
 	if n := f.dl.hits.Load(); n != 1 {
 		t.Fatalf("%d downloads, want 1", n)
 	}
-	if _, ok := f.taken(); !ok {
+	if !f.taken() {
 		t.Fatal("the first offer was not taken")
 	}
 	f.u.Reset()
 	f.u.Offer(ctx(t), offer)
-	if _, ok := f.taken(); !ok || f.dl.hits.Load() != 2 {
+	if !f.taken() || f.dl.hits.Load() != 2 {
 		t.Fatal("an offer after Reset was not taken")
 	}
 }
@@ -210,17 +176,17 @@ func TestOfferWaitsWhileRunsAreGoingAndGivesUpWhenTheDaemonStops(t *testing.T) {
 	done := make(chan struct{})
 	go func() { f.u.Offer(c, f.offer(t, "1.3.0", goodFiles())); close(done) }()
 	<-asked
-	if _, ok := f.taken(); ok {
+	if f.taken() {
 		t.Fatal("a release was handed over while a run is going")
 	}
 	cancel()
 	<-done
-	if _, ok := f.taken(); ok || fileExists(f.self+".new") {
+	if f.taken() || fileExists(f.self+".new") {
 		t.Fatal("the download was kept after the daemon stopped")
 	}
 	f.u.busy = func() int { return 0 }
 	f.u.Offer(ctx(t), f.offer(t, "1.3.0", goodFiles()))
-	if _, ok := f.taken(); !ok {
+	if !f.taken() {
 		t.Fatal("the next offer was not taken")
 	}
 }

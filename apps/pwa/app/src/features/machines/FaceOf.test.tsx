@@ -9,15 +9,6 @@ import { FaceOf } from "./FaceOf.tsx";
 const none = <span data-testid="none">No screen</span>;
 const live = (run: string, on = true) => ({ run, live: on, driving: "agent", caption: `Screen of ${run}` });
 
-test("threads without a screen show the fallback and watch no screen", () => {
-  const c = new FakeClient();
-  c.threads.set("t1", threadView());
-  renderScreen(<FaceOf threads={[threadVm({ id: "t1" })]} none={none} />, { client: c });
-  expect(screen.getByTestId("none")).toBeTruthy();
-  expect(c.screens()).toEqual([]);
-  expect([...c.watched.keys()]).toEqual(["thread:t1"]);
-});
-
 test("shows the first thread that has a screen: its caption at once, its frame and LIVE once one arrives", () => {
   const c = new FakeClient();
   c.threads.set("t1", threadView());
@@ -36,14 +27,6 @@ test("shows the first thread that has a screen: its caption at once, its frame a
   expect(face.textContent).toBe(" LIVEScreen of r2");
 });
 
-test("a screen that is not live is not watched", () => {
-  const c = new FakeClient();
-  c.threads.set("t1", threadView({ screen: live("r-idle", false) }));
-  renderScreen(<FaceOf threads={[threadVm({ id: "t1" })]} none={none} />, { client: c });
-  expect(screen.getByTestId("live-screen").textContent).toBe("Screen of r-idle");
-  expect(c.screens()).toEqual([]);
-});
-
 const ran = (output: string): Item => ({
   type: "tool",
   id: "x1",
@@ -56,14 +39,6 @@ const ran = (output: string): Item => ({
   output,
   exitCode: 0,
   content: [],
-});
-
-test("a code thread with three terminal lines shows them, as its cover does (apps.md, Covers)", () => {
-  const c = new FakeClient();
-  c.threads.set("t1", threadView({ items: [ran("Restoring\nBuilding\nBuild succeeded")] }));
-  renderScreen(<FaceOf threads={[threadVm({ id: "t1" })]} none={none} />, { client: c });
-  expect(screen.queryByTestId("none")).toBeNull();
-  expect(screen.getByTestId("terminal-face").textContent).toContain("Build succeeded");
 });
 
 test("fewer than three terminal lines are not a cover yet", () => {

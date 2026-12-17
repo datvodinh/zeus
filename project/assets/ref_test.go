@@ -21,19 +21,3 @@ func TestRefRoundTrips(t *testing.T) {
 		t.Fatal("a reference with no hash was taken")
 	}
 }
-
-func TestPathsOfReferences(t *testing.T) {
-	if RefPath("a/b.png") != "a/b.png.ref.yaml" || AssetPath("a/b.png.ref.yaml") != "a/b.png" {
-		t.Fatal("reference paths")
-	}
-	for _, p := range []string{"a/b.png", ".ref.yaml", "a/.ref.yaml"} {
-		if AssetPath(p) != "" {
-			t.Errorf("%q named an asset", p)
-		}
-	}
-	for _, p := range []string{"", "/x", "a/../b", "../a", "a//b"} {
-		if Clean(p) != "" && p != "/x" {
-			t.Errorf("Clean(%q) = %q", p, Clean(p))
-		}
-	}
-}

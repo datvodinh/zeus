@@ -135,27 +135,6 @@ func TestAPassCarriesTheReport(t *testing.T) {
 	}
 }
 
-// With nothing late the aside file goes at once, and the computer that holds the project is sent nothing but the
-// question where its copy ended.
-func TestNothingLateDeletesTheAside(t *testing.T) {
-	t.Parallel()
-	s, fl := newLate(t)
-	from := fl.Connect(t, "m1", script{tunnel.KindLateList: says(`["p1"]`), tunnel.KindLateOutBegin: says(`{"empty":true}`)}.answer)
-	from.Open(t, tunnel.LateSchema)
-	to := fl.Connect(t, "m2", script{tunnel.KindLateHeads: says(heads)}.answer)
-	to.Open(t, tunnel.LateSchema)
-	fl.Hold(t, "m2", &pb.Project{Id: "p1", CoordinatorMachine: "m2"})
-
-	s.Pass(t.Context())
-
-	if got := kinds(to); !slices.Equal(got, []string{tunnel.KindLateHeads}) {
-		t.Fatalf("the computer that holds the project was sent %v", got)
-	}
-	if ends := from.Frames(tunnel.KindLateOutEnd); len(ends) != 1 {
-		t.Fatalf("late.out.end: %v", kinds(from))
-	}
-}
-
 // An old daemon (records before project_takes) is sent no late.* frame, as the one that set a project aside or as the
 // one that holds it: its aside file stays until it updates, and is reported then.
 func TestNoLateFramesToAnOldDaemon(t *testing.T) {

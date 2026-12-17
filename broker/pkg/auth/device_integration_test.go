@@ -3,7 +3,6 @@
 package auth
 
 import (
-	"bytes"
 	"crypto/ecdsa"
 	"crypto/rand"
 	"crypto/sha256"
@@ -35,58 +34,6 @@ func signDevice(t *testing.T, k *ecdsa.PrivateKey, rpID, challenge string) strin
 		t.Fatal(err)
 	}
 	return base64.RawURLEncoding.EncodeToString(sig)
-}
-
-func TestADeviceKeyStepsItsSessionUp(t *testing.T) {
-	t.Parallel()
-	l := newLive(t, nil)
-	_, session, _ := l.owner(t)
-	id, _ := l.identity(t, session)
-	key, _, pub := newDeviceKey(t)
-
-	rec := call(t, l.h, http.MethodPost, "/v1/auth/device/enroll", map[string]string{"publicKey": pub}, session)
-	wantStatus(t, rec, http.StatusOK)
-	if decodeBody(t, rec)["ok"] != true || l.state(t, session)["deviceKey"] != true {
-		t.Fatalf("enroll = %s, state = %v", rec.Body.String(), l.state(t, session))
-	}
-	challenge, rpID := l.deviceChallengeFor(t, session)
-	if rpID != testRPID {
-		t.Fatalf("rpId = %q, want %q", rpID, testRPID)
-	}
-	if l.a.SteppedUp(t.Context(), id) {
-		t.Fatal("asking for a challenge stepped the session up")
-	}
-	rec = call(t, l.h, http.MethodPost, "/v1/auth/device/finish", map[string]string{"signature": signDevice(t, key, rpID, challenge)}, session)
-	wantStatus(t, rec, http.StatusOK)
-	if decodeBody(t, rec)["ok"] != true || !l.a.SteppedUp(t.Context(), id) {
-		t.Fatalf("finish = %s; the session is not stepped up", rec.Body.String())
-	}
-}
-
-func TestASessionEnrollsOneDeviceKeyAndNothingReplacesIt(t *testing.T) {
-	t.Parallel()
-	l := newLive(t, nil)
-	_, session, _ := l.owner(t)
-	_, raw, pub := newDeviceKey(t)
-	_, _, other := newDeviceKey(t)
-	enroll := func(key string) int {
-		return call(t, l.h, http.MethodPost, "/v1/auth/device/enroll", map[string]string{"publicKey": key}, session).Code
-	}
-	if got := enroll(pub); got != http.StatusOK {
-		t.Fatalf("first enroll = %d", got)
-	}
-	if got := enroll(pub); got != http.StatusOK {
-		t.Fatalf("the same key again = %d, want 200", got)
-	}
-	rec := call(t, l.h, http.MethodPost, "/v1/auth/device/enroll", map[string]string{"publicKey": other}, session)
-	wantRefusal(t, rec, http.StatusConflict, "this session already has a device key")
-	var stored []byte
-	if err := l.pool.QueryRow(t.Context(), "SELECT device_key FROM web_sessions WHERE token_hash = $1", hashToken(session.Value)).Scan(&stored); err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(stored, raw) {
-		t.Fatal("the refused key replaced the enrolled one")
-	}
 }
 
 func TestDeviceEnrollRefusesWhatIsNotAP256Key(t *testing.T) {

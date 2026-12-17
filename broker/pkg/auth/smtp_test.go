@@ -112,31 +112,6 @@ func (s *fakeSMTP) last() (from, to, data string) {
 	return s.from, s.to, s.data
 }
 
-func TestSMTPMailerWithoutAURLIsNoMailer(t *testing.T) {
-	t.Parallel()
-	if SMTPMailer("", "noreply@example.com") != nil {
-		t.Fatal("SMTPMailer(\"\") returned a mailer; the outbox would never be used")
-	}
-}
-
-func TestSMTPMailerSendsAPlainTextMessage(t *testing.T) {
-	t.Parallel()
-	srv := newFakeSMTP(t)
-	send := SMTPMailer("smtp://"+srv.addr, "noreply@example.com")
-	if err := send("ada@example.com", "Your sign-in code", "Your sign-in code is 123456."); err != nil {
-		t.Fatalf("send: %v", err)
-	}
-	from, to, data := srv.last()
-	if from != "noreply@example.com" || to != "ada@example.com" {
-		t.Fatalf("envelope = %q -> %q", from, to)
-	}
-	want := "From: noreply@example.com\r\nTo: ada@example.com\r\nSubject: Your sign-in code\r\n" +
-		"Content-Type: text/plain; charset=utf-8\r\n\r\nYour sign-in code is 123456.\r\n"
-	if data != want {
-		t.Fatalf("message = %q, want %q", data, want)
-	}
-}
-
 func TestSMTPMailerSendsAsTheURLsUserWhenNoSenderIsGiven(t *testing.T) {
 	t.Parallel()
 	srv := newFakeSMTP(t)

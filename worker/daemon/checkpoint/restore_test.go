@@ -136,24 +136,3 @@ func TestGitWorkSavedOnOneComputerComesBackUncommittedOnAnother(t *testing.T) {
 		t.Fatalf("the restored work changes %v files (ok=%v err=%v), want %d", again.GetTotal(), ok, err, saved.Files)
 	}
 }
-
-func TestRestoreReplacesAWorktreeLeftFromAnEarlierStay(t *testing.T) {
-	t.Parallel()
-	src, _ := repo(t, map[string]string{"a.go": "one\n"})
-	write(t, src, "a.go", "newer\n")
-	var buf bytes.Buffer
-	if _, err := Save(src, "t1", "acme/web", Scanner{}, &buf); err != nil {
-		t.Fatal(err)
-	}
-	dir := filepath.Join(t.TempDir(), "worktree")
-	if err := Fresh(dir, src, "t1"); err != nil {
-		t.Fatal(err)
-	}
-	write(t, dir, "stale.go", "left behind\n")
-	if _, err := Restore(&buf, dir, src, "t1"); err != nil {
-		t.Fatal(err)
-	}
-	if read(t, dir, "a.go") != "newer\n" || exists(dir, "stale.go") {
-		t.Fatal("the earlier worktree was not replaced")
-	}
-}

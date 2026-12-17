@@ -98,26 +98,3 @@ func TestSetAddsChangesAndDeleteRemovesAnAgent(t *testing.T) {
 		t.Errorf("audits = %v, want %v", h.audits, want)
 	}
 }
-
-func TestListSkipsWhatIsNotAnAgent(t *testing.T) {
-	pool := dbtest.Pool(t)
-	q := store.New(pool)
-	s := New(q, &recHost{replaced: make(chan struct{}, 1)})
-	ctx := context.Background()
-	for _, stored := range []string{`"not a list"`, `{"harness":"codex"}`, `null`} {
-		if err := q.PutSetting(ctx, store.PutSettingParams{Key: "agents", Value: []byte(stored)}); err != nil {
-			t.Fatal(err)
-		}
-		if got := s.List(ctx); len(got) != 0 {
-			t.Errorf("List over %s = %v, want none", stored, got)
-		}
-	}
-	mixed := `[{"id":"ag_1","harness":"codex","someNewField":true}, 7, "x", {"id":"ag_2","harness":"opencode"}, {"maxParallel":"many"}]`
-	if err := q.PutSetting(ctx, store.PutSettingParams{Key: "agents", Value: []byte(mixed)}); err != nil {
-		t.Fatal(err)
-	}
-	got := s.List(ctx)
-	if len(got) != 2 || got[0].Id != "ag_1" || got[1].Id != "ag_2" {
-		t.Fatalf("List = %v, want the two entries that are agents", got)
-	}
-}

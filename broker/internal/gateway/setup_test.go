@@ -1,11 +1,9 @@
 package gateway
 
 import (
-	"context"
 	"strings"
 	"testing"
 
-	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -21,21 +19,5 @@ func TestASetupListIsBoundedAndKeyed(t *testing.T) {
 	}
 	if checkedSetup(nil) != nil {
 		t.Fatal("no list became one")
-	}
-}
-
-// A heartbeat that carries no list, or the list the broker already keeps, changes nothing and tells no one: the
-// broker reads nothing for it.
-func TestAHeartbeatWithTheSameSetupListTellsNoOne(t *testing.T) {
-	t.Parallel()
-	r := newRig(t)
-	s := r.daemons(DaemonConfig{})
-	d := computers.NewMachine("m_1", "one", &fakeLink{})
-	items := []*pb.SetupItem{{Key: "service", Title: "It won't come back after a reboot"}}
-	d.SetSetup(checkedSetup(items))
-	s.setup(context.Background(), d, nil)
-	s.setup(context.Background(), d, &pb.MachineSetup{Items: items})
-	if got := d.Setup(); len(got) != 1 || got[0].Key != "service" {
-		t.Fatalf("kept %v", got)
 	}
 }

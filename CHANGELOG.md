@@ -5,6 +5,77 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.11.0 (2026-12-17)
+
+### Everywhere
+
+- A thread's plan opens under its capsule: the capsule stays where it is and the steps drop from it as one card,
+  with the step in hand marked by a dot. The capsule, a touch outside or Escape closes it, and the thread under it
+  no longer moves.
+- Everything that moves uses one of four motions, so two things that move together move alike.
+- Long text that folds (a brief, a message sent on) opens and closes smoothly instead of jumping.
+
+### iPhone, iPad and Mac
+
+- The message box keeps its buttons while it changes between one row and two: the plus, the mic and Send slide to
+  their places with the keyboard, and the model's name fades in.
+
+### Web and desktop
+
+- The plan is no longer pinned over a thread's conversation, so opening a thread shifts nothing.
+- On a phone the message box grows and its buttons slide when you start writing, and the model's name is shown in
+  full.
+
+## 1.10.0 (2026-12-17)
+
+### Everywhere
+
+- A thread has an icon wherever it is named: a plain message icon, which pulses while the thread is working.
+- In a chat, a thread's post is a gray bubble like the coordinator's, with the thread's icon, name and time on top.
+- A thread the coordinator started is a white pill that says its state in words: "Step 2 of 5", "Needs you",
+  "Done · 12:10".
+- A message sent on to a thread is a gray bubble labelled "To" with the thread's name: two lines of it, then Show
+  more.
+- Threads, pull requests, commits and files you can open are white pills with a thin outline, in a sentence and
+  under a message.
+
+## 1.9.2 (2026-12-17)
+
+### Web and desktop
+
+- Typing in a long thread no longer redraws the whole conversation on every letter.
+
+## 1.9.1 (2026-12-17)
+
+### Everywhere
+
+- Two changes to a project at the same moment, such as a new standby chosen as the coordinator ends its reply, no
+  longer leave the older one showing until the next change. A standby chosen at such a moment gets its copy.
+
+### Broker
+
+- A project no longer drops out of the list of projects for an instant when its computer is removed or loses its
+  connection. It stays, marked away.
+
+## 1.9.0 (2026-12-17)
+
+### Everywhere
+
+- A memory file changed on the project's branch outside the app no longer asks you in the Inbox: the coordinator
+  looks at the change and keeps it as memory or puts back the version before. A change to a rule is kept only once
+  you say so in the chat, and a change the coordinator leaves for a week is put back.
+
+### Daemon
+
+- A checkpoint no longer fails now and then when the agent rewrites a file named like a secret, such as `.env`, at the
+  moment the checkpoint is made.
+
+## 1.8.1 (2026-12-17)
+
+### Other changes
+
+- Tests: remove the ones that repeat a flow (about a third) (#252)
+
 ## 1.8.0 (2026-12-17)
 
 ### Everywhere

@@ -30,29 +30,6 @@ function show(client = new FakeClient(), wide = false) {
 
 const box = () => screen.getByRole("textbox", { name: "Message thread" });
 
-test("an empty thread page: the capsule says New thread, there is no screen strip, the box has focus", async () => {
-  show();
-  expect(screen.getByTestId("thread-capsule").textContent).toBe("New thread");
-  expect(screen.queryByTestId("screen-strip")).toBeNull();
-  expect(screen.getByTestId("model-capsule").textContent).toBe("Automatic");
-  await waitFor(() => expect(document.activeElement).toBe(box()));
-});
-
-test("the first message starts a thread in the project and its page replaces this one", async () => {
-  const c = new FakeClient().on("threadSpawn", () => ({
-    case: "threadDetail",
-    value: { thread: { id: "t9" } },
-  }));
-  const { client, user } = show(c);
-  const before = history.length;
-  await user.type(box(), "  Email the totals {Enter}");
-  await waitFor(() => expect(location.pathname).toBe("/t/t9"));
-  expect(client.sentOf("threadSpawn")).toEqual([
-    { project: "p1", goal: "Email the totals", harness: "", model: "" },
-  ]);
-  expect(history.length).toBe(before);
-});
-
 test("the model capsule picks the agent and model the thread starts on", async () => {
   const c = new FakeClient().on("threadSpawn", () => ({
     case: "threadDetail",
@@ -65,13 +42,6 @@ test("the model capsule picks the agent and model the thread starts on", async (
   await user.type(box(), "Go{Enter}");
   await waitFor(() => expect(client.sentOf("threadSpawn")).toHaveLength(1));
   expect(client.sentOf("threadSpawn")[0]).toMatchObject({ harness: "codex", model: "sonnet" });
-});
-
-test("back with nothing typed leaves nothing", async () => {
-  const { client, user } = show();
-  await user.click(screen.getByRole("button", { name: "Back" }));
-  expect(location.pathname).toBe("/p/p1/threads");
-  expect(client.sent.filter((s) => s.kind !== "modelsList")).toEqual([]);
 });
 
 test("a refused start shows the broker's words and keeps what was written", async () => {

@@ -12,15 +12,15 @@ import { toast } from "../lib/toast.ts";
 import { type MessageRef, useActions } from "./actions/actions.ts";
 import { HeldText, HeldYou } from "./actions/Held.tsx";
 import { DeletedLine } from "./actions/Marks.tsx";
-import { Connector, ThreadLine } from "./Connector.tsx";
 import { CallsLine } from "./calls/CallsLine.tsx";
 import { fold, type Row } from "./calls/group.ts";
-import { hungLines } from "./hung.ts";
 import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
 import { RelayRow } from "./Relay.tsx";
 import { GrayBubble, Started } from "./Started.tsx";
 import { FeedTail } from "./Tail.tsx";
+import { ThreadLabel } from "./ThreadLabel.tsx";
+import { ThreadPill } from "./ThreadPill.tsx";
 import { tagged } from "./tagged.tsx";
 
 export function outputHref(o: OutputVm, project: string): string {
@@ -62,7 +62,7 @@ export function OutputChips({
         return (
           <a
             key={o.id || o.name}
-            className="chip"
+            className="chip opens"
             href={href}
             target={internal ? undefined : "_blank"}
             rel="noreferrer"
@@ -159,12 +159,11 @@ export function Feed({
     items.flatMap((i) => (i.type === "question" && i.question.state === "open" ? [i.question.thread] : [])),
   );
   const at: At = { stream, project, thread, inThread, threads, pulls, base, asking, deleting, onLook };
-  const hung = inThread ? new Set<string>() : hungLines(rows, asking);
   return (
     <div className="chat" data-testid="feed">
       {rows.map((r, i) => (
         <Fragment key={r.id}>
-          {renderRow(r, at, sameThread(rows[i - 1], r), hung.has(r.id))}
+          {renderRow(r, at, sameThread(rows[i - 1], r))}
           {r.id === last && <GitRow at={at} />}
         </Fragment>
       ))}
@@ -174,7 +173,7 @@ export function Feed({
   );
 }
 
-/** A thread's post right under another from the same thread: no connector of its own. */
+/** A thread's post right under another from the same thread: its bubble has no label of its own. */
 function sameThread(prev: Row | undefined, r: Row): boolean {
   return (
     prev?.type === "message" &&
@@ -183,15 +182,6 @@ function sameThread(prev: Row | undefined, r: Row): boolean {
     r.author === "thread" &&
     prev.thread === r.thread
   );
-}
-
-/** A message's first line without its Markdown marks, for a folded relay. */
-function gist(text: string): string {
-  const line = text.split("\n").find((l) => l.trim()) ?? "";
-  return line
-    .replaceAll(/\[([^\]\n]*)\]\([^)\s]*\)/g, "$1")
-    .replaceAll(/[*_`#>]+/g, "")
-    .trim();
 }
 
 const marksOf = (r: Row) =>
@@ -206,7 +196,7 @@ const ref = (at: At, id: string, text: string, mine: boolean, author: string): M
   project: at.project,
 });
 
-function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode {
+function renderRow(r: Row, at: At, continued: boolean): ReactNode {
   if (at.deleting.has(r.id))
     return (
       <DeletedLine id={r.id} leading={!(r.type === "message" && r.author === "human") && r.type !== "you"} />
@@ -222,22 +212,9 @@ function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode
             )}
           </>
         );
-      // The coordinator's words are its gray bubble; a peer's say who; a thread's post hangs under its connector.
+      // Anything someone says is a gray bubble: the coordinator's has no label, a thread's or a peer's says who.
       return (
         <div className="col post" data-testid={r.author === "thread" ? "thread-post" : "coordinator-message"}>
-          {r.author === "peer" && (
-            <div className="who">
-              <b>from {r.authorName} (peer)</b> {clock(r.tsMs)}
-            </div>
-          )}
-          {r.author === "thread" && !at.inThread && !continued && (
-            <Connector
-              thread={r.thread}
-              title={r.threadTitle || "Thread"}
-              meta={clock(r.tsMs)}
-              t={at.threads.find((x) => x.id === r.thread)}
-            />
-          )}
           {r.text && (
             <HeldText
               m={ref(
@@ -248,7 +225,21 @@ function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode
                 r.author === "thread" ? r.threadTitle : r.author === "peer" ? r.authorName : "",
               )}
               marks={r.marks}
-              bubble={r.author === "coordinator"}
+              bubble
+              label={
+                r.author === "peer" ? (
+                  <div className="cbub-label who">
+                    <b>from {r.authorName} (peer)</b> {clock(r.tsMs)}
+                  </div>
+                ) : r.author === "thread" && !at.inThread && !continued ? (
+                  <ThreadLabel
+                    thread={r.thread}
+                    title={r.threadTitle || "Thread"}
+                    meta={clock(r.tsMs)}
+                    t={at.threads.find((x) => x.id === r.thread)}
+                  />
+                ) : undefined
+              }
             >
               {markdown(r.text, at)}
             </HeldText>
@@ -305,7 +296,7 @@ function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode
     case "started":
       return at.inThread ? <Started item={r} project={at.project} prose={(t) => markdown(t, at)} /> : null;
     case "thread":
-      return at.inThread || at.asking.has(r.thread.id) ? null : <ThreadRow t={r.thread} hung={hung} />;
+      return at.inThread || at.asking.has(r.thread.id) ? null : <ThreadRow t={r.thread} />;
     case "quiet":
       return <QuietLine text={r.text} />;
     case "decision":
@@ -325,7 +316,7 @@ function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode
       return (
         <div className="col qwrap">
           {r.question.from !== "coordinator" && !at.inThread && (
-            <Connector
+            <ThreadLabel
               thread={r.question.thread}
               title={r.question.threadTitle || "Thread"}
               meta={
@@ -354,8 +345,8 @@ function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode
       return <OutputChips outputs={[r.output]} project={at.project} at={at} />;
     case "relay":
       return (
-        <RelayRow thread={r.thread} title={r.threadTitle} gist={gist(r.text)}>
-          <div className="ctext">{markdown(r.text, at)}</div>
+        <RelayRow thread={r.thread} title={r.threadTitle}>
+          {markdown(r.text, at)}
         </RelayRow>
       );
     case "turnEnd":
@@ -365,11 +356,11 @@ function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode
   }
 }
 
-function ThreadRow({ t, hung }: { t: ThreadVm; hung: boolean }) {
-  if (!(t.state === "needs_you" && t.signIn)) return <ThreadLine t={t} hung={hung} />;
+function ThreadRow({ t }: { t: ThreadVm }) {
+  if (!(t.state === "needs_you" && t.signIn)) return <ThreadPill t={t} />;
   return (
     <div className="col" style={{ gap: 8 }}>
-      <ThreadLine t={t} hung={hung} />
+      <ThreadPill t={t} />
       <div className="chips">
         <OpenSignIn t={t} />
       </div>

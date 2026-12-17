@@ -62,7 +62,7 @@ struct CountBadge: View {
             }
         }
         .frame(width: CGFloat(30).kit, height: CGFloat(24).kit, alignment: .trailing)
-        .animation(.snappy(duration: 0.2), value: n)
+        .animation(.move, value: n)
     }
 }
 

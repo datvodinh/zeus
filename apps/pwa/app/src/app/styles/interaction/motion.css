@@ -121,14 +121,14 @@
 
 /* Sheets: rise from the bottom on a phone; on a wide window the centred panel fades and grows from 96%. */
 .msheet {
-  animation: sheet-grow 0.2s ease-out;
+  animation: sheet-grow var(--panel-in);
 }
 .mdim {
-  animation: dim-in 0.2s ease-out;
+  animation: dim-in var(--fade);
 }
 @media (max-width: 699px) {
   .msheet {
-    animation: sheet-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sheet-rise var(--panel-in);
   }
 }
 @keyframes sheet-grow {
@@ -158,7 +158,7 @@
     animation-name: -ua-view-transition-fade-in;
   }
   .msheet {
-    animation: dim-in 0.2s ease-out;
+    animation: dim-in var(--fade);
   }
   .mac[data-moving],
   .mac[data-moving] .mmain {

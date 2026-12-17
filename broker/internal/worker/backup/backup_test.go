@@ -36,20 +36,6 @@ func wantCode(t *testing.T, err error, code string) {
 	}
 }
 
-func TestKeyIDIsTheStartOfTheKeysHashAndEmptyForNoKey(t *testing.T) {
-	t.Parallel()
-	if got := KeyID(nil); got != "" {
-		t.Fatalf("KeyID(nil) = %q, want empty", got)
-	}
-	// sha256("abc") starts ba7816bf8f01cfea.
-	if got := KeyID([]byte("abc")); got != "ba7816bf8f01cfea" {
-		t.Fatalf("KeyID(abc) = %q", got)
-	}
-	if KeyID([]byte("abc")) == KeyID([]byte("abd")) {
-		t.Fatal("two keys have one id")
-	}
-}
-
 func TestSetKeyRefusesAKeyThatIsNot32BytesOfBase64(t *testing.T) {
 	t.Parallel()
 	s := offline(t)

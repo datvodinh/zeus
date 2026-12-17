@@ -163,8 +163,8 @@ func (s *Service) SaveProject(ctx context.Context, pr *pb.Project) {
 }
 
 // AwayProjects are the rows of the projects whose computer cannot be asked now, as each computer last sent them,
-// marked away.
-func (s *Service) AwayProjects(ctx context.Context) []*pb.Project {
+// marked away. silent names computers that still count as running and did not answer.
+func (s *Service) AwayProjects(ctx context.Context, silent ...string) []*pb.Project {
 	rows, err := s.pool.Query(ctx, `SELECT machine_id, project FROM project_homes WHERE project IS NOT NULL`)
 	if err != nil {
 		return nil
@@ -174,7 +174,7 @@ func (s *Service) AwayProjects(ctx context.Context) []*pb.Project {
 	for rows.Next() {
 		var machine string
 		var body []byte
-		if rows.Scan(&machine, &body) != nil || s.Running(machine) {
+		if rows.Scan(&machine, &body) != nil || (s.Running(machine) && !slices.Contains(silent, machine)) {
 			continue
 		}
 		pr := &pb.Project{}

@@ -3,9 +3,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The composer (design system 11, 60 and 67): one glass row, 56 tall, growing upward to six lines. On iPhone it is
-/// two rows while you write (the field has the cursor): the text, and under it +, the model capsule, the mic and
-/// Send; a touch outside folds it back with your draft in it. An answer in your own words has its chip above the text.
+/// The composer (design system 11, 60, 67 and 69): one glass row, 56 tall, growing upward to six lines. On iPhone it
+/// is two rows while you write: the text, and under it +, the model capsule, the mic and Send, which slide there
+/// (`ComposerLayout`); a touch outside folds it back with your draft in it. An answer in your own words has its chip above.
 struct Composer: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
@@ -60,8 +60,8 @@ struct Composer: View {
                 ReplyCard(ref: m) { MessageActions.shared.replying = nil }
             }
             if let project, nav.answering == nil { ComposerTray(project: project) }
-            HStack(alignment: .bottom, spacing: 8) {
-                if !tall { plus }
+            ComposerLayout(tall: tall) {
+                plus.barPart(.plus)
                 TextField(
                     ph, text: dictation.on ? .constant(joined) : $text,
                     prompt: Text(ph).foregroundStyle(Theme.text3), axis: .vertical
@@ -86,20 +86,14 @@ struct Composer: View {
                     }
                 #endif
                 .accessibilityIdentifier("composer")
-                if !tall {
-                    if roomy, let capsule { ModelCapsule(pick: capsule) }
-                    mic
-                    sendSlot(ready: ready)
+                .barPart(.field)
+                if tall || roomy, let capsule {
+                    ModelCapsule(pick: capsule, most: roomy ? 200 : nil)
+                        .barPart(.capsule)
+                        .transition(.opacity)
                 }
-            }
-            if tall {
-                HStack(spacing: 8) {
-                    plus
-                    if let capsule { ModelCapsule(pick: capsule) }
-                    Spacer(minLength: 8)
-                    mic
-                    sendSlot(ready: ready)
-                }
+                mic.barPart(.mic)
+                sendSlot(ready: ready).barPart(.send)
             }
             if !dictation.error.isEmpty {
                 Text(dictation.error).font(Theme.F.footnote).foregroundStyle(Theme.text2)
@@ -109,7 +103,8 @@ struct Composer: View {
         .padding(nav.desk ? 5 : 8)
         .frame(minHeight: CGFloat(56).kit)
         .glassEffect(Theme.glass, in: .rect(cornerRadius: 28))
-        .animation(.snappy(duration: 0.2), value: tall)
+        // The bar grows because the keyboard comes, so it moves on the keyboard's curve and not on one of its own.
+        .animation(.keyboard, value: tall)
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
         .padding(.horizontal, Theme.mac ? 20 : 16)
         .padding(.top, 8)
@@ -298,7 +293,7 @@ struct Composer: View {
             .frame(width: 40, height: 40)
             .background(Circle().fill(fill))
             .contentShape(Circle())
-            .animation(.easeOut(duration: 0.15), value: fill)
+            .animation(.fade, value: fill)
             .accessibilityLabel(label)
     }
 

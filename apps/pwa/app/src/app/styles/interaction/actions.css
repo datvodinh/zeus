@@ -129,8 +129,8 @@
   transform: translateX(-50%) scale(0.85);
   pointer-events: none;
   transition:
-    opacity 0.18s ease-out,
-    transform 0.18s ease-out;
+    opacity var(--fade),
+    transform var(--fade);
 }
 .scrolldown.on {
   opacity: 1;

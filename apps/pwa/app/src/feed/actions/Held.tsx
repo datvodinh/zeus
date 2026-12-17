@@ -9,20 +9,23 @@ import { chips } from "./actions.ts";
 import { messageMenu } from "./hold.ts";
 import { MarkLine, ReactionRow, ReplyQuote } from "./Marks.tsx";
 
-/** Words on the page (a thread, the agent) or in the coordinator's gray bubble that open the message menu, with
- * their reactions under. */
+/** Words on the page (the agent's own writing in its thread) or in a gray bubble (a message from the coordinator,
+ * a thread or a peer) that open the message menu, with their reactions under. */
 export function HeldText({
   m,
   marks,
   testId,
   bubble = false,
+  label,
   children,
 }: {
   m: MessageRef;
   marks?: MarksVm;
   testId?: string;
-  /** The coordinator's message: its words sit in a gray bubble (design system 67). */
+  /** A message: its words sit in a gray bubble (design system 67 and 68). */
   bubble?: boolean;
+  /** Who the bubble is from, on top of its words: a thread's label, a peer's name. */
+  label?: ReactNode;
   children: ReactNode;
 }) {
   const c = useContext(ClientContext);
@@ -30,6 +33,7 @@ export function HeldText({
   return (
     <>
       <div className={bubble ? "ctext held cbub" : "ctext held"} data-testid={testId} {...hold}>
+        {label}
         <ReplyQuote marks={marks} />
         {children}
       </div>

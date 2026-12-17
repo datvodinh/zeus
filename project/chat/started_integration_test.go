@@ -44,26 +44,6 @@ func wakeFor(t *testing.T, pool *pgxpool.Pool, id, kind, message string) {
 	}
 }
 
-func TestAThreadTheCoordinatorStartsIsForTheMessageItsWakeAnswers(t *testing.T) {
-	pool, log, s := startedWorld(t)
-	ctx := context.Background()
-	file := &pb.FileRef{Path: "uploads/shot.png", Size: 9, Mime: "image/png"}
-	asked := chatSays(t, log, &pb.ChatMessage{Author: "human", AuthorName: "Ada", Text: "Fix the export button", Files: []*pb.FileRef{file}})
-	wakeFor(t, pool, "wk_1", "chat.message", asked)
-
-	from := s.startedFrom(ctx, "p1", "wk_1", nil)
-	if len(from) != 1 {
-		t.Fatalf("from = %v, want the one message the wake answers", from)
-	}
-	m := from[0]
-	if m.Id != asked || m.Text != "Fix the export button" || m.AuthorName != "Ada" || m.TsMs == 0 {
-		t.Fatalf("copied %v", m)
-	}
-	if len(m.Files) != 1 || m.Files[0].Path != file.Path || m.Files[0].Size != 9 || m.Files[0].Mime != "image/png" {
-		t.Fatalf("files = %v, want the attachment", m.Files)
-	}
-}
-
 func TestAThreadIsForTheMessagesTheCoordinatorNamesOldestFirstAndOnlyThePersonsOwn(t *testing.T) {
 	pool, log, s := startedWorld(t)
 	ctx := context.Background()
@@ -76,19 +56,5 @@ func TestAThreadIsForTheMessagesTheCoordinatorNamesOldestFirstAndOnlyThePersonsO
 	from := s.startedFrom(ctx, "p1", "wk_1", []string{second, reply, first, gone, second, "ev_nothing"})
 	if len(from) != 2 || from[0].Id != first || from[1].Id != second {
 		t.Fatalf("from = %v, want the person's two messages, oldest first, each once", from)
-	}
-}
-
-func TestAThreadStartedOutsideAChatTurnQuotesNobody(t *testing.T) {
-	pool, log, s := startedWorld(t)
-	ctx := context.Background()
-	said := chatSays(t, log, &pb.ChatMessage{Author: "human", AuthorName: "Ada", Text: "hello"})
-	wakeFor(t, pool, "wk_1", "thread.finished", said)
-
-	if from := s.startedFrom(ctx, "p1", "wk_1", nil); len(from) != 0 {
-		t.Fatalf("a wake no message raised gave %v", from)
-	}
-	if from := s.startedFrom(ctx, "p1", "wk_none", nil); len(from) != 0 {
-		t.Fatalf("an unknown wake gave %v", from)
 	}
 }

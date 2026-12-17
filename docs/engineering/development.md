@@ -57,8 +57,8 @@ Never add a product-name prefix to a module, package, crate, target, binary or i
 
 ## Tests
 
-Every module has unit tests and integration tests beside its code, and a fixed bug has a property test; the rules,
-the layers and each module's tools are in [testing.md](testing.md) (`mise run test`, `mise run integration`,
+The end-to-end tests are the base; unit and integration tests beside the code cover what no flow shows, and a fixed
+bug has a property test. The rules, the layers and each module's tools are in [testing.md](testing.md) (`mise run test`, `mise run integration`,
 [property-tests.md](property-tests.md)). The end-to-end tests (`e2e/README.md`) start the real binaries and drive them
 as people and machines do, against fake harnesses that speak the recorded protocols; a change that crosses a module
 boundary ships with the one that drives it. Their lanes:
@@ -219,7 +219,7 @@ rules and the "what to run before you push" table.
 | `release.yml` | Push to `main` | Cuts the next version when the push changes a part: writes it into `CHANGELOG.md` from `changes/`, tags it and opens its GitHub release, then builds the parts at the tag: the signed images on GHCR (the broker, the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([Releases](#releases), [ci.md](ci.md#what-runs-on-github)) |
 | `testflight.yml` | From `release.yml`, at the tag of each version that changes the app; on dispatch | Signed iPhone build uploaded to TestFlight, on `xcode-27`. It leaves alone a commit Xcode Cloud has uploaded |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
-| `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests on one simulator, on `xcode-27`; dispatch inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
+| `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; weekly on `main`; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests the change touches on one simulator, on `xcode-27` (the whole suite weekly); dispatch inputs `only`, `full`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
 | `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 

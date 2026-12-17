@@ -13,6 +13,15 @@ test("thread: checklist, one line of calls that opens to output and diff, output
   const pin = app.getByTestId("checklist");
   await expect(pin).toContainText("Open the PR");
   await expect(pin.locator(".ck.d")).toHaveCount(3, { timeout: 60_000 });
+  // The plan hangs under the capsule, which counts its steps and stays while they are open (design system 69).
+  const plan = app.getByTestId("thread-capsule");
+  await expect(app.getByTestId("plan-count")).toHaveText(/^\d\/\d$/);
+  await expect(pin).toBeHidden();
+  await plan.click();
+  await expect(pin).toBeVisible();
+  await expect(plan).toBeVisible();
+  await app.keyboard.press("Escape");
+  await expect(pin).toBeHidden();
   await expect(app.getByTestId("agent-text").first()).toContainText("Reproduced.");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.");
 
@@ -98,7 +107,7 @@ test("pause stops the run and keeps it paused until you resume", async ({ app, b
   await threadMenu(app, "pause");
   await expect(app.getByTestId("thread-status")).toContainText("Paused");
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("thread-chip").filter({ hasText: "start: slow job" })).toContainText("paused");
+  await expect(app.getByTestId("thread-chip").filter({ hasText: "start: slow job" })).toContainText("Paused");
   await app.goto(`${broker.url}/p/${p}/threads`);
   await expect(app.getByTestId("threads-grid")).toContainText("Paused by you");
   await app.getByTestId("thread-card").filter({ hasText: "start: slow job" }).click();

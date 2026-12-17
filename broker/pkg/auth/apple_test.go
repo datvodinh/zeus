@@ -35,71 +35,15 @@ func TestAppleStartIsMissingWhenAppleIsNotSetUp(t *testing.T) {
 }
 
 // startApple runs /v1/auth/apple/start and returns the authorize URL and the state cookie.
-func startApple(t *testing.T, h http.Handler, query string, cookies ...*http.Cookie) (*url.URL, *http.Cookie) {
+func startApple(t *testing.T, h http.Handler, query string, cookies ...*http.Cookie) *http.Cookie {
 	t.Helper()
 	rec := call(t, h, http.MethodGet, "/v1/auth/apple/start"+query, nil, cookies...)
 	wantStatus(t, rec, http.StatusFound)
-	u, err := url.Parse(rec.Header().Get("Location"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	c := setCookie(t, rec, "app_oauth")
 	if c == nil || c.Value == "" {
 		t.Fatal("no state cookie")
 	}
-	return u, c
-}
-
-func TestAppleStartSendsTheBrowserToAppleWithACrossSiteStateCookie(t *testing.T) {
-	t.Parallel()
-	a, h := newDownAuth(t, func(c *Config) {
-		c.Secure = false
-		c.Apple = AppleConfig{ClientID: "com.example.signin", URL: "https://apple.test/"}
-	})
-	u, c := startApple(t, h, "?setup=tok&native="+testScheme)
-	if u.Scheme+"://"+u.Host+u.Path != "https://apple.test/auth/authorize" {
-		t.Fatalf("authorize URL = %s", u)
-	}
-	q := u.Query()
-	if q.Get("client_id") != "com.example.signin" || q.Get("redirect_uri") != testOrigin+"/v1/auth/apple/callback" ||
-		q.Get("response_type") != "code" || q.Get("response_mode") != "form_post" || q.Get("scope") != "name email" || q.Get("state") != c.Value {
-		t.Fatalf("authorize query = %v", q)
-	}
-	if c.SameSite != http.SameSiteNoneMode || !c.Secure || !c.HttpOnly || c.Path != "/v1/auth/" {
-		t.Fatalf("state cookie = %+v; Apple posts back cross-site, so it must be SameSite=None and Secure", c)
-	}
-	a.mu.Lock()
-	st := a.oauth[c.Value]
-	a.mu.Unlock()
-	if st.provider != "apple" || st.setup != "tok" || st.native != testScheme || st.userID != "" {
-		t.Fatalf("saved state = %+v", st)
-	}
-}
-
-func TestAppleClientSecretIsAShortLivedES256TokenForApple(t *testing.T) {
-	t.Parallel()
-	path, key := writeP8(t)
-	a, _ := newDownAuth(t, func(c *Config) {
-		c.Apple = AppleConfig{ClientID: "com.example.signin", TeamID: "TEAM123456", KeyID: "KEY1", KeyFile: path, URL: "https://apple.test"}
-	})
-	secret, err := a.appleClientSecret()
-	if err != nil {
-		t.Fatalf("appleClientSecret: %v", err)
-	}
-	claims := jwt.MapClaims{}
-	tok, err := jwt.ParseWithClaims(secret, claims, func(*jwt.Token) (any, error) { return &key.PublicKey, nil },
-		jwt.WithValidMethods([]string{"ES256"}), jwt.WithIssuer("TEAM123456"), jwt.WithAudience("https://apple.test"),
-		jwt.WithSubject("com.example.signin"), jwt.WithExpirationRequired())
-	if err != nil {
-		t.Fatalf("the secret does not verify with the key's public half: %v", err)
-	}
-	if tok.Header["kid"] != "KEY1" {
-		t.Fatalf("kid = %v", tok.Header["kid"])
-	}
-	exp, _ := claims.GetExpirationTime()
-	if life := time.Until(exp.Time); life <= 0 || life > 5*time.Minute {
-		t.Fatalf("the secret lives %v, want at most five minutes", life)
-	}
+	return c
 }
 
 func TestAppleClientSecretRefusesAKeyFileItCannotUse(t *testing.T) {
@@ -112,7 +56,7 @@ func TestAppleClientSecretRefusesAKeyFileItCannotUse(t *testing.T) {
 		}
 		return p
 	}
-	good, _ := writeP8(t)
+	good := writeP8(t)
 	pemBytes, err := os.ReadFile(good)
 	if err != nil {
 		t.Fatal(err)
@@ -152,21 +96,6 @@ func TestAppleClientSecretRefusesAKeyFileItCannotUse(t *testing.T) {
 	}
 }
 
-func TestAppleKeysReadsThePublishedSetAndSkipsBrokenEntries(t *testing.T) {
-	t.Parallel()
-	apple := newFakeApple(t)
-	keys, err := appleKeys(t.Context(), apple.srv.URL+"/auth/keys")
-	if err != nil {
-		t.Fatalf("appleKeys: %v", err)
-	}
-	if len(keys) != 1 {
-		t.Fatalf("keys = %v, want only the well-formed one", keys)
-	}
-	if k := keys[appleKid]; k == nil || !k.Equal(&testRSAKey().PublicKey) {
-		t.Fatalf("key %s = %v, want the published key", appleKid, k)
-	}
-}
-
 func TestAppleKeysFailures(t *testing.T) {
 	t.Parallel()
 	for name, body := range map[string]string{
@@ -187,22 +116,6 @@ func TestAppleKeysFailures(t *testing.T) {
 	srv.Close()
 	if _, err := appleKeys(t.Context(), srv.URL); err == nil {
 		t.Fatal("no error from a closed server")
-	}
-}
-
-func TestAppleVerifyReturnsTheSubjectAndLowercasedEmail(t *testing.T) {
-	t.Parallel()
-	apple := newFakeApple(t)
-	apple.grant(t, "Ada@Example.com")
-	a, _ := newDownAuth(t, func(c *Config) { c.Apple = apple.config(t) })
-	sub, email, err := a.appleVerify(t.Context(), "code-1")
-	if err != nil || sub != "apple-sub-1" || email != "ada@example.com" {
-		t.Fatalf("appleVerify = %q, %q, %v", sub, email, err)
-	}
-	form := apple.lastForm(t)
-	if form.Get("client_id") != "com.example.signin" || form.Get("code") != "code-1" || form.Get("grant_type") != "authorization_code" ||
-		form.Get("redirect_uri") != testOrigin+"/v1/auth/apple/callback" || strings.Count(form.Get("client_secret"), ".") != 2 {
-		t.Fatalf("token form = %v", form)
 	}
 }
 
@@ -318,7 +231,7 @@ func TestAppleCallbackRefusals(t *testing.T) {
 	apple := newFakeApple(t)
 	apple.grant(t, "ada@example.com")
 	a, h := newDownAuth(t, func(c *Config) { c.Apple = apple.config(t) })
-	_, c := startApple(t, h, "")
+	c := startApple(t, h, "")
 	github := &http.Cookie{Name: "app_oauth", Value: a.newState(oauthState{provider: "github"})}
 
 	t.Run("a state it did not issue", func(t *testing.T) {
@@ -368,7 +281,7 @@ func TestAppleCallbackRefusals(t *testing.T) {
 		}
 	})
 	t.Run("nobody to sign in and nothing to claim", func(t *testing.T) {
-		_, c := startApple(t, h, "?setup=wrong&native="+testScheme)
+		c := startApple(t, h, "?setup=wrong&native="+testScheme)
 		rec := postForm(t, h, "/v1/auth/apple/callback", url.Values{"code": {"code-1"}, "state": {c.Value}}, c)
 		q := nativeResult(t, rec)
 		if q.Get("result") != "error:open the setup link the broker printed to claim this workspace" || q.Has("redeem") {

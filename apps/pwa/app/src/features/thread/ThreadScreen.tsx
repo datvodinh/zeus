@@ -1,12 +1,12 @@
-// A thread: its bar and status line, a computer thread's screen strip, checklist, conversation with its calls as lines, and Details.
+// A thread: its bar with the plan under its capsule, the status line, a computer thread's screen strip, the conversation with its calls as lines, and Details.
 import type { StepRowVm, ThreadView } from "@app/client";
-import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
+import { LiveScreen } from "@app/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
 import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
-import { useMessageBox } from "../../feed/actions/MessageBox.tsx";
+import { MessageBox } from "../../feed/actions/MessageBox.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useDock } from "../../hooks/chat/useDock.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
@@ -78,7 +78,6 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
       throw e;
     }
   };
-  const box = useMessageBox(`thread:${id}`, send);
   const showInsp = wide || details;
   const act = async (action: "resolve" | "reopen", undo = true) => {
     try {
@@ -133,11 +132,6 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
             <ScreenStrip tv={tv} face={<Screen tv={tv} small />} onOpen={() => setBig(true)} />
           )}
           <div className="feed" ref={feed} data-testid="thread-feed">
-            {tv.plan.length > 0 && (
-              <div style={{ paddingTop: 8 }}>
-                <ChecklistPin steps={tv.plan} />
-              </div>
-            )}
             <Feed
               items={tv.items}
               stream={`thread:${id}`}
@@ -166,20 +160,10 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
             </div>
           )}
           <ScrollDown shown={scroll.away} onClick={scroll.down} />
-          <Composer
-            onSend={box.onSend}
-            text={box.text}
-            onText={box.onText}
-            focusKey={box.focusKey}
-            onEscape={box.onEscape}
-            above={
-              (quote ?? box.above) && (
-                <>
-                  {quote && <QuoteChip quote={quote} onDrop={() => holdQuote(id, null)} />}
-                  {box.above}
-                </>
-              )
-            }
+          <MessageBox
+            stream={`thread:${id}`}
+            send={send}
+            lead={quote && <QuoteChip quote={quote} onDrop={() => holdQuote(id, null)} />}
             accessory={
               t && pickHarnesses.includes(t.harness) && t.state !== "done" ? (
                 <ModelCapsule

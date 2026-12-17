@@ -1,0 +1,11 @@
+/* The four motions (design system 69): every transition and animation reads one of these, so two things that move at
+ * the same moment move alike. The lengths are the motion tokens in design/tokens.json. */
+:root {
+  /* Something that appears or changes in place: a mark, a count, a label, a pressed state. */
+  --fade: var(--native-motion-fade) ease-out;
+  /* Something that changes size or place: a message unfolding, a row arriving, the bar growing a line. */
+  --move: var(--native-motion-move) cubic-bezier(0.2, 0.85, 0.25, 1);
+  /* A surface that opens over the page (the plan, a sheet, a menu), and the same surface leaving, which is quicker. */
+  --panel-in: var(--native-motion-panel-in) cubic-bezier(0.2, 0.85, 0.25, 1);
+  --panel-out: var(--native-motion-panel-out) cubic-bezier(0.2, 0.85, 0.25, 1);
+}

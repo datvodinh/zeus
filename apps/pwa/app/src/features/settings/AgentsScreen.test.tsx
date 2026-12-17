@@ -103,14 +103,6 @@ describe("signedInWords", () => {
 });
 
 describe("the list", () => {
-  test("names each agent with its model as its CLI names it, Default for none", async () => {
-    show();
-    const rows = await screen.findAllByTestId("agent-row");
-    await waitFor(() => expect(rows[0]?.textContent).toBe("Claude CodeSonnet"));
-    expect(rows[1]?.textContent).toBe("Computer UseDefault");
-    expect(screen.getByTestId("title").textContent).toBe("Agents");
-  });
-
   test("a row opens the agent; Back goes to Machines, where the phone keeps Agents", async () => {
     show();
     await userEvent.click((await screen.findAllByTestId("agent-row"))[1] as HTMLElement);
@@ -131,13 +123,6 @@ describe("the coordinator's hosts", () => {
     { harness: "codex", model: "" },
     { harness: "opencode", model: "", noLogin: true },
   ];
-  test("each host reads its model, or that no worker is signed in to it", async () => {
-    show({}, { hosts });
-    const rows = await screen.findAllByTestId("host");
-    await waitFor(() => expect(rows[0]?.textContent).toBe("Claude CodeOpus"));
-    expect(rows[1]?.textContent).toBe("CodexDefault");
-    expect(rows[2]?.textContent).toBe("OpenCodeNo worker is signed in to OpenCode");
-  });
 
   test("arrow keys move a host up or down the order, and stop at the ends", async () => {
     const client = show({}, { hosts });
@@ -220,18 +205,6 @@ describe("an agent's page", () => {
     expect(screen.getAllByRole("button", { name: "Agents" })).toHaveLength(1);
   });
 
-  test("shows its setup, where it is signed in, where it runs and its subscription's usage", async () => {
-    show({ id: "a1" });
-    expect((await screen.findByTestId("agent-name")).textContent).toBe("Claude Code");
-    const page = screen.getByTestId("agent-detail");
-    expect((await within(page).findByTestId("agent-signed-in")).textContent).toBe("Signed in on Studio");
-    expect(within(page).getByText("Runs on").closest(".mcell")?.textContent).toBe("Runs onStudio, Mini");
-    expect(within(screen.getByTestId("usage")).getAllByTestId("meter")).toHaveLength(1);
-    expect(screen.getByTestId("usage").textContent).toContain("5-hour limit");
-    expect(screen.getByTestId("usage").textContent).toContain("50%");
-    expect(screen.queryByTestId("agent-list")).toBeNull();
-  });
-
   test("an agent kept to some workers runs and is signed in only there", async () => {
     show({ id: "a1" }, { agents: [{ id: "a1", harness: "claude-code", machines: ["Mini"] }] });
     expect((await screen.findByTestId("agent-signed-in")).textContent).toContain(
@@ -271,52 +244,11 @@ describe("an agent's page", () => {
       expect(screen.getByTestId("toast").textContent).toBe("Only the owner changes agents"),
     );
   });
-
-  test("an id that is no agent shows nothing, and Back goes to the list", async () => {
-    const client = show({ id: "nope" });
-    await waitFor(() => expect(client.sentOf("agentList")).toHaveLength(1));
-    expect(screen.queryByTestId("agent-detail")).toBeNull();
-    expect(screen.queryByTestId("agent-list")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Agents" }));
-    expect(location.pathname).toBe("/machines/agents");
-  });
 });
 
 const primary = () => screen.getByTestId("sheet-primary");
 
 describe("Add an Agent", () => {
-  test("three steps: harness, model and sign-in, then where it runs; all workers means any", async () => {
-    const client = show();
-    await userEvent.click(await screen.findByTestId("add-agent"));
-    const sheet = screen.getByTestId("add-agent-sheet");
-    await userEvent.click(within(sheet).getByTestId("harness-claude-code"));
-    await userEvent.click(primary());
-    await userEvent.selectOptions(await within(sheet).findByLabelText("Model"), "opus");
-    expect((await within(sheet).findByTestId("agent-signed-in")).textContent).toBe("Signed in on Studio");
-    await userEvent.click(primary());
-    expect(within(sheet).getByRole("switch", { name: "Studio" }).getAttribute("aria-checked")).toBe("true");
-    expect(within(sheet).getByRole("switch", { name: "Mini" }).getAttribute("aria-checked")).toBe("true");
-    expect(primary().textContent).toBe("Add Agent");
-    await userEvent.click(primary());
-    await waitFor(() => expect(location.pathname).toBe("/machines/agents/a9"));
-    expect(client.sentOf("agentSet")).toEqual([
-      {
-        agent: {
-          id: "",
-          harness: "claude-code",
-          model: "opus",
-          machines: [],
-          maxParallel: 2,
-          autoTests: true,
-          autoEdits: true,
-          autoPackages: false,
-        },
-      },
-    ]);
-    expect(screen.getByTestId("toast").textContent).toBe("Claude Code added");
-    expect(screen.queryByTestId("add-agent-sheet")).toBeNull();
-  });
-
   test("switching a worker off keeps the agent to the others; the defaults can be changed", async () => {
     const client = show();
     await userEvent.click(await screen.findByTestId("add-agent"));

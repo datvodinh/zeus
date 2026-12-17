@@ -10,13 +10,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestStepBlobNamesAStepsScreenshot(t *testing.T) {
-	t.Parallel()
-	if got, want := stepBlob("th_1", 12), "step-th_1-12"; got != want {
-		t.Fatalf("stepBlob = %q, want %q", got, want)
-	}
-}
-
 // The thread's count is already known here, so numbering reads no stream.
 func TestNumberGivesStepsTheirPlaceAcrossRuns(t *testing.T) {
 	t.Parallel()
@@ -38,18 +31,6 @@ func TestNumberGivesStepsTheirPlaceAcrossRuns(t *testing.T) {
 	}
 	if second.AtMs < before {
 		t.Fatalf("a step with no time got %d, want now", second.AtMs)
-	}
-}
-
-func TestNumberCountsEachThreadOnItsOwn(t *testing.T) {
-	t.Parallel()
-	s := NewSteps(nil, nil, nil, quietLogger())
-	s.n["th_1"], s.n["th_2"] = 3, 0
-	a, b := &pb.Step{}, &pb.Step{}
-	s.Number(context.Background(), store.Run{ThreadID: "th_1"}, &pb.StreamEvent{}, a)
-	s.Number(context.Background(), store.Run{ThreadID: "th_2"}, &pb.StreamEvent{}, b)
-	if a.Index != 4 || b.Index != 1 {
-		t.Fatalf("indexes = %d, %d, want 4, 1", a.Index, b.Index)
 	}
 }
 

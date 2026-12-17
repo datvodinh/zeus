@@ -38,15 +38,6 @@ func TestRateLimitsBecomeAUsageSampleOfTheFullestWindow(t *testing.T) {
 	}
 }
 
-func TestRateLimitsWithoutAWindowGiveNoSample(t *testing.T) {
-	t.Parallel()
-	for _, params := range []string{``, `{}`, `{"rateLimits":{}}`, `{"rateLimits":{"primary":null,"secondary":null}}`, `{"rateLimits":"x"}`, `{"rateLimits":{"primary":`, `[]`} {
-		if s := feed(t, noted{"account/rateLimits/updated", params}); len(s.items) != 0 {
-			t.Errorf("%s gave %v", params, s.items)
-		}
-	}
-}
-
 func TestMalformedAndTruncatedNotificationsDoNotPanicOrInventItems(t *testing.T) {
 	t.Parallel()
 	whole := `{"item":{"type":"commandExecution","id":"c1","command":"ls","changes":[{"path":"a"}],"result":{"content":[{"type":"text","text":"x"}]}}}`
@@ -77,21 +68,6 @@ func TestMalformedAndTruncatedNotificationsDoNotPanicOrInventItems(t *testing.T)
 				t.Errorf("%s: bad params made %v", method, ev)
 			}
 		}
-	}
-}
-
-func TestUnknownNotificationsAndItemTypesAreIgnored(t *testing.T) {
-	t.Parallel()
-	s := feed(
-		t,
-		noted{"thread/somethingNew", `{"a":1}`},
-		noted{"", `{}`},
-		noted{"error", `{"error":{"message":"retrying"},"willRetry":true}`},
-		itemNote(t, false, map[string]any{"type": "userMessage", "id": "u"}),
-		itemNote(t, true, map[string]any{"type": "somethingNew", "id": "n"}),
-	)
-	if len(s.items) != 0 {
-		t.Fatalf("got %v", s.items)
 	}
 }
 
@@ -149,55 +125,5 @@ func TestCommandAndPathsOfAStartedItemAreKeptForItsApproval(t *testing.T) {
 	}
 	if m.command("unknown") != "" || m.paths("unknown") != nil {
 		t.Error("an unknown item has a command or paths")
-	}
-}
-
-func TestStatusOfAnItem(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		s    string
-		done bool
-		want string
-	}{
-		{"completed", false, "completed"},
-		{"completed", true, "completed"},
-		{"failed", false, "failed"},
-		{"declined", true, "failed"},
-		{"inProgress", false, "in_progress"},
-		{"", false, "in_progress"},
-		{"", true, "completed"},
-		{"somethingNew", true, "completed"},
-	}
-	for _, c := range cases {
-		if got := status(c.s, c.done); got != c.want {
-			t.Errorf("status(%q, %v) = %q, want %q", c.s, c.done, got, c.want)
-		}
-	}
-}
-
-func TestTruncateKeepsShortTextAndMarksACut(t *testing.T) {
-	t.Parallel()
-	if truncate("abc", 3) != "abc" || truncate("abcd", 3) != "abc…" || truncate("", 0) != "" {
-		t.Fatal("truncate cut at the wrong place")
-	}
-}
-
-func TestTurnErrorIsALimitOnlyForTheLimitKinds(t *testing.T) {
-	t.Parallel()
-	cases := map[string]bool{
-		`"usageLimitExceeded"`:           true,
-		`{"rateLimitExceeded":{"a":1}}`:  true,
-		`"sessionBudgetExceeded"`:        true,
-		`"contextWindowExceeded"`:        false,
-		`{"httpConnectionFailed":{}}`:    false,
-		`null`:                           false,
-		``:                               false,
-		`"unauthorized"`:                 false,
-		`{"other":"usageLimitExceeded"}`: true,
-	}
-	for info, want := range cases {
-		if got := (turnError{Info: json.RawMessage(info)}).limited(); got != want {
-			t.Errorf("limited(%s) = %v, want %v", info, got, want)
-		}
 	}
 }

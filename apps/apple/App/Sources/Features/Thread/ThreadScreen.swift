@@ -4,17 +4,16 @@ import DesignSystem
 import SwiftUI
 
 /// A thread: the plan, its messages and calls, Pause, and Details. iPhone: a pushed full page (design system 51) with
-/// the header capsule and its plan panel, the status line (the current step), the screen strip of a thread that
-/// drives a screen, and the conversation, each run of calls one line (41, 42, 22, 50, 18 and 66).
+/// the header capsule and the plan under it (`ThreadHead`), the status line, the screen strip of a thread that
+/// drives a screen, and the conversation, each run of calls one line (41, 69, 22, 50, 18 and 66).
 struct ThreadScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @Environment(\.dismiss) private var dismiss
     let id: String
-    @State private var planOpen = false
+    @State private var plan = PlanShown()
     @State private var look: StepRowVm?
-    @Namespace private var glass
 
     var body: some View {
         let _ = Perf.hit("ThreadScreen")
@@ -27,15 +26,11 @@ struct ThreadScreen: View {
             retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
         VStack(spacing: 0) {
             if let t {
-                VStack(spacing: 6) {
-                    header(t, tv: tv)
-                    ThreadStatus(thread: t, tv: tv, machine: machine)
-                        .opacity(planOpen ? 0 : 1)
-                }
-                .padding(.horizontal, Theme.S.edge)
-                .contentShape(Rectangle())
-                .modifier(TouchClosesKeyboard(alone: false))
-                .zIndex(1)
+                ThreadHead(thread: t, tv: tv, machine: machine, plan: plan) { nav.desk ? nav.back() : dismiss() }
+                    .padding(.horizontal, Theme.S.edge)
+                    .contentShape(Rectangle())
+                    .modifier(TouchClosesKeyboard(alone: false))
+                    .zIndex(1)
             } else {
                 HStack {
                     BackCircle { nav.desk ? nav.back() : dismiss() }
@@ -93,11 +88,7 @@ struct ThreadScreen: View {
                     .transition(.scale(scale: 0.25, anchor: .topLeading).combined(with: .opacity))
                 }
             }
-            .overlay {
-                if planOpen {
-                    Color.clear.contentShape(Rectangle()).onTapGesture { closePlan() }.accessibilityHidden(true)
-                }
-            }
+            .overlay { PlanScrim(plan: plan) }
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 0) {
                     ConnectionCapsule().padding(.bottom, nav.desk ? 0 : 8)
@@ -153,87 +144,19 @@ struct ThreadScreen: View {
             if !nav.desk, client.thread(id).thread?.state == "working" { nav.pip = id }
         }
         .task(id: id) { await StepPaging.shared.page(client, id, first: true) }
-        .onChange(of: tv.plan.isEmpty) { _, empty in if empty { planOpen = false } }
+        .onChange(of: tv.plan.isEmpty) { _, empty in if empty { plan.set(false) } }
         .onChange(of: t?.state) { was, now in
             guard was != nil, tv.loaded else { return }
             if now == "needs_you" { model.haptic(.warning) } else if now == "failed" { model.haptic(.error) }
         }
         .onChange(of: t?.inTurn) { was, now in if was == true, now == false, t?.state != "failed" { model.haptic(.turnDone) } }
         #if os(iOS)
-            .sensoryFeedback(.impact(weight: .light), trigger: planOpen) { _, now in now }
             .sensoryFeedback(.impact(weight: .light), trigger: frameOpen) { _, now in now }
         #endif
         .task(id: id) {
             var streams = [Streams.thread(id), Streams.fleet]
             if !project.isEmpty { streams.append(Streams.chat(project)) }
             await client.watching(streams)
-        }
-    }
-
-    /// "2/5": the step it is on and how many; "4/4" once done; nothing before a plan.
-    private func count(_ t: ThreadVm, _ plan: [StepVm]) -> String {
-        if !plan.isEmpty {
-            let done = plan.filter { $0.state == "done" }.count
-            let now = plan.firstIndex(where: PlanCard.isNow).map { $0 + 1 } ?? done
-            return "\(now)/\(plan.count)"
-        }
-        return t.planTotal > 0 ? "\(t.planNow)/\(t.planTotal)" : ""
-    }
-
-    /// The header row (design system 41): back, the capsule with the state, title and count, then ···. The plan
-    /// panel grows out of the capsule over the row and leaves the thread under it where it is.
-    private func header(_ t: ThreadVm, tv: ThreadView) -> some View {
-        let n = count(t, tv.plan)
-        let glyph: Mark = t.rested ? .done : t.state == "working" ? .running : t.mark
-        return GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                if planOpen {
-                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                } else {
-                    BackCircle { nav.desk ? nav.back() : dismiss() }
-                }
-                if planOpen {
-                    Color.clear.frame(maxWidth: .infinity).frame(height: CGFloat(44).kit)
-                } else {
-                    Button {
-                        guard !tv.plan.isEmpty else { return }
-                        withAnimation(.spring(duration: 0.3)) { planOpen = true }
-                    } label: {
-                        HStack(spacing: 9) {
-                            MarkGlyph(mark: glyph)
-                            Text(t.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                            Spacer(minLength: 0)
-                            if !n.isEmpty {
-                                Text(verbatim: n).font(Theme.mono(15)).foregroundStyle(Theme.text3)
-                                    .contentTransition(.numericText())
-                                    .transition(.opacity)
-                            }
-                        }
-                        .padding(.leading, 15)
-                        .padding(.trailing, 14)
-                        .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit)
-                        .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(Theme.glass, in: .capsule)
-                    .glassEffectID("plan", in: glass)
-                    .animation(.easeOut(duration: 0.2), value: n)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityIdentifier("thread-capsule")
-                }
-                if planOpen {
-                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                } else if !nav.desk {
-                    ThreadMore(id: id)
-                }
-            }
-            .overlay(alignment: .top) {
-                if planOpen {
-                    PlanPanel(thread: t, steps: tv.plan, count: n, glyph: glyph, glass: glass, close: closePlan)
-                        .padding(.horizontal, 8 - Theme.S.edge)
-                }
-            }
         }
     }
 
@@ -253,19 +176,15 @@ struct ThreadScreen: View {
         }
     }
 
-    private func closePlan() {
-        withAnimation(.spring(duration: 0.3)) { planOpen = false }
-    }
-
     private var frameOpen: Bool { nav.frame == id }
 
     private func openFrame() {
-        withAnimation(.spring(duration: 0.3)) { nav.frame = id }
+        withAnimation(.panelIn) { nav.frame = id }
     }
 
     private func closeFrame() {
         guard frameOpen else { return }
-        withAnimation(.easeOut(duration: 0.25)) { nav.frame = nil }
+        withAnimation(.panelOut) { nav.frame = nil }
     }
 
     private func act(_ action: String, undo: Bool = true) async {
@@ -273,7 +192,8 @@ struct ThreadScreen: View {
     }
 }
 
-/// The thread page's status line (design system 22): the current step, "✓ Done · 10:48" once finished.
+/// The thread page's status line (design system 22 and 68): the thread's icon and the current step, "Done · 10:48"
+/// once finished.
 struct ThreadStatus: View {
     let thread: ThreadVm
     let tv: ThreadView
@@ -283,12 +203,16 @@ struct ThreadStatus: View {
         let t = thread
         let finished = t.rested
         let words = finished ? ThreadWords.done(t) : ThreadWords.status(t, machine: machine, plan: tv.plan)
-        StatusWords(
-            finished ? .done : t.state == "working" ? .running : t.mark, Theme.timed(words, 16),
-            strong: t.state == "needs_you"
-        )
+        let strong = t.state == "needs_you"
+        HStack(spacing: 6) {
+            ThreadIcon(live: t.inTurn, size: ThreadIcon.label)
+            Theme.timed(words, 16)
+                .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
+                .foregroundStyle(strong ? Theme.text : Theme.text2)
+                .lineLimit(1)
+        }
         .contentTransition(.opacity)
-        .animation(.easeOut(duration: 0.2), value: words)
+        .animation(.fade, value: words)
         .frame(maxWidth: .infinity, minHeight: 24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("thread-status")

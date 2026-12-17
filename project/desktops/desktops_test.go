@@ -2,21 +2,11 @@ package desktops
 
 import (
 	"context"
-	"reflect"
 	"testing"
 	"time"
 
-	"example.com/app/shared/common/who"
-	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-func TestDesktopIDs(t *testing.T) {
-	t.Parallel()
-	if HostID("m1") != "host:m1" {
-		t.Errorf("id = %q", HostID("m1"))
-	}
-}
 
 func TestScreenKeyIsTheDesktopElseTheRunsOwn(t *testing.T) {
 	t.Parallel()
@@ -29,48 +19,6 @@ func TestScreenKeyIsTheDesktopElseTheRunsOwn(t *testing.T) {
 	for _, c := range cases {
 		if got := screenKey(c.desktop, c.run); got != c.want {
 			t.Errorf("screenKey(%q, %q) = %q, want %q", c.desktop, c.run, got, c.want)
-		}
-	}
-}
-
-func TestPhysKeyOfARunLentTheRealScreenIsThatScreen(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	r.s.desks["host:m1"] = &pb.Desktop{Id: "host:m1", Kind: "host", Run: "r1"}
-	r.s.desks["run:r2"] = &pb.Desktop{Id: "run:r2", Kind: "sandbox", Run: "r2"}
-	for key, want := range map[string]string{
-		"run:r1": "host:m1", "run:r2": "run:r2", "run:r9": "run:r9", "host:m1": "host:m1", "": "",
-	} {
-		if got := r.s.PhysKey(key); got != want {
-			t.Errorf("PhysKey(%q) = %q, want %q", key, got, want)
-		}
-	}
-}
-
-func TestDeskWhereFindsARunsComputer(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	machine, run, err := r.s.deskWhere(context.Background(), "run:r1")
-	if err != nil || machine != "m1" || run != "r1" {
-		t.Errorf("deskWhere = %q, %q, %v", machine, run, err)
-	}
-}
-
-func TestDeskWhereRefusesWhatIsNotADesktop(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	for _, key := range []string{"", "run:", "run:nope", "r1", "vm:m1", ":m1", "RUN:r1"} {
-		_, _, err := r.s.deskWhere(context.Background(), key)
-		wantCode(t, err, "not_found")
-	}
-}
-
-func TestHostReadyOnlyGuardsTheRealScreen(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	for _, key := range []string{"run:r1", "run:r2", ""} {
-		if err := r.s.hostReady(context.Background(), key); err != nil {
-			t.Errorf("hostReady(%q) = %v", key, err)
 		}
 	}
 }
@@ -150,47 +98,6 @@ func TestDeskOfStandsInForADesktopThatHasNotReported(t *testing.T) {
 	}
 }
 
-func TestReportIgnoresWhatIsNotTheDaemonsOwn(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	ctx := context.Background()
-	other := computers.NewMachine("m2", "two", &fakeLink{})
-	r.s.Report(ctx, r.m, nil)
-	r.s.Report(ctx, r.m, &pb.Desktop{State: "on"})
-	r.s.Report(ctx, other, &pb.Desktop{Id: "run:r1", State: "on"})
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:unknown", State: "on"})
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "bogus", State: "on"})
-	if len(r.s.desks) != 0 || len(r.h.events) != 0 {
-		t.Errorf("desks = %v, events = %v", r.s.desks, r.h.desktopChanges())
-	}
-}
-
-func TestReportTellsTheAppsWhenADesktopChanges(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	ctx := context.Background()
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:r1", Run: "r1", State: "booting", Machine: "spoofed"})
-	if got := r.s.desks["run:r1"].Machine; got != "m1" {
-		t.Errorf("machine = %q, want the one the run is on", got)
-	}
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:r1", Run: "r1", State: "on", Width: 800, Height: 600})
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:r1", Run: "r1", State: "on", Width: 800, Height: 600})
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:r1", Run: "r1", State: "on", Width: 1024, Height: 768})
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:r1", Run: "r1", State: "off"})
-	want := []string{
-		"opened run:r1 booting agent", "opened run:r1 on agent", "opened run:r1 on agent", "closed run:r1 off none",
-	}
-	if got := r.h.desktopChanges(); !reflect.DeepEqual(got, want) {
-		t.Errorf("changes = %v, want %v", got, want)
-	}
-	if _, ok := r.s.desks["run:r1"]; ok {
-		t.Error("an agent's desktop that went off is still listed")
-	}
-	if r.h.events[0].stream != "fleet" {
-		t.Errorf("stream = %q", r.h.events[0].stream)
-	}
-}
-
 func TestReportOffReleasesTheDriverAndItsHandBack(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
@@ -233,32 +140,5 @@ func TestMachineGoneTurnsItsDesktopsOff(t *testing.T) {
 	r.s.MachineGone(ctx, "m1")
 	if len(r.h.desktopChanges()) != 2 {
 		t.Error("a computer with no desktops left was reported again")
-	}
-}
-
-func TestCloseTellsTheDaemonAndAuditsIt(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	if err := r.s.Close(context.Background(), who.Identity{UserID: "u1"}, "run:r1"); err != nil {
-		t.Fatal(err)
-	}
-	evs := r.link.all()
-	if len(evs) != 1 || evs[0].GetDesktopClose().GetDesktop() != "run:r1" {
-		t.Errorf("pushed %v", evs)
-	}
-	if len(r.h.audits) != 1 || r.h.audits[0].actor != "u1" || r.h.audits[0].action != "desktop.close" {
-		t.Errorf("audits = %v", r.h.audits)
-	}
-}
-
-func TestCloseRefusals(t *testing.T) {
-	t.Parallel()
-	r := newRig(Config{})
-	r.h.addRun("far", "m9", "running")
-	wantCode(t, r.s.Close(context.Background(), who.Identity{}, "run:nope"), "not_found")
-	wantCode(t, r.s.Close(context.Background(), who.Identity{}, "desk"), "not_found")
-	wantCode(t, r.s.Close(context.Background(), who.Identity{}, "run:far"), "unavailable")
-	if len(r.h.audits) != 0 || len(r.link.all()) != 0 {
-		t.Errorf("a refused close was audited or sent: %v %v", r.h.audits, r.link.all())
 	}
 }

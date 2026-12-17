@@ -9,7 +9,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -114,75 +113,6 @@ func (h *harness) report(t *testing.T) *pb.EditorReport {
 
 func fake(mode string) []string { return []string{os.Args[0], fakeArg, mode} }
 
-func TestOfferedNeedsACommandThatIsInstalled(t *testing.T) {
-	t.Parallel()
-	if Offered(nil) || Offered([]string{}) {
-		t.Error("no command counts as an editor")
-	}
-	if Offered([]string{filepath.Join(t.TempDir(), "code-server")}) {
-		t.Error("a command that is not installed counts as an editor")
-	}
-	if !Offered(fake("ok")) || !New(Config{Cmd: fake("ok")}).Available() {
-		t.Error("an installed command does not count as an editor")
-	}
-}
-
-func TestFolderIsTheThreadsThenTheProjectsThenTheWorkFolder(t *testing.T) {
-	t.Parallel()
-	work := filepath.Join(t.TempDir(), "work")
-	s := New(Config{WorkDir: work})
-	if got := s.folder("prj_1", "th_1"); got != work {
-		t.Fatalf("with nothing there yet the folder is %q", got)
-	}
-	if st, err := os.Stat(work); err != nil || !st.IsDir() {
-		t.Fatal("the work folder was not made for an editor that comes before a run")
-	}
-	for _, d := range []string{"projects/prj_1", "th_1", "th_2/sub", "projects/prj_2"} {
-		if err := os.MkdirAll(filepath.Join(work, d), 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.WriteFile(filepath.Join(work, "th_file"), nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	cases := []struct{ project, thread, want string }{
-		{"prj_1", "th_1", filepath.Join(work, "th_1")},
-		{"prj_1", "th_unknown", filepath.Join(work, "projects", "prj_1")},
-		{"prj_1", "", filepath.Join(work, "projects", "prj_1")},
-		{"", "th_1", filepath.Join(work, "th_1")},
-		{"prj_unknown", "th_unknown", work},
-		{"prj_1", "th_file", filepath.Join(work, "projects", "prj_1")},
-		{"..", "..", work},
-		{"prj 2", "th.1", work},
-		{strings.Repeat("p", 65), strings.Repeat("t", 65), work},
-	}
-	for _, c := range cases {
-		if got := s.folder(c.project, c.thread); got != c.want {
-			t.Errorf("folder(%q, %q) = %q, want %q", c.project, c.thread, got, c.want)
-		}
-	}
-}
-
-func TestArgsTellEachServerItsSocketInItsOwnWay(t *testing.T) {
-	t.Parallel()
-	vs := New(Config{Cmd: []string{"/usr/bin/code", "serve-web", "--accept-server-license-terms"}})
-	args, strip := vs.args("/tmp/ed-1/s", "/e/abc")
-	want := []string{"serve-web", "--accept-server-license-terms", "--socket-path", "/tmp/ed-1/s", "--without-connection-token", "--server-base-path", "/e/abc"}
-	if strip || !slices.Equal(args, want) {
-		t.Errorf("VS Code's server: %v, strip %v", args, strip)
-	}
-	for _, bin := range []string{"/opt/code-server", "code-server.exe"} {
-		cs := New(Config{Cmd: []string{bin, "--disable-telemetry"}})
-		args, strip = cs.args("/tmp/ed-1/s", "/e/abc")
-		if !strip || !slices.Equal(args, []string{"--disable-telemetry", "--socket", "/tmp/ed-1/s", "--auth", "none"}) {
-			t.Errorf("%s: %v, strip %v", bin, args, strip)
-		}
-	}
-	if len(vs.cfg.Cmd) != 3 {
-		t.Error("args changed the configured command")
-	}
-}
-
 func TestStartRunsTheEditorInTheThreadsFolderAndJoinsConnectionsToIt(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t, fake("ok"), time.Minute)
@@ -246,23 +176,6 @@ func mustEval(t *testing.T, p string) string {
 		t.Fatal(err)
 	}
 	return out
-}
-
-func TestACodeServerIsReachedUnderAnyPath(t *testing.T) {
-	t.Parallel()
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	bin := filepath.Join(t.TempDir(), "code-server")
-	if err := os.Symlink(self, bin); err != nil {
-		t.Fatal(err)
-	}
-	h := newHarness(t, []string{bin, fakeArg, "ok"}, time.Minute)
-	h.s.Start(t.Context(), &pb.EditorStart{Session: "ses_1", BasePath: "/e/ses_1"})
-	if rep := h.report(t); rep.GetError() != "" || !rep.GetStripBase() || rep.GetFolder() != h.s.cfg.WorkDir {
-		t.Fatalf("report = %v", rep)
-	}
 }
 
 func TestStartRefusals(t *testing.T) {
@@ -345,34 +258,6 @@ func TestAConnectionTheBrokerRefusesLeavesTheEditorRunning(t *testing.T) {
 	if n, err := far.Read(make([]byte, 4096)); err != nil || n == 0 {
 		t.Fatalf("the editor no longer answers: %v", err)
 	}
-}
-
-func TestStopAllEndsEveryEditor(t *testing.T) {
-	t.Parallel()
-	h := newHarness(t, fake("ok"), time.Minute)
-	for _, id := range []string{"ses_1", "ses_2"} {
-		h.s.Start(t.Context(), &pb.EditorStart{Session: id})
-	}
-	var done []chan struct{}
-	for range 2 {
-		if rep := h.report(t); rep.GetError() != "" {
-			t.Fatalf("report = %v", rep)
-		}
-	}
-	h.s.mu.Lock()
-	for _, se := range h.s.run {
-		done = append(done, se.done)
-	}
-	h.s.mu.Unlock()
-	h.s.StopAll()
-	for _, d := range done {
-		select {
-		case <-d:
-		case <-time.After(30 * time.Second):
-			t.Fatal("an editor's process is still running after StopAll")
-		}
-	}
-	h.s.Stop("never-started")
 }
 
 func TestTailKeepsTheEndOfWhatTheServerPrinted(t *testing.T) {

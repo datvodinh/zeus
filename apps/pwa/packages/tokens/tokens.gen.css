@@ -139,4 +139,8 @@
   --native-space-mac-cell: 12px;
   --native-space-mac-cell-height: 38px;
   --native-space-mac-button: 36px;
+  --native-motion-fade: 0.18s;
+  --native-motion-move: 0.3s;
+  --native-motion-panel-in: 0.36s;
+  --native-motion-panel-out: 0.22s;
 }

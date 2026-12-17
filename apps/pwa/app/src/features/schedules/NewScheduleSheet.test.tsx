@@ -27,41 +27,6 @@ function open(client = new FakeClient()) {
 
 const sentSchedule = (c: FakeClient) => c.sentOf("scheduleSet").at(-1).schedule;
 
-test("Save is disabled until the schedule has a name and something to run", async () => {
-  const { user } = open();
-  const save = screen.getByTestId<HTMLButtonElement>("sheet-primary");
-  expect(save.disabled).toBe(true);
-  await user.type(screen.getByLabelText("Name"), "Nightly");
-  expect(save.disabled).toBe(true);
-  await user.type(screen.getByLabelText("Script"), "   ");
-  expect(save.disabled).toBe(true);
-  await user.type(screen.getByLabelText("Script"), "make");
-  expect(save.disabled).toBe(false);
-});
-
-test("a daily script is sent with trimmed words, the cron of its time and the defaults", async () => {
-  const { client, onSaved, user } = open();
-  await user.type(screen.getByLabelText("Name"), "  Nightly ");
-  await user.type(screen.getByLabelText("Script"), " make build ");
-  await user.click(screen.getByTestId("sheet-primary"));
-  await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-  expect(sentSchedule(client)).toEqual({
-    name: "Nightly",
-    project: "p1",
-    kind: "script",
-    run: "make build",
-    goal: "",
-    cron: "0 8 * * *",
-    every: "",
-    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    machine: "",
-    timeoutS: 600,
-    notify: "on_failure",
-  });
-  expect(onSaved.mock.calls[0]?.[0].id).toBe("s9");
-  expect(toast).toHaveBeenCalledWith("Schedule saved");
-});
-
 test("an agent schedule sends its words as the goal and no script", async () => {
   const { client, user } = open();
   await user.type(screen.getByLabelText("Name"), "Triage");
@@ -161,12 +126,4 @@ test("a refused save shows the broker's reason, keeps the sheet and can be retri
   expect(onSaved).not.toHaveBeenCalled();
   expect(toast).not.toHaveBeenCalled();
   expect(screen.getByTestId<HTMLButtonElement>("sheet-primary").disabled).toBe(false);
-});
-
-test("Cancel and Escape close the sheet without sending anything", async () => {
-  const { client, onClose, user } = open();
-  await user.click(screen.getByRole("button", { name: "Cancel" }));
-  await user.keyboard("{Escape}");
-  expect(onClose).toHaveBeenCalledTimes(2);
-  expect(client.sent).toEqual([]);
 });

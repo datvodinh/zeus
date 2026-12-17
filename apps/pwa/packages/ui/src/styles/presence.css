@@ -58,7 +58,7 @@
   border-radius: 20px;
   background: var(--bg2);
   max-width: 100%;
-  transition: background 0.3s ease;
+  transition: background var(--fade);
 }
 .presence[data-mode="ask"] {
   background: var(--accent);
@@ -70,7 +70,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  animation: plabel-in 0.3s ease;
+  animation: plabel-in var(--fade);
 }
 .presence[data-mode="ask"] .plabel {
   color: var(--on-accent);

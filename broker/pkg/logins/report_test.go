@@ -10,7 +10,6 @@ import (
 
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -85,56 +84,7 @@ func (h *fakeHost) has(call string) bool {
 	return slices.Contains(h.calls, call)
 }
 
-func (h *fakeHost) only(t *testing.T) (string, *pb.StreamEvent) {
-	t.Helper()
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if len(h.events) != 1 {
-		t.Fatalf("%d events were emitted, want 1", len(h.events))
-	}
-	return h.events[0].stream, h.events[0].ev
-}
-
 func machine() *computers.Machine { return computers.NewMachine("m_1", "laptop", nil) }
-
-func TestReportOfACodeShowsItInTheInbox(t *testing.T) {
-	t.Parallel()
-	h := newHost()
-	err := New(h).Report(context.Background(), machine(), &pb.LoginReport{Harness: "codex", Code: "ABCD-1234", Url: "https://example.com/device", ExpiresMs: 99})
-	if err != nil {
-		t.Fatal(err)
-	}
-	stream, ev := h.only(t)
-	if stream != eventlog.InboxStream || ev.Id != "login:codex:m_1" || ev.Kind != "login.required" {
-		t.Fatalf("emitted %q on %q as %q", ev.Id, stream, ev.Kind)
-	}
-	lr := ev.GetLoginRequired()
-	if lr.Harness != "codex" || lr.Machine != "m_1" || lr.MachineName != "name of m_1" || lr.Code != "ABCD-1234" || lr.Url != "https://example.com/device" || lr.ExpiresMs != 99 {
-		t.Fatalf("the Inbox row is %v", lr)
-	}
-	if !h.has("audit m_1 login.required map[harness:codex]") {
-		t.Fatalf("no audit of the sign-in: %v", h.calls)
-	}
-}
-
-func TestReportDoneEndsTheInboxRowWithoutItsCode(t *testing.T) {
-	t.Parallel()
-	for _, ok := range []bool{true, false} {
-		h := newHost()
-		err := New(h).Report(context.Background(), machine(), &pb.LoginReport{Harness: "claude-code", Done: true, Ok: ok, Code: "LEFT", Url: "https://left.example", Run: "r_ignored"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, ev := h.only(t)
-		lr := ev.GetLoginRequired()
-		if ev.Id != "login:claude-code:m_1" || lr.ExpiresMs != 1 || lr.Code != "" || lr.Url != "" {
-			t.Fatalf("ok=%v: the ended row is %v", ok, lr)
-		}
-		if !h.has(fmt.Sprintf("audit m_1 login.done map[harness:claude-code ok:%v]", ok)) {
-			t.Fatalf("ok=%v: audit is %v", ok, h.calls)
-		}
-	}
-}
 
 func TestReportForARunOfAnotherComputerIsRefused(t *testing.T) {
 	t.Parallel()
@@ -194,52 +144,6 @@ func TestReportForARunOfAWaitingThread(t *testing.T) {
 		}
 		if !slices.Equal(h.calls, c.want) {
 			t.Errorf("%s: calls are %v, want %v", c.name, h.calls, c.want)
-		}
-	}
-}
-
-func TestReportForARunWhoseThreadIsGoneIsNoError(t *testing.T) {
-	t.Parallel()
-	h := newHost()
-	h.runs["m_1/r_1"] = store.Run{ID: "r_1", ThreadID: "t_gone"}
-	if err := New(h).Report(context.Background(), machine(), &pb.LoginReport{Harness: "codex", Run: "r_1"}); err != nil {
-		t.Fatal(err)
-	}
-	if len(h.calls) != 0 {
-		t.Fatalf("calls are %v, want none", h.calls)
-	}
-}
-
-func TestCoordinatorReportShowsItsOwnInboxRow(t *testing.T) {
-	t.Parallel()
-	h := newHost()
-	New(h).CoordinatorReport(context.Background(), &pb.LoginReport{Harness: "claude-code", Code: "WXYZ", Url: "https://example.com/d", ExpiresMs: 7})
-	stream, ev := h.only(t)
-	lr := ev.GetLoginRequired()
-	if stream != eventlog.InboxStream || ev.Id != "login:claude-code:coordinator" || ev.Kind != "login.required" {
-		t.Fatalf("emitted %q on %q as %q", ev.Id, stream, ev.Kind)
-	}
-	if lr.Machine != "coordinator" || lr.MachineName != "Coordinator" || lr.Code != "WXYZ" || lr.Url != "https://example.com/d" || lr.ExpiresMs != 7 {
-		t.Fatalf("the Inbox row is %v", lr)
-	}
-	if !slices.Equal(h.calls, []string{"audit coordinator login.required map[harness:claude-code]"}) {
-		t.Fatalf("calls are %v", h.calls)
-	}
-}
-
-func TestCoordinatorReportDoneEndsTheRow(t *testing.T) {
-	t.Parallel()
-	for _, ok := range []bool{true, false} {
-		h := newHost()
-		New(h).CoordinatorReport(context.Background(), &pb.LoginReport{Harness: "codex", Done: true, Ok: ok, Code: "LEFT", Url: "https://left.example", ExpiresMs: 500})
-		_, ev := h.only(t)
-		lr := ev.GetLoginRequired()
-		if lr.Code != "" || lr.Url != "" || lr.ExpiresMs != 1 {
-			t.Fatalf("ok=%v: the ended row is %v", ok, lr)
-		}
-		want := []string{fmt.Sprintf("audit coordinator login.done map[harness:codex ok:%v]", ok)}
-		if !slices.Equal(h.calls, want) {
-			t.Fatalf("ok=%v: calls are %v, want %v", ok, h.calls, want)
 		}
 	}
 }

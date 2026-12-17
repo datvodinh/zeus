@@ -132,8 +132,8 @@ item moves, new items append at the bottom without shifting anything, and red ma
   line in the words of what it did (`CallWords` in `AppRules/Calls/`), the running one by name with the dots. A tap
   opens the group (`CallsPanel`): a sheet on iPhone (`callsHost`), a popover on the desk, a row a call and a page for
   each (`CallPage`). While the thread waits on you, a call in flight is held, not running.
-- The plan lives in the thread's header: the capsule's count and the plan panel (`PlanPanel` in
-  `Features/Thread/PlanPanel.swift`); the status line under it is the current step. `PlanCard` stays only for the daily
+- The plan lives in the thread's header: the capsule's count and the steps that drop from under it (`ThreadHead` and
+  `PlanSteps` in `Features/Thread/`); the status line under it is the current step. `PlanCard` stays only for the daily
   brief.
   Approvals in a thread are the same white block as in chat (`NeedsYouBlock` around `NeedsYouCard`), a failed turn a
   `FailureBlock` with the red ×, Open Log and Run Again (`ThreadAct retry`); Resolve is in the thread's More menu. While a turn runs, an empty composer offers Stop

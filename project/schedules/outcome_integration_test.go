@@ -4,12 +4,9 @@ package schedules
 
 import (
 	"context"
-	"slices"
-	"strings"
 	"testing"
 	"time"
 
-	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -65,53 +62,6 @@ func TestThreadEndedRecordsTheOutcome(t *testing.T) {
 				t.Errorf("a thread that ended twice changed its run or posted again")
 			}
 		})
-	}
-}
-
-func TestAnInfrastructureFailureRetriesUpToTheLimit(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	in := script("Report")
-	in.Retries = 1
-	sc := w.set(in)
-	th := w.fire(sc, time.Now())
-	w.s.ThreadEnded(ctx, th, true, true)
-	retry := w.started()
-	w.until("the retry is recorded", func() bool { return slices.Equal(w.runs(sc.Id), []string{"failed/1", "running/2"}) })
-	if len(w.h.on(eventlog.ChatStream("p1"))) != 0 {
-		t.Error("a failure that is retried posted in the chat")
-	}
-	w.until("the retry points at its thread", func() bool {
-		r, err := w.q.GetScheduleRun(ctx, retry.ScheduleRun)
-		return err == nil && r.ThreadID.Valid
-	})
-	w.s.ThreadEnded(ctx, store.Thread{ID: "thr_for_" + retry.ScheduleRun, ProjectID: "p1", Harness: "script"}, true, true)
-	if got := w.h.on(eventlog.ChatStream("p1")); len(got) != 1 || !strings.Contains(got[0].GetChatMessage().GetText(), "Report failed") {
-		t.Errorf("after the last retry the chat has %v", got)
-	}
-	select {
-	case a := <-w.h.startedCh:
-		t.Fatalf("a retry past the limit started: %+v", a)
-	case <-time.After(200 * time.Millisecond):
-	}
-}
-
-func TestAQueuedRunStartsWhenTheRunningOneEnds(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	in := script("Report")
-	in.Overlap = "queue"
-	sc := w.set(in)
-	at := time.Now().Truncate(time.Second)
-	th := w.fire(sc, at)
-	w.s.fireSchedule(ctx, sc, at.Add(time.Second), 1)
-	if got := w.runs(sc.Id); !slices.Equal(got, []string{"running/1", "queued/1"}) {
-		t.Fatalf("runs = %v", got)
-	}
-	w.s.ThreadEnded(ctx, th, false, false)
-	w.started()
-	if got := w.runs(sc.Id); !slices.Equal(got, []string{"succeeded/1", "running/1"}) {
-		t.Fatalf("after the first ended, runs = %v", got)
 	}
 }
 

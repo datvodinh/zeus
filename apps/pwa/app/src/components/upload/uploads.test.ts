@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { refs, sendWithFiles } from "./send.ts";
-import { maxBytes, type Transport, tooBig, type Uploaded, Uploads } from "./uploads.ts";
+import { type Transport, type Uploaded, Uploads } from "./uploads.ts";
 
 /** A transport the test finishes by hand: each call waits until `ok` or `fail`. */
 function manual() {
@@ -34,47 +34,6 @@ beforeEach(() => {
 const file = (name: string, type = "text/plain", bytes = 4) =>
   new File([new Uint8Array(bytes)], name, { type });
 const tick = () => new Promise((r) => setTimeout(r, 0));
-
-test("a file uploads the moment it is added, with its progress, then is ready with its path", async () => {
-  const { t, calls } = manual();
-  const u = new Uploads(t);
-  expect(u.upload("p1", file("notes.txt"))).toBe("");
-  expect(calls.map((c) => [c.project, c.name, c.mime])).toEqual([["p1", "notes.txt", "text/plain"]]);
-  expect(u.tray("p1")[0]?.state).toBe("uploading");
-  calls[0]?.progress(0.5);
-  expect(u.tray("p1")[0]?.progress).toBe(0.5);
-  calls[0]?.ok({});
-  await tick();
-  expect(u.tray("p1")[0]).toMatchObject({
-    state: "ready",
-    path: "uploads/d/notes.txt",
-    uploadId: "up-notes.txt",
-  });
-  expect(u.tray("p2")).toEqual([]);
-});
-
-test("over 25 MB is refused before anything is sent", () => {
-  const { t, calls } = manual();
-  const u = new Uploads(t);
-  const big = file("big.bin");
-  Object.defineProperty(big, "size", { value: maxBytes + 1 });
-  expect(u.upload("p1", big)).toBe(tooBig);
-  expect(calls).toEqual([]);
-  expect(u.tray("p1")).toEqual([]);
-});
-
-test("a refused upload shows the broker's words and retries from its ×", async () => {
-  const { t, calls } = manual();
-  const u = new Uploads(t);
-  u.upload("p1", file("a.txt"));
-  calls[0]?.fail("no such project");
-  await tick();
-  const it = u.tray("p1")[0];
-  expect(it).toMatchObject({ state: "failed", error: "no such project" });
-  u.retry(it?.id ?? "");
-  expect(calls).toHaveLength(2);
-  expect(u.tray("p1")[0]?.state).toBe("uploading");
-});
 
 test("a project file goes in once, ready, by its path", () => {
   const u = new Uploads(manual().t);

@@ -1,5 +1,4 @@
-import { Composer } from "@app/ui";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
@@ -13,7 +12,7 @@ import { PendingSends } from "../../components/upload/Pending.tsx";
 import { sendWithFiles } from "../../components/upload/send.ts";
 import { Tray } from "../../components/upload/Tray.tsx";
 import { uploads, useUploads } from "../../components/upload/uploads.ts";
-import { useMessageBox } from "../../feed/actions/MessageBox.tsx";
+import { MessageBox } from "../../feed/actions/MessageBox.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useDock } from "../../hooks/chat/useDock.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
@@ -106,10 +105,6 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
       throw e;
     }
   };
-  const box = useMessageBox(`chat:${project}`, send);
-  useEffect(() => {
-    giveBack.current = box.onText;
-  });
   return (
     <>
       {wide ? (
@@ -197,13 +192,10 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
           {p?.lostWith ? (
             <Lost project={p} onArchived={reload} />
           ) : (
-            <Composer
-              onSend={box.onSend}
-              text={box.text}
-              onText={box.onText}
-              above={box.above}
-              focusKey={box.focusKey}
-              onEscape={box.onEscape}
+            <MessageBox
+              stream={`chat:${project}`}
+              send={send}
+              giveBackRef={giveBack}
               plus={<AttachPlus project={project} />}
               tray={files.tray.length > 0 && <Tray project={project} items={files.tray} />}
               ready={files.tray.length > 0}

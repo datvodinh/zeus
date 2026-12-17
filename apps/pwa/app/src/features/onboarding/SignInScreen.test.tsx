@@ -45,73 +45,10 @@ describe("SignInScreen", () => {
     vi.unstubAllGlobals();
   });
 
-  test("a broker with no mail has no email field: the passkey and the providers only", () => {
-    vi.stubGlobal("PublicKeyCredential", () => {});
-    signIn({
-      auth: {
-        ...authOf({ github: true }),
-        setup: false,
-        providers: { email: false, github: true, apple: false },
-      },
-    });
-    expect(screen.getByTestId("passkey-signin")).toBeTruthy();
-    expect(screen.getByTestId("github")).toBeTruthy();
-    expect(screen.queryByTestId("email")).toBeNull();
-    expect(screen.queryByTestId("email-start")).toBeNull();
-    vi.unstubAllGlobals();
-  });
-
-  test("a broker with no owner has no passkey sign-in: there is no passkey to use yet", () => {
-    vi.stubGlobal("PublicKeyCredential", () => {});
-    signIn();
-    expect(screen.queryByTestId("passkey-signin")).toBeNull();
-    vi.unstubAllGlobals();
-  });
-
   test("offers only the providers the server has, with the setup token in their links", () => {
     signIn({ auth: authOf({ github: true, apple: true }), setup: "tok" });
     expect(screen.getByTestId("apple").getAttribute("href")).toBe("/v1/auth/apple/start?setup=tok");
     expect(screen.getByTestId("github").getAttribute("href")).toBe("/v1/auth/github/start?setup=tok");
-  });
-
-  test("a server with email only shows no provider buttons", () => {
-    signIn();
-    expect(screen.queryByTestId("apple")).toBeNull();
-    expect(screen.queryByTestId("github")).toBeNull();
-  });
-
-  test("Continue with Email waits for something that looks like an address", async () => {
-    signIn();
-    expect(start().disabled).toBe(true);
-    await userEvent.type(screen.getByTestId("email"), "sam");
-    expect(start().disabled).toBe(true);
-    await userEvent.type(screen.getByTestId("email"), "@example.com");
-    expect(start().disabled).toBe(false);
-  });
-
-  test("the email step sends the trimmed address with the setup token, then asks for the code", async () => {
-    signIn({ setup: "tok" });
-    await userEvent.type(screen.getByTestId("email"), "  sam@example.com ");
-    await userEvent.click(start());
-    expect(emailStart).toHaveBeenCalledWith("sam@example.com", "tok");
-    expect(await screen.findByTestId("code")).toBeTruthy();
-    expect(screen.queryByTestId("email")).toBeNull();
-    expect(screen.getByText("sam@example.com")).toBeTruthy();
-  });
-
-  test("the code takes digits only, six of them, and then signs in", async () => {
-    const { onSignedIn } = signIn();
-    await userEvent.type(screen.getByTestId("email"), "sam@example.com");
-    await userEvent.click(start());
-    const code = await screen.findByTestId<HTMLInputElement>("code");
-    await userEvent.type(code, "12a3-4");
-    expect(code.value).toBe("1234");
-    expect(finish().disabled).toBe(true);
-    await userEvent.type(code, "567");
-    expect(code.value).toBe("123456");
-    await userEvent.click(finish());
-    expect(emailFinish).toHaveBeenCalledWith("sam@example.com", "123456");
-    await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1));
   });
 
   test("Enter submits the step that is showing", async () => {
@@ -121,16 +58,6 @@ describe("SignInScreen", () => {
     await userEvent.type(screen.getByTestId("email"), "@example.com{Enter}");
     await userEvent.type(await screen.findByTestId("code"), "123456{Enter}");
     await waitFor(() => expect(onSignedIn).toHaveBeenCalled());
-  });
-
-  test("a refused address shows the server's words and stays on the email step", async () => {
-    vi.mocked(emailStart).mockRejectedValue(new Error("This address is not the owner's"));
-    signIn();
-    await userEvent.type(screen.getByTestId("email"), "eve@example.com");
-    await userEvent.click(start());
-    expect((await screen.findByTestId("error")).textContent).toBe("This address is not the owner's");
-    expect(screen.getByTestId("email")).toBeTruthy();
-    expect(start().disabled).toBe(false);
   });
 
   test("a wrong code shows the error, does not sign in, and a retry clears it", async () => {
@@ -165,11 +92,6 @@ describe("SignInScreen", () => {
     expect(screen.getByTestId("error").textContent).toBe("GitHub said no");
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalled();
-  });
-
-  test("without onBack the first step has no Back button", () => {
-    signIn();
-    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 });
 

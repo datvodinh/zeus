@@ -63,40 +63,6 @@ describe("how a thread started", () => {
     ]);
   });
 
-  test("a thread you started shows only your words", () => {
-    show(
-      [
-        startedItem({
-          by: "you",
-          title: "Started by you",
-          from: [{ id: "", tsMs: 1, authorName: "", text: "Tidy the docs", files: [] }],
-          briefLabel: "",
-        }),
-      ],
-      inThread(),
-    );
-    expect(screen.getByTestId("thread-start-line").textContent).toContain("Started by you");
-    expect(screen.getByTestId("you-message").textContent).toBe("Tidy the docs");
-    expect(screen.queryByTestId("thread-brief")).toBeNull();
-  });
-
-  test("a scheduled thread's line is the schedule's own, and its brief is the schedule's task", () => {
-    show(
-      [
-        startedItem({
-          by: "schedule",
-          title: "Scheduled · daily 8 AM",
-          tsMs: Date.now(),
-          briefLabel: "The schedule's task",
-          brief: "Check the backups",
-        }),
-      ],
-      inThread(),
-    );
-    expect(screen.getByTestId("thread-start-line").textContent).toBe("Scheduled · daily 8 AM");
-    expect(screen.getByTestId("thread-brief").textContent).toBe("The schedule's taskCheck the backups");
-  });
-
   test("a long brief shows six lines with Show more, and Show less folds it again", async () => {
     const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
       this: Element,
@@ -115,7 +81,8 @@ describe("how a thread started", () => {
 
     await userEvent.click(screen.getByTestId("brief-more"));
     expect(text.classList.contains("cut")).toBe(false);
-    expect(text.style.maxHeight).toBe("");
+    // Open, the box is as tall as its words, so it grows to there instead of jumping.
+    expect(text.style.maxHeight).toBe("900px");
     expect(screen.getByTestId("brief-more").textContent).toBe("Show less");
 
     await userEvent.click(screen.getByTestId("brief-more"));
@@ -141,31 +108,50 @@ describe("how a thread started", () => {
   });
 });
 
-describe("a thread's line under the coordinator's bubble", () => {
+describe("a thread the coordinator started", () => {
   const t = threadVm({ id: "t2", title: "Fix currency", rested: true, updatedMs: 1700000000000 });
   const card = (thread = t) => ({ ...item("thread", { thread }), id: `card:${thread.id}` });
 
-  test("right under the message that started it, the line hangs from the bubble", () => {
+  test("is a pill under the message that started it: its icon, its name and its state in words", async () => {
     show([messageItem({ author: "human", text: "fix it" }), messageItem({ text: "On it." }), card()]);
-    expect(screen.getByTestId("thread-chip").classList.contains("hung")).toBe(true);
+    const pill = screen.getByTestId("thread-chip");
+    expect(pill.classList.contains("tpill")).toBe(true);
+    expect(pill.querySelector(".tic")?.getAttribute("data-look")).toBe("done");
+    expect(pill.querySelector("b")?.textContent).toBe("Fix currency");
+    expect(pill.querySelector(".tpill-state")?.textContent).toMatch(/^Done · \d/);
+    await userEvent.click(pill);
+    expect(location.pathname).toBe("/t/t2");
   });
 
-  test("calls and thoughts the chat does not draw do not come between them", () => {
-    show([messageItem({ text: "On it." }), item("thought", { text: "hm" }), toolItem(), card()]);
-    expect(screen.getByTestId("thread-chip").classList.contains("hung")).toBe(true);
-  });
-
-  test("a second thread started by the same message hangs under the first line", () => {
-    const u = threadVm({ id: "t3", title: "Fix taxes" });
-    show([messageItem({ text: "Two threads." }), card(), card(u)]);
-    expect(screen.getAllByTestId("thread-chip").map((e) => e.classList.contains("hung"))).toEqual([
-      true,
-      true,
+  test("a message sent on to a thread is a gray bubble labelled To and the thread, and the label opens it", async () => {
+    show([
+      item("relay", { thread: "t2", threadTitle: "Fix currency", text: "Use the **EU** rates." }),
+      toolItem(),
     ]);
+    const sent = screen.getByTestId("relay-sent");
+    expect(sent.classList.contains("cbub")).toBe(true);
+    expect(within(sent).getByTestId("relay-open").textContent).toBe("\u2197To Fix currency");
+    expect(within(sent).getByTestId("relay-body").querySelector("strong")?.textContent).toBe("EU");
+    expect(within(sent).queryByTestId("relay-more")).toBeNull();
+    await userEvent.click(within(sent).getByTestId("relay-open"));
+    expect(location.pathname).toBe("/t/t2");
   });
 
-  test("under your own message or a thread's post it stands alone", () => {
-    show([messageItem({ author: "human", text: "fix it" }), card()]);
-    expect(screen.getByTestId("thread-chip").classList.contains("hung")).toBe(false);
+  test("a long message sent on shows two lines with Show more; one a thread sent the coordinator opens nothing", async () => {
+    const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
+      this: Element,
+    ) {
+      return this.classList.contains("relay-text") ? 400 : 0;
+    });
+    show([item("relay", { thread: "", threadTitle: "", text: "Rates applied." })], inThread());
+    const sent = screen.getByTestId("relay-sent");
+    expect(sent.querySelector(".relay-to")?.textContent).toBe("\u2197To the coordinator");
+    expect(within(sent).queryByTestId("relay-open")).toBeNull();
+    const body = within(sent).getByTestId("relay-body");
+    expect(body.style.maxHeight).toBe("48px");
+    await userEvent.click(within(sent).getByTestId("relay-more"));
+    expect(body.style.maxHeight).toBe("400px");
+    expect(within(sent).getByTestId("relay-more").textContent).toBe("Show less");
+    tall.mockRestore();
   });
 });

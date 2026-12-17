@@ -94,7 +94,7 @@ struct CallsPanel: View {
     }
 
     private func show(_ call: String?) {
-        withAnimation(.snappy(duration: 0.26)) {
+        withAnimation(.move) {
             if call == nil { focus.selected = entries.firstIndex { $0.id == focus.call } ?? -1 }
             focus.call = call
         }

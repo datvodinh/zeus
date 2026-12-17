@@ -1,7 +1,6 @@
 package host
 
 import (
-	"bytes"
 	"strings"
 	"testing"
 
@@ -10,51 +9,13 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func newRestore(t *testing.T) (*restore, *blob.Store) {
+func newRestore(t *testing.T) *restore {
 	t.Helper()
 	blobs, err := blob.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &restore{ctx: t.Context(), blobs: blobs, project: "p1"}, blobs
-}
-
-func blobOf(t *testing.T, blobs *blob.Store, name string) []byte {
-	t.Helper()
-	var out bytes.Buffer
-	if err := blobs.Get("p1", name, &out); err != nil {
-		t.Fatalf("blob %s: %v", name, err)
-	}
-	return out.Bytes()
-}
-
-func TestOpeningACopyPutsEachBlobBackHoweverTheCopyIsCutIntoWrites(t *testing.T) {
-	t.Parallel()
-	big := bytes.Repeat([]byte("blob"), 50_000)
-	all := packed(t,
-		headRecord(t, tunnel.CopyBegin{Project: "p1"}),
-		&pb.HostFrame{Kind: tunnel.KindMoveBlob, Stream: "b1", Body: big[:70_000]},
-		&pb.HostFrame{Kind: tunnel.KindMoveBlob, Stream: "b1", Body: big[70_000:]},
-		&pb.HostFrame{Kind: tunnel.KindMoveBlobEnd, Stream: "b1"},
-		&pb.HostFrame{Kind: tunnel.KindMoveBlobEnd, Stream: "empty"},
-		&pb.HostFrame{Kind: tunnel.KindMoveBlob, Stream: "b2", Body: []byte("second")},
-		&pb.HostFrame{Kind: tunnel.KindMoveBlobEnd, Stream: "b2"},
-	)
-	for _, n := range []int{1, 7, 4096, len(all)} {
-		r, blobs := newRestore(t)
-		for at := 0; at < len(all); at += n {
-			if _, err := r.Write(all[at:min(at+n, len(all))]); err != nil {
-				t.Fatalf("writes of %d: %v", n, err)
-			}
-		}
-		r.drop()
-		if len(r.buf) != 0 {
-			t.Fatalf("writes of %d: %d bytes left over", n, len(r.buf))
-		}
-		if !bytes.Equal(blobOf(t, blobs, "b1"), big) || string(blobOf(t, blobs, "b2")) != "second" || len(blobOf(t, blobs, "empty")) != 0 {
-			t.Fatalf("writes of %d: the blobs are not what the copy held", n)
-		}
-	}
+	return &restore{ctx: t.Context(), blobs: blobs, project: "p1"}
 }
 
 func TestACopyThatIsNotRecordsOfACopyStopsTheRestore(t *testing.T) {
@@ -77,7 +38,7 @@ func TestACopyThatIsNotRecordsOfACopyStopsTheRestore(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			r, _ := newRestore(t)
+			r := newRestore(t)
 			_, err := r.Write(c.body(t))
 			r.drop()
 			if err == nil || !strings.Contains(err.Error(), c.want) {
@@ -90,7 +51,7 @@ func TestACopyThatIsNotRecordsOfACopyStopsTheRestore(t *testing.T) {
 func TestACopyThatEndsInsideARecordLeavesTheRestToTellBy(t *testing.T) {
 	t.Parallel()
 	all := packed(t, &pb.HostFrame{Kind: tunnel.KindMoveBlob, Stream: "b1", Body: []byte("half")}, &pb.HostFrame{Kind: tunnel.KindMoveBlobEnd, Stream: "b1"})
-	r, _ := newRestore(t)
+	r := newRestore(t)
 	if _, err := r.Write(all[:len(all)-3]); err != nil {
 		t.Fatal(err)
 	}

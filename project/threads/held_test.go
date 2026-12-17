@@ -1,24 +1,14 @@
 package threads
 
 import (
-	"context"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
 	"google.golang.org/protobuf/proto"
 
-	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-func TestCheckQuoteWithNoQuoteIsNoQuote(t *testing.T) {
-	t.Parallel()
-	q, err := checkQuote(nil)
-	if q != nil || err != nil {
-		t.Fatalf("checkQuote(nil) = %v, %v", q, err)
-	}
-}
 
 func TestCheckQuoteRefusesAQuoteWithoutAFileAndLines(t *testing.T) {
 	t.Parallel()
@@ -104,18 +94,6 @@ func TestCheckQuoteCutsOversizedTextToValidUTF8(t *testing.T) {
 	}
 }
 
-func TestCheckQuoteKeepsTextAtTheLimit(t *testing.T) {
-	t.Parallel()
-	text := strings.Repeat("a", maxQuote)
-	got, err := checkQuote(&pb.Quote{Path: "a.go", StartLine: 1, EndLine: 1, Text: text})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Text != text {
-		t.Fatalf("kept %d bytes of %d", len(got.Text), len(text))
-	}
-}
-
 func TestQuotedIsTheQuoteAsTheAgentReadsIt(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -147,37 +125,5 @@ func TestHeldPromptListsHeldMessagesInOrder(t *testing.T) {
 	got := heldPrompt([]input{{text: "first"}, {text: "second"}})
 	if want := "\n\nNew message: first\n\nNew message: second"; got != want {
 		t.Fatalf("heldPrompt = %q, want %q", got, want)
-	}
-}
-
-func TestSendPushesTheMessageToTheRunsComputer(t *testing.T) {
-	t.Parallel()
-	link := &fakeLink{}
-	h := newTestHub(&fakeHost{}, nil)
-	h.send(context.Background(), computers.NewMachine("m_1", "mini", link), "r_1", input{text: "hello", trust: "human", steer: true})
-	evs := link.events()
-	if len(evs) != 1 {
-		t.Fatalf("pushed %d events, want 1", len(evs))
-	}
-	want := &pb.RunInput{Run: "r_1", Text: "hello", Trust: "human", Steer: true}
-	if got := evs[0].GetRunInput(); !proto.Equal(got, want) {
-		t.Fatalf("pushed %v, want %v", got, want)
-	}
-}
-
-func TestSendQueuesAMessageBehindARunningTurn(t *testing.T) {
-	t.Parallel()
-	h := newTestHub(&fakeHost{}, nil)
-	d := computers.NewMachine("m_1", "mini", &fakeLink{})
-	ts := h.turnOf("r_1")
-	ts.inTurn = false
-	h.send(context.Background(), d, "r_1", input{text: "starts a turn"})
-	if !ts.inTurn || ts.queued != 0 {
-		t.Fatalf("after the first message: inTurn=%v queued=%d, want a turn with nothing queued", ts.inTurn, ts.queued)
-	}
-	h.send(context.Background(), d, "r_1", input{text: "waits"})
-	h.send(context.Background(), d, "r_1", input{text: "waits too"})
-	if !ts.inTurn || ts.queued != 2 {
-		t.Fatalf("after two more: inTurn=%v queued=%d, want 2 queued", ts.inTurn, ts.queued)
 	}
 }

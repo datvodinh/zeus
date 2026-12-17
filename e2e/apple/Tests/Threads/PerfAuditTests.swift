@@ -147,7 +147,7 @@ final class PerfAuditTests: ShotCase {
         for i in 1...3 {
             try await move("PlanOpen\(i)") { self.tap("thread-capsule") }
             if i == 1 { try await move("IdlePlan", settle: 5) {} }
-            try await move("PlanClose\(i)") { self.tap("plan-close") }
+            try await move("PlanClose\(i)") { self.tap("thread-capsule") }
         }
         for i in 1...2 {
             try await move("ThreadScrollUp\(i)", settle: 2.5) { self.app.swipeDown(velocity: .fast) }
