@@ -78,6 +78,7 @@ final class ChatTests: AppCase {
         see(el("activity-line"))
         see(text("Here is the plan"), 60)
         see(text("watch the numbers all week"), 60)
+        XCTAssertEqual(el("bubble-label").label, "Coordinator", "the coordinator's bubble says who it is from")
         see(el("thought"))
         see(text("Thought for"))
         keyboardAway()

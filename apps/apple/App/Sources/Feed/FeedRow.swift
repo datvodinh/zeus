@@ -17,7 +17,7 @@ struct FeedRowView: View {
     /// Threads the coordinator named in its words (their tag stands for them) or whose open question has its own
     /// label: no pill of their own.
     var tagged: Set<String> = []
-    /// A thread post right under one from the same thread: its bubble has no label of its own.
+    /// A post right under one from the same thread, or the coordinator's under its own: its bubble has no label.
     var continued = false
 
     var body: some View {
@@ -54,13 +54,15 @@ struct FeedRowView: View {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: false, author: name, project: project)
                 VStack(alignment: .leading, spacing: 8) {
                     if !text.isEmpty {
-                        // Anything someone says is a gray bubble: the coordinator's has no label, a thread's or a
-                        // peer's says who on top.
+                        // Anything someone says is a gray bubble that says who on top: the coordinator, a thread or
+                        // a peer.
                         GrayBubble {
                             if author == "peer" {
                                 Who(name: "from \(authorName) (peer)", ts: ts)
                             } else if author == "thread", !inThread, !continued {
                                 postLabel(thread, title: threadTitle, ts: ts)
+                            } else if author == "coordinator", !continued {
+                                CoordinatorLabel(project: project)
                             }
                         } content: {
                             if author == "coordinator", marks.streaming, marks.streamingId == id {
@@ -87,7 +89,9 @@ struct FeedRowView: View {
             } else if author == "coordinator" {
                 // The coordinator's note to this thread, where it arrived (design system 67): a long one folds as
                 // the brief does.
-                GrayBubble(label: "Coordinator") {
+                GrayBubble {
+                    CoordinatorLabel(project: project)
+                } content: {
                     BriefText(id: id, text: text, project: project, more: "note-more")
                 }
                 .accessibilityElement(children: .contain)

@@ -19,6 +19,8 @@ struct MochiBust: View {
     let look: String
     let tone: String
     var size: CGFloat = 60
+    /// The circle's color where the tone's own would not show: on a gray bubble.
+    var ground: Color?
 
     static func fill(_ tone: String) -> Color {
         switch tone {
@@ -33,7 +35,7 @@ struct MochiBust: View {
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
-            .background(Self.fill(tone))
+            .background(ground ?? Self.fill(tone))
             .clipShape(Circle())
             .accessibilityHidden(true)
     }

@@ -33,7 +33,10 @@ struct ThreadStart: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
             if !brief.isEmpty {
-                GrayBubble(label: briefLabel) {
+                // The coordinator's brief says who, as its messages do; a schedule's task has a plain label.
+                GrayBubble(label: by == "coordinator" ? "" : briefLabel) {
+                    if by == "coordinator" { CoordinatorLabel(project: project, name: briefLabel) }
+                } content: {
                     BriefText(id: id, text: brief, project: project)
                 }
                 .accessibilityElement(children: .contain)

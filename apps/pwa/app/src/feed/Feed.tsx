@@ -13,6 +13,7 @@ import { toast } from "../lib/toast.ts";
 import { type MessageRef, useActions } from "./actions/actions.ts";
 import { HeldText, HeldYou } from "./actions/Held.tsx";
 import { DeletedLine } from "./actions/Marks.tsx";
+import { CoordinatorLabel } from "./CoordinatorLabel.tsx";
 import { CallsLine } from "./calls/CallsLine.tsx";
 import { fold, type Row } from "./calls/group.ts";
 import { markdown } from "./Markdown.tsx";
@@ -164,7 +165,7 @@ export function Feed({
     <div className="chat" data-testid="feed">
       {rows.map((r, i) => (
         <Fragment key={r.id}>
-          {renderRow(r, at, sameThread(rows[i - 1], r))}
+          {renderRow(r, at, sameSpeaker(rows[i - 1], r))}
           {r.id === last && <GitRow at={at} />}
         </Fragment>
       ))}
@@ -174,15 +175,11 @@ export function Feed({
   );
 }
 
-/** A thread's post right under another from the same thread: its bubble has no label of its own. */
-function sameThread(prev: Row | undefined, r: Row): boolean {
-  return (
-    prev?.type === "message" &&
-    r.type === "message" &&
-    prev.author === "thread" &&
-    r.author === "thread" &&
-    prev.thread === r.thread
-  );
+/** A post right under another from the same thread, or the coordinator's right under its own: its bubble has no
+ * label of its own. */
+function sameSpeaker(prev: Row | undefined, r: Row): boolean {
+  if (prev?.type !== "message" || r.type !== "message" || prev.author !== r.author) return false;
+  return r.author === "coordinator" || (r.author === "thread" && prev.thread === r.thread);
 }
 
 const marksOf = (r: Row) =>
@@ -213,7 +210,7 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
             )}
           </>
         );
-      // Anything someone says is a gray bubble: the coordinator's has no label, a thread's or a peer's says who.
+      // Anything someone says is a gray bubble that says who on top: the coordinator, a thread or a peer.
       return (
         <div className="col post" data-testid={r.author === "thread" ? "thread-post" : "coordinator-message"}>
           {r.text && (
@@ -239,6 +236,8 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
                     meta={clock(r.tsMs)}
                     t={at.threads.find((x) => x.id === r.thread)}
                   />
+                ) : r.author === "coordinator" && !continued ? (
+                  <CoordinatorLabel project={at.project} />
                 ) : undefined
               }
             >
@@ -258,7 +257,7 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
       // The coordinator's note to this thread, where it arrived.
       if (r.author === "coordinator")
         return (
-          <GrayBubble label="Coordinator" testId="coordinator-note">
+          <GrayBubble project={at.project} testId="coordinator-note">
             {markdown(r.text, at)}
           </GrayBubble>
         );
