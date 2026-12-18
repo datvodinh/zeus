@@ -33,6 +33,7 @@ export function PageView({ a, rowsMs }: { a: ArtifactVm; rowsMs: number }) {
       src={page.url}
       title={a.title}
       sandbox="allow-scripts allow-forms"
+      allow="clipboard-write"
       referrerPolicy="no-referrer"
       data-testid="artifact-frame"
     />

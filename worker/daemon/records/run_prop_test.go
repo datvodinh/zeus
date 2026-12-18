@@ -3,7 +3,6 @@
 package records
 
 import (
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -20,9 +19,7 @@ func TestRunReturnsWhenTheCommandExits(t *testing.T) {
 	t.Parallel()
 	bin := t.TempDir()
 	script := "#!/bin/sh\nprintf '%s' \"$1\"\n(sleep 10) &\nexit \"$2\"\n"
-	if err := os.WriteFile(filepath.Join(bin, "cmd"), []byte(script), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	writeScript(t, filepath.Join(bin, "cmd"), script)
 	rapid.Check(t, func(rt *rapid.T) {
 		out := rapid.StringMatching(`[a-z .]{0,40}`).Draw(rt, "out")
 		code := rapid.IntRange(0, 3).Draw(rt, "code")

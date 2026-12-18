@@ -24,6 +24,7 @@ const coordinator = JSON.stringify({
 const page = [
   "<!doctype html><title>Board</title><p id=n>0</p><p id=c>?</p>",
   "<form id=f><button id=add>Add</button></form><p id=s>none</p>",
+  "<button id=copy>Copy</button><p id=k>none</p>",
   "<form method=post action=/v1/settings><button id=post>Post</button></form>",
   "<script src=app.js></script>",
 ].join("");
@@ -33,6 +34,12 @@ const script = [
   'catch { document.getElementById("c").textContent = "no cookie"; }',
   'document.getElementById("f").addEventListener("submit", (e) => {',
   '  e.preventDefault(); document.getElementById("s").textContent = "added";',
+  "});",
+  'document.getElementById("copy").addEventListener("click", () => {',
+  '  navigator.clipboard.writeText("42 on the board").then(',
+  '    () => { document.getElementById("k").textContent = "copied"; },',
+  '    (e) => { document.getElementById("k").textContent = e.name; },',
+  "  );",
   "});",
 ].join("\n");
 const write = (path: string, text: string) => `printf '%s\\n' '${text.replaceAll("'", "'\\''")}' > ${path}`;
@@ -112,6 +119,10 @@ test("a doc and a page a thread published show in the chat, the thread, the Over
   await expect(inside.locator("#c")).toHaveText("no cookie");
   await inside.locator("#add").click();
   await expect(inside.locator("#s")).toHaveText("added");
+  await app.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await inside.locator("#copy").click();
+  await expect(inside.locator("#k")).toHaveText("copied");
+  expect(await app.evaluate(() => navigator.clipboard.readText())).toBe("42 on the board");
   const sent: string[] = [];
   app.on("request", (r) => r.method() === "POST" && sent.push(r.url()));
   await inside.locator("#post").click();

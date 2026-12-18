@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -33,11 +34,20 @@ case "$verb" in
 esac
 `
 	for name, body := range map[string]string{"initdb": initdb, "pg_ctl": pgctl} {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte(body), 0o700); err != nil {
-			t.Fatal(err)
-		}
+		writeScript(t, filepath.Join(bin, name), body)
 	}
 	return bin, calls
+}
+
+// writeScript writes a script a test then runs. No test forks while it is open for writing: a child that inherits
+// the descriptor makes the script's own exec fail with "text file busy", and stop then calls nothing (2 runs in 1500).
+func writeScript(t *testing.T, path, body string) {
+	t.Helper()
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+	if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func callsOf(t *testing.T, calls string) []string {
