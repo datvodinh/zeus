@@ -101,6 +101,42 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 	}
 }
 
+// The broker restarts while the computer that holds the project is away: nobody can say whose the run on the other
+// computer is, so it is left to work. Its next step is asked of a project that cannot answer; the turn still ends,
+// and the thread has all of it once the project's computer is back, in the one run it started with.
+func TestBrokerRestartLeavesARunWhoseProjectIsAway(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	br, app := b.Owner()
+	pr := kit.NewProject(t, app, "Away")
+	home := b.StartCoordinator(kit.CoordStart)
+	box := b.Pair(app, stack.MachineOpts{Name: "steady-box", Role: "code", Scenario: workerLong})
+	th := kit.StartThread(t, app, pr.Id, "start: steady")
+	app.Wait("thread:"+th.Id, 20*time.Second, "first tool", func(ev *pb.StreamEvent) bool {
+		tc := ev.GetToolCall()
+		return tc != nil && tc.Status == "completed"
+	})
+	home.Proc.Stop()
+	b.Restart()
+	stack.Eventually(t, 30*time.Second, "the agent reaches its second step", func() bool {
+		return len(kit.Calls(box.Calls(), "hook")) == 2
+	})
+	home.Run()
+	app2 := br.Open()
+	stack.Eventually(t, 30*time.Second, "the project's computer answers again", func() bool {
+		_, err := app2.Try(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}})
+		return err == nil
+	})
+	app2.Subscribe("thread:"+th.Id, "chat:"+pr.Id)
+	kit.WaitFinished(t, app2, th.Id, 1)
+	kit.SeqsHold(t, b, "thread:"+th.Id, app2.Events("thread:"+th.Id))
+	if txt := app2.Text("thread:" + th.Id); txt[len(txt)-1] != "All steps done." {
+		t.Fatalf("texts %q", txt)
+	}
+	if runs := kit.RunsOf(t, app2, th.Id); len(runs) != 1 {
+		t.Fatalf("the thread ran %d times, want the one run that was never ended", len(runs))
+	}
+}
+
 const workerLimit = `{"rules":[
  {"match":["start: limit","Continue where you stopped"],"steps":[{"text":"Finished after the reset."}]},
  {"match":["start: limit"],"steps":[{"usage":0.97},{"text":"Halfway."},{"limit":true}]}

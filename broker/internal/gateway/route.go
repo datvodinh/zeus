@@ -359,15 +359,16 @@ func (r *Routed) own(ctx context.Context, who auth.Identity, viewer desktops.Vie
 
 func (r *Routed) ViewerGone(viewer desktops.Viewer) { r.Local.ViewerGone(viewer) }
 
-// heartbeat gives each computer that holds projects its own part of a computer's list of running runs: it takes a
-// run it does not know for one that moved away and cancels it, and one it shows as running and does not hear of for
-// lost. A run no computer's records hold is cancelled.
+// heartbeat gives each computer that holds projects its own part of a computer's list of running runs: it cancels a
+// run it does not know (it moved away) and takes one it shows as running and does not hear of for lost. A run that
+// is nobody's is cancelled only once every computer that holds projects said so (homes.Whose).
 func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Heartbeat) (*pb.Response, bool, error) {
 	theirs := map[string][]string{}
 	for _, run := range hb.GetRuns() {
-		if owner := r.Homes.Owner(ctx, "run", run); owner != "" {
+		owner, nobodys := r.Homes.Whose(ctx, "run", run)
+		if owner != "" {
 			theirs[owner] = append(theirs[owner], run)
-		} else {
+		} else if nobodys {
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: "moved"}}})
 		}
 	}

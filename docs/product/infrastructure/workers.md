@@ -95,7 +95,9 @@ the same TLS connection inside a WebSocket at `/v1/via`, for a broker behind a t
 The daemon keeps one WebSocket to `<daemon-url>/v1/daemon` over mutual TLS, answers the broker's challenge, and then
 sends a heartbeat every 15 seconds listing the runs it holds. The broker marks it offline after two missed
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
-heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled, and a run the
+heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled
+(never one whose project's computer is only away or not yet back after a broker restart,
+[hosts.md](hosts.md#following-the-coordinator)), and a run the
 broker shows as running that the daemon no longer holds (it restarted) is ended and its thread placed again
 ([placement.md](placement.md#moves-and-checkpoints)). Reconnects back off from 1 s to
 30 s. Requests made while the socket is down wait for the next connection and retry.

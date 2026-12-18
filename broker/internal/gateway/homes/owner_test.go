@@ -71,6 +71,42 @@ func TestOwnerOfNothingIsNobody(t *testing.T) {
 	}
 }
 
+func TestAThingIsNobodysOnlyOnceEveryHolderSaidNo(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name    string
+		holders []string
+		no      map[string]bool
+		want    bool
+	}{
+		{"no computer holds a project", nil, nil, true},
+		{"every holder said no", []string{"m1", "m2"}, map[string]bool{"m1": true, "m2": true, "m3": true}, true},
+		{"a holder is away", []string{"m1", "m2"}, map[string]bool{"m1": true}, false},
+		{"a holder did not answer", []string{"m1"}, map[string]bool{"m1": false}, false},
+		{"nobody was asked", []string{"m1"}, nil, false},
+	}
+	for _, c := range cases {
+		if got := everyoneSaidNo(c.holders, c.no); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// Without the broker's records nobody can say which computers hold projects, so nothing is taken for nobody's.
+func TestWhoseIsNeverSureWithoutTheRecords(t *testing.T) {
+	t.Parallel()
+	s := newService(t, noDatabase(t))
+	f := ready(t, s, "m1")
+	f.answers(func(*pb.HostFrame) ([]byte, error) { return []byte("no"), nil })
+	if owner, nobodys := s.Whose(t.Context(), "run", "r1"); owner != "" || nobodys {
+		t.Fatalf("Whose = %q, %v; want no owner and not sure", owner, nobodys)
+	}
+	f.answers(func(*pb.HostFrame) ([]byte, error) { return []byte("yes"), nil })
+	if owner, nobodys := s.Whose(t.Context(), "run", "r1"); owner != "m1" || nobodys {
+		t.Fatalf("Whose = %q, %v; want m1", owner, nobodys)
+	}
+}
+
 func TestStreamOwnerFollowsTheProjectOrThreadTheStreamIsOf(t *testing.T) {
 	t.Parallel()
 	s := newService(t, noDatabase(t))
