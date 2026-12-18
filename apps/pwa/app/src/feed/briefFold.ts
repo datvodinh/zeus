@@ -1,5 +1,6 @@
-/** The coordinator's brief at a thread's start (design system 67): briefs run long, so one taller than six lines is
- * shown to that height with Show more. The numbers are `BriefFold`'s in the Apple apps' rules. */
+/** The coordinator's brief at a thread's start, and a note it sends the thread later (design system 67): they run
+ * long, so one taller than six lines is shown to that height with Show more. The numbers are `BriefFold`'s in the
+ * Apple apps' rules. */
 export const briefLines = 6;
 
 /** A message sent on to a thread, in the chat (design system 68): two lines of it, then Show more. */
