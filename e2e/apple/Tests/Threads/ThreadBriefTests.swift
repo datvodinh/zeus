@@ -86,8 +86,9 @@ final class ThreadBriefTests: ShotCase {
         see(el("coordinator-note"), 30)
         let more = el("note-more")
         see(more)
-        // The note's label is the last one: the brief's is above it.
-        let label = all("bubble-label").element(boundBy: all("bubble-label").count - 1)
+        // The note's label is the nearest one above its button: the brief's bubble has a label too.
+        let labels = all("bubble-label").allElementsBoundByIndex.filter { $0.frame.maxY <= more.frame.minY }
+        let label = try XCTUnwrap(labels.max { $0.frame.maxY < $1.frame.maxY }, "the note has its label")
         let words = { more.frame.minY - label.frame.maxY }
         let folded = words()
         if shots { shot("ThreadNoteFolded") }
