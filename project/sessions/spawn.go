@@ -43,7 +43,7 @@ func (s *Service) spawn(ctx context.Context, parent store.Thread, args map[strin
 	}
 	title := str("title")
 	if title == "" {
-		title = titleOf(goal)
+		title = threads.TitleOf(goal)
 	}
 	full := goal
 	if str("context") == "fork" {
@@ -81,7 +81,7 @@ func (s *Service) Spawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (st
 	}
 	title := strings.TrimSpace(ts.Title)
 	if title == "" {
-		title = titleOf(goal)
+		title = threads.TitleOf(goal)
 	}
 	th, err := s.hub.Start(ctx, threads.StartArgs{Project: from.ProjectID, Title: title, Goal: goal + s.contextFrom(ctx, from, "the thread this one was started from"), Needs: ts.Needs, By: "you"})
 	if err != nil {
@@ -103,7 +103,7 @@ func (s *Service) startIn(ctx context.Context, who string, ts *pb.ThreadSpawn, g
 	}
 	title := strings.TrimSpace(ts.Title)
 	if title == "" {
-		title = titleOf(goal)
+		title = threads.TitleOf(goal)
 	}
 	if err := s.hub.CheckPick(ctx, ts.Harness, strings.TrimSpace(ts.Model)); err != nil {
 		return "", err
@@ -126,16 +126,4 @@ func (s *Service) contextFrom(ctx context.Context, t store.Thread, what string) 
 		}
 	}
 	return out
-}
-
-// titleOf is a goal's first sentence, cut to 60 characters.
-func titleOf(goal string) string {
-	t := goal
-	if i := strings.IndexAny(t, ".\n"); i > 0 {
-		t = t[:i]
-	}
-	if len(t) > 60 {
-		t = t[:60]
-	}
-	return t
 }

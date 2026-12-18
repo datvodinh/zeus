@@ -71,8 +71,8 @@ nothing keeps it warm between wakes.
 | `thread.spawned` | A thread started another thread with `sessions_spawn`, or you did from a thread's menu or a project's Overview | `relay` |
 | `thread.message` (peer) | A thread sent the coordinator a session message | `peer` |
 | `project.message` | The coordinator of another of your projects called `message_project` | `peer` |
-| `message.edited` | You edited a chat message; the text is the correction | `principal` |
-| `message.deleted` | You deleted a chat message; disregard it | `principal` |
+| `message.edited` | You edited a chat message; the text is the correction, then the threads the broker already told and the ones it left alone ([threads](threads.md#who-is-told-of-an-edit-or-a-delete)) | `principal` |
+| `message.deleted` | You deleted a chat message; disregard it. The text names the threads told and left alone the same way | `principal` |
 | `commitment.due` | A commitment in project memory came due ([Project memory](#project-memory)) | `coordinator` |
 | `memory.upkeep` | The nightly memory upkeep found something that needs judgment | `coordinator` |
 | `artifact.proposal` | A thread published a version of another thread's artifact; the text names the proposal for `artifact_review` | `peer` |
@@ -165,6 +165,11 @@ already posted, and a reaction (`react`, 👀 or 👍) instead of a reply that o
 {message, thread}` passes your message to a thread word for word ([threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)).
 The context history the coordinator reads folds edits, leaves deleted messages out and adds each message's reactions,
 edit and forward marks.
+
+An edit or a delete of a chat message is already with the threads the wake names as told, so the brief has the
+coordinator leave those alone and act only on what is left: `message_thread` a thread it briefed from the old words
+in its own retelling or one the broker left alone that should still know, and start, steer or resolve threads when
+the change alters the plan. With nothing left it ends without text.
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
 its connection is lost, so the apps can show the coordinator at work (the three dots, never the word "Thinking")

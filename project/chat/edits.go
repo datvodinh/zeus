@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -12,7 +13,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Edit rewrites your own message. Agents that got it get the new text as a correction.
+// Edit rewrites your own message. Every agent that got it gets the new text as a correction: the coordinator, the
+// thread it was written in, and each thread it was forwarded to or started for.
 func (s *Messages) Edit(ctx context.Context, who string, req *pb.MessageEdit) error {
 	text := strings.TrimSpace(req.Text)
 	if text == "" {
@@ -40,16 +42,29 @@ func (s *Messages) Edit(ctx context.Context, who string, req *pb.MessageEdit) er
 	mk.EditedMs = time.Now().UnixMilli()
 	s.remark(ctx, req.Stream, ev)
 	note := "Correction: the person edited their message " + ev.Id + ". It now reads:\n" + text
-	if thread != nil {
-		s.hub.Deliver(ctx, thread.ID, note, "human", false)
-	} else {
-		s.host.Wake(ctx, project, "message.edited", s.host.Envelope("message.edited", ev.Id, "human", "principal", who, note))
-	}
-	if f := mk.ForwardedTo; f != nil && f.Message != "" {
-		s.copyChanged(ctx, f, func(c *pb.StreamEvent) { setText(c, text); marksOf(c).EditedMs = mk.EditedMs })
-		if thread == nil {
-			s.hub.Deliver(ctx, f.Thread, note, "human", false)
+	var told, left []store.Thread
+	for _, h := range s.holders(ctx, project, thread, ev) {
+		stream := eventlog.ThreadStream(h.thread.ID)
+		switch {
+		case h.copy != "":
+			s.copyChanged(ctx, stream, h.copy, func(c *pb.StreamEvent) { setText(c, text); marksOf(c).EditedMs = mk.EditedMs })
+		case threads.Listening(h.thread):
+			// It was started for the message and holds no copy: the new words go on its page as one.
+			s.host.Emit(ctx, stream, &pb.StreamEvent{Id: copyOf(ev.Id), Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{
+				Text: text, AuthorName: saidOf(ev).name, Author: "human",
+				Marks: &pb.MessageMarks{ForwardedFrom: ev.Id, ForwardedFromTitle: placeOf(thread), EditedMs: mk.EditedMs},
+			}}})
 		}
+		if s.correct(ctx, h.thread, note) {
+			told = append(told, h.thread)
+		} else {
+			left = append(left, h.thread)
+		}
+	}
+	if thread != nil {
+		s.correct(ctx, *thread, note)
+	} else {
+		s.host.Wake(ctx, project, "message.edited", s.host.Envelope("message.edited", ev.Id, "human", "principal", who, note+reached(told, left)))
 	}
 	return nil
 }
@@ -69,30 +84,38 @@ func (s *Messages) Delete(ctx context.Context, who string, req *pb.MessageDelete
 		return nil
 	}
 	author := saidOf(ev).author
+	held := s.holders(ctx, project, thread, ev)
 	setText(ev, "")
 	mk.Deleted, mk.Reactions = true, nil
 	s.remark(ctx, req.Stream, ev)
 	note := "The person deleted message " + ev.Id + ". Disregard it from now on; work already done stays done."
+	var told, left []store.Thread
+	for _, h := range held {
+		if h.copy != "" {
+			s.copyChanged(ctx, eventlog.ThreadStream(h.thread.ID), h.copy, func(c *pb.StreamEvent) { setText(c, ""); m := marksOf(c); m.Deleted, m.Reactions = true, nil })
+		}
+		if h.started {
+			s.hub.ForgetStartedFrom(ctx, h.thread.ID, ev.Id)
+		}
+		if s.correct(ctx, h.thread, note) {
+			told = append(told, h.thread)
+		} else {
+			left = append(left, h.thread)
+		}
+	}
 	if thread != nil {
 		if author == "human" || author == "coordinator" {
-			s.hub.Deliver(ctx, thread.ID, note, "human", false)
+			s.correct(ctx, *thread, note)
 		}
 	} else {
-		s.host.Wake(ctx, project, "message.deleted", s.host.Envelope("message.deleted", ev.Id, "human", "principal", who, note))
-	}
-	if f := mk.ForwardedTo; f != nil && f.Message != "" {
-		s.copyChanged(ctx, f, func(c *pb.StreamEvent) { setText(c, ""); m := marksOf(c); m.Deleted, m.Reactions = true, nil })
-		if thread == nil {
-			s.hub.Deliver(ctx, f.Thread, note, "human", false)
-		}
+		s.host.Wake(ctx, project, "message.deleted", s.host.Envelope("message.deleted", ev.Id, "human", "principal", who, note+reached(told, left)))
 	}
 	return nil
 }
 
-// copyChanged applies a change to a message's forwarded copy in a thread.
-func (s *Messages) copyChanged(ctx context.Context, f *pb.ForwardRef, change func(*pb.StreamEvent)) {
-	stream := eventlog.ThreadStream(f.Thread)
-	c, err := s.message(ctx, stream, f.Message)
+// copyChanged applies a change to a message's copy in a thread's stream.
+func (s *Messages) copyChanged(ctx context.Context, stream, id string, change func(*pb.StreamEvent)) {
+	c, err := s.message(ctx, stream, id)
 	if err != nil {
 		return
 	}
@@ -124,13 +147,10 @@ func (s *Messages) Forward(ctx context.Context, name string, req *pb.MessageForw
 		}
 		text = "Forwarded from " + who + ":\n> " + strings.ReplaceAll(strings.TrimSpace(m.text), "\n", "\n> ")
 	}
-	where := "project chat"
-	if from != nil {
-		where = from.Title
-	}
+	where := placeOf(from)
 	var target store.Thread
 	if req.New {
-		t, err := s.hub.Start(ctx, threads.StartArgs{Project: project, Goal: text, By: "you", From: fromMessage(ev)})
+		t, err := s.hub.Start(ctx, threads.StartArgs{Project: project, Title: threads.TitleOf(strings.TrimSpace(m.text)), Goal: text, By: "you", From: fromMessage(ev)})
 		if err != nil {
 			return "", err
 		}
@@ -146,13 +166,116 @@ func (s *Messages) Forward(ctx context.Context, name string, req *pb.MessageForw
 	}
 	copyID := ""
 	if !req.New {
-		c := s.host.Emit(ctx, eventlog.ThreadStream(target.ID), &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{
-			Text: text, AuthorName: name, Author: "human", Marks: &pb.MessageMarks{ForwardedFrom: ev.Id, ForwardedFromTitle: where},
-		}}})
-		copyID = c.Id
+		// One copy a thread, under an id made from the original's: a later edit or delete finds every copy by it.
+		stream := eventlog.ThreadStream(target.ID)
+		copyID = copyOf(ev.Id)
+		if c, err := s.message(ctx, stream, copyID); err != nil || marksOf(c).Deleted {
+			s.host.Emit(ctx, stream, &pb.StreamEvent{Id: copyID, Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{
+				Text: text, AuthorName: name, Author: "human", Marks: &pb.MessageMarks{ForwardedFrom: ev.Id, ForwardedFromTitle: where},
+			}}})
+		}
 		s.hub.Deliver(ctx, target.ID, text, "human", false)
 	}
 	mk.ForwardedTo = &pb.ForwardRef{Thread: target.ID, ThreadTitle: target.Title, Message: copyID}
 	s.remark(ctx, req.Stream, ev)
 	return target.ID, nil
+}
+
+// holder is a thread that got a message: it holds a copy of it (copy is the copy's id), was started for it, or
+// both.
+type holder struct {
+	thread  store.Thread
+	copy    string
+	started bool
+}
+
+// copyOf is the id a message's copy has in the stream of a thread it went to.
+func copyOf(message string) string { return "fwd:" + message }
+
+// placeOf names where a message was written, as its copy says it: the project chat, or the thread's title.
+func placeOf(thread *store.Thread) string {
+	if thread == nil {
+		return "project chat"
+	}
+	return thread.Title
+}
+
+// holders are the threads that got a message, apart from the one it was written in (own), each once and the
+// oldest first: those it was forwarded to and those started for it.
+func (s *Messages) holders(ctx context.Context, project string, own *store.Thread, ev *pb.StreamEvent) []holder {
+	var found []holder
+	copies, _ := s.q.ThreadsWithEvent(ctx, store.ThreadsWithEventParams{Project: project, Event: copyOf(ev.Id), Part: []byte("{}")})
+	for _, t := range copies {
+		found = append(found, holder{thread: t, copy: copyOf(ev.Id)})
+	}
+	// The latest forward names its thread itself: one that started the thread left no copy, and an older broker
+	// gave a copy an id of its own.
+	if f := marksOf(ev).ForwardedTo; f != nil {
+		if t, err := s.q.GetThread(ctx, f.Thread); err == nil && t.ProjectID == project {
+			found = append(found, holder{thread: t, copy: f.Message, started: f.Message == ""})
+		}
+	}
+	for _, t := range s.hub.StartedFor(ctx, project, ev.Id) {
+		found = append(found, holder{thread: t, started: true})
+	}
+	return oncePerThread(found, own)
+}
+
+// oncePerThread joins what was found about each thread into one holder, leaves own out and puts the oldest first.
+func oncePerThread(found []holder, own *store.Thread) []holder {
+	var out []holder
+	for _, h := range found {
+		if own != nil && h.thread.ID == own.ID {
+			continue
+		}
+		i := slices.IndexFunc(out, func(o holder) bool { return o.thread.ID == h.thread.ID })
+		if i < 0 {
+			out = append(out, h)
+			continue
+		}
+		if out[i].copy == "" {
+			out[i].copy = h.copy
+		}
+		out[i].started = out[i].started || h.started
+	}
+	slices.SortStableFunc(out, func(a, b holder) int { return a.thread.CreatedAt.Time.Compare(b.thread.CreatedAt.Time) })
+	return out
+}
+
+// correct gives a thread a note about a message it already has, and says whether it did: a finished or paused
+// thread is left as it is, since the note would start it again.
+func (s *Messages) correct(ctx context.Context, t store.Thread, note string) bool {
+	if !threads.Listening(t) {
+		return false
+	}
+	s.hub.Deliver(ctx, t.ID, note, "human", false)
+	return true
+}
+
+// reached is what the coordinator reads after a change to a message: the threads the change already went to and
+// the ones left alone, so it neither repeats the change nor loses it.
+func reached(told, left []store.Thread) string {
+	if len(told)+len(left) == 0 {
+		return "\n\nNo thread had this message from the server."
+	}
+	var b strings.Builder
+	if len(told) > 0 {
+		b.WriteString("\n\nThe server already told the threads that had it: " + named(told, false) + ".")
+	}
+	if len(left) > 0 {
+		b.WriteString("\n\nNot told, because they are finished or paused: " + named(left, true) + ".")
+	}
+	return b.String()
+}
+
+// named lists threads as the links the coordinator writes, each with its state when asked.
+func named(ts []store.Thread, state bool) string {
+	names := make([]string, len(ts))
+	for i, t := range ts {
+		names[i] = "[" + t.Title + "](thread:" + t.ID + ")"
+		if state {
+			names[i] += " (" + t.State + ")"
+		}
+	}
+	return strings.Join(names, ", ")
 }

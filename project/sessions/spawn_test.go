@@ -2,30 +2,10 @@ package sessions
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"example.com/app/shared/db/gen/store"
 )
-
-func TestTitleOfIsAGoalsFirstSentenceCutTo60(t *testing.T) {
-	t.Parallel()
-	long := strings.Repeat("w", 80)
-	cases := []struct{ name, goal, want string }{
-		{"one sentence", "Fix the login page", "Fix the login page"},
-		{"first sentence", "Fix the login. Then deploy.", "Fix the login"},
-		{"first line", "Fix the login\nand more", "Fix the login"},
-		{"a leading dot is not a sentence end", ".env is missing", ".env is missing"},
-		{"long", long, strings.Repeat("w", 60)},
-		{"long first sentence", long + ". Next", strings.Repeat("w", 60)},
-		{"empty", "", ""},
-	}
-	for _, c := range cases {
-		if got := titleOf(c.goal); got != c.want {
-			t.Errorf("%s: titleOf = %q, want %q", c.name, got, c.want)
-		}
-	}
-}
 
 func TestSpawnToolRefusesAnEmptyGoal(t *testing.T) {
 	t.Parallel()

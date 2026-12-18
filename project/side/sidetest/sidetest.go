@@ -64,9 +64,20 @@ func (w *World) Project(t testing.TB, id, name string) store.Project {
 // Machine adds an approved computer that has these harnesses and connects it. The link holds what is pushed to it.
 func (w *World) Machine(t testing.TB, id, name string, harnesses ...string) (*computers.Machine, *Link) {
 	t.Helper()
+	return w.machine(t, id, name, "agent", harnesses)
+}
+
+// Worker adds an approved, connected computer that code threads are placed on: it has Claude Code and room for two.
+func (w *World) Worker(t testing.TB, id, name string) (*computers.Machine, *Link) {
+	t.Helper()
+	return w.machine(t, id, name, "code", []string{"claude-code"})
+}
+
+func (w *World) machine(t testing.TB, id, name, role string, harnesses []string) (*computers.Machine, *Link) {
+	t.Helper()
 	ctx := context.Background()
 	facts, _ := json.Marshal(computers.Facts{Harnesses: harnesses, Capacity: 2})
-	if _, err := w.Q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: name, Role: "agent", Os: "linux", Arch: "arm64", Facts: facts, PublicKey: []byte(id)}); err != nil {
+	if _, err := w.Q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: name, Role: role, Os: "linux", Arch: "arm64", Facts: facts, PublicKey: []byte(id)}); err != nil {
 		t.Fatalf("sidetest: create machine: %v", err)
 	}
 	if _, err := w.Q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: id, Status: "approved"}); err != nil {
@@ -109,6 +120,19 @@ func (l *Link) Push(_ context.Context, ev *pb.Event) error {
 
 // Close does nothing: the link has no socket.
 func (*Link) Close(string) {}
+
+// Pushed takes everything pushed so far and not yet read, in order, without waiting.
+func (l *Link) Pushed() []*pb.Event {
+	var out []*pb.Event
+	for {
+		select {
+		case ev := <-l.events:
+			out = append(out, ev)
+		default:
+			return out
+		}
+	}
+}
 
 // Next waits for the next pushed event that keep accepts, and fails the test when none comes in time.
 func (l *Link) Next(t testing.TB, keep func(*pb.Event) bool) *pb.Event {

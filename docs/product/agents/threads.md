@@ -82,28 +82,60 @@ it is sent (contract 19). Code: `project/chat/`.
   author_name, excerpt}` (the first line, at most 120 characters) and the agent reads `(Replying to …: "…")` before
   your text. A reply in the chat to a thread's post also goes to that thread, word for word, marked as forwarded.
 - **Forward.** `message.forward {stream, message, thread | new}` copies the text unchanged into a thread (a post by an
-  agent arrives quoted as "Forwarded from …") or starts a thread with it as the goal. The original gets
-  `forwarded_to {thread, thread_title, message}`, the copy `forwarded_from` and `forwarded_from_title` ("project chat"
-  or the source thread's title). The coordinator forwards with `forward_message {message, thread}`.
-- **Edit.** `message.edit {stream, message, text}`, your own messages only. It sets `edited_ms`, updates a forwarded
-  copy, and sends the agents that had it a correction ("Correction: the person edited their message …"): the thread's
-  agent as your message, the coordinator as a `message.edited` wake.
+  agent arrives quoted as "Forwarded from …") or starts a thread with it as the goal, named after its first sentence.
+  The original gets `forwarded_to {thread, thread_title, message}` for its latest forward, the copy `forwarded_from`
+  and `forwarded_from_title` ("project chat" or the source thread's title). A thread holds one copy of a message,
+  under the id `fwd:<message>`: forwarding it there again delivers it again and adds no second copy. The
+  coordinator forwards with `forward_message {message, thread}`.
+- **Edit.** `message.edit {stream, message, text}`, your own messages only. It sets `edited_ms` and sends every
+  agent that had the message a correction ("Correction: the person edited their message …"): the thread it was
+  written in, each thread it was forwarded to, each thread started for it (by the coordinator, or by you forwarding
+  it as a new thread), and the coordinator as a `message.edited` wake. A copy in a thread is rewritten in place; a
+  thread started for the message keeps its first row as it was sent and gets the new words as a copy on its page,
+  marked edited and "Forwarded from project chat". [Who is told](#who-is-told-of-an-edit-or-a-delete) has the
+  rest.
 - **Delete.** `message.delete {stream, message}`, any message. The text and reactions are cleared and `deleted` set,
-  the forwarded copy too, and agents that had it are told to disregard it (`message.deleted` wake for the
-  coordinator). The apps keep Undo in its place for five seconds before sending the delete.
+  on every copy too, the message is taken out of the first row of each thread started for it, and the agents that
+  had it are told to disregard it (`message.deleted` wake for the coordinator). The apps keep Undo in its place for
+  five seconds before sending the delete.
 - **Short posts.** `message_coordinator` refuses a post over 280 characters and tells the agent to put the details in
   a document in a pull request and post one line; a thread posts milestones only (started, needs you, blocked, done).
 - **How it started.** A thread's stream opens with one `thread.origin` event (id `origin`, contract v1.83): who
   started it (`coordinator`, `you`, `schedule`, or nothing when another thread did) and, when the coordinator did,
   the person's own chat messages it was started for, each with its text and files as they were sent. The apps draw
-  it as the page's first row, and the agent's first prompt is the brief followed by those words
-  (`project/threads/started.go`). The coordinator names the messages in `start_thread`'s `messages`; with none
-  named it is the message the coordinator is answering.
+  it as the page's first row, and the agent's first prompt is the brief followed by those words as they read when
+  the run starts (`project/threads/started.go`): an edited message with its new text and the line "They edited
+  these words after sending them: where the brief says otherwise, their words win", a deleted one left out. A
+  thread you started by forwarding a message has that message as its goal, and its first prompt adds the new text
+  when you edited it since. The coordinator names the messages in `start_thread`'s `messages`; with none named it
+  is the message the coordinator is answering.
 - **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread
   has the coordinator's message as a `user.message` with `author: coordinator` (a gray bubble labelled Coordinator) and its own
   `message_coordinator` text as a `relay` event ("Sent to the coordinator"); the chat has the thread's post under
   its connector and the coordinator's `message_thread` text as a `relay` event with the thread's id and title
   ("Sent to Fix currency"). The apps draw each as one quiet line that opens in place (design system 62).
+
+
+### Who is told of an edit or a delete
+
+`project/chat/edits.go` finds every thread that got the message, each once: the threads whose stream holds its copy
+(`fwd:<message>`), the thread its `forwarded_to` names, and the threads whose `thread.origin` names it
+(`Hub.StartedFor`). The thread the message was written in is told as before.
+
+| The thread is | What happens |
+| --- | --- |
+| At work or between turns (`working`, `needs_you`, `review_ready`) | It gets the correction as your message, which starts a turn if it is idle |
+| Waiting for a run that is placed and not yet started | The correction is held for that run and goes to it once its computer has it |
+| Paused, resolved or failed | Nothing is delivered: an edit never starts work again. Its copy is still rewritten, or cleared on a delete |
+
+The coordinator's wake then names both groups, so it neither repeats the change nor loses it: "The server already
+told the threads that had it: [Paint the page](thread:th_…)", "Not told, because they are finished or paused:
+[Plan the launch](thread:th_…) (done)", or "No thread had this message from the server". Its brief tells it never
+to forward or retell the change to the threads named as told, and to act only on what is left: a thread it briefed
+from the old words in its own retelling, a thread left alone that should still know, or a plan the change alters.
+
+A message to a thread that has never run starts it with its goal and the person's words first, then the message
+(`Hub.Deliver`), so a note sent while a thread waits for a computer never takes the place of what the thread is for.
 
 ## Steps
 

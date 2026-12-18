@@ -2,7 +2,10 @@ package threads
 
 import (
 	"context"
+	"errors"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -199,7 +202,12 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 		}
 		// No live process: a new run resumes the thread (same machine preferred through the resume session).
 		prompt := msg
-		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
+		prev, err := s.q.LastRunForThread(ctx, t.ID)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			// It never ran: the message must not take the place of what the thread is for.
+			prompt = t.Goal + s.startedFor(ctx, t) + "\n\nNew message: " + msg
+		case err == nil && prev.Summary != "":
 			prompt = "Earlier in this thread: " + prev.Summary
 			if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
 				prompt += "\n\nYour checklist so far:\n" + cl
