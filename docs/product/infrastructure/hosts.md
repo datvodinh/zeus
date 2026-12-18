@@ -100,7 +100,11 @@ the broker's memory: a broker restart ends the move with it, and nothing says `m
 
 A computer's heartbeat lists its running runs. The broker gives each computer that holds projects only its own part
 of that list (`Routed.heartbeat`), because it cancels a run it does not know and takes one it does not hear of for
-lost; a run no computer holds is cancelled at once. When
+lost. A run no computer holds is cancelled, but only once every computer that holds projects has answered that the
+run is not its own (`homes.Whose`). The broker remembers no owner across a restart, so right after one, or while a
+project's computer is away, nobody can say whose a run is: it is left to work, and a later heartbeat decides. A
+computer you removed is not waited for. Until its project's computer is back, such a run's steps that ask the
+project's rules are refused and its events wait in the daemon's spool. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
 
 Not built for a project kept on a computer ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)):
