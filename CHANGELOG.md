@@ -5,6 +5,12 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.12.5 (2026-12-18)
+
+### Daemon
+
+- A Codex thread can use its own tools again: it updates its checklist, publishes an artifact and messages the coordinator. Codex asks before each tool runs, and the daemon refused the question, so every call came back "user rejected MCP tool call".
+
 ## 1.12.4 (2026-12-18)
 
 ### Everywhere
