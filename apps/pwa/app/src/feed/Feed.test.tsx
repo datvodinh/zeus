@@ -29,12 +29,19 @@ function show(items: Props["items"], over: Partial<Props> = {}, client = new Fak
 const inThread = (over: Partial<Props> = {}): Partial<Props> => ({ stream: "thread:t1", ...over });
 
 describe("messages", () => {
-  test("your message is your bubble; the coordinator's is Markdown in its gray bubble, without a label", () => {
-    show([messageItem({ author: "human", text: "do **it**" }), messageItem({ text: "on **it**" })]);
+  test("your message is your bubble; the coordinator's is Markdown in a gray bubble under its Mochi and name, once a run", () => {
+    show([
+      messageItem({ author: "human", text: "do **it**" }),
+      messageItem({ text: "on **it**" }),
+      messageItem({ text: "done" }),
+    ]);
     expect(screen.getByTestId("you-message").textContent).toBe("do **it**");
-    const post = screen.getByTestId("coordinator-message");
+    const [post, next] = screen.getAllByTestId("coordinator-message") as [HTMLElement, HTMLElement];
     expect(post.querySelector(".cbub strong")?.textContent).toBe("it");
-    expect(post.querySelector(".cbub-label, .tlabel")).toBeNull();
+    const label = within(post).getByTestId("coordinator-label");
+    expect(label.textContent).toBe("Coordinator");
+    expect(label.querySelector(".avatar img")).not.toBeNull();
+    expect(within(next).queryByTestId("coordinator-label")).toBeNull();
   });
 
   test("a peer's message is a gray bubble that says who it is from", () => {

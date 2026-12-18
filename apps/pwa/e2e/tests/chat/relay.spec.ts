@@ -66,6 +66,10 @@ test("relays: the chat folds what the coordinator sent, the thread shows it as a
   const url = body.locator("a.md-url");
   await expect(url).toHaveAttribute("href", "https://rates.example.test:8443/setup");
   await expect(url.locator("code")).toHaveText("https://rates.example.test:8443/setup");
+  // The coordinator's own bubble says who it is from: the project's Mochi and its name.
+  const said = app.getByTestId("coordinator-message").filter({ hasText: "On it." });
+  await expect(said.getByTestId("coordinator-label")).toHaveText("Coordinator");
+  await expect(said.getByTestId("coordinator-label").locator(".avatar img")).toBeVisible();
   // The thread's own post reads in the chat as a gray bubble under its name.
   const post = app.getByTestId("thread-post").filter({ hasText: "Rates applied, the export is running." });
   await expect(post).toBeVisible({ timeout: 60_000 });
