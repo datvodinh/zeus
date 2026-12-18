@@ -205,9 +205,12 @@ computer, under these headers:
 - A form's submit handler runs (`allow-forms`: an "Add" form is what an agent writes first, and without it the
   handler never ran), and `form-action 'none'` still sends no form anywhere. The page has no dialogs (`alert`,
   `confirm` and `prompt` do nothing) and no storage of its own (`localStorage` and cookies throw): it confirms with
-  its own buttons and keeps what must last in its rows ([Live pages](#live-pages)). `artifact_publish` says so to
-  the agent.
-- `Permissions-Policy` turns off the camera, microphone, location, clipboard reads, payments and device access;
+  its own buttons and keeps what must last in its rows ([Live pages](#live-pages)). A download the page starts
+  never begins (the sandbox has no `allow-downloads`), so a page shows what it exports as text with a Copy button.
+  `artifact_publish` says so to the agent.
+- `Permissions-Policy` turns off the camera, microphone, location, clipboard reads, payments and device access. A
+  page may write the clipboard after a click: the web app's frame asks for it (`allow="clipboard-write"`), because a
+  browser gives a frame of another origin nothing it did not ask for, and it asks for nothing else;
   `Referrer-Policy: no-referrer`; `X-Robots-Tag: none`; `nosniff`. `Set-Cookie` and `X-Frame-Options` are taken off
   whatever the computer sent.
 
