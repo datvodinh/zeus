@@ -5,6 +5,27 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.12.3 (2026-12-18)
+
+### Everywhere
+
+- Editing or deleting a message now reaches every thread that got it: the thread the coordinator started for it, every thread it was forwarded to and a thread you started by forwarding it. Before, only the thread it was last forwarded to was told.
+- A thread started for a message shows the edited words on its page, and a thread that has not started yet begins from the words as they read now.
+- An edit never starts a paused or resolved thread again. The coordinator is told which threads got the change and which were left alone, so it does not repeat it.
+- Forwarding a message as a new thread works: it was refused before.
+
+### Web and desktop
+
+- A page's Copy button works: the page may write the clipboard after a click, and still never reads it.
+
+### Broker
+
+- A message sent to a thread that has never run starts it with its goal first, then the message.
+
+### Daemon
+
+- `artifact_publish` tells the agent that a page's download never starts, so the page shows what it exports as text to copy.
+
 ## 1.12.2 (2026-12-18)
 
 ### Everywhere
