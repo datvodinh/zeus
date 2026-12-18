@@ -50,6 +50,21 @@ def artifacts(m):
                 app.see("artifact-sandbox")
                 app.shot("apage", settle=4)
                 app.tree("apage")
+                import json, subprocess, time
+
+                def probe(tag):
+                    for name in ("2 of 4 done", "Release 1.6", "Refunds", "Totals fixed"):
+                        m.note(f"probe {tag} name={name!r}: {len(app.matches(name=name))}")
+                    m.note(f"probe {tag} frame: {len(app.matches(id='artifact-frame'))}")
+                    full = m.ad("snapshot", *app.scope(app.window), "--timeout-ms", "20000", check=False)
+                    (m.OUT / f"apage-full-{tag}-{m.LOOK}.json").write_text(json.dumps(full, indent=1))
+
+                probe("back")
+                subprocess.run(["open", str(m.APP)], check=False)
+                subprocess.run(["osascript", "-e", f'tell application "System Events" to set frontmost of (first process whose unix id is {app.pid}) to true'], check=False)
+                time.sleep(6)
+                app.shot("apagefront", settle=2)
+                probe("front")
 
             def about():
                 app.click("artifact-sandbox")

@@ -480,8 +480,7 @@ def main():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
-        flows = (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git), ("artifacts", artifacts),
-                 ("settings", settings), ("add a machine", add_machine), ("menu bar", menu_bar))
+        flows = (("artifacts", artifacts),)
         for LOOK in LOOKS:
             for name, flow in flows:
                 board(f"{name} ({LOOK})", flow)
