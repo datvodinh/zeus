@@ -89,14 +89,14 @@ describe("messages", () => {
     expect(screen.getByTestId("you-message").textContent).toBe("why?");
   });
 
-  test("the coordinator's note to a thread is a gray bubble labelled Coordinator, whole and never folded", () => {
+  test("the coordinator's note to a thread is a gray bubble labelled Coordinator, whole when it is short", () => {
     show([youItem({ author: "coordinator", text: "**Rebase** on main\n\nThen run the tests." })], inThread());
     const note = screen.getByTestId("coordinator-note");
     expect(note.classList.contains("cbub")).toBe(true);
     expect(note.querySelector(".cbub-label")?.textContent).toBe("Coordinator");
     expect(note.querySelector("strong")?.textContent).toBe("Rebase");
     expect(note.textContent).toContain("Then run the tests.");
-    expect(note.querySelector("details")).toBeNull();
+    expect(within(note).queryByTestId("note-more")).toBeNull();
     expect(screen.queryByTestId("you-message")).toBeNull();
   });
 

@@ -335,7 +335,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
   who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble,
   folded to six lines with Show more when it is long (`feed/Brief.tsx`, `briefFold.ts`); a
-  note the coordinator sends later is a gray bubble labelled Coordinator where it arrived. Only a thread that drives a screen has the
+  note the coordinator sends later is a gray bubble labelled Coordinator where it arrived, folded the same way
+  (`GrayBubble` in `feed/Started.tsx`). Only a thread that drives a screen has the
   72 px strip above the conversation, which opens the screen big (a computer thread has it while it waits for its
   screen too); terminal work has none. In the conversation each run of calls is one gray line (`feed/calls/`, design
   system 66): "Ran 2 commands, edited 1 file", the call still running by name with the dots, failures counted in red.
@@ -827,7 +828,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   picture that is gone leaves its words. The conversation fades in under the nav row and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
   where its mark line goes until the agent takes it. A note the coordinator sends a thread later is a gray bubble
-  labelled Coordinator where it arrived (`GrayBubble`); a finished thought folds into "Thought for 1s ›". The iPhone conversation has no
+  labelled Coordinator where it arrived (`GrayBubble`), six lines of a long one and then Show more (`BriefText`, as
+  the brief); a finished thought folds into "Thought for 1s ›". The iPhone conversation has no
   "Done in" line: the status line and the strip already say it. While the agent thinks it ends on the presence bubble
   (design system 63): three dots in a soft capsule, never a spinner or the word "Thinking". A failed thread ends on the
   reason card, which starts with the reason (no "Failed" header: the capsule and status line say it), then Open Log and

@@ -85,9 +85,10 @@ struct FeedRowView: View {
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author == "coordinator")
             } else if author == "coordinator" {
-                // The coordinator's note to this thread, where it arrived (design system 67).
+                // The coordinator's note to this thread, where it arrived (design system 67): a long one folds as
+                // the brief does.
                 GrayBubble(label: "Coordinator") {
-                    ProseText(text: text, project: project, hug: true)
+                    BriefText(id: id, text: text, project: project, more: "note-more")
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("coordinator-note")
