@@ -48,6 +48,8 @@ def artifacts(m):
             def page():
                 open_("Open Release board")
                 app.see("artifact-sandbox")
+                # The page's script wrote this line: a capture on a runner shows only the page's background.
+                app.see("the page's own text", 30, name="2 of 4 done")
                 app.shot("apage", settle=4)
                 app.tree("apage")
 
