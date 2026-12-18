@@ -11,6 +11,13 @@ SELECT * FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AN
 -- name: ListThreadsByState :many
 SELECT * FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at;
 
+-- name: ThreadsWithEvent :many
+-- A project's threads whose stream holds an event with this id and this part in its body: the threads started for a
+-- chat message (their origin names it) and the threads that hold a forwarded copy of one.
+SELECT t.* FROM threads t WHERE t.project_id = sqlc.arg(project)
+  AND EXISTS (SELECT 1 FROM events e WHERE e.stream = 'thread:' || t.id AND e.id = sqlc.arg(event) AND e.body @> sqlc.arg(part)::jsonb)
+ORDER BY t.created_at, t.id;
+
 -- name: SetThreadState :one
 UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', updated_at = now() WHERE id = $1 RETURNING *;
 

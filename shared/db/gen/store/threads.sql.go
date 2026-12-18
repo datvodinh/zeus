@@ -915,3 +915,61 @@ func (q *Queries) SetThreadState(ctx context.Context, arg SetThreadStateParams) 
 	)
 	return i, err
 }
+
+const threadsWithEvent = `-- name: ThreadsWithEvent :many
+SELECT t.id, t.project_id, t.parent_id, t.title, t.goal, t.state, t.reason, t.fix, t.latest, t.needs, t.harness, t.provider, t.model, t.schedule_label, t.created_at, t.updated_at, t.inbound, t.in_turn, t.sign_in, t.plan_now, t.plan_total, t.plan_step, t.changes FROM threads t WHERE t.project_id = $1
+  AND EXISTS (SELECT 1 FROM events e WHERE e.stream = 'thread:' || t.id AND e.id = $2 AND e.body @> $3::jsonb)
+ORDER BY t.created_at, t.id
+`
+
+type ThreadsWithEventParams struct {
+	Project string
+	Event   string
+	Part    []byte
+}
+
+// A project's threads whose stream holds an event with this id and this part in its body: the threads started for a
+// chat message (their origin names it) and the threads that hold a forwarded copy of one.
+func (q *Queries) ThreadsWithEvent(ctx context.Context, arg ThreadsWithEventParams) ([]Thread, error) {
+	rows, err := q.db.Query(ctx, threadsWithEvent, arg.Project, arg.Event, arg.Part)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Thread
+	for rows.Next() {
+		var i Thread
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Title,
+			&i.Goal,
+			&i.State,
+			&i.Reason,
+			&i.Fix,
+			&i.Latest,
+			&i.Needs,
+			&i.Harness,
+			&i.Provider,
+			&i.Model,
+			&i.ScheduleLabel,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Inbound,
+			&i.InTurn,
+			&i.SignIn,
+			&i.PlanNow,
+			&i.PlanTotal,
+			&i.PlanStep,
+			&i.Changes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
