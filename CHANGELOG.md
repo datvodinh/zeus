@@ -5,6 +5,13 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.13.0 (2026-12-18)
+
+### Everywhere
+
+- The coordinator's messages show the project's cat and "Coordinator" on top, in the chat and in a thread, so they
+  read apart from a thread's posts and from yours.
+
 ## 1.12.5 (2026-12-18)
 
 ### Daemon
