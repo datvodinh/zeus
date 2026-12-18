@@ -14,7 +14,10 @@ How a request reaches the broker:
 - Claude Code: a `PreToolUse` hook on every tool (`daemon hook`, 30-minute timeout so a run can wait on the Inbox).
   Claude Code runs with `--permission-mode bypassPermissions` because the hook is the gate. The session's own agent
   tools (`mcp__agent__*`) are always allowed; they only talk to the broker.
-- Codex: app-server approval requests (`approvalPolicy: untrusted`), answered by the daemon.
+- Codex: app-server approval requests (`approvalPolicy: untrusted`), answered by the daemon. Codex also asks before
+  each MCP tool runs (`mcpServer/elicitation/request`, seen on Codex 0.166 and 0.179): a tool call of the session's own
+  server is accepted, as the agent tools are on Claude Code, and any other question (another server, a form to fill)
+  is declined, because nobody is there to answer it (`harness/adapters/codex/elicitation.go`).
 - OpenCode, Gemini CLI, Grok Build: ACP `session/request_permission` (each agent is configured to ask for every
   command, edit and fetch).
 - Computer actions: the daemon asks before each `computer_*` action of its own agent; Claude Code's computer tools
