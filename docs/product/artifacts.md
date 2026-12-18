@@ -28,7 +28,8 @@ flowchart LR
   `artifact_reply` and `artifact_rows` are tools of the worker's agent server (`worker/daemon/mcp/tools.go`), for
   every harness, and the run's scripts call them with `daemon artifact` ([Scripts and schedules](#scripts-and-schedules)). The
   coordinator has none of them: it shows an artifact a thread published as a card under its message (`post_message`
-  `artifacts`, names only; an unknown name posts nothing and says so), starts a thread when something should be made,
+  `artifacts`: each by its name, or by a title only one artifact carries; anything else posts nothing and names the
+  artifacts the project has), starts a thread when something should be made,
   and decides proposals and retracts with `artifact_review` and `artifact_retract`, which never make or change one. Claude Code's own artifact tools
   (`Artifact`, `ArtifactComments`, `ArtifactData`, `ArtifactCheck`) are off in every run, so nothing is published to
   claude.ai on the account a computer signed in with ([agents.md](agents/agents.md#worker-sessions)).
@@ -196,11 +197,16 @@ artifact and the version, ends after an hour, and is signed with a key the broke
 (`broker/internal/gateway/content`). Every file the page loads comes from that version, passed from the project's
 computer, under these headers:
 
-- `Content-Security-Policy: sandbox allow-scripts`: the page has an opaque origin of its own, so it has no cookie,
-  storage or service worker of the app's, and no request reaches the app's API. Scripts, styles, pictures, fonts,
-  media and fetches come only from `<host>/c/<token>/` (and `data:` and `blob:`), and scripts, styles and fonts also
-  from `<host>/lib/` ([Pinned libraries](#pinned-libraries)); forms, frames, objects and
-  `<base>` are off; only the app may frame it (`frame-ancestors`).
+- `Content-Security-Policy: sandbox allow-scripts allow-forms`: the page has an opaque origin of its own, so it has
+  no cookie, storage or service worker of the app's, and no request reaches the app's API. Scripts, styles, pictures,
+  fonts, media and fetches come only from `<host>/c/<token>/` (and `data:` and `blob:`), and scripts, styles and fonts
+  also from `<host>/lib/` ([Pinned libraries](#pinned-libraries)); frames, objects and `<base>` are off; only the app
+  may frame it (`frame-ancestors`).
+- A form's submit handler runs (`allow-forms`: an "Add" form is what an agent writes first, and without it the
+  handler never ran), and `form-action 'none'` still sends no form anywhere. The page has no dialogs (`alert`,
+  `confirm` and `prompt` do nothing) and no storage of its own (`localStorage` and cookies throw): it confirms with
+  its own buttons and keeps what must last in its rows ([Live pages](#live-pages)). `artifact_publish` says so to
+  the agent.
 - `Permissions-Policy` turns off the camera, microphone, location, clipboard reads, payments and device access;
   `Referrer-Policy: no-referrer`; `X-Robots-Tag: none`; `nosniff`. `Set-Cookie` and `X-Frame-Options` are taken off
   whatever the computer sent.
@@ -241,7 +247,7 @@ screens from the core's records (`ChatView.artifacts`, newest first; the thread'
   either way: on the iPhone a sheet over the page, on the Mac, the iPad and the web a panel under the part. A part's
   pin opens its comments with the agent's answers, "the thread is on it" while it works, and "Show vN" once a newer
   version addressed them.
-- **The web** shows a page in `<iframe sandbox="allow-scripts">` at the signed address and answers its bridge's
+- **The web** shows a page in `<iframe sandbox="allow-scripts allow-forms">` at the signed address and answers its bridge's
   messages from that frame alone (`useBridge`). **The Apple apps** show it in a `WKWebView` with a data store of its
   own that keeps nothing, which opens no window, cancels every navigation off the version's own address and answers
   its bridge from the page's main frame alone (`ArtifactBridge`). On the web a page can still send its own frame

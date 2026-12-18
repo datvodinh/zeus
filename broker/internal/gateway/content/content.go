@@ -144,8 +144,9 @@ func Seal(h http.Header, bundle, lib, app string) {
 	for _, k := range []string{"X-Frame-Options", "Set-Cookie", "Content-Disposition", "Access-Control-Allow-Credentials"} {
 		h.Del(k)
 	}
+	// allow-forms only lets a form's submit handler run, which agents write by habit: form-action sends none anywhere.
 	h.Set("Content-Security-Policy", strings.Join([]string{
-		"sandbox allow-scripts", "default-src 'none'",
+		"sandbox allow-scripts allow-forms", "default-src 'none'",
 		"script-src " + bundle + " " + lib + " 'unsafe-inline' blob:", "style-src " + bundle + " " + lib + " 'unsafe-inline'",
 		"img-src " + bundle + " data: blob:", "media-src " + bundle + " data: blob:", "font-src " + bundle + " " + lib + " data:",
 		"connect-src " + bundle, "form-action 'none'", "frame-src 'none'", "object-src 'none'", "base-uri 'none'",

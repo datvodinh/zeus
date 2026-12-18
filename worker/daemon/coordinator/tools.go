@@ -37,11 +37,11 @@ func Tools() []m.Tool {
 	}
 	return []m.Tool{
 		{
-			Name: "post_message", Description: "Post a message in the project chat that points at threads (thread_refs) or shows what they made (files, artifacts). Your plain text is already your reply.",
+			Name: "post_message", Description: "Post a message in the project chat that points at threads (thread_refs) or shows what they made (files, artifacts). Your plain text is already your reply; a message that shows files or artifacts is your reply too, so write nothing after it.",
 			Schema: m.Obj(map[string]any{
 				"text": m.Str("markdown"), "thread_refs": m.Arr(m.Str("thread id"), "threads this message is about"),
 				"files":     m.Arr(m.Str("path in the project's files"), "files to show as cards under the message"),
-				"artifacts": m.Arr(m.Str("artifact name"), "artifacts threads published, shown as cards under the message at their live version"),
+				"artifacts": m.Arr(m.Str("artifact name, as the thread reported it"), "artifacts threads published, shown as cards under the message at their live version"),
 			}, "text"),
 		},
 		{

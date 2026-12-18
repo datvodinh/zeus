@@ -52,15 +52,6 @@ func (s *Service) Versions(ctx context.Context, req *pb.ArtifactVersions) (*pb.A
 	return out, nil
 }
 
-// Ref is an artifact's live version as a card under a chat message.
-func (s *Service) Ref(ctx context.Context, project, name string) (*pb.ArtifactRef, error) {
-	v, err := s.Version(ctx, project, name, 0)
-	if err != nil {
-		return nil, err
-	}
-	return &pb.ArtifactRef{Name: v.Name, Version: v.Version, Title: v.Title, Kind: v.Kind}, nil
-}
-
 func notFound(err error, msg string) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return wire.Errf("not_found", "%s", msg)

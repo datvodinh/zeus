@@ -64,8 +64,8 @@ func TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt(t *testing.T) {
 	if !slices.Equal(order, want) {
 		t.Fatalf("the broker saw %q, want %q", order, want)
 	}
-	if out := book.String(); strings.Contains(out, "went on before") {
-		t.Fatalf("the call waited out the bound: %s", out)
+	if out := book.String(); strings.Contains(out, "went on before") || strings.Contains(out, "wake ended without a reply") {
+		t.Fatalf("the call waited out the bound, or a wake that replied was logged as failed: %s", out)
 	}
 }
 
@@ -102,11 +102,16 @@ func TestHowAWakeEndsIsItsOutcome(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.mode, func(t *testing.T) {
 			s := wakeService(t, c.mode)
+			log, book := recording()
+			s.log = log
 			conn, b := connect(t, nil)
 			s.RunWake(context.Background(), conn, &pb.Wake{Id: "wake-" + c.mode, Envelope: "go", TimeoutMs: c.timeoutMs})
 			done := b.wakeDone(t)
 			if done.Outcome != c.wantOutcome || !strings.Contains(done.Error, c.wantError) {
 				t.Fatalf("done %v, want outcome %q and error %q", done, c.wantOutcome, c.wantError)
+			}
+			if out := book.String(); !strings.Contains(out, "wake ended without a reply") || !strings.Contains(out, "outcome="+c.wantOutcome) || !strings.Contains(out, c.wantError) {
+				t.Fatalf("the daemon's log does not say how the wake ended: %s", out)
 			}
 			if c.wantOutcome != "ok" && c.mode != "limited" && c.mode != "error" && done.HostSession != "" {
 				t.Fatalf("a session %q for a turn that never ended", done.HostSession)

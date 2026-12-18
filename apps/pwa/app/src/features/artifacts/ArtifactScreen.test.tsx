@@ -70,7 +70,7 @@ test("a page runs in a sandboxed frame from its signed address, under the strip 
   const frame = await screen.findByTestId("artifact-frame");
   expect(fetched).toEqual(["/v1/artifacts/p1/board/open?version=1"]);
   expect(frame.getAttribute("src")).toBe("https://content.example/c/tok/");
-  expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
+  expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
   expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer");
   await userEvent.click(screen.getByTestId("artifact-sandbox"));
   const about = screen.getByTestId("artifact-about");

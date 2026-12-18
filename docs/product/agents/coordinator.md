@@ -154,7 +154,7 @@ that holds the wake, and appends them to the project chat stream (`coordEvents` 
 | --- | --- |
 | Thinking | `thought`, id `co:<wake>:<event id>` |
 | Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
-| Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs` argument), text after that call is the host narrating what it did and is left out, so each message gets one reply |
+| Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (a post with no `thread_refs` argument, or one that hands over files or artifacts whatever threads it names), text after that call is the host narrating what it did and is left out, so each message gets one reply |
 | Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the project side puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
 | Thread posts | A worker's `message_coordinator` text (at most 280 characters) is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it |
 | Relays | The coordinator's `message_thread` text is also a `relay` event in the chat, with the thread's id and title: the chat shows it as "Sent to Fix currency", one line that opens to the message. The thread has it as a `user.message` with `author: coordinator`, drawn as a gray bubble labelled Coordinator |
@@ -176,7 +176,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 
 | Tool | Does |
 | --- | --- |
-| `post_message` | Post a message that points at threads (`thread_refs`), hands you files from the project's files (`files`: paths) or shows artifacts threads published (`artifacts`: names; each a card at its live version, and an unknown name posts nothing and says so). The host's plain text is already its reply |
+| `post_message` | Post a message that points at threads (`thread_refs`), hands you files from the project's files (`files`: paths) or shows artifacts threads published (`artifacts`: each by its name, or by a title only one artifact carries; a card at its live version, and anything else posts nothing and names the artifacts the project has). The host's plain text is already its reply |
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, repo, secrets, prefer; `repo` is the project's repository, and another project's is refused), optional `harness`, `model`, and optional `messages`: the ids of the person's chat messages the thread is for, when it is more than the one being answered. The thread keeps those messages word for word with their files (`thread.origin`), shows them at its top, and its agent reads them after the brief |
 | `forward_message` | Pass your chat message (`message`) to a thread word for word; both places show it as forwarded |
 | `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |

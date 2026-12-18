@@ -79,7 +79,7 @@ func TestAnHTMLPageRunsOnlyInItsSandbox(t *testing.T) {
 	if st != http.StatusOK || !strings.HasPrefix(h.Get("Content-Type"), "text/html") || !strings.Contains(body, `<script src="app.js">`) {
 		t.Fatalf("the page: %d %v %q", st, h, body)
 	}
-	for _, part := range []string{"sandbox allow-scripts", "default-src 'none'", "connect-src " + addr.URL, "script-src " + addr.URL, "frame-ancestors " + b.URL, "form-action 'none'"} {
+	for _, part := range []string{"sandbox allow-scripts allow-forms;", "default-src 'none'", "connect-src " + addr.URL, "script-src " + addr.URL, "frame-ancestors " + b.URL, "form-action 'none'"} {
 		if !strings.Contains(csp, part) {
 			t.Errorf("the page's policy has no %q: %s", part, csp)
 		}

@@ -22,12 +22,18 @@ const coordinator = JSON.stringify({
 });
 
 const page = [
-  "<!doctype html><title>Board</title><p id=n>0</p><p id=c>?</p><script src=app.js></script>",
+  "<!doctype html><title>Board</title><p id=n>0</p><p id=c>?</p>",
+  "<form id=f><button id=add>Add</button></form><p id=s>none</p>",
+  "<form method=post action=/v1/settings><button id=post>Post</button></form>",
+  "<script src=app.js></script>",
 ].join("");
 const script = [
   'document.getElementById("n").textContent = 42;',
   'try { document.cookie; document.getElementById("c").textContent = "cookie"; }',
   'catch { document.getElementById("c").textContent = "no cookie"; }',
+  'document.getElementById("f").addEventListener("submit", (e) => {',
+  '  e.preventDefault(); document.getElementById("s").textContent = "added";',
+  "});",
 ].join("\n");
 const write = (path: string, text: string) => `printf '%s\\n' '${text.replaceAll("'", "'\\''")}' > ${path}`;
 
@@ -100,10 +106,17 @@ test("a doc and a page a thread published show in the chat, the thread, the Over
   await expect(app).toHaveURL(new RegExp(`/p/${p}/artifacts/board$`));
 
   const frame = pane.getByTestId("artifact-frame");
-  await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+  await expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-forms");
   const inside = pane.frameLocator("[data-testid=artifact-frame]");
   await expect(inside.locator("#n")).toHaveText("42");
   await expect(inside.locator("#c")).toHaveText("no cookie");
+  await inside.locator("#add").click();
+  await expect(inside.locator("#s")).toHaveText("added");
+  const sent: string[] = [];
+  app.on("request", (r) => r.method() === "POST" && sent.push(r.url()));
+  await inside.locator("#post").click();
+  await expect(inside.locator("#s")).toHaveText("added");
+  expect(sent.filter((u) => u.includes("/v1/settings"))).toEqual([]);
   await pane.getByTestId("artifact-sandbox").click();
   await expect(app.getByTestId("artifact-about")).toContainText("No internet");
   await app.keyboard.press("Escape");

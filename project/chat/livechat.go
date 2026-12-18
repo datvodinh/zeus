@@ -11,6 +11,12 @@ import (
 // does not. Only coordEvents touches cut, one batch at a time per wake.
 type wakeReply struct{ cut bool }
 
+// postIsReply reports whether a post_message is the wake's reply. One that only points at threads is a note beside
+// the host's own text; one that hands over files or artifact cards is the answer, whatever threads it names.
+func postIsReply(pointsAtThreads bool, shown int) bool {
+	return !pointsAtThreads || shown > 0
+}
+
 // liveChat turns one batch of a wake's live output into chat events: thinking and tool calls as they are, text as
 // the coordinator's message. A post_message call never shows as a tool call (the message it posts stands for it),
 // and once the wake has replied and that call has passed, later text is left out. reply is asked at each event (the

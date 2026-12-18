@@ -66,7 +66,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			}
 			cm.Artifacts = append(cm.Artifacts, ref)
 		}
-		if !pointsAtThreads && call.Wake != "" {
+		if call.Wake != "" && postIsReply(pointsAtThreads, len(cm.Files)+len(cm.Artifacts)) {
 			s.replied.LoadOrStore(call.Wake, &wakeReply{})
 		}
 		ev := s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})

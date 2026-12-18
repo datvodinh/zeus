@@ -133,6 +133,9 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	defer s.running.Add(-1)
 	done := &pb.WakeDone{Wake: w.Id, Outcome: "error"}
 	defer func() {
+		if done.Outcome != "ok" {
+			s.log.Warn("wake ended without a reply", "wake", w.Id, "outcome", done.Outcome, "err", done.Error)
+		}
 		_, err := conn.Call(context.WithoutCancel(ctx), &pb.Request{Params: &pb.Request_WakeDone{WakeDone: done}})
 		if err != nil {
 			s.log.Error("wake done", "wake", w.Id, "err", err)

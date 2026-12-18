@@ -85,6 +85,9 @@ func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
 	s.Messages.SettleTags(ctx, w.ProjectID, w.ID)
 	s.coordWorking(ctx, w.ProjectID, w.ID, false)
 	cs, _ := s.q.GetCoordinatorState(ctx, w.ProjectID)
+	if d.Outcome != "ok" {
+		s.logger.Warn("coordinator wake ended without a reply", "wake", w.ID, "project", w.ProjectID, "outcome", d.Outcome, "err", d.Error)
+	}
 	switch d.Outcome {
 	case "ok":
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "done"})
@@ -135,6 +138,9 @@ func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
 func noHostLeft(outcome string) string {
 	if outcome == "no_login" {
 		return "The coordinator can't answer right now: no worker is signed in for its model"
+	}
+	if outcome == "error" {
+		return "The coordinator can't answer right now: its turn failed on every host. Ask again in a moment"
 	}
 	return "The coordinator can't answer right now: every host is at its limit"
 }

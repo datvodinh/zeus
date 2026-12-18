@@ -82,9 +82,10 @@ func TestNoHostLeftSpeaksOfSignIns(t *testing.T) {
 	if got := noHostLeft("no_login"); got != "The coordinator can't answer right now: no worker is signed in for its model" {
 		t.Fatalf("no_login: %q", got)
 	}
-	for _, outcome := range []string{"limit", "error"} {
-		if got := noHostLeft(outcome); got != "The coordinator can't answer right now: every host is at its limit" {
-			t.Fatalf("%s: %q", outcome, got)
-		}
+	if got := noHostLeft("limit"); got != "The coordinator can't answer right now: every host is at its limit" {
+		t.Fatalf("limit: %q", got)
+	}
+	if got := noHostLeft("error"); got != "The coordinator can't answer right now: its turn failed on every host. Ask again in a moment" {
+		t.Fatalf("error: %q", got)
 	}
 }

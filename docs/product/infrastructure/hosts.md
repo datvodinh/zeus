@@ -518,7 +518,9 @@ On `WakeDone`:
   a context pack, and the wake is requeued. The first wake after the reset goes back to the primary; there is no
   setting for either.
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
-  its limit" (or "no worker is signed in for its model").
+  its limit" (or "no worker is signed in for its model", or after an error "its turn failed on every host. Ask again
+  in a moment"). A wake that ends any way but `ok` is one line in the daemon's log and one in the project side's,
+  with the outcome and the error.
 
 Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
 sends no sign-in and no key (`hostLogin` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run

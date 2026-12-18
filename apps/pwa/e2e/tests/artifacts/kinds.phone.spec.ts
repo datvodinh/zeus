@@ -14,6 +14,13 @@ test("a tapped slide opens the comment sheet, and the answer and the new version
   await expect(app.getByTestId("artifact-card")).toHaveText("Q4 planDeck · v1");
   await app.goto(`${broker.url}/p/${p}/artifacts/q4`);
 
+  const bar = await app.getByTestId("artifact-bar").boundingBox();
+  for (const id of ["artifact-comment", "artifact-edit-open", "artifact-versions-open"]) {
+    const b = await app.getByTestId(id).boundingBox();
+    expect(b?.y, `${id} sits in the bar's one line`).toBeGreaterThanOrEqual(bar?.y ?? 0);
+    expect((b?.y ?? 0) + (b?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+  }
+
   await app.getByTestId("artifact-comment").click();
   await expect(app.getByTestId("artifact-picking")).toContainText("Tap a slide to comment");
   await app.getByRole("button", { name: "Comment on Slide 2 · +18%" }).click();

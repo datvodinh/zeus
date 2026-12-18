@@ -19,7 +19,8 @@ const startCoord = `{"rules":[
  {"match":["chat.message","start: "],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","repo":"acme/web"}}}]},
  {"match":["thread.idle"],"steps":[
-   {"mcp":"post_message","args":{"text":"The plan is up.","artifacts":["q4-plan"]}}]},
+   {"mcp":"post_message","args":{"text":"The plan is up.","thread_refs":["{{env.id}}"],"artifacts":["Q4 Plan"]}},
+   {"text":"I showed the plan above."}]},
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
@@ -79,6 +80,22 @@ func TestAWorkerPublishesADocEveryAppShows(t *testing.T) {
 	}).GetChatMessage().Artifacts[0]
 	if card.Name != "q4-plan" || card.Version != 2 || card.Title != "Q4 plan" || card.Kind != "doc" {
 		t.Fatalf("the card shows %v", card)
+	}
+	// The card is named by its title and its thread, as a real host does, and is the turn's one reply.
+	stack.Eventually(t, 30*time.Second, "the turn that showed the card to end", func() bool {
+		shown := false
+		for _, ev := range app.Events(chat) {
+			shown = shown || len(ev.GetChatMessage().GetArtifacts()) > 0
+			if shown && ev.GetTurnEnd() != nil {
+				return true
+			}
+		}
+		return false
+	})
+	for _, ev := range app.Events(chat) {
+		if strings.Contains(ev.GetChatMessage().GetText(), "I showed the plan") {
+			t.Fatalf("the coordinator answered twice: %v", ev)
+		}
 	}
 
 	rec := app.Latest(chat, func(ev *pb.StreamEvent) bool { return ev.GetArtifactChanged() != nil })["art:q4-plan"].GetArtifactChanged().GetArtifact()
