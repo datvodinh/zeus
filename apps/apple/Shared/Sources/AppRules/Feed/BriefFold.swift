@@ -1,8 +1,8 @@
 /// Long words in a gray bubble fold (design system 67 and 68). The coordinator's brief at a thread's start runs long,
-/// so one taller than six lines of the chat's text is shown to that height with Show more; a message sent on to a
-/// thread shows two lines in the chat.
+/// and so can a note it sends the thread later, so one taller than six lines of the chat's text is shown to that
+/// height with Show more; a message sent on to a thread shows two lines in the chat.
 public enum BriefFold {
-    /// The lines a brief shows folded, and a message sent on to a thread.
+    /// The lines a brief or a note shows folded, and a message sent on to a thread.
     public static let briefLines = 6
     public static let relayLines = 2
 

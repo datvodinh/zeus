@@ -15,9 +15,9 @@ final class BriefFolds {
     }
 }
 
-/// Long words in a gray bubble (design system 67 and 68): the coordinator's brief shows six lines, a message sent on
-/// to a thread two, fading out, with Show more under them; Show less folds them again. Words that fit, or run a
-/// line or two over, are whole with no button.
+/// Long words in a gray bubble (design system 67 and 68): the coordinator's brief and a note it sends later show six
+/// lines, a message sent on to a thread two, fading out, with Show more under them; Show less folds them again.
+/// Words that fit, or run a line or two over, are whole with no button.
 struct BriefText: View {
     let id: String
     let text: String

@@ -259,8 +259,46 @@ func (s *Service) remember(kind, id, machine string) {
 // Owner is the computer whose records hold a thing (a project, thread, run, wake, approval, question or
 // schedule), or "" when no computer's do. It remembers what it found.
 func (s *Service) Owner(ctx context.Context, kind, id string) string {
+	machine, _ := s.find(ctx, kind, id)
+	return machine
+}
+
+// Whose is Owner, and whether the thing is nobody's for sure, which only the computers that hold projects can say
+// together: one that is away, or has not said hello since the broker started, may hold it. Only a run that is
+// nobody's for sure may be ended for having no owner.
+func (s *Service) Whose(ctx context.Context, kind, id string) (machine string, nobodys bool) {
+	machine, no := s.find(ctx, kind, id)
+	if machine != "" || id == "" {
+		return machine, false
+	}
+	holders, err := s.holders(ctx)
+	return "", err == nil && everyoneSaidNo(holders, no)
+}
+
+// everyoneSaidNo is the rule Whose keeps: each computer that holds projects answered that the thing is not its own.
+func everyoneSaidNo(holders []string, no map[string]bool) bool {
+	for _, m := range holders {
+		if !no[m] {
+			return false
+		}
+	}
+	return true
+}
+
+// holders are the computers that hold projects, connected or not. One you removed is left out: it never answers.
+func (s *Service) holders(ctx context.Context) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT h.machine_id FROM project_homes h
+		WHERE NOT EXISTS (SELECT 1 FROM machines m WHERE m.id = h.machine_id AND m.status = 'revoked')`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// find is Owner, with the computers that answered that the thing is not their own.
+func (s *Service) find(ctx context.Context, kind, id string) (machine string, no map[string]bool) {
 	if id == "" {
-		return ""
+		return "", nil
 	}
 	key := kind + ":" + id
 	s.mu.Lock()
@@ -276,7 +314,7 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	ask = append(ask, taking...)
 	s.mu.Unlock()
 	if known {
-		return machine
+		return machine, nil
 	}
 	if kind == "project" {
 		// Which computer holds a project is written down; a project that is not there is nobody's.
@@ -284,24 +322,27 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 		if machine != "" {
 			s.remember(kind, id, machine)
 		}
-		return machine
+		return machine, nil
 	}
 	if _, ok := tunnel.Tables[kind]; !ok {
-		return ""
+		return "", nil
 	}
+	no = map[string]bool{}
 	// A computer that has not taken its first mirror (right after a broker restart) is waited for, as readyHome does.
 	for _, m := range ask {
 		h := s.readyHome(ctx, m)
 		if h == nil {
 			continue
 		}
-		if res, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindOwns, Body: []byte(key)}); err == nil && string(res) == "yes" {
+		res, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindOwns, Body: []byte(key)})
+		if err == nil && string(res) == "yes" {
 			s.remember(kind, id, m)
-			return m
+			return m, nil
 		}
+		no[m] = err == nil
 	}
 	// Nobody's yet: not remembered, since it may be made a moment from now.
-	return ""
+	return "", no
 }
 
 // Writes refuses a write to repo from host unless host holds a project whose repository it is: only the computer

@@ -100,7 +100,7 @@ computer, the chat's count line) keeps the glyphs above.
   label opens the thread. Under it the message is Markdown in the second text tone, since it is quoted: two lines of
   it, then Show more, which opens it in place and reads Show less (the brief's fold, `BriefFold.relayLines`; a
   message a line or two over stays whole). Where the coordinator's message arrives, in the thread, it is a gray
-  bubble labelled Coordinator with its words whole (How a thread starts, below). An open bubble stays open when it
+  bubble labelled Coordinator, folded to six lines when it is long (How a thread starts, below). An open bubble stays open when it
   scrolls away and back. Swift: `Feed/Relay.swift` over `Feed/Bubbles/BriefText.swift`; web: `feed/Relay.tsx` over
   `feed/Fold.tsx`, and `.relay-to` in `thread-links.css`.
 - **Presence** (design system 63). Nothing in the apps spins and nothing says "Thinking". What an agent is doing is
@@ -144,7 +144,10 @@ computer, the chat's count line) keeps the glyphs above.
   folded (Dat, 2026-12-17: "the brief from the coordinator to the thread should be able to truncate"): six lines of
   it, the last fading into the bubble, and under them "Show more" in `text-2` (15 pt medium, 13 on the Mac and the
   web), which opens the whole brief in place and turns into "Show less". A brief that fits in six lines, or runs
-  no more than a third over, is whole with no button. A thread you started yourself shows only your words: they
+  no more than a third over, is whole with no button. A note the coordinator sends the thread later, the bubble
+  labelled "Coordinator", folds by the same rule with the same button (Dat, 2026-12-18: "We should have a show more
+  button and truncate to a specific height"); its Swift is the same `BriefText`, its web `GrayBubble` in
+  `feed/Started.tsx` over `feed/Fold.tsx`. A thread you started yourself shows only your words: they
   are the brief. A thread started before this was recorded shows the brief alone. Swift:
   `Feed/Bubbles/ThreadStart.swift`, `Feed/Bubbles/BriefText.swift`, and `StartLine` and `BriefFold` in the shared
   rules; web: `feed/Started.tsx`, `feed/Brief.tsx`.

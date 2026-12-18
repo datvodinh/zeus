@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -17,7 +18,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// records is a project side open on a database of its own, as a computer that holds records runs it.
+// records is a project side open on a database of its own, as a computer that holds records runs it, with its
+// background passes stopped: only the frames a test sends change the records. The housekeeping pass would move a
+// project's memory and files into git a second after Open, between two reads of a test.
 func records(t *testing.T) *Service {
 	t.Helper()
 	dsn := dbtest.New(t)
@@ -25,6 +28,7 @@ func records(t *testing.T) *Service {
 	if _, err := s.Open(context.Background(), dsn); err != nil {
 		t.Fatal(err)
 	}
+	s.stop()
 	t.Cleanup(s.Close)
 	for _, m := range []string{"mac_a", "mac_b"} {
 		if _, err := s.pool.Exec(t.Context(), `INSERT INTO machines (id, name, role, public_key) VALUES ($1, $1, 'worker', $2)`, m, []byte(m)); err != nil {
@@ -127,6 +131,19 @@ func TestAnOlderCopyIsOpenedForward(t *testing.T) {
 	}
 	if _, has := old.marks()[p.id]; has {
 		t.Fatal("the taken copy is still listed")
+	}
+
+	// Housekeeping then moves the memory and the text files into git, the same on both.
+	old.side.Tick(t.Context())
+	now.side.Tick(t.Context())
+	got, want = rowsHere(t, old, p.id), rowsHere(t, now, p.id)
+	for table, moved := range map[string]string{"memory_entries": `"path":".zeus/memory/fact/`, "project_files": `"blob":"git:`} {
+		if !slices.Equal(got[table], want[table]) {
+			t.Errorf("%s after housekeeping:\n%v\nwant, as taken in one schema:\n%v", table, got[table], want[table])
+		}
+		if slices.ContainsFunc(got[table], func(row string) bool { return !strings.Contains(row, moved) }) {
+			t.Errorf("%s after housekeeping are not all in git: %v", table, got[table])
+		}
 	}
 }
 

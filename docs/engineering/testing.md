@@ -61,6 +61,9 @@ inside calls to a database or another computer, the decisions move into small fu
   in it for malformed, truncated and oversized input that assert an error and no panic.
 - Cases that vary along one axis are a table; cases that share no state run in parallel; files go under a temporary
   folder; waiting is a poll with a deadline or an injected clock.
+- A test that reads what a background pass also writes stops the pass and runs it when it wants its result. The
+  daemon's project side moves a project's memory and text files into git a second after it opens, so the tests that
+  compare its records stop its passes (`records` in `worker/daemon/host`) and call `Tick` themselves.
 - A test's name states the behavior it pins (`TestRunIsLostAfterHeartbeatsInARowWithoutIt`).
 - A new test must be able to fail: break the code by hand once and see it fail.
 - A test file follows the lint and comment rules like any other file and is at most 500 lines. Test files do not

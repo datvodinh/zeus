@@ -126,6 +126,40 @@ func TestAHeartbeatGivesEachComputerItsOwnRunsAndCancelsTheRest(t *testing.T) {
 	}
 }
 
+// After a broker restart a worker's heartbeat can come before the computer that holds its run's project says hello.
+func TestAHeartbeatLeavesARunWhoseProjectsComputerIsAway(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.holder(t, "m1")
+	w.fl.Hold(t, "m-away", &pb.Project{Id: "p-away", Name: "Away"})
+	link := &fakeLink{}
+	worker := computers.NewMachine("m-worker", "worker", link)
+	beat := &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: []string{"r-far"}}}}
+
+	if _, _, err := w.r.FromMachine(t.Context(), worker, beat); err != nil {
+		t.Fatalf("FromMachine: %v", err)
+	}
+	link.mu.Lock()
+	if len(link.events) != 0 {
+		t.Fatalf("the worker was sent %v while the computer that may hold its run was away", link.events)
+	}
+	link.mu.Unlock()
+
+	away := w.holder(t, "m-away", "run:r-far")
+	if _, _, err := w.r.FromMachine(t.Context(), worker, beat); err != nil {
+		t.Fatalf("FromMachine: %v", err)
+	}
+	homestest.Eventually(t, "the run's computer heard of it", func() bool {
+		hbs := away.heartbeats()
+		return len(hbs) == 1 && slices.Equal(hbs[0], []string{"r-far"})
+	})
+	link.mu.Lock()
+	defer link.mu.Unlock()
+	if len(link.events) != 0 {
+		t.Fatalf("the worker was sent %v, want its run left to work", link.events)
+	}
+}
+
 func TestAStreamIsReadFromThePlaceThatHoldsIt(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)

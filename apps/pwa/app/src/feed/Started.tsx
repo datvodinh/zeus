@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { SentFiles } from "../components/files/SentFiles.tsx";
 import { mark } from "../lib/format.ts";
 import { Brief } from "./Brief.tsx";
+import { briefLines } from "./briefFold.ts";
+import { Fold } from "./Fold.tsx";
 
 /** The line above a thread's start: who started it and when. A schedule's own line already says when it runs. */
 export function startLine(title: string, by: string, when: string): string {
@@ -10,7 +12,8 @@ export function startLine(title: string, by: string, when: string): string {
 }
 
 /** A message from the coordinator (design system 67): a bubble of the page's second gray, as wide as its words and
- * never wider than the column. Inside a thread a label names it ("Coordinator", "Coordinator's brief"). */
+ * never wider than the column. Inside a thread a label names it ("Coordinator", "Coordinator's brief"). A long one
+ * folds as the brief does: six lines, then Show more. */
 export function GrayBubble({
   label,
   testId,
@@ -23,7 +26,9 @@ export function GrayBubble({
   return (
     <div className="cbub" data-testid={testId}>
       {label && <div className="cbub-label">{label}</div>}
-      <div className="ctext">{children}</div>
+      <Fold lines={briefLines} className="ctext" testId="note-text" moreId="note-more">
+        {children}
+      </Fold>
     </div>
   );
 }

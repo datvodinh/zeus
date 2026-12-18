@@ -1,14 +1,18 @@
 import XCTest
 
 /// A thread's start (design system 67): a long brief from the coordinator shows six lines with Show more, Show less
-/// folds it again, and a short brief is whole with no button.
+/// folds it again, and a short brief is whole with no button. A long note the coordinator sends later folds the same.
 final class ThreadBriefTests: ShotCase {
     private static var coordinator: String {
         let goal = (1...14).map { "Step \($0): read what the checkout does on Safari and write down each place it differs." }
             .joined(separator: "\\n\\n")
         let start = #"{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":""#
+        let note = (1...14).map { "Check \($0): drag with one finger, pinch with two, and write down what the orbits did." }
+            .joined(separator: "\\n\\n")
+        let tell = #"{"mcp":"message_thread","args":{"thread":"{{last.thread}}","text":""#
         return """
             {"rules":[
+             {"match":["chat.message","start: note"],"steps":[\(start){{env.text}}","needs":{"kind":"code"}}},\(tell)\(note)"}}]},
              {"match":["chat.message","start: long"],"steps":[\(start)\(goal)","needs":{"kind":"code"}}}]},
              {"match":["chat.message","start:"],"steps":[\(start){{env.text}}","needs":{"kind":"code"}}}]},
              {"match":["thread.idle"],"steps":[{"mcp":"post_message","args":{"text":"{{env.name}} is done."}}]},
@@ -17,7 +21,7 @@ final class ThreadBriefTests: ShotCase {
             """
     }
 
-    private static let worker = #"{"rules":[{"match":["start:"],"steps":[{"text":"Read it. Nothing differs."}]}]}"#
+    private static let worker = #"{"rules":[{"match":["Check 1:"],"steps":[{"text":"Checked."}]},{"match":["start:"],"steps":[{"text":"Read it. Nothing differs."}]}]}"#
 
     private func chip(_ title: String) -> XCUIElement {
         let named = NSPredicate(format: "(identifier == 'thread-chip' OR identifier == 'connector') AND label CONTAINS %@", title)
@@ -67,5 +71,33 @@ final class ThreadBriefTests: ShotCase {
         see(el("thread-brief"), 30)
         XCTAssertFalse(el("brief-more").exists, "a brief that fits has no Show more")
         if shots { shot("ThreadBriefShort") }
+    }
+
+    func testALongNoteFromTheCoordinatorFolds() async throws {
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Self.coordinator)
+        try await broker.machine("linux-02", scenario: Self.worker)
+        try await launch()
+        openChat("Billing web")
+        send("start: note")
+        see(text("is done."), 120)
+        hideKeyboard()
+        openThread(chip("start: note"))
+        see(el("coordinator-note"), 30)
+        let more = el("note-more")
+        see(more)
+        // The note's label is the nearest one above its button: the brief's bubble has a label too.
+        let labels = all("bubble-label").allElementsBoundByIndex.filter { $0.frame.maxY <= more.frame.minY }
+        let label = try XCTUnwrap(labels.max { $0.frame.maxY < $1.frame.maxY }, "the note has its label")
+        let words = { more.frame.minY - label.frame.maxY }
+        let folded = words()
+        if shots { shot("ThreadNoteFolded") }
+        XCTAssertEqual(more.label, "Show more")
+        XCTAssertLessThan(folded, 240, "a long note is cut to six lines")
+
+        more.tap()
+        try await eventually("Show more opens the whole note") { words() > folded + 200 }
+        XCTAssertEqual(el("note-more").label, "Show less")
+        XCTAssertTrue(text("Check 14").exists, "the note's last line is there")
     }
 }
