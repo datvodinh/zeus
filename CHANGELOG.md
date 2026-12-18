@@ -5,6 +5,29 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.12.2 (2026-12-18)
+
+### Everywhere
+
+- The coordinator no longer answers twice when it shows an artifact or a file a thread made.
+- The coordinator can show an artifact by its title, and a name the project does not have is refused with the names it
+  has.
+- On a page an agent made, a form's button now works: its submit handler runs. A form is still sent nowhere.
+- Agents are told a page has no dialogs and no storage of its own, so they stop writing pages that need them.
+- When the coordinator's turn fails, the chat says so instead of "every host is at its limit".
+
+### iPhone, iPad and Mac
+
+- On the Mac, VoiceOver opens an artifact from its preview.
+
+### Web and desktop
+
+- At phone width the viewer's bar keeps Comment, Edit and the version on one line.
+
+### Daemon
+
+- A coordinator turn that fails leaves a line in the daemon's log, with how it ended and the error.
+
 ## 1.12.1 (2026-12-17)
 
 ### iPhone, iPad and Mac
