@@ -122,7 +122,7 @@ func TestServePassesOneFileOfTheClaimedVersionUnderTheContentHostsHeaders(t *tes
 	got := rec.Header()
 	csp := got.Get("Content-Security-Policy")
 	for _, part := range []string{
-		"sandbox allow-scripts", "default-src 'none'", "connect-src https://content.zeus.example.com/c/tok/;", "frame-ancestors https://zeus.example.com", "form-action 'none'", "base-uri 'none'",
+		"sandbox allow-scripts allow-forms;", "default-src 'none'", "connect-src https://content.zeus.example.com/c/tok/;", "frame-ancestors https://zeus.example.com", "form-action 'none'", "base-uri 'none'",
 		"script-src https://content.zeus.example.com/c/tok/ https://content.zeus.example.com/lib/ 'unsafe-inline'", "font-src https://content.zeus.example.com/c/tok/ https://content.zeus.example.com/lib/ data:",
 	} {
 		if !strings.Contains(csp, part) {

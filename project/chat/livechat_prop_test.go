@@ -131,3 +131,18 @@ func same(t *rapid.T, a, b []*pb.StreamEvent) {
 		}
 	}
 }
+
+// Bug: the coordinator answered twice whenever it showed an artifact: the card's post named its thread in
+// thread_refs, which alone made the post a note, so the text after it reached the chat as a second message.
+// Property: a post is the wake's reply unless all it does is point at threads.
+func TestAPostThatHandsSomethingOverIsTheReply(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		points := rapid.Bool().Draw(t, "thread_refs")
+		files := rapid.IntRange(0, 3).Draw(t, "files")
+		cards := rapid.IntRange(0, 3).Draw(t, "artifacts")
+		noteOnly := points && files == 0 && cards == 0
+		if got := postIsReply(points, files+cards); got == noteOnly {
+			t.Fatalf("thread_refs %v, %d files, %d artifacts: reply = %v", points, files, cards, got)
+		}
+	})
+}

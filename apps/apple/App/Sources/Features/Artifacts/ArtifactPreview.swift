@@ -41,6 +41,7 @@ struct ArtifactPreview: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { nav.open(.artifact(a.project, a.name)) }
         .accessibilityIdentifier("artifact-preview")
     }
 }
