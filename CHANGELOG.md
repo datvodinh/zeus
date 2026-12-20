@@ -5,6 +5,15 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.13.1 (2026-12-20)
+
+### Broker
+
+- Computers mount the projects' assets from the stack's SeaweedFS. The broker gave them SeaweedFS's address on the
+  stack's own network, which no computer reaches, so the mount never worked. The broker now relays each computer's
+  signed requests for the bucket from its own address, over its HTTPS. A stack that runs SeaweedFS gets this from
+  `mise run configure`, which sets `S3_PUBLIC_ENDPOINT` to the broker's address; run it once after upgrading.
+
 ## 1.13.0 (2026-12-18)
 
 ### Everywhere
