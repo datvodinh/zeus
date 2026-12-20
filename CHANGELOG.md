@@ -5,6 +5,14 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.16.0 (2026-12-20)
+
+### Daemon
+
+- `-remote-helper` and `-remote-sunshine` give a computer a remote desktop: the daemon runs the capture helper when
+  the broker turns it on, sends its stills, and links it to the broker's media process while someone watches. No
+  broker turns it on yet.
+
 ## 1.15.0 (2026-12-20)
 
 ### Broker
