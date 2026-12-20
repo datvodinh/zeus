@@ -94,8 +94,14 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       the helper runs; video only between `OpVideoStart` and `OpVideoStop`),
       Linux (left with Linux): segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
-- [ ] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
-      still as a `ScreenFrame`. Tests: T.16. 2026-12-14: `worker/daemon/remote` built up to the wire: `On` and `Off`
+- [x] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
+      still as a `ScreenFrame`. Tests: T.16. 2026-12-20: the glue is built (`worker/daemon/remotes.go`):
+      `-remote-helper` and `-remote-sunshine` give the computer a remote desktop (`MachineScreen.remote`, `off`, codec
+      h264); `RemoteSwitch` starts and stops the helper in order on the socket's reader; each still goes up as a
+      `ScreenFrame` of `remote:<machine>` with `cover`, and the first one reports `ready`; `ScreenWatch` of
+      `remote:<machine>` dials the session's media address and reports `unavailable`, reason `quic`, when it cannot;
+      off reports `off`; a daemon with no helper answers the switch with `unavailable`, reason `helper`. Tested with
+      a fake helper (`TestTheRemoteDesktopFollowsTheBroker`); end to end waits for the broker's sessions (P2.8). 2026-12-14: `worker/daemon/remote` built up to the wire: `On` and `Off`
       run the helper and hand its stills on; `Watch` dials the media process with the machine certificate (ALPN,
       stream kinds and the hello in `shared/media`), one stream each for video, sound and control, starts the video
       and passes keyframe asks and input down; a link slower than the video drops to the next keyframe and asks for

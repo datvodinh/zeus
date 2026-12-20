@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -31,6 +32,7 @@ import (
 	"example.com/app/worker/daemon/link"
 	"example.com/app/worker/daemon/logins"
 	"example.com/app/worker/daemon/records"
+	"example.com/app/worker/daemon/remote"
 	"example.com/app/worker/daemon/runner"
 	"example.com/app/worker/daemon/update"
 	"example.com/app/worker/daemon/utils/hardware"
@@ -72,6 +74,9 @@ type Config struct {
 	Rclone, RcloneDir string
 	// Service is the service manager that runs this daemon (launchd, systemd, task), or empty when none does.
 	Service string
+	// RemoteHelper is the capture helper and RemoteSunshine the encoder it starts; with no helper this computer has
+	// no remote desktop.
+	RemoteHelper, RemoteSunshine string
 }
 
 // Daemon is one machine's connection to the broker. It is a facade: it composes the parts below, hands each the
@@ -105,6 +110,9 @@ type Daemon struct {
 	mount *bucket.Mount
 	// setup is the Finish setup list it sends with its facts and heartbeats.
 	setup finishSetup
+	// remote is the remote desktop (nil without a capture helper); remoteReady says its first still went up.
+	remote      *remote.Remote
+	remoteReady atomic.Bool
 }
 
 // New prepares a paired daemon.
@@ -150,6 +158,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return d.runner.Count() + d.coord.Count() })
 	d.updater.UnderService = cfg.Service != ""
+	d.remote = d.newRemote()
 	return d, nil
 }
 
@@ -165,7 +174,7 @@ func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: runner.SandboxBin() != "",
-		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0},
+		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg)},
 		Hardware: hardware.Info(), Editor: editor.Offered(cfg.EditorCmd),
 	}
 	for _, n := range adapters.Names() {
@@ -210,6 +219,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer d.host.Close()
 	defer d.editors.StopAll()
 	defer d.coord.WaitClones()
+	if d.remote != nil {
+		defer d.remote.Off()
+	}
 	// How busy the computer is, read apart from the heartbeats that carry it.
 	go hardware.Watch(ctx, 10*time.Second)
 	go d.logins.WatchFound(ctx, d.Facts().Harnesses, d.cfg.SignInLook)
@@ -315,7 +327,13 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.runner.Cancel(k.RunCancel.Run, k.RunCancel.Reason)
 	case *pb.Event_RunSetModel:
 		go d.runner.SetModel(k.RunSetModel.Run, k.RunSetModel.Model)
+	case *pb.Event_RemoteSwitch:
+		d.remoteSwitch(k.RemoteSwitch.On)
 	case *pb.Event_ScreenWatch:
+		if isRemote(k.ScreenWatch.Desktop) {
+			go d.remoteWatch(d.Life(), k.ScreenWatch)
+			return
+		}
 		if k2 := d.desks.Find(desktops.Key(k.ScreenWatch.Desktop, k.ScreenWatch.Run)); k2 != nil {
 			k2.SetWatch(k.ScreenWatch)
 		}
