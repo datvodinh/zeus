@@ -4,6 +4,7 @@ package baotest
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -23,7 +24,12 @@ type KV struct {
 
 	mu      sync.Mutex
 	secrets map[string]map[string]string
-	writes  int
+	// versions is each path's newest version, as KV v2 counts them: 0 for none, back to 0 when deleted.
+	versions map[string]int
+	// afterRead runs once, after the next read of its path has been answered: another writer in between.
+	afterRead map[string]func()
+	noPatch   bool
+	writes    int
 	// Down makes every call fail as an unreachable store would.
 	down bool
 }
@@ -31,7 +37,7 @@ type KV struct {
 // New starts a fake and writes its token to a file under the test's folder.
 func New(t testing.TB) *KV {
 	t.Helper()
-	k := &KV{secrets: map[string]map[string]string{}}
+	k := &KV{secrets: map[string]map[string]string{}, versions: map[string]int{}, afterRead: map[string]func(){}}
 	srv := httptest.NewServer(http.HandlerFunc(k.serve))
 	t.Cleanup(srv.Close)
 	k.URL = srv.URL
@@ -67,6 +73,29 @@ func (k *KV) Writes() int {
 	return k.writes
 }
 
+// Write puts a secret at path (under secret/) as another client would, a new version.
+func (k *KV) Write(path string, values map[string]string) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.secrets[path] = values
+	k.versions[path]++
+	k.writes++
+}
+
+// AfterNextRead runs f once, right after the next read of path is answered and before its reader goes on.
+func (k *KV) AfterNextRead(path string, f func()) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.afterRead[path] = f
+}
+
+// SetReadOnlyBroker makes the policy the broker's own, which lets it read secret/broker but not patch it.
+func (k *KV) SetReadOnlyBroker(on bool) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.noPatch = on
+}
+
 // SetDown makes the store refuse every call, or answer again.
 func (k *KV) SetDown(down bool) {
 	k.mu.Lock()
@@ -81,6 +110,12 @@ func answer(w http.ResponseWriter, status int, body any) {
 }
 
 func (k *KV) serve(w http.ResponseWriter, r *http.Request) {
+	var after func()
+	defer func() {
+		if after != nil {
+			after()
+		}
+	}()
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if k.down {
@@ -91,8 +126,25 @@ func (k *KV) serve(w http.ResponseWriter, r *http.Request) {
 		answer(w, http.StatusForbidden, map[string]any{"errors": []string{"permission denied"}})
 		return
 	}
+	if r.URL.Path == "/v1/sys/capabilities-self" {
+		var in struct {
+			Paths []string `json:"paths"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		caps := []string{"read"}
+		if !k.noPatch {
+			caps = append(caps, "patch")
+		}
+		data := map[string]any{}
+		for _, p := range in.Paths {
+			data[p] = caps
+		}
+		answer(w, http.StatusOK, map[string]any{"data": data})
+		return
+	}
 	if path, ok := strings.CutPrefix(r.URL.Path, "/v1/secret/metadata/"); ok && r.Method == http.MethodDelete {
 		delete(k.secrets, path)
+		delete(k.versions, path)
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -108,18 +160,47 @@ func (k *KV) serve(w http.ResponseWriter, r *http.Request) {
 			answer(w, http.StatusNotFound, map[string]any{"errors": []string{}})
 			return
 		}
-		answer(w, http.StatusOK, map[string]any{"data": map[string]any{"data": s, "metadata": map[string]any{"version": 1}}})
+		answer(w, http.StatusOK, map[string]any{"data": map[string]any{"data": s, "metadata": map[string]any{"version": k.versions[path]}}})
+		after = k.afterRead[path]
+		delete(k.afterRead, path)
 	case http.MethodPost, http.MethodPut:
 		var in struct {
-			Data map[string]string `json:"data"`
+			Data    map[string]string `json:"data"`
+			Options struct {
+				CAS *int `json:"cas"`
+			} `json:"options"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 			answer(w, http.StatusBadRequest, map[string]any{"errors": []string{err.Error()}})
 			return
 		}
+		if in.Options.CAS != nil && *in.Options.CAS != k.versions[path] {
+			answer(w, http.StatusBadRequest, map[string]any{"errors": []string{"check-and-set parameter did not match the current version"}})
+			return
+		}
 		k.secrets[path] = in.Data
+		k.versions[path]++
 		k.writes++
-		answer(w, http.StatusOK, map[string]any{"data": map[string]any{"version": 1}})
+		answer(w, http.StatusOK, map[string]any{"data": map[string]any{"version": k.versions[path]}})
+	case http.MethodPatch:
+		if k.noPatch {
+			answer(w, http.StatusForbidden, map[string]any{"errors": []string{"permission denied"}})
+			return
+		}
+		var in struct {
+			Data map[string]string `json:"data"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil || r.Header.Get("Content-Type") != "application/merge-patch+json" {
+			answer(w, http.StatusBadRequest, map[string]any{"errors": []string{"not a merge patch"}})
+			return
+		}
+		merged := map[string]string{}
+		maps.Copy(merged, k.secrets[path])
+		maps.Copy(merged, in.Data)
+		k.secrets[path] = merged
+		k.versions[path]++
+		k.writes++
+		answer(w, http.StatusOK, map[string]any{"data": map[string]any{"version": k.versions[path]}})
 	default:
 		answer(w, http.StatusMethodNotAllowed, map[string]any{"errors": []string{"unsupported operation"}})
 	}

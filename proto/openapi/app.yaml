@@ -21,7 +21,7 @@ tags:
   - name: artifacts
     description: What worker threads publish, for a signed-in app. An html page runs only on the content host, at the address open signs (/c/<token>/, outside this spec)
   - name: github
-    description: The broker's GitHub App, made with GitHub's manifest flow from the one-use link `broker -cmd github-app` prints. No session; the link's state is the proof
+    description: The broker's GitHub App, made with GitHub's manifest flow from a one-use link, which the operator's command prints (`broker -cmd github-app`) or the owner asks for in the app (`githubAppBegin`). The link's own routes take no session; the link's state is the proof
   - name: install
     description: Install scripts, daemon binaries and health, for anyone
 components:
@@ -1058,7 +1058,7 @@ paths:
       operationId: githubAppCallback
       tags: [github]
       summary: Where GitHub sends the browser back once the App is made
-      description: Uses the link up and hands the code to the waiting command, which exchanges it for the App's id and key. Refused (403) for a wrong, used or expired state; 409 once the broker has a GitHub App.
+      description: Uses the link up. A link the command made hands the code to the waiting command, which exchanges it for the App's id and key, and the answer is a page that says to go back to the terminal. A link the owner asked for in the app is finished here, where the broker exchanges the code, keeps the id and key in OpenBao, answers 303 to GitHub's page that installs the App, and starts over with the App a moment later. Refused (403) for a wrong, used or expired state; 409 once the broker has a GitHub App; 502 when GitHub or OpenBao would not do their part, with a page that says where to delete the App if GitHub made it.
       parameters:
         - name: state
           in: query
@@ -1075,6 +1075,70 @@ paths:
           description: A page that says to go back to the terminal; it carries no secret
           content:
             text/html: {}
+        "303":
+          $ref: "#/components/responses/Redirect"
+        "502":
+          description: GitHub or OpenBao would not do their part; a page that says why and, if GitHub made the App, where to delete it. It carries no secret
+          content:
+            text/html: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/github/app:
+    get:
+      operationId: githubAppStatus
+      tags: [github]
+      summary: Where the broker's GitHub App stands, for the broker's owner
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Whether the broker has an App, where GitHub installs it, and on how many accounts it is installed. `install_url` is empty and `installations` 0 without an App. 403 for anyone but the owner of the broker's first workspace
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configured, install_url, installations]
+                properties:
+                  configured:
+                    type: boolean
+                  install_url:
+                    type: string
+                  installations:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/github/app/begin:
+    post:
+      operationId: githubAppBegin
+      tags: [github]
+      summary: Make the one-use link that has GitHub create the broker's App
+      description: For the broker's owner, with a passkey step-up in the last two minutes (428 when there is none, 403 for anyone else). 409 once the broker has an App, or while another link waits; 503 when the broker could not keep an App's key in OpenBao (its policy lacks patch on secret/broker), where `mise run configure --github-app` still works. The link is followed by the owner's browser, which goes to GitHub, and back to `githubAppCallback`.
+      security:
+        - session: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                org:
+                  type: string
+                  description: A GitHub organization to make the App in; empty for the owner's own GitHub account
+                name:
+                  type: string
+                  description: The App's name, letters, digits, spaces, dots and dashes, at most 34; the broker's address when empty
+      responses:
+        "200":
+          description: The link, valid once for 10 minutes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url:
+                    type: string
         default:
           $ref: "#/components/responses/Error"
   /v1/install.sh:

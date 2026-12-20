@@ -11,7 +11,7 @@ import (
 func TestClaimIsOneUse(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Now()
-	state, _, err := begin(dir, "", "app", now)
+	state, _, err := begin(dir, "", "app", false, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,13 +35,13 @@ func TestClaimIsOneUse(t *testing.T) {
 func TestOneLinkWaitsAtATime(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Now()
-	if _, _, err := begin(dir, "", "app", now); err != nil {
+	if _, _, err := begin(dir, "", "app", false, now); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := begin(dir, "", "app", now); !errors.Is(err, errWaiting) {
+	if _, _, err := begin(dir, "", "app", false, now); !errors.Is(err, errWaiting) {
 		t.Fatalf("second link: %v", err)
 	}
-	if _, _, err := begin(dir, "", "app", now.Add(TTL)); err != nil {
+	if _, _, err := begin(dir, "", "app", false, now.Add(TTL)); err != nil {
 		t.Fatalf("after the first expired: %v", err)
 	}
 }
@@ -51,14 +51,14 @@ func TestBeginRefusesALeftoverKey(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, KeyFile), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := begin(dir, "", "app", time.Now()); err == nil {
+	if _, _, err := begin(dir, "", "app", false, time.Now()); err == nil {
 		t.Fatal("began with a key from an earlier run")
 	}
 }
 
 func TestForgetLeavesAnotherLink(t *testing.T) {
 	dir := t.TempDir()
-	state, _, err := begin(dir, "", "app", time.Now())
+	state, _, err := begin(dir, "", "app", false, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

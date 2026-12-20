@@ -129,8 +129,8 @@ type Config struct {
 	SMTPURL, MailFrom                                              string
 	MailOutbox                                                     bool
 	GitHubClientID, GitHubClientSecret, GitHubWebURL, GitHubAPIURL string
-	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker.
-	GitHubAppID, GitHubAppKeyFile string
+	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker, in a file or as base64 of its PEM (a file wins).
+	GitHubAppID, GitHubAppKeyFile, GitHubAppKeyB64 string
 	// Checkpoints: the largest archive carried by a move (bigger asks to push a work branch), and how long a
 	// resolved thread's checkpoints are kept.
 	CheckpointMaxBytes                                             int64

@@ -26,6 +26,8 @@ type control struct {
 	titles []string
 	// err is what the next failing call returns.
 	err error
+	// leaseErr is what LeaseSecrets returns: a connection the control side could not read.
+	leaseErr error
 }
 
 func (c *control) note(format string, args ...any) {
@@ -56,8 +58,11 @@ func (c *control) RecordLease(_ context.Context, kind, name string, r store.Run,
 	c.note("record %s %s %s %d", kind, name, r.ID, exp.UnixMilli())
 }
 
-func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) {
+func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) error {
 	c.note("lease %s %s %v", d.ID, r.ID, secrets)
+	if c.leaseErr != nil {
+		return c.leaseErr
+	}
 	c.mu.Lock()
 	c.titles = append(c.titles, title)
 	c.mu.Unlock()
@@ -65,6 +70,7 @@ func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.
 		l.Env[s] = "value-of-" + s
 	}
 	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "stripe", Hosts: []string{"api.stripe.com"}})
+	return nil
 }
 
 func (c *control) Scopes(context.Context) []store.ListRunCredentialsRow {

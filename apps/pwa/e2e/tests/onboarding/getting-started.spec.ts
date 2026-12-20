@@ -29,8 +29,9 @@ test("Getting started lists the five items, ticks them as they happen, and stays
   for (const k of ["computer", "github", "project"])
     await expect(list.getByTestId(`gs-${k}`)).toHaveAttribute("data-done", "false");
 
-  // The GitHub App is the operator's: the item shows the command, with Copy.
+  // The owner makes the App from the item; the command stays below it for whoever runs the broker.
   await list.getByTestId("gs-github").click();
+  await expect(list.getByTestId("create-github-app")).toBeVisible();
   await expect(list.getByTestId("github-app-command")).toContainText("mise run configure --github-app");
 
   // A computer approved elsewhere ticks its item without a reload.

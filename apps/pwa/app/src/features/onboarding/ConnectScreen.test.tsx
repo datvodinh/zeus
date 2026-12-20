@@ -30,3 +30,33 @@ test.each([true, false])(
     expect(client.sentOf("credentialList")).toEqual([]);
   },
 );
+
+test("an App that reaches no repository is not called connected, and the owner is sent to install it", async () => {
+  vi.stubGlobal("fetch", () =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({
+          configured: true,
+          install_url: "https://github.com/apps/x/installations/new",
+          installations: 0,
+        }),
+      ),
+    ),
+  );
+  show({ app: true });
+  expect((await screen.findByTestId("github-row")).textContent).toContain("reaches no repository");
+  expect(screen.queryByTestId("connected")).toBeNull();
+  expect((await screen.findByTestId("install-github-app")).getAttribute("href")).toContain(
+    "/installations/new",
+  );
+  vi.unstubAllGlobals();
+});
+
+test("a broker with no App gives its owner Create GitHub App", async () => {
+  vi.stubGlobal("fetch", () =>
+    Promise.resolve(new Response(JSON.stringify({ configured: false, install_url: "", installations: 0 }))),
+  );
+  show({ app: false });
+  expect(await screen.findByTestId("create-github-app")).toBeTruthy();
+  vi.unstubAllGlobals();
+});

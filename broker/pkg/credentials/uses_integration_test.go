@@ -61,7 +61,9 @@ func TestRevokeInAThreadAsksItsComputerAndEndsItsLeaseOnly(t *testing.T) {
 		k.s.Allow(t.Context(), seam.ConnectionAt{Project: "p1", Thread: th, Title: th}, "stripe")
 		r := run("r-"+th, "m1")
 		r.ThreadID = th
-		k.s.LeaseSecrets(t.Context(), d, r, th, []string{"stripe"}, &pb.Lease{})
+		if err := k.s.LeaseSecrets(t.Context(), d, r, th, []string{"stripe"}, &pb.Lease{}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	k.s.Allow(t.Context(), seam.ConnectionAt{Project: "p1", Schedule: "s1", Title: "nightly"}, "stripe")
 

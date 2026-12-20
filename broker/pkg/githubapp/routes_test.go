@@ -29,7 +29,7 @@ func TestPersonalAccountAction(t *testing.T) {
 
 func TestCallbackRefusals(t *testing.T) {
 	dir := t.TempDir()
-	state, _, err := begin(dir, "", "app", time.Now())
+	state, _, err := begin(dir, "", "app", false, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

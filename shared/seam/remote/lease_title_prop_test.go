@@ -32,7 +32,9 @@ func TestALeaseCarriesItsThreadsTitle(t *testing.T) {
 			l.Env = got.Env
 			want = ""
 		} else {
-			s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), run, title, secrets, l)
+			if err := s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), run, title, secrets, l); err != nil {
+				rt.Fatal(err)
+			}
 		}
 		if !slices.Equal(s.control.titles, []string{want}) {
 			rt.Fatalf("the control side got titles %q, want %q", s.control.titles, want)

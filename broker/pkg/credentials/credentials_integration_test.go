@@ -75,6 +75,7 @@ type kit struct {
 	s    *Service
 	h    *host
 	pool *pgxpool.Pool
+	bao  *baotest.KV
 	me   auth.Identity
 }
 
@@ -88,7 +89,7 @@ func newKit(t *testing.T) *kit {
 		t.Fatalf("lease: %v", err)
 	}
 	h := &host{replaced: make(chan struct{}, 16), runs: map[string]store.Run{}}
-	return &kit{s: New(q, l, h), h: h, pool: pool, me: auth.Identity{UserID: "u1"}}
+	return &kit{s: New(q, l, h), h: h, pool: pool, bao: bao, me: auth.Identity{UserID: "u1"}}
 }
 
 func (k *kit) set(t *testing.T, c *pb.CredentialSet) {
@@ -139,12 +140,16 @@ func TestLeaseSecretsGivesNothingForNoSecretsOrAnUnknownComputer(t *testing.T) {
 	k := newKit(t)
 	k.set(t, conn("deploy", "DEPLOY", "v"))
 	l := &pb.Lease{}
-	k.s.LeaseSecrets(t.Context(), computers.NewMachine("ghost", "ghost", nil), run("r1", "ghost"), "", []string{"deploy"}, l)
+	if err := k.s.LeaseSecrets(t.Context(), computers.NewMachine("ghost", "ghost", nil), run("r1", "ghost"), "", []string{"deploy"}, l); err != nil {
+		t.Fatal(err)
+	}
 	if l.Env == nil || len(l.Env) != 0 {
 		t.Fatalf("env = %v, want an empty map", l.Env)
 	}
 	d := k.machine(t)
-	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1"), "", nil, l)
+	if err := k.s.LeaseSecrets(t.Context(), d, run("r1", "m1"), "", nil, l); err != nil {
+		t.Fatal(err)
+	}
 	if len(l.Env) != 0 {
 		t.Fatalf("env = %v for a thread that names no secret", l.Env)
 	}
@@ -156,7 +161,9 @@ func TestRevokeEndsLeasesCancelsTheirLiveRunsAndDeletesWhenAsked(t *testing.T) {
 	d := k.machine(t)
 	k.set(t, conn("deploy", "DEPLOY", "v"))
 	for _, r := range []store.Run{run("r-live", "m1"), run("r-done", "m1"), run("r-unknown", "m1")} {
-		k.s.LeaseSecrets(t.Context(), d, r, "", []string{"deploy"}, &pb.Lease{})
+		if err := k.s.LeaseSecrets(t.Context(), d, r, "", []string{"deploy"}, &pb.Lease{}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	done := run("r-done", "m1")
 	done.State = "finished"

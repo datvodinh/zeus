@@ -393,10 +393,11 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   you add a worker, sign each agent in on that computer: run its own sign-in there, for example `claude` or `codex
   login`. You can also set the agent's key in the environment the worker's daemon runs in." and "The worker's page
   then shows the agent under Signed in. A sign-in stays on its worker.", then the GitHub row and one Continue.
-  The row reads `repository.list` and stores nothing: with the broker's App, "GitHub App" and "Connected · 12
-  repositories"; without it, "This broker has no GitHub App." and the command whoever runs the broker runs
-  (`mise run configure --github-app`, with Copy), as New Project says it. There is no Connect, no token and no GitHub
-  sign-in here.
+  The row reads `repository.list` and stores nothing: with the broker's App reaching repositories, "GitHub App" and
+  "Connected · 12 repositories"; with an App that reaches none, "The GitHub App reaches no repository." and, for the
+  broker's owner, Install on GitHub; without an App, "This broker has no GitHub App.", Create GitHub App for the
+  owner and the command whoever runs the broker runs (`mise run configure --github-app`, with Copy), as New Project
+  says it. There is no Connect, no token and no GitHub sign-in here.
 - **Connections** (Machines > Connections, `/machines/connections/<name>`, `features/connections/`,
   `components/connections/`; connectors P8): the list holds connections only, never the GitHub token. A row is the
   name, the first line of What it is for, and where it is allowed ("Allowed in 2 threads · 1 schedule", or "Not
@@ -509,11 +510,13 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
 - **Getting started** (`features/getting-started`, guided-onboarding D4): after onboarding, the first run's five
   items head the sidebar (`MacSidebar`, under New Project) and, under 700 wide, the Projects page: Claim the broker
   (done once signed in), Add a passkey (`passkeys` in the auth state), Pair a computer (an approved computer in the
-  fleet view), Add the GitHub App (`repository.list`'s `app`, asked again when the socket comes back, as it does
-  after the broker restarts to take the App) and Create a project (dimmed until a computer and the App are there).
-  The head reads "Getting Started · N of 5". An undone item is a button to its one step: Settings > Accounts, Add a
-  Machine (`/machines/new`), the command `mise run configure --github-app` with Copy for whoever runs the broker,
-  New Project. The list goes when the owner dismisses it, or on the visit after the one that saw every item ticked;
+  fleet view), Add the GitHub App (done when `repository.list` says `app` and lists at least one repository, asked
+  again when the socket comes back, as it does after the broker restarts to take the App) and Create a project
+  (dimmed until a computer and a reachable repository are there). The head reads "Getting Started · N of 5". An
+  undone item is a button to its one step: Settings > Accounts, Add a Machine (`/machines/new`), for the broker's
+  owner Create GitHub App (`githubApp.begin`: a passkey, then GitHub's page) or, once the App is made, Install on
+  GitHub (the link `GET /v1/github/app` gives), with the command `mise run configure --github-app` and Copy
+  below for whoever runs the broker, New Project. The list goes when the owner dismisses it, or on the visit after the one that saw every item ticked;
   both are kept in this browser (`localStorage` `gettingStarted`), not with the owner's settings
   ([gaps.md](../engineering/gaps.md)).
 - The build is served by a web server of its own (nginx in the stack's `web` container, `deploy/web/nginx.conf`),
@@ -763,8 +766,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   computers that have it checked out, a repository another project of the workspace has dimmed with "Used by another
   project" (one a project of another workspace has is not marked, and Create is refused for it), and
   "Make a new private repository" (named from the project's name, in the App's organization) when the App is on one.
-  Create stays off until one is chosen. With no GitHub App the group says so with the command that adds it (`mise run
-  configure --github-app`, with Copy on the web), and Create stays off.
+  Create stays off until one is chosen. With an App that reaches none the sentence stays and the broker's owner gets
+  Install on GitHub. With no GitHub App the group says so, gives the owner Create GitHub App and shows the command
+  (`mise run configure --github-app`, with Copy on the web), and Create stays off.
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:

@@ -25,8 +25,12 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   connection's values by the variable each reaches a run as, written whole on each change, and
   `workspaces/<workspace>/github-token` holds `{"token": …}`. Postgres keeps only each connection's row and each
   value's variable and hint in `credential_values (kind, name, key, hint)`; no value and no sealed value is there, so
-  a database dump with the data folder holds none, and OpenBao's audit log can record every read. Deleting a
-  connection deletes its secret with every version. One mount with a prefix a workspace, not a mount each: the
+  a database dump with the data folder holds none, and OpenBao's audit log can record every read. A save writes
+  OpenBao before Postgres, so one OpenBao refuses makes nothing, and writes only over the version it read (KV v2's
+  check-and-set): of two saves of one connection at once the second is refused with `conflict` ("\<name\> changed
+  while you saved it"). Deleting a connection deletes its secret with every version, then its row, so a delete
+  OpenBao refuses keeps the connection to delete again. Each part of a name is escaped in OpenBao's address, so a
+  name holding `?`, `#` or `%` is a secret of its own. One mount with a prefix a workspace, not a mount each: the
   broker's token cannot mount an engine, and its policy reaches only `secret/data/workspaces/*`
   ([run-a-broker.md](run-a-broker.md#openbao)). A broker without OpenBao does not start. OpenBao changes where a
   value is, not who may use it: that is still the leases and grants below, and machines never talk to OpenBao.
@@ -59,7 +63,8 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   ("Say what the connection is for: …"), no value ("A connection needs at least one value"), a bad variable name, a
   key twice, a new key without a value, and a model key variable ("\<KEY\> is a model key: it is set on the worker,
   not stored here"). `CredentialInfo` carries the description and the keys with their hints (`CredentialKey {key,
-  hint}`). Values are addressed by connection and key, so moving them into OpenBao later changes only the store.
+  hint}`). A new connection's name is letters, digits, `.`, `_` and `-`, with `/` between parts, at most 100
+  characters (`stripe/deploy-key`); one named before this rule keeps its name.
   A connection may name its **hosts** (`hosts`: up to 16 host names, or `*.` and a domain; no scheme, port or
   path), where its values are used. They are optional and guard nothing on their own: the run's brief names them,
   and a thread allowed the connection may reach them without a network question. A host that is not a host name is
@@ -75,7 +80,11 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 - **Task secrets.** A thread's `needs.secrets` names connections (the coordinator's `start_thread`;
   its `connections` tool lists them without values). The broker leases each one whose computers allow this run as
   every one of its values, each under its own variable, and names its hosts in `Lease.connectors` (name and hosts,
-  never a value) for the brief; each is recorded as one lease, extended when the run leases again.
+  never a value) for the brief; each is recorded as one lease, extended when the run leases again. When OpenBao
+  cannot read one the thread is allowed, the whole lease is refused with `unavailable`, naming it ("the connection
+  \<name\> could not be read from OpenBao"): a run starting then fails with that line in its thread rather than
+  start without the values, and a run allowed it while it works goes on and is told its variables are not in its
+  file.
 - **Approval once per thread** (contract v1.78). The broker leases only the connections a person allowed the
   thread, or that the thread's schedule names as a person saved it (`inbox.ConnectorApproved`). At its start the
   daemon asks for each connection the thread names (an approval, `action` `secret`, `detail` its name): one
@@ -149,7 +158,7 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   shows it: the apps show where a connection is allowed (above). A lease keeps the title of its run's thread, which
   the project side sends with the question. The expiry on a lease is a record: a value already in a process's
   environment stays there until the process ends. Revoking or deleting a connection ends every run holding it.
-- **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`). The daemon sets itself as git's only
+- **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`, or `BROKER_GITHUB_APP_KEY_B64` for an App made in the app). The daemon sets itself as git's only
   credential helper (`GIT_CONFIG_*`, user helpers cleared, `GIT_TERMINAL_PROMPT=0`); on each request the broker mints a
   one-hour installation token that only reads (`contents: read`), for the run's task repositories only. A token that
   writes never leaves the broker: a push passes its gate ([The push gate](#the-push-gate)). Pull
@@ -165,8 +174,7 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   branch, a pull request, a merge) only for the computer that holds the project, and a repository belongs to one
   project across every workspace (`homes.Writes`, `repositoryTaken`). Making a project checks that the App reaches its repository and may push
   there, and the App makes a new one only for the broker's first workspace.
-- **Daemon-side.** Leased values are kept in memory for the run only (a connection with hosts: in its proxy only),
-  used to redact checkpoints, and never logged.
+- **Daemon-side.** Leased values are kept in memory for the run only, used to redact checkpoints, and never logged.
   Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so settings do not leak in
   or out; Claude Code, and Codex where the computer's own Codex is signed in, run on the computer's own sign-in, so a
   computer that is already signed in is never asked again.

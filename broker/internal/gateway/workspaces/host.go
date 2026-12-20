@@ -30,7 +30,6 @@ import (
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/certmanager"
 	"example.com/app/broker/pkg/github"
-	"example.com/app/broker/pkg/githubapp"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/shared/common"
 	"example.com/app/shared/common/artifact"
@@ -55,6 +54,8 @@ type Host struct {
 	signer *content.Signer
 	// home is the first workspace: the one a broker had before it served several.
 	home string
+	// Restart starts the broker over with these variables added, once the owner made its GitHub App; nil does not.
+	Restart func(env []string)
 	// via takes the computers that come in through the public address ("via+" daemon URL), nil without one.
 	via *reach.Listener
 	// web serves the web app at / from its web server. Nil serves nothing there.
@@ -141,7 +142,7 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 	if h.apns, err = push.New(cfg.APNsKeyFile, cfg.APNsKeyID, cfg.APNsTeamID, cfg.APNsURL); err != nil {
 		return nil, err
 	}
-	if h.gh, err = github.Load(cfg.GitHubAppID, cfg.GitHubAppKeyFile, cfg.GitHubAPIURL, cfg.GitHubWebURL); err != nil {
+	if h.gh, err = loadApp(&cfg); err != nil {
 		return nil, err
 	}
 	// The repository token from Connect GitHub goes into the vault of the workspace of the person who connected.
@@ -422,7 +423,9 @@ func (h *Host) appMux() http.Handler {
 			return
 		}
 	})))
-	githubapp.New(githubapp.Config{DataDir: h.cfg.DataDir, PublicURL: h.cfg.PublicURL, WebURL: h.cfg.GitHubWebURL, Configured: h.gh != nil}).Routes(mux)
+	app := h.githubApp()
+	app.Routes(mux)
+	app.AppRoutes(mux, h.auth.Require)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /c/{token}/{path...}", h.content)
 	mux.HandleFunc("/c/", http.NotFound)

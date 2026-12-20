@@ -27,9 +27,10 @@ func (v vaulted) Connections(context.Context) []*pb.CredentialInfo {
 	return nil
 }
 
-func (v vaulted) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, _ string, _ []string, l *pb.Lease) {
+func (v vaulted) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, _ string, _ []string, l *pb.Lease) error {
 	maps.Copy(l.Env, v.values)
 	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "api", Hosts: []string{"api.example.com"}})
+	return nil
 }
 func (vaulted) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
 
@@ -64,7 +65,9 @@ func TestASecretCrossesOnlyToTheComputerItIsGrantedTo(t *testing.T) {
 			},
 		}
 		got := &pb.Lease{Env: map[string]string{}}
-		c.LeaseSecrets(context.Background(), runner, store.Run{ID: "r_1"}, "", []string{"any"}, got)
+		if err := c.LeaseSecrets(context.Background(), runner, store.Run{ID: "r_1"}, "", []string{"any"}, got); err != nil {
+			t.Fatal(err)
+		}
 		for _, v := range want.values {
 			for _, body := range crossed {
 				if bytes.Contains(body, []byte(v)) {

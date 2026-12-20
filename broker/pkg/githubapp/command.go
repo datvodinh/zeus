@@ -37,7 +37,7 @@ func Run(ctx context.Context, cfg Config, org, name string, out, msg io.Writer) 
 	if !nameRE.MatchString(name) {
 		return fmt.Errorf("%q is not a GitHub App name: letters, digits, spaces, dots, dashes; at most 34", name)
 	}
-	state, l, err := begin(cfg.DataDir, org, name, time.Now())
+	state, l, err := begin(cfg.DataDir, org, name, false, time.Now())
 	if err != nil {
 		return err
 	}

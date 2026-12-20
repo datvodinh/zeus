@@ -39,6 +39,8 @@ type link struct {
 	Expires time.Time `json:"expires"`
 	Org     string    `json:"org,omitempty"`
 	Name    string    `json:"name"`
+	// Web is a link the owner asked for in the app: the broker itself finishes it, no command waits for the code.
+	Web bool `json:"web,omitempty"`
 }
 
 func hashOf(state string) string {
@@ -66,7 +68,7 @@ func writeFile(path string, b []byte) error {
 }
 
 // begin makes a link for an App called name, in org or the person's own account, and gives its state.
-func begin(dir, org, name string, now time.Time) (string, link, error) {
+func begin(dir, org, name string, web bool, now time.Time) (string, link, error) {
 	if l, err := readLink(dir); err == nil && now.Before(l.Expires) {
 		return "", link{}, errWaiting
 	}
@@ -75,7 +77,7 @@ func begin(dir, org, name string, now time.Time) (string, link, error) {
 	}
 	_ = os.Remove(filepath.Join(dir, codeFile))
 	state := ids.Token(32)
-	l := link{Hash: hashOf(state), Expires: now.Add(TTL), Org: org, Name: name}
+	l := link{Hash: hashOf(state), Expires: now.Add(TTL), Org: org, Name: name, Web: web}
 	b, err := json.Marshal(l)
 	if err != nil {
 		return "", link{}, err

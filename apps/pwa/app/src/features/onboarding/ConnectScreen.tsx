@@ -2,6 +2,7 @@ import { Icon } from "@app/ui";
 import { CommandBox, GITHUB_APP_COMMAND } from "../../components/form/CommandBox.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
+import { GithubAppAction } from "../../components/repository/GithubAppAction.tsx";
 import { useLoad } from "../../hooks/useClient.ts";
 import { Onb } from "./Onb.tsx";
 
@@ -39,9 +40,9 @@ export function ConnectScreen({ onContinue }: { onContinue: () => void }) {
   );
 }
 
-/** The broker's GitHub App, which whoever runs the broker adds; the owner has nothing to connect. */
+/** The broker's GitHub App: the owner makes it and installs it from here, and nothing is connected or stored. */
 function GitHubApp({ app, repositories: n }: { app: boolean; repositories: number }) {
-  if (app)
+  if (app && n > 0)
     return (
       <Grp>
         <MCell
@@ -54,6 +55,25 @@ function GitHubApp({ app, repositories: n }: { app: boolean; repositories: numbe
           testId="github-row"
         />
       </Grp>
+    );
+  if (app)
+    return (
+      <>
+        <Grp>
+          <MCell
+            testId="github-row"
+            label={
+              <span className="col" style={{ gap: 1 }}>
+                <span className="err">The GitHub App reaches no repository.</span>
+                <span className="t-fn l2" style={{ whiteSpace: "normal" }}>
+                  Install it on the repositories projects may use.
+                </span>
+              </span>
+            }
+          />
+        </Grp>
+        <GithubAppAction app />
+      </>
     );
   return (
     <>
@@ -70,6 +90,7 @@ function GitHubApp({ app, repositories: n }: { app: boolean; repositories: numbe
           }
         />
       </Grp>
+      <GithubAppAction app={false} />
       <CommandBox command={GITHUB_APP_COMMAND} testId="github-app-command" />
     </>
   );

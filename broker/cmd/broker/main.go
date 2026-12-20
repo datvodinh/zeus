@@ -115,6 +115,7 @@ func main() {
 	cfg.GitHubAPIURL = os.Getenv("BROKER_GITHUB_API_URL")
 	cfg.GitHubAppID = os.Getenv("BROKER_GITHUB_APP_ID")
 	cfg.GitHubAppKeyFile = os.Getenv("BROKER_GITHUB_APP_KEY_FILE")
+	cfg.GitHubAppKeyB64 = os.Getenv("BROKER_GITHUB_APP_KEY_B64")
 	cfg.AppleClientID = os.Getenv("BROKER_APPLE_CLIENT_ID")
 	cfg.AppleTeamID = os.Getenv("BROKER_APPLE_TEAM_ID")
 	cfg.AppleKeyID = os.Getenv("BROKER_APPLE_KEY_ID")
@@ -250,6 +251,7 @@ func main() {
 		stop()
 		os.Exit(1)
 	}
+	s.Restart = reexec
 	if err := s.Run(ctx); err != nil {
 		logger.Error("run", "err", err)
 		os.Exit(1)

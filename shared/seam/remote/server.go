@@ -134,7 +134,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if d := s.Online.Get(machine); a.err == nil && d != nil && machine == to {
 			// An older project computer: plain values only, never a connection bound to hosts.
 			l := &pb.Lease{Env: got}
-			s.Credentials.LeaseSecrets(ctx, d, r, "", secrets, l)
+			err = s.Credentials.LeaseSecrets(ctx, d, r, "", secrets, l)
 			for k, v := range got {
 				got[k] = s.stand(ctx, host, to, "secret "+k, v)
 			}
@@ -152,7 +152,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		got := leaseParts{Env: map[string]string{}}
 		if d := s.Online.Get(machine); a.err == nil && d != nil && machine == to {
 			l := &pb.Lease{Env: map[string]string{}}
-			s.Credentials.LeaseSecrets(ctx, d, r, title, secrets, l)
+			err = s.Credentials.LeaseSecrets(ctx, d, r, title, secrets, l)
 			for k, v := range l.Env {
 				got.Env[k] = s.stand(ctx, host, to, "secret "+k, v)
 			}

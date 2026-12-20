@@ -73,6 +73,16 @@ func addAppFlow(g *Host, mux *http.ServeMux) *AppFlow {
 			"webhook_secret": Secrets[0], "client_id": "Iv1.standin", "client_secret": Secrets[1],
 		})
 	})
+	mux.HandleFunc("GET /app", func(w http.ResponseWriter, r *http.Request) {
+		if !g.appAuth(r) {
+			http.Error(w, `{"message":"Bad credentials"}`, http.StatusUnauthorized)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": g.appID, "slug": f.Slug})
+	})
+	mux.HandleFunc("GET /apps/{slug}/installations/new", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = fmt.Fprint(w, "Install the App")
+	})
 	return f
 }
 

@@ -5,6 +5,7 @@ package credentials
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -156,10 +157,11 @@ func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.Credentia
 		if err := s.forget(ctx, c.Name); err != nil {
 			return err
 		}
-		if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: c.Kind, Name: c.Name}); err != nil {
+		// OpenBao first: while its values are there the row stays, so a delete it refused can be asked again.
+		if err := s.lease.Delete(ctx, c.Kind, c.Name); err != nil {
 			return err
 		}
-		if err := s.lease.Delete(ctx, c.Kind, c.Name); err != nil {
+		if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: c.Kind, Name: c.Name}); err != nil {
 			return err
 		}
 	}
@@ -196,30 +198,44 @@ func (s *Service) recordLease(ctx context.Context, kind, name string, r store.Ru
 }
 
 // LeaseSecrets adds the thread's named connections to a run's lease, within each one's computers. Each one handed
-// out is recorded as a lease that Revoke All Leases can end.
-func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) {
+// out is recorded as a lease that Revoke All Leases can end. One OpenBao cannot read fails the whole lease, so the
+// run does not start without values its thread was allowed.
+func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) error {
 	if l.Env == nil {
 		l.Env = map[string]string{}
 	}
 	if len(secrets) == 0 {
-		return
+		return nil
 	}
 	// Only a computer this workspace knows gets any.
 	if _, err := s.q.GetMachine(ctx, d.ID); err != nil {
-		return
+		return nil //nolint:nilerr // a computer the workspace does not know gets an empty lease, not an error
 	}
 	creds, err := s.q.ListRunCredentials(ctx)
 	if err != nil {
-		return
+		return err
 	}
+	env := map[string]string{}
+	got := &pb.Lease{Env: env}
+	var leased []string
 	for _, c := range creds {
 		if !slices.Contains(secrets, c.Name) || (len(c.Machines) > 0 && !slices.Contains(c.Machines, d.Name)) {
 			continue
 		}
-		if s.leaseConnection(ctx, c, r, l) {
-			s.recordLease(ctx, c.Kind, c.Name, r, title, time.Now().Add(leaseFor))
+		ok, err := s.leaseConnection(ctx, c, r, got)
+		if err != nil {
+			return err
+		}
+		if ok {
+			leased = append(leased, c.Name)
 		}
 	}
+	maps.Copy(l.Env, env)
+	l.Connectors = append(l.Connectors, got.Connectors...)
+	for _, name := range leased {
+		s.recordLease(ctx, "connection", name, r, title, time.Now().Add(leaseFor))
+	}
+	return nil
 }
 
 // Scopes are the secrets by name and scope, without their values.

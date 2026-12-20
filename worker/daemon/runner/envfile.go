@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -77,24 +78,29 @@ func (r *run) askConnectors(ctx context.Context, names []string) {
 	for _, name := range names {
 		go func() {
 			ap := &pb.Approval{Action: "secret", Detail: name, Why: "Hand the connection " + name + " to this thread until it resolves"}
-			if ok, _ := r.ask(ctx, ap); ok {
-				r.relet(ctx)
+			if ok, _ := r.ask(ctx, ap); !ok {
+				return
+			}
+			if err := r.relet(ctx); err != nil {
+				r.d.log.Warn("lease again", "run", r.id, "err", err)
+				r.input("You were allowed the connection "+name+", but its values could not be fetched ("+err.Error()+
+					"). Its variables are not in $CONNECTORS_FILE: say so in your report rather than work around it.", "system", false)
 			}
 		}()
 	}
 }
 
-// relet leases the run's connections again and writes the file whole; an SSH key goes to the run's agent.
-func (r *run) relet(ctx context.Context) {
+// relet leases the run's connections again and writes the file whole; an SSH key goes to the run's agent. An error
+// when the broker gave no lease or the file could not be written.
+func (r *run) relet(ctx context.Context) error {
 	select {
 	case <-r.ended:
-		return
+		return nil
 	default:
 	}
 	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id}}})
 	if err != nil {
-		r.d.log.Warn("lease again", "run", r.id, "err", err)
-		return
+		return err
 	}
 	env := leased(res.GetLease().GetEnv(), r.a.Run.Harness)
 	keys := takeKeys(env)
@@ -102,7 +108,7 @@ func (r *run) relet(ctx context.Context) {
 	defer r.fileMu.Unlock()
 	select {
 	case <-r.ended:
-		return
+		return nil
 	default:
 	}
 	file := maps.Clone(env)
@@ -116,8 +122,7 @@ func (r *run) relet(ctx context.Context) {
 		}
 	}
 	if err := runenv.WriteFile(r.envFile, file); err != nil {
-		r.d.log.Warn("write the run's file", "run", r.id, "err", err)
-		return
+		return fmt.Errorf("write the run's file: %w", err)
 	}
 	r.ckMu.Lock()
 	for _, v := range env {
@@ -125,6 +130,7 @@ func (r *run) relet(ctx context.Context) {
 	}
 	r.ckMu.Unlock()
 	r.setRedact(env)
+	return nil
 }
 
 // dropFile deletes the run's file: a command that sources it from then on gets nothing.

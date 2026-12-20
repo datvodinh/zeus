@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { type Reachable, RepositoryGroup, slugOf } from "./RepositoryGroup.tsx";
 
 describe("slugOf", () => {
@@ -86,4 +86,32 @@ describe("RepositoryGroup", () => {
     await userEvent.selectOptions(screen.getByLabelText("Owner"), "labs");
     expect(onOwner).toHaveBeenCalledWith("labs");
   });
+
+  test("an App that reaches nothing keeps its sentence and gives the owner GitHub's install page", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            configured: true,
+            install_url: "https://github.com/apps/x/installations/new",
+            installations: 0,
+          }),
+        ),
+      ),
+    );
+    show({ reach: { ...reach, repositories: [], owners: [] } });
+    expect(screen.getByText(/give the App access to it on GitHub/)).toBeTruthy();
+    expect((await screen.findByTestId("install-github-app")).getAttribute("href")).toBe(
+      "https://github.com/apps/x/installations/new",
+    );
+  });
+
+  test("with repositories there is no install link", async () => {
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response("{}")));
+    show();
+    await Promise.resolve();
+    expect(screen.queryByTestId("install-github-app")).toBeNull();
+  });
 });
+
+afterEach(() => vi.unstubAllGlobals());

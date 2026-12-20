@@ -32,7 +32,9 @@ func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseG
 			}
 		}
 		s.noteAllowed(ctx, t, approved)
-		s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l)
+		if err := s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l); err != nil {
+			return nil, err
+		}
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
 	l.ExpiresMs = time.Now().Add(time.Hour).UnixMilli()

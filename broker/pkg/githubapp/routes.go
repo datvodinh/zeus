@@ -1,6 +1,7 @@
 package githubapp
 
 import (
+	"context"
 	"errors"
 	"html/template"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"example.com/app/broker/pkg/github"
 	"example.com/app/shared/common/ids"
 )
 
@@ -21,10 +23,23 @@ type Config struct {
 	WebURL, APIURL string
 	// Configured is set when the broker has a GitHub App already: then nothing here makes another.
 	Configured bool
+
+	// Who says what the session of a request is: the broker's owner, and confirmed with its passkey a moment ago.
+	// With Who nil the owner's calls are off (the in-app flow) and only the operator's command makes the App.
+	Who func(r *http.Request) (owner, stepped bool)
+	// Info asks GitHub about the broker's App; nil when it has none.
+	Info func(ctx context.Context) (github.Info, error)
+	// CanKeep says whether the broker may keep an App's key; it is asked before anyone is sent to GitHub, so an App
+	// is never made whose key has nowhere to go.
+	CanKeep func(ctx context.Context) error
+	// Keep stores the new App's settings (EnvID and EnvKey) where the broker reads its settings; Restart starts the
+	// broker over with them, after the answer to the browser is on its way.
+	Keep    func(ctx context.Context, settings map[string]string) error
+	Restart func(env []string)
 }
 
-// Service is the broker's side of the manifest flow. It needs no sign-in: the link's state, which only the
-// operator's command on the server has, is the proof.
+// Service is the broker's side of the manifest flow. The link's two routes need no sign-in: the link's state, which
+// only whoever asked for the link has, is the proof. The owner's calls that ask for it (AppRoutes) do.
 type Service struct {
 	cfg Config
 	now func() time.Time
@@ -89,7 +104,12 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.usable(w, state, code); !ok {
+	l, ok := s.usable(w, state, code)
+	if !ok {
+		return
+	}
+	if l.Web {
+		s.finish(w, r, l.Org)
 		return
 	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")

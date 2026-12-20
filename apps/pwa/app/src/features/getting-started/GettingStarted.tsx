@@ -1,6 +1,7 @@
 import { Icon } from "@app/ui";
 import { useState } from "react";
 import { CommandBox, GITHUB_APP_COMMAND } from "../../components/form/CommandBox.tsx";
+import { GithubAppAction } from "../../components/repository/GithubAppAction.tsx";
 import { navigate } from "../../lib/router.ts";
 import type { Item, ItemKey } from "./items.ts";
 import { useGettingStarted } from "./useGettingStarted.ts";
@@ -8,7 +9,7 @@ import { useGettingStarted } from "./useGettingStarted.ts";
 /** Getting started (guided-onboarding D4): the first run's five items at the top of the sidebar, and of Projects on a
  * phone, each undone one with its one action, until every item is done or the owner dismisses it. */
 export function GettingStarted({ onNewProject }: { onNewProject: () => void }) {
-  const { items, visible, dismiss } = useGettingStarted();
+  const { items, visible, dismiss, app } = useGettingStarted();
   const [command, setCommand] = useState(false);
   if (!visible) return null;
   const done = items.filter((i) => i.done).length;
@@ -43,7 +44,13 @@ export function GettingStarted({ onNewProject }: { onNewProject: () => void }) {
       </div>
       {command && !items.find((i) => i.key === "github")?.done && (
         <>
-          <p className="gsnote">Whoever runs the broker adds the App on its server:</p>
+          <p className="gsnote">
+            {app
+              ? "The App is made; install it on the repositories projects may use."
+              : "Projects keep their work in GitHub repositories, through an App you own."}
+          </p>
+          <GithubAppAction app={app} others={<p className="gsnote">The broker’s owner adds the App.</p>} />
+          <p className="gsnote">Or whoever runs the broker adds it on its server:</p>
           <CommandBox command={GITHUB_APP_COMMAND} testId="github-app-command" />
         </>
       )}
