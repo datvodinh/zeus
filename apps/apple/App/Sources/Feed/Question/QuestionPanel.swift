@@ -78,8 +78,8 @@ struct QuestionPanel: View {
             if q.items.indices.contains(current) { choose(k, item: q.items[current], index: current) }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("question")
         .accessibilityValue(stateWord)
+        .accessibilityIdentifier("question")
     }
 
     private var stateWord: String {
