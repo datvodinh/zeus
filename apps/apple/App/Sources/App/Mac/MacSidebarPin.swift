@@ -83,9 +83,9 @@
                     item.minimumThickness = range.lowerBound
                     item.maximumThickness = range.upperBound
                 }
-                let now = item.viewController.view.frame.width
+                let wide = item.viewController.view.frame.width
                 let fresh = !UserDefaults.standard.bool(forKey: MacSidebarPin.placed)
-                if index == 0, fresh || now < range.lowerBound - 0.5 || now > range.upperBound + 0.5 {
+                if index == 0, fresh || wide < range.lowerBound - 0.5 || wide > range.upperBound + 0.5 {
                     spent += 1
                     UserDefaults.standard.set(true, forKey: MacSidebarPin.placed)
                     split.setPosition(width, ofDividerAt: 0)
