@@ -549,7 +549,8 @@ export type GitCredentialGet = Message<"protocol.v1.GitCredentialGet"> & {
   host: string;
 
   /**
-   * owner/name(.git) when credential.useHttpPath is on.
+   * owner/name(.git) when credential.useHttpPath is on. With run and no protocol or host: the daemon has no checkout
+   * of that task repository and clones it, so the answer also carries its remote.
    *
    * @generated from field: string path = 4;
    */
@@ -614,7 +615,8 @@ export type GitCredential = Message<"protocol.v1.GitCredential"> & {
   expiresMs: bigint;
 
   /**
-   * For a project's clone: the repository's remote (https://github.com/owner/name.git).
+   * For a project's clone, or a run's clone of a task repository: the repository's remote
+   * (https://github.com/owner/name.git).
    *
    * @generated from field: string url = 4;
    */

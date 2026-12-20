@@ -2,15 +2,12 @@ package coordinator
 
 import (
 	"context"
-	"encoding/base64"
-	"errors"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/utils/gitclone"
 )
 
 // cloneTimeout bounds one clone or fetch.
@@ -57,8 +54,7 @@ func (s *Service) KeepStandbyClone(ctx context.Context, call caller, project str
 func (s *Service) WaitClones() { s.clones.Wait() }
 
 // clone asks the broker for the project's credential (only its coordinator's computer and its standby get one)
-// and clones the repository, or fetches into the clone it has. The token reaches git in its environment as an
-// HTTP header, never on its command line or in the clone's config.
+// and clones the repository, or fetches into the clone it has.
 func (s *Service) clone(ctx context.Context, call caller, project string) error {
 	res, err := call(ctx, &pb.Request{Params: &pb.Request_GitCredentialGet{GitCredentialGet: &pb.GitCredentialGet{Project: project}}})
 	if err != nil {
@@ -68,41 +64,5 @@ func (s *Service) clone(ctx context.Context, call caller, project string) error 
 	if c.GetUrl() == "" || c.GetPassword() == "" {
 		return nil
 	}
-	basic := base64.StdEncoding.EncodeToString([]byte(c.Username + ":" + c.Password))
-	env := append(os.Environ(),
-		"GIT_TERMINAL_PROMPT=0",
-		"GIT_CONFIG_COUNT=2",
-		"GIT_CONFIG_KEY_0=credential.helper", "GIT_CONFIG_VALUE_0=",
-		"GIT_CONFIG_KEY_1=http.extraheader", "GIT_CONFIG_VALUE_1=Authorization: Basic "+basic,
-	)
-	git := func(dir string, args ...string) error {
-		cmd := exec.CommandContext(ctx, "git", args...)
-		cmd.Dir, cmd.Env, cmd.WaitDelay = dir, env, 5*time.Second
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			return errors.New(strings.TrimSpace(string(out)))
-		}
-		return nil
-	}
-	dir := filepath.Join(s.cfg.Clones, project)
-	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
-		if err := git(dir, "remote", "set-url", "origin", c.Url); err != nil {
-			return err
-		}
-		return git(dir, "fetch", "-q", "--prune", "origin")
-	}
-	if err := os.MkdirAll(s.cfg.Clones, 0o700); err != nil {
-		return err
-	}
-	// A clone cut short leaves no folder that looks whole.
-	tmp, err := os.MkdirTemp(s.cfg.Clones, "."+project+"-")
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.RemoveAll(tmp) }()
-	if err := git(s.cfg.Clones, "clone", "-q", c.Url, tmp); err != nil {
-		return err
-	}
-	_ = os.RemoveAll(dir)
-	return os.Rename(tmp, dir)
+	return gitclone.Keep(ctx, filepath.Join(s.cfg.Clones, project), c.Url, c.Username, c.Password)
 }

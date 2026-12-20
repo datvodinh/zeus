@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -43,7 +44,8 @@ func SandboxBin() string {
 }
 
 // sandboxPrefix is the command a sandboxed script runs under: the file system read-only, the home folder, the state
-// folder and /tmp hidden, the run's folder and the configured checkouts visible, no network but the egress bridge.
+// folder and /tmp hidden, the run's folder, the configured checkouts and the run's own clone visible, no network but
+// the egress bridge.
 func (r *run) sandboxPrefix(cwd, sock string) []string {
 	args := []string{
 		SandboxBin(), "--die-with-parent", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--new-session",
@@ -65,9 +67,13 @@ func (r *run) sandboxPrefix(cwd, sock string) []string {
 		args = append(args, "--tmpfs", h)
 	}
 	args = append(args, "--tmpfs", "/tmp", "--dir", "/tmp/home", "--setenv", "HOME", "/tmp/home")
-	repos := make([]string, 0, len(r.d.cfg.Repos))
+	repos := make([]string, 0, len(r.d.cfg.Repos)+1)
 	for _, p := range r.d.cfg.Repos {
 		repos = append(repos, p)
+	}
+	// A worktree's .git points into the checkout it came from, which may be this computer's own clone.
+	if r.src != "" && !slices.Contains(repos, r.src) {
+		repos = append(repos, r.src)
 	}
 	sort.Strings(repos)
 	for _, p := range repos {

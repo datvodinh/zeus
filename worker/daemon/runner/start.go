@@ -24,7 +24,7 @@ import (
 )
 
 func (r *run) start(ctx context.Context) error {
-	cwd, err := r.workdir()
+	cwd, err := r.workdir(ctx)
 	if err != nil {
 		return err
 	}
@@ -232,11 +232,14 @@ func (r *run) start(ctx context.Context) error {
 
 // workdir: a git worktree of the named repo per thread, or a plain folder per thread. A thread that comes from
 // another computer gets its work restored from the checkpoint first.
-func (r *run) workdir() (string, error) {
+func (r *run) workdir(ctx context.Context) (string, error) {
 	base := filepath.Join(r.d.cfg.WorkDir, r.a.Thread.Id)
-	repo := r.a.Thread.GetNeeds().GetRepo()
-	src, hasRepo := r.d.cfg.Repos[repo]
-	hasRepo = hasRepo && repo != ""
+	src, start, err := r.source(ctx)
+	if err != nil {
+		return "", err
+	}
+	r.src = src
+	hasRepo := src != ""
 	if hasRepo {
 		if _, err := os.Stat(filepath.Join(src, ".git")); err != nil {
 			return src, nil //nolint:nilerr // not a git checkout: work in the folder itself
@@ -256,7 +259,11 @@ func (r *run) workdir() (string, error) {
 		return base, nil
 	}
 	_ = os.MkdirAll(filepath.Dir(base), 0o700)
-	out, err := exec.Command("git", "-C", src, "worktree", "add", "-B", "thread/"+r.a.Thread.Id, base).CombinedOutput()
+	args := []string{"-C", src, "worktree", "add", "-B", "thread/" + r.a.Thread.Id, base}
+	if start != "" {
+		args = append(args, start)
+	}
+	out, err := exec.Command("git", args...).CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("git worktree: %s", strings.TrimSpace(string(out)))
 	}

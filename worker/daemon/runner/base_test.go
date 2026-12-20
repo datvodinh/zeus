@@ -31,7 +31,7 @@ func worktree(t *testing.T, checkout, base string) *run {
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	a.BaseBranch = base
 	r := newRun(d, a)
-	dir, err := r.workdir()
+	dir, err := r.workdir(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

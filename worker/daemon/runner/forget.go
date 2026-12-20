@@ -25,7 +25,11 @@ func (d *Runner) Forget(project string) {
 	if !copies && !staging {
 		return
 	}
+	srcs, _ := filepath.Glob(filepath.Join(d.cfg.WorkDir, clonesDir, "*", "*"))
 	for _, src := range d.cfg.Repos {
+		srcs = append(srcs, src)
+	}
+	for _, src := range srcs {
 		if _, err := os.Stat(filepath.Join(src, ".git")); err == nil {
 			_ = exec.Command("git", "-C", src, "worktree", "prune").Run()
 		}

@@ -48,7 +48,7 @@ func TestWorkdirIsAWorktreeOfTheNamedRepositoryOnTheThreadsBranch(t *testing.T) 
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	r := newRun(d, a)
-	dir, err := r.workdir()
+	dir, err := r.workdir(t.Context())
 	if err != nil || dir != filepath.Join(d.cfg.WorkDir, "th_r1") || !r.fresh {
 		t.Fatalf("workdir = %q, %v, fresh %v", dir, err, r.fresh)
 	}
@@ -60,12 +60,12 @@ func TestWorkdirIsAWorktreeOfTheNamedRepositoryOnTheThreadsBranch(t *testing.T) 
 	}
 	write(t, filepath.Join(dir, "work.txt"), "in progress")
 	again := newRun(d, a)
-	if dir2, err := again.workdir(); err != nil || dir2 != dir || again.fresh || read(t, filepath.Join(dir, "work.txt")) != "in progress" {
+	if dir2, err := again.workdir(t.Context()); err != nil || dir2 != dir || again.fresh || read(t, filepath.Join(dir, "work.txt")) != "in progress" {
 		t.Fatalf("a second run of the thread: %q, %v, fresh %v", dir2, err, again.fresh)
 	}
 	b := assigned("r2", "codex")
 	b.Thread.Needs = &pb.Needs{Repo: "docs"}
-	if dir, err := newRun(d, b).workdir(); err != nil || dir != plain {
+	if dir, err := newRun(d, b).workdir(t.Context()); err != nil || dir != plain {
 		t.Fatalf("a checkout that is not git: %q, %v, want the folder itself", dir, err)
 	}
 }
@@ -78,7 +78,7 @@ func TestWorkdirFailsWhenTheWorktreeCannotBeMade(t *testing.T) {
 	d := &Runner{runs: map[string]*run{}, cfg: Config{WorkDir: work, Repos: map[string]string{"web": repo}}}
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
-	if dir, err := newRun(d, a).workdir(); err == nil || !strings.HasPrefix(err.Error(), "git worktree: ") {
+	if dir, err := newRun(d, a).workdir(t.Context()); err == nil || !strings.HasPrefix(err.Error(), "git worktree: ") {
 		t.Fatalf("workdir = %q, %v", dir, err)
 	}
 }
@@ -108,7 +108,7 @@ func TestARunWithACheckpointStartsFreshAndSaysWhyWhenTheSavedWorkCannotBeRestore
 			a := assigned("r1", "codex")
 			a.Checkpoint = &pb.Checkpoint{}
 			r := newRun(newRunner(t, b, Config{}), a)
-			dir, err := r.workdir()
+			dir, err := r.workdir(t.Context())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -132,7 +132,7 @@ func TestDiffReportsWhatAThreadsWorktreeChanges(t *testing.T) {
 	d := newRunner(t, b, Config{Repos: map[string]string{"web": repo}})
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
-	dir, err := newRun(d, a).workdir()
+	dir, err := newRun(d, a).workdir(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

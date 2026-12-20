@@ -94,7 +94,7 @@ func pushing(t *testing.T, s *vault) (*run, string) {
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	r := newRun(d, a)
-	dir, err := r.workdir()
+	dir, err := r.workdir(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
