@@ -3,8 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The Mac's actions on the message under the pointer (design system 06, The desk's pointer): React, Reply, Copy and More at its
-/// top trailing corner. They are what a right-click offers, one click away; a touch screen keeps the hold.
+/// The Mac's actions on the message under the pointer (design system 06, The desk's pointer): React, Reply, Copy and
+/// More at its top trailing corner. They are what a right-click offers, one click away; a touch screen keeps the hold.
 struct HoverActions: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav

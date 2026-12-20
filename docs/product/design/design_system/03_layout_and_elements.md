@@ -108,7 +108,7 @@ touch sizes: where a part below differs on the iPad, it says so.
 
 ### Search
 
-- Command K opens one glass panel over the dimmed window, corners of 16, with a 44 field in 17.
+- Command K opens one glass panel over the dimmed window, 620 wide with corners of 16 and a 44 field in 17.
 - A result is one 36 row: its kind's glyph, its words, and where it is at the trailing end. Group labels are 11
   semibold. Up to eight rows show before the list scrolls.
 - On an iPad the rows stay on two lines at touch size.

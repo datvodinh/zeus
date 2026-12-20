@@ -66,7 +66,7 @@ struct DeskPalette: View {
                 }
             }
             .padding(EdgeInsets(top: mac ? 6 : 7, leading: mac ? 6 : 7, bottom: k.isEmpty ? (mac ? 6 : 7) : (mac ? 8 : 11), trailing: mac ? 6 : 7))
-            .frame(width: mac ? 640 : 684)
+            .frame(width: mac ? 620 : 684)
             .glassEffect(
                 .regular.tint(Theme.bg3.opacity(0.8)),
                 in: .rect(cornerRadius: mac ? DeskLook.paletteRadius : 27, style: .continuous)

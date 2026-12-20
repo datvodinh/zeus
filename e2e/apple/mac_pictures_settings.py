@@ -12,8 +12,13 @@ def settings(mp):
     try:
         app = mp.App(broker, {"E2E_SETTINGS": "1"})
         try:
-            holds = lambda: next((w for w in app.windows() if app.matches(w, id="default-model")), None)
+            tabs = ("default-model", "text-size")
+            holds = lambda: next((w for w in app.windows() if any(app.matches(w, id=t) for t in tabs)), None)
             window = mp.until("the Settings window", 40, holds)
+            # The window reopens on the tab the last run left it on.
+            if not app.matches(window, id="default-model"):
+                app.click("General", 10, window=window, name="General")
+                mp.until("General's rows", 10, lambda: app.matches(window, id="default-model"))
 
             def shot(board, settle=1.5):
                 time.sleep(settle)

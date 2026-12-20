@@ -63,6 +63,7 @@ public struct PillButtonStyle: ButtonStyle {
     public var fill = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.inSheet) private var inSheet
+    @Environment(\.deskDialog) private var deskDialog
 
     public init(kind: Kind = .glass, large: Bool = false, fill: Bool = false) {
         self.kind = kind
@@ -78,7 +79,7 @@ public struct PillButtonStyle: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         // A Mac dialog's buttons are a pointer's: 30 tall and as wide as their words, at the dialog's trailing edge.
-        let dialog = large && inSheet && DeskLook.pointer
+        let dialog = large && (inSheet || deskDialog) && DeskLook.pointer
         let h: CGFloat = dialog ? DeskLook.button : large ? CGFloat(50).grown : CGFloat(40).grown
         let label = configuration.label
             .font(dialog ? Font.mac(size: DeskLook.text, weight: .semibold) : large ? Theme.F.button : .scaled(size: 15, weight: .semibold))

@@ -44,6 +44,7 @@ struct ChatBar: ToolbarContent {
                 .accessibilityIdentifier("project-name-capsule")
             }
             .sharedBackgroundVisibility(.hidden)
+            DeskBarCenter()
         } else {
             ToolbarItem(placement: .principal) {
                 Button {

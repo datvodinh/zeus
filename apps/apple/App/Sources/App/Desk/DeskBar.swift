@@ -16,6 +16,15 @@ struct DeskTitle: View {
     }
 }
 
+/// The Mac's title leads its toolbar, so nothing holds the center: an empty centered item keeps a page's buttons
+/// at the trailing end, where the system lays out what follows the center.
+struct DeskBarCenter: ToolbarContent {
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+            .sharedBackgroundVisibility(.hidden)
+    }
+}
+
 /// The soft edge under the toolbar line (mac-spec, Main column): the window's gray behind the toolbar, gone by 56
 /// from the top, where a page's first row rests (a longer fade grayed the top of the white failed-run card). It
 /// stands in for the system's scroll edge, which draws a lighter band as wide as the column.
@@ -48,6 +57,7 @@ extension View {
             .toolbar {
                 ToolbarItem(placement: DeskLook.pointer ? .navigation : .principal) { DeskTitle(text: title) }
                     .sharedBackgroundVisibility(.hidden)
+                if DeskLook.pointer { DeskBarCenter() }
             }
     }
 }

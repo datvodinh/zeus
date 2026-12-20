@@ -23,6 +23,7 @@ struct InboxItemScreen: View {
                 ApprovalScreen(id: id)
             }
         }
+        .environment(\.deskDialog, split)
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         .toolbar {
             if let item, deletable(item) {

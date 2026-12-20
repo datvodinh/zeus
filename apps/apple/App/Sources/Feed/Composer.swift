@@ -102,7 +102,7 @@ struct Composer: View {
         }
         .padding(nav.desk && !mac ? 5 : 8)
         .frame(minHeight: CGFloat(56).kit)
-        .glassEffect(Theme.glass, in: .rect(cornerRadius: mac ? 18 : 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: mac ? DeskLook.bubbleRadius : 28))
         // The bar grows because the keyboard comes, so it moves on the keyboard's curve and not on one of its own.
         .animation(.keyboard, value: tall)
         .frame(maxWidth: Theme.mac ? 640 : .infinity)

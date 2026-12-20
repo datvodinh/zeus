@@ -21,8 +21,21 @@ public enum DeskLook {
     public static let rowRadius = Tokens.nativeDeskRadiusRow
     public static let groupRadius = Tokens.nativeDeskRadiusGroup
     public static let paletteRadius = Tokens.nativeDeskRadiusPalette
+    public static let bubbleRadius = Tokens.nativeDeskRadiusBubble
 
     public static func pick(_ mac: CGFloat, pad: CGFloat) -> CGFloat { pointer ? mac : pad }
+}
+
+private struct DeskDialogKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Beside the Mac's Inbox list: a page's large buttons are a dialog's, trailing at 30, as in a sheet.
+    public var deskDialog: Bool {
+        get { self[DeskDialogKey.self] }
+        set { self[DeskDialogKey.self] = newValue }
+    }
 }
 
 /// A desk row's fill: white 10% while it is selected, 5% under the pointer.
