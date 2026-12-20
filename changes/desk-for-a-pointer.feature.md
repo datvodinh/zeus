@@ -17,7 +17,7 @@
 - The Mac's window can be as small as 800 by 520, and the pane beside the chat opens 400 wide.
 - Project Settings on the Mac opens as a popover under the chat's title, and the model picker as a popover over its
   capsule.
-- Files in the Mac's pane are dense rows, and a thread's Details open in the pane, over the thread.
+- All files in the Mac's pane are dense rows, and a thread's Details open in the pane, over the thread.
 - After a click in the Mac's sidebar, Up and Down open the place a row away.
 - More menu bar commands: Pin, Mute and Archive for the open project, Reload (Command R), and Stop for the thread in
   the pane. Command Delete deletes the Inbox item beside the list.

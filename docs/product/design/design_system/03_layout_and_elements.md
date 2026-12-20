@@ -78,7 +78,8 @@ touch sizes: where a part below differs on the iPad, it says so.
   iPad's opens at 450 and stops at 360.
 - A thread row is 44 on two lines and a file row is 28 on one, with a glyph, the name, then who made it and how big
   it is at the trailing end (in columns on the web). Rows fill under the pointer and have no chevrons, and a group
-  of files is a small label over its rows with no card and no lines.
+  of files is a small label over its rows with no card and no lines. The Mac's Files tab opens on the newest
+  files as cards, and its All files row opens these rows.
 - A thread's Details open over the thread, in the pane, under a title and a plain Close. Nothing is dimmed and the
   chat stays in reach.
 

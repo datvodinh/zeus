@@ -183,7 +183,7 @@ at touch sizes; what only the Mac has stays in `App/Mac` (the iPad's differences
 - What the iPhone opens as a sheet opens at its control or in the pane on the Mac: the model capsule's picker is a
   popover over the capsule (`ModelCapsule`), a thread's Details cover the thread in the pane (`ThreadDetailsHost`;
   a Debug build started with `E2E_THREAD_DETAILS=1` opens them with the thread, for the pictures),
-  and the pane's Files are dense rows under small labels (`Features/Files/FileDense.swift`: `FileDenseRow`,
+  and the pane's All files (behind the Files tab's cards) are dense rows under small labels (`Features/Files/FileDense.swift`: `FileDenseRow`,
   `FileGroup`).
 - With no projects, the main column is the first run board (`DeskFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.

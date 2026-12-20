@@ -265,7 +265,7 @@ shell agent-desktop may use: `e2e/apple/mac_pictures.py` starts the built app in
 agent-desktop accessibility actions only, then captures the app's own windows (`mac-pictures` artifact). Every board
 is taken in dark, then in light (`M<board>-light.png`); Add a Machine and the menu bar's panel (opened in a plain
 window with `E2E_MENU_BAR_WINDOW=1`) are boards of their own, and so are the desk's parts (`mac_pictures_desk.py`:
-the pane's Files, the model picker and Project Settings as popovers, Details in the pane). `MacShotsTests` is written for Xcode Cloud, whose
+the pane's All files, the model picker and Project Settings as popovers, Details in the pane). `MacShotsTests` is written for Xcode Cloud, whose
 workflow has no Test action for `AppMac` yet, so the menu bar icon and the Dock badge are checked by hand.
 
 ## Signing and TestFlight
