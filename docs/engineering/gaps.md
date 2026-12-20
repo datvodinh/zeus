@@ -303,13 +303,9 @@ The Mac's window and the wide web draw the desk for a pointer and a keyboard
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Project Settings | A popover from the chat's title | Still a sheet on the Mac and the web; the title and Command I open it |
-| The plus and the model on the Mac | Menus at the control, as the web has | The Mac's plus opens the attach sheet and the model capsule its picker sheet |
-| Files in the Mac's pane | 28 rows with a glyph, the name, then who and how big in columns | Built on the web. The Mac's pane keeps the iPhone's file rows |
-| A thread's Details on the Mac | In the pane, as the web has | A sheet |
-| Arrow keys in every list | Up and Down move, Return opens, in the sidebar, the pane's lists and Inbox | Inbox and search on both, and the sidebar on the web. The Mac's sidebar and both panes' lists take no arrow keys |
-| Keys for a row's actions | Pin, Mute and Archive, Stop, Delete and Reload in the menu bar; Space previews a file | In the right-click menus only. Command Z undoes a toast on the web only |
-| Dense Settings rows | A label and its control in two columns, the Mac's small switch | The tabs hold the iPhone's grouped rows |
-| The window's title | The window is named after the open project, for the Window menu and Mission Control | The app's name |
+| Arrow keys in the Mac's pane | Up and Down move through the pane's lists, Return opens | Inbox, search and the sidebar on both, and the pane's lists on the web. The Mac's pane lists (threads, files, schedules) take no arrow keys, and the Mac's sidebar takes them only after a click in it |
+| Keys for a row's actions | Delete for the selected Inbox item, Space to preview a file, Command Z for a toast's Undo | Pin, Mute, Archive, Reload and Stop are in the Mac's menu bar. Delete and Space have no key on either, and Command Z undoes a toast on the web only |
+| Dense Settings rows | A label and its control in two columns, the Mac's small switch | The Mac's tabs are the system's form, and General's rows take its inset. Appearance and Backup keep the iPhone's grouped cards, and the web's tabs its grouped rows |
+| The Mac's popovers | A popover's own layout: a plain title, no round Close | Project Settings and the model picker open as popovers at their controls, holding the pages the iPhone's sheets hold (the model picker keeps its round Close and its header) |
 | An iPad's desk | The same desk at touch sizes | Unchanged by design: 306 sidebar that does not drag, the centered capsule, the one-row message box, Inbox pushing its pages |
-| Tests on the Mac | Every new part checked by a run | The widths, the next project and the sizes are unit-tested (`AppRulesTests`), and the picture run takes the window, Settings' tabs and the dialogs. The pointer's bar, the menu bar's new commands and the sidebar's drag have no UI test: `MacKeyboardTests` and its like still wait for a Test action on `AppMac` |
+| Tests on the Mac | Every new part checked by a run | The widths, the next project and the sizes are unit-tested (`AppRulesTests`), and the picture run takes the window, Settings' tabs, the dialogs, the pane's Files, Details in the pane and the two popovers (`mac_pictures_desk.py`). The pointer's bar, the menu bar's new commands, the sidebar's drag and its arrow keys have no UI test: `MacKeyboardTests` and its like still wait for a Test action on `AppMac` |

@@ -1,4 +1,3 @@
-import { Sheet } from "@app/ui";
 import { useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
@@ -11,6 +10,7 @@ import { closeProjectSettings, useProjectSettings } from "../../lib/projectSetti
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { MascotPicker } from "./MascotPicker.tsx";
+import { SettingsFrame } from "./SettingsFrame.tsx";
 
 /** Draws the project's Settings when the chat's capsule opened them. */
 export function ProjectSettingsHost() {
@@ -68,68 +68,9 @@ export function ProjectSettings({ project, onClose }: { project: string; onClose
   };
   const coordinator = fleet.machines.find((m) => m.id === p?.coordinatorMachine)?.name ?? "";
   return (
-    <Sheet title="Settings" onClose={onClose}>
-      <div className="col" style={{ gap: 22 }} data-testid="project-settings">
-        <Grp head="Name">
-          <div className="mcell">
-            <input
-              className="field-in"
-              style={{ textAlign: "left" }}
-              aria-label="Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              data-testid="project-name"
-            />
-          </div>
-        </Grp>
-        <Grp head="Instructions">
-          <div className="col" style={{ padding: "14px 16px" }}>
-            <textarea
-              className="field-in"
-              aria-label="Instructions"
-              placeholder="How the coordinator should work here"
-              rows={3}
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              data-testid="project-instructions"
-            />
-          </div>
-        </Grp>
-        <Grp>
-          <MCell
-            label="Threads See"
-            right={
-              <Popup
-                label="Threads See"
-                value={visibility}
-                onChange={setVisibility}
-                options={[
-                  { value: "tree", label: "Own thread tree" },
-                  { value: "project", label: "Whole project" },
-                ]}
-                testId="project-visibility"
-              />
-            }
-          />
-          {!!p?.repos.length && <MCell label="Repositories" value={p.repos.join(", ")} />}
-          <MCell
-            label="Coordinator"
-            value={coordinator}
-            onClick={() => {
-              onClose();
-              navigate(`/p/${project}/coordinator`);
-            }}
-            testId="project-coordinator"
-          />
-        </Grp>
-        <Grp head="Mascot">
-          <MascotPicker look={look} tone={tone} onLook={setLook} onTone={setTone} />
-        </Grp>
-        {err && (
-          <p className="err" data-testid="project-error">
-            {err}
-          </p>
-        )}
+    <SettingsFrame
+      onClose={onClose}
+      foot={
         <SheetFoot
           onBack={onClose}
           primary="Save"
@@ -137,7 +78,68 @@ export function ProjectSettings({ project, onClose }: { project: string; onClose
           busy={busy}
           onPrimary={save}
         />
-      </div>
-    </Sheet>
+      }
+    >
+      <Grp head="Name">
+        <div className="mcell">
+          <input
+            className="field-in"
+            style={{ textAlign: "left" }}
+            aria-label="Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            data-testid="project-name"
+          />
+        </div>
+      </Grp>
+      <Grp head="Instructions">
+        <div className="col" style={{ padding: "14px 16px" }}>
+          <textarea
+            className="field-in"
+            aria-label="Instructions"
+            placeholder="How the coordinator should work here"
+            rows={3}
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+            data-testid="project-instructions"
+          />
+        </div>
+      </Grp>
+      <Grp>
+        <MCell
+          label="Threads See"
+          right={
+            <Popup
+              label="Threads See"
+              value={visibility}
+              onChange={setVisibility}
+              options={[
+                { value: "tree", label: "Own thread tree" },
+                { value: "project", label: "Whole project" },
+              ]}
+              testId="project-visibility"
+            />
+          }
+        />
+        {!!p?.repos.length && <MCell label="Repositories" value={p.repos.join(", ")} />}
+        <MCell
+          label="Coordinator"
+          value={coordinator}
+          onClick={() => {
+            onClose();
+            navigate(`/p/${project}/coordinator`);
+          }}
+          testId="project-coordinator"
+        />
+      </Grp>
+      <Grp head="Mascot">
+        <MascotPicker look={look} tone={tone} onLook={setLook} onTone={setTone} />
+      </Grp>
+      {err && (
+        <p className="err" data-testid="project-error">
+          {err}
+        </p>
+      )}
+    </SettingsFrame>
   );
 }

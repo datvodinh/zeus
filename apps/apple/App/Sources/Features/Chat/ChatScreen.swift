@@ -114,7 +114,8 @@ struct ChatScreen: View {
         .toolbar {
             ChatBar(
                 nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
-                desk: nav.desk, pane: nav.pane, top: nav.projectsPath.last, status: status.inline ? status : nil)
+                desk: nav.desk, pane: nav.pane, top: nav.projectsPath.last, status: status.inline ? status : nil,
+                settings: nav.projectSettings == project)
         }
         .task(id: project) {
             nav.lastProject = project

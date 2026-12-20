@@ -17,6 +17,8 @@ struct ChatBar: ToolbarContent {
     let top: Route?
     /// The Mac: the chat's status, the second line of the title.
     var status: ChatStatusLine?
+    /// The Mac: Project Settings is open, as a popover from the title.
+    var settings = false
 
     var body: some ToolbarContent {
         if let status {
@@ -42,6 +44,12 @@ struct ChatBar: ToolbarContent {
                 .buttonStyle(.plain)
                 .help("Project Settings (\u{2318}I)")
                 .accessibilityIdentifier("project-name-capsule")
+                .popover(
+                    isPresented: Binding(get: { settings }, set: { if !$0 { nav.projectSettings = nil } }),
+                    arrowEdge: .bottom
+                ) {
+                    ProjectSettingsPopover(project: project)
+                }
             }
             .sharedBackgroundVisibility(.hidden)
             DeskBarCenter()

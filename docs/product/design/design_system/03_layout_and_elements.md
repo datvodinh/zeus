@@ -58,7 +58,7 @@ touch sizes: where a part below differs on the iPad, it says so.
 
 - One line, 52 tall, with no fill of its own. The page's title leads it in 15 semibold. In a chat that is the
   project's Mochi (28), its name, and the status as a second line in 11 while there is one; a click on it opens
-  Project Settings.
+  Project Settings as a popover under it.
 - The page's buttons trail it. Two or more share one glass group; one alone is a 36 glass circle. Each says its
   name, and its key if it has one, when the pointer rests on it.
 - A thread in the pane has one header row: a plain 28 Back, the thread's title in 13 semibold over where it stands,
@@ -77,7 +77,10 @@ touch sizes: where a part below differs on the iPad, it says so.
 - 400 wide until you drag its edge, never under 320, and never so wide that the main column is under 400. An
   iPad's opens at 450 and stops at 360.
 - A thread row is 44 on two lines and a file row is 28 on one, with a glyph, the name, then who made it and how big
-  it is in columns. Rows fill under the pointer and have no chevrons.
+  it is at the trailing end (in columns on the web). Rows fill under the pointer and have no chevrons, and a group
+  of files is a small label over its rows with no card and no lines.
+- A thread's Details open over the thread, in the pane, under a title and a plain Close. Nothing is dimmed and the
+  chat stays in reach.
 
 ### Inbox
 
@@ -95,6 +98,7 @@ touch sizes: where a part below differs on the iPad, it says so.
   Advanced's limits under Usage. Each tab is a glyph over its name, and the window reopens on the tab you left.
 - On the Mac it is the system's Settings window. On the web it is a dialog over the dimmed window, closed by its
   button or Escape.
+- A tab's rows are the system's form on the Mac: the label leading, its control trailing, at the form's own inset.
 - An iPad keeps the Account sheet, and a phone the Account page.
 
 ### Dialogs
@@ -106,6 +110,11 @@ touch sizes: where a part below differs on the iPad, it says so.
   at the top.
 - A dialog with steps (Add a Machine) shows a plain Back chevron beside the title from its second step.
 - New Project is 520 wide.
+- What belongs to one control opens at that control as a popover, with an arrow and nothing dimmed. Project
+  Settings is 380 wide under the chat's title, at most 600 tall on the web and 560 on the Mac, with Cancel and Save
+  at its foot; a click outside or Escape closes it, and Save closes it too. Its Coordinator row closes it and opens
+  the Coordinator page (in the pane on the web, a sheet on the Mac). The Mac's model capsule opens the model picker
+  as a popover over it, 360 by 460; the web's opens its menu there.
 
 ### Search
 

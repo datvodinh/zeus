@@ -21,7 +21,7 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { hostHarnesses } from "../../lib/names.ts";
-import { openProjectSettings } from "../../lib/projectSettings.ts";
+import { openProjectSettings, useProjectSettings } from "../../lib/projectSettings.ts";
 import { usePath } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { ChooseRepository } from "./ChooseRepository.tsx";
@@ -34,6 +34,7 @@ import { StatusLine } from "./StatusLine.tsx";
 export function ChatScreen({ project, pane }: { project: string; pane?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
+  const settingsOpen = useProjectSettings() === project;
   // The pane beside the chat is open: its own bar carries the threads button at the window's edge.
   const paneOpen = usePath() !== `/p/${project}`;
   const { projects, reload } = useProjects();
@@ -124,6 +125,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
               type="button"
               className="pcap"
               title="Project Settings (⌘I)"
+              aria-expanded={settingsOpen}
               onClick={() => openProjectSettings(project)}
               data-testid="project-name-capsule"
             >

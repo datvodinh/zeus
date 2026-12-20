@@ -15,6 +15,12 @@
   (Command [), Next and Previous Project (Command Option Down and Up), Project Settings (Command I), Resolve
   (Command Shift R), and Bigger, Smaller and Actual Size for the text.
 - The Mac's window can be as small as 800 by 520, and the pane beside the chat opens 400 wide.
+- Project Settings on the Mac opens as a popover under the chat's title, and the model picker as a popover over its
+  capsule.
+- Files in the Mac's pane are dense rows, and a thread's Details open in the pane, over the thread.
+- After a click in the Mac's sidebar, Up and Down open the place a row away.
+- More menu bar commands: Pin, Mute and Archive for the open project, Reload (Command R), and Stop for the thread in
+  the pane.
 
 ### Web and desktop
 
@@ -31,3 +37,6 @@
 - New keys: Inbox (Command or Control Shift I), Machines (Shift M), the next and previous project (Option Down and
   Up), Project Settings (I) and Undo for a toast (Z).
 - Files in the pane are dense rows with who made each file and how big it is.
+- Project Settings on a wide window opens as a popover under the chat's title.
+- The arrow keys move through the pane's lists of threads, files and schedules.
+- The window or tab is named after the open project.

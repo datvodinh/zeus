@@ -111,18 +111,24 @@ Command or Control, less the ones a browser keeps for itself (`app/mac/keys.ts`)
 | Back | Command [ | Yes | The browser's Back |
 | Next Project, Previous Project | Command Option Down, Up | Yes | Yes |
 | Project Settings | Command I | Yes | Yes, while not typing |
+| Pin or Unpin, Mute or Unmute, Archive the open project | | Yes, in the Project menu | The row's right-click menu |
+| Reload | Command R | Yes | The browser's own key |
 | Resolve the thread in the pane | Command Shift R | Yes | |
 | Stop the running turn | Command Period | Yes, from the message box | |
+| Stop the thread in the pane | | Yes, in the Thread menu | The thread's menu |
 | Undo what a toast offers to undo | Command Z | | Yes, while not typing |
 | Find in Chat, Find Next, Find Previous | Command F, G, Shift G | Yes | The browser's Find |
 
 - Next Project and Previous Project follow the sidebar's order and stop at its ends. With no project open, Next
   opens the first.
-- Up and Down move through Inbox's list and search's results, and on the web through the sidebar too; Return opens
-  the row as a click does. Arrows typed in a field stay in the field.
+- Up and Down move through Inbox's list, search's results and the sidebar, and on the web through the pane's lists
+  too (threads, files, schedules); Return opens the row as a click does. The Mac's sidebar takes the arrows after a
+  click in it and opens each place as it goes. Arrows typed in a field stay in the field.
 - Escape closes one layer at a time: a menu, a dialog, search, then the pane. In a dialog Escape is Cancel and
   Return is the main button.
 - Details and New Thread from Here are in the Mac's Thread menu without a key.
+- The window is named after the open project, for the Window menu, Mission Control and a browser's tabs; with no
+  project open it has the app's name.
 
 ## Feedback
 

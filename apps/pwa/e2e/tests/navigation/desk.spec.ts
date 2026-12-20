@@ -103,3 +103,34 @@ test("a message under the pointer shows React, Reply, Copy and More, and Reply p
   await bar.getByTestId("hover-more").click();
   await expect(app.getByTestId("message-menu").getByRole("menuitem", { name: "Delete" })).toBeVisible();
 });
+
+test("the chat's title opens Project Settings as a popover under it: nothing is dimmed, Escape closes it", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await app.goto(`${broker.url}/p/${p}`);
+  await expect(app).toHaveTitle("Billing web");
+  const title = app.getByTestId("project-name-capsule");
+  await title.click();
+  const pop = app.getByRole("dialog", { name: "Project Settings" });
+  await expect(pop).toBeVisible();
+  await expect(title).toHaveAttribute("aria-expanded", "true");
+  const at = await title.boundingBox();
+  const box = await pop.boundingBox();
+  expect(Math.round(box?.width ?? 0)).toBe(380);
+  expect(Math.round(box?.x ?? 0)).toBe(Math.round(at?.x ?? -1));
+  expect(box?.y ?? 0).toBeGreaterThan((at?.y ?? 0) + (at?.height ?? 0));
+  await expect(app.locator(".mdim")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(pop.getByTestId("sheet-primary")).toBeInViewport();
+
+  await app.keyboard.press("Escape");
+  await expect(pop).toBeHidden();
+  await app.keyboard.press("Control+i");
+  await expect(pop).toBeVisible();
+  await pop.getByTestId("project-name").fill("Billing");
+  await pop.getByTestId("sheet-primary").click();
+  await expect(pop).toBeHidden();
+  await expect(app.getByTestId("project-title")).toHaveText("Billing");
+  await expect(app).toHaveTitle("Billing");
+});

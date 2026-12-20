@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { arrowKeys } from "./arrowKeys.ts";
+import { arrowKeys, paneArrowKeys } from "./arrowKeys.ts";
 
 function List() {
   return (
@@ -33,4 +33,27 @@ test("a field in the list keeps its own arrows", async () => {
   screen.getByLabelText("Find").focus();
   await userEvent.keyboard("{ArrowDown}");
   expect(document.activeElement).toBe(screen.getByLabelText("Find"));
+});
+
+test("in the pane only the lists' rows take the arrows, not the bar's buttons", async () => {
+  render(
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the pane under test
+    <div onKeyDown={paneArrowKeys}>
+      <button type="button">Close</button>
+      <button type="button" className="ovrow">
+        One
+      </button>
+      <button type="button">Filter</button>
+      <button type="button" className="frow">
+        Two
+      </button>
+    </div>,
+  );
+  screen.getByText("Close").focus();
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(screen.getByText("One"));
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(screen.getByText("Two"));
+  await userEvent.keyboard("{ArrowUp}");
+  expect(document.activeElement).toBe(screen.getByText("One"));
 });

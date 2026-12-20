@@ -38,6 +38,18 @@ extension EnvironmentValues {
     }
 }
 
+private struct DeskFormKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// In a tab of the Mac's Settings window: a cell is a row of the system's form, which insets and spaces it.
+    public var deskForm: Bool {
+        get { self[DeskFormKey.self] }
+        set { self[DeskFormKey.self] = newValue }
+    }
+}
+
 /// A desk row's fill: white 10% while it is selected, 5% under the pointer.
 private struct DeskRowFill: ViewModifier {
     let selected: Bool

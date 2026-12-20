@@ -25,6 +25,7 @@ import time
 import urllib.request
 
 import mac_pictures_artifacts
+import mac_pictures_desk
 import mac_pictures_git
 import mac_pictures_machine
 import mac_pictures_menubar
@@ -481,7 +482,8 @@ def main():
         # A leftover instance of this same test build, never another app.
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
         flows = (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git), ("artifacts", artifacts),
-                 ("settings", settings), ("add a machine", add_machine), ("menu bar", menu_bar))
+                 ("settings", settings), ("add a machine", add_machine), ("menu bar", menu_bar),
+                 ("desk", lambda: mac_pictures_desk.desk(sys.modules[__name__])))
         for LOOK in LOOKS:
             for name, flow in flows:
                 board(f"{name} ({LOOK})", flow)

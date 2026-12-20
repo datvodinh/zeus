@@ -74,6 +74,7 @@ public struct Cell<Right: View>: View {
     public var chevron = false
     public var action: (() -> Void)?
     @ViewBuilder public var right: Right
+    @Environment(\.deskForm) private var form
 
     public init(
         label: String,
@@ -121,8 +122,8 @@ public struct Cell<Right: View>: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, Theme.S.cell)
-        .frame(minHeight: Theme.S.cellHeight)
+        .padding(.horizontal, form ? 0 : Theme.S.cell)
+        .frame(minHeight: form ? DeskLook.control : Theme.S.cellHeight)
         .contentShape(Rectangle())
         if let action {
             Button(action: action) { row }.buttonStyle(.plain)

@@ -1,10 +1,10 @@
 import { signOut } from "@app/client";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthContext } from "../../hooks/useAuth.ts";
 import { closeProjectSettings, projectSettingsOpen } from "../../lib/projectSettings.ts";
-import { usePath } from "../../lib/router.ts";
+import { navigate, usePath } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, renderScreen } from "../../test/render.tsx";
@@ -83,6 +83,14 @@ describe("the window", () => {
     expect(await screen.findByTestId("overview")).toBeTruthy();
     expect(win().getAttribute("data-pane")).toBe("open");
     await waitFor(() => expect(paneOpen()).toBe(true));
+  });
+
+  test("it is named after the open project, and after the app with none open", () => {
+    document.title = "Product";
+    show("/p/p2");
+    expect(document.title).toBe("Billing");
+    act(() => navigate("/inbox"));
+    expect(document.title).toBe("Product");
   });
 
   test("a lost connection says Reconnecting until it is back", async () => {

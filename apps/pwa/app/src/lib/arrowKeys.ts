@@ -16,3 +16,10 @@ export function arrowKeys(e: KeyboardEvent<HTMLElement>, selector = rows) {
   e.preventDefault();
   next.focus();
 }
+
+const paneRows = ".ovrow, .frow, .arow";
+
+/** The arrow keys in the pane beside the chat: only its lists' rows (threads, files, schedules) take them. */
+export function paneArrowKeys(e: KeyboardEvent<HTMLElement>) {
+  arrowKeys(e, paneRows);
+}

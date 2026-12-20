@@ -131,11 +131,7 @@ struct ThreadScreen: View {
             // In the desk's pane the bar is the window's toolbar, with this thread's ··· and the threads button.
             .toolbar(nav.desk ? .automatic : .hidden, for: .navigationBar)
         #endif
-        .sheet(isPresented: Binding(get: { nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
-            ThreadInspector(tv: client.thread(id), id: id)
-                .navBackground(Theme.bg2)
-                .presentationDetents([.medium, .large])
-        }
+        .modifier(ThreadDetailsHost(id: id))
         .onDisappear {
             // Left with its frame open: the frame closes, and on the iPhone a working screen floats on.
             guard nav.frame == id, !nav.current.contains(.thread(id)) else { return }

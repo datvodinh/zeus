@@ -176,10 +176,21 @@ struct AppCommands: Commands {
         CommandMenu("Project") {
             Button("Project Settings\u{2026}") { if let p = open { nav.projectSettings = p } }
                 .keyboardShortcut("i")
+            Divider()
+            Button(current?.pinned == true ? "Unpin" : "Pin") { flag { await model.setFlags($0.id, pinned: !$0.pinned) } }
+                .disabled(current == nil)
+            Button(current?.muted == true ? "Unmute" : "Mute") { flag { await model.setFlags($0.id, muted: !$0.muted) } }
+                .disabled(current == nil)
+            Button("Archive") { flag { await model.setFlags($0.id, archived: true) } }
+                .disabled(current == nil)
+            Divider()
+            Button("Reload") { Task { await model.refresh() } }
+                .keyboardShortcut("r")
         }
         CommandMenu("Thread") {
             Button("Resolve") { if let id = thread { Task { await ThreadMore.act(id, "resolve", model: model) } } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
+            Button("Stop") { if let id = thread { Task { await ThreadMore.act(id, "stop", model: model, undo: false) } } }
             Button("Details") { if thread != nil { nav.inspector = true } }
             Button("New Thread from Here") { if let id = thread { nav.newThreadFrom = id } }
         }
@@ -187,6 +198,13 @@ struct AppCommands: Commands {
 
     /// The project whose chat is in the main column.
     private var open: String? { Desk.chat(tab: nav.tab, last: nav.lastProject, projects: model.projects.map(\.id)) }
+
+    /// The open project as the sidebar draws it, for the commands that flip what its row's menu flips.
+    private var current: Project? { model.projects.first { $0.id == open } }
+
+    private func flag(_ change: @escaping (Project) async -> Void) {
+        if let p = current { Task { await change(p) } }
+    }
 
     /// The thread open in the pane.
     private var thread: String? {

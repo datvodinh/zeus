@@ -38,6 +38,8 @@ final class Nav {
     var overviewAsks = 0
     /// iPhone: a project's Settings, its own sheet from the chat's title capsule.
     var projectSettings: String?
+    /// The Mac: the project whose Coordinator page is open as a sheet, from the Project Settings popover.
+    var coordinatorPage: String?
     var approval: String?
     /// iPhone: the thread a New Thread sheet starts from, shown over the thread's page.
     var newThreadFrom: String?

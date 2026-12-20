@@ -60,7 +60,7 @@
         private func page(_ p: Pane) -> some View {
             switch p {
             case .general:
-                Form { GeneralSettings() }.boardForm()
+                Form { GeneralSettings() }.boardForm().environment(\.deskForm, true)
             case .appearance:
                 Page {
                     Group2 { TextSizeRow() }

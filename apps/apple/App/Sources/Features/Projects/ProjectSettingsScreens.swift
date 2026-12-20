@@ -33,12 +33,47 @@ struct ProjectSettingsSheet: View {
     }
 }
 
+/// Project Settings on the Mac (design system 03, Dialogs): a popover from the chat's title. A popover holds one
+/// page, so its Coordinator row closes it and opens the Coordinator page as a sheet.
+struct ProjectSettingsPopover: View {
+    let project: String
+
+    var body: some View {
+        ProjectSettings(project: project, popover: true)
+            .environment(\.deskDialog, true)
+            .frame(width: 380, height: 560)
+    }
+}
+
+/// The Coordinator page as the Mac's sheet, opened from the Project Settings popover.
+struct CoordinatorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let project: String
+
+    var body: some View {
+        NavigationStack {
+            CoordinatorPage(project: project)
+                .navigationTitle("Coordinator")
+                .inlineTitle()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { dismiss() }.accessibilityIdentifier("coordinator-done")
+                    }
+                }
+        }
+        .sheetStyle()
+    }
+}
+
 /// A project's Settings: the project's name, instructions, which threads can see each other, and the
 /// computer its coordinator runs on.
 struct ProjectSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
     let project: String
+    /// The Mac's popover: the Coordinator row leaves it, and Save is a dialog's button.
+    var popover = false
     @State private var name = ""
     @State private var instructions = ""
     @State private var visibility = "project"
@@ -79,11 +114,23 @@ struct ProjectSettings: View {
                     Cell("Repositories", value: p.repos.joined(separator: ", "))
                 }
                 Sep()
-                NavigationLink {
-                    CoordinatorPage(project: project)
-                } label: {
-                    Cell("Coordinator", chevron: true) {
-                        Text(client.fleet().machines.first { $0.id == p?.coordinatorMachine }?.name ?? "")
+                let coordinator = Cell("Coordinator", chevron: true) {
+                    Text(client.fleet().machines.first { $0.id == p?.coordinatorMachine }?.name ?? "")
+                }
+                Group {
+                    if popover {
+                        Button {
+                            nav.projectSettings = nil
+                            nav.coordinatorPage = project
+                        } label: {
+                            coordinator
+                        }
+                    } else {
+                        NavigationLink {
+                            CoordinatorPage(project: project)
+                        } label: {
+                            coordinator
+                        }
                     }
                 }
                 .buttonStyle(.plain)
@@ -97,6 +144,7 @@ struct ProjectSettings: View {
                 .buttonStyle(.pillPrimaryLarge)
                 .disabled(!dirty || busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
                 .accessibilityIdentifier("project-save")
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .region("project-settings")
         .onAppear(perform: fill)
@@ -135,6 +183,7 @@ struct ProjectSettings: View {
                     }), { if case .project(let x) = $0 { x } else { nil } })
             await model.loadProjects()
             model.show("Saved")
+            if popover { nav.projectSettings = nil }
         } catch {
             self.error = error.localizedDescription
         }

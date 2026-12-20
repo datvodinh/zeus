@@ -3,6 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useConnection } from "../../hooks/useClient.ts";
 import { PlaceContext } from "../../hooks/usePlace.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
+import { paneArrowKeys } from "../../lib/arrowKeys.ts";
 import { navigate } from "../../lib/router.ts";
 import { FirstRun } from "./FirstRun.tsx";
 import { useDeskKeys } from "./keys.ts";
@@ -13,6 +14,7 @@ import { clampPane, lastProject, paneWidth, setLastProject, setPaneOpen, setPane
 import { usePaneMove } from "./paneMove.ts";
 import { useMacRoute } from "./routes.tsx";
 import { clampSide, setSideHidden, setSideWidth, sideHidden, sideWidth } from "./side.ts";
+import { useWindowTitle } from "./title.ts";
 
 /** The wide window as the Mac app's (design system 03, The Mac's window): the sidebar, the main column, and the pane
  * for what the iPhone pushes over the chat. Under 1000 wide with the pane open the sidebar tucks away. */
@@ -33,6 +35,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   }, []);
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
   const r = useMacRoute(path, fallback);
+  useWindowTitle(r.chat ? projects.find((p) => p.id === r.project)?.name : undefined);
   useEffect(() => {
     if (r.project) setLastProject(r.project);
   }, [r.project]);
@@ -116,7 +119,8 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         <PlaceContext.Provider value="main">{main}</PlaceContext.Provider>
       </main>
       {pane && (
-        <aside className="mpane" data-testid="pane" inert={!r.pane}>
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
+        <aside className="mpane" data-testid="pane" inert={!r.pane} onKeyDown={paneArrowKeys}>
           <PlaceContext.Provider value="pane">{pane}</PlaceContext.Provider>
         </aside>
       )}

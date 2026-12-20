@@ -65,6 +65,7 @@ struct DeskSidebar: View {
                 .accessibilityIdentifier("new-project")
             }
         }
+        .modifier(DeskSidebarKeys(project: project))
         .region("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }

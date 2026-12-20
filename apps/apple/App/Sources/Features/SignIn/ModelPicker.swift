@@ -220,7 +220,9 @@ struct ModelCell: View {
         let fallback = list.first(where: \.isDefault).map { $0.name.isEmpty ? $0.id : $0.name } ?? "Default"
         Cell(label, sub: gone ? "\(selected) was retired" : "", value: gone ? fallback : Fmt.model(selected), action: { open = true })
             .accessibilityIdentifier(id)
-            .sheet(isPresented: $open) { ModelPicker(harness: harness, selected: gone ? "" : selected, pick: pick) }
+            .sheet(isPresented: $open) {
+                ModelPicker(harness: harness, selected: gone ? "" : selected, pick: pick).environment(\.deskForm, false)
+            }
             .task(id: harness) {
                 if retired, !harness.isEmpty { list = (try? await client.models(harness))?.models ?? [] }
             }

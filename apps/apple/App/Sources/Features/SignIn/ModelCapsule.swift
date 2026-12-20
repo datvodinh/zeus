@@ -18,7 +18,7 @@ struct ModelPick {
 
 /// The model capsule in the composer (design system 59 and 60): the name of the model that will answer, in words
 /// only. On iPhone it is in the bar's second row while you write; on the Mac and iPad it ends the field. A tap opens
-/// the model picker with the Agent row.
+/// the model picker with the Agent row: a popover at the capsule on the Mac, a sheet elsewhere.
 struct ModelCapsule: View {
     @Environment(Client.self) private var client
     let pick: ModelPick
@@ -33,6 +33,10 @@ struct ModelCapsule: View {
         let m = pick.model.isEmpty ? list.first(where: \.isDefault) : list.first { $0.id == pick.model }
         if let m { return m.name.isEmpty ? m.id : m.name }
         return pick.model.isEmpty ? Fmt.harness(pick.harness) : pick.model
+    }
+
+    private var picker: some View {
+        ModelPicker(harness: pick.harness, selected: pick.model, agents: pick.agents, pickAgent: pick.pick) { _ in }
     }
 
     var body: some View {
@@ -55,9 +59,11 @@ struct ModelCapsule: View {
         .accessibilityLabel("Model")
         .accessibilityValue(label)
         .accessibilityIdentifier("model-capsule")
-        .sheet(isPresented: $open) {
-            ModelPicker(harness: pick.harness, selected: pick.model, agents: pick.agents, pickAgent: pick.pick) { _ in }
-        }
+        #if os(macOS)
+            .popover(isPresented: $open, arrowEdge: .top) { picker.frame(width: 360, height: 460) }
+        #else
+            .sheet(isPresented: $open) { picker }
+        #endif
         .task(id: "\(pick.harness) \(client.modelRevs[pick.harness] ?? 0)") {
             guard !pick.harness.isEmpty else { return }
             if let l = try? await client.models(pick.harness) { list = l.models }
