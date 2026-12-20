@@ -84,6 +84,7 @@ touch sizes: where a part below differs on the iPad, it says so.
 - A list beside its item, as in Mail: the list is 340 wide with 28 avatars, and the item you select opens in the
   rest of the column with the list still there. The first item is selected until you pick one, and when the one
   you picked is answered or deleted the first of what is left takes its place.
+- Deny and Approve are a dialog's buttons, 30 tall at the trailing end, with Approve last.
 - With nothing waiting, the page is its empty scene alone.
 - An iPad keeps the list that pushes the item's page.
 

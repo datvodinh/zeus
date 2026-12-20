@@ -112,7 +112,9 @@ at touch sizes; what only the Mac has stays in `App/Mac` (the iPad's differences
   Project Settings; on an iPad the project capsule in the center with the status capsule under the bar. On the right
   sits the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
   `Features/Thread/ThreadMore.swift`, while it shows a thread), then the threads button as the window's last item;
-  on the Mac the two share the system's group, on an iPad a fixed space parts them. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
+  on the Mac the two share the system's group, on an iPad a fixed space parts them. With the Mac's title leading,
+  an empty centered item (`DeskBarCenter` in `App/Desk/DeskBar.swift`) keeps a page's buttons at the trailing end:
+  without it the system lays them out right after the title. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
   painted one step lighter than the window by a faint white wash over all of it. It is 400 wide until you drag its
   edge, between 320 and what leaves the main column 400 (`DeskColumns.paneMax`); an iPad's is 450 and stops at 360. Its content is inset 16, and its
   first row (the Overview's tabs, or a page's back button and capsule) is centered 78 from the window's top.
@@ -141,7 +143,7 @@ at touch sizes; what only the Mac has stays in `App/Mac` (the iPad's differences
   button and View, Hide Sidebar (`SidebarCommands`). An iPad's is 306 and fixed, with its rows at touch size.
 - Inbox on the Mac is a list beside its item (`DeskInbox`): `InboxScreen(selected:pick:)` in a 340 column and
   `InboxItemScreen(split:)` in the rest, the first item shown until you pick one. Up and Down move through the
-  list. With nothing waiting it is the empty page alone. An iPad's list pushes the item's page.
+  list. Beside the list Deny and Approve are a dialog's buttons, 30 tall at the trailing end (`deskDialog`). With nothing waiting it is the empty page alone. An iPad's list pushes the item's page.
 - A message under the Mac's pointer shows React, Reply, Copy and More at its top trailing corner
   (`Feed/Actions/HoverActions.swift`, on every bubble and the agent's text). They are the right-click menu's own
   items (`MessageMenuItems`), so the two never differ.
