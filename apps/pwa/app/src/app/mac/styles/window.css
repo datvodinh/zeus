@@ -16,6 +16,10 @@
 }
 .app .mac[data-side="hidden"] {
   --side-w: 0px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app .mac[data-side="hidden"][data-pane="open"] {
+  grid-template-columns: minmax(0, 1fr) calc(var(--pane-w, 400px) * var(--pane-shown));
 }
 .mac[data-side="hidden"] .mside,
 .mac[data-side="hidden"] .sedge {

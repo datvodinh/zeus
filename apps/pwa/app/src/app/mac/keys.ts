@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { openProjectSettings } from "../../lib/projectSettings.ts";
 import { navigate } from "../../lib/router.ts";
 import { takeToastAction } from "../../lib/toast.ts";
@@ -18,13 +18,15 @@ export interface DeskKeys {
  * itself. */
 export function useDeskKeys(keys: DeskKeys) {
   const now = useRef(keys);
-  useEffect(() => {
+  useLayoutEffect(() => {
     now.current = keys;
   });
   useEffect(() => {
     const step = (by: number) => {
       const { projects, project } = now.current;
-      const next = projects[projects.indexOf(project ?? "") + by];
+      // The address is ahead of the last render, so a second press steps from the project the first one opened.
+      const open = /^\/p\/([^/]+)/.exec(location.pathname)?.[1] ?? project;
+      const next = projects[projects.indexOf(open ?? "") + by];
       if (next) navigate(`/p/${next}`);
     };
     const key = (e: KeyboardEvent) => {
