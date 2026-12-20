@@ -22,6 +22,8 @@ public enum DeskLook {
     public static let groupRadius = Tokens.nativeDeskRadiusGroup
     public static let paletteRadius = Tokens.nativeDeskRadiusPalette
     public static let bubbleRadius = Tokens.nativeDeskRadiusBubble
+    /// A card that stands alone in the main column, such as Getting started: it keeps a reading width.
+    public static let card: CGFloat = 360
 
     public static func pick(_ mac: CGFloat, pad: CGFloat) -> CGFloat { pointer ? mac : pad }
 }

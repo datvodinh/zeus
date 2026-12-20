@@ -6,8 +6,9 @@ import { navigate } from "../../lib/router.ts";
 import type { Item, ItemKey } from "./items.ts";
 import { useGettingStarted } from "./useGettingStarted.ts";
 
-/** Getting started (guided-onboarding D4): the first run's five items at the top of the sidebar, and of Projects on a
- * phone, each undone one with its one action, until every item is done or the owner dismisses it. */
+/** Getting started (guided-onboarding D4): the first run's five items, each undone one with its one action, until
+ * every item is done or the owner dismisses it. On the desk it is a card in the main column, on the welcome page and
+ * over Inbox while its list stands alone; on a phone it heads Projects. */
 export function GettingStarted({ onNewProject }: { onNewProject: () => void }) {
   const { items, visible, dismiss, app } = useGettingStarted();
   const [command, setCommand] = useState(false);

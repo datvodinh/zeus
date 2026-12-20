@@ -3,9 +3,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Inbox (design system 65): Getting started while it lasts, then one mail-style list of everything that waits for
-/// you, newest first. A row opens its page; on the Mac the page stands beside the list (`DeskInbox`). A row is deleted
-/// by a swipe left or from its hold menu (design system 64), with Undo for five seconds.
+/// Inbox (design system 65): Getting started while it lasts, then one mail-style list of what waits for you, newest
+/// first. A row opens its page; on the Mac the page stands beside the list (`DeskInbox`) and Getting started keeps
+/// out of that column. A row is deleted by a swipe left or its hold menu (design system 64), with Undo for five seconds.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -21,7 +21,9 @@ struct InboxScreen: View {
         let items = InboxItem.all(inbox) { deletes.isOut($0) || held.contains($0) }
         Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
             VStack(spacing: 0) {
-                GettingStarted()
+                if selected == nil {
+                    GettingStarted().frame(maxWidth: Theme.mac ? DeskLook.card : .infinity)
+                }
                 if items.isEmpty {
                     StateView(scene: .inbox, title: "Nothing needs you")
                 } else {

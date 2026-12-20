@@ -24,10 +24,10 @@ function done() {
   navigate("/inbox", true);
 }
 
-/** Inbox (design system 65): one mail-style list of everything that waits for you, newest first. On a phone a row
- * opens its page; on the desk the list stays beside the item, the first one open until you pick, so the next opens
- * as you answer. A row can be deleted (design system 64): it leaves at once and the toast offers Undo. */
-export function InboxScreen({ id }: { id?: string }) {
+/** Inbox (design system 65): one mail-style list of what waits for you, newest first. A phone's row opens its page;
+ * the desk keeps the list beside the item, the first one open until you pick. A deleted row (design system 64)
+ * leaves at once with Undo. `head` is the shell's card over a list that stands alone (Getting Started). */
+export function InboxScreen({ id, head }: { id?: string; head?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
   const inbox = useView(["inbox"], (c) => c.core.inbox());
@@ -110,6 +110,7 @@ export function InboxScreen({ id }: { id?: string }) {
   const clear = inbox.loaded && items.length === 0;
   const list = (
     <div className="page-col inbox" data-testid="inbox-list">
+      {!(wide && item) && head}
       {clear && (
         <div className="empty-scene" data-testid="inbox-clear">
           <Mochi state="idle" size={wide ? 140 : 200} />

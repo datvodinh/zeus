@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { projectMenu } from "../../components/menu/rows.ts";
 import { useHold } from "../../components/menu/useHold.ts";
 import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
-import { GettingStarted } from "../../features/getting-started/index.ts";
 import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
 import { useClient } from "../../hooks/useClient.ts";
@@ -241,7 +240,6 @@ export function MacSidebar({
           <Icon name="plus" size="s" />
         </button>
       </div>
-      <GettingStarted onNewProject={onNewProject} />
       <button
         type="button"
         className="ssearch"

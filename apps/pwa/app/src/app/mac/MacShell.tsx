@@ -1,5 +1,6 @@
 import { Icon } from "@app/ui";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { GettingStarted } from "../../features/getting-started/index.ts";
 import { useConnection } from "../../hooks/useClient.ts";
 import { PlaceContext } from "../../hooks/usePlace.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -34,7 +35,8 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     return () => window.removeEventListener("resize", resized);
   }, []);
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
-  const r = useMacRoute(path, fallback);
+  const start = <GettingStarted onNewProject={onNewProject} />;
+  const r = useMacRoute(path, fallback, start);
   useWindowTitle(r.chat ? projects.find((p) => p.id === r.project)?.name : undefined);
   useEffect(() => {
     if (r.project) setLastProject(r.project);
@@ -46,7 +48,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     if (path === "/search") setSearching(true);
   }, [path]);
   const { moving, from } = usePaneMove(path, !!r.pane);
-  const left = useMacRoute(from ?? path, fallback);
+  const left = useMacRoute(from ?? path, fallback, start);
   const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
   // Under 1000 wide with the pane open the sidebar is tucked away, and its button slides it over the chat.
   const tucked = winW < 1000 && !!pane;
@@ -63,7 +65,8 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     onSidebar: toggleSide,
   });
   const side = tucked ? (sideShown ? "shown" : undefined) : hidden ? "hidden" : undefined;
-  const main: ReactNode = r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} /> : null);
+  const main: ReactNode =
+    r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} start={start} /> : null);
   return (
     <div
       className="mac"

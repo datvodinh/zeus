@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
@@ -210,6 +210,20 @@ test("Delete on the row that has the focus deletes it and moves the focus to the
   expect(screen.getByTestId("toast").textContent).toBe("DeletedUndo");
   await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(c.sentOf("questionAnswer")).toHaveLength(1);
+});
+
+test("what the shell puts over the list shows while the list stands alone, not beside an item", () => {
+  const head = <p data-testid="head">Getting Started</p>;
+  const clear = new FakeClient();
+  clear.inbox = inboxView({});
+  renderScreen(<InboxScreen head={head} />, { client: clear, wide: true });
+  expect(within(screen.getByTestId("inbox-list")).getByTestId("head")).toBeTruthy();
+  cleanup();
+  const waiting = new FakeClient();
+  waiting.inbox = inboxView({ questions: [questionVm({ id: "q1" })] });
+  renderScreen(<InboxScreen head={head} />, { client: waiting, wide: true });
+  expect(screen.getByTestId("inbox-row")).toBeTruthy();
+  expect(screen.queryByTestId("head")).toBeNull();
 });
 
 test("a refused delete brings the row back", async () => {

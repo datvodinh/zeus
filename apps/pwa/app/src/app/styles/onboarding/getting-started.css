@@ -1,4 +1,4 @@
-/* Getting started: the first run's list at the top of the sidebar, and of Projects on a phone. */
+/* Getting started: the first run's list, a card in the desk's main column and the head of Projects on a phone. */
 .gstart {
   margin: 10px 0 6px;
 }
@@ -41,4 +41,22 @@
   font-size: 13px;
   color: var(--l2);
   padding: 8px 12px 6px;
+}
+
+/* On the desk it is a card of its own, 360 wide: under the welcome, and over Inbox while its list stands alone. */
+.mac .mmain .gstart {
+  width: min(360px, 100%);
+  margin: 12px auto 6px;
+  text-align: left;
+}
+.mac .mmain .gstart .mgrp {
+  border-radius: var(--native-desk-radius-group);
+}
+.mac .mmain .gstart .mcell {
+  min-height: var(--native-desk-row);
+  font-size: var(--native-desk-text);
+}
+.mac .first-run {
+  justify-content: safe center;
+  overflow-y: auto;
 }

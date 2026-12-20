@@ -85,6 +85,13 @@ describe("the window", () => {
     await waitFor(() => expect(paneOpen()).toBe(true));
   });
 
+  test("Getting Started is a card under the welcome, never a section of the sidebar", async () => {
+    show("/", { projects: [] });
+    const card = await within(screen.getByTestId("first-run")).findByTestId("getting-started");
+    expect(card.textContent).toContain("Getting Started");
+    expect(within(screen.getByTestId("sidebar")).queryByTestId("getting-started")).toBeNull();
+  });
+
   test("it is named after the open project, and after the app with none open", () => {
     document.title = "Product";
     show("/p/p2");

@@ -185,8 +185,8 @@ at touch sizes; what only the Mac has stays in `App/Mac` (the iPad's differences
   a Debug build started with `E2E_THREAD_DETAILS=1` opens them with the thread, for the pictures),
   and the pane's All files (behind the Files tab's cards) are dense rows under small labels (`Features/Files/FileDense.swift`: `FileDenseRow`,
   `FileGroup`).
-- With no projects, the main column is the first run board (`DeskFirstRun`): Mochi, "Welcome to" the app and New
-  Project. The sidebar keeps its three places.
+- With no projects, the main column is the first run board (`DeskFirstRun`): Mochi, "Welcome to" the app, New
+  Project and, while it lasts, Getting started as a card under it. The sidebar keeps its three places.
 - Pages keep to the reading column, `min(720, width - 86)` (`DeskColumn`). The Mac's input bar is always two rows
   (`ComposerLayout(tall:capsuleTrails:)`): room to write, two lines to ten, over the plus, the model capsule, the mic
   and Send at 28, and Command Period presses Stop. An iPad's is the iPhone's bar at 50 tall. The composer keeps its
@@ -563,7 +563,9 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   from the `OnbStep` context the shell sets: Add a Passkey 2, Connect 3, Pair 4, New Project 5). Skip on Pair, and
   on New Project, finishes onboarding with no project (`onboarded` set) into the app.
 - **Getting started** (`features/getting-started`, guided-onboarding D4): after onboarding, the first run's five
-  items head the sidebar (`MacSidebar`, under New Project) and, under 700 wide, the Projects page: Claim the broker
+  items are a card in a wide window's main column (360 wide: under New Project on the welcome page, `FirstRun`, and
+  over Inbox while its list stands alone, never in the sidebar or beside an open item) and, under 700 wide, head the
+  Projects page: Claim the broker
   (done once signed in), Add a passkey (`passkeys` in the auth state), Pair a computer (an approved computer in the
   fleet view), Add the GitHub App (done when `repository.list` says `app` and lists at least one repository, asked
   again when the socket comes back, as it does after the broker restarts to take the App) and Create a project
@@ -648,7 +650,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   claims with email instead. The owner link (`#recover=`) is web only. The Mac runs the same onboarding on a new
   workspace (`Root.swift`, before `DeskRoot`); its pages whose buttons are pinned get Back and Skip as pills over them
   (`MacStepNav`). Skip on Pair or New Project finishes onboarding into the app, as on the web. Getting started
-  (`Features/GettingStarted/GettingStarted.swift`) heads the Inbox on the iPhone, the iPad and the Mac with the web's
+  (`Features/GettingStarted/GettingStarted.swift`) heads the Inbox on the iPhone, the iPad and the Mac, and on a
+  desk also stands under New Project on the welcome page (`DeskFirstRun`); on the Mac it is a 360 card, and it
+  leaves the Inbox's 340 list column once an item is open beside it. It has the web's
   five items and actions (Add a passkey opens the account, Settings on the Mac; Pair a computer opens Add a Machine);
   dismissal is kept on the device (`gettingStarted`).
 - **Confirming (step-up):** Face ID with this device's key first (`Services/DeviceKey.swift`): a Secure Enclave key

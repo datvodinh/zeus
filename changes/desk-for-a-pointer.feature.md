@@ -21,6 +21,8 @@
 - After a click in the Mac's sidebar, Up and Down open the place a row away.
 - More menu bar commands: Pin, Mute and Archive for the open project, Reload (Command R), and Stop for the thread in
   the pane. Command Delete deletes the Inbox item beside the list.
+- Getting Started on the Mac is a card under the welcome and over an empty Inbox, and no longer squeezes into the
+  Inbox's list beside an open item.
 
 ### Web and desktop
 
@@ -41,3 +43,4 @@
 - The arrow keys move through the pane's lists of threads, files and schedules, and Delete deletes the Inbox row
   that has the focus.
 - The window or tab is named after the open project.
+- Getting Started on a wide window is a card under the welcome and over Inbox, and no longer sits in the sidebar.

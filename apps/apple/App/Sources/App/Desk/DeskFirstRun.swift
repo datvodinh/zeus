@@ -1,8 +1,9 @@
 import DesignSystem
 import SwiftUI
 
-/// First run (mac-spec, First run): Mochi says hello in the main column, "Welcome to" the app, and one tinted glass
-/// button. The sidebar already has its three places, so nothing moves when the first project arrives.
+/// First run (mac-spec, First run): Mochi says hello in the main column, "Welcome to" the app, one tinted glass
+/// button and, while it lasts, Getting started as a card under it. The sidebar already has its three places, so
+/// nothing moves when the first project arrives.
 struct DeskFirstRun: View {
     @Environment(Nav.self) private var nav
     @State private var shown = false
@@ -10,6 +11,18 @@ struct DeskFirstRun: View {
     private static let product = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
 
     var body: some View {
+        GeometryReader { window in
+            ScrollView {
+                welcome.frame(maxWidth: .infinity, minHeight: window.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .onAppear { withAnimation(.fade.delay(0.08)) { shown = true } }
+        .region("first-run")
+    }
+
+    private var welcome: some View {
         VStack(spacing: 18) {
             Mochi(state: .hello, size: CGFloat(300).grown, entrance: true)
             Text("Welcome to \(Self.product)")
@@ -31,11 +44,10 @@ struct DeskFirstRun: View {
             .buttonStyle(.plain)
             .opacity(shown ? 1 : 0)
             .accessibilityIdentifier("new-project-zero")
+            GettingStarted()
+                .frame(maxWidth: DeskLook.card)
+                .opacity(shown ? 1 : 0)
         }
         .padding(.bottom, 36)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.bg.ignoresSafeArea())
-        .onAppear { withAnimation(.fade.delay(0.08)) { shown = true } }
-        .region("first-run")
     }
 }
