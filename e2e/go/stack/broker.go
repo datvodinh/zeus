@@ -96,6 +96,9 @@ type Options struct {
 	// NoMailOutbox runs the broker as a stack with no mail server does: no email sign-in. Otherwise sign-in codes go
 	// to the outbox file MailCode reads (BROKER_MAIL_OUTBOX=1).
 	NoMailOutbox bool
+	// S3ViaBroker gives workers the broker's own address for its bucket (-s3-public set to its public URL), as the
+	// stack does for a SeaweedFS only its network reaches: the broker relays their requests.
+	S3ViaBroker bool
 	// NoAutoHost leaves a project made with no computer to take it refused. Otherwise the owner's coordinator
 	// computer is paired first (StartCoordinator), since the broker holds no project.
 	NoAutoHost bool
@@ -138,6 +141,9 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.Content {
 		b.ContentURL = fmt.Sprintf("http://content.localhost:%d", b.httpPort)
 		b.extra = append(b.extra, "-content-url", b.ContentURL)
+	}
+	if o.S3ViaBroker {
+		b.extra = append(b.extra, "-s3-public", b.URL)
 	}
 	b.extra = append(b.extra, o.Args...)
 	b.env = slices.Clone(o.Env)

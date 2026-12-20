@@ -96,7 +96,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-s3` | `BROKER_S3_ENDPOINT` | none | S3 server URL: sealed blobs go to a bucket instead of `<data>/blobs` ([S3](#s3)) |
 | `-s3-bucket` | `BROKER_S3_BUCKET` | none | The bucket. Goes with `-s3` |
 | `-s3-region` | `BROKER_S3_REGION` | `us-east-1` | The bucket's region |
-| `-s3-public` | `BROKER_S3_PUBLIC_ENDPOINT` | `-s3` | The S3 server's URL as workers reach it, to mount the projects' assets |
+| `-s3-public` | `BROKER_S3_PUBLIC_ENDPOINT` | `-s3` | The S3 server's URL as workers reach it, to mount the projects' assets. The broker's own `-public-url` has the broker relay workers' requests to `-s3` ([S3](#s3)) |
 | `-s3-iam` | `BROKER_S3_IAM_ENDPOINT` | `-s3` | The S3 server's IAM API, where the broker makes each worker's keys |
 | `-workspaces` | `BROKER_WORKSPACES` | on | Serve the workspaces made with `broker workspace add` beside the first one |
 | `-workspace-idle` | `BROKER_WORKSPACE_IDLE` | 10m | Close a workspace beside the first this long after its last app or computer left; the next one opens it again |
@@ -201,7 +201,12 @@ binaries, files of 5 MB or more and text holding a secret, stored as they are, w
 ([README.md](README.md#workers-share-files-through-git-and-s3)), and only the broker writes there: a run's new or
 changed asset goes through its computer's staging folder, `<workspace>/staging/<machine>/`, and the broker copies it
 in once its proposal is accepted. So workers need to reach the bucket from their own networks: an outside bucket
-(R2, AWS S3) is preferred, and with SeaweedFS only, give workers its address with `-s3-public`. A broker with no bucket still runs, and then a project's binaries stay sealed blobs on the computer
+(R2, AWS S3) is preferred. A SeaweedFS that only the broker's network reaches, as in the stack, is reached through the
+broker: with `-s3-public` set to the broker's own `-public-url`, the broker passes each request signed for the bucket
+(`/<bucket>` path-style, SigV4) on to `-s3` as it came, Host included, so the server checks the worker's signature;
+nothing else goes there, so its IAM API and bucket list stay on its network. The stack does this by itself
+(`configure` sets `S3_PUBLIC_ENDPOINT` to `BROKER_PUBLIC_URL` when it runs SeaweedFS), and the assets reach workers
+over the broker's HTTPS. A bucket named `v1`, `c`, `e`, `lib` or `.well-known` cannot be relayed. A broker with no bucket still runs, and then a project's binaries stay sealed blobs on the computer
 that holds the project ([gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06)).
 
 - **A worker's keys.** The broker makes each worker a user of its own through the S3 server's IAM API (`-s3-iam`,

@@ -15,6 +15,8 @@ operation's `default` response is `text/plain`.
 
 The editor's origin (`-editor-url`, `/e/<token>/...`) is in neither spec: what is served there is the editor server's own HTTP, passed on as it is, and the broker's part of it is the gate in front (`docs/product/infrastructure/security.md`, The editor). The connection a computer opens for an editor, `GET /v1/editor/conn`, is in `daemon.yaml`.
 
+Workers' S3 requests for the bucket (`/<bucket>/...`, signed with SigV4), which the broker relays to its S3 server when `-s3-public` is its own address, are in neither spec: they are the S3 API, passed on as they came (`docs/product/infrastructure/run-a-broker.md`, S3).
+
 Artifacts' pages (`/c/<token>/<path>`, on `-content-url` or the app's own address) are in neither spec either: each is a file of an agent's page, under the content host's headers (`docs/product/artifacts.md`, The content host). The signed address they open at, `GET /v1/artifacts/{project}/{name}/open`, is in `app.yaml`.
 
 ## How it is checked
