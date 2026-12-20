@@ -113,8 +113,8 @@ at touch sizes; what only the Mac has stays in `App/Mac` (the iPad's differences
   sits the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
   `Features/Thread/ThreadMore.swift`, while it shows a thread), then the threads button as the window's last item;
   on the Mac the two share the system's group, on an iPad a fixed space parts them. With the Mac's title leading,
-  an empty centered item (`DeskBarCenter` in `App/Desk/DeskBar.swift`) keeps a page's buttons at the trailing end:
-  without it the system lays them out right after the title. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
+  an empty centered item (`DeskBarCenter` in `App/Desk/DeskBar.swift`), declared first in the block that holds a
+  page's buttons, keeps them at the trailing end: without it the system lays them out right after the title. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
   painted one step lighter than the window by a faint white wash over all of it. It is 400 wide until you drag its
   edge, between 320 and what leaves the main column 400 (`DeskColumns.paneMax`); an iPad's is 450 and stops at 360. Its content is inset 16, and its
   first row (the Overview's tabs, or a page's back button and capsule) is centered 78 from the window's top.

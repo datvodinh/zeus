@@ -17,7 +17,7 @@ struct DeskTitle: View {
 }
 
 /// The Mac's title leads its toolbar, so nothing holds the center: an empty centered item keeps a page's buttons
-/// at the trailing end, where the system lays out what follows the center.
+/// at the trailing end, where the system lays out what follows the center. It goes first in the buttons' own block.
 struct DeskBarCenter: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
@@ -57,7 +57,6 @@ extension View {
             .toolbar {
                 ToolbarItem(placement: DeskLook.pointer ? .navigation : .principal) { DeskTitle(text: title) }
                     .sharedBackgroundVisibility(.hidden)
-                if DeskLook.pointer { DeskBarCenter() }
             }
     }
 }

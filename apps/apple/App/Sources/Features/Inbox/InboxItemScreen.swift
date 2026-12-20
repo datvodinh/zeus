@@ -27,6 +27,7 @@ struct InboxItemScreen: View {
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         .toolbar {
             if let item, deletable(item) {
+                if split { DeskBarCenter() }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         remove(item)
