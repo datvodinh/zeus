@@ -4,6 +4,7 @@ import { SentFiles } from "../components/files/SentFiles.tsx";
 import { mark } from "../lib/format.ts";
 import { Brief } from "./Brief.tsx";
 import { briefLines } from "./briefFold.ts";
+import { CoordinatorLabel } from "./CoordinatorLabel.tsx";
 import { Fold } from "./Fold.tsx";
 
 /** The line above a thread's start: who started it and when. A schedule's own line already says when it runs. */
@@ -11,21 +12,21 @@ export function startLine(title: string, by: string, when: string): string {
   return by === "schedule" || !when ? title : `${title} \u00b7 ${when}`;
 }
 
-/** A message from the coordinator (design system 67): a bubble of the page's second gray, as wide as its words and
- * never wider than the column. Inside a thread a label names it ("Coordinator", "Coordinator's brief"). A long one
- * folds as the brief does: six lines, then Show more. */
+/** The coordinator's note to a thread, where it arrived (design system 67 and 70): a bubble of the page's second
+ * gray, as wide as its words and never wider than the column, under the project's Mochi and "Coordinator". A long
+ * one folds as the brief does: six lines, then Show more. */
 export function GrayBubble({
-  label,
+  project,
   testId,
   children,
 }: {
-  label?: string;
+  project: string;
   testId?: string;
   children: ReactNode;
 }) {
   return (
     <div className="cbub" data-testid={testId}>
-      {label && <div className="cbub-label">{label}</div>}
+      <CoordinatorLabel project={project} />
       <Fold lines={briefLines} className="ctext" testId="note-text" moreId="note-more">
         {children}
       </Fold>
@@ -61,7 +62,19 @@ export function Started({
           )}
         </div>
       ))}
-      {item.brief && <Brief label={item.briefLabel}>{prose(item.brief)}</Brief>}
+      {item.brief && (
+        <Brief
+          label={
+            item.by === "coordinator" ? (
+              <CoordinatorLabel project={project} name={item.briefLabel} />
+            ) : (
+              item.briefLabel && <div className="cbub-label">{item.briefLabel}</div>
+            )
+          }
+        >
+          {prose(item.brief)}
+        </Brief>
+      )}
     </div>
   );
 }

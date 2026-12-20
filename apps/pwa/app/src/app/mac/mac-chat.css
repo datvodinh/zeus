@@ -296,6 +296,20 @@
   color: var(--l2);
   margin-bottom: 4px;
 }
+/* The coordinator's bubble says who: the project's Mochi on the page color, and its name in the text color. */
+.cbub-label.from-coord {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--l1);
+}
+.cbub-label.from-coord .avatar {
+  background: var(--bg);
+}
+.cbub-label.from-coord b {
+  font-weight: 600;
+}
 /* Long words in a bubble (a brief, a message sent on): a few lines fading into it, and Show more under them. */
 .fold-text.folds {
   position: relative;

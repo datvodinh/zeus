@@ -116,8 +116,8 @@ struct FeedView: View {
     }
 }
 
-/// Where the feed adds a time mark and which thread posts follow one from the same thread, so their bubble has no
-/// label of its own (design system 46 and 68).
+/// Where the feed adds a time mark and which posts follow one from the same thread, or from the coordinator, so
+/// their bubble has no label of its own (design system 46, 68 and 70).
 /// A coordinator's note in a thread is a relay row of its own (62), so nothing folds here.
 struct FeedLayout {
     var timeMarks: [String: Int64] = [:]
@@ -147,13 +147,17 @@ struct FeedLayout {
                 }
                 lastTs = it.tsMs
             }
-            if case .message(_, _, let author, _, _, _, _, _, _, _, let thread, _, _) = it, author == "thread", !thread.isEmpty {
-                if !marked, lastPost == thread { continued.insert(r.id) }
-                lastPost = thread
-            } else {
-                lastPost = ""
-            }
+            let from = Self.speaker(it)
+            if !from.isEmpty, !marked, lastPost == from { continued.insert(r.id) }
+            lastPost = from
         }
+    }
+
+    /// Whose bubble a row is, for the label it shares with the one above: a thread, or the coordinator.
+    private static func speaker(_ it: Item) -> String {
+        guard case .message(_, _, let author, _, _, _, _, _, _, _, let thread, _, _) = it else { return "" }
+        if author == "coordinator" { return "coordinator" }
+        return author == "thread" && !thread.isEmpty ? "thread:\(thread)" : ""
     }
 }
 

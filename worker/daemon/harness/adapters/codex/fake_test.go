@@ -234,6 +234,10 @@ func (f *fakeServer) turn(m received) (code int, exit bool) {
 		f.waiting = id
 		f.say(map[string]any{"id": "srv-3", "method": "item/tool/requestUserInput", "params": map[string]any{}})
 		return 0, false
+	case "call our tool", "call another server's tool", "fill a form":
+		f.waiting = id
+		f.say(map[string]any{"id": "srv-4", "method": "mcpServer/elicitation/request", "params": elicitation(text)})
+		return 0, false
 	case "big":
 		text = strings.Repeat("y", 2<<20)
 	}
@@ -246,6 +250,28 @@ func (f *fakeServer) turn(m received) (code int, exit bool) {
 	return 0, false
 }
 
+// elicitation is what Codex 0.166 sends before an MCP tool runs (copied from a real turn), from another server, or
+// as a form a server wants filled.
+func elicitation(prompt string) map[string]any {
+	p := map[string]any{
+		"threadId": "t1", "turnId": "turn-1", "serverName": "agent", "mode": "form",
+		"message":         `Allow the agent MCP server to run tool "post_progress"?`,
+		"requestedSchema": map[string]any{"type": "object", "properties": map[string]any{}},
+		"_meta": map[string]any{
+			"codex_approval_kind": "mcp_tool_call", "persist": []any{"session", "always"},
+			"tool_description": "Post progress.", "tool_params": map[string]any{"text": "hello"},
+		},
+	}
+	switch prompt {
+	case "call another server's tool":
+		p["serverName"] = "other"
+	case "fill a form":
+		p["message"], p["_meta"] = "Which city?", nil
+		p["requestedSchema"] = map[string]any{"type": "object", "properties": map[string]any{"city": map[string]any{"type": "string"}}}
+	}
+	return p
+}
+
 // answered finishes the turn that waited on an approval, saying what the client decided.
 func (f *fakeServer) answered(m received) {
 	if f.waiting == "" {
@@ -253,9 +279,13 @@ func (f *fakeServer) answered(m received) {
 	}
 	var r struct {
 		Decision string `json:"decision"`
+		Action   string `json:"action"`
 	}
 	_ = json.Unmarshal(m.Result, &r)
 	said := "decision: " + r.Decision
+	if r.Action != "" {
+		said = "action: " + r.Action
+	}
 	if m.Error != nil {
 		said = "refused: " + m.Error.Message
 	}

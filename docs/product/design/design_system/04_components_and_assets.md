@@ -155,15 +155,21 @@ computer, the chat's count line) keeps the glyphs above.
   be rendered like a message like this", and 2026-12-17: "the message from worker should also in a bubble").
   Anything someone says to you is a bubble of the page's second gray (`bg-2`), never a color: on the leading side,
   the bubble radius, 16 by 11 inside, as wide as its widest part and never wider than the column. Tables and code
-  inside keep their own blocks. The coordinator's bubble in the chat has no label. A thread's post has the thread's
+  inside keep their own blocks. Every bubble says who it is from on top, so the coordinator, a thread and you never
+  read as one voice (design system 70, Dat, 2026-12-18: "something that separate coordinator from thread from user
+  message"; he picked the avatar and name over a tinted or an outlined bubble). The coordinator's bubble has the
+  project's Mochi at 20 on the page color (`bg`, so the circle shows on the gray) and "Coordinator" in 13 pt
+  semibold `text`, 6 above the words; bubbles that follow each other from the coordinator carry it once. In a
+  thread the same label is on its note ("Coordinator") and on the start ("Coordinator's brief"); a schedule's task
+  keeps a plain label. A thread's post has the thread's
   label on top, inside the bubble: its icon at 16, its name in 13 pt semibold `text-2`, the time of the post (or
   "step 2 of 5" while it works through a plan) in `text-3` and a chevron at the far end; the label opens the thread,
   and posts that follow each other from one thread carry it once. A peer's message is labelled with who sent it. In
-  a thread a label names a message from outside it ("Coordinator" on a note sent later, "Coordinator's brief" on the
-  start). An agent's own writing in its thread stays flat on the page, so a thread reads as a document and only
-  messages are bubbles. Nothing hangs from a bubble: the connector line and its curve are gone. Swift:
-  `Feed/Bubbles/GrayBubble.swift` (its column is `HugColumn`, so a label reaches the far edge without widening the
-  bubble) and `Feed/Threads/ThreadLabel.swift`; web: `.cbub`, `feed/ThreadLabel.tsx`.
+  a thread a label names a message from outside it. An agent's own writing in its thread stays flat on the page, so
+  a thread reads as a document and only messages are bubbles. Nothing hangs from a bubble: the connector line and
+  its curve are gone. Swift: `Feed/Bubbles/GrayBubble.swift` (its column is `HugColumn`, so a label reaches the far
+  edge without widening the bubble), `Feed/Bubbles/CoordinatorLabel.swift` and `Feed/Threads/ThreadLabel.swift`;
+  web: `.cbub`, `feed/CoordinatorLabel.tsx`, `feed/ThreadLabel.tsx`.
 - **Anything you can open is a pill** (design system 68). A thread named in a sentence, a thread the coordinator
   started, a pull request, a commit, a file and an output are white (`bg`) with a hairline (`sep`), so they stand out
   on the page and inside a gray bubble alike. A thread named in a sentence is its icon and its name on one pill 26

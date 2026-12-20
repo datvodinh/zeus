@@ -20,6 +20,7 @@ func TestApprovalRequestsAreDecidedByAskAndAnsweredToTheServer(t *testing.T) {
 		ask          func(context.Context, *pb.Approval) (bool, string)
 		noAsk        bool
 		tools        []string
+		mcp          string
 		said         string
 		want         *pb.Approval
 	}{
@@ -30,12 +31,20 @@ func TestApprovalRequestsAreDecidedByAskAndAnsweredToTheServer(t *testing.T) {
 		{name: "file change", prompt: "change files", ask: deny, said: "decision: decline", want: &pb.Approval{Action: "file_write", Detail: "a.go, b.go", Why: "the fix"}},
 		{name: "a session without its own tools declines unasked", prompt: "run a command", ask: allow, tools: []string{"mcp__agent__react"}, said: "decision: decline"},
 		{name: "any other request is refused", prompt: "ask something else", ask: allow, said: "refused: item/tool/requestUserInput is not supported here"},
+		{name: "a tool of our own server goes on unasked", prompt: "call our tool", ask: deny, mcp: "agent", said: "action: accept"},
+		{name: "a tool of our own server goes on in a session without its own tools", prompt: "call our tool", ask: deny, mcp: "agent", tools: []string{"mcp__agent__react"}, said: "action: accept"},
+		{name: "a tool of another server is declined", prompt: "call another server's tool", ask: allow, mcp: "agent", said: "action: decline"},
+		{name: "a form nobody can fill is declined", prompt: "fill a form", ask: allow, mcp: "agent", said: "action: decline"},
+		{name: "a session with no server of ours declines", prompt: "call our tool", ask: allow, said: "action: decline"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			spec, _ := fakeSpec(t, "signed-in")
 			spec.Prompt, spec.AllowedTools = c.prompt, c.tools
+			if c.mcp != "" {
+				spec.MCP = &harness.MCPServer{Name: c.mcp, Command: "/bin/shim"}
+			}
 			var mu sync.Mutex
 			var asked []*pb.Approval
 			if !c.noAsk {

@@ -146,6 +146,9 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 		items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask, model: s.Model,
 		noTools: s.AllowedTools != nil && !hasBuiltin(s.AllowedTools),
 	}
+	if s.MCP != nil {
+		p.mcp = s.MCP.Name
+	}
 	p.m = newMapper(p.emit)
 	srv, err := launch(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, p.note, p.request)
 	if err != nil {
@@ -247,6 +250,7 @@ type proc struct {
 	err     error
 	ask     func(ctx context.Context, a *pb.Approval) (bool, string)
 	noTools bool
+	mcp     string
 	keyAuth string
 	thread  string
 
@@ -373,7 +377,8 @@ func (p *proc) note(method string, params json.RawMessage) {
 	}
 }
 
-// request answers the server's approval requests through the Inbox's rules; anything else is refused.
+// request answers the server's approval requests through the Inbox's rules and lets the session's own MCP server
+// run its tools; anything else is refused.
 func (p *proc) request(id json.RawMessage, method string, params json.RawMessage) {
 	var r struct {
 		ItemID  string `json:"itemId"`
@@ -392,6 +397,9 @@ func (p *proc) request(id json.RawMessage, method string, params json.RawMessage
 		ap = &pb.Approval{Action: "shell", Detail: cmd, Cwd: r.Cwd, Why: r.Reason}
 	case "item/fileChange/requestApproval":
 		ap = &pb.Approval{Action: "file_write", Detail: strings.Join(p.m.paths(r.ItemID), ", "), Why: r.Reason}
+	case "mcpServer/elicitation/request":
+		p.srv.c.Respond(id, elicited(p.mcp, params))
+		return
 	default:
 		p.srv.c.Refuse(id, method+" is not supported here")
 		return
