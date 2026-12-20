@@ -25,9 +25,9 @@ final class MachineAccessTests: AppCase {
         return (p, box)
     }
 
-    func testAllowOnceOnTheInboxPageWithUndoAndTheCardFolds() async throws {
+    func testDontAllowOnTheInboxPageIsTakenBackWithUndo() async throws {
         try XCTSkipIf(wide)
-        let (p, box) = try await asking()
+        _ = try await asking()
         openInbox()
         let row = el("inbox-question")
         see(row, 30)
@@ -37,14 +37,21 @@ final class MachineAccessTests: AppCase {
         see(text("Let Billing web use linux-02?"))
         see(el("machine-status"))
 
-        // Don't Allow, then Undo inside the hold: the ask is back and nothing was sent.
+        // Undo inside the hold: the ask is back and nothing was sent.
         tap("machine-deny")
         tap("toast-action")
         see(el("inbox-question"))
         let pending = try await asks()
         XCTAssertEqual(pending, 1)
+    }
 
-        el("inbox-question").tap()
+    func testAllowOnceOnTheInboxPageRunsTheThreadAndTheCardFolds() async throws {
+        try XCTSkipIf(wide)
+        let (p, box) = try await asking()
+        openInbox()
+        let row = el("inbox-question")
+        see(row, 30)
+        row.tap()
         tap("machine-once")
         try await eventually("the project has linux-02 for this thread", 20) {
             let now = try await access(p)
