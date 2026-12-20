@@ -32,6 +32,7 @@ import (
 	"example.com/app/broker/pkg/lease"
 	"example.com/app/broker/pkg/pairing"
 	"example.com/app/broker/pkg/push"
+	"example.com/app/broker/pkg/remotedesktop"
 	"example.com/app/project/assets"
 	"example.com/app/project/blob"
 	"example.com/app/project/files"
@@ -96,8 +97,7 @@ type Config struct {
 	// VaultKeys say where the keys that seal stored credentials and the machine CA's key are: files in the data
 	// folder, or OpenBao.
 	VaultKeys lease.Keys
-	// KeysInFiles lets a workspace open without OpenBao, storing no connector, as a release before did. Only tests
-	// set it: no flag does (cmd/broker's keysInFiles).
+	// KeysInFiles opens a workspace without OpenBao, storing no connector; only tests set it (cmd/broker's keysInFiles).
 	KeysInFiles bool
 	// Timing knobs (tests shorten them).
 	HeartbeatEvery time.Duration
@@ -108,8 +108,7 @@ type Config struct {
 	ApprovalTTL time.Duration
 	// StandbyEvery is how often a project that keeps changing is copied to its standby computer (30 s when zero).
 	StandbyEvery time.Duration
-	// StandbyAfter is how long a project's computer stays away before its standby takes the project over (2 min
-	// when zero).
+	// StandbyAfter is how long a project's computer stays away before its standby takes it over (2 min when zero).
 	StandbyAfter time.Duration
 	// BackupEvery is how often a project that keeps changing is backed up again (10 min when zero).
 	BackupEvery time.Duration
@@ -140,13 +139,14 @@ type Config struct {
 	AppIDs []string
 	// APNs for approval pushes to the apps. The .p8 key file stays on the broker; URL overrides the Apple host.
 	APNsKeyFile, APNsKeyID, APNsTeamID, APNsURL string
-	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
-	// how often otherwise.
+	// PullPoll: how often an open pull request is asked about while an app shows a chat naming it; PullIdle otherwise.
 	PullPoll, PullIdle time.Duration
 	// Workspaces lets a setup link the operator made (`broker workspace add`) claim a workspace beside the first.
 	Workspaces bool
 	// WorkspaceIdle is how long a workspace beside the first stays open after its last app or computer left.
 	WorkspaceIdle time.Duration
+	// Media reaches the remote desktop's media process; with no API the remote desktop shows stills only.
+	Media remotedesktop.Media
 }
 
 // Server is one workspace of the broker: its people's requests, its computers and its rows, apart from every

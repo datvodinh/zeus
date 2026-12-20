@@ -1,0 +1,92 @@
+package remotedesktop
+
+import (
+	"context"
+	"testing"
+
+	"example.com/app/shared/computers"
+	pb "example.com/app/shared/gen/protocolv1"
+)
+
+func TestTheRowSaysWhereTheRemoteDesktopStands(t *testing.T) {
+	t.Parallel()
+	helper := computers.Facts{Remote: true, RemoteCodecs: []string{"h264"}}
+	on := helper
+	on.RemoteOn = true
+	for _, c := range []struct {
+		name          string
+		f             computers.Facts
+		online        bool
+		report        *pb.RemoteReport
+		still         bool
+		state, reason string
+		nilRow        bool
+	}{
+		{name: "no capture helper", f: computers.Facts{RemoteOn: true}, online: true, nilRow: true},
+		{name: "off", f: helper, online: true, state: "off"},
+		{name: "on, offline", f: on, state: "unavailable", reason: "away"},
+		{name: "on, nothing said yet", f: on, online: true, state: "allow"},
+		{name: "on, still off on the computer", f: on, online: true, report: &pb.RemoteReport{State: "off"}, state: "allow"},
+		{name: "ready", f: on, online: true, report: &pb.RemoteReport{State: "ready"}, still: true, state: "ready"},
+		{name: "a watch failed", f: on, online: true, report: &pb.RemoteReport{State: "unavailable", Reason: "quic"}, state: "unavailable", reason: "quic"},
+	} {
+		s := New(nil, nil, nil, nil, nil)
+		if c.report != nil {
+			s.live["m"] = &live{state: c.report.State, reason: c.report.Reason}
+		}
+		if c.still {
+			s.live["m"].still = &pb.ScreenFrame{Jpeg: []byte{1}}
+		}
+		r := s.View("m", c.f, c.online)
+		if c.nilRow {
+			if r != nil {
+				t.Errorf("%s: %v, want none", c.name, r)
+			}
+			continue
+		}
+		if r.GetState() != c.state || r.GetReason() != c.reason || (r.GetStillMs() != 0) != c.still || len(r.GetCodecs()) != 1 {
+			t.Errorf("%s: %v, want %s (%s), still %v", c.name, r, c.state, c.reason, c.still)
+		}
+	}
+}
+
+type pushes struct{ got []*pb.Event }
+
+func (p *pushes) ViewerID() string                           { return "v" }
+func (p *pushes) Push(_ context.Context, ev *pb.Event) error { p.got = append(p.got, ev); return nil }
+
+func TestAnAppThatStoppedOrLeftGetsNoStill(t *testing.T) {
+	t.Parallel()
+	s := New(nil, nil, nil, nil, nil)
+	s.live["m"] = &live{state: "ready", still: &pb.ScreenFrame{Desktop: "remote:m", Jpeg: []byte{1}, Thumb: true}}
+	v := &pushes{}
+	s.Watch(t.Context(), v, "m", true)
+	if len(v.got) != 1 || v.got[0].GetScreenFrame().GetDesktop() != "remote:m" {
+		t.Fatalf("the newest still at once: %v", v.got)
+	}
+	s.Watch(t.Context(), v, "m", false)
+	if len(s.viewers("m")) != 0 {
+		t.Fatal("a viewer that stopped is still reading")
+	}
+	s.Watch(t.Context(), v, "m", true)
+	s.ViewerGone(v)
+	if len(s.viewers("m")) != 0 {
+		t.Fatal("a viewer that left is still reading")
+	}
+}
+
+func TestTheCodecIsTheAppsFirstTheComputerGives(t *testing.T) {
+	for _, c := range []struct {
+		app, computer []string
+		want          string
+	}{
+		{[]string{"hevc", "h264"}, []string{"h264", "hevc"}, "hevc"},
+		{[]string{"hevc", "h264"}, []string{"h264"}, "h264"},
+		{[]string{"hevc"}, []string{"h264"}, "h264"},
+		{nil, nil, "h264"},
+	} {
+		if got := pickCodec(c.app, c.computer); got != c.want {
+			t.Errorf("pickCodec(%v, %v) = %s, want %s", c.app, c.computer, got, c.want)
+		}
+	}
+}

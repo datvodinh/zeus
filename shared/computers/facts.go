@@ -24,6 +24,11 @@ type Facts struct {
 	HostScreen   bool `json:"hostScreen"`
 	HostOn       bool `json:"hostOn"`
 	AgentsOnHost bool `json:"agentsOnHost"`
+	// Remote: the daemon has the remote desktop's capture helper, whose encoder gives RemoteCodecs. RemoteOn is your
+	// switch for it.
+	Remote       bool     `json:"remote,omitempty"`
+	RemoteCodecs []string `json:"remoteCodecs,omitempty"`
+	RemoteOn     bool     `json:"remoteOn,omitempty"`
 	// Editor: the daemon was started with an editor's command (VS Code) you may open from the web app.
 	Editor bool `json:"editor,omitempty"`
 	// Commands a capability node answers.

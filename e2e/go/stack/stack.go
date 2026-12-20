@@ -86,6 +86,7 @@ func build() {
 		// A broker that starts without OpenBao, as releases before connectors P4 did: it makes their data folders.
 		{"broker", "./cmd/broker", "broker-files", "apicheck"},
 		{"worker/daemon", "./cmd/daemon", "daemon", ""},
+		{"broker", "./cmd/media", "media", ""},
 		{"worker/daemon", "./cmd/release", "release", ""},
 		{"e2e/go", "./fakes/claude", "claude", ""},
 		{"e2e/go", "./fakes/codex", "codex", ""},
@@ -95,6 +96,8 @@ func build() {
 		// A stand-in for an editor server, under the two names the daemon tells apart.
 		{"e2e/go", "./fakes/editor", "openvscode-server", ""},
 		{"e2e/go", "./fakes/editor", "code-server", ""},
+		// A stand-in for the remote desktop's capture helper.
+		{"e2e/go", "./fakes/capture", "capture-helper", ""},
 	} {
 		args := []string{"build", "-tags", c.tags, "-o", filepath.Join(binDir, c.out)}
 		if c.out == "broker-files" {

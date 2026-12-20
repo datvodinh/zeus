@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"slices"
 
 	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
@@ -46,4 +47,15 @@ func (s *Daemons) setup(ctx context.Context, d *computers.Machine, said *pb.Mach
 		return
 	}
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.host.MachineView(ctx, m)}}})
+}
+
+// checkedCodecs keeps the codecs a daemon names that the media process sends.
+func checkedCodecs(cs []string) []string {
+	var out []string
+	for _, c := range cs {
+		if (c == "h264" || c == "hevc") && !slices.Contains(out, c) {
+			out = append(out, c)
+		}
+	}
+	return out
 }
