@@ -23,6 +23,8 @@ type run struct {
 	computer bool
 	spool    *spool.Spool
 	cwd      string
+	// src is the checkout the thread's worktree comes from (a -repo one or this computer's own clone); "" without one.
+	src string
 	// fresh is set when this run made the thread's worktree, so it may still move it to its base branch.
 	fresh bool
 	// halt closes when the run is told to stop.

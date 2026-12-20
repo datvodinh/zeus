@@ -25,7 +25,7 @@ func (r *run) repoSrc() (string, string) {
 	if repo == "" {
 		return "", ""
 	}
-	return repo, r.d.cfg.Repos[repo]
+	return repo, r.src
 }
 
 // restore brings the thread's work from the computer it was on into dir. It returns why it could not, if it could not.

@@ -995,7 +995,8 @@ type GitCredentialGet struct {
 	Run      string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	Protocol string                 `protobuf:"bytes,2,opt,name=protocol,proto3" json:"protocol,omitempty"`
 	Host     string                 `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
-	// owner/name(.git) when credential.useHttpPath is on.
+	// owner/name(.git) when credential.useHttpPath is on. With run and no protocol or host: the daemon has no checkout
+	// of that task repository and clones it, so the answer also carries its remote.
 	Path string `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`
 	// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
 	// credential for that project's repository. protocol, host and path may then be empty.
@@ -1103,7 +1104,8 @@ type GitCredential struct {
 	Username  string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
 	Password  string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
 	ExpiresMs int64                  `protobuf:"varint,3,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
-	// For a project's clone: the repository's remote (https://github.com/owner/name.git).
+	// For a project's clone, or a run's clone of a task repository: the repository's remote
+	// (https://github.com/owner/name.git).
 	Url           string `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -3405,7 +3405,8 @@ pub struct GitCredentialGet {
     pub protocol: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub host: ::prost::alloc::string::String,
-    /// owner/name(.git) when credential.useHttpPath is on.
+    /// owner/name(.git) when credential.useHttpPath is on. With run and no protocol or host: the daemon has no checkout
+    /// of that task repository and clones it, so the answer also carries its remote.
     #[prost(string, tag="4")]
     pub path: ::prost::alloc::string::String,
     /// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
@@ -3432,7 +3433,8 @@ pub struct GitCredential {
     pub password: ::prost::alloc::string::String,
     #[prost(int64, tag="3")]
     pub expires_ms: i64,
-    /// For a project's clone: the repository's remote (<https://github.com/owner/name.git>).
+    /// For a project's clone, or a run's clone of a task repository: the repository's remote
+    /// (<https://github.com/owner/name.git>).
     #[prost(string, tag="4")]
     pub url: ::prost::alloc::string::String,
 }

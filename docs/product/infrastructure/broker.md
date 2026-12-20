@@ -146,8 +146,8 @@ sequenceDiagram
    secrets, and runs on what that computer is signed in with. Its thinking, tool calls and reply stream into the project chat as it works.
 3. `start_thread` creates the thread and asks **placement** for a machine and harness. Nothing fits: the thread is
    `paused` with a reason and a fix.
-4. The daemon on that machine gets `RunAssigned`, prepares a folder (a git worktree on branch `thread/<id>` or a plain
-   folder), settles what the agent runs on (that computer's own sign-in, or a key in the daemon's environment,
+4. The daemon on that machine gets `RunAssigned`, prepares a folder (a git worktree on branch `thread/<id>`, from its
+   `-repo` checkout or its own clone of the repository, or a plain folder), settles what the agent runs on (that computer's own sign-in, or a key in the daemon's environment,
    [harnesses.md](harnesses.md#sign-ins-and-limits)), leases the secrets the thread named, starts the egress proxy and the
    harness.
 5. Every tool call the harness wants passes through the daemon to **policy**, which allows by default; a step on

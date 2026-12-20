@@ -36,7 +36,9 @@ setting.
 What the daemon gives every worker (`worker/daemon/runner/run.go`):
 
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
-  folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
+  folder there when the thread has no repo (a repo path without `.git` is used as is). The worktree comes from the
+  computer's `-repo` checkout of it, else from the daemon's own clone under `<work>/repos/`, cloned or fetched as the
+  run starts with a read token the broker gives the run; a run whose repository cannot be cloned fails and says why. A thread that moved here is
   restored from its checkpoint first. Its git reads with a token that cannot push, and pushes go through the
   broker's gate, which takes only that branch ([secrets.md](../infrastructure/secrets.md#the-push-gate)); the brief
   says so. The repository is one of the project's: `start_thread` naming another project's is refused.

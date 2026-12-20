@@ -141,13 +141,16 @@ func TestGitCredentialIsGivenOnlyForTheRunsRepositories(t *testing.T) {
 		ask   *pb.GitCredentialGet
 		token bool
 		audit string
+		url   string
 	}{
-		{"the project's repository", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "github.com", Path: "acme/app.git"}, true, "git.credential"},
-		{"mixed case and slashes", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "GitHub.com", Path: "/Acme/Lib/"}, true, "git.credential"},
-		{"another repository", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "github.com", Path: "other/repo.git"}, false, "git.credential_refused"},
-		{"another host", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "evil.example", Path: "acme/app.git"}, false, ""},
-		{"plain http", &pb.GitCredentialGet{Run: "run_1", Protocol: "http", Host: "github.com", Path: "acme/app.git"}, false, ""},
-		{"an empty path", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "github.com"}, false, "git.credential_refused"},
+		{"the project's repository", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "github.com", Path: "acme/app.git"}, true, "git.credential", ""},
+		{"mixed case and slashes", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "GitHub.com", Path: "/Acme/Lib/"}, true, "git.credential", ""},
+		{"another repository", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "github.com", Path: "other/repo.git"}, false, "git.credential_refused", ""},
+		{"another host", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "evil.example", Path: "acme/app.git"}, false, "", ""},
+		{"plain http", &pb.GitCredentialGet{Run: "run_1", Protocol: "http", Host: "github.com", Path: "acme/app.git"}, false, "", ""},
+		{"an empty path", &pb.GitCredentialGet{Run: "run_1", Protocol: "https", Host: "github.com"}, false, "git.credential_refused", ""},
+		{"a clone of the project's repository", &pb.GitCredentialGet{Run: "run_1", Path: "Acme/App"}, true, "git.credential", "https://github.com/acme/app.git"},
+		{"a clone of another repository", &pb.GitCredentialGet{Run: "run_1", Path: "other/repo"}, false, "git.credential_refused", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -159,6 +162,9 @@ func TestGitCredentialIsGivenOnlyForTheRunsRepositories(t *testing.T) {
 			}
 			if c.token != (got.Password == "read-token") || c.token != (got.Username == "x-access-token") || len(w.gh.tokens) != 0 {
 				t.Errorf("credential = %v, want a token: %v", got, c.token)
+			}
+			if got.Url != c.url {
+				t.Errorf("remote = %q, want %q", got.Url, c.url)
 			}
 			if c.token && got.ExpiresMs == 0 {
 				t.Error("a token without the time it expires")

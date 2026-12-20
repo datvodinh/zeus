@@ -56,7 +56,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | --- | --- |
 | `-state` (`DAEMON_STATE_DIR`) | State folder; default `<user config dir>/app-daemon` (`~/.config` on Linux, `~/Library/Application Support` on macOS, `%AppData%` on Windows) |
 | `-work` | Per-thread folders; default `<state>/work` |
-| `-repo name=path` | A checkout threads may work in (repeatable); reported to the broker and used for placement and worktrees |
+| `-repo name=path` | A checkout threads may work in (repeatable); reported to the broker and used for placement and worktrees. Not needed: a thread in a repository the computer has no checkout of works in the daemon's own clone of it |
 | `-app name` | An app this computer can drive (repeatable); matched against `needs.apps` |
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
 | `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no `computer_*` tools for agents) |
@@ -84,7 +84,7 @@ messages for this computer open with; on Windows both are `.dpapi` files only th
 ([identity.md](identity.md#machine-identity))), the machine cert and the broker CA, the machine id and daemon URL, the pinned
 release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
 for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
-`work/<thread id>` (thread folders and worktrees, kept between runs; `work/projects/<project>/<thread id>` is a run's copy of the project's files; a deleted project's go with `ProjectForget`, [hosts.md](hosts.md#deleting-a-project)), `records/` and `project/` on a computer that hosts a project
+`work/<thread id>` (thread folders and worktrees, kept between runs; `work/repos/<owner>/<name>` is the daemon's own clone of a repository no `-repo` names, cloned with the run's read token and fetched for each new thread; `work/projects/<project>/<thread id>` is a run's copy of the project's files; a deleted project's go with `ProjectForget`, [hosts.md](hosts.md#deleting-a-project)), `records/` and `project/` on a computer that hosts a project
 ([Records](#records)), and markers such as `codex-login-offered`.
 
 ### Connection

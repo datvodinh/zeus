@@ -22,7 +22,8 @@ type Config struct {
 	Dir string
 	// WorkDir holds one folder per thread when the run has no repo.
 	WorkDir string
-	// Repos are named checkouts the broker can place code threads in.
+	// Repos are named checkouts the broker can place code threads in. A thread in a repository not named here
+	// works in this computer's own clone of it, under WorkDir/repos.
 	Repos map[string]string
 	// HarnessBins overrides harness executables.
 	HarnessBins map[string]string
@@ -51,6 +52,8 @@ type Runner struct {
 
 	mu   sync.Mutex
 	runs map[string]*run
+	// clones holds a lock per clone this computer keeps, by its folder: one clone or fetch of it at a time.
+	clones sync.Map
 }
 
 // New makes the runner.

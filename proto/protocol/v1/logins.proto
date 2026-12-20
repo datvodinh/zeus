@@ -175,7 +175,8 @@ message GitCredentialGet {
   string run = 1;
   string protocol = 2;
   string host = 3;
-  // owner/name(.git) when credential.useHttpPath is on.
+  // owner/name(.git) when credential.useHttpPath is on. With run and no protocol or host: the daemon has no checkout
+  // of that task repository and clones it, so the answer also carries its remote.
   string path = 4;
   // Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
   // credential for that project's repository. protocol, host and path may then be empty.
@@ -194,7 +195,8 @@ message GitCredential {
   string username = 1;
   string password = 2;
   int64 expires_ms = 3;
-  // For a project's clone: the repository's remote (https://github.com/owner/name.git).
+  // For a project's clone, or a run's clone of a task repository: the repository's remote
+  // (https://github.com/owner/name.git).
   string url = 4;
 }
 

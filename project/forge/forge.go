@@ -149,7 +149,9 @@ func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb
 	}
 	web, _ := url.Parse(webURL)
 	repo := strings.ToLower(strings.Trim(strings.TrimSuffix(strings.Trim(g.Path, "/"), ".git"), "/"))
-	if !strings.EqualFold(g.Host, ghHost) || (web != nil && g.Protocol != web.Scheme) {
+	// Asked by the repository alone, the daemon has no checkout of it and clones it: the answer carries the remote.
+	clone := g.Host == "" && g.Protocol == ""
+	if !clone && (!strings.EqualFold(g.Host, ghHost) || (web != nil && g.Protocol != web.Scheme)) {
 		return &pb.GitCredential{}, nil
 	}
 	if !slices.Contains(s.taskRepos(ctx, t), repo) {
@@ -162,7 +164,11 @@ func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb
 		return &pb.GitCredential{}, nil
 	}
 	s.host.Audit(ctx, "machine:"+d.ID, "git.credential", map[string]string{"run": r.ID, "repo": repo})
-	return &pb.GitCredential{Username: "x-access-token", Password: value, ExpiresMs: expires.UnixMilli()}, nil
+	c := &pb.GitCredential{Username: "x-access-token", Password: value, ExpiresMs: expires.UnixMilli()}
+	if clone {
+		c.Url = strings.TrimRight(webURL, "/") + "/" + repo + ".git"
+	}
+	return c, nil
 }
 
 // OpenPullRequest is the agent's open_pull_request tool. The broker opens it with the app's token (or the
