@@ -304,7 +304,7 @@ The Mac's window and the wide web draw the desk for a pointer and a keyboard
 | Gap | Design | Built |
 | --- | --- | --- |
 | Arrow keys in the Mac's pane | Up and Down move through the pane's lists, Return opens | Inbox, search and the sidebar on both, and the pane's lists on the web. The Mac's pane lists (threads, files, schedules) take no arrow keys, and the Mac's sidebar takes them only after a click in it |
-| Keys for a row's actions | Delete for the selected Inbox item, Space to preview a file, Command Z for a toast's Undo | Pin, Mute, Archive, Reload and Stop are in the Mac's menu bar. Delete and Space have no key on either, and Command Z undoes a toast on the web only |
+| Keys for a row's actions | Space to preview a file, Command Z for a toast's Undo | Pin, Mute, Archive, Reload and Stop are in the Mac's menu bar, and an Inbox item deletes by key on both. On the web Space opens the file row that has the focus, as it presses any button; the Mac's file rows take no key. Command Z undoes a toast on the web only |
 | Dense Settings rows | A label and its control in two columns, the Mac's small switch | The Mac's tabs are the system's form, and General's rows take its inset. Appearance and Backup keep the iPhone's grouped cards, and the web's tabs its grouped rows |
 | The Mac's popovers | A popover's own layout: a plain title, no round Close | Project Settings and the model picker open as popovers at their controls, holding the pages the iPhone's sheets hold (the model picker keeps its round Close and its header) |
 | An iPad's desk | The same desk at touch sizes | Unchanged by design: 306 sidebar that does not drag, the centered capsule, the one-row message box, Inbox pushing its pages |

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
@@ -195,6 +195,21 @@ test("Delete on an item's page deletes it and returns to the list", async () => 
   expect(location.pathname).toBe("/inbox");
   await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
+});
+
+test("Delete on the row that has the focus deletes it and moves the focus to the next row", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] }, undefined, true);
+  const rows = screen.getAllByTestId("inbox-row");
+  act(() => rows[0]?.focus());
+  act(() => {
+    fireEvent.keyDown(rows[0] as HTMLElement, { key: "Delete" });
+  });
+  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
+  expect(document.activeElement).toBe(screen.getByTestId("inbox-row"));
+  expect(screen.getByTestId("toast").textContent).toBe("DeletedUndo");
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(c.sentOf("questionAnswer")).toHaveLength(1);
 });
 
 test("a refused delete brings the row back", async () => {

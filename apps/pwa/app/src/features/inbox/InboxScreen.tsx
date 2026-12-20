@@ -1,5 +1,5 @@
 import { Icon, InboxRow, SwipeDelete } from "@app/ui";
-import { type ReactNode, useEffect } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useHold } from "../../components/menu/useHold.ts";
@@ -94,6 +94,19 @@ export function InboxScreen({ id }: { id?: string }) {
       </>
     );
 
+  // Delete on the row that has the focus deletes it, as its menu does, and the focus goes to the row after it.
+  const keys = (e: KeyboardEvent<HTMLDivElement>) => {
+    arrowKeys(e);
+    if (e.key !== "Delete" && e.key !== "Backspace") return;
+    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>(".irow")];
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const it = at < 0 ? undefined : items[at];
+    if (!it || it.kind === "login") return;
+    e.preventDefault();
+    (rows[at + 1] ?? rows[at - 1])?.focus();
+    remove(it);
+    if (it.open === shown) done();
+  };
   const clear = inbox.loaded && items.length === 0;
   const list = (
     <div className="page-col inbox" data-testid="inbox-list">
@@ -105,7 +118,7 @@ export function InboxScreen({ id }: { id?: string }) {
       )}
       {items.length > 0 && (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys move between its rows
-        <div className="ilist" onKeyDown={arrowKeys}>
+        <div className="ilist" onKeyDown={keys}>
           {items.map((it) => {
             const w = rowWords(it);
             const row = (

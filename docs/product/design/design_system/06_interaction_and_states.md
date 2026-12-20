@@ -116,6 +116,7 @@ Command or Control, less the ones a browser keeps for itself (`app/mac/keys.ts`)
 | Resolve the thread in the pane | Command Shift R | Yes | |
 | Stop the running turn | Command Period | Yes, from the message box | |
 | Stop the thread in the pane | | Yes, in the Thread menu | The thread's menu |
+| Delete the Inbox item | Command Delete | Yes, the item beside the list | Delete or Backspace on the row that has the focus |
 | Undo what a toast offers to undo | Command Z | | Yes, while not typing |
 | Find in Chat, Find Next, Find Previous | Command F, G, Shift G | Yes | The browser's Find |
 

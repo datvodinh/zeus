@@ -20,7 +20,7 @@
 - Files in the Mac's pane are dense rows, and a thread's Details open in the pane, over the thread.
 - After a click in the Mac's sidebar, Up and Down open the place a row away.
 - More menu bar commands: Pin, Mute and Archive for the open project, Reload (Command R), and Stop for the thread in
-  the pane.
+  the pane. Command Delete deletes the Inbox item beside the list.
 
 ### Web and desktop
 
@@ -38,5 +38,6 @@
   Up), Project Settings (I) and Undo for a toast (Z).
 - Files in the pane are dense rows with who made each file and how big it is.
 - Project Settings on a wide window opens as a popover under the chat's title.
-- The arrow keys move through the pane's lists of threads, files and schedules.
+- The arrow keys move through the pane's lists of threads, files and schedules, and Delete deletes the Inbox row
+  that has the focus.
 - The window or tab is named after the open project.

@@ -34,7 +34,8 @@ struct InboxItemScreen: View {
                     } label: {
                         Image(systemName: "trash")
                     }
-                    .help("Delete")
+                    .keyboardShortcut(.delete, modifiers: .command)
+                    .help("Delete (\u{2318}\u{232B})")
                     .accessibilityLabel("Delete")
                     .accessibilityIdentifier("item-delete")
                 }

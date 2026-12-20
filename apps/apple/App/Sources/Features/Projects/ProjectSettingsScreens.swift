@@ -92,6 +92,7 @@ struct ProjectSettings: View {
         Page(spacing: 22) {
             Group2(head: "Name") {
                 TextField("Name", text: $name)
+                    .textFieldStyle(.plain)
                     .font(Theme.F.body)
                     .padding(.horizontal, Theme.S.cell)
                     .frame(minHeight: Theme.S.cellHeight)
@@ -99,6 +100,7 @@ struct ProjectSettings: View {
             }
             Group2(head: "Instructions") {
                 TextField("How the coordinator should work here", text: $instructions, axis: .vertical)
+                    .textFieldStyle(.plain)
                     .font(Theme.F.body)
                     .lineLimit(3...10)
                     .padding(.horizontal, Theme.S.cell)
