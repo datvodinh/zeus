@@ -109,11 +109,13 @@ Optional features read the environment only:
   passkeys (and GitHub or Apple when set). `-mail-outbox` (`BROKER_MAIL_OUTBOX=1`) turns email on with no mail
   server: codes are written to `<data>/mail-outbox.jsonl` for whoever reads the data folder.
 - GitHub sign-in and the GitHub App: `BROKER_GITHUB_CLIENT_ID`, `BROKER_GITHUB_CLIENT_SECRET`, `BROKER_GITHUB_APP_ID`,
-  `BROKER_GITHUB_APP_KEY_FILE` (and `BROKER_GITHUB_WEB_URL`, `BROKER_GITHUB_API_URL` for GitHub Enterprise or tests).
+  `BROKER_GITHUB_APP_KEY_FILE` or `BROKER_GITHUB_APP_KEY_B64` (the key as base64 of its PEM, which is how the App the
+  owner makes in the app is kept) and `BROKER_GITHUB_WEB_URL`, `BROKER_GITHUB_API_URL` for GitHub Enterprise or tests.
   The App needs Contents and Pull requests (read and write), Administration (write) to make a repository in an
   organization, and Checks and Commit statuses (read) to show a pull request's checks; without the last two
-  everything else works and the apps leave the checks out. On the stack, `mise run configure --github-app` makes the
-  App with these permissions ([The stack](#the-stack)); `broker -cmd github-app` is the command it runs.
+  everything else works and the apps leave the checks out. The broker's owner makes the App in the app, from Getting
+  started or New Project, and `mise run configure --github-app` does the same from the server
+  ([The stack](#the-stack)); `broker -cmd github-app` is the command that runs.
 - Sign in with Apple: `BROKER_APPLE_CLIENT_ID`, `BROKER_APPLE_TEAM_ID`, `BROKER_APPLE_KEY_ID`, `BROKER_APPLE_KEY_FILE`.
 - Native apps: `BROKER_APPLE_APP_IDS` (team-prefixed bundle ids, comma separated) for passkeys and the app handoff,
   and `BROKER_APNS_KEY_FILE`, `BROKER_APNS_KEY_ID`, `BROKER_APNS_TEAM_ID` for push. `BROKER_APPLE_URL` and
@@ -178,14 +180,16 @@ What to know before turning it on:
   get it, no computer can pair or connect again (its certificate is signed at every hello), and a call to a
   project's computer is refused; computers that are connected stay connected.
 - **The broker's token** needs only this policy (`deploy/openbao/bootstrap.sh` writes it): `create` and `update` on
-  `transit/encrypt/broker-*`, `update` on `transit/decrypt/broker-*`, `read` on `secret/data/broker`, `create`,
+  `transit/encrypt/broker-*`, `update` on `transit/decrypt/broker-*`, `read` and `patch` on `secret/data/broker` (the GitHub App the owner makes in the app is kept by patching two keys
+  of it), `create`,
   `read` and `update` on `secret/data/workspaces/*` and `delete` on `secret/metadata/workspaces/*` (connector values:
   it cannot list them); for the
   machine CA, `create`, `read` and `update` on `transit/keys/ca-*` (make the key or take one in, read its public
   half), `update` on `transit/sign/ca-*` and `read` on `transit/wrapping_key`. It cannot read, export, back up or
   delete a key. A broker under an older policy does not start until the policy has these paths (it writes and
   reads a probe at `workspaces/<id>/check`): the stacks write it at every start, and your own OpenBao needs them
-  added first.
+  added first. The `patch` is the one path the broker never needed to start: a broker without it runs as before, and
+  making the GitHub App in the app is refused (503) until the stack's policy is written again, with the root token.
 - **Unsealing is the part that matters.** OpenBao's data is useless without its seal key. The stacks use a static
   seal: a 32-byte key file that unseals OpenBao at every start with nobody present. It protects you only if it is
   kept away from OpenBao's data: on other storage and in another backup. Where a cloud KMS is at hand, use its
@@ -368,7 +372,9 @@ brings a removed workspace back but that backup. In order, and logged to the com
    closes its app and computer sockets ("the workspace was removed") and lets go of a lock removal takes. Its
    computers are cut off from then on: they name a CA the broker no longer has. The records of projects on them stay
    on them;
-3. drops its schema (`ws_…`), deletes its blobs and backups in the bucket with [S3](#s3), then its data folder
+3. with [OpenBao](#openbao), deletes the values of each connection and of the GitHub token its schema names
+   (`secret/workspaces/<id>/…`, every version);
+4. drops its schema (`ws_…`), deletes its blobs and backups in the bucket with [S3](#s3), then its data folder
    (blobs, backups, CA, keys), and its row last.
 
 It refuses the first workspace, an unknown id, and a call without `-yes`. A removal that stops part way prints
@@ -376,9 +382,8 @@ what it did, and the same command finishes it; until then the broker logs `a wor
 start and does not open it, and `workspace list` shows it as `removal not finished`. With [OpenBao](#openbao) its
 keys `broker-<id>` and `ca-<id>` stay, because the broker's token may not delete a key: the command prints them as
 left. They seal nothing any more; delete them with a token that may (`bao write transit/keys/<key>/config
-deletion_allowed=true`, then `bao delete transit/keys/<key>`). Its connector values under `secret/workspaces/<id>/`
-stay too, since the token may not list them; the command prints them as left (`bao kv list`, then `bao kv metadata
-delete` each).
+deletion_allowed=true`, then `bao delete transit/keys/<key>`). A value under `secret/workspaces/<id>/` that no
+credential of the workspace names any more is not found, since the token may not list them.
 
 The sealed backup of each project, when an owner turned backups on, is a blob in the blob store (`backup-<project>`):
 in `<data>/blobs/objects/` on disk, or in the bucket with [S3](#s3). It is sealed twice: by the owner's recovery
@@ -495,7 +500,7 @@ is missing, so it never changes a secret it already wrote. After that:
 | `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, each image's signature, every service's health, the broker's, then the first-run list (`broker -cmd firstrun`) |
 | `mise run setup-link` | The link that claims the broker, while it has no owner |
 | `mise run backup` | One stack backup now (profile `backup`) |
-| `mise run configure --github-app` | The broker's GitHub App, made on GitHub's page from a one-use link (below) |
+| `mise run configure --github-app` | The broker's GitHub App, made on GitHub's page from a one-use link (below); the owner can do the same in the app |
 | `mise run clear-data` | Start over: stop it and move `volumes/` to `volumes/_backups/<time>/` (nothing is deleted) |
 
 `.env` is ignored by git and only `configure` writes it from `.env.example`. It holds the host name and what follows
@@ -535,18 +540,27 @@ Settings in `.env`:
   there is no email sign-in, and doctor says so; a lost passkey comes back with `mise run owner-link`.
   `BROKER_MAIL_OUTBOX=1` in `.env` turns email on without mail, writing the codes to
   `volumes/broker/data/mail-outbox.jsonl`.
-- **The GitHub App.** `mise run configure --github-app [--org <organization>] [--app-name <name>]` makes the
-  broker's own App with GitHub's manifest flow. The broker prints a link that works once, for 10 minutes; open it in
-  a browser signed in to GitHub and press Create on GitHub's page. GitHub sends the browser back to the broker
-  (`/v1/github/app/callback`), the command exchanges GitHub's one-use code for the App's id and private key,
-  `configure` moves the key to `volumes/broker/secrets/github-app.pem` (0600, the stack's user), puts
-  `BROKER_GITHUB_APP_ID` and `BROKER_GITHUB_APP_KEY_FILE` into OpenBao and restarts the broker. Then install the App
-  from the link it prints, choosing **Only select repositories**. The App is private, has no webhook, and asks for
-  the permissions [above](#broker). The key never reaches a browser, a log or the terminal; the App's client secret
-  and webhook secret are dropped, since the broker signs no one in with the App and takes no webhook. Only someone
-  on the server can start it: the link's state is made there, kept hashed in the data folder, and refused when
-  wrong, used or expired, and both routes refuse once the broker has an App. The browser has to reach the broker at
-  its public address (`BROKER_PUBLIC_URL`).
+- **The GitHub App.** Made with GitHub's manifest flow, from a link that works once, for 10 minutes, in two ways.
+  *In the app:* the broker's owner (the owner of the first workspace) presses Create GitHub App in Getting started or
+  New Project, confirms with a passkey, and the browser goes to GitHub, where they press Create. GitHub sends it back
+  to the broker (`/v1/github/app/callback`), which exchanges GitHub's one-use code for the App's id and private key,
+  patches `BROKER_GITHUB_APP_ID` and `BROKER_GITHUB_APP_KEY_B64` into `secret/broker` in OpenBao, sends the browser on
+  to GitHub's page that installs the App and starts over with them (a re-exec, a few seconds); the Agent writes the
+  env file within a minute, so a restart after that has them too. The app then shows Install on GitHub until the App
+  reaches a repository; choose **Only select repositories**. The broker asks OpenBao first whether its policy may
+  patch `secret/broker` (`bootstrap.sh` gives it `patch` and nothing else there), so an App is never made whose key
+  has nowhere to go; a broker whose root token was taken away and whose policy is the older one answers that it
+  cannot, and the command below still works. If GitHub made the App and OpenBao then refused the key, the page says
+  where to delete the App on GitHub. *From the server:* `mise run configure --github-app [--org <organization>]
+  [--app-name <name>]` prints the link, the command exchanges the code, `configure` moves the key to
+  `volumes/broker/secrets/github-app.pem` (0600, the stack's user), puts `BROKER_GITHUB_APP_ID` and
+  `BROKER_GITHUB_APP_KEY_FILE` into OpenBao and restarts the broker; install the App from the link it prints. The App
+  is private, has no webhook, and asks for the permissions [above](#broker); its setup address is the broker's, so
+  GitHub brings the browser back to the app after the install. The key never reaches a browser, a log or the
+  terminal; the App's client secret and webhook secret are dropped, since the broker signs no one in with the App
+  and takes no webhook. The link's state is kept hashed in the data folder and refused when wrong, used or expired,
+  and both routes refuse once the broker has an App. Only the owner with a fresh passkey step-up, or someone on the
+  server, can start it. The browser has to reach the broker at its public address (`BROKER_PUBLIC_URL`).
 - **The broker's secrets** (GitHub, SMTP, Apple) go in OpenBao, not `.env`. `deploy/scripts/secret.sh
   KEY=value …` fills keys of `secret/broker` that have no value yet and restarts the broker, with the root token
   from `volumes/openbao/init/init.json` or `BAO_TOKEN`; to change a value,

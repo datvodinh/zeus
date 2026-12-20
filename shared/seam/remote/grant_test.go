@@ -94,7 +94,8 @@ func TestTheOtherSecretQuestionsAreRefusedWithoutAGrantToo(t *testing.T) {
 	_, err = s.client.ChecksToken(ctx, []string{"o/r"})
 	forbidden(t, err, "only against a grant")
 	l := &pb.Lease{}
-	s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, "", []string{"DB"}, l)
+	err = s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, "", []string{"DB"}, l)
+	forbidden(t, err, "only against a grant")
 	if len(l.Env) != 0 || len(l.Connectors) != 0 || s.got() != "" {
 		t.Fatalf("a lease with no grant got %v and reached %q", l, s.got())
 	}
@@ -106,7 +107,9 @@ func TestALeaseForAComputerThatIsOfflineIsEmpty(t *testing.T) {
 	t.Parallel()
 	s := newSide(t)
 	l := &pb.Lease{}
-	s.client.LeaseSecrets(ctx, computers.NewMachine("m_offline", "x", nil), store.Run{ID: "r_1"}, "", []string{"DB"}, l)
+	if err := s.client.LeaseSecrets(ctx, computers.NewMachine("m_offline", "x", nil), store.Run{ID: "r_1"}, "", []string{"DB"}, l); err != nil {
+		t.Fatalf("a lease for a computer that is offline: %v", err)
+	}
 	if len(l.Env) != 0 || len(l.Connectors) != 0 || s.got() != "" || len(s.audit) != 0 {
 		t.Fatalf("lease = %v, reached %q", l, s.got())
 	}
@@ -144,5 +147,21 @@ func TestTheOlderLeaseQuestionAnswersPlainValuesAsStandIns(t *testing.T) {
 	var got map[string]string
 	if err := json.Unmarshal(res, &got); err != nil || len(got) != 1 || got["DB"] != "stand(host1,m1,value-of-DB)" {
 		t.Fatalf("answer = %s, %v", res, err)
+	}
+}
+
+// A connection the control side cannot read fails the lease on the project's computer too: its run does not start
+// without the values, and nothing of the lease crosses.
+func TestALeaseTheControlSideCannotReadFailsOnTheProjectsComputer(t *testing.T) {
+	t.Parallel()
+	s := newSide(t)
+	s.control.leaseErr = wire.Errf("unavailable", "the connection DB could not be read from OpenBao")
+	l := &pb.Lease{Env: map[string]string{}}
+	err := s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, "a thread", []string{"DB"}, l)
+	if we, ok := errors.AsType[*wire.Error](err); !ok || we.Code != "unavailable" || !strings.Contains(we.Message, "DB") {
+		t.Fatalf("err = %v, want unavailable naming DB", err)
+	}
+	if len(l.Env) != 0 || len(l.Connectors) != 0 {
+		t.Fatalf("lease = %v after the control side failed it", l)
 	}
 }

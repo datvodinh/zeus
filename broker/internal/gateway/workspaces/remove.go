@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/internal/server"
+	"example.com/app/broker/pkg/lease"
 	"example.com/app/project/blob"
 	"example.com/app/shared/db/gen/store"
 )
@@ -118,6 +119,13 @@ func Remove(ctx context.Context, cfg server.Config, id string, yes bool, wait ti
 		return r, err
 	}
 	defer func() { _, _ = conn.Exec(context.WithoutCancel(ctx), unlockSQL, id) }()
+	if cfg.VaultKeys.Addr != "" {
+		if err := step("its connection values and GitHub token in OpenBao are deleted", func() error {
+			return dropValues(ctx, pool, &cfg, ws)
+		}); err != nil {
+			return r, err
+		}
+	}
 	if err := step("its schema "+ws.SchemaName+" is dropped", func() error {
 		_, err := pool.Exec(ctx, `DROP SCHEMA IF EXISTS `+ws.SchemaName+` CASCADE`)
 		return err
@@ -147,6 +155,35 @@ func Remove(ctx context.Context, cfg server.Config, id string, yes bool, wait ti
 	}
 	r.Left = left(&cfg, id)
 	return r, nil
+}
+
+// dropValues deletes from OpenBao the values of every credential the workspace's schema names. The schema is dropped
+// after it, so a removal that stopped here finds the names again; with the schema gone there is nothing to find.
+func dropValues(ctx context.Context, pool *pgxpool.Pool, cfg *server.Config, ws store.Workspace) error {
+	var there bool
+	if err := pool.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, ws.SchemaName+".credentials").Scan(&there); err != nil {
+		return err
+	}
+	var creds []lease.Stored
+	if there {
+		rows, err := pool.Query(ctx, `SELECT kind, name FROM `+ws.SchemaName+`.credentials`)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var c lease.Stored
+			if err := rows.Scan(&c.Kind, &c.Name); err != nil {
+				rows.Close()
+				return err
+			}
+			creds = append(creds, c)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+	return cfg.VaultKeys.Drop(ctx, ws.ID, creds)
 }
 
 // stopSignIns deletes the workspace's people (their sessions, passkeys and devices go with them) and its setup link.
@@ -188,18 +225,13 @@ func waitClosed(ctx context.Context, conn *pgxpool.Conn, id string, wait time.Du
 	}
 }
 
-// left is what removal cannot delete: the broker's OpenBao token may seal and sign but never delete a key, and may
-// delete a secret it names but never list them.
+// left is what removal cannot delete: the broker's OpenBao token may seal and sign but never delete a Transit key.
+// A value it kept under a name no credential holds any more stays too, since the token may not list them.
 func left(cfg *server.Config, id string) []string {
 	if cfg.VaultKeys.Addr == "" {
 		return nil
 	}
-	kv := cfg.VaultKeys.KV
-	if kv == "" {
-		kv = "secret"
-	}
 	return []string{
 		fmt.Sprintf("OpenBao keys broker-%s and ca-%s in %s/: they seal nothing that is left; delete them with a token that may (bao write %s/keys/<key>/config deletion_allowed=true, then bao delete %s/keys/<key>)", id, id, cfg.VaultKeys.Mount, cfg.VaultKeys.Mount, cfg.VaultKeys.Mount),
-		fmt.Sprintf("OpenBao secrets under %s/workspaces/%s/: the workspace's connector values and GitHub token; delete them with a token that may list them (bao kv list, then bao kv metadata delete for each)", kv, id),
 	}
 }

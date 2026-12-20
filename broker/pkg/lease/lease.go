@@ -123,6 +123,25 @@ func (l *Leaser) SetValues(ctx context.Context, kind, name string, values map[st
 	return l.v.Put(ctx, kind, name, values)
 }
 
+// ErrChanged is a save refused because someone else saved the same credential's values meanwhile.
+var ErrChanged = vault.ErrChanged
+
+// ValuesAt reads a connection's values and the version they are at, for SetValuesAt.
+func (l *Leaser) ValuesAt(ctx context.Context, kind, name string) (map[string]string, int, error) {
+	if l.v == nil {
+		return nil, 0, errNoBao
+	}
+	return l.v.ValuesAt(ctx, kind, name)
+}
+
+// SetValuesAt stores a connection's values whole if they are still at version, else ErrChanged.
+func (l *Leaser) SetValuesAt(ctx context.Context, kind, name string, values map[string]string, version int) error {
+	if l.v == nil {
+		return errNoBao
+	}
+	return l.v.PutAt(ctx, kind, name, values, version)
+}
+
 // Values reads every value of a connection for a run's lease, by the variable each reaches the run as.
 func (l *Leaser) Values(ctx context.Context, kind, name string) (map[string]string, error) {
 	if l.v == nil {
@@ -137,4 +156,15 @@ func (l *Leaser) Delete(ctx context.Context, kind, name string) error {
 		return errNoBao
 	}
 	return l.v.Delete(ctx, kind, name)
+}
+
+// Stored names a credential whose values a workspace keeps in OpenBao.
+type Stored = vault.Credential
+
+// Drop deletes the values a removed workspace kept in OpenBao: each credential named, with every version.
+func (k Keys) Drop(ctx context.Context, workspace string, creds []Stored) error {
+	if k.Addr == "" {
+		return nil
+	}
+	return vault.Drop(ctx, k.kv(workspace), creds)
 }

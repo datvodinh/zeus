@@ -56,6 +56,11 @@ func Load(id, keyFile, api, web string) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	return FromPEM(id, pem, api, web)
+}
+
+// FromPEM is the app for a private key already in memory (the broker's settings hold it as base64).
+func FromPEM(id string, pem []byte, api, web string) (*App, error) {
 	key, err := jwt.ParseRSAPrivateKeyFromPEM(pem)
 	if err != nil {
 		return nil, fmt.Errorf("github app key: %w", err)

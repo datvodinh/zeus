@@ -157,3 +157,21 @@ func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 		})
 	}
 }
+
+func TestANewConnectionsNameIsPlainParts(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"stripe", "stripe/deploy-key", "Prod.DB_2", "a/b/c"} {
+		if err := checkedName(name); err != nil {
+			t.Errorf("%q refused: %v", name, err)
+		}
+	}
+	for _, name := range []string{
+		"stripe?x", "stripe#x", "100%", "my stripe", "stripe/", "/stripe", "a//b", "a/../b", ".", "..", "a/./b",
+		"stripé", strings.Repeat("a", 101),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			wantBad(t, checkedName(name), "A name is")
+		})
+	}
+}

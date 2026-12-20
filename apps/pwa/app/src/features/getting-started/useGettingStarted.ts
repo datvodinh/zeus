@@ -7,7 +7,7 @@ import { type Item, itemsOf, type Kept, shown } from "./items.ts";
 const KEY = "gettingStarted";
 
 /** The items, whether the list shows, and Dismiss. Dismissal is kept in this browser. */
-export function useGettingStarted(): { items: Item[]; visible: boolean; dismiss: () => void } {
+export function useGettingStarted(): { items: Item[]; visible: boolean; dismiss: () => void; app: boolean } {
   const { auth } = useAuth();
   const { projects } = useProjects();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
@@ -19,6 +19,7 @@ export function useGettingStarted(): { items: Item[]; visible: boolean; dismiss:
     passkeys: auth.passkeys ?? 0,
     computers: fleet.machines.filter((m) => m.status === "approved").length,
     app: reach.data?.app ?? false,
+    repositories: reach.data?.repositories.length ?? 0,
     projects: projects.length,
   });
   const loaded = fleet.loaded && (reach.data !== undefined || reach.error !== "");
@@ -28,6 +29,7 @@ export function useGettingStarted(): { items: Item[]; visible: boolean; dismiss:
   }, [complete]);
   return {
     items,
+    app: reach.data?.app ?? false,
     visible: shown({ kept, loaded }),
     dismiss: () => {
       localStorage.setItem(KEY, "dismissed");

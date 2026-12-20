@@ -12,6 +12,12 @@ const (
 	CallbackPath = "/v1/github/app/callback"
 )
 
+// The broker's settings the App lives in once it is made: its id, and its private key as base64 of the PEM.
+const (
+	EnvID  = "BROKER_GITHUB_APP_ID"
+	EnvKey = "BROKER_GITHUB_APP_KEY_B64"
+)
+
 // Permissions are what the broker asks of its App, and no more. Administration is how an App makes a repository
 // (POST /orgs/{org}/repos): GitHub's installation tokens have no narrower permission to ask for.
 var Permissions = map[string]string{
@@ -30,6 +36,7 @@ func manifest(publicURL, name string) ([]byte, error) {
 		"name":                name,
 		"url":                 base,
 		"redirect_url":        base + CallbackPath,
+		"setup_url":           base + "/",
 		"public":              false,
 		"hook_attributes":     map[string]any{"url": base, "active": false},
 		"default_permissions": Permissions,

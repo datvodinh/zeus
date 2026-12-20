@@ -26,6 +26,9 @@ auto_auth {
 
 template_config {
   exit_on_retry_failure = true
+  # The broker patches its own secret when the owner makes its GitHub App: the env file follows within a minute, so
+  # a restart soon after still has it.
+  static_secret_render_interval = "1m"
 }
 
 template {

@@ -5,6 +5,8 @@ export interface Facts {
   computers: number;
   /** The broker has a GitHub App (`repository.list`). */
   app: boolean;
+  /** How many repositories the App reaches: an App installed nowhere reaches none. */
+  repositories: number;
   projects: number;
 }
 
@@ -20,12 +22,13 @@ export interface Item {
 
 /** The five items, in onboarding's order. Signing in means the broker was claimed. */
 export function itemsOf(f: Facts): Item[] {
-  const ready = f.computers > 0 && f.app;
+  const github = f.app && f.repositories > 0;
+  const ready = f.computers > 0 && github;
   return [
     { key: "claim", label: "Claim the broker", done: true, waits: false },
     { key: "passkey", label: "Add a passkey", done: f.passkeys > 0, waits: false },
     { key: "computer", label: "Pair a computer", done: f.computers > 0, waits: false },
-    { key: "github", label: "Add the GitHub App", done: f.app, waits: false },
+    { key: "github", label: "Add the GitHub App", done: github, waits: false },
     { key: "project", label: "Create a project", done: f.projects > 0, waits: !ready },
   ];
 }

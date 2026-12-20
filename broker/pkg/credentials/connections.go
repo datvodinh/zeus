@@ -2,13 +2,16 @@ package credentials
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
+	"example.com/app/broker/pkg/lease"
 	"example.com/app/shared/common/modelkeys"
+	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -22,7 +25,25 @@ const (
 	maxDescription = 1000
 )
 
-var keyPattern = regexp.MustCompile(`^[A-Z_][A-Z0-9_]{0,63}$`)
+var (
+	keyPattern  = regexp.MustCompile(`^[A-Z_][A-Z0-9_]{0,63}$`)
+	namePattern = regexp.MustCompile(`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$`)
+)
+
+const maxName = 100
+
+// checkedName checks a new connection's name, which agents name it by and its values are kept under in OpenBao.
+// One made before this rule keeps its name.
+func checkedName(name string) error {
+	ok := len(name) <= maxName && namePattern.MatchString(name)
+	for part := range strings.SplitSeq(name, "/") {
+		ok = ok && part != "." && part != ".."
+	}
+	if !ok {
+		return bad(fmt.Sprintf("A name is letters, digits, ., _ and -, with / between parts, at most %d characters, like stripe/deploy-key", maxName))
+	}
+	return nil
+}
 
 // checkedConnection checks what a connection set asks for. existing is the keys it has now; nil when it is new.
 func checkedConnection(c *pb.CredentialSet, existing []string) (desc string, err error) {
@@ -75,9 +96,15 @@ func (s *Service) keysOf(ctx context.Context, name string) []string {
 	return keys
 }
 
-// setConnection stores a connection: its row (with no value of its own), its description and its values.
+// setConnection stores a connection: its values in OpenBao first, so a save OpenBao refuses leaves nothing in
+// Postgres and one Postgres refuses after them is whole when saved again; then its row, description, hosts and hints.
 func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name string) error {
 	existing := s.keysOf(ctx, name)
+	if existing == nil {
+		if err := checkedName(name); err != nil {
+			return err
+		}
+	}
 	desc, err := checkedConnection(c, existing)
 	if err != nil {
 		return err
@@ -85,6 +112,11 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 	hosts, err := checkedHosts(c)
 	if err != nil {
 		return err
+	}
+	if len(c.Values) > 0 {
+		if err := s.putValues(ctx, c, name); err != nil {
+			return err
+		}
 	}
 	if existing == nil {
 		if err := s.q.PutCredential(ctx, store.PutCredentialParams{Kind: "connection", Name: name}); err != nil {
@@ -100,28 +132,10 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 	if len(c.Values) == 0 {
 		return nil
 	}
-	// The connector is one secret in OpenBao, written whole: kept values carried over, the ones left out gone.
-	stored := map[string]string{}
-	if existing != nil {
-		if stored, err = s.lease.Values(ctx, "connection", name); err != nil {
-			return err
-		}
-	}
-	values := map[string]string{}
 	keep := make([]string, 0, len(c.Values))
 	for _, v := range c.Values {
 		k, value := strings.TrimSpace(v.Key), strings.TrimSpace(v.Value)
 		keep = append(keep, k)
-		if value == "" {
-			value = stored[k]
-		}
-		values[k] = value
-	}
-	if err := s.lease.SetValues(ctx, "connection", name, values); err != nil {
-		return err
-	}
-	for _, v := range c.Values {
-		k, value := strings.TrimSpace(v.Key), strings.TrimSpace(v.Value)
 		if value == "" {
 			continue
 		}
@@ -130,6 +144,28 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 		}
 	}
 	return s.q.KeepCredentialValues(ctx, store.KeepCredentialValuesParams{Kind: "connection", Name: name, Keep: keep})
+}
+
+// putValues writes the connection's one secret in OpenBao whole: kept values carried over, the ones left out gone.
+// It writes only over the version it read, so of two saves at once the second is refused, not merged into the first.
+func (s *Service) putValues(ctx context.Context, c *pb.CredentialSet, name string) error {
+	stored, version, err := s.lease.ValuesAt(ctx, "connection", name)
+	if err != nil {
+		return err
+	}
+	values := map[string]string{}
+	for _, v := range c.Values {
+		k, value := strings.TrimSpace(v.Key), strings.TrimSpace(v.Value)
+		if value == "" {
+			value = stored[k]
+		}
+		values[k] = value
+	}
+	err = s.lease.SetValuesAt(ctx, "connection", name, values, version)
+	if errors.Is(err, lease.ErrChanged) {
+		return wire.Errf("conflict", "%s changed while you saved it: open it again and save", name)
+	}
+	return err
 }
 
 // hintOf is the last characters of a long value, for recognizing it; nothing of a short one.
@@ -156,12 +192,15 @@ func (s *Service) Connections(ctx context.Context) []*pb.CredentialInfo {
 }
 
 // leaseConnection adds a connection's values to a run's env, as they are, and its hosts to the lease's connectors for
-// the run's brief. A value under a model key variable never reaches an agent (none can be stored; this holds should
-// one be there all the same).
-func (s *Service) leaseConnection(ctx context.Context, c store.ListRunCredentialsRow, r store.Run, l *pb.Lease) bool {
+// the run's brief; false when it has no values. A value under a model key variable never reaches an agent (none can
+// be stored; this holds should one be there all the same).
+func (s *Service) leaseConnection(ctx context.Context, c store.ListRunCredentialsRow, r store.Run, l *pb.Lease) (bool, error) {
 	vs, err := s.lease.Values(ctx, c.Kind, c.Name)
-	if err != nil || len(vs) == 0 {
-		return false
+	if err != nil {
+		return false, wire.Errf("unavailable", "the connection %s could not be read from OpenBao (%v)", c.Name, err)
+	}
+	if len(vs) == 0 {
+		return false, nil
 	}
 	for k, v := range vs {
 		if r.Harness != "script" && modelkeys.Is(k) {
@@ -172,5 +211,5 @@ func (s *Service) leaseConnection(ctx context.Context, c store.ListRunCredential
 	if len(c.Hosts) > 0 {
 		l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: c.Name, Hosts: c.Hosts})
 	}
-	return true
+	return true, nil
 }

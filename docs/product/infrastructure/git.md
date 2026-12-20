@@ -3,9 +3,10 @@
 Pull requests, the integration branch and merges, as built on the git host.
 
 The broker works on GitHub through a GitHub App of its own, installed on the repositories projects may use. The
-operator makes it with `mise run configure --github-app` (GitHub's manifest flow), which writes its id and key where
-the broker reads them ([run-a-broker.md](run-a-broker.md#the-stack)); code in `broker/pkg/github` and
-`broker/pkg/githubapp`.
+owner makes it in the app, or the operator with `mise run configure --github-app` (GitHub's manifest flow), and either
+writes its id and key where the broker reads them ([run-a-broker.md](run-a-broker.md#the-stack)); code in
+`broker/pkg/github` and `broker/pkg/githubapp`. The App reaches only the repositories it is installed on, so a project
+can name none until the owner installs it on GitHub.
 
 ## Pull requests and changes
 

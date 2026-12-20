@@ -3,6 +3,7 @@ import { CommandBox, GITHUB_APP_COMMAND } from "../form/CommandBox.tsx";
 import { Grp } from "../form/Grp.tsx";
 import { MCell } from "../form/MCell.tsx";
 import { Popup } from "../form/Popup.tsx";
+import { GithubAppAction } from "./GithubAppAction.tsx";
 import { RepoCell } from "./RepoCell.tsx";
 
 /** What the broker's GitHub App reaches, as RepositoryList answers it. */
@@ -63,6 +64,7 @@ export function RepositoryGroup({
             }
           />
         </Grp>
+        <GithubAppAction app={false} />
         <CommandBox command={GITHUB_APP_COMMAND} testId="github-app-command" />
       </>
     );
@@ -112,6 +114,7 @@ export function RepositoryGroup({
         The list is every repository the GitHub App can reach. To add one, give the App access to it on
         GitHub.
       </p>
+      {reach.repositories.length === 0 && <GithubAppAction app />}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import type { AuthState } from "@app/client";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { AuthContext } from "../../hooks/useAuth.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, wrapper } from "../../test/render.tsx";
@@ -11,6 +11,7 @@ import { GettingStarted } from "./GettingStarted.tsx";
 interface World {
   passkeys?: number;
   app?: boolean;
+  repositories?: number;
   computers?: number;
   projects?: number;
   client?: FakeClient;
@@ -32,7 +33,15 @@ function show(w: World = {}) {
   if (!w.client) {
     client.on("repositoryList", () => ({
       case: "repositories",
-      value: { app: w.app ?? false, repositories: [], owners: [] },
+      value: {
+        app: w.app ?? false,
+        repositories: Array.from({ length: w.repositories ?? 0 }, (_, i) => ({
+          name: `acme/r${i}`,
+          private: true,
+          takenBy: "",
+        })),
+        owners: [],
+      },
     }));
     client.fleet = fleetView({
       machines: Array.from({ length: w.computers ?? 0 }, (_, i) => machineVm({ id: `m${i}` })),
@@ -55,6 +64,11 @@ function show(w: World = {}) {
   return { client, onNewProject, rerender: () => r.rerender(ui), unmount: r.unmount };
 }
 
+const stubStatus = (body: unknown) =>
+  vi.stubGlobal("fetch", () => Promise.resolve(new Response(JSON.stringify(body), { status: 200 })));
+
+afterEach(() => vi.unstubAllGlobals());
+
 const card = () => screen.findByTestId("getting-started");
 const item = (key: string) => screen.getByTestId(`gs-${key}`);
 
@@ -70,7 +84,7 @@ describe("GettingStarted", () => {
     expect(onNewProject).toHaveBeenCalledTimes(1);
   });
 
-  test("the GitHub App item shows the command whoever runs the broker runs, with Copy", async () => {
+  test("the GitHub App item shows the command as a fallback, with Copy", async () => {
     show();
     await card();
     expect(screen.queryByTestId("github-app-command")).toBeNull();
@@ -78,6 +92,35 @@ describe("GettingStarted", () => {
     const box = screen.getByTestId("github-app-command");
     expect(box.textContent).toContain("mise run configure --github-app");
     expect(within(box).getByRole("button", { name: "Copy" })).toBeTruthy();
+  });
+
+  test("the owner of a broker with no App creates it from the item", async () => {
+    stubStatus({ configured: false, install_url: "", installations: 0 });
+    show();
+    await card();
+    await userEvent.click(item("github"));
+    expect(await screen.findByTestId("create-github-app")).toBeTruthy();
+  });
+
+  test("an App that reaches no repository is not done, and offers GitHub's install page", async () => {
+    stubStatus({
+      configured: true,
+      install_url: "https://github.com/apps/x/installations/new",
+      installations: 0,
+    });
+    show({ app: true, repositories: 0 });
+    await card();
+    expect(item("github").getAttribute("data-done")).toBe("false");
+    await userEvent.click(item("github"));
+    expect((await screen.findByTestId("install-github-app")).getAttribute("href")).toBe(
+      "https://github.com/apps/x/installations/new",
+    );
+  });
+
+  test("an App that reaches a repository is done", async () => {
+    show({ app: true, repositories: 2 });
+    await card();
+    expect(item("github").getAttribute("data-done")).toBe("true");
   });
 
   test("dismissed, it is gone and stays gone", async () => {
@@ -91,10 +134,10 @@ describe("GettingStarted", () => {
   });
 
   test("with every item done it shows ticked once, then not on the next visit", async () => {
-    const first = show({ passkeys: 1, computers: 1, app: true, projects: 1 });
+    const first = show({ passkeys: 1, computers: 1, app: true, repositories: 1, projects: 1 });
     expect((await card()).textContent).toContain("5 of 5");
     first.unmount();
-    show({ passkeys: 1, computers: 1, app: true, projects: 1 });
+    show({ passkeys: 1, computers: 1, app: true, repositories: 1, projects: 1 });
     await act(async () => {});
     expect(screen.queryByTestId("getting-started")).toBeNull();
   });

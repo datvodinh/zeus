@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -49,31 +50,62 @@ func (k *KV) Put(ctx context.Context, p string, values map[string]string) error 
 	return err
 }
 
+// ErrChanged is a write refused because the secret is no longer at the version it was read at: someone else wrote it
+// between the two.
+var ErrChanged = errors.New("openbao: the secret changed since it was read")
+
 // Get reads the newest version of the secret at p; nil and no error when there is none.
 func (k *KV) Get(ctx context.Context, p string) (map[string]string, error) {
+	m, _, err := k.GetAt(ctx, p)
+	return m, err
+}
+
+// GetAt reads the newest version of the secret at p and its number, for PutAt; nil and 0 when there is none.
+func (k *KV) GetAt(ctx context.Context, p string) (map[string]string, int, error) {
 	full, err := k.full(p)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	raw, status, err := k.call(ctx, http.MethodGet, "data/"+full, nil)
 	if status == http.StatusNotFound {
-		return nil, nil
+		return nil, 0, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	var out struct {
 		Data struct {
-			Data map[string]string `json:"data"`
+			Data     map[string]string `json:"data"`
+			Metadata struct {
+				Version int `json:"version"`
+			} `json:"metadata"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, errors.New("openbao: the answer is not a key-value secret")
+		return nil, 0, errors.New("openbao: the answer is not a key-value secret")
 	}
 	if out.Data.Data == nil {
-		return nil, nil
+		return nil, out.Data.Metadata.Version, nil
 	}
-	return out.Data.Data, nil
+	return out.Data.Data, out.Data.Metadata.Version, nil
+}
+
+// PutAt writes the secret at p whole, only if it is still at version (0: only if there is none), so two writers that
+// read the same version never both write: the second gets ErrChanged.
+func (k *KV) PutAt(ctx context.Context, p string, values map[string]string, version int) error {
+	full, err := k.full(p)
+	if err != nil {
+		return err
+	}
+	body, err := json.Marshal(map[string]any{"data": values, "options": map[string]int{"cas": version}})
+	if err != nil {
+		return err
+	}
+	_, status, err := k.call(ctx, http.MethodPost, "data/"+full, body)
+	if err != nil && status == http.StatusBadRequest && strings.Contains(err.Error(), "check-and-set") {
+		return ErrChanged
+	}
+	return err
 }
 
 // Delete removes the secret at p with every version it had.
@@ -87,6 +119,45 @@ func (k *KV) Delete(ctx context.Context, p string) error {
 		return nil
 	}
 	return err
+}
+
+// PatchBroker merges values into the broker's own settings (secret/broker, outside every workspace's folder),
+// leaving the other keys as they are. It is how the broker keeps the GitHub App it was just given; the broker's
+// policy allows nothing else there but reading.
+func (k *KV) PatchBroker(ctx context.Context, values map[string]string) error {
+	body, err := json.Marshal(map[string]any{"data": values})
+	if err != nil {
+		return err
+	}
+	_, _, err = k.send(ctx, http.MethodPatch, "data/broker", body, "application/merge-patch+json")
+	return err
+}
+
+// CanPatchBroker says whether the broker's policy lets it patch its own settings, asked of OpenBao before anything
+// that cannot be undone, such as sending someone to GitHub to make an App whose key would have nowhere to go.
+func (k *KV) CanPatchBroker(ctx context.Context) error {
+	mount := strings.Trim(k.Mount, "/")
+	path := mount + "/data/broker"
+	body, err := json.Marshal(map[string]any{"paths": []string{path}})
+	if err != nil {
+		return err
+	}
+	raw, _, err := k.send(ctx, http.MethodPost, "sys/capabilities-self", body, "application/json")
+	if err != nil {
+		return err
+	}
+	var out struct {
+		Capabilities map[string][]string `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return errors.New("openbao: the answer is not a list of capabilities")
+	}
+	for _, c := range out.Capabilities[path] {
+		if c == "patch" || c == "root" {
+			return nil
+		}
+	}
+	return errors.New("openbao: the broker's policy does not let it patch secret/broker")
 }
 
 // Check writes and reads a probe, so a wrong address, token or policy stops the broker at start and not at the
@@ -105,19 +176,36 @@ func (k *KV) Check(ctx context.Context) error {
 	return nil
 }
 
+// escaped is p with each part escaped, so a name holding ?, # or % is a secret of its own and not part of another's
+// address.
+func escaped(p string) string {
+	parts := strings.Split(p, "/")
+	for i, part := range parts {
+		parts[i] = url.PathEscape(part)
+	}
+	return strings.Join(parts, "/")
+}
+
 // call sends one request to the engine. An error never carries the request, which holds values.
 func (k *KV) call(ctx context.Context, method, p string, body []byte) ([]byte, int, error) {
+	return k.send(ctx, method, p, body, "application/json")
+}
+
+func (k *KV) send(ctx context.Context, method, p string, body []byte, contentType string) ([]byte, int, error) {
 	token, err := os.ReadFile(k.TokenFile)
 	if err != nil {
 		return nil, 0, fmt.Errorf("openbao token: %w", err)
 	}
-	u := strings.TrimRight(k.Addr, "/") + "/v1/" + strings.Trim(k.Mount, "/") + "/" + p
+	u := strings.TrimRight(k.Addr, "/") + "/v1/" + strings.Trim(k.Mount, "/") + "/" + escaped(p)
+	if strings.HasPrefix(p, "sys/") {
+		u = strings.TrimRight(k.Addr, "/") + "/v1/" + p
+	}
 	req, err := http.NewRequestWithContext(ctx, method, u, bytes.NewReader(body))
 	if err != nil {
 		return nil, 0, err
 	}
 	req.Header.Set("X-Vault-Token", strings.TrimSpace(string(token)))
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", contentType)
 	res, err := transitClient.Do(req)
 	if err != nil {
 		return nil, 0, fmt.Errorf("openbao kv: %w", err)

@@ -92,8 +92,10 @@ path "transit/sign/ca-*" {
 path "transit/wrapping_key" {
   capabilities = ["read"]
 }
+# Its own settings: read, and patched once, by the GitHub App the owner makes from the app (the id and the key). A
+# patch merges keys; the broker never writes the whole secret.
 path "secret/data/broker" {
-  capabilities = ["read"]
+  capabilities = ["read", "patch"]
 }
 # Each workspace's connector values (workspaces/<workspace>/connectors/<name>) and GitHub token: written whole,
 # read, and deleted with every version when you delete a connection.
