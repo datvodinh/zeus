@@ -79,7 +79,7 @@ struct QuestionPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityValue(stateWord)
-        .accessibilityIdentifier("question")
+        .named("question")
     }
 
     private var stateWord: String {
@@ -352,4 +352,10 @@ struct QuestionPanel: View {
         step = 0
         picked = q.items.map { _ in AnswerVm(chosen: [], text: "") }
     }
+}
+
+extension View {
+    // Two accessibilityIdentifier overloads fit the panel once it has a value, and at the end of its body the
+    // compiler could not choose; here the view is generic and only one fits.
+    fileprivate func named(_ id: String) -> some View { accessibilityIdentifier(id) }
 }
