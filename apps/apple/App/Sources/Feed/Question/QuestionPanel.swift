@@ -39,7 +39,7 @@ struct QuestionPanel: View {
         let card = !page || folded
         VStack(alignment: .leading, spacing: 0) {
             if folded {
-                FoldedQuestion(q: q, from: from, shown: shown, undo: held != nil && !answered ? undo : nil) {
+                FoldedQuestion(q: q, from: from, shown: shown, undo: heldUndo) {
                     withAnimation(.move) { peek = true }
                 }
                 .transition(.opacity)
@@ -78,8 +78,14 @@ struct QuestionPanel: View {
             if q.items.indices.contains(current) { choose(k, item: q.items[current], index: current) }
         }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("question")
         .accessibilityValue(stateWord)
-        .named("question")
+    }
+
+    /// Undo while the answer is held. A closure, not the method itself: the folded card keeps it as a plain function.
+    private var heldUndo: (() -> Void)? {
+        guard held != nil, !answered else { return nil }
+        return { undo() }
     }
 
     private var stateWord: String {
@@ -352,10 +358,4 @@ struct QuestionPanel: View {
         step = 0
         picked = q.items.map { _ in AnswerVm(chosen: [], text: "") }
     }
-}
-
-extension View {
-    // Two accessibilityIdentifier overloads fit the panel once it has a value, and at the end of its body the
-    // compiler could not choose; here the view is generic and only one fits.
-    fileprivate func named(_ id: String) -> some View { accessibilityIdentifier(id) }
 }
