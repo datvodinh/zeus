@@ -5,6 +5,13 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.15.0 (2026-12-20)
+
+### Broker
+
+- The remote desktop's requests are on the wire: until the broker can open one, asking a computer for its remote
+  desktop or turning it on says it is not on this broker yet, rather than an unknown request.
+
 ## 1.14.2 (2026-12-20)
 
 ### Broker
