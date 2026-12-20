@@ -68,9 +68,15 @@ with no platform, and reaches users with P3.
 
 Pull requests: the contract with every platform's stub (P2.1), then one per task group.
 
-- [ ] P2.1 Wire: the remote desktop object on a computer; `ScreenWatch` session id and media address; `ScreenLive`
+- [x] P2.1 Wire: the remote desktop object on a computer; `ScreenWatch` session id and media address; `ScreenLive`
       as offer, TURN servers and credentials, session id; the answer; the input events; `you` on a mode 4 screen;
       `mise run gen`; every platform builds with stubs. Tests: T.1 again at this commit.
+      2026-12-20: done (contract v1.87). `RemoteDesktop` on `MachineScreen.remote`; `remote.watch`, `remote.answer`,
+      `remote.report`, the `RemoteSwitch` event, `RemoteInput` for the data channels (`moves`, `input`; buttons by
+      name, keys as HID usages, as `shared/media`'s input record), `machine.decide {remote_desktop}`. `ScreenLive`'s
+      LiveKit fields are deprecated, not reserved, so `buf breaking` passes. Stubs: the broker refuses the remote
+      desktop's requests `unavailable`, reason `version` (`TestNoRemoteDesktopBeforeItsSessions`), the daemon skips
+      `RemoteSwitch`; every app builds unchanged, the Swift bindings did not change.
 - [x] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13. 2026-12-14: frame
       (video and audio, the fork's 17-byte header) and control (keyframe, bitrate) records; the input record waits for
       P2.1, which fixes the input events' shape.

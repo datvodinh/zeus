@@ -18,19 +18,89 @@ message ScreenWatch {
   bool frames = 3;
   // The desktop to watch (run still works for a run's own screen).
   string desktop = 6;
-  // Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
+  // Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide. With desktop
+  // remote:<machine>, the newest still of its remote desktop, then each new one.
   bool thumb = 7;
+  // Broker to daemon, a remote desktop's watch: the media session to link to, the media process's QUIC address
+  // (host:port) and the codec to encode (h264 | hevc). The daemon dials it with its machine certificate.
+  string session = 8;
+  string media_addr = 9;
+  string codec = 10;
 }
 
-// ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
+// ScreenLive answers remote.watch: the media process's SDP offer for this app, the TURN servers with credentials
+// good for this watch only, and the session the answer and input belong to.
 message ScreenLive {
-  string url = 1;
-  string token = 2;
-  string room = 3;
+  // LiveKit's room, never sent since LiveKit went (v1.74).
+  string url = 1 [deprecated = true];
+  string token = 2 [deprecated = true];
+  string room = 3 [deprecated = true];
+  string session = 4;
+  string machine = 5;
+  string offer = 6;
+  repeated IceServer ice_servers = 7;
+  // The codec the offer carries: h264 | hevc.
+  string codec = 8;
 }
 
-// ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
-// watched: the broker refuses it with forbidden, reason agent_desktop.
+// IceServer is one STUN or TURN server for a peer connection.
+message IceServer {
+  repeated string urls = 1;
+  string username = 2;
+  string credential = 3;
+}
+
+// RemoteWatch opens a computer's remote desktop in this app (on), answered with ScreenLive, or leaves it.
+message RemoteWatch {
+  string machine = 1;
+  bool on = 2;
+  // The codecs this app decodes, best first (hevc, h264); empty means h264.
+  repeated string codecs = 3;
+}
+
+// RemoteAnswer is the app's SDP answer to ScreenLive's offer.
+message RemoteAnswer {
+  string session = 1;
+  string sdp = 2;
+}
+
+// RemoteSwitch is the broker telling a computer to turn its remote desktop on (start the helper, which takes a
+// still every 30 s) or off (stop it, ending every watch).
+message RemoteSwitch {
+  bool on = 1;
+}
+
+// RemoteReport is the daemon telling the broker where its remote desktop stands (RemoteDesktop state and reason)
+// and which codecs its encoder gives. The still comes as a ScreenFrame with desktop remote:<machine>.
+message RemoteReport {
+  string state = 1;
+  string reason = 2;
+  repeated string codecs = 3;
+}
+
+// RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
+// (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
+// process takes it only from the driver the broker named.
+message RemoteInput {
+  // move | button_down | button_up | key_down | key_up | wheel | text | release_all
+  string op = 1;
+  // move: the pointer over the screen, 0 to 65535 edge to edge.
+  uint32 x = 2;
+  uint32 y = 3;
+  // button_down and button_up: left | right | middle | back | forward.
+  string button = 4;
+  // key_down and key_up: the key's USB HID usage on the keyboard page (0x07), whatever the layout.
+  uint32 key = 5;
+  // wheel: right and up when above zero, 120 to a notch.
+  int32 dx = 6;
+  int32 dy = 7;
+  // text: typed as it is, at most 1024 UTF-8 bytes (paste is text).
+  string text = 8;
+}
+
+// ScreenControl takes over or hands back a computer's real screen, or its remote desktop (desktop
+// remote:<machine>, input then goes on the data channels as RemoteInput). An agent's desktop (run:, sandbox:) is
+// only watched: the broker refuses it with forbidden, reason agent_desktop.
 message ScreenControl {
   string run = 1;
   bool take_over = 2;

@@ -1080,7 +1080,7 @@ pub struct MachineLoad {
     pub disk_free_bytes: i64,
 }
 /// MachineScreen is what Machines > computer > Screen offers.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineScreen {
     /// It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
     #[prost(bool, tag="1")]
@@ -1093,6 +1093,32 @@ pub struct MachineScreen {
     /// Agents may drive the real screen too (a second switch, off by default).
     #[prost(bool, tag="4")]
     pub agents_on_host: bool,
+    /// Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
+    #[prost(message, optional, tag="5")]
+    pub remote: ::core::option::Option<RemoteDesktop>,
+}
+/// RemoteDesktop is where a computer's remote desktop stands.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoteDesktop {
+    /// off | allow | ready | unavailable. allow: on, waiting for the computer's own permission (Screen Recording
+    /// and Accessibility on a Mac). ready: a still is kept and opening it starts video. unavailable: see reason.
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    /// Why it cannot be reached or turned on: platform | version | media | quic | helper | away. Empty otherwise.
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+    /// none | you | agent. you while an agent uses the screen (mode 4) means you paused it.
+    #[prost(string, tag="3")]
+    pub driver: ::prost::alloc::string::String,
+    /// The apps watching it now.
+    #[prost(int32, tag="4")]
+    pub viewers: i32,
+    /// When the newest still was taken (unix ms); 0 when there is none (screen.watch remote:<machine>, thumb).
+    #[prost(int64, tag="5")]
+    pub still_ms: i64,
+    /// The codecs its encoder gives: h264, hevc.
+    #[prost(string, repeated, tag="6")]
+    pub codecs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
 /// An agent's sandbox is only watched; only the real screen is driven by a person.
@@ -1449,6 +1475,9 @@ pub struct MachineDecide {
     /// update: its labels, replacing the ones it has. Unset keeps them.
     #[prost(message, optional, tag="10")]
     pub labels: ::core::option::Option<MachineLabels>,
+    /// update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
+    #[prost(bool, optional, tag="11")]
+    pub remote_desktop: ::core::option::Option<bool>,
 }
 /// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2995,22 +3024,123 @@ pub struct ScreenWatch {
     /// The desktop to watch (run still works for a run's own screen).
     #[prost(string, tag="6")]
     pub desktop: ::prost::alloc::string::String,
-    /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
+    /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide. With desktop
+    /// remote:<machine>, the newest still of its remote desktop, then each new one.
     #[prost(bool, tag="7")]
     pub thumb: bool,
+    /// Broker to daemon, a remote desktop's watch: the media session to link to, the media process's QUIC address
+    /// (host:port) and the codec to encode (h264 | hevc). The daemon dials it with its machine certificate.
+    #[prost(string, tag="8")]
+    pub session: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub media_addr: ::prost::alloc::string::String,
+    #[prost(string, tag="10")]
+    pub codec: ::prost::alloc::string::String,
 }
-/// ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+/// ScreenLive answers remote.watch: the media process's SDP offer for this app, the TURN servers with credentials
+/// good for this watch only, and the session the answer and input belong to.
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScreenLive {
+    /// LiveKit's room, never sent since LiveKit went (v1.74).
+    #[deprecated]
     #[prost(string, tag="1")]
     pub url: ::prost::alloc::string::String,
+    #[deprecated]
     #[prost(string, tag="2")]
     pub token: ::prost::alloc::string::String,
+    #[deprecated]
     #[prost(string, tag="3")]
     pub room: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub session: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub offer: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="7")]
+    pub ice_servers: ::prost::alloc::vec::Vec<IceServer>,
+    /// The codec the offer carries: h264 | hevc.
+    #[prost(string, tag="8")]
+    pub codec: ::prost::alloc::string::String,
 }
-/// ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
-/// watched: the broker refuses it with forbidden, reason agent_desktop.
+/// IceServer is one STUN or TURN server for a peer connection.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IceServer {
+    #[prost(string, repeated, tag="1")]
+    pub urls: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="2")]
+    pub username: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub credential: ::prost::alloc::string::String,
+}
+/// RemoteWatch opens a computer's remote desktop in this app (on), answered with ScreenLive, or leaves it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoteWatch {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(bool, tag="2")]
+    pub on: bool,
+    /// The codecs this app decodes, best first (hevc, h264); empty means h264.
+    #[prost(string, repeated, tag="3")]
+    pub codecs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// RemoteAnswer is the app's SDP answer to ScreenLive's offer.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoteAnswer {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub sdp: ::prost::alloc::string::String,
+}
+/// RemoteSwitch is the broker telling a computer to turn its remote desktop on (start the helper, which takes a
+/// still every 30 s) or off (stop it, ending every watch).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoteSwitch {
+    #[prost(bool, tag="1")]
+    pub on: bool,
+}
+/// RemoteReport is the daemon telling the broker where its remote desktop stands (RemoteDesktop state and reason)
+/// and which codecs its encoder gives. The still comes as a ScreenFrame with desktop remote:<machine>.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoteReport {
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="3")]
+    pub codecs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
+/// (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
+/// process takes it only from the driver the broker named.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RemoteInput {
+    /// move | button_down | button_up | key_down | key_up | wheel | text | release_all
+    #[prost(string, tag="1")]
+    pub op: ::prost::alloc::string::String,
+    /// move: the pointer over the screen, 0 to 65535 edge to edge.
+    #[prost(uint32, tag="2")]
+    pub x: u32,
+    #[prost(uint32, tag="3")]
+    pub y: u32,
+    /// button_down and button_up: left | right | middle | back | forward.
+    #[prost(string, tag="4")]
+    pub button: ::prost::alloc::string::String,
+    /// key_down and key_up: the key's USB HID usage on the keyboard page (0x07), whatever the layout.
+    #[prost(uint32, tag="5")]
+    pub key: u32,
+    /// wheel: right and up when above zero, 120 to a notch.
+    #[prost(int32, tag="6")]
+    pub dx: i32,
+    #[prost(int32, tag="7")]
+    pub dy: i32,
+    /// text: typed as it is, at most 1024 UTF-8 bytes (paste is text).
+    #[prost(string, tag="8")]
+    pub text: ::prost::alloc::string::String,
+}
+/// ScreenControl takes over or hands back a computer's real screen, or its remote desktop (desktop
+/// remote:<machine>, input then goes on the data channels as RemoteInput). An agent's desktop (run:, sandbox:) is
+/// only watched: the broker refuses it with forbidden, reason agent_desktop.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenControl {
     #[prost(string, tag="1")]
@@ -4122,7 +4252,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -4362,6 +4492,14 @@ pub mod request {
         ArtifactRowDelete(super::ArtifactRowDelete),
         #[prost(message, tag="182")]
         ArtifactEdit(super::ArtifactEdit),
+        /// app: a computer's remote desktop
+        #[prost(message, tag="183")]
+        RemoteWatch(super::RemoteWatch),
+        #[prost(message, tag="184")]
+        RemoteAnswer(super::RemoteAnswer),
+        /// daemon: where its remote desktop stands
+        #[prost(message, tag="185")]
+        RemoteReport(super::RemoteReport),
     }
 }
 /// Response answers the Request with the same id.
@@ -4497,7 +4635,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38, 39")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -4550,6 +4688,8 @@ pub mod event {
         EditorStop(super::EditorStop),
         #[prost(message, tag="38")]
         ProjectForget(super::ProjectForget),
+        #[prost(message, tag="39")]
+        RemoteSwitch(super::RemoteSwitch),
     }
 }
 /// ErrorInfo describes a failed request.
