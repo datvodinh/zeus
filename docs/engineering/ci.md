@@ -140,7 +140,7 @@ the feature you changed and leave the rest to GitHub.
   a 13-inch iPad, the width the three-column layout needs. The pull request's `build` job compiles the Mac app; its
   pictures come from `-f mac_pictures=true` and its UI tests from Xcode Cloud.
 - GitHub's Mac unmounts the simulator runtimes nobody uses a while after the first `simctl` call. When that lands as
-  the tests launch, the simulator dies before any test starts: the iPhone step boots it again and runs once more,
-  with a warning on the run.
+  the tests install or launch, the simulator dies and no test starts: the iPhone step boots it again and runs once
+  more, with a warning on the run. A run where any test started is never run again.
 - After a failure, re-run only the failing tests.
 - Say in the pull request which tests you ran by hand; the run on GitHub shows the rest.

@@ -364,8 +364,7 @@ jobs:
           }
           run && exit 0
           # macOS unmounts the simulator runtimes nobody uses a while after the first simctl call. When that lands as
-          # the tests launch, the simulator dies before any test starts: boot it again and run once more.
-          grep -q "never finished bootstrapping" "$RUNNER_TEMP/test-phone.log" || exit 1
+          # the tests install or launch, the simulator dies and no test starts: boot it again and run once more.
           if grep -q "^Test Case" "$RUNNER_TEMP/test-phone.log"; then exit 1; fi
           echo "::warning::The simulator died before any test started: booting it and running the tests once more"
           rm -rf "$RUNNER_TEMP/phone.xcresult"
