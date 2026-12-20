@@ -357,9 +357,21 @@ jobs:
                sleep 0.25
              done) &
           fi
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
-            -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
-            $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
+          run() {
+            TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
+              -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
+              $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
+          }
+          run && exit 0
+          # macOS unmounts the simulator runtimes nobody uses a while after the first simctl call. When that lands as
+          # the tests launch, the simulator dies before any test starts: boot it again and run once more.
+          grep -q "never finished bootstrapping" "$RUNNER_TEMP/test-phone.log" || exit 1
+          if grep -q "^Test Case" "$RUNNER_TEMP/test-phone.log"; then exit 1; fi
+          echo "::warning::The simulator died before any test started: booting it and running the tests once more"
+          rm -rf "$RUNNER_TEMP/phone.xcresult"
+          xcrun simctl shutdown "$PHONE" 2>/dev/null || true
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null || true
+          run
       - name: UI tests on iPad
         if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
         working-directory: apps/apple
