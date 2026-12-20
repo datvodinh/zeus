@@ -77,6 +77,53 @@ The web app and the desktop app do the same, with a pointer's gestures where a f
 
 What you typed stays in each chat's and thread's box while you move around the app.
 
+## The desk's pointer
+
+On the Mac and the wide web a pointer gets an answer before it clicks (Dat, 2026-12-20; the sizes are in
+[Scale](01_foundations.md#scale)). An iPad's desk is touched, so none of this shows there.
+
+| Under the pointer | What shows |
+| --- | --- |
+| A row: in the sidebar, the pane's lists, Inbox, search, a menu | The row fills white 5% with corners of 8. The open or selected row is white 10%. Rows have no chevron: the fill says a click will open it |
+| A message | Its menu's first actions at its top corner, one click away: React (the five reactions), Reply, Copy and More, which opens the rest of the menu. The bar fades in, takes no room, and stays while the focus is in it. Right-click still opens the whole menu |
+| A thread named in the chat | The 32 row fills. It has no chevron |
+| A toolbar button, a button with only a glyph | Its name, and its key if it has one, after the system's pause |
+| A column's edge (the sidebar's, the pane's) | The resize pointer, and a line on the edge while you point at it or drag it |
+| A long list | The scroll bar, as the Mac's own setting says; never hidden |
+
+## The desk's keys
+
+Everything the window does has a command, and the common ones a key (Apple, The menu bar: "it's important to list
+them in the menu bar"). On the Mac they are the menu bar (`AppCommands`); the web answers the same keys with
+Command or Control, less the ones a browser keeps for itself (`app/mac/keys.ts`).
+
+| Command | Key | Mac | Web |
+| --- | --- | --- | --- |
+| New Project | Command N | Yes | The browser's own key |
+| New Thread | Command T | Yes | The browser's own key |
+| New Message | Command Shift N | Yes | |
+| Search | Command K | Yes | Yes |
+| Hide or Show Sidebar | Control Command S | Yes | Yes, and Control Alt S where there is no Command key |
+| Bigger, Smaller, Actual Size (the Text size steps) | Command Plus, Minus, 0 | Yes | The browser's zoom |
+| Chat, Threads, Files, Schedules | Command 1 to 4 | Yes | |
+| Inbox | Command Shift I | Yes | Yes |
+| Machines | Command Shift M | Yes | Yes |
+| Back | Command [ | Yes | The browser's Back |
+| Next Project, Previous Project | Command Option Down, Up | Yes | Yes |
+| Project Settings | Command I | Yes | Yes, while not typing |
+| Resolve the thread in the pane | Command Shift R | Yes | |
+| Stop the running turn | Command Period | Yes, from the message box | |
+| Undo what a toast offers to undo | Command Z | | Yes, while not typing |
+| Find in Chat, Find Next, Find Previous | Command F, G, Shift G | Yes | The browser's Find |
+
+- Next Project and Previous Project follow the sidebar's order and stop at its ends. With no project open, Next
+  opens the first.
+- Up and Down move through Inbox's list and search's results, and on the web through the sidebar too; Return opens
+  the row as a click does. Arrows typed in a field stay in the field.
+- Escape closes one layer at a time: a menu, a dialog, search, then the pane. In a dialog Escape is Cancel and
+  Return is the main button.
+- Details and New Thread from Here are in the Mac's Thread menu without a key.
+
 ## Feedback
 
 | What | How |
@@ -116,7 +163,7 @@ What you typed stays in each chat's and thread's box while you move around the a
   pages stay on screen until it ends; moving between the tab bar's pages has no motion. On a wide window a change
   inside the main column or the pane cross-fades, 0.15 s. The pane opening or closing is one move of the window's
   own, 0.25 s: the pane slides in whole from the right while the chat column narrows with it, and slides back out
-  while the column widens (`usePaneMove`, `--pane-shown`); under 1100 px the sidebar tucks away in the same move.
+  while the column widens (`usePaneMove`, `--pane-shown`); under 1000 px the sidebar tucks away in the same move.
   The browser draws no cross-fade over it. A sheet rises from the bottom on a phone, and on a wide window fades in
   growing from 96%. Under Reduce Motion all of it fades, and the pane opens and closes at once.
 - A touch outside the message box closes it (design system 67, Dat, 2026-12-15: "when I click outside the input box,
@@ -129,7 +176,7 @@ What you typed stays in each chat's and thread's box while you move around the a
   web at phone width the box is one row at rest, with the model capsule put away, and two rows while you write; a
   touch or click outside puts it at rest and drops the focus (`useWriting`). Between the two the bar grows or
   shrinks and its parts slide in the Move motion while the capsule fades (`useSlide`). On the Mac and the wide web the box is
-  always one row.
+  always two rows ([The message box](03_layout_and_elements.md#the-message-box)).
 - On the web the conversation fades out from 12 above the message box and never shows around or under it
   (`.cshade`, sized by `--ctop`), as the iPhone's does (`BottomFade`).
 - Under Reduce Motion everything holds still: the dots, the shimmer, the empty scenes, and Mochi shows its poster.

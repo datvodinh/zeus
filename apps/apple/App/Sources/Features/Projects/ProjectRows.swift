@@ -80,7 +80,7 @@ struct WorkingDot: View {
 
 /// One row of Projects (design system 1): the Mochi, the name and time, then two lines of the last message and the
 /// count. 88 tall in every state. In the iPad's sidebar it is 76 tall with a 47 avatar and the sidebar pads its
-/// sides; in the Mac's (`line`) it is two lines at 44 with a 28 avatar (design system 03, Sidebar).
+/// sides; in the Mac's (`line`) it is two lines at 44 with a 28 avatar (design system 03, The sidebar).
 struct ProjectRowView: View {
     let project: Project
     var side = false

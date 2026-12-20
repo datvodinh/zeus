@@ -3,7 +3,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The desk's sidebar on the Mac and the iPad (design system 03, Sidebar), in the system's glass panel: New Project at
+/// The desk's sidebar on the Mac and the iPad (design system 03, The sidebar), in the system's glass panel: New Project at
 /// the top, the search field, Inbox, Schedules and Machines, the projects, and the account pinned to the bottom. The
 /// Mac's rows are a pointer's, under a Projects label; the iPad's are touch rows with no label.
 struct DeskSidebar: View {

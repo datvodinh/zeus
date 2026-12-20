@@ -11,7 +11,7 @@
 [data-desk] .msheet .mbtn.lg,
 [data-desk] .setwin .mbtn.lg {
   height: var(--native-desk-button);
-  min-width: 76px;
+  min-width: 88px;
   border-radius: var(--native-desk-radius-row);
   padding: 0 14px;
   font-size: var(--native-desk-text);
