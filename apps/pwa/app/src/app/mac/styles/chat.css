@@ -1,27 +1,39 @@
-/* The project chat and a thread's feed as the Apple apps draw them: the capsule bar, the status line, the gray
- * bubbles, your accent bubble and the one-row composer (design system 40, v3.4; mac-spec, Chat). */
+/* The project chat and a thread's feed on the desk: the title leading on the toolbar line with the status under it,
+ * the gray bubbles, your accent bubble and the message box (design system 40; 03, The toolbar). */
 
-/* ---------- the bar: the project capsule centered ---------- */
+/* ---------- the bar: the project's Mochi, its name and the status as the second line ---------- */
 .pcap {
   height: 40px;
   max-width: 100%;
-  border-radius: 20px;
+  margin-left: -6px;
+  border-radius: var(--native-desk-radius-row);
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 16px 0 7px;
+  gap: 8px;
+  padding: 0 10px 0 6px;
   color: var(--l1);
+  text-align: left;
+}
+.pcap:hover,
+.pcap[aria-expanded="true"] {
+  background: rgb(var(--ov) / calc(5% * var(--ovk)));
+}
+.pcap .ptt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .pcap b {
-  font-size: 17px;
+  font-size: var(--native-desk-title);
+  line-height: 18px;
   font-weight: 600;
-  letter-spacing: -0.4px;
+  letter-spacing: -0.23px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ---------- the status line under the bar ---------- */
+/* ---------- the status line: under the title on the desk, under the bar on a phone ---------- */
 .chat-status {
   height: 24px;
   flex: none;
@@ -44,6 +56,41 @@
 .chat-status b {
   font-weight: 400;
   color: var(--l1);
+}
+.mac .chat-status {
+  height: 14px;
+  justify-content: flex-start;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--native-desk-small);
+  line-height: 14px;
+  white-space: nowrap;
+}
+.mac .chat-status .i {
+  width: 11px;
+  height: 11px;
+}
+.mac .tbar .tt .chat-status b {
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: inherit;
+}
+.mac .chat-status .mono {
+  font-size: 10.5px;
+}
+.mac .chat-status .mark {
+  width: 10px;
+  height: 10px;
+  transform: scale(0.8);
+}
+.mac .chat-status .sworking {
+  width: 6px;
+  height: 6px;
+}
+.mac .chat-status .sneeds {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
 }
 .sworking {
   width: 7px;
@@ -76,64 +123,22 @@
 }
 .mac .mmain .mchat .feed {
   padding: 0 max(16px, calc((100% - 720px) / 2)) 110px;
+  padding-top: 14px;
 }
 .mac .mchat .chat {
-  gap: 14px;
-  padding: 12px 0 0;
+  gap: 10px;
+  padding: 8px 0 0;
+}
+.mac .mchat .ctext,
+.mac .mchat .me {
+  font-size: var(--native-desk-chat);
+  line-height: 21px;
+  letter-spacing: -0.23px;
 }
 .mac .me {
-  font-size: 17px;
-  line-height: 23px;
-  padding: 11px 16px;
-  min-height: 46px;
-  border-radius: 22px;
-}
-
-/* ---------- the composer: one glass row ---------- */
-.mac .mmain .composer {
-  left: max(16px, calc((100% - 720px) / 2));
-  right: max(16px, calc((100% - 720px) / 2));
-  bottom: 20px;
-}
-.mac .composer {
-  min-height: 52px;
-  border-radius: 26px;
-  padding: 7px;
-  gap: 10px;
-}
-.mac .composer textarea {
-  font-size: 17px;
-  line-height: 23px;
-}
-.composer .cplus {
-  width: 38px;
-  height: 38px;
-  border-radius: 19px;
-  flex: none;
-  background: rgb(var(--ov) / calc(8% * var(--ovk)));
-  color: var(--l1);
-}
-.composer .cmic {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  color: var(--l1);
-  border-radius: 17px;
-}
-.composer .cmic.on {
-  background: rgb(var(--ov) / calc(14% * var(--ovk)));
-}
-.composer .csend {
-  width: 38px;
-  height: 38px;
-  border-radius: 19px;
-  flex: none;
-}
-.composer .csend:disabled {
-  background: rgb(var(--ov) / calc(8% * var(--ovk)));
-  color: var(--l3);
+  padding: 7px 12px;
+  min-height: 0;
+  border-radius: var(--native-desk-radius-bubble);
 }
 
 /* ---------- a thread: the back circle and its capsule, the screen strip ---------- */
@@ -146,9 +151,39 @@
   flex: none;
   position: relative;
 }
-.mac .mpane .thbar {
-  height: 48px;
-  margin-top: -4px;
+/* On the desk a thread's header is one row: Back, the title over its status, the buttons (design system 03). */
+.mac .thhead .tplan-at {
+  flex: none;
+  max-width: 100%;
+}
+.mac .thhead .tcap {
+  flex: none;
+  max-width: 100%;
+  height: 18px;
+  gap: 6px;
+  padding: 0;
+  border-radius: 5px;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.mac .thhead .tcap > .tic {
+  display: none;
+}
+.mac .thhead .tcap b {
+  font-size: var(--native-desk-title);
+  line-height: 18px;
+  letter-spacing: -0.23px;
+}
+.mac .thhead .tcap small {
+  font-size: var(--native-desk-small);
+}
+.mac .thhead .tplan {
+  left: 12px;
+  right: 12px;
+  top: calc(100% - 4px);
+  border-radius: var(--native-desk-radius-dialog);
 }
 .tcap {
   flex: 1;
@@ -286,8 +321,41 @@
   padding: 9px 14px;
 }
 .mac .cbub {
-  border-radius: 22px;
-  padding: 11px 16px;
+  border-radius: var(--native-desk-radius-bubble);
+  padding: 7px 12px;
+}
+.mac .cbub-label {
+  font-size: var(--native-desk-small);
+  line-height: 14px;
+  margin-bottom: 2px;
+}
+.mac .cbub-label.from-coord {
+  margin-bottom: 4px;
+}
+.mac .start-line,
+.mac .fold-more {
+  font-size: var(--native-desk-small);
+}
+.mac .sstrip {
+  height: 56px;
+  border-radius: var(--native-desk-radius-group);
+  margin: 4px 0 8px;
+}
+.mac .sthumb {
+  width: 72px;
+  height: 44px;
+  border-radius: 6px;
+}
+.mac .stext b {
+  font-size: var(--native-desk-text);
+}
+.mac .stext small {
+  font-size: var(--native-desk-small);
+}
+.mac .mchat .over-composer .mbtn {
+  height: var(--native-desk-control);
+  padding: 0 12px;
+  font-size: var(--native-desk-text);
 }
 .cbub-label {
   font-size: 13px;

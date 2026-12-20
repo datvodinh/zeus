@@ -6,6 +6,7 @@ import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { ThreadIcon } from "../../components/thread/ThreadIcon.tsx";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
 import { usePlace } from "../../hooks/usePlace.ts";
+import { useWideWindow } from "../../hooks/useWide.ts";
 import { clock } from "../../lib/format.ts";
 import { PlanCapsule } from "./PlanCapsule.tsx";
 
@@ -24,28 +25,43 @@ export interface ThreadMenuItem {
   testId: string;
 }
 
-/** A thread's bar (design system v2.1 and 69, mac-spec The pane): the back circle, the glass capsule with the plan
- * under it (`PlanCapsule`), and the ··· menu, which the Mac's pane has on the toolbar line above. Under it the
- * status line: the small icon, the state in a word and the time it last moved. */
+/** A thread's bar (design system 69; 03, The pane). On the desk one row: Back, the title with the plan under it
+ * (`PlanCapsule`) over the status, then the ··· menu and the threads button. On a phone the back circle, the glass
+ * capsule and the ··· menu, with the status line under them: the small icon, the state and when it last moved. */
 export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; menu: ThreadMenuItem[] }) {
   const place = usePlace();
+  const desk = useWideWindow();
   const t = tv.thread;
+  if (desk)
+    return (
+      <div className="tbar ptbar thhead">
+        <span className="tl">
+          <Back to={back} />
+        </span>
+        <span className="tt">
+          <PlanCapsule tv={tv} />
+          {t && (
+            <span className="chat-status" data-testid="thread-status">
+              <ThreadIcon t={t} small />
+              <span>
+                {t.rested ? "Done" : (words[t.state] ?? "")} ·{" "}
+                <span className="mono">{clock(t.updatedMs)}</span>
+              </span>
+            </span>
+          )}
+        </span>
+        <span className="tr">
+          {t && <MoreMenu testId="thread-more" items={menu} />}
+          {t && place === "pane" && <ThreadsButton project={t.project} />}
+        </span>
+      </div>
+    );
   return (
     <>
-      {place === "pane" && (
-        <div className="tbar ptbar">
-          <span className="tl" />
-          <span className="tt" />
-          <span className="tr">
-            {t && <MoreMenu testId="thread-more" items={menu} />}
-            {t && <ThreadsButton project={t.project} />}
-          </span>
-        </div>
-      )}
       <div className="thbar">
         <Back to={back} />
         <PlanCapsule tv={tv} />
-        {place !== "pane" && t && <MoreMenu testId="thread-more" items={menu} />}
+        {t && <MoreMenu testId="thread-more" items={menu} />}
       </div>
       {t && (
         <div className="chat-status" data-testid="thread-status">

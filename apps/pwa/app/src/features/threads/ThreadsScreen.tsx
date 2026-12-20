@@ -1,11 +1,13 @@
 import type { ArtifactVm, ThreadVm } from "@app/client";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useContext, useState } from "react";
 import { ArtifactChip, ArtifactsRow } from "../../components/artifacts/index.ts";
+import { useHold } from "../../components/menu/useHold.ts";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { PlanLine } from "../../components/thread/PlanLine.tsx";
 import { stateLine } from "../../components/thread/stateLine.ts";
 import { ThreadIcon } from "../../components/thread/ThreadIcon.tsx";
-import { useView } from "../../hooks/useClient.ts";
+import { threadMenu } from "../../feed/actions/threadMenu.tsx";
+import { ClientContext, useView } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 
 const finished = (t: ThreadVm) => t.state === "done" || t.state === "review_ready";
@@ -35,8 +37,17 @@ function Row({
   /** What the thread published: a chip each, which opens it. */
   made?: ArtifactVm[];
 }) {
+  const c = useContext(ClientContext);
+  // A right-click or a hold opens the thread's menu, as on its link in the chat.
+  const hold = useHold(() => (c ? threadMenu(c, t.id, t) : null));
   const row = (
-    <button type="button" className="ovrow" onClick={() => navigate(`/t/${t.id}`)} data-testid="thread-card">
+    <button
+      {...hold}
+      type="button"
+      className="ovrow"
+      onClick={() => navigate(`/t/${t.id}`)}
+      data-testid="thread-card"
+    >
       <span className="ovmark">
         <ThreadIcon t={t} />
       </span>

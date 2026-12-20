@@ -10,6 +10,7 @@ import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
+import { arrowKeys } from "../../lib/arrowKeys.ts";
 import { navigate } from "../../lib/router.ts";
 import { paneOpen } from "./pane.ts";
 
@@ -86,7 +87,8 @@ function Preview({ p }: { p: Project }) {
   );
 }
 
-/** A project as the iPhone's chat row at the sidebar's sizes (mac-spec, Sidebar 4): 76 tall, a 47 Mochi. */
+/** A project in the sidebar (design system 03, The sidebar): 44 tall on two lines, a 28 Mochi, its name over the
+ * last message on one line. */
 function ProjectRow({ p, on }: { p: Project; on: boolean }) {
   const n = p.openQuestions > 0 ? p.openQuestions : p.unread;
   const to = `/p/${p.id}${paneOpen() ? "/threads" : ""}`;
@@ -106,7 +108,7 @@ function ProjectRow({ p, on }: { p: Project; on: boolean }) {
       data-testid="project-row"
     >
       <span className="pav">
-        <MochiAvatar id={p.id} avatar={p.avatar} size={47} />
+        <MochiAvatar id={p.id} avatar={p.avatar} size={28} />
         {p.activeThreads > 0 && (
           <span className="wdot" data-testid="working-dot">
             <i />
@@ -196,27 +198,41 @@ function Account() {
   );
 }
 
-/** The Mac's sidebar (mac-spec, Sidebar): New Project, Getting started while it lasts, the search field, Inbox,
- * Schedules and Machines, the projects as a chat list, and the account pinned to the bottom. */
+/** The Mac's sidebar (design system 03, The sidebar): Hide Sidebar and New Project, Getting started while it lasts,
+ * the search field, Inbox, Schedules and Machines, the projects, and the account pinned to the bottom. The arrow
+ * keys move from row to row. */
 export function MacSidebar({
   path,
   project,
   onNewProject,
   onSearch,
+  onHide,
 }: {
   path: string;
   project?: string;
   onNewProject: () => void;
   onSearch: () => void;
+  onHide: () => void;
 }) {
   const { projects, archived = [] } = useProjects();
   const count = useInboxCount();
   return (
-    <nav className="mside" aria-label="Sidebar" data-testid="sidebar">
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
+    <nav className="mside" aria-label="Sidebar" onKeyDown={arrowKeys} data-testid="sidebar">
       <div className="stop">
         <button
           type="button"
-          className="gbtn glass"
+          className="gbtn plain"
+          aria-label="Hide Sidebar"
+          title="Hide Sidebar (⌃⌘S)"
+          onClick={onHide}
+          data-testid="hide-sidebar"
+        >
+          <Icon name="sidebar" size="s" />
+        </button>
+        <button
+          type="button"
+          className="gbtn plain new-project"
           aria-label="New Project"
           title="New Project"
           onClick={onNewProject}
@@ -226,7 +242,13 @@ export function MacSidebar({
         </button>
       </div>
       <GettingStarted onNewProject={onNewProject} />
-      <button type="button" className="ssearch" onClick={onSearch} data-testid="side-search">
+      <button
+        type="button"
+        className="ssearch"
+        title="Search (⌘K)"
+        onClick={onSearch}
+        data-testid="side-search"
+      >
         <Icon name="search" size="s" />
         <span className="lb">Search</span>
         <kbd>⌘K</kbd>
@@ -255,6 +277,7 @@ export function MacSidebar({
           testId="side-machines"
         />
       </div>
+      {projects.length > 0 && <div className="sgroup">Projects</div>}
       <div className="sprojects" data-testid="side-projects">
         {projects.map((p) => (
           <ProjectRow key={p.id} p={p} on={p.id === project} />

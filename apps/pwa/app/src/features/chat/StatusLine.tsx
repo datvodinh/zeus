@@ -13,6 +13,7 @@ export function StatusLine({
   standby = "",
   restoring = "",
   moving = "",
+  inline = false,
 }: {
   chat: ChatView;
   lost?: boolean;
@@ -20,7 +21,9 @@ export function StatusLine({
   standby?: string;
   restoring?: string;
   moving?: string;
+  inline?: boolean;
 }) {
+  const Line = inline ? "span" : "div";
   const conn = useConnection();
   const down = conn === "offline";
   const working = chat.threads.filter((t) => t.state === "working" && !t.rested).length;
@@ -29,14 +32,14 @@ export function StatusLine({
   const dot = <span className="sdot-sep">·</span>;
   if (lost) {
     return (
-      <div className="chat-status" data-testid="chat-status">
+      <Line className="chat-status" data-testid="chat-status">
         <Mark kind="offline" />
         <span data-testid="coordinator-lost">Its computer was removed</span>
-      </div>
+      </Line>
     );
   }
   return (
-    <div className="chat-status" data-testid="chat-status">
+    <Line className="chat-status" data-testid="chat-status">
       {down ? (
         <>
           <Icon name="offline" size="xs" />
@@ -82,6 +85,6 @@ export function StatusLine({
           <b data-testid="status-needs">{needs} needs you</b>
         </>
       )}
-    </div>
+    </Line>
   );
 }

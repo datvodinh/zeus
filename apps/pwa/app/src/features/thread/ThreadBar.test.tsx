@@ -57,14 +57,19 @@ test.each([
   expect(status.querySelector(".tic")?.getAttribute("data-look")).toBe(word === "Done" ? "done" : "working");
 });
 
-test("in the pane the menu and the threads button sit on the line above, once", () => {
-  renderScreen(<ThreadBar tv={threadView({ thread: threadVm() })} back="/" menu={menu} />, {
+test("on the desk the header is one row: Back, the title over its status, the menu and the threads button", () => {
+  const t = threadVm({ title: "Fix currency", state: "needs_you", updatedMs: 1_700_000_000_000 });
+  renderScreen(<ThreadBar tv={threadView({ thread: t })} back="/" menu={menu} />, {
     place: "pane",
     wide: true,
   });
-  expect(screen.getAllByTestId("thread-more")).toHaveLength(1);
-  expect(screen.getByTestId("thread-more").closest(".ptbar")).not.toBeNull();
-  expect(screen.getByTestId("open-threads").closest(".ptbar")).not.toBeNull();
+  const row = screen.getByTestId("thread-status").closest(".tbar");
+  expect(row).not.toBeNull();
+  for (const id of ["title", "thread-more", "open-threads"])
+    expect(screen.getAllByTestId(id).map((el) => el.closest(".tbar"))).toEqual([row]);
+  expect(screen.getByRole("button", { name: "Back" }).closest(".tbar")).toBe(row);
+  expect(screen.getByTestId("thread-status").textContent).toBe(`Needs you · ${clock(1_700_000_000_000)}`);
+  expect(document.querySelector(".thbar")).toBeNull();
 });
 
 test("a screen without a caption has no second line: a terminal command is never the screen's step", () => {

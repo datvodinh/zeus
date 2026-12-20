@@ -3,7 +3,9 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthContext } from "../../hooks/useAuth.ts";
+import { closeProjectSettings, projectSettingsOpen } from "../../lib/projectSettings.ts";
 import { usePath } from "../../lib/router.ts";
+import { toast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, renderScreen } from "../../test/render.tsx";
 import { chatView, threadVm } from "../../test/vm.ts";
@@ -283,9 +285,9 @@ describe("the pane's width", () => {
 
   test("dragging its edge resizes it as you go, and the width is kept for the next window", () => {
     show("/p/p1/threads");
-    const edge = dragEdge(990, 890);
+    const edge = dragEdge(1040, 890);
     expect(paneW()).toBe("550px");
-    expect(screen.getByTestId("mac-window").dataset.resizing).toBe("");
+    expect(screen.getByTestId("mac-window").dataset.resizing).toBe("pane");
     expect(localStorage.getItem("paneWidth")).toBeNull();
     fireEvent.pointerUp(edge, { clientX: 890, pointerId: 1 });
     expect(screen.getByTestId("mac-window").dataset.resizing).toBeUndefined();
@@ -293,5 +295,109 @@ describe("the pane's width", () => {
     cleanup();
     show("/p/p1/threads");
     expect(paneW()).toBe("550px");
+  });
+});
+
+describe("the sidebar", () => {
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+    window.innerWidth = 1440;
+    localStorage.removeItem("sideHidden");
+    localStorage.removeItem("sideWidth");
+  });
+
+  test("its button hides it and the one on the page brings it back; the choice is kept for the next window", async () => {
+    show("/p/p1");
+    expect(win().dataset.side).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Hide Sidebar" }));
+    expect(win().dataset.side).toBe("hidden");
+    cleanup();
+    show("/p/p1");
+    expect(win().dataset.side).toBe("hidden");
+    await userEvent.click(screen.getByRole("button", { name: "Show Sidebar" }));
+    expect(win().dataset.side).toBeUndefined();
+    expect(localStorage.getItem("sideHidden")).toBe("0");
+  });
+
+  test("Control Command S hides and shows it", () => {
+    show("/p/p1");
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true, metaKey: true });
+    expect(win().dataset.side).toBe("hidden");
+    fireEvent.keyDown(window, { key: "s", ctrlKey: true, metaKey: true });
+    expect(win().dataset.side).toBeUndefined();
+  });
+
+  test("dragging its edge resizes it between 200 and 320, and the width is kept", () => {
+    show("/p/p1");
+    const sideW = () => win().style.getPropertyValue("--side-w");
+    expect(sideW()).toBe("240px");
+    const edge = screen.getByTestId("side-edge");
+    fireEvent.pointerDown(edge, { clientX: 240, pointerId: 1 });
+    fireEvent.pointerMove(edge, { clientX: 300, pointerId: 1 });
+    expect(sideW()).toBe("300px");
+    expect(win().dataset.resizing).toBe("side");
+    fireEvent.pointerMove(edge, { clientX: 600, pointerId: 1 });
+    expect(sideW()).toBe("320px");
+    fireEvent.pointerUp(edge, { clientX: 100, pointerId: 1 });
+    expect(sideW()).toBe("200px");
+    expect(localStorage.getItem("sideWidth")).toBe("200");
+  });
+
+  test("under 1000 wide with the pane open it is tucked away, and its button slides it over the chat", async () => {
+    window.innerWidth = 900;
+    show("/p/p1/threads");
+    expect(win().dataset.side).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Show Sidebar" }));
+    expect(win().dataset.side).toBe("shown");
+    expect(localStorage.getItem("sideHidden")).toBeNull();
+  });
+
+  test("the arrow keys move from row to row", async () => {
+    show("/p/p1");
+    const rows = within(screen.getByTestId("sidebar"));
+    rows.getByTestId("side-inbox").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(rows.getByTestId("side-schedules"));
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(document.activeElement).toBe(rows.getByTestId("side-search"));
+  });
+});
+
+describe("the desk's keys", () => {
+  test("Shift Command I opens Inbox and Shift Command M Machines", () => {
+    show("/p/p1");
+    fireEvent.keyDown(window, { key: "I", metaKey: true, shiftKey: true });
+    expect(location.pathname).toBe("/inbox");
+    fireEvent.keyDown(window, { key: "M", metaKey: true, shiftKey: true });
+    expect(location.pathname).toBe("/machines");
+  });
+
+  test("Option Command Down and Up step through the projects in the sidebar's order", () => {
+    show("/p/p1");
+    fireEvent.keyDown(window, { key: "ArrowDown", metaKey: true, altKey: true });
+    expect(location.pathname).toBe("/p/p2");
+    fireEvent.keyDown(window, { key: "ArrowDown", metaKey: true, altKey: true });
+    expect(location.pathname).toBe("/p/p2");
+    fireEvent.keyDown(window, { key: "ArrowUp", metaKey: true, altKey: true });
+    expect(location.pathname).toBe("/p/p1");
+  });
+
+  test("Command I opens the open project's settings, but not while you type", () => {
+    show("/p/p1");
+    const box = screen.getByRole("textbox", { name: "Message" });
+    fireEvent.keyDown(box, { key: "i", metaKey: true });
+    expect(projectSettingsOpen()).toBe("");
+    fireEvent.keyDown(window, { key: "i", metaKey: true });
+    expect(projectSettingsOpen()).toBe("p1");
+    closeProjectSettings();
+  });
+
+  test("Command Z does what the toast offers, once", () => {
+    show("/p/p1");
+    const undo = vi.fn();
+    toast("Resolved", "Undo", undo);
+    fireEvent.keyDown(window, { key: "z", metaKey: true });
+    fireEvent.keyDown(window, { key: "z", metaKey: true });
+    expect(undo).toHaveBeenCalledTimes(1);
   });
 });

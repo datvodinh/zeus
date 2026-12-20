@@ -7,6 +7,7 @@ import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useWide } from "../../hooks/useWide.ts";
+import { arrowKeys } from "../../lib/arrowKeys.ts";
 import { age } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { Detail } from "./ApprovalDetail.tsx";
@@ -23,8 +24,9 @@ function done() {
   navigate("/inbox", true);
 }
 
-/** Inbox (design system 65): one mail-style list of everything that waits for you, newest first; a row opens its page.
- * A row can be deleted (design system 64): it leaves at once and the toast offers Undo for five seconds. */
+/** Inbox (design system 65): one mail-style list of everything that waits for you, newest first. On a phone a row
+ * opens its page; on the desk the list stays beside the item, the first one open until you pick, so the next opens
+ * as you answer. A row can be deleted (design system 64): it leaves at once and the toast offers Undo. */
 export function InboxScreen({ id }: { id?: string }) {
   const c = useClient();
   const wide = useWide();
@@ -47,86 +49,104 @@ export function InboxScreen({ id }: { id?: string }) {
       );
   };
 
-  const step = id
-    ? (inbox.pending.find((a) => a.id === id) ?? inbox.decided.find((a) => a.id === id))
+  const shown = id ?? (wide ? items[0]?.open : undefined);
+  const step = shown
+    ? (inbox.pending.find((a) => a.id === shown) ?? inbox.decided.find((a) => a.id === shown))
     : undefined;
-  const question = id && !step ? inbox.questions.find((q) => q.id === id) : undefined;
-  const login = id && !step && !question ? inbox.logins.find((l) => l.id === id) : undefined;
-  const open = items.find((it) => it.open === id);
-  if (step || question || login) {
-    const trash = open && open.kind !== "login" && (
-      <button
-        type="button"
-        className="gbtn glass"
-        aria-label="Delete"
-        title="Delete"
-        onClick={() => {
-          remove(open);
-          done();
-        }}
-        data-testid="item-delete"
-      >
-        <Icon name="trash" size="s" />
-      </button>
-    );
+  const question = shown && !step ? inbox.questions.find((q) => q.id === shown) : undefined;
+  const login = shown && !step && !question ? inbox.logins.find((l) => l.id === shown) : undefined;
+  const open = items.find((it) => it.open === shown);
+  const item = (step ?? question ?? login) && (
+    <div className="page-col" data-testid="approval-detail">
+      {step ? (
+        step.action === "peer_message" ? (
+          <MessageDetail key={step.id} a={step} held={held.has(step.id)} onDone={done} />
+        ) : (
+          <Detail key={step.id} a={step} held={held.has(step.id)} send={send} onDone={done} />
+        )
+      ) : question ? (
+        <QuestionPage key={question.id} q={question} />
+      ) : (
+        login && <SignInPage l={login} />
+      )}
+    </div>
+  );
+  const trash = item && open && open.kind !== "login" && (
+    <button
+      type="button"
+      className="gbtn glass"
+      aria-label="Delete"
+      title="Delete"
+      onClick={() => {
+        remove(open);
+        done();
+      }}
+      data-testid="item-delete"
+    >
+      <Icon name="trash" size="s" />
+    </button>
+  );
+  if (item && !wide)
     return (
       <>
         <Tbar title="" left={<Back to="/inbox" label="Inbox" />} right={trash || undefined} />
-        <div className="page-col" data-testid="approval-detail">
-          {step ? (
-            step.action === "peer_message" ? (
-              <MessageDetail key={step.id} a={step} held={held.has(step.id)} onDone={done} />
-            ) : (
-              <Detail key={step.id} a={step} held={held.has(step.id)} send={send} onDone={done} />
-            )
-          ) : question ? (
-            <QuestionPage key={question.id} q={question} />
-          ) : (
-            login && <SignInPage l={login} />
-          )}
-        </div>
+        {item}
       </>
     );
-  }
 
   const clear = inbox.loaded && items.length === 0;
+  const list = (
+    <div className="page-col inbox" data-testid="inbox-list">
+      {clear && (
+        <div className="empty-scene" data-testid="inbox-clear">
+          <Mochi state="idle" size={wide ? 140 : 200} />
+          <b>Nothing needs you</b>
+        </div>
+      )}
+      {items.length > 0 && (
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrow keys move between its rows
+        <div className="ilist" onKeyDown={arrowKeys}>
+          {items.map((it) => {
+            const w = rowWords(it);
+            const row = (
+              <InboxRow
+                avatar={<ItemAvatar project={w.projectId} size={wide ? 28 : 44} />}
+                project={w.project}
+                ask={w.ask}
+                from={w.from}
+                fromMono={w.fromMono}
+                age={age(it.createdMs, now)}
+                selected={wide && it.open === shown}
+                onClick={() => navigate(`/inbox/${it.open}`, wide)}
+              />
+            );
+            return it.kind === "login" ? (
+              <div key={it.id} data-kind={it.kind}>
+                {row}
+              </div>
+            ) : (
+              <Held key={it.id} onDelete={() => remove(it)}>
+                <SwipeDelete onDelete={() => remove(it)}>{row}</SwipeDelete>
+              </Held>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+  if (!wide || !item)
+    return (
+      <>
+        <Tbar title="Inbox" />
+        {list}
+      </>
+    );
   return (
     <>
-      <Tbar title="Inbox" />
-      <div className="page-col inbox" data-testid="inbox-list">
-        {clear && (
-          <div className="empty-scene" data-testid="inbox-clear">
-            <Mochi state="idle" size={200} />
-            <b>Nothing needs you</b>
-          </div>
-        )}
-        {items.length > 0 && (
-          <div className="ilist">
-            {items.map((it) => {
-              const w = rowWords(it);
-              const row = (
-                <InboxRow
-                  avatar={<ItemAvatar project={w.projectId} size={wide ? 40 : 44} />}
-                  project={w.project}
-                  ask={w.ask}
-                  from={w.from}
-                  fromMono={w.fromMono}
-                  age={age(it.createdMs, now)}
-                  onClick={() => navigate(`/inbox/${it.open}`)}
-                />
-              );
-              return it.kind === "login" ? (
-                <div key={it.id} data-kind={it.kind}>
-                  {row}
-                </div>
-              ) : (
-                <Held key={it.id} onDelete={() => remove(it)}>
-                  <SwipeDelete onDelete={() => remove(it)}>{row}</SwipeDelete>
-                </Held>
-              );
-            })}
-          </div>
-        )}
+      <Tbar title="Inbox" sub={`${items.length} waiting`} right={trash || undefined} />
+      <div className="isplit">
+        {list}
+        {item}
       </div>
     </>
   );

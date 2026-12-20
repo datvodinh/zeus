@@ -1,5 +1,5 @@
 import { signOut } from "@app/client";
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
@@ -80,7 +80,9 @@ describe("the list on a phone", () => {
   });
 });
 
-describe("the list in the wide window", () => {
+describe("the window on the desk", () => {
+  beforeEach(() => localStorage.removeItem("settingsTab"));
+
   test("Close returns to the last project, or the start when there is none", async () => {
     show({}, { wide: true });
     localStorage.setItem("lastProject", "p4");
@@ -91,13 +93,52 @@ describe("the list in the wide window", () => {
     expect(location.pathname).toBe("/");
   });
 
-  test("a page has Back to the list in place of Close", async () => {
-    history.replaceState(null, "", "/settings/general");
-    show({ tab: "general" }, { wide: true });
-    expect(screen.getByTestId("title").textContent).toBe("General");
-    expect(screen.queryByTestId("settings-close")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(location.pathname).toBe("/settings");
+  test("every group is a tab, and no row pushes a page", async () => {
+    show({}, { wide: true });
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual([
+      "General",
+      "Appearance",
+      "Approvals",
+      "Notifications",
+      "Network",
+      "Account",
+      "Usage",
+    ]);
+    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByTestId("settings-general")).toBeTruthy();
+    expect(screen.queryByTestId("settings-phone")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Notifications" }));
+    expect(location.pathname).toBe("/settings/notifications");
+  });
+
+  test.each([
+    ["appearance", "Appearance", ["settings-appearance"]],
+    ["notifications", "Notifications", ["settings-notifications"]],
+    ["accounts", "Account", ["settings-accounts", "settings-backup"]],
+    ["backup", "Account", ["settings-accounts", "settings-backup"]],
+    ["usage", "Usage", ["settings-usage"]],
+    ["advanced", "Usage", ["settings-usage"]],
+  ])("the %s address opens the %s tab", async (tab, name, parts) => {
+    show({ tab }, { wide: true });
+    expect(screen.getByRole("tab", { name }).getAttribute("aria-selected")).toBe("true");
+    expect(await Promise.all(parts.map((p) => screen.findByTestId(p)))).toHaveLength(parts.length);
+  });
+
+  test("with no tab in the address, the one you had open last is opened again", () => {
+    show({ tab: "network" }, { wide: true });
+    expect(localStorage.getItem("settingsTab")).toBe("network");
+    cleanup();
+    show({}, { wide: true });
+    expect(screen.getByRole("tab", { name: "Network" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  test("Escape closes the window", async () => {
+    localStorage.setItem("lastProject", "p4");
+    show({}, { wide: true });
+    await userEvent.keyboard("{Escape}");
+    expect(location.pathname).toBe("/p/p4");
   });
 });
 

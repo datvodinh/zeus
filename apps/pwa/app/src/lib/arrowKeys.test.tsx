@@ -1,0 +1,36 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test } from "vitest";
+import { arrowKeys } from "./arrowKeys.ts";
+
+function List() {
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the list under test
+    <div onKeyDown={arrowKeys}>
+      <a href="/a">A</a>
+      <button type="button" disabled>
+        Off
+      </button>
+      <input aria-label="Find" />
+      <button type="button">B</button>
+    </div>
+  );
+}
+
+test("Down and Up move the focus from row to row, past what is off, and stop at the ends", async () => {
+  render(<List />);
+  screen.getByText("A").focus();
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(screen.getByText("B"));
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(screen.getByText("B"));
+  await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+  expect(document.activeElement).toBe(screen.getByText("A"));
+});
+
+test("a field in the list keeps its own arrows", async () => {
+  render(<List />);
+  screen.getByLabelText("Find").focus();
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(screen.getByLabelText("Find"));
+});

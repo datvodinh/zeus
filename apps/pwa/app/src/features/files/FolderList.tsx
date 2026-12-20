@@ -1,10 +1,14 @@
 import type { FileEntry } from "@app/protocol";
 import { Icon } from "@app/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { FileRow } from "../../components/files/FileRow.tsx";
 import { fileSub, folder, isDir } from "../../components/files/words.ts";
+import { useHold } from "../../components/menu/useHold.ts";
+import { ClientContext } from "../../hooks/useClient.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
 import { openFile } from "../../lib/fileOpen.ts";
 import { memory, memoryNames, ordered, rootFiles, rootFolders } from "./order.ts";
+import { fileRowMenu } from "./rowMenu.ts";
 import { listFiles, useLiveFiles } from "./useFiles.ts";
 
 const folderSub: Record<string, string> = {
@@ -41,6 +45,14 @@ function useFresh(recent: FileEntry[] | undefined): Set<string> {
   return fresh;
 }
 
+/** A file's row with its menu by right-click or hold: Open, Download, Delete. */
+function HeldRow(p: Omit<Parameters<typeof FileRow>[0], "hold">) {
+  const c = useContext(ClientContext);
+  const inGit = !!useProjects().projects.find((x) => x.id === p.project)?.repository;
+  const hold = useHold(() => (c ? fileRowMenu(c, p.project, p.entry, p.onClick, inGit) : null));
+  return <FileRow {...p} hold={hold} />;
+}
+
 /** A project's Files (FileScreens.swift): the root has Recent (the four newest), the folders, its files and Recently
  * Deleted; a folder lists its folders, then its files newest first; Memory is read only. Lists stay live. */
 export function FolderList({
@@ -66,7 +78,7 @@ export function FolderList({
   const entries = list.data ?? [];
   const open = (e: FileEntry) => (isDir(e) ? onDir(e.path) : openFile({ project, path: e.path, entry: e }));
   const row = (e: FileEntry, title?: string) => (
-    <FileRow
+    <HeldRow
       key={e.path}
       project={project}
       entry={e}

@@ -155,4 +155,25 @@
   --native-motion-move: 0.3s;
   --native-motion-panel-in: 0.36s;
   --native-motion-panel-out: 0.22s;
+  --native-desk-row: 32px;
+  --native-desk-row-two: 44px;
+  --native-desk-list-row: 28px;
+  --native-desk-control: 28px;
+  --native-desk-button: 30px;
+  --native-desk-text: 13px;
+  --native-desk-small: 11px;
+  --native-desk-chat: 15px;
+  --native-desk-title: 15px;
+  --native-desk-toolbar: 52px;
+  --native-desk-sidebar: 240px;
+  --native-desk-sidebar-min: 200px;
+  --native-desk-sidebar-max: 320px;
+  --native-desk-pane: 400px;
+  --native-desk-pane-min: 320px;
+  --native-desk-list: 340px;
+  --native-desk-radius-row: 8px;
+  --native-desk-radius-group: 10px;
+  --native-desk-radius-dialog: 14px;
+  --native-desk-radius-bubble: 16px;
+  --native-desk-radius-palette: 16px;
 }
