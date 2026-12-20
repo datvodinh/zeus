@@ -2,6 +2,7 @@ import XCTest
 
 /// Add and Edit Connection on iPhone: a name, what it is for, values as variable and value, and the hosts they are used
 /// with. Edit changes them, and a value left empty keeps the one stored. What the broker refuses saves nothing.
+/// One test a step: on a hosted Mac the typing alone takes minutes, and a test has four.
 final class ConnectionTests: ShotCase {
     private func connection(_ name: String) async throws -> JSON? {
         try await broker.credentials().first { $0["kind"] as? String == "connection" && $0["name"] as? String == name }
@@ -20,7 +21,7 @@ final class ConnectionTests: ShotCase {
         XCTAssertFalse(el("type-connection").exists, "Add offers no type: everything stored is a connection")
     }
 
-    func testAddThenEditAConnection() async throws {
+    func testAddAConnection() async throws {
         try XCTSkipIf(wide)
         try await openAddConnection()
         XCTAssertFalse(el("sheet-primary").isEnabled, "nothing typed yet")
@@ -39,8 +40,23 @@ final class ConnectionTests: ShotCase {
         }
         see(el("conn-about"))
         shot("ConnectionAdded")
+    }
 
-        // Edit: a second value and a second host; the first value is left empty, so it keeps the one stored.
+    func testEditAConnection() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        try await broker.do([
+            "credentialSet": [
+                "kind": "connection", "name": "stripe", "description": "Stripe, test mode",
+                "values": [["key": "STRIPE_API_KEY", "value": "sk_test_e2e_00004242"]], "hosts": ["api.stripe.com"]
+            ]
+        ])
+        try await launch()
+        openMachines("credentials")
+        tap("credential-row")
+        see(el("conn-about"))
+
+        // A second value and a second host; the first value is left empty, so it keeps the one stored.
         tap("conn-edit")
         see(el("edit-connection"))
         let keep = "Keep \u{2022}\u{2022}\u{2022}\u{2022}4242"
@@ -81,7 +97,7 @@ final class ConnectionTests: ShotCase {
         }
     }
 
-    func testRefusals() async throws {
+    func testABadHostIsRefused() async throws {
         try XCTSkipIf(wide)
         try await openAddConnection()
         type("conn-name", "stripe")
@@ -99,12 +115,16 @@ final class ConnectionTests: ShotCase {
         let saved = try await connection("stripe")
         XCTAssertNil(saved, "a refused connection is not stored")
         shot("ConnectionRefused")
-        button("Back").tap()
+    }
+
+    func testABadVariableIsCaughtBeforeItIsSent() async throws {
+        try XCTSkipIf(wide)
+        try await openAddConnection()
+        type("conn-name", "stripe")
+        type("conn-description", "Stripe")
+        type("conn-secret", "sk_test")
         // A variable the broker would refuse: the sheet says how to write one before anything is sent.
-        tap("conn-add-value")
-        let second = all("conn-key").element(boundBy: 1)
-        second.tap()
-        second.typeText("STRIPE-KEY")
+        type("conn-key", "STRIPE-KEY")
         see(text("A variable is capitals, digits and _, like STRIPE_API_KEY."))
         XCTAssertFalse(el("sheet-primary").isEnabled)
     }
