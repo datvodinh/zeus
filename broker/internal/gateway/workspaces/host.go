@@ -318,7 +318,11 @@ func (h *Host) unpin(id string) {
 // Run serves both listeners until ctx ends.
 func (h *Host) Run(ctx context.Context) error {
 	go h.sweepEditors(ctx)
-	app := metrics.HTTP("app", h.editorGate(h.contentGate(apicheck.Wrap("app", h.appMux()))))
+	app, err := h.bucketRelay(h.editorGate(h.contentGate(apicheck.Wrap("app", h.appMux()))))
+	if err != nil {
+		return err
+	}
+	app = metrics.HTTP("app", app)
 	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: app, ReadHeaderTimeout: 10 * time.Second}
 	httpsSrv, acmeSrv, err := h.httpsServers(app)
 	if err != nil {

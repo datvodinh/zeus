@@ -159,6 +159,10 @@ else
   fill COMPOSE_FILE compose.yaml:deploy/compose/https.yaml
 fi
 fill COMPOSE_PROFILES "$profiles"
+# SeaweedFS in the stack is on its network only: workers get the broker's own address for the projects' assets,
+# and the broker relays their requests to it.
+ensure S3_PUBLIC_ENDPOINT
+[ -n "$(get S3_ENDPOINT)" ] || fill S3_PUBLIC_ENDPOINT "$(get BROKER_PUBLIC_URL)"
 
 # The remote desktop needs UDP straight to this computer: on for a domain, off for this computer alone or a tunnel.
 ensure REMOTE_DESKTOP

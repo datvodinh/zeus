@@ -1,6 +1,6 @@
 # SeaweedFS: the S3 endpoint for sealed blobs when you bring none (the seaweedfs profile, which configure leaves
-# out once .env names your own S3_ENDPOINT). The broker seals every blob before it leaves, so this holds ciphertext
-# only. Reachable on the stack's network only.
+# out once .env names your own S3_ENDPOINT). It holds sealed blobs and the projects' assets. Reachable on the
+# stack's network only: workers reach the bucket through the broker, which relays their signed requests.
 services:
   seaweedfs:
     container_name: seaweedfs
