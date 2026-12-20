@@ -5,6 +5,15 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.14.1 (2026-12-20)
+
+### Daemon
+
+- A thread in a project's repository works in a checkout of it on any computer. A computer paired without
+  `-repo` used to start the agent in an empty folder; the daemon now clones the repository itself, under
+  `work/repos/`, and the thread starts from the project's integration branch. A repository that cannot be cloned
+  fails the run with the reason.
+
 ## 1.14.0 (2026-12-20)
 
 ### Web and desktop
