@@ -338,7 +338,8 @@ public nonisolated struct Protocol_V1_GitCredentialGet: Sendable {
 
   public var host: String = String()
 
-  /// owner/name(.git) when credential.useHttpPath is on.
+  /// owner/name(.git) when credential.useHttpPath is on. With run and no protocol or host: the daemon has no checkout
+  /// of that task repository and clones it, so the answer also carries its remote.
   public var path: String = String()
 
   /// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
@@ -372,7 +373,8 @@ public nonisolated struct Protocol_V1_GitCredential: Sendable {
 
   public var expiresMs: Int64 = 0
 
-  /// For a project's clone: the repository's remote (https://github.com/owner/name.git).
+  /// For a project's clone, or a run's clone of a task repository: the repository's remote
+  /// (https://github.com/owner/name.git).
   public var url: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
