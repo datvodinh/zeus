@@ -6,8 +6,8 @@ import SwiftUI
 #endif
 
 /// The app's own text size, set in Account > Text size and independent of the system setting: five steps, `.xLarge`
-/// by default. Sizes are written at `.large` for text under 24 pt and at `.xLarge` for display text and metrics. The
-/// desk (the Mac, and an iPad while it draws the desk) is at 0.9 of that: `Sizes` in `AppRules`, apps.md, Sizes.
+/// by default. Sizes are written at `.large` for text under 24 pt and at `.xLarge` for display text and metrics. An
+/// iPad's desk is at 0.9 of that and the Mac's window at the desk set: `Sizes` in `AppRules`, apps.md, Sizes.
 @Observable
 public final class TextScale: @unchecked Sendable {
     public static let shared = TextScale()
@@ -22,7 +22,7 @@ public final class TextScale: @unchecked Sendable {
         private static let mac = false
     #endif
 
-    /// 0.9 on the desk, 1 on the iPhone.
+    /// 0.8 in the Mac's window, 0.9 on an iPad's desk, 1 on the iPhone.
     public static var platform: CGFloat { CGFloat(shared.scale.factor) }
 
     /// Which sizes the app draws. Each has its own saved step on an iPad, so a change of scale picks its step up.
@@ -38,7 +38,7 @@ public final class TextScale: @unchecked Sendable {
     }
 
     private init() {
-        let first: Sizes = Self.mac ? .desk : .phone
+        let first: Sizes = Self.mac ? .mac : .phone
         scale = first
         step = Self.saved(first)
     }
@@ -68,7 +68,7 @@ public final class TextScale: @unchecked Sendable {
     public var grow: CGFloat { layout / Self.platform }
 
     public func font(_ size: CGFloat) -> CGFloat {
-        if scale == .desk { return CGFloat(Sizes.deskFont(Double(size), step: step)) }
+        if scale.wide { return CGFloat(scale.font(Double(size), step: step)) }
         return (size * (size >= 24 ? display : text)).rounded()
     }
 
@@ -84,8 +84,8 @@ public final class TextScale: @unchecked Sendable {
     }
 
     /// The step the app's text sizes are written at: `.large` on the iPhone; on the desk the default step, so a
-    /// written size draws at 0.9 there.
-    private var written: DynamicTypeSize { scale == .desk ? .xLarge : .large }
+    /// written size draws at the desk's factor there.
+    private var written: DynamicTypeSize { scale.wide ? .xLarge : .large }
 
     #if os(iOS)
         private static func category(_ s: DynamicTypeSize) -> UIContentSizeCategory {
@@ -119,7 +119,7 @@ extension CGFloat {
     /// A row height, cover height or column width at the default step, grown with the text size.
     public var grown: CGFloat { (self * TextScale.shared.layout).rounded() }
 
-    /// A fixed iPhone size (a round button, a capsule) on the desk's 0.9 scale; itself on the iPhone.
+    /// A fixed iPhone size (a round button, a capsule) at the desk's factor; itself on the iPhone.
     public var kit: CGFloat { (self * TextScale.platform).rounded() }
 }
 
@@ -136,11 +136,11 @@ extension View {
 }
 
 extension View {
-    /// A segmented control that heads a pane on the Mac: the largest system size, as wide as its row. Itself on iPhone.
+    /// A segmented control that heads a pane on the Mac: the system's regular size, as wide as its row. Itself on iPhone.
     @ViewBuilder
     public func wideSegments() -> some View {
         #if os(macOS)
-            controlSize(.extraLarge).buttonSizing(.flexible).frame(maxWidth: .infinity)
+            controlSize(.large).buttonSizing(.flexible).frame(maxWidth: .infinity)
         #else
             self
         #endif

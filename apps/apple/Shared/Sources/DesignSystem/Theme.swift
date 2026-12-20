@@ -1,3 +1,4 @@
+import AppRules
 import SwiftUI
 import Tokens
 
@@ -146,9 +147,9 @@ public enum Theme {
         TextScale.shared.roomy ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
     }
 
-    /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad. On the Mac it is written 18,
-    /// which the Mac's 0.9 scale draws at 17 points (mac-spec).
-    public static var chatSize: CGFloat { Self.mac ? 18 : 21 }
+    /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad, or the size that draws 15 in
+    /// the Mac's window (design system, Scale).
+    public static var chatSize: CGFloat { TextScale.shared.scale == .mac ? CGFloat((Sizes.macChat / Sizes.mac.factor).rounded()) : 21 }
 
     public enum F {
         public static var largeTitle: Font { Font.scaled(size: 34, weight: .bold) }
