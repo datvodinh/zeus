@@ -79,7 +79,11 @@ struct QuestionPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("question")
-        .accessibilityValue(answered ? "answered" : held != nil ? "held" : failedAnswers != nil ? "failed" : closed ? "closed" : "open")
+        .accessibilityValue(stateWord)
+    }
+
+    private var stateWord: String {
+        answered ? "answered" : held != nil ? "held" : failedAnswers != nil ? "failed" : closed ? "closed" : "open"
     }
 
     private var current: Int { min(step, max(q.items.count - 1, 0)) }
