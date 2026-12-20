@@ -26,6 +26,11 @@ public enum TestLaunch {
         Window.allCases.filter { env[$0.rawValue] == "1" }
     }
 
+    /// `E2E_THREAD_DETAILS` "1" opens a thread's Details with the thread, since the picture run may open no menu.
+    public static func threadDetails(_ env: [String: String]) -> Bool {
+        env["E2E_THREAD_DETAILS"] == "1"
+    }
+
     /// `E2E_NO_NOTIFICATIONS` "1" keeps the app from asking: a test whose runner evaluates the queries cannot answer
     /// the system's alert, which would take its next tap whenever it came up.
     public static func asksNotifications(_ env: [String: String]) -> Bool {

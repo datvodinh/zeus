@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -143,6 +144,9 @@ struct ThreadScreen: View {
             if !nav.desk, client.thread(id).thread?.state == "working" { nav.pip = id }
         }
         .task(id: id) { await StepPaging.shared.page(client, id, first: true) }
+        #if DEBUG
+            .task(id: id) { if TestLaunch.threadDetails(ProcessInfo.processInfo.environment) { nav.inspector = true } }
+        #endif
         .onChange(of: tv.plan.isEmpty) { _, empty in if empty { plan.set(false) } }
         .onChange(of: t?.state) { was, now in
             guard was != nil, tv.loaded else { return }
