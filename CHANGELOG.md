@@ -5,6 +5,29 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.14.0 (2026-12-20)
+
+### Web and desktop
+
+- The broker's owner creates the GitHub App and installs it from Getting started or New Project, with no terminal. Create GitHub App asks for a passkey, takes you to GitHub and back, and then Install on GitHub; "Add the GitHub App" is ticked only once the App can reach a repository, and an empty repository list in New Project links to the install page.
+
+### Broker
+
+- A broker's owner can make its GitHub App from the app (`GET /v1/github/app`, `POST /v1/github/app/begin`). The broker keeps the App's id and key in OpenBao (`BROKER_GITHUB_APP_KEY_B64`) and starts over with them; `mise run configure --github-app` still works. The App's manifest now has a setup address, so GitHub brings the browser back to the app after the install.
+- A new connection's name is letters, digits, `.`, `_` and `-`, with `/` between parts, like `stripe/deploy-key`. A connection named before keeps its name, and a name holding `?`, `#` or `%` no longer reads or overwrites another connection's values.
+- Two saves of one connection at the same moment no longer lose a value: the second is refused with "changed while you saved it", to open it again and save.
+- A save or a delete that OpenBao refuses leaves nothing half done: the connection is not made, or stays listed so you can delete it again.
+- A run whose thread is allowed a connection OpenBao cannot read fails at its start with "the connection … could not be read from OpenBao", rather than start without its values.
+- `broker workspace remove` deletes the workspace's connection values and GitHub token from OpenBao; only its Transit keys are left for you to delete.
+
+### Daemon
+
+- A connection allowed during a run whose values the broker cannot give tells the agent so, instead of leaving its variables missing without a word.
+
+### Upgrading
+
+- The stack's OpenBao policy for the broker now allows `patch` on `secret/broker`: `mise run up` writes it. A broker whose root token was removed keeps the old policy and the app answers that it cannot make the App; use `mise run configure --github-app` there.
+
 ## 1.13.1 (2026-12-20)
 
 ### Broker
