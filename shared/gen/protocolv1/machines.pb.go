@@ -144,7 +144,9 @@ type MachineDecide struct {
 	// update: what you wrote about it (at most 500 characters). Unset keeps it.
 	Description *string `protobuf:"bytes,9,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	// update: its labels, replacing the ones it has. Unset keeps them.
-	Labels        *MachineLabels `protobuf:"bytes,10,opt,name=labels,proto3" json:"labels,omitempty"`
+	Labels *MachineLabels `protobuf:"bytes,10,opt,name=labels,proto3" json:"labels,omitempty"`
+	// update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
+	RemoteDesktop *bool `protobuf:"varint,11,opt,name=remote_desktop,json=remoteDesktop,proto3,oneof" json:"remote_desktop,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -240,6 +242,13 @@ func (x *MachineDecide) GetLabels() *MachineLabels {
 		return x.Labels
 	}
 	return nil
+}
+
+func (x *MachineDecide) GetRemoteDesktop() bool {
+	if x != nil && x.RemoteDesktop != nil {
+		return *x.RemoteDesktop
+	}
+	return false
 }
 
 // MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
@@ -2794,7 +2803,7 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescriptionJ\x04\b\x03\x10\x04R\x03env\"\r\n" +
-	"\vMachineList\"\x9a\x03\n" +
+	"\vMachineList\"\xd9\x03\n" +
 	"\rMachineDecide\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x1a\n" +
 	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x1c\n" +
@@ -2806,11 +2815,13 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x04role\x18\b \x01(\tR\x04role\x12%\n" +
 	"\vdescription\x18\t \x01(\tH\x03R\vdescription\x88\x01\x01\x122\n" +
 	"\x06labels\x18\n" +
-	" \x01(\v2\x1a.protocol.v1.MachineLabelsR\x06labelsB\x0f\n" +
+	" \x01(\v2\x1a.protocol.v1.MachineLabelsR\x06labels\x12*\n" +
+	"\x0eremote_desktop\x18\v \x01(\bH\x04R\rremoteDesktop\x88\x01\x01B\x0f\n" +
 	"\r_host_scriptsB\x0e\n" +
 	"\f_host_screenB\x11\n" +
 	"\x0f_agents_on_hostB\x0e\n" +
-	"\f_descriptionJ\x04\b\x03\x10\x04R\x03env\"'\n" +
+	"\f_descriptionB\x11\n" +
+	"\x0f_remote_desktopJ\x04\b\x03\x10\x04R\x03env\"'\n" +
 	"\rMachineLabels\x12\x16\n" +
 	"\x06labels\x18\x01 \x03(\tR\x06labels\"!\n" +
 	"\tChallenge\x12\x14\n" +

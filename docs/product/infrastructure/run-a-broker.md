@@ -577,12 +577,16 @@ Settings in `.env`:
 - **Artifacts' pages** ([artifacts.md](../artifacts.md#the-content-host)) can have a name of their own:
   `CONTENT_HOST=pages.example.com`, pointed here, which the broker serves as `-content-url` with a certificate for
   it too. Without it pages run under the app's `/c/`, in the same sandbox.
-- **The remote desktop.** On a domain `configure` sets `REMOTE_DESKTOP=on`, finds `MEDIA_PUBLIC_IP` from the
-  name's address, makes `MEDIA_API_TOKEN` and adds the `media` profile, which publishes UDP 4443 (computers),
-  4444 (apps' WebRTC) and 3478 (TURN) straight to this computer (`MEDIA_COMPUTERS_PORT`, `MEDIA_WEBRTC_PORT`,
-  `MEDIA_TURN_PORT` move them). Open them in the firewall. A proxy or tunnel carries none of them, so with no domain
-  it is off, and `REMOTE_DESKTOP=off` keeps it off on a domain. A name behind a proxy that hides this computer's
-  address (Cloudflare's orange cloud) gives the wrong `MEDIA_PUBLIC_IP`: set the real one. The broker writes
+- **The remote desktop.** On a domain `configure` sets `REMOTE_DESKTOP=on`, makes `MEDIA_API_TOKEN` and adds the
+  `media` profile, which publishes UDP 4443 (computers), 4444 (apps' WebRTC) and 3478 (TURN) straight to this
+  computer (`MEDIA_COMPUTERS_PORT`, `MEDIA_WEBRTC_PORT`, `MEDIA_TURN_PORT` move them). Open them in the firewall. A
+  proxy or tunnel carries none of them, so with no domain it is off, and `REMOTE_DESKTOP=off` keeps it off on a
+  domain. The media process looks `BROKER_HOST` up at start and each minute after, and moves to a new address on
+  its own, so a broker whose address changes needs no new setting and no restart. A name behind a proxy that hides
+  this computer's address (Cloudflare's orange cloud) points elsewhere: set `MEDIA_PUBLIC_HOST` to a name that
+  points here, or fix the address with `MEDIA_PUBLIC_IP`. An older `configure` wrote `MEDIA_PUBLIC_IP` itself; it
+  now empties it while the name still gives that address, and `doctor` says when a fixed one is not where the name
+  points. The broker writes
   `media.pem` and `media.key` beside each workspace's `ca.pem` and renews them; the media process reads them.
   `mise run doctor` probes each port at the public address from this computer, as the HTTPS check does.
 - Read OpenBao's release notes before changing its image version.

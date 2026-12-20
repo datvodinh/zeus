@@ -64,7 +64,7 @@ func (m *Server) Probe(ctx context.Context) Probe {
 }
 
 func (m *Server) public(port int) string {
-	return net.JoinHostPort(m.publicIP.String(), strconv.Itoa(port))
+	return net.JoinHostPort(m.PublicIP().String(), strconv.Itoa(port))
 }
 
 func randomHex() string {

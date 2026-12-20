@@ -5,6 +5,23 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.15.0 (2026-12-20)
+
+### Broker
+
+- The remote desktop's requests are on the wire: until the broker can open one, asking a computer for its remote
+  desktop or turning it on says it is not on this broker yet, rather than an unknown request.
+
+## 1.14.2 (2026-12-20)
+
+### Broker
+
+- The remote desktop's media process finds its public address from the broker's name, and looks it up again each
+  minute, so a broker whose address changes keeps its remote desktop with no new setting and no restart.
+  `MEDIA_PUBLIC_HOST` names another host name, and `MEDIA_PUBLIC_IP` still fixes the address.
+- `mise run configure` no longer writes `MEDIA_PUBLIC_IP`, and empties one it wrote before while the name still
+  gives that address. `mise run doctor` says when a fixed `MEDIA_PUBLIC_IP` is not where the name points.
+
 ## 1.14.1 (2026-12-20)
 
 ### Daemon

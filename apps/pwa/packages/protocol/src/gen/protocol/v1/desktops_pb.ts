@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/desktops.proto.
  */
 export const file_protocol_v1_desktops: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9kZXNrdG9wcy5wcm90bxILcHJvdG9jb2wudjEifgoLU2NyZWVuV2F0Y2gSCwoDcnVuGAEgASgJEgoKAm9uGAIgASgIEg4KBmZyYW1lcxgDIAEoCBIPCgdkZXNrdG9wGAYgASgJEg0KBXRodW1iGAcgASgISgQIBBAFSgQIBRAGUgtsaXZla2l0X3VybFINbGl2ZWtpdF90b2tlbiI2CgpTY3JlZW5MaXZlEgsKA3VybBgBIAEoCRINCgV0b2tlbhgCIAEoCRIMCgRyb29tGAMgASgJIlQKDVNjcmVlbkNvbnRyb2wSCwoDcnVuGAEgASgJEhEKCXRha2Vfb3ZlchgCIAEoCBIPCgdkZXNrdG9wGAMgASgJEhIKCmJhY2tncm91bmQYBCABKAgipQEKC1NjcmVlbklucHV0EgsKA3J1bhgBIAEoCRIOCgZhY3Rpb24YAiABKAkSCQoBeBgDIAEoBRIJCgF5GAQgASgFEgwKBHRleHQYBSABKAkSCgoCZHkYBiABKAUSDwoHZGVza3RvcBgHIAEoCRIOCgZidXR0b24YCCABKAkSDAoEbW9kcxgJIAMoCRIMCgR0b194GAogASgFEgwKBHRvX3kYCyABKAUiHgoLRGVza3RvcExpc3QSDwoHbWFjaGluZRgBIAEoCSIyCghEZXNrdG9wcxImCghkZXNrdG9wcxgBIAMoCzIULnByb3RvY29sLnYxLkRlc2t0b3AiPQoLRGVza3RvcE9wZW4SDwoHbWFjaGluZRgBIAEoCRIMCgRraW5kGAIgASgJEg8KB2Rlc2t0b3AYAyABKAkiHwoMRGVza3RvcENsb3NlEg8KB2Rlc2t0b3AYASABKAkiNgoNRGVza3RvcFJlcG9ydBIlCgdkZXNrdG9wGAEgASgLMhQucHJvdG9jb2wudjEuRGVza3RvcCKFAQoLU2NyZWVuRnJhbWUSCwoDcnVuGAEgASgJEgwKBGpwZWcYAiABKAwSDQoFd2lkdGgYAyABKAUSDgoGaGVpZ2h0GAQgASgFEg0KBWZyYW1lGAUgASgEEg0KBWNvdmVyGAYgASgIEg8KB2Rlc2t0b3AYByABKAkSDQoFdGh1bWIYCCABKAhCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9kZXNrdG9wcy5wcm90bxILcHJvdG9jb2wudjEisgEKC1NjcmVlbldhdGNoEgsKA3J1bhgBIAEoCRIKCgJvbhgCIAEoCBIOCgZmcmFtZXMYAyABKAgSDwoHZGVza3RvcBgGIAEoCRINCgV0aHVtYhgHIAEoCBIPCgdzZXNzaW9uGAggASgJEhIKCm1lZGlhX2FkZHIYCSABKAkSDQoFY29kZWMYCiABKAlKBAgEEAVKBAgFEAZSC2xpdmVraXRfdXJsUg1saXZla2l0X3Rva2VuIq8BCgpTY3JlZW5MaXZlEg8KA3VybBgBIAEoCUICGAESEQoFdG9rZW4YAiABKAlCAhgBEhAKBHJvb20YAyABKAlCAhgBEg8KB3Nlc3Npb24YBCABKAkSDwoHbWFjaGluZRgFIAEoCRINCgVvZmZlchgGIAEoCRIrCgtpY2Vfc2VydmVycxgHIAMoCzIWLnByb3RvY29sLnYxLkljZVNlcnZlchINCgVjb2RlYxgIIAEoCSI/CglJY2VTZXJ2ZXISDAoEdXJscxgBIAMoCRIQCgh1c2VybmFtZRgCIAEoCRISCgpjcmVkZW50aWFsGAMgASgJIjoKC1JlbW90ZVdhdGNoEg8KB21hY2hpbmUYASABKAkSCgoCb24YAiABKAgSDgoGY29kZWNzGAMgAygJIiwKDFJlbW90ZUFuc3dlchIPCgdzZXNzaW9uGAEgASgJEgsKA3NkcBgCIAEoCSIaCgxSZW1vdGVTd2l0Y2gSCgoCb24YASABKAgiPQoMUmVtb3RlUmVwb3J0Eg0KBXN0YXRlGAEgASgJEg4KBnJlYXNvbhgCIAEoCRIOCgZjb2RlY3MYAyADKAkicgoLUmVtb3RlSW5wdXQSCgoCb3AYASABKAkSCQoBeBgCIAEoDRIJCgF5GAMgASgNEg4KBmJ1dHRvbhgEIAEoCRILCgNrZXkYBSABKA0SCgoCZHgYBiABKAUSCgoCZHkYByABKAUSDAoEdGV4dBgIIAEoCSJUCg1TY3JlZW5Db250cm9sEgsKA3J1bhgBIAEoCRIRCgl0YWtlX292ZXIYAiABKAgSDwoHZGVza3RvcBgDIAEoCRISCgpiYWNrZ3JvdW5kGAQgASgIIqUBCgtTY3JlZW5JbnB1dBILCgNydW4YASABKAkSDgoGYWN0aW9uGAIgASgJEgkKAXgYAyABKAUSCQoBeRgEIAEoBRIMCgR0ZXh0GAUgASgJEgoKAmR5GAYgASgFEg8KB2Rlc2t0b3AYByABKAkSDgoGYnV0dG9uGAggASgJEgwKBG1vZHMYCSADKAkSDAoEdG9feBgKIAEoBRIMCgR0b195GAsgASgFIh4KC0Rlc2t0b3BMaXN0Eg8KB21hY2hpbmUYASABKAkiMgoIRGVza3RvcHMSJgoIZGVza3RvcHMYASADKAsyFC5wcm90b2NvbC52MS5EZXNrdG9wIj0KC0Rlc2t0b3BPcGVuEg8KB21hY2hpbmUYASABKAkSDAoEa2luZBgCIAEoCRIPCgdkZXNrdG9wGAMgASgJIh8KDERlc2t0b3BDbG9zZRIPCgdkZXNrdG9wGAEgASgJIjYKDURlc2t0b3BSZXBvcnQSJQoHZGVza3RvcBgBIAEoCzIULnByb3RvY29sLnYxLkRlc2t0b3AihQEKC1NjcmVlbkZyYW1lEgsKA3J1bhgBIAEoCRIMCgRqcGVnGAIgASgMEg0KBXdpZHRoGAMgASgFEg4KBmhlaWdodBgEIAEoBRINCgVmcmFtZRgFIAEoBBINCgVjb3ZlchgGIAEoCBIPCgdkZXNrdG9wGAcgASgJEg0KBXRodW1iGAggASgIQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
 
 /**
  * ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
@@ -47,11 +47,30 @@ export type ScreenWatch = Message<"protocol.v1.ScreenWatch"> & {
   desktop: string;
 
   /**
-   * Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
+   * Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide. With desktop
+   * remote:<machine>, the newest still of its remote desktop, then each new one.
    *
    * @generated from field: bool thumb = 7;
    */
   thumb: boolean;
+
+  /**
+   * Broker to daemon, a remote desktop's watch: the media session to link to, the media process's QUIC address
+   * (host:port) and the codec to encode (h264 | hevc). The daemon dials it with its machine certificate.
+   *
+   * @generated from field: string session = 8;
+   */
+  session: string;
+
+  /**
+   * @generated from field: string media_addr = 9;
+   */
+  mediaAddr: string;
+
+  /**
+   * @generated from field: string codec = 10;
+   */
+  codec: string;
 };
 
 /**
@@ -62,25 +81,58 @@ export const ScreenWatchSchema: GenMessage<ScreenWatch> = /*@__PURE__*/
   messageDesc(file_protocol_v1_desktops, 0);
 
 /**
- * ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
+ * ScreenLive answers remote.watch: the media process's SDP offer for this app, the TURN servers with credentials
+ * good for this watch only, and the session the answer and input belong to.
  *
  * @generated from message protocol.v1.ScreenLive
  */
 export type ScreenLive = Message<"protocol.v1.ScreenLive"> & {
   /**
-   * @generated from field: string url = 1;
+   * LiveKit's room, never sent since LiveKit went (v1.74).
+   *
+   * @generated from field: string url = 1 [deprecated = true];
+   * @deprecated
    */
   url: string;
 
   /**
-   * @generated from field: string token = 2;
+   * @generated from field: string token = 2 [deprecated = true];
+   * @deprecated
    */
   token: string;
 
   /**
-   * @generated from field: string room = 3;
+   * @generated from field: string room = 3 [deprecated = true];
+   * @deprecated
    */
   room: string;
+
+  /**
+   * @generated from field: string session = 4;
+   */
+  session: string;
+
+  /**
+   * @generated from field: string machine = 5;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: string offer = 6;
+   */
+  offer: string;
+
+  /**
+   * @generated from field: repeated protocol.v1.IceServer ice_servers = 7;
+   */
+  iceServers: IceServer[];
+
+  /**
+   * The codec the offer carries: h264 | hevc.
+   *
+   * @generated from field: string codec = 8;
+   */
+  codec: string;
 };
 
 /**
@@ -91,8 +143,211 @@ export const ScreenLiveSchema: GenMessage<ScreenLive> = /*@__PURE__*/
   messageDesc(file_protocol_v1_desktops, 1);
 
 /**
- * ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
- * watched: the broker refuses it with forbidden, reason agent_desktop.
+ * IceServer is one STUN or TURN server for a peer connection.
+ *
+ * @generated from message protocol.v1.IceServer
+ */
+export type IceServer = Message<"protocol.v1.IceServer"> & {
+  /**
+   * @generated from field: repeated string urls = 1;
+   */
+  urls: string[];
+
+  /**
+   * @generated from field: string username = 2;
+   */
+  username: string;
+
+  /**
+   * @generated from field: string credential = 3;
+   */
+  credential: string;
+};
+
+/**
+ * Describes the message protocol.v1.IceServer.
+ * Use `create(IceServerSchema)` to create a new message.
+ */
+export const IceServerSchema: GenMessage<IceServer> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 2);
+
+/**
+ * RemoteWatch opens a computer's remote desktop in this app (on), answered with ScreenLive, or leaves it.
+ *
+ * @generated from message protocol.v1.RemoteWatch
+ */
+export type RemoteWatch = Message<"protocol.v1.RemoteWatch"> & {
+  /**
+   * @generated from field: string machine = 1;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: bool on = 2;
+   */
+  on: boolean;
+
+  /**
+   * The codecs this app decodes, best first (hevc, h264); empty means h264.
+   *
+   * @generated from field: repeated string codecs = 3;
+   */
+  codecs: string[];
+};
+
+/**
+ * Describes the message protocol.v1.RemoteWatch.
+ * Use `create(RemoteWatchSchema)` to create a new message.
+ */
+export const RemoteWatchSchema: GenMessage<RemoteWatch> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 3);
+
+/**
+ * RemoteAnswer is the app's SDP answer to ScreenLive's offer.
+ *
+ * @generated from message protocol.v1.RemoteAnswer
+ */
+export type RemoteAnswer = Message<"protocol.v1.RemoteAnswer"> & {
+  /**
+   * @generated from field: string session = 1;
+   */
+  session: string;
+
+  /**
+   * @generated from field: string sdp = 2;
+   */
+  sdp: string;
+};
+
+/**
+ * Describes the message protocol.v1.RemoteAnswer.
+ * Use `create(RemoteAnswerSchema)` to create a new message.
+ */
+export const RemoteAnswerSchema: GenMessage<RemoteAnswer> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 4);
+
+/**
+ * RemoteSwitch is the broker telling a computer to turn its remote desktop on (start the helper, which takes a
+ * still every 30 s) or off (stop it, ending every watch).
+ *
+ * @generated from message protocol.v1.RemoteSwitch
+ */
+export type RemoteSwitch = Message<"protocol.v1.RemoteSwitch"> & {
+  /**
+   * @generated from field: bool on = 1;
+   */
+  on: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.RemoteSwitch.
+ * Use `create(RemoteSwitchSchema)` to create a new message.
+ */
+export const RemoteSwitchSchema: GenMessage<RemoteSwitch> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 5);
+
+/**
+ * RemoteReport is the daemon telling the broker where its remote desktop stands (RemoteDesktop state and reason)
+ * and which codecs its encoder gives. The still comes as a ScreenFrame with desktop remote:<machine>.
+ *
+ * @generated from message protocol.v1.RemoteReport
+ */
+export type RemoteReport = Message<"protocol.v1.RemoteReport"> & {
+  /**
+   * @generated from field: string state = 1;
+   */
+  state: string;
+
+  /**
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: repeated string codecs = 3;
+   */
+  codecs: string[];
+};
+
+/**
+ * Describes the message protocol.v1.RemoteReport.
+ * Use `create(RemoteReportSchema)` to create a new message.
+ */
+export const RemoteReportSchema: GenMessage<RemoteReport> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 6);
+
+/**
+ * RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
+ * (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
+ * process takes it only from the driver the broker named.
+ *
+ * @generated from message protocol.v1.RemoteInput
+ */
+export type RemoteInput = Message<"protocol.v1.RemoteInput"> & {
+  /**
+   * move | button_down | button_up | key_down | key_up | wheel | text | release_all
+   *
+   * @generated from field: string op = 1;
+   */
+  op: string;
+
+  /**
+   * move: the pointer over the screen, 0 to 65535 edge to edge.
+   *
+   * @generated from field: uint32 x = 2;
+   */
+  x: number;
+
+  /**
+   * @generated from field: uint32 y = 3;
+   */
+  y: number;
+
+  /**
+   * button_down and button_up: left | right | middle | back | forward.
+   *
+   * @generated from field: string button = 4;
+   */
+  button: string;
+
+  /**
+   * key_down and key_up: the key's USB HID usage on the keyboard page (0x07), whatever the layout.
+   *
+   * @generated from field: uint32 key = 5;
+   */
+  key: number;
+
+  /**
+   * wheel: right and up when above zero, 120 to a notch.
+   *
+   * @generated from field: int32 dx = 6;
+   */
+  dx: number;
+
+  /**
+   * @generated from field: int32 dy = 7;
+   */
+  dy: number;
+
+  /**
+   * text: typed as it is, at most 1024 UTF-8 bytes (paste is text).
+   *
+   * @generated from field: string text = 8;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message protocol.v1.RemoteInput.
+ * Use `create(RemoteInputSchema)` to create a new message.
+ */
+export const RemoteInputSchema: GenMessage<RemoteInput> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 7);
+
+/**
+ * ScreenControl takes over or hands back a computer's real screen, or its remote desktop (desktop
+ * remote:<machine>, input then goes on the data channels as RemoteInput). An agent's desktop (run:, sandbox:) is
+ * only watched: the broker refuses it with forbidden, reason agent_desktop.
  *
  * @generated from message protocol.v1.ScreenControl
  */
@@ -125,7 +380,7 @@ export type ScreenControl = Message<"protocol.v1.ScreenControl"> & {
  * Use `create(ScreenControlSchema)` to create a new message.
  */
 export const ScreenControlSchema: GenMessage<ScreenControl> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 2);
+  messageDesc(file_protocol_v1_desktops, 8);
 
 /**
  * ScreenInput is your mouse or keyboard input while you drive.
@@ -205,7 +460,7 @@ export type ScreenInput = Message<"protocol.v1.ScreenInput"> & {
  * Use `create(ScreenInputSchema)` to create a new message.
  */
 export const ScreenInputSchema: GenMessage<ScreenInput> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 3);
+  messageDesc(file_protocol_v1_desktops, 9);
 
 /**
  * DesktopList lists the desktops of one computer, or of every computer.
@@ -224,7 +479,7 @@ export type DesktopList = Message<"protocol.v1.DesktopList"> & {
  * Use `create(DesktopListSchema)` to create a new message.
  */
 export const DesktopListSchema: GenMessage<DesktopList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 4);
+  messageDesc(file_protocol_v1_desktops, 10);
 
 /**
  * @generated from message protocol.v1.Desktops
@@ -241,7 +496,7 @@ export type Desktops = Message<"protocol.v1.Desktops"> & {
  * Use `create(DesktopsSchema)` to create a new message.
  */
 export const DesktopsSchema: GenMessage<Desktops> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 5);
+  messageDesc(file_protocol_v1_desktops, 11);
 
 /**
  * DesktopOpen shows a computer's real screen (kind host) once you turned it on, and answers with it. There is no
@@ -271,7 +526,7 @@ export type DesktopOpen = Message<"protocol.v1.DesktopOpen"> & {
  * Use `create(DesktopOpenSchema)` to create a new message.
  */
 export const DesktopOpenSchema: GenMessage<DesktopOpen> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 6);
+  messageDesc(file_protocol_v1_desktops, 12);
 
 /**
  * DesktopClose stops a desktop now.
@@ -290,7 +545,7 @@ export type DesktopClose = Message<"protocol.v1.DesktopClose"> & {
  * Use `create(DesktopCloseSchema)` to create a new message.
  */
 export const DesktopCloseSchema: GenMessage<DesktopClose> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 7);
+  messageDesc(file_protocol_v1_desktops, 13);
 
 /**
  * DesktopReport is the daemon telling the broker where a desktop stands.
@@ -309,7 +564,7 @@ export type DesktopReport = Message<"protocol.v1.DesktopReport"> & {
  * Use `create(DesktopReportSchema)` to create a new message.
  */
 export const DesktopReportSchema: GenMessage<DesktopReport> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 8);
+  messageDesc(file_protocol_v1_desktops, 14);
 
 /**
  * ScreenFrame is one JPEG frame of a run's screen. Not stored in the log.
@@ -368,5 +623,5 @@ export type ScreenFrame = Message<"protocol.v1.ScreenFrame"> & {
  * Use `create(ScreenFrameSchema)` to create a new message.
  */
 export const ScreenFrameSchema: GenMessage<ScreenFrame> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 9);
+  messageDesc(file_protocol_v1_desktops, 15);
 
