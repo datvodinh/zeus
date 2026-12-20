@@ -1,4 +1,4 @@
-"""The Mac pictures of the desk's own parts (design system 03, The desk): the pane's Files as dense rows, the model
+"""The Mac pictures of the desk's own parts (design system 03, The desk): the pane's All files as dense rows, the model
 picker and Project Settings as popovers from their controls, and a thread's Details in the pane."""
 
 import json
@@ -61,9 +61,9 @@ def pane_files(mp, app, held):
         time.sleep(2)
     app.see("overview", 10)
     app.click("Files", 10, name="Files")
+    app.click("overview-all-files", 15)
     app.see("file-folder", 15)
     app.shot("dfiles", settle=2)
-    app.click("Threads", 10, name="Threads")
 
 
 def model(mp, app, held):
