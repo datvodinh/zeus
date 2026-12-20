@@ -166,6 +166,11 @@ message Request {
     ArtifactRowPut artifact_row_put = 180;
     ArtifactRowDelete artifact_row_delete = 181;
     ArtifactEdit artifact_edit = 182;
+    // app: a computer's remote desktop
+    RemoteWatch remote_watch = 183;
+    RemoteAnswer remote_answer = 184;
+    // daemon: where its remote desktop stands
+    RemoteReport remote_report = 185;
   }
 }
 
@@ -264,6 +269,7 @@ message Event {
     EditorDial editor_dial = 36;
     EditorStop editor_stop = 37;
     ProjectForget project_forget = 38;
+    RemoteSwitch remote_switch = 39;
   }
 }
 
