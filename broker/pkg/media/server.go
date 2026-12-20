@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net"
 	"sync"
+	"sync/atomic"
 
 	"github.com/pion/webrtc/v4"
 	"github.com/quic-go/quic-go"
@@ -22,7 +23,8 @@ import (
 type Config struct {
 	// DataDir is the broker's data folder, read for each workspace's CA and the media process's certificate.
 	DataDir string
-	// PublicIP is the address apps reach: it is in every offer's candidates and is the TURN relay's address.
+	// PublicIP is the address apps reach at start: it is in every offer's candidates and is the TURN relay's
+	// address. Follow moves it when the host name does.
 	PublicIP net.IP
 	Log      *slog.Logger
 }
@@ -38,12 +40,12 @@ type Listeners struct {
 type Server struct {
 	log   *slog.Logger
 	ws    *workspaces
-	apis  map[string]*webrtc.API
+	se    webrtc.SettingEngine
+	pub   atomic.Pointer[public]
 	relay *relay
 	quic  *quic.Listener
 
-	publicIP net.IP
-	ports    struct{ computers, webrtc, turn int }
+	ports struct{ computers, webrtc, turn int }
 
 	mu       sync.Mutex
 	sessions map[string]*session
@@ -59,27 +61,16 @@ func New(cfg Config, ln Listeners) (*Server, error) {
 		log = slog.New(slog.DiscardHandler)
 	}
 	m := &Server{
-		log: log, ws: &workspaces{dir: cfg.DataDir, log: log}, apis: map[string]*webrtc.API{},
-		sessions: map[string]*session{}, publicIP: cfg.PublicIP,
+		log: log, ws: &workspaces{dir: cfg.DataDir, log: log}, sessions: map[string]*session{},
 	}
 	m.ports.computers, m.ports.webrtc, m.ports.turn = port(ln.Computers), port(ln.WebRTC), port(ln.TURN)
-	se := webrtc.SettingEngine{}
-	se.SetICEUDPMux(webrtc.NewICEUDPMux(nil, ln.WebRTC))
-	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
-	se.SetIncludeLoopbackCandidate(true)
-	if err := se.SetICEAddressRewriteRules(webrtc.ICEAddressRewriteRule{
-		External: []string{cfg.PublicIP.String()}, AsCandidateType: webrtc.ICECandidateTypeHost,
-	}); err != nil {
+	m.se.SetICEUDPMux(webrtc.NewICEUDPMux(nil, ln.WebRTC))
+	m.se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	m.se.SetIncludeLoopbackCandidate(true)
+	if err := m.setPublic(cfg.PublicIP); err != nil {
 		return nil, err
 	}
-	for _, codec := range []string{CodecH264, CodecHEVC} {
-		api, err := newAPI(codec, &se)
-		if err != nil {
-			return nil, err
-		}
-		m.apis[codec] = api
-	}
-	r, err := newRelay(ln.TURN, cfg.PublicIP)
+	r, err := newRelay(ln.TURN, m.PublicIP)
 	if err != nil {
 		return nil, fmt.Errorf("media: TURN: %w", err)
 	}

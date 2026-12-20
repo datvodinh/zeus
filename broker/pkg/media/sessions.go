@@ -25,7 +25,7 @@ func (m *Server) Open(id, machine, workspace, codec string) error {
 	if err := checkID(id, machine, workspace); err != nil {
 		return err
 	}
-	if _, ok := m.apis[codec]; !ok {
+	if m.api(codec) == nil {
 		return fmt.Errorf("media: no codec %q", codec)
 	}
 	m.mu.Lock()
@@ -70,7 +70,7 @@ func (m *Server) Offer(id, viewerID, turnUser, turnPassword string) (string, err
 	if err := m.relay.allow(id+"/"+viewerID, turnUser, turnPassword); err != nil {
 		return "", err
 	}
-	v, sdp, err := newViewer(m.apis[s.codec], s, viewerID)
+	v, sdp, err := newViewer(m.api(s.codec), s, viewerID)
 	if err == nil {
 		v.turnUser = turnUser
 		err = s.join(v)

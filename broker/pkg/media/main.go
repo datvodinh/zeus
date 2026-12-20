@@ -28,7 +28,8 @@ func env(k, d string) string {
 func Main(args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("media", flag.ContinueOnError)
 	dataDir := fs.String("data", env("MEDIA_DATA_DIR", "./data"), "the broker's data folder, read for each workspace's CA and this process's certificate")
-	publicIP := fs.String("public-ip", env("MEDIA_PUBLIC_IP", ""), "the address apps and computers reach, in every offer")
+	publicIP := fs.String("public-ip", env("MEDIA_PUBLIC_IP", ""), "a fixed address apps and computers reach, in every offer; none to follow -public-host")
+	publicHost := fs.String("public-host", env("MEDIA_PUBLIC_HOST", ""), "the broker's host name, looked up each minute for the address apps and computers reach")
 	computers := fs.String("computers", env("MEDIA_COMPUTERS_ADDR", ":4443"), "UDP address for computers' QUIC links")
 	webrtc := fs.String("webrtc", env("MEDIA_WEBRTC_ADDR", ":4444"), "UDP address for viewers' WebRTC")
 	turnAddr := fs.String("turn", env("MEDIA_TURN_ADDR", ":3478"), "UDP address for TURN")
@@ -57,15 +58,22 @@ func Main(args []string, out io.Writer) error {
 	default:
 		return fmt.Errorf("no command %q: health or probe, or none to serve", fs.Arg(0))
 	}
-	ip := net.ParseIP(*publicIP)
-	if ip == nil || ip.To4() == nil {
-		return fmt.Errorf("public IP %q is not an IPv4 address", *publicIP)
+	ctx, cancel := context.WithTimeout(context.Background(), probeWait)
+	ip, err := startAddress(ctx, *publicIP, *publicHost, lookup4)
+	cancel()
+	if err != nil {
+		return err
+	}
+	follow := *publicHost
+	if *publicIP != "" {
+		follow = ""
 	}
 	return serve(Config{DataDir: *dataDir, PublicIP: ip, Log: slog.New(slog.NewJSONHandler(os.Stderr, nil))},
-		[3]string{*computers, *webrtc, *turnAddr}, *apiAddr, token)
+		[3]string{*computers, *webrtc, *turnAddr}, *apiAddr, token, follow)
 }
 
-func serve(cfg Config, addrs [3]string, apiAddr, token string) error {
+// serve runs the media process until it is stopped, following host's address when host is set.
+func serve(cfg Config, addrs [3]string, apiAddr, token, host string) error {
 	var conns [3]net.PacketConn
 	defer func() {
 		for _, c := range conns {
@@ -94,7 +102,11 @@ func serve(cfg Config, addrs [3]string, apiAddr, token string) error {
 			stop()
 		}
 	}()
-	cfg.Log.Info("media: serving", "computers", addrs[0], "webrtc", addrs[1], "turn", addrs[2], "api", apiAddr)
+	if host != "" {
+		go m.Follow(ctx, host, lookEvery, lookup4)
+	}
+	cfg.Log.Info("media: serving", "computers", addrs[0], "webrtc", addrs[1], "turn", addrs[2], "api", apiAddr,
+		"public", m.PublicIP().String(), "host", host)
 	err = m.Serve(ctx)
 	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
