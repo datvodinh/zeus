@@ -11,6 +11,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const allowProjectMachine = `-- name: AllowProjectMachine :exec
+UPDATE projects SET machines = array_append(machines, $1::text)
+WHERE id = $2 AND NOT ($1::text = ANY (machines))
+`
+
+type AllowProjectMachineParams struct {
+	Machine string
+	ID      string
+}
+
+// Always Allow: the machine joins the ones the project uses without asking.
+func (q *Queries) AllowProjectMachine(ctx context.Context, arg AllowProjectMachineParams) error {
+	_, err := q.db.Exec(ctx, allowProjectMachine, arg.Machine, arg.ID)
+	return err
+}
+
 const countActiveThreads = `-- name: CountActiveThreads :many
 SELECT project_id, count(*)::int AS active FROM threads WHERE in_turn GROUP BY project_id
 `
@@ -438,6 +454,33 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 	return items, nil
 }
 
+const machinesOnceIn = `-- name: MachinesOnceIn :many
+SELECT DISTINCT g.id::text AS id FROM threads t,
+  jsonb_array_elements_text(CASE WHEN jsonb_typeof(t.needs->'granted') = 'array' THEN t.needs->'granted' ELSE '[]'::jsonb END) AS g(id)
+WHERE t.project_id = $1 AND t.state <> 'done' ORDER BY 1
+`
+
+// The machines a project's open threads were allowed once (Needs.granted).
+func (q *Queries) MachinesOnceIn(ctx context.Context, projectID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, machinesOnceIn, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const projectAvatars = `-- name: ProjectAvatars :many
 SELECT id, avatar FROM projects
 `
@@ -501,6 +544,44 @@ func (q *Queries) ProjectsHostedOn(ctx context.Context, coordinatorMachine strin
 		return nil, err
 	}
 	return items, nil
+}
+
+const revokeProjectMachines = `-- name: RevokeProjectMachines :one
+UPDATE projects SET machines = ARRAY(SELECT m FROM unnest(machines) m WHERE NOT (m = ANY ($1::text[])))
+WHERE id = $2 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
+`
+
+type RevokeProjectMachinesParams struct {
+	Machines []string
+	ID       string
+}
+
+func (q *Queries) RevokeProjectMachines(ctx context.Context, arg RevokeProjectMachinesParams) (Project, error) {
+	row := q.db.QueryRow(ctx, revokeProjectMachines, arg.Machines, arg.ID)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Instructions,
+		&i.Memory,
+		&i.CreatedAt,
+		&i.Repos,
+		&i.Machines,
+		&i.SessionVisibility,
+		&i.Icon,
+		&i.Color,
+		&i.Avatar,
+		&i.Pinned,
+		&i.Muted,
+		&i.Archived,
+		&i.ReadSeq,
+		&i.CoordinatorMachine,
+		&i.CoordinatorStandby,
+		&i.StandbyFor,
+		&i.Repository,
+		&i.PolicyFrom,
+	)
+	return i, err
 }
 
 const setProjectAvatar = `-- name: SetProjectAvatar :exec
@@ -658,7 +739,7 @@ func (q *Queries) SetProjectRepository(ctx context.Context, arg SetProjectReposi
 }
 
 const updateProject = `-- name: UpdateProject :one
-UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, session_visibility = $6, icon = $7, color = $8
+UPDATE projects SET name = $2, instructions = $3, repos = $4, session_visibility = $5, icon = $6, color = $7
 WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
 `
 
@@ -667,7 +748,6 @@ type UpdateProjectParams struct {
 	Name              string
 	Instructions      string
 	Repos             []string
-	Machines          []string
 	SessionVisibility string
 	Icon              string
 	Color             string
@@ -679,7 +759,6 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		arg.Name,
 		arg.Instructions,
 		arg.Repos,
-		arg.Machines,
 		arg.SessionVisibility,
 		arg.Icon,
 		arg.Color,

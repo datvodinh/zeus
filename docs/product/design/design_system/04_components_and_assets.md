@@ -8,17 +8,17 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 
 | Group | Components |
 | --- | --- |
-| Lists and forms | `Section`, `Cell`, `Segmented`, `Toggle`, `Radio`, `Sheet`, `StepDots` |
+| Lists and forms | `Section`, `Cell`, `AccessCell`, `Segmented`, `Toggle`, `Radio`, `Sheet`, `StepDots` |
 | Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `Toast` |
 | Projects | `ProjectRow`, `ProjectAvatar`, `CountBadge`, `StatusLine`, `JumpCapsule` |
-| Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadIcon`, `ThreadTag`, `ThreadPill`, `ThreadLabel`, `QuestionPanel`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
+| Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadIcon`, `ThreadTag`, `ThreadPill`, `ThreadLabel`, `QuestionPanel`, `MachineAsk`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
 | Inbox | `InboxRow`, `InboxItem`, `SwipeDelete`, `LeaseBar` |
 | Schedules | `ScheduleRow`, `ScheduleDetail`, `RunRow`, `RunLog` |
 | Machines and Library | `MachineCard`, `LibraryTile` |
 
 States that are part of the contract: `Cell` (default, pressed, disabled), `InboxRow` (default, pressed, selected, removed),
 `SwipeDelete` (rest, open), `ProjectRow` (default, question, unread, working, muted, skeleton) and
-`QuestionPanel` (open, answering, held, answered, summary, confirmation).
+`QuestionPanel` (open, answering, held, folded, peek, confirmation).
 
 ## Buttons
 
@@ -196,6 +196,39 @@ included), quiet lines (a move, a host switch, a model change), and a failure li
 plan in its capsule, each run of tool calls as one line that opens them (design system 66), and for a thread that
 drives a screen the screen strip at the top. There are no sub-thread cards: every thread is top-level.
 
+### Questions
+
+Design system 71 (Dat, 2026-12-20: a choice should collapse "into a single choice after choose"). One panel (`QuestionPanel`) in the chat, the thread and the Inbox: a `bg-2` card, radius 22, 8 inside.
+
+| State | What it shows |
+| --- | --- |
+| Open | The prompt in `text-2`, then the options as rows 56 tall. The recommended one is the accent row with "Recommended"; a confirmation and a machine ask have no accent row. Several questions show one at a time with "1 of 2" at the top right. The footer, 52 tall, is there only for Answer in your own words or a failed send with Retry |
+| Held | One tap answers. The card folds at once and Undo stands at its right for five seconds, then the app sends the answer |
+| Folded | One line a question: the header (else the prompt) in small `text-2` on one line, and under it a check and the answer in semibold `text`: the labels you chose, your own words last. A confirmation reads the command and "Allowed" or, with a cross, "Not allowed". A question closed without an answer reads "Closed", "Deleted" or "Deleted in the Inbox" in `text-2`. A chevron at the right |
+| Peek | A tap on the folded card shows every question with its options again, read only: your answer on a fill with its check, the rest in `text-3`. The chevron, now up, folds it back |
+
+There is no dimmed list of options, no summary of several questions and no "Answered" footer: the fold replaced all
+three. The fold and the peek use the move motion. The words of the fold are one rule on each side: `answers.ts` on
+the web and `QuestionFold` in the Apple apps' `AppRules`.
+
+### A project asks to use a machine
+
+Design system 72 (Dat, 2026-12-20: "shown as a dialog or permission prompt").
+
+- **In the chat and the thread** (`MachineAsk`): the question panel with the machine on top: a `desktopcomputer`
+  glyph on a 44 circle, the machine's name in semibold, and its system with Online or Offline in `text-2`. The prompt
+  is "Use linux-02 for this project?". Three fixed rows: Allow Once ("This thread only", or "The next thread only"
+  when the coordinator asks before a thread exists), Always Allow ("Every thread in Billing web") and Don't Allow. No
+  accent row, no own words. Folded it reads the machine and its system in small, then "Allowed once", "Always
+  allowed" or, with a cross, "Not allowed".
+- **Always Allow is confirmed** with Face ID, Touch ID or a passkey before it folds; cancelled, the card is as it
+  was. It has no Undo: the confirmation is the second look.
+- **Several machines** in one ask are answered one at a time ("1 of 2"), and the answers are sent together.
+- **In settings** (`AccessCell`): a cell whose value is a menu of Always, This thread and Ask. This thread shows only
+  while it is the value, and cannot be picked: it comes from an Allow Once. A project's settings list every computer
+  under Machines, the coordinator's own as plain words ("The coordinator runs here"); a computer's page lists the
+  projects under Projects That Can Use It. A capability node is open to every project and has no cell.
+
 ### The plan
 
 A thread's plan lives in its capsule (design system 69, Dat, 2026-12-17: "the plan has no top padding" and "zoom in
@@ -224,14 +257,14 @@ Design system 65 (Dat, 2026-12-09: "UI looks very bad, maybe have a completely r
 and each row opens its own page, where you answer.
 
 **The list.** One plain list on every app: no group headers, no cards, no buttons in a row. Questions, confirmations,
-messages from threads, setup steps and sign-ins are all rows, newest first. A step that asks has one row, its
+messages from threads, machine asks, setup steps and sign-ins are all rows, newest first. A step that asks has one row, its
 question's. Empty, it is Mochi's idle scene and "Nothing needs you". Pull to refresh on iPhone and iPad.
 
 | Part of a row (`InboxRow`) | iPhone, an iPad in a compact width, the web under 700 px | Mac and an iPad's desk (x 0.9), the web at 700 px and wider |
 | --- | --- | --- |
-| Avatar | The project's Mochi, 44. A sign-in, or a computer that asks to join, has its glyph on a `bg-3` circle | 40 |
+| Avatar | The project's Mochi, 44. A sign-in, a computer that asks to join, or a machine a project asks to use, has its glyph on a `bg-3` circle | 40 |
 | First line | The project, 17 semibold `text`; the age at the end, 15 `text-3`, tabular digits | 15 and 13 |
-| Second line | The ask, 17 `text`, at most two lines: the question, or the step in words ("Push the branch") | 15 |
+| Second line | The ask, 17 `text`, at most two lines: the question, the step in words ("Push the branch"), or "Use linux-02?" for a machine a project asks to use | 15 |
 | Third line | Where it comes from, 15 `text-2`, one line: the thread's title or "Coordinator"; a command in mono | 13 |
 | Space | 12 above and below, the screen's edge at the sides, 12 between the avatar and the text; the hairline `sep` between rows starts at the text | the same |
 
@@ -246,6 +279,12 @@ web, its content at most 560 wide.
 - The title: the ask, 28 semibold, up to four lines.
 - A question: its options as rows under the title (the question panel without its card, `page` style), then Answer in
   your own words. One tap answers; Undo for five seconds, as everywhere.
+- A machine ask (design system 72): the head's avatar is the computer's glyph, the title is "Let Billing web use
+  linux-02?", then "Its agents will run commands and change files there." in 17 `text-2`, and one group of facts:
+  Machine, System, Status and, when a thread asked, For with the thread. Allow Once is the main button, Always Allow
+  second, Don't Allow in `danger` words: a column pinned to the bottom on iPhone, a row on the Mac and the wide web,
+  where 1, 2 and 3 answer. Allow Once and Don't Allow leave the page with the toast's Undo; Always Allow confirms
+  with Face ID and has none. Several machines step one at a time ("1 of 2").
 - A step or a confirmation: what it does in 17 `text-2`, the command in a code block, its facts, Thread and Machine in
   one group, then Deny and Approve at 50 (pinned to the bottom on iPhone) and Ask Why, quiet, under them.
 - A message from a thread: the message in a block, From and To, then Deny, Allow and Allow This Conversation.

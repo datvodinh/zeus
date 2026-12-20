@@ -38,7 +38,9 @@ type Needs struct {
 	Prefer []string `protobuf:"bytes,7,rep,name=prefer,proto3" json:"prefer,omitempty"`
 	// Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
 	// (a sandbox where the computer has one, else the host where you allowed it).
-	Runtime       string `protobuf:"bytes,8,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	Runtime string `protobuf:"bytes,8,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	// Machine ids you allowed for this thread only (Allow Once). The list ends when the thread is resolved.
+	Granted       []string `protobuf:"bytes,9,rep,name=granted,proto3" json:"granted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -122,6 +124,13 @@ func (x *Needs) GetRuntime() string {
 	return ""
 }
 
+func (x *Needs) GetGranted() []string {
+	if x != nil {
+		return x.Granted
+	}
+	return nil
+}
+
 // Project is one goal with its own coordinator chat.
 type Project struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
@@ -134,7 +143,8 @@ type Project struct {
 	// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
 	// once the project has one.
 	Repos []string `protobuf:"bytes,6,rep,name=repos,proto3" json:"repos,omitempty"`
-	// Machines the project may use (names); empty = all.
+	// Machines the project may always use (Machine ids), beside the one its coordinator runs on. Any other machine
+	// asks first (a question with action "machine").
 	Machines []string `protobuf:"bytes,7,rep,name=machines,proto3" json:"machines,omitempty"`
 	// Threads not yet done, for the sidebar count.
 	OpenThreads int32 `protobuf:"varint,9,opt,name=open_threads,json=openThreads,proto3" json:"open_threads,omitempty"`
@@ -182,7 +192,9 @@ type Project struct {
 	StateUnpushed int32 `protobuf:"varint,32,opt,name=state_unpushed,json=stateUnpushed,proto3" json:"state_unpushed,omitempty"`
 	// The name of the removed computer the project was lost with: it kept no standby copy and no backup of it
 	// (contract 20, v1.75). The project stays listed away, read only, until you archive it. Empty otherwise.
-	LostWith      string `protobuf:"bytes,33,opt,name=lost_with,json=lostWith,proto3" json:"lost_with,omitempty"`
+	LostWith string `protobuf:"bytes,33,opt,name=lost_with,json=lostWith,proto3" json:"lost_with,omitempty"`
+	// Machines (Machine ids) one of the project's open threads may use, and no other thread: an Allow Once.
+	MachinesOnce  []string `protobuf:"bytes,34,rep,name=machines_once,json=machinesOnce,proto3" json:"machines_once,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -411,6 +423,13 @@ func (x *Project) GetLostWith() string {
 		return x.LostWith
 	}
 	return ""
+}
+
+func (x *Project) GetMachinesOnce() []string {
+	if x != nil {
+		return x.MachinesOnce
+	}
+	return nil
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -2880,7 +2899,7 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xaa\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xc4\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -2888,7 +2907,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntimeJ\x04\b\x04\x10\x05R\x03env\"\xb1\a\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\x12\x18\n" +
+	"\agranted\x18\t \x03(\tR\agrantedJ\x04\b\x04\x10\x05R\x03env\"\xd6\a\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2922,7 +2942,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"repository\x12-\n" +
 	"\x12integration_branch\x18\x1f \x01(\tR\x11integrationBranch\x12%\n" +
 	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushed\x12\x1b\n" +
-	"\tlost_with\x18! \x01(\tR\blostWithJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
+	"\tlost_with\x18! \x01(\tR\blostWith\x12#\n" +
+	"\rmachines_once\x18\" \x03(\tR\fmachinesOnceJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +

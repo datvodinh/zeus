@@ -110,6 +110,8 @@ func CoordToolTitle(t string, in map[string]any) string {
 		return "Check usage"
 	case "fleet":
 		return "Check the computers"
+	case "request_machine":
+		return "Ask to use a computer"
 	case "connections":
 		return "Check the connections"
 	case "schedule_create":

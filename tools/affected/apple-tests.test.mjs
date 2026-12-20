@@ -79,6 +79,7 @@ test("a feature folder runs the classes named after it, its test folder, its lis
   assert.deepEqual(picked(r, ["apps/apple/App/Sources/Features/Inbox/Row.swift"]), [
     "InboxTests",
     "QuestionTests",
+    "MachineAccessTests",
     "SignInTests",
     "ProjectsTests",
     "ChatTests",

@@ -118,6 +118,9 @@ func (c *Client) ForRun(ctx context.Context, t store.Thread, h string) string {
 }
 
 func (c *Client) SteppedUp(ctx context.Context, id who.Identity) bool {
+	if id.SteppedUp {
+		return true
+	}
 	var ok bool
 	_ = c.do(ctx, "step_up.stepped_up", &ok, identity{UserID: id.UserID, Name: id.Name, Session: id.Session})
 	return ok

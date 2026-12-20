@@ -87,7 +87,7 @@ func (r *Routed) wake(ctx context.Context, who auth.Identity, machine string) bo
 
 // create makes a project on the computer that will hold its records, and writes down that it is there.
 func (r *Routed) create(ctx context.Context, who auth.Identity, machine string, req *pb.Request) (*pb.Response, bool, error) {
-	res, err := r.Relay.Ask(ctx, who.UserID, who.Name, machine, "", req)
+	res, err := r.Relay.Ask(r.stepped(ctx, who, req), who.UserID, who.Name, machine, "", req)
 	if err != nil {
 		return nil, true, err
 	}

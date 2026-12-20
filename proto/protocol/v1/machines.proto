@@ -293,6 +293,8 @@ message RelayReply {
   // Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
   string error_code = 3;
   string error_message = 4;
+  // The ErrorInfo reason, for a refusal the apps act on (passkey: confirm and send again).
+  string error_reason = 5;
 }
 
 // The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
@@ -386,4 +388,15 @@ message EditorDial {
 // EditorStop ends an editor (broker to daemon).
 message EditorStop {
   string session = 1;
+}
+
+// QuestionMachine is a machine a project asks to use, as it was when asked.
+message QuestionMachine {
+  // The Machine id.
+  string id = 1;
+  string name = 2;
+  // macos | linux | windows
+  string os = 3;
+  // The thread that took an Allow Once answered before any thread was named; empty until one does.
+  string used_by = 4;
 }

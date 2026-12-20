@@ -762,6 +762,9 @@ public nonisolated struct Protocol_V1_RelayReply: Sendable {
 
   public var errorMessage: String = String()
 
+  /// The ErrorInfo reason, for a refusal the apps act on (passkey: confirm and send again).
+  public var errorReason: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -958,6 +961,28 @@ public nonisolated struct Protocol_V1_EditorStop: Sendable {
   // methods supported on all messages.
 
   public var session: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// QuestionMachine is a machine a project asks to use, as it was when asked.
+public nonisolated struct Protocol_V1_QuestionMachine: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The Machine id.
+  public var id: String = String()
+
+  public var name: String = String()
+
+  /// macos | linux | windows
+  public var os: String = String()
+
+  /// The thread that took an Allow Once answered before any thread was named; empty until one does.
+  public var usedBy: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2236,7 +2261,7 @@ nonisolated extension Protocol_V1_HostFrame: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_RelayReply: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayReply"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}result\0\u{3}error_code\0\u{3}error_message\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}result\0\u{3}error_code\0\u{3}error_message\0\u{3}error_reason\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2248,6 +2273,7 @@ nonisolated extension Protocol_V1_RelayReply: SwiftProtobuf.Message, SwiftProtob
       case 2: try { try decoder.decodeSingularMessageField(value: &self._result) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.errorCode) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.errorMessage) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.errorReason) }()
       default: break
       }
     }
@@ -2270,6 +2296,9 @@ nonisolated extension Protocol_V1_RelayReply: SwiftProtobuf.Message, SwiftProtob
     if !self.errorMessage.isEmpty {
       try visitor.visitSingularStringField(value: self.errorMessage, fieldNumber: 4)
     }
+    if !self.errorReason.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorReason, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2278,6 +2307,7 @@ nonisolated extension Protocol_V1_RelayReply: SwiftProtobuf.Message, SwiftProtob
     if lhs._result != rhs._result {return false}
     if lhs.errorCode != rhs.errorCode {return false}
     if lhs.errorMessage != rhs.errorMessage {return false}
+    if lhs.errorReason != rhs.errorReason {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2698,6 +2728,51 @@ nonisolated extension Protocol_V1_EditorStop: SwiftProtobuf.Message, SwiftProtob
 
   public static func ==(lhs: Protocol_V1_EditorStop, rhs: Protocol_V1_EditorStop) -> Bool {
     if lhs.session != rhs.session {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_QuestionMachine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".QuestionMachine"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}os\0\u{3}used_by\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.os) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.usedBy) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.os.isEmpty {
+      try visitor.visitSingularStringField(value: self.os, fieldNumber: 3)
+    }
+    if !self.usedBy.isEmpty {
+      try visitor.visitSingularStringField(value: self.usedBy, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_QuestionMachine, rhs: Protocol_V1_QuestionMachine) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.os != rhs.os {return false}
+    if lhs.usedBy != rhs.usedBy {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

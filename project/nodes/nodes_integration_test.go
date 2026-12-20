@@ -162,15 +162,16 @@ func names(ms []store.Machine) []string {
 	return out
 }
 
-func TestForListsApprovedNodesTheProjectAllows(t *testing.T) {
+func TestForListsEveryApprovedNodeWhateverMachinesTheProjectMayUse(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	if got := names(w.s.For(ctx, w.thread)); !slices.Equal(got, []string{"db", "other"}) {
 		t.Errorf("For = %v, want the two approved capability nodes", got)
 	}
-	w.exec(`UPDATE projects SET machines = '{other,worker}' WHERE id = 'p1'`)
-	if got := names(w.s.For(ctx, w.thread)); !slices.Equal(got, []string{"other"}) {
-		t.Errorf("For with a machine list = %v, want only the listed node", got)
+	// The project's list is of the machines that run its threads: a node only answers commands and is not asked for.
+	w.exec(`UPDATE projects SET machines = '{m_worker}' WHERE id = 'p1'`)
+	if got := names(w.s.For(ctx, w.thread)); !slices.Equal(got, []string{"db", "other"}) {
+		t.Errorf("For with a machine list = %v, want both nodes still", got)
 	}
 }
 

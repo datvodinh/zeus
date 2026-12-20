@@ -34,6 +34,8 @@ public nonisolated struct Protocol_V1_ProjectCreate: Sendable {
 
   public var repos: [String] = []
 
+  /// Machines the project may always use (Machine ids), beside its coordinator's; ones the workspace has not
+  /// approved are left out.
   public var machines: [String] = []
 
   /// Which threads a thread can see: tree | project (the default).
@@ -77,6 +79,8 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
 
   public var repos: [String] = []
 
+  /// Not read: an app sends back the list it was shown, which may be an old one. The list changes through
+  /// allow_machines and revoke_machines.
   public var machines: [String] = []
 
   public var sessionVisibility: String = String()
@@ -98,6 +102,13 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
   /// Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
   /// refused. Empty changes nothing.
   public var repository: String = String()
+
+  /// Machines (Machine ids) the project may always use from now on. Takes your passkey, as Always Allow on its ask does.
+  public var allowMachines: [String] = []
+
+  /// Machines (Machine ids) the project asks for again from now on: they leave its list and every Allow Once of them
+  /// ends. A thread running there stops and moves to a machine the project may use, or waits for one.
+  public var revokeMachines: [String] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -494,7 +505,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectUpdate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0\u{1}repository\0\u{b}env\0\u{c}\u{6}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0\u{1}repository\0\u{3}allow_machines\0\u{3}revoke_machines\0\u{b}env\0\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -514,6 +525,8 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
       case 11: try { try decoder.decodeSingularStringField(value: &self.coordinatorMachine) }()
       case 12: try { try decoder.decodeSingularStringField(value: &self.coordinatorStandby) }()
       case 13: try { try decoder.decodeSingularStringField(value: &self.repository) }()
+      case 14: try { try decoder.decodeRepeatedStringField(value: &self.allowMachines) }()
+      case 15: try { try decoder.decodeRepeatedStringField(value: &self.revokeMachines) }()
       default: break
       }
     }
@@ -556,6 +569,12 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if !self.repository.isEmpty {
       try visitor.visitSingularStringField(value: self.repository, fieldNumber: 13)
     }
+    if !self.allowMachines.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.allowMachines, fieldNumber: 14)
+    }
+    if !self.revokeMachines.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.revokeMachines, fieldNumber: 15)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -572,6 +591,8 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if lhs.coordinatorMachine != rhs.coordinatorMachine {return false}
     if lhs.coordinatorStandby != rhs.coordinatorStandby {return false}
     if lhs.repository != rhs.repository {return false}
+    if lhs.allowMachines != rhs.allowMachines {return false}
+    if lhs.revokeMachines != rhs.revokeMachines {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

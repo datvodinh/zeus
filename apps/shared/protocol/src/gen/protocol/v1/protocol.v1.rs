@@ -744,6 +744,9 @@ pub struct Needs {
     /// (a sandbox where the computer has one, else the host where you allowed it).
     #[prost(string, tag="8")]
     pub runtime: ::prost::alloc::string::String,
+    /// Machine ids you allowed for this thread only (Allow Once). The list ends when the thread is resolved.
+    #[prost(string, repeated, tag="9")]
+    pub granted: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Project is one goal with its own coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -763,7 +766,8 @@ pub struct Project {
     /// once the project has one.
     #[prost(string, repeated, tag="6")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Machines the project may use (names); empty = all.
+    /// Machines the project may always use (Machine ids), beside the one its coordinator runs on. Any other machine
+    /// asks first (a question with action "machine").
     #[prost(string, repeated, tag="7")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Threads not yet done, for the sidebar count.
@@ -834,6 +838,9 @@ pub struct Project {
     /// (contract 20, v1.75). The project stays listed away, read only, until you archive it. Empty otherwise.
     #[prost(string, tag="33")]
     pub lost_with: ::prost::alloc::string::String,
+    /// Machines (Machine ids) one of the project's open threads may use, and no other thread: an Allow Once.
+    #[prost(string, repeated, tag="34")]
+    pub machines_once: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1797,6 +1804,9 @@ pub struct RelayReply {
     pub error_code: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub error_message: ::prost::alloc::string::String,
+    /// The ErrorInfo reason, for a refusal the apps act on (passkey: confirm and send again).
+    #[prost(string, tag="5")]
+    pub error_reason: ::prost::alloc::string::String,
 }
 // The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
 
@@ -1924,6 +1934,21 @@ pub struct EditorDial {
 pub struct EditorStop {
     #[prost(string, tag="1")]
     pub session: ::prost::alloc::string::String,
+}
+/// QuestionMachine is a machine a project asks to use, as it was when asked.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuestionMachine {
+    /// The Machine id.
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    /// macos | linux | windows
+    #[prost(string, tag="3")]
+    pub os: ::prost::alloc::string::String,
+    /// The thread that took an Allow Once answered before any thread was named; empty until one does.
+    #[prost(string, tag="4")]
+    pub used_by: ::prost::alloc::string::String,
 }
 /// Schedule runs an agent thread or a script on a trigger.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -2562,6 +2587,10 @@ pub struct Question {
     pub answered_by: ::prost::alloc::string::String,
     #[prost(int64, tag="16")]
     pub created_ms: i64,
+    /// action "machine": the machines the project asks to use, one for each item in the same order. An item's options
+    /// are always Allow Once (0), Always Allow (1) and Don't Allow (2).
+    #[prost(message, repeated, tag="18")]
+    pub machines: ::prost::alloc::vec::Vec<QuestionMachine>,
 }
 /// QuestionItem is one question: a prompt and 2 to 4 options.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3525,6 +3554,8 @@ pub struct ProjectCreate {
     pub instructions: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="3")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Machines the project may always use (Machine ids), beside its coordinator's; ones the workspace has not
+    /// approved are left out.
     #[prost(string, repeated, tag="4")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Which threads a thread can see: tree | project (the default).
@@ -3561,6 +3592,8 @@ pub struct ProjectUpdate {
     pub instructions: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="4")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Not read: an app sends back the list it was shown, which may be an old one. The list changes through
+    /// allow_machines and revoke_machines.
     #[prost(string, repeated, tag="5")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, tag="7")]
@@ -3583,6 +3616,13 @@ pub struct ProjectUpdate {
     /// refused. Empty changes nothing.
     #[prost(string, tag="13")]
     pub repository: ::prost::alloc::string::String,
+    /// Machines (Machine ids) the project may always use from now on. Takes your passkey, as Always Allow on its ask does.
+    #[prost(string, repeated, tag="14")]
+    pub allow_machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Machines (Machine ids) the project asks for again from now on: they leave its list and every Allow Once of them
+    /// ends. A thread running there stops and moves to a machine the project may use, or waits for one.
+    #[prost(string, repeated, tag="15")]
+    pub revoke_machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
 /// for this workspace. Answers Repositories.

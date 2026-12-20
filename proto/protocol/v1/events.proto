@@ -341,6 +341,9 @@ message Question {
   int64 created_ms = 16;
   reserved 17;
   reserved "env";
+  // action "machine": the machines the project asks to use, one for each item in the same order. An item's options
+  // are always Allow Once (0), Always Allow (1) and Don't Allow (2).
+  repeated QuestionMachine machines = 18;
 }
 
 // QuestionItem is one question: a prompt and 2 to 4 options.

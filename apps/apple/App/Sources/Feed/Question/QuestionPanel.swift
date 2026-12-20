@@ -1,11 +1,12 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// One ask from an agent, the coordinator or policy (design system 29): the same panel in the chat, the thread
-/// and the Inbox. The recommended row is the accent until you answer; a confirmation has no accent row.
-/// One tap answers; the footer offers your own words before and Undo for 5 s after.
+/// One ask from an agent, the coordinator or policy (design system 29 and 71): the same panel in the chat, the thread
+/// and the Inbox. The recommended row is the accent until you answer; a confirmation and a machine have no accent
+/// row. One tap answers; the card then folds to the question in small and the answer, with Undo for 5 s.
 struct QuestionPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -19,41 +20,48 @@ struct QuestionPanel: View {
     @State private var picked: [AnswerVm] = []
     @State private var writing = false
     @State private var words = ""
+    /// The options again, read only, after a tap on the folded card.
+    @State private var peek = false
     @FocusState private var focused: Bool
 
     private var held: [AnswerVm]? { HeldAnswers.shared.held[q.id] }
     private var failedAnswers: [AnswerVm]? { answered ? nil : HeldAnswers.shared.failed[q.id] }
     private var answered: Bool { q.state == "answered" }
     private var closed: Bool { q.state == "closed" }
-    /// A question deleted in the Inbox (design system 64) says where; one closed with its thread says Closed.
-    private var closedWords: String {
-        guard !q.answeredFrom.isEmpty else { return "Closed" }
-        return q.answeredFrom == from ? "Deleted" : "Deleted in the \(Self.place(q.answeredFrom))"
-    }
     private var shown: [AnswerVm] { answered ? q.answers : (held ?? failedAnswers ?? picked) }
     private var settled: Bool { answered || held != nil || failedAnswers != nil }
-    private var confirm: Bool { q.from == "policy" }
+    private var machine: Bool { q.isMachineAsk }
+    private var confirm: Bool { q.from == "policy" && !machine }
+    /// One line: answered, closed, or held for Undo, until a tap shows the options again.
+    private var folded: Bool { (answered || closed || held != nil) && !peek }
 
     var body: some View {
-        let folded = settled && q.items.count > 1
+        let card = !page || folded
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                ForEach(Array(q.items.enumerated()), id: \.offset) { i, it in
-                    item(it, i)
-                        .opacity(!folded && i == current ? 1 : 0)
-                        .allowsHitTesting(!folded && i == current)
-                        .accessibilityHidden(folded || i != current)
+            if folded {
+                FoldedQuestion(q: q, from: from, shown: shown, undo: held != nil && !answered ? undo : nil) {
+                    withAnimation(.move) { peek = true }
                 }
-                if folded {
-                    summary.transition(.opacity)
+                .transition(.opacity)
+            } else if answered || closed {
+                peeked.transition(.opacity)
+            } else {
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(q.items.enumerated()), id: \.offset) { i, it in
+                        item(it, i)
+                            .opacity(i == current ? 1 : 0)
+                            .allowsHitTesting(i == current)
+                            .accessibilityHidden(i != current)
+                    }
                 }
+                .overlay(alignment: .topTrailing) { stepMark }
+                .animation(.fade, value: current)
+                if failedAnswers != nil || writing || q.allowText { footer }
             }
-            .animation(.fade, value: current)
-            .animation(.move, value: folded)
-            footer
         }
-        .padding(page ? 0 : 8)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(page ? .clear : Theme.bg2))
+        .padding(card ? 8 : 0)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(card ? Theme.bg2 : .clear))
+        .animation(.move, value: folded)
         .onAppear { if picked.count != q.items.count { picked = q.items.map { _ in AnswerVm(chosen: [], text: "") } } }
         .onChange(of: q.state) { _, s in
             if s != "open" {
@@ -79,8 +87,44 @@ struct QuestionPanel: View {
     /// The menu bar's panel takes no number keys: they belong to the window.
     private var keyed: Bool { !settled && !closed && (page || from != "inbox") }
 
+    /// Which of several questions is shown: "1 of 2", at the top right.
+    @ViewBuilder
+    private var stepMark: some View {
+        if q.items.count > 1 {
+            Text("\(current + 1) of \(q.items.count)")
+                .font(.scaled(size: 14))
+                .monospacedDigit()
+                .foregroundStyle(Theme.text3)
+                .padding(.top, 10)
+                .padding(.trailing, 14)
+                .accessibilityIdentifier("question-step")
+        }
+    }
+
+    /// Every question again with its options, read only: the answer on a fill with its check.
+    private var peeked: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(q.items.enumerated()), id: \.offset) { i, it in item(it, i) }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                withAnimation(.move) { peek = false }
+            } label: {
+                Image(systemName: "chevron.up")
+                    .font(.scaled(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.text3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide the options")
+            .accessibilityIdentifier("question-fold")
+        }
+    }
+
     private func item(_ it: QuestionItemVm, _ i: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+            if machine, q.machines.indices.contains(i) { MachineHead(machine: q.machines[i]) }
             prompt(it)
             VStack(spacing: page ? 8 : 0) {
                 ForEach(Array(it.options.enumerated()), id: \.offset) { k, o in
@@ -107,7 +151,8 @@ struct QuestionPanel: View {
                 .lineSpacing(3)
                 .foregroundStyle(Theme.text2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
+                .padding(.leading, 16)
+                .padding(.trailing, q.items.count > 1 || answered || closed ? 60 : 16)
                 .padding(.top, 8)
                 .padding(.bottom, confirm && !q.detail.isEmpty ? 6 : 10)
         }
@@ -125,8 +170,8 @@ struct QuestionPanel: View {
 
     private func option(_ o: QuestionOptionVm, _ k: Int, item: QuestionItemVm, index i: Int) -> some View {
         let on = shown.indices.contains(i) && shown[i].chosen.contains(Int32(k))
-        let dim = settled && !on && failedAnswers == nil
-        let rec = item.recommended == Int32(k) && !settled && !confirm
+        let dim = (settled || closed) && !on && failedAnswers == nil
+        let rec = item.recommended == Int32(k) && !settled && !closed && !confirm && !machine
         return Button {
             choose(k, item: item, index: i)
         } label: {
@@ -172,33 +217,7 @@ struct QuestionPanel: View {
         .accessibilityIdentifier("question-option")
     }
 
-    /// After the last of several answers: one row per answer, the label on the left and the answer with a check.
-    private var summary: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(q.items.enumerated()), id: \.offset) { i, it in
-                HStack(spacing: 10) {
-                    Text(it.header.isEmpty ? it.prompt : it.header)
-                        .font(.scaled(size: 19))
-                        .foregroundStyle(Theme.text2)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(Self.words(it, shown.indices.contains(i) ? shown[i] : nil))
-                        .font(.scaled(size: 19, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                    Image(systemName: "checkmark").font(.scaled(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
-                        .frame(width: 20)
-                        .accessibilityHidden(true)
-                }
-                .padding(.horizontal, 16)
-                .frame(minHeight: 56)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("question-summary")
-            }
-        }
-    }
-
-    /// 52 tall on every panel, so it keeps its height before and after the answer.
+    /// 52 tall while the question is open: your own words, or Retry when the broker did not take the answer.
     @ViewBuilder
     private var footer: some View {
         Group {
@@ -217,31 +236,6 @@ struct QuestionPanel: View {
                 }
                 .padding(.leading, 16)
                 .padding(.trailing, 6)
-            } else if settled {
-                HStack(spacing: 10) {
-                    Image(systemName: "checkmark").font(.scaled(size: 16, weight: .semibold)).accessibilityHidden(true)
-                    Text(answered && !q.answeredFrom.isEmpty && q.answeredFrom != from ? "Answered in the \(Self.place(q.answeredFrom))" : "Answered")
-                        .font(.scaled(size: 17))
-                        .accessibilityIdentifier("question-answered")
-                    Spacer(minLength: 8)
-                    if held != nil, !answered {
-                        Button("Undo") { undo() }
-                            .font(.scaled(size: 16, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 16)
-                            .frame(height: 40)
-                            .background(Capsule().fill(Theme.overlay(0.14)))
-                            .buttonStyle(.plain)
-                            .transition(.opacity)
-                            .accessibilityIdentifier("question-undo")
-                    }
-                }
-                .foregroundStyle(Theme.text2)
-                .padding(.leading, 16)
-                .padding(.trailing, 6)
-            } else if closed {
-                Text(closedWords).font(.scaled(size: 17)).foregroundStyle(Theme.text3).padding(.leading, 16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             } else if writing, from == "inbox" {
                 HStack(spacing: 8) {
                     TextField("Your answer", text: $words)
@@ -292,7 +286,6 @@ struct QuestionPanel: View {
             }
         }
         .frame(height: 52)
-        .animation(.fade, value: held != nil)
     }
 
     private func choose(_ k: Int, item: QuestionItemVm, index i: Int) {
@@ -330,27 +323,29 @@ struct QuestionPanel: View {
     }
 
     private func finish(_ answers: [AnswerVm]) {
-        HeldAnswers.shared.hold(q, answers, from: from, model: model)
+        let always = machine && answers.contains { $0.chosen.first == Int32(QuestionFold.alwaysAllow) }
+        guard always, (model.authState?.passkeys ?? 0) > 0 else {
+            HeldAnswers.shared.hold(q, answers, from: from, model: model)
+            return
+        }
+        // Always Allow is confirmed before it folds: Face ID you cancel leaves the question as it was.
+        Task {
+            do {
+                try await Passkeys.stepUp(model: model)
+                HeldAnswers.shared.hold(q, answers, from: from, model: model)
+            } catch {
+                reset()
+            }
+        }
     }
 
     private func undo() {
         HeldAnswers.shared.undo(q.id)
+        reset()
+    }
+
+    private func reset() {
         step = 0
         picked = q.items.map { _ in AnswerVm(chosen: [], text: "") }
-    }
-
-    static func words(_ it: QuestionItemVm, _ a: AnswerVm?) -> String {
-        guard let a else { return "" }
-        var w = a.chosen.compactMap { i in it.options.indices.contains(Int(i)) ? it.options[Int(i)].label : nil }
-        if !a.text.isEmpty { w.append(a.text) }
-        return w.joined(separator: ", ")
-    }
-
-    static func place(_ from: String) -> String {
-        switch from {
-        case "inbox": "Inbox"
-        case "thread": "thread"
-        default: "chat"
-        }
     }
 }

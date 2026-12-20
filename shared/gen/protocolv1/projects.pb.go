@@ -29,7 +29,9 @@ type ProjectCreate struct {
 	Name         string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Instructions string                 `protobuf:"bytes,2,opt,name=instructions,proto3" json:"instructions,omitempty"`
 	Repos        []string               `protobuf:"bytes,3,rep,name=repos,proto3" json:"repos,omitempty"`
-	Machines     []string               `protobuf:"bytes,4,rep,name=machines,proto3" json:"machines,omitempty"`
+	// Machines the project may always use (Machine ids), beside its coordinator's; ones the workspace has not
+	// approved are left out.
+	Machines []string `protobuf:"bytes,4,rep,name=machines,proto3" json:"machines,omitempty"`
 	// Which threads a thread can see: tree | project (the default).
 	SessionVisibility string `protobuf:"bytes,6,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
 	// Optional appearance keys from design/icons.json; unknown keys are refused.
@@ -158,15 +160,17 @@ func (x *ProjectCreate) GetMakeRepository() bool {
 // ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
 // ProjectCreate; answers ProjectResult.
 type ProjectUpdate struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Id                string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name              string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Instructions      string                 `protobuf:"bytes,3,opt,name=instructions,proto3" json:"instructions,omitempty"`
-	Repos             []string               `protobuf:"bytes,4,rep,name=repos,proto3" json:"repos,omitempty"`
-	Machines          []string               `protobuf:"bytes,5,rep,name=machines,proto3" json:"machines,omitempty"`
-	SessionVisibility string                 `protobuf:"bytes,7,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
-	Icon              string                 `protobuf:"bytes,8,opt,name=icon,proto3" json:"icon,omitempty"`
-	Color             string                 `protobuf:"bytes,9,opt,name=color,proto3" json:"color,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Id           string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name         string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Instructions string                 `protobuf:"bytes,3,opt,name=instructions,proto3" json:"instructions,omitempty"`
+	Repos        []string               `protobuf:"bytes,4,rep,name=repos,proto3" json:"repos,omitempty"`
+	// Not read: an app sends back the list it was shown, which may be an old one. The list changes through
+	// allow_machines and revoke_machines.
+	Machines          []string `protobuf:"bytes,5,rep,name=machines,proto3" json:"machines,omitempty"`
+	SessionVisibility string   `protobuf:"bytes,7,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
+	Icon              string   `protobuf:"bytes,8,opt,name=icon,proto3" json:"icon,omitempty"`
+	Color             string   `protobuf:"bytes,9,opt,name=color,proto3" json:"color,omitempty"`
 	// Empty keeps the current avatar.
 	Avatar string `protobuf:"bytes,10,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	// Empty keeps the current computer. Another one starts a new host session there.
@@ -176,9 +180,14 @@ type ProjectUpdate struct {
 	CoordinatorStandby string `protobuf:"bytes,12,opt,name=coordinator_standby,json=coordinatorStandby,proto3" json:"coordinator_standby,omitempty"`
 	// Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
 	// refused. Empty changes nothing.
-	Repository    string `protobuf:"bytes,13,opt,name=repository,proto3" json:"repository,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Repository string `protobuf:"bytes,13,opt,name=repository,proto3" json:"repository,omitempty"`
+	// Machines (Machine ids) the project may always use from now on. Takes your passkey, as Always Allow on its ask does.
+	AllowMachines []string `protobuf:"bytes,14,rep,name=allow_machines,json=allowMachines,proto3" json:"allow_machines,omitempty"`
+	// Machines (Machine ids) the project asks for again from now on: they leave its list and every Allow Once of them
+	// ends. A thread running there stops and moves to a machine the project may use, or waits for one.
+	RevokeMachines []string `protobuf:"bytes,15,rep,name=revoke_machines,json=revokeMachines,proto3" json:"revoke_machines,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ProjectUpdate) Reset() {
@@ -293,6 +302,20 @@ func (x *ProjectUpdate) GetRepository() string {
 		return x.Repository
 	}
 	return ""
+}
+
+func (x *ProjectUpdate) GetAllowMachines() []string {
+	if x != nil {
+		return x.AllowMachines
+	}
+	return nil
+}
+
+func (x *ProjectUpdate) GetRevokeMachines() []string {
+	if x != nil {
+		return x.RevokeMachines
+	}
+	return nil
 }
 
 // RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
@@ -1150,7 +1173,7 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\n" +
 	"repository\x18\v \x01(\tR\n" +
 	"repository\x12'\n" +
-	"\x0fmake_repository\x18\f \x01(\bR\x0emakeRepositoryJ\x04\b\x05\x10\x06R\x03env\"\x87\x03\n" +
+	"\x0fmake_repository\x18\f \x01(\bR\x0emakeRepositoryJ\x04\b\x05\x10\x06R\x03env\"\xd7\x03\n" +
 	"\rProjectUpdate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -1166,7 +1189,9 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x13coordinator_standby\x18\f \x01(\tR\x12coordinatorStandby\x12\x1e\n" +
 	"\n" +
 	"repository\x18\r \x01(\tR\n" +
-	"repositoryJ\x04\b\x06\x10\aR\x03env\"\x10\n" +
+	"repository\x12%\n" +
+	"\x0eallow_machines\x18\x0e \x03(\tR\rallowMachines\x12'\n" +
+	"\x0frevoke_machines\x18\x0f \x03(\tR\x0erevokeMachinesJ\x04\b\x06\x10\aR\x03env\"\x10\n" +
 	"\x0eRepositoryList\"u\n" +
 	"\fRepositories\x12\x10\n" +
 	"\x03app\x18\x01 \x01(\bR\x03app\x12;\n" +

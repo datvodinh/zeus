@@ -152,7 +152,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	// A request about a project goes to the computer that holds its records; the broker answers only its own part.
 	routed := &gateway.Routed{
 		Local: own{s}, Homes: f.homes, Relay: f.relay, Cards: f.cards, PickHost: s.pickHost, CheckHost: f.Side.CheckHost,
-		MachineName: s.machineName, Audit: s.audit,
+		MachineName: s.machineName, Audit: s.audit, SteppedUp: s.auth.SteppedUp,
 	}
 	routed.Delete = deletes.New(pool, f.homes, online, deletes.Hooks{
 		Backup: func(ctx context.Context, project string) error { return s.backups.Forget(ctx, project) },

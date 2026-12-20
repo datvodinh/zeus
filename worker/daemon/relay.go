@@ -80,7 +80,7 @@ func (d *Daemon) relay(ctx context.Context, conn *wire.Conn, req *pb.RelayReques
 	if err != nil {
 		reply.ErrorCode, reply.ErrorMessage = "forbidden", err.Error()
 		if we, ok := errors.AsType[*wire.Error](err); ok {
-			reply.ErrorCode, reply.ErrorMessage = we.Code, we.Message
+			reply.ErrorCode, reply.ErrorMessage, reply.ErrorReason = we.Code, we.Message, we.Reason
 		}
 		d.log.Warn("relayed call refused", "err", err)
 	} else {
@@ -146,7 +146,7 @@ func (d *Daemon) relayedRequest(ctx context.Context, claims relaytoken.Claims, c
 	if err := proto.Unmarshal(call.GetRequest(), req); err != nil {
 		return nil, wire.Errf("bad_request", "the request does not parse")
 	}
-	res, err := d.host.Request(ctx, who.Identity{UserID: claims.User, Name: call.UserName}, req)
+	res, err := d.host.Request(ctx, who.Identity{UserID: claims.User, Name: call.UserName, SteppedUp: claims.Stepped}, req)
 	if err != nil {
 		return nil, err
 	}

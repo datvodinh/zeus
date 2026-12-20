@@ -42,6 +42,8 @@ type Routed struct {
 	PickHost func(ctx context.Context) string
 	// Delete deletes a project wherever its records are (project.delete); the socket checked the step-up.
 	Delete func(ctx context.Context, who auth.Identity, id string) error
+	// SteppedUp says the person's session confirmed with its passkey a moment ago.
+	SteppedUp func(ctx context.Context, who auth.Identity) bool
 	// Audit writes what was done to the audit log, for what the broker answers itself. Set once, at start.
 	Audit func(ctx context.Context, actor, action string, detail any)
 }
@@ -253,8 +255,18 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 	if kind == "project" {
 		project = id
 	}
-	res, err := r.Relay.Ask(ctx, who.UserID, who.Name, owner, project, req)
+	res, err := r.Relay.Ask(r.stepped(ctx, who, req), who.UserID, who.Name, owner, project, req)
 	return res, true, err
+}
+
+// stepped marks ctx for a request the project's computer answers only after a passkey (always allowing a machine),
+// when this person confirmed with theirs a moment ago: the computer takes the broker's word, having no sessions.
+func (r *Routed) stepped(ctx context.Context, who auth.Identity, req *pb.Request) context.Context {
+	asks := req.GetQuestionAnswer() != nil || len(req.GetProjectUpdate().GetAllowMachines()) > 0 || len(req.GetProjectCreate().GetMachines()) > 0
+	if asks && r.SteppedUp != nil && r.SteppedUp(ctx, who) {
+		return relay.Stepped(ctx)
+	}
+	return ctx
 }
 
 // notFound is the answer about a thing no computer's records hold.

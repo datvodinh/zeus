@@ -202,6 +202,14 @@ func (h *fakeHost) SteppedUp(context.Context, who.Identity) bool {
 	return !h.notStepped
 }
 
+func (h *fakeHost) AllowMachine(_ context.Context, project, thread, machine string) {
+	h.record("allow_machine", project, thread, machine)
+}
+
+func (h *fakeHost) MachinesChanged(_ context.Context, project string) {
+	h.record("machines_changed", project, "", "")
+}
+
 func (h *fakeHost) MachineView(_ context.Context, m store.Machine) *pb.Machine {
 	return &pb.Machine{Id: m.ID, Name: m.Name}
 }

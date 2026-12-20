@@ -93,6 +93,19 @@ pub struct AnswerVm {
     pub text: String,
 }
 
+/// A machine a project asks to use: one for each item of a question whose action is "machine".
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionMachineVm {
+    pub id: String,
+    pub name: String,
+    /// macos, linux or windows.
+    pub os: String,
+    /// The thread that took an Allow Once given before any thread was named; empty until one does.
+    pub used_by: String,
+}
+
 /// A question for you (contract 16): from an agent, the coordinator or policy (a confirmation with Allow and Don't
 /// allow). The same item shows in the chat, its thread and the Inbox.
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
@@ -117,6 +130,9 @@ pub struct QuestionVm {
     pub answered_from: String,
     pub answered_by: String,
     pub created_ms: i64,
+    /// For action "machine": the machines asked for, in the order of the items. Each item's options are Allow Once,
+    /// Always Allow and Don't Allow, in that order.
+    pub machines: Vec<QuestionMachineVm>,
 }
 
 impl From<&pb::Question> for QuestionVm {
@@ -173,6 +189,16 @@ impl From<&pb::Question> for QuestionVm {
             answered_from: q.answered_from.clone(),
             answered_by: q.answered_by.clone(),
             created_ms: q.created_ms,
+            machines: q
+                .machines
+                .iter()
+                .map(|m| QuestionMachineVm {
+                    id: m.id.clone(),
+                    name: m.name.clone(),
+                    os: m.os.clone(),
+                    used_by: m.used_by.clone(),
+                })
+                .collect(),
         }
     }
 }

@@ -28,6 +28,7 @@ roles.
 stateDiagram-v2
   [*] --> working: start_thread (placed)
   [*] --> paused: nothing fits (reason + fix)
+  [*] --> needs_you: fits only a machine the project may not use (it asks)
   working --> working: turn ends (idle, no live dot)
   working --> review_ready: turn ends with outputs
   working --> needs_you: turn ends with a question open, sign-in, confirmation wait

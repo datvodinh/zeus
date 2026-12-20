@@ -206,7 +206,8 @@ Not built yet on the Mac: the Mac layouts of Machines and the sheets ([gaps.md](
 `apps/shared/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
 `Core::ingest`, which folds it into per-stream state (by `seq`, merged by `id`, `fold.rs`) and returns which stream
 changed (or nothing for a duplicate). Views (`view/`, one file per screen; `screens.rs` builds them) are plain structs per screen: chat, thread, inbox, fleet.
-Questions are `QuestionVm` (an `Item::Question` in chat and thread feeds, open ones in `InboxView.questions`); an
+Questions are `QuestionVm` (an `Item::Question` in chat and thread feeds, open ones in `InboxView.questions`; a
+project's ask to use machines carries them as `machines`); an
 approval that has a question (`ApprovalVm.question`) is not a feed item. The
 chat view carries the coordinator's live output like a thread carries an agent's: `working` and `working_since_ms`
 come from the wake's `session_state`, and its thoughts, tool calls and streamed reply are ordinary items
@@ -289,7 +290,10 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
 - **Project Settings** (`features/projects/ProjectSettings.tsx`, copied from `ProjectSettingsScreens.swift`): the
   chat's capsule on a wide window, or the gear on a phone's chat bar, opens it as a sheet: Name, Instructions, Threads
-  See (own thread tree or the whole project), Repositories, a Coordinator row that opens the Coordinator page, and the
+  See (own thread tree or the whole project), Repositories, a Coordinator row that opens the Coordinator page,
+  Machines (`ProjectMachines.tsx`: every computer that runs threads with an `AccessCell`, Always, This thread or Ask;
+  the coordinator's own reads "The coordinator runs here"; the changes go with Save as `allow_machines` and
+  `revoke_machines` through `stepped`, so Always asks for the passkey), and the
   Mascot (`MascotPicker.tsx`: the twelve busts in four columns, then the three fills). Save sends `project.update` with
   `avatar` as `<look>-<tone>`, and the row, the capsule and the Inbox show the new Mochi. The row menus stay Pin,
   Mute and Archive.
@@ -367,7 +371,11 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   facts, Thread and Machine, Deny and Approve pinned to the bottom on a phone, and Ask Why for a schedule, a pairing, a
   credential, a branch push or a write through a capability; there is no Always Allow or Allow This Host, as on the
   Apple apps, and rules saved before stay listed and deletable in Settings > Agents Ask Before), a message between threads
-  (`MessageDetail.tsx`) or a sign-in (`SignInPage.tsx`: the code and Open). A pairing's page shows the computer's
+  (`MessageDetail.tsx`) or a sign-in (`SignInPage.tsx`: the code and Open). A project's ask to use a machine has
+  its own page (`MachinePage.tsx`, design system 72): "Let Billing web use linux-02?", the machine's facts, and Allow
+  Once, Always Allow and Don't Allow, a column pinned to the bottom on a phone and a row on a wide window, where 1, 2
+  and 3 answer; Allow Once and Don't Allow leave with the toast's Undo, Always Allow goes at once through `stepped`,
+  and several machines step one at a time. A pairing's page shows the computer's
   fingerprint in the command's mono block ("Fingerprint K7QF 2MXD 9RTA", "Approve only if the computer you set up
   prints the same"), and its Approve sends at once through `stepped` (the broker asks for the passkey), with no
   undo hold: a cancelled passkey leaves the card with the broker's words. A question or a step is deleted (design
@@ -376,6 +384,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   with Undo for every delete still waiting, and `deletes.ts` sends `question.answer` with `dismiss`, or denies the
   step, five seconds later. The Mac sidebar and the phone's tab bar take one count (`useInboxCount` in `count.ts`: a
   step and its confirmation once), and leave an item out as soon as it is deleted.
+- **Projects That Can Use It** (`features/machines/MachineProjects.tsx`): a computer's page lists every project
+  with the same `AccessCell`; a change is saved at once and says so in a toast. A node's page reads "All projects".
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
   System (operating system, architecture, daemon version, the fingerprint it paired with, last seen), Description (free text, saved with Save) and
@@ -532,8 +542,11 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   back to it is `no-cache`, so a new build shows on the next load. The broker serves no files itself.
 - Questions ([agents/approvals.md](agents/approvals.md#questions)): `feed/QuestionPanel.tsx` draws one panel for the chat, the thread and the
   Inbox (the core's `Item::Question` and `InboxView.questions`): the prompt, options with their detail and
-  "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then
-  "Answered" with Undo for 5 s before `question.answer` is sent. Several questions fold into summary rows once answered. A confirmation (`from: policy`) also keeps its
+  "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3". Answered,
+  the card folds to one line a question (`QuestionFold.tsx`, design system 71; the words are `answers.ts`): the
+  question in small and the answer under it, with Undo for 5 s before `question.answer` is sent and then a chevron
+  that shows the options again, read only. A project's ask to use a machine is the same panel with the machine on
+  top (`MachineHead.tsx`) and three fixed answers; Always Allow is sent at once through `stepped`. A confirmation (`from: policy`) also keeps its
   Inbox approval row; the core drops the approval's chat and thread pointers, since the panel stands for them.
 - Inline thread tags: the coordinator's `[title](thread:<id>)` links become white pills with the thread's icon in
   the color of its live state that open the thread; a post from a thread is a bubble under the thread's label.
@@ -640,20 +653,26 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   label on top (`ThreadLabel`), and a thread the coordinator started without naming it shows as a pill of its own (`ThreadPill`, design system 68); a thread that asks
   shows only its "asks" label above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
-  Questions are `QuestionPanel`s (`Feed/QuestionPanel.swift`): one tap answers, the footer holds "Answer in your own
-  words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
-  `question.answer` is sent. If the broker refuses the answer, the chosen
+  Questions are `QuestionPanel`s (`Feed/Question/QuestionPanel.swift`): one tap answers, the footer holds "Answer in
+  your own words" (it puts the composer in answer mode), and the card folds to one line a question
+  (`FoldedQuestion.swift`, design system 71; the words are `QuestionFold` in `AppRules`) with Undo for 5 s
+  (`HeldAnswers`) before `question.answer` is sent, then a chevron that shows the options again, read only. A
+  project's ask to use a machine is the same panel with the machine on top (`QuestionMachine.swift`) and three fixed
+  answers; Always Allow confirms with Face ID or the passkey before it folds. If the broker refuses the answer, the chosen
   row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
   the red failed glyph, with Retry. A question off screen shows the white jump
   capsule above the composer. The Inbox (design system 65) is one mail-style native `List` on the iPhone, the
   iPad and the Mac, newest first (`Features/Inbox/InboxItems.swift`): a row is the project's Mochi avatar, the
   project and the age, the ask in up to two lines and where it comes from (`InboxRow.swift`); its badge counts each
   question once. A row pushes its page (`InboxItemScreen.swift`, route `inboxItem`): a step's page with Deny and
-  Approve pinned to the bottom on the iPhone, a question's with its options as rows, or a sign-in's. A question or a
+  Approve pinned to the bottom on the iPhone, a question's with its options as rows, a machine ask's
+  (`MachineAskPage.swift`, design system 72: the facts, then Allow Once, Always Allow and Don't Allow, with 1, 2 and 3
+  on the Mac), or a sign-in's. A question or a
   step swipes left to a red Delete (a full swipe deletes; Delete is also in the Mac's right-click menu and in the
   item page's bar); the row leaves at once, the toast says "Deleted" with Undo, and the delete is sent five seconds
   later (`InboxDeletes.swift`, design system 64). Sign-ins have no Delete. Approve and Deny live only on a step's page; the chat
-  answers a confirmation in its panel, and Always Allow is gone from the iPhone. The chat's
+  answers a confirmation in its panel, and a step or a confirmation has no Always Allow on the iPhone (only a
+  machine a project asks to use has one). The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
   **Overview** (`Features/Overview/`, design system 43), a full page with back, "Overview" and a glass plus
   that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav
@@ -730,6 +749,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   page (`Features/Projects/CoordinatorPage.swift`; `/p/<project>/coordinator` on the web, from the cpu button in the
   chat's toolbar): the computer with Online or Offline under it, then Move To. While the coordinator's computer is
   off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back".
+  Under it, Machines (`Features/Projects/ProjectMachines.swift`) lists every computer that runs threads with its
+  access (`AccessCell`: Always, This thread, Ask), saved with the sheet; a computer's page has Projects That Can Use
+  It (`Features/Machines/MachineProjects.swift`), saved at once. Always confirms with Face ID or the passkey.
   While the project is restored from its backup (`coordinator_state` `restoring`, `restoring_on`) both read
   "Restoring on mac-studio" and the message shows "Sends after the restore". While it is carried to the computer
   chosen for it (`coordinator_state` `moving`) both read "Moving to mac-studio", the chat with its counts beside it,

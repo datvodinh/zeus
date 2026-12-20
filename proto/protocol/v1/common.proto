@@ -26,6 +26,8 @@ message Needs {
   // Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
   // (a sandbox where the computer has one, else the host where you allowed it).
   string runtime = 8;
+  // Machine ids you allowed for this thread only (Allow Once). The list ends when the thread is resolved.
+  repeated string granted = 9;
 }
 
 // Project is one goal with its own coordinator chat.
@@ -39,7 +41,8 @@ message Project {
   // Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
   // once the project has one.
   repeated string repos = 6;
-  // Machines the project may use (names); empty = all.
+  // Machines the project may always use (Machine ids), beside the one its coordinator runs on. Any other machine
+  // asks first (a question with action "machine").
   repeated string machines = 7;
   reserved 8;
   reserved "env";
@@ -90,6 +93,8 @@ message Project {
   // The name of the removed computer the project was lost with: it kept no standby copy and no backup of it
   // (contract 20, v1.75). The project stays listed away, read only, until you archive it. Empty otherwise.
   string lost_with = 33;
+  // Machines (Machine ids) one of the project's open threads may use, and no other thread: an Allow Once.
+  repeated string machines_once = 34;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
