@@ -11,7 +11,9 @@ services:
     command: ["media"]
     environment:
       MEDIA_DATA_DIR: /data
-      # Interpolated with or without the profile, so not required here: the media process refuses to start without.
+      # Interpolated with or without the profile, so not required here: the media process refuses to start without
+      # an address. It looks the name up each minute; a MEDIA_PUBLIC_IP fixes the address instead.
+      MEDIA_PUBLIC_HOST: ${MEDIA_PUBLIC_HOST:-${BROKER_HOST:-}}
       MEDIA_PUBLIC_IP: ${MEDIA_PUBLIC_IP:-}
       MEDIA_COMPUTERS_ADDR: 0.0.0.0:${MEDIA_COMPUTERS_PORT:-4443}
       MEDIA_WEBRTC_ADDR: 0.0.0.0:${MEDIA_WEBRTC_PORT:-4444}

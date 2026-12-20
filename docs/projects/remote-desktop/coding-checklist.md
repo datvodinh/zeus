@@ -121,6 +121,9 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       probe from outside needs a host outside). The TURN relay's own address is loopback, so the media process
       reaches it without leaving the host; the relay forwards to the public WebRTC port, which Docker loops back.
       T.23 is in `tools/stack/media.test.mjs`, where `configure` and `doctor` are tested, not `e2e/go/stack`.
+      2026-12-20: a broker whose address moved kept the old `MEDIA_PUBLIC_IP`, and every port failed. The media
+      process now looks `MEDIA_PUBLIC_HOST` (`BROKER_HOST` by default) up each minute and swaps its WebRTC stacks
+      and the relay's peer on a move (`pkg/media/address.go`); `MEDIA_PUBLIC_IP` is only a fixed override.
 - [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the
       can't-reach reasons; the one-driver lock with mode 4 in `project/desktops`; Let Agents Use This Screen on its
       own. Tests: T.24 to T.29.

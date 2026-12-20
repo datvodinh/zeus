@@ -10,6 +10,12 @@ bad() { echo "  FAIL  $*" && failed=1; }
 warn() { echo "  WARN  $*"; }
 note() { echo "  note  $*"; }
 get() { sed -n "s/^$1=//p" .env 2>/dev/null | head -n 1; }
+# The IPv4 address a host name points at, or nothing.
+resolve4() {
+  { getent ahostsv4 "$1" 2>/dev/null | awk '{ print $1; exit }'; } | grep . ||
+    { dig +short A "$1" 2>/dev/null | grep -E '^[0-9]+(\.[0-9]+){3}$' | tail -n 1; } | grep . ||
+    true
+}
 
 echo "doctor: tools"
 if docker info >/dev/null 2>&1; then ok "Docker is running"; else bad "Docker is not running"; fi
@@ -104,12 +110,18 @@ case ",$(get COMPOSE_PROFILES)," in
       printf '%s\n' "$probe" | grep '^ok \|^FAIL ' | sed 's/^ok /  ok    /; s/^FAIL /  WARN  /' | grep . ||
         warn "the media process did not answer: mise run logs media"
       ports="$(get MEDIA_COMPUTERS_PORT | grep . || echo 4443), $(get MEDIA_WEBRTC_PORT | grep . || echo 4444) and $(get MEDIA_TURN_PORT | grep . || echo 3478)"
-      warn "open UDP $ports to $(get MEDIA_PUBLIC_IP) in the firewall, and check that MEDIA_PUBLIC_IP is this computer's public address"
+      name="$(get MEDIA_PUBLIC_HOST | grep . || get BROKER_HOST)"
+      named="$(resolve4 "$name")"
+      fixed="$(get MEDIA_PUBLIC_IP)"
+      if [ -n "$fixed" ] && [ -n "$named" ] && [ "$fixed" != "$named" ]; then
+        warn "MEDIA_PUBLIC_IP fixes the address at $fixed, but $name points at $named: empty it in .env to follow the name, then mise run configure"
+      fi
+      warn "open UDP $ports to ${fixed:-$named} in the firewall, and check that it is this computer's public address"
     fi
     ;;
   *)
     case "$(get REMOTE_DESKTOP)" in
-      on) warn "the remote desktop is on but has no public address: set MEDIA_PUBLIC_IP in .env, then mise run configure" ;;
+      on) warn "the remote desktop is on but has no public address: point $(get BROKER_HOST) at this computer, then mise run configure" ;;
       *) note "the remote desktop is off: it needs a domain with UDP straight to this computer, which a tunnel does not carry (REMOTE_DESKTOP in .env)" ;;
     esac
     ;;
