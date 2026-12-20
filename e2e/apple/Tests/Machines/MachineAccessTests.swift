@@ -81,6 +81,6 @@ final class MachineAccessTests: AppCase {
             return now.always == [box] && now.once.isEmpty
         }
         gone(el("inbox-question"), 20)
-        gone(el("toast-action"), 1)
+        XCTAssertFalse(el("toast-action").exists, "Always Allow is confirmed with the passkey and has no Undo")
     }
 }
