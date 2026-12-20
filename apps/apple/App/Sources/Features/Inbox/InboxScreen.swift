@@ -3,13 +3,16 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Inbox (design system 65, one column on iPhone, iPad and the Mac): Getting started while it lasts, then one
-/// mail-style list of everything that waits for you, newest first; a row opens its page. A row can be deleted (design system 64): swiped left, or with Delete in its
-/// hold menu (right-click on the Mac); it leaves at once and the toast offers Undo for five seconds.
+/// Inbox (design system 65): Getting started while it lasts, then one mail-style list of everything that waits for
+/// you, newest first. A row opens its page; on the Mac the page stands beside the list (`DeskInbox`). A row is deleted
+/// by a swipe left or from its hold menu (design system 64), with Undo for five seconds.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    /// The Mac: the row whose page is open beside the list, and what a click on a row does in place of pushing its page.
+    var selected: String?
+    var pick: ((String) -> Void)?
 
     var body: some View {
         let inbox = client.inbox()
@@ -42,15 +45,16 @@ struct InboxScreen: View {
         List {
             ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
                 Button {
-                    nav.open(.inboxItem(it.open))
+                    if let pick { pick(it.open) } else { nav.open(.inboxItem(it.open)) }
                 } label: {
                     InboxRowView(item: it, first: i == 0)
                 }
                 .buttonStyle(InboxPress())
                 .accessibilityIdentifier(identifier(it))
+                .accessibilityAddTraits(selected == it.open ? .isSelected : [])
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
+                .listRowBackground(Theme.overlay(selected == it.open ? 0.1 : 0))
                 .deletable(it, model: model)
             }
         }

@@ -140,7 +140,7 @@ extension View {
     @ViewBuilder
     public func wideSegments() -> some View {
         #if os(macOS)
-            controlSize(.large).buttonSizing(.flexible).frame(maxWidth: .infinity)
+            controlSize(.regular).buttonSizing(.flexible).frame(maxWidth: .infinity)
         #else
             self
         #endif

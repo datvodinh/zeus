@@ -1,11 +1,13 @@
+import AppRules
 import DesignSystem
 import SwiftUI
 
-/// The sizes of the desk, the Mac's window and the iPad's (mac-spec v1.1, The window). The sidebar, the main column
-/// and the pane share the toolbar line and one input bar line (the composer keeps its bars 20 above the bottom edge).
+/// The sizes of the desk, the Mac's window and the iPad's (design system 03, The Mac's window). The sidebar, the main
+/// column and the pane share the toolbar line and one input bar line.
 enum DeskMetrics {
-    static let sidebar: CGFloat = 306
-    static let pane: CGFloat = 450
+    /// The Mac's columns are a pointer's and its sidebar drags; the iPad's keep their touch widths.
+    static let columns = DeskColumns.of(mac: DeskLook.pointer)
+    static let sidebar = CGFloat(columns.sidebar)
     /// The reading column: `min(720, width - 86)`. Machine tiles run to 1062.
     static let column: CGFloat = 720
     static let wide: CGFloat = 1062

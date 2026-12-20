@@ -73,6 +73,7 @@ struct FeedRowView: View {
                         }
                         .messageMenu(ref, marks: mk)
                         .swipeReply(ref)
+                        .hoverActions(ref, marks: mk)
                     }
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
@@ -117,6 +118,7 @@ struct FeedRowView: View {
                         .accessibilityIdentifier("agent-text")
                         .holdable(text.isEmpty ? nil : ref, marks: mk)
                         .swipeReply(text.isEmpty ? nil : ref)
+                        .hoverActions(text.isEmpty ? nil : ref, marks: mk)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                 }
@@ -297,6 +299,7 @@ struct YouBubble: View {
         .padding(.bottom, hangs ? 16 : 0)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("you-message")
+        .hoverActions(ref, marks: marks)
     }
 }
 

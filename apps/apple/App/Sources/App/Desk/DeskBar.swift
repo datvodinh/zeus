@@ -1,15 +1,16 @@
 import DesignSystem
 import SwiftUI
 
-/// A page's title on the toolbar line: 17 semibold, centered.
+/// A page's title on the toolbar line: 15 semibold and leading on the Mac, 17 semibold and centered on the iPad.
 struct DeskTitle: View {
     let text: String
 
     var body: some View {
         Text(text)
-            .font(.mac(size: 17, weight: .semibold))
+            .font(.mac(size: DeskLook.pick(DeskLook.title, pad: 17), weight: .semibold))
             .foregroundStyle(Theme.text)
             .lineLimit(1)
+            .padding(.horizontal, DeskLook.pick(6, pad: 0))
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("page-title")
     }
@@ -40,12 +41,12 @@ extension View {
         scrollEdgeEffectHidden(true, for: .top).overlay { DeskTopFade() }
     }
 
-    /// A root page of the main column: its title centered on the toolbar line, the page kept to the reading column.
+    /// A root page of the main column: its title on the toolbar line, the page kept to the reading column.
     func deskPage(_ title: String, limit: CGFloat = DeskMetrics.column) -> some View {
         deskEdge()
             .modifier(DeskColumn(limit: limit))
             .toolbar {
-                ToolbarItem(placement: .principal) { DeskTitle(text: title) }
+                ToolbarItem(placement: DeskLook.pointer ? .navigation : .principal) { DeskTitle(text: title) }
                     .sharedBackgroundVisibility(.hidden)
             }
     }

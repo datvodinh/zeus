@@ -10,6 +10,8 @@ struct InboxItemScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let id: String
+    /// The Mac: the page stands beside the list, so nothing is popped when its item goes.
+    var split = false
 
     var body: some View {
         let inbox = client.inbox()
@@ -30,6 +32,7 @@ struct InboxItemScreen: View {
                     } label: {
                         Image(systemName: "trash")
                     }
+                    .help("Delete")
                     .accessibilityLabel("Delete")
                     .accessibilityIdentifier("item-delete")
                 }
@@ -51,7 +54,7 @@ struct InboxItemScreen: View {
         case .step(let a): InboxDeletes.shared.deny(a, model: model)
         case .login: return
         }
-        nav.back()
+        if !split { nav.back() }
     }
 }
 

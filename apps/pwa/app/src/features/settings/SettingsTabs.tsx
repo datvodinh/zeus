@@ -59,7 +59,9 @@ export function SettingsTabs({
   const tab = deskTab(page);
   useEffect(() => localStorage.setItem(last, tab), [tab]);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
+    // A sheet or a menu over the window takes Escape itself; the recovery phrase's sheet has no way out but its button.
+    const over = () => document.querySelector(".msheet, .cmenu") !== null;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && !over() && onClose();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);

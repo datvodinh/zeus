@@ -2,9 +2,9 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// Machines on the desk (mac-spec, Inbox, Schedules, Machines): Machines, Agents and Connections as one native
-/// segmented control centered in the toolbar. The tiles run four across in a column up to 1062 wide; Agents and
-/// Connections are the iPhone's grouped lists in the reading column.
+/// Machines on the desk (design system 03, Inbox, Schedules, Machines): Machines, Agents and Connections as one native
+/// segmented control centered in the toolbar, at the system's regular size on the Mac. The tiles run four across in a
+/// column up to 1062 wide; Agents and Connections are the iPhone's grouped lists in the reading column.
 struct DeskMachines: View {
     enum Tab: String, CaseIterable {
         case machines = "Machines"
@@ -29,9 +29,9 @@ struct DeskMachines: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .controlSize(.extraLarge)
+                .controlSize(DeskLook.pointer ? .regular : .extraLarge)
                 .buttonSizing(.flexible)
-                .frame(width: 414)
+                .frame(width: DeskLook.pick(300, pad: 414))
                 .accessibilityIdentifier("machines-tabs")
             }
             if tab == .agents {
@@ -93,6 +93,7 @@ private struct DeskMachineTiles: View {
                 } label: {
                     Label("Add Machine", systemImage: "plus")
                 }
+                .help("Add Machine")
                 .accessibilityIdentifier("add-machine")
             }
         }

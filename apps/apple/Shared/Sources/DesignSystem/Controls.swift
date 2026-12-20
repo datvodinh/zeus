@@ -62,6 +62,7 @@ public struct PillButtonStyle: ButtonStyle {
     /// Small buttons that share a row equally (Deny and Approve in an Inbox row or a needs-you block).
     public var fill = false
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.inSheet) private var inSheet
 
     public init(kind: Kind = .glass, large: Bool = false, fill: Bool = false) {
         self.kind = kind
@@ -76,12 +77,15 @@ public struct PillButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
-        let h: CGFloat = large ? (Theme.mac ? Theme.S.button : CGFloat(50).grown) : (Theme.mac ? 28 : CGFloat(40).grown)
+        // A Mac dialog's buttons are a pointer's: 30 tall and as wide as their words, at the dialog's trailing edge.
+        let dialog = large && inSheet && DeskLook.pointer
+        let h: CGFloat = dialog ? DeskLook.button : large ? CGFloat(50).grown : CGFloat(40).grown
         let label = configuration.label
-            .font(large ? Theme.F.button : .scaled(size: Theme.mac ? 13 : 15, weight: .semibold))
+            .font(dialog ? Font.mac(size: DeskLook.text, weight: .semibold) : large ? Theme.F.button : .scaled(size: 15, weight: .semibold))
             .lineLimit(1)
-            .padding(.horizontal, large ? 18 : (Theme.mac ? 14 : 16))
-            .frame(maxWidth: (large && !Theme.mac) || fill ? .infinity : nil)
+            .padding(.horizontal, large ? 18 : 16)
+            .frame(minWidth: dialog ? 88 : nil)
+            .frame(maxWidth: (large && !dialog) || fill ? .infinity : nil)
             .frame(height: h)
             .foregroundStyle(foreground)
             .contentShape(Capsule())

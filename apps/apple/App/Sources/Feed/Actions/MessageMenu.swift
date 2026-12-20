@@ -29,56 +29,8 @@ struct MessageMenu: ViewModifier {
         }
     }
 
-    @ViewBuilder
     private func items(_ ref: MessageRef) -> some View {
-        let a = MessageActions.shared
-        ControlGroup {
-            ForEach(MessageActions.reactions, id: \.self) { e in
-                let given = marks?.given(e) ?? false
-                Button {
-                    a.react(ref, e, on: !given, model: model)
-                } label: {
-                    Text(verbatim: e)
-                }
-                .menuActionDismissBehavior(.enabled)
-            }
-        }
-        .controlGroupStyle(.palette)
-        Button {
-            a.reply(ref)
-            nav.focusComposer += 1
-        } label: {
-            Label("Reply", systemImage: "arrowshape.turn.up.left")
-        }
-        .accessibilityIdentifier("message-reply")
-        Button {
-            Clipboard.copy(Prose.plain(ref.text))
-        } label: {
-            Label("Copy", systemImage: "document.on.document")
-        }
-        .accessibilityIdentifier("message-copy")
-        Button {
-            a.forwarding = ref
-        } label: {
-            Label("Forward", systemImage: "arrowshape.turn.up.right")
-        }
-        .accessibilityIdentifier("message-forward")
-        if ref.mine {
-            Button {
-                a.edit(ref)
-                nav.focusComposer += 1
-            } label: {
-                Label("Edit", systemImage: "pencil")
-            }
-            .accessibilityIdentifier("message-edit")
-        }
-        Divider()
-        Button(role: .destructive) {
-            a.delete(ref, model: model)
-        } label: {
-            Label("Delete", systemImage: "trash")
-        }
-        .accessibilityIdentifier("message-delete")
+        MessageMenuItems.all(ref, marks: marks, model: model, nav: nav)
     }
 }
 

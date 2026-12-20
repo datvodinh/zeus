@@ -19,9 +19,9 @@ final class PlanShown {
     }
 }
 
-/// The thread page's nav row and what hangs from it (design system 41 and 69): back, the capsule with the thread's
-/// icon, title and count, then ···, and the status line under the row. A tap on the capsule drops the plan's steps
-/// from under it, and the capsule itself never changes.
+/// The thread page's nav row (design system 41 and 69): back, the capsule with the thread's icon, title and count,
+/// then ···, and the status line under the row. A tap on the capsule drops the plan's steps from under it. The Mac's
+/// is one row: back, then the title with the status as its second line and the count at the end.
 struct ThreadHead: View {
     @Environment(Nav.self) private var nav
     let thread: ThreadVm
@@ -34,6 +34,55 @@ struct ThreadHead: View {
         let t = thread
         let count = PlanCount.text(steps: tv.plan.map(\.state), rested: t.rested, now: Int(t.planNow), total: Int(t.planTotal))
         let open = plan.open && !tv.plan.isEmpty
+        if DeskLook.pointer {
+            HStack(spacing: 4) {
+                BackCircle(action: back)
+                title(t, count: count)
+            }
+            .overlay(alignment: .top) {
+                if open {
+                    PlanSteps(steps: tv.plan, rested: t.rested) { plan.set(false) }
+                        .padding(.top, 48)
+                        .transition(.offset(y: -10).combined(with: .opacity))
+                }
+            }
+            .zIndex(1)
+        } else {
+            stacked(t, count: count, open: open)
+        }
+    }
+
+    /// The Mac's title: the thread's name, its status under it, the plan's count at the end. A click drops the plan.
+    private func title(_ t: ThreadVm, count: String) -> some View {
+        Button {
+            guard !tv.plan.isEmpty else { return }
+            plan.set(!plan.open)
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(t.title).font(.mac(size: DeskLook.text, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    ThreadStatus(thread: t, tv: tv, machine: machine, inline: true)
+                }
+                Spacer(minLength: 0)
+                if !count.isEmpty {
+                    Text(verbatim: count).font(Theme.mono(14)).foregroundStyle(Theme.text3)
+                        .contentTransition(.numericText())
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .deskRowFill()
+        }
+        .buttonStyle(.plain)
+        .help(tv.plan.isEmpty ? "" : "Show the Plan")
+        .animation(.fade, value: count)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("thread-capsule")
+    }
+
+    private func stacked(_ t: ThreadVm, count: String, open: Bool) -> some View {
         VStack(spacing: 6) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {

@@ -93,6 +93,20 @@ describe("the window on the desk", () => {
     expect(location.pathname).toBe("/");
   });
 
+  test("Escape closes the window, but not while a sheet is open over it", async () => {
+    show({}, { wide: true });
+    localStorage.setItem("lastProject", "p4");
+    const sheet = document.body.appendChild(
+      Object.assign(document.createElement("div"), { className: "msheet" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(location.pathname).not.toBe("/p/p4");
+    sheet.remove();
+    await userEvent.keyboard("{Escape}");
+    expect(location.pathname).toBe("/p/p4");
+    localStorage.removeItem("lastProject");
+  });
+
   test("every group is a tab, and no row pushes a page", async () => {
     show({}, { wide: true });
     const tabs = screen.getAllByRole("tab");

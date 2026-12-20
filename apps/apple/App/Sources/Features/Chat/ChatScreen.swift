@@ -34,6 +34,10 @@ struct ChatScreen: View {
         // Lost with its removed computer (D5): read only, with the reason and Archive in place of the composer.
         let lost = !(p?.lostWith ?? "").isEmpty
         let found = nav.found?.step(chat: project, loaded: chat.loaded, ids: chat.items.map(\.itemId))
+        let status = ChatStatusLine(
+            working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
+            away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo, lost: lost,
+            inline: DeskLook.pointer)
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 let empty = chat.items.isEmpty && outbox.isEmpty
@@ -84,11 +88,7 @@ struct ChatScreen: View {
             }
             // No fill of its own: the chat runs under the bar and this line, and the system's soft edge is all that covers it.
             .safeAreaBar(edge: .top, spacing: 0) {
-                ChatStatusLine(
-                    working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
-                    away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo, lost: lost
-                )
-                .modifier(TouchClosesKeyboard(alone: false))
+                if !status.inline { status.modifier(TouchClosesKeyboard(alone: false)) }
             }
             .safeAreaBar(edge: .bottom) {
                 if lost, let p {
@@ -114,7 +114,7 @@ struct ChatScreen: View {
         .toolbar {
             ChatBar(
                 nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
-                desk: nav.desk, pane: nav.pane, top: nav.projectsPath.last)
+                desk: nav.desk, pane: nav.pane, top: nav.projectsPath.last, status: status.inline ? status : nil)
         }
         .task(id: project) {
             nav.lastProject = project
@@ -210,6 +210,8 @@ struct ChatStatusLine: View {
     var moving = ""
     /// The project was lost with its removed computer: the line says only that.
     var lost = false
+    /// The Mac draws it as the second line of the toolbar's title, with no capsule of its own.
+    var inline = false
     @State private var now = Date()
 
     var body: some View {
@@ -217,25 +219,50 @@ struct ChatStatusLine: View {
         let down = k == .offline || k == .unreachable
         let busy = working > 0 || needs > 0
         let quiet = !lost && !down && !busy && restoring.isEmpty && moving.isEmpty && away.isEmpty && standby.isEmpty
-        Color.clear
-            .frame(maxWidth: .infinity)
-            .frame(height: quiet ? 0 : CGFloat(32).kit)
-            .overlay { if !quiet { line(down: down, busy: busy).padding(.horizontal, Theme.S.edge) } }
-            .task(id: client.downSince) {
-                while !Task.isCancelled, client.downSince != nil {
-                    now = Date()
-                    try? await Task.sleep(for: .seconds(5))
+        Group {
+            if inline {
+                if !quiet {
+                    words(down: down, busy: busy)
+                        .font(.mac(size: DeskLook.small))
+                        .monospacedDigit()
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("chat-status")
                 }
+            } else {
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: quiet ? 0 : CGFloat(32).kit)
+                    .overlay { if !quiet { line(down: down, busy: busy).padding(.horizontal, Theme.S.edge) } }
             }
+        }
+        .task(id: client.downSince) {
+            while !Task.isCancelled, client.downSince != nil {
+                now = Date()
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
     }
 
     private func line(down: Bool, busy: Bool) -> some View {
-        HStack(spacing: 6) {
+        words(down: down, busy: busy)
+            .font(.scaled(size: 16))
+            .monospacedDigit()
+            .padding(.horizontal, 14)
+            .frame(height: CGFloat(32).kit)
+            .glassEffect(Theme.glassOverContent, in: .capsule)
+            .animation(.move, value: working)
+            .animation(.move, value: needs)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("chat-status")
+    }
+
+    private func words(down: Bool, busy: Bool) -> some View {
+        HStack(spacing: inline ? 4 : 6) {
             if lost {
                 MarkGlyph(mark: .offline)
                 Text("Its computer was removed").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-lost")
             } else if down {
-                Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2).accessibilityHidden(true)
+                Image(systemName: "wifi.slash").font(.scaled(size: inline ? 13 : 16)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                 Text("Offline").foregroundStyle(Theme.text2)
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             } else if !restoring.isEmpty {
@@ -254,24 +281,15 @@ struct ChatStatusLine: View {
                 Text(standby).foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-standby-line")
             }
             if working > 0, !down, !lost, away.isEmpty {
-                Circle().fill(Theme.text).frame(width: 7, height: 7)
+                Circle().fill(Theme.text).frame(width: inline ? 6 : 7, height: inline ? 6 : 7)
                 Text("\(working) working").contentTransition(.numericText()).foregroundStyle(Theme.text2)
             }
             if working > 0, needs > 0, !down, !lost, away.isEmpty { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             if needs > 0, !lost {
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.accent).frame(width: 9, height: 9)
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.accent).frame(width: inline ? 7 : 9, height: inline ? 7 : 9)
                 Text("\(needs) needs you").contentTransition(.numericText()).foregroundStyle(Theme.text)
             }
         }
-        .font(.scaled(size: 16))
-        .monospacedDigit()
-        .padding(.horizontal, 14)
-        .frame(height: CGFloat(32).kit)
-        .glassEffect(Theme.glassOverContent, in: .capsule)
-        .animation(.move, value: working)
-        .animation(.move, value: needs)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("chat-status")
     }
 }
 

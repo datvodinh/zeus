@@ -67,7 +67,7 @@ struct MainApp: App {
                 break
             }
         }
-        .commands { AppCommands(nav: nav) }
+        .commands { AppCommands(nav: nav, model: model) }
         #if os(macOS)
             .windowToolbarStyle(.unified(showsTitle: false))
             .windowResizability(.contentMinSize)
@@ -121,17 +121,33 @@ enum TestHooks {
     }
 }
 
+/// The menu bar (design system 06, The desk's keys): every key the window answers has its command here.
 struct AppCommands: Commands {
     let nav: Nav
+    let model: AppModel
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
             Button("New Project") { nav.newProject = true }
                 .keyboardShortcut("n")
+            Button("New Thread") { if let p = open { nav.open(.newThread(p)) } }
+                .keyboardShortcut("t")
             Button("New Message") { nav.focusComposer += 1 }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
             Button("Search") { nav.select(.search) }
                 .keyboardShortcut("k")
+        }
+        #if os(macOS)
+            SidebarCommands()
+        #endif
+        CommandGroup(before: .sidebar) {
+            Button("Bigger") { TextScale.shared.step = Sizes.clamp(TextScale.shared.step + 1) }
+                .keyboardShortcut("+")
+            Button("Smaller") { TextScale.shared.step = Sizes.clamp(TextScale.shared.step - 1) }
+                .keyboardShortcut("-")
+            Button("Actual Size") { TextScale.shared.step = TextScale.defaultStep }
+                .keyboardShortcut("0")
+            Divider()
         }
         // Before the system's Find, so Command F finds in the chat even while a text field has the focus.
         CommandGroup(before: .textEditing) {
@@ -148,10 +164,37 @@ struct AppCommands: Commands {
                     .keyboardShortcut(KeyEquivalent(page.key))
             }
             Divider()
-            Button("Inbox") { nav.select(.inbox) }
-            Button("Machines") { nav.select(.machines) }
+            Button("Inbox") { nav.select(.inbox) }.keyboardShortcut("i", modifiers: [.command, .shift])
+            Button("Machines") { nav.select(.machines) }.keyboardShortcut("m", modifiers: [.command, .shift])
             Divider()
             Button("Threads") { if let p = nav.lastProject { nav.threads(p) } }.keyboardShortcut("i", modifiers: [.command, .option])
+            Button("Back") { nav.back() }.keyboardShortcut("[")
+            Divider()
+            Button("Next Project") { step(1) }.keyboardShortcut(.downArrow, modifiers: [.command, .option])
+            Button("Previous Project") { step(-1) }.keyboardShortcut(.upArrow, modifiers: [.command, .option])
         }
+        CommandMenu("Project") {
+            Button("Project Settings\u{2026}") { if let p = open { nav.projectSettings = p } }
+                .keyboardShortcut("i")
+        }
+        CommandMenu("Thread") {
+            Button("Resolve") { if let id = thread { Task { await ThreadMore.act(id, "resolve", model: model) } } }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+            Button("Details") { if thread != nil { nav.inspector = true } }
+            Button("New Thread from Here") { if let id = thread { nav.newThreadFrom = id } }
+        }
+    }
+
+    /// The project whose chat is in the main column.
+    private var open: String? { Desk.chat(tab: nav.tab, last: nav.lastProject, projects: model.projects.map(\.id)) }
+
+    /// The thread open in the pane.
+    private var thread: String? {
+        if case .thread(let id)? = nav.projectsPath.last { return id }
+        return nil
+    }
+
+    private func step(_ by: Int) {
+        if let p = Desk.neighbor(of: open, in: model.projects.map(\.id), by: by) { nav.select(.chat(p)) }
     }
 }
