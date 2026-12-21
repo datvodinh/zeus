@@ -64,8 +64,10 @@ The product has two layers, and its pages follow them ([model.md](product/model.
 | [users.md](product/users.md) | Who uses it, the value they get, how they use it day to day, and what is not known yet about real users |
 | [overview.md](product/overview.md) | What the system is, the objects you see (project, thread, run, machine), tenancy, what is built |
 | [agents/](product/agents/README.md) | The agent layer: projects, agents and their sessions, the coordinator, threads, approvals and questions, how agents talk, schedules |
-| [infrastructure/](product/infrastructure/README.md) | The infrastructure layer: components and why it is built this way, the broker, the protocol, workers and the daemon, onboarding, updates, where projects run, identity, harnesses, placement, git, storage, secrets, sandboxes, desktops, security, running a broker |
-| [apps.md](product/apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone/iPad/Mac apps, project files, live screens, push and widgets |
+| [infrastructure/](product/infrastructure/README.md) | The infrastructure layer: components and why it is built this way, the broker, the protocol, workers and the daemon, onboarding, updates, where projects run, identity, harnesses, placement, git, storage, secrets, sandboxes, agent desktops and the remote desktop, security, running a broker |
+| [apps.md](product/apps.md) | Clients: the landing page, the Mac window and the wide web drawn for a pointer, the shared Rust core, web app, desktop shell, iPhone/iPad/Mac apps, project files, artifacts, live screens, push and widgets |
+| [artifacts.md](product/artifacts.md) | Docs and pages a worker thread publishes for people to read: versions, where they are kept, how the apps show them |
+| [interaction-contract.md](product/interaction-contract.md) | The design every app and the broker follow: objects, screens, what asks you, and its version history |
 | [design/](product/design/README.md) | The design system every screen follows: principles, colors and type, layout, components, interaction and states, the checklist; the mascot |
 
 ## Running it

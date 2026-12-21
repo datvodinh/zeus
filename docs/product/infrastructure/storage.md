@@ -117,14 +117,14 @@ flowchart LR
     b[Broker]
     pg[("Postgres: users, projects, threads, runs, events, sealed credentials, schedules, audit")]
     data[("Data folder: ca.pem, the sealed blob key and setup token, the mail outbox")]
-    bao[("OpenBao, optional: the vault's key and the CA's key")]
+    bao[("OpenBao: connection values, the vault's key and the CA's key")]
     s3[("S3 bucket: sealed blobs, the projects' assets")]
   end
   host[("The project's computer: its records database and its own blobs")]
   git[("Git host: .zeus/ on zeus/integration")]
   b --> pg
   b --> data
-  b -.-> bao
+  b --> bao
   b -.-> s3
   b -->|state writer, through the GitHub App| git
   b <-->|relay| host

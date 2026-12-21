@@ -84,13 +84,20 @@ Multi-member workspaces are designed in [team-workspaces](../projects/team-works
 
 ## What is built
 
-Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](../engineering/gaps.md):
+Built on `main`, with the gaps listed in [gaps.md](../engineering/gaps.md):
 
 - Broker and daemon (Go; the daemon also runs the coordinator's turns), with pairing, placement, the event log, the Inbox and policy, the
   vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens as
   JPEG frames, APNs pushes and signed daemon self-update.
 - Adapters for Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, plus the daemon's own computer-use agent and
   the script runner.
+- A project on git: one repository a project, its durable state in `.zeus/` with one writer, and the coordinator
+  merging threads' pull requests into `zeus/integration` ([agents/projects.md](agents/projects.md)); connections in
+  OpenBao, approved once a thread ([infrastructure/secrets.md](infrastructure/secrets.md)); artifacts
+  ([artifacts.md](artifacts.md)); a project asking before it uses a machine
+  ([agents/approvals.md](agents/approvals.md)).
+- The remote desktop on the broker, its media process and the daemon; no app shows it yet
+  ([infrastructure/desktops.md](infrastructure/desktops.md#the-remote-desktop)).
 - The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac
   apps (SwiftUI) with Widgets and a Live Activity.
 - Unit and integration tests beside the code ([testing.md](../engineering/testing.md)), and end-to-end tests

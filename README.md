@@ -14,13 +14,13 @@ which agent does the work, and you follow along and answer from your phone.
 </div>
 
 <p align="center">
-  <img src="docs/readme/iphone-projects.png" width="24%" alt="Projects: one chat per project, each with a Mochi avatar">
+  <img src="docs/readme/iphone-projects.png" width="24%" alt="Projects: one chat per project, each with a Mochi avatar and what needs you">
   <img src="docs/readme/iphone-chat.png" width="24%" alt="A project chat: the coordinator starts a thread, and its question shows inline">
   <img src="docs/readme/iphone-thread.png" width="24%" alt="A thread: an agent working through its plan, step 3 of 4">
-  <img src="docs/readme/iphone-inbox.png" width="24%" alt="Inbox: every question that needs you, across projects">
+  <img src="docs/readme/iphone-settings.png" width="24%" alt="Project settings: its repository, its coordinator, and which machines it may use">
 </p>
 
-<p align="center"><sub>Real screens of the iPhone app, taken by the end-to-end tests on a simulator against a real broker.</sub></p>
+<p align="center"><sub>Real screens of the iPhone app at version 1.19, taken by the end-to-end tests on a simulator against a real broker.</sub></p>
 
 ## What it is
 
@@ -31,6 +31,9 @@ machines.
 
 - **One chat per project.** You talk to that project's coordinator. It answers short questions itself and turns the
   rest into threads.
+- **A project is a repository.** Each project has one GitHub repository, and its memory, instructions and files live
+  in it under `.zeus/`. Threads open pull requests, the coordinator merges them into an integration branch, and only
+  you merge into the default branch.
 - **You never pick a machine.** The broker places each thread on a computer that has the repository, the agent and
   the room for it, and moves it when that computer goes away. A project starts with the computer its coordinator
   runs on and asks before it uses another: Allow Once, Always Allow or Don't Allow.
@@ -40,9 +43,14 @@ machines.
 - **Agents work on their own.** They ask only when they have a question or reach a short list of steps that always
   confirm (capability writes, publishing, pushing to a default branch). What needs you shows in the Inbox and inline
   in the chat.
-- **Watch, or take over.** See an agent's screen live with its steps beside it, and take control when you want to.
+- **Docs and pages to read.** A thread can publish a plan, a report or a page you click through as an artifact, in
+  versions, shown in every app. Secrets an agent needs reach it as connections: allowed once per thread, kept in
+  OpenBao, and redacted from what it prints.
+- **Watch the work.** See an agent's desktop live with its steps beside it. A Linux computer's real screen you can
+  also drive yourself; a remote desktop of a Mac or a Windows PC is being built.
 - **Native apps.** SwiftUI on iPhone, iPad and Mac, a React web app, and a Tauri shell for Windows and Linux, all on
-  one shared Rust core, in dark and light.
+  one shared Rust core, in dark and light. The Mac window and a wide browser are drawn for a pointer and a keyboard,
+  with menu bar commands and their keys.
 
 "Zeus" is a code name. The product name is one setting in [`product.json`](product.json).
 
@@ -85,6 +93,7 @@ sequenceDiagram
 | Daemon | Runs on every paired machine: starts agents, gates what they do, streams their output and screen | `worker/daemon/cmd/daemon` |
 | Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `worker/daemon/coordinator` |
 | Sandbox sidecar | Gives agents a desktop to work on for computer use | `worker/sandbox` (Python, Cua) |
+| Media process | Optional, beside the broker: carries a computer's remote desktop to the apps as video | `broker/cmd/media` |
 | Client core | One Rust library every app shares | `apps/shared/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |
 
@@ -98,13 +107,12 @@ agent CLIs standing in for the models.
 ### iPhone
 
 <p align="center">
-  <img src="docs/readme/iphone-demo.webp" width="24%" alt="Recording: opening a project, asking for work, and the agent's question arriving in the chat">
-  <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: paired computers, and the one that runs the coordinators">
-  <img src="docs/readme/iphone-pair.png" width="24%" alt="Pairing a computer: its environment and agents, then Approve and Add">
-  <img src="docs/readme/iphone-all-clear.png" width="24%" alt="An empty Inbox: Mochi loafing, nothing needs you">
+  <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: paired computers with their load, and the one that runs the coordinators">
+  <img src="docs/readme/iphone-pair.png" width="24%" alt="Pairing a computer: its system, fingerprint and agents, then Approve and Add">
+  <img src="docs/readme/iphone-all-clear.png" width="24%" alt="Inbox with Getting Started above it, and Mochi loafing: nothing needs you">
 </p>
 
-<p align="center"><sub>A recording of a chat · Machines · pairing a computer · nothing needs you</sub></p>
+<p align="center"><sub>Machines · pairing a computer · nothing needs you</sub></p>
 
 ### Mac
 
@@ -112,21 +120,27 @@ agent CLIs standing in for the models.
   <img src="docs/readme/mac-thread.png" width="100%" alt="The Mac app: projects in the sidebar, the project chat in the middle, a finished thread with its steps and pull request beside it">
 </p>
 
-<p align="center"><sub>Projects in the sidebar, the chat in the middle, a thread beside it.</sub></p>
+<p align="center"><sub>Drawn for a pointer and a keyboard: projects in the sidebar, the chat in the middle, a finished thread beside it.</sub></p>
 
 <p align="center">
-  <img src="docs/readme/mac-inbox.png" width="100%" alt="The Mac app's Inbox: two agents asking before they push to main">
+  <img src="docs/readme/mac-inbox.png" width="100%" alt="The Mac app's Inbox: a list beside the selected item, an agent asking before it pushes to main">
 </p>
 
-<p align="center"><sub>The Inbox: two agents ask before pushing to main, one of the few steps that always confirm.</sub></p>
+<p align="center"><sub>The Inbox, a list beside the item you select: an agent asks before pushing to main, one of the few steps that always confirm.</sub></p>
 
 ### Web
 
 <p align="center">
-  <img src="docs/readme/web-chat.png" width="100%" alt="The web app: a project chat with the coordinator's question and the working threads beside it">
+  <img src="docs/readme/web-demo.webp" width="100%" alt="Recording of the web app: asking which account to use, the coordinator's question arriving, the answer folding it to one line, then a thread started and opened beside the chat">
 </p>
 
-<p align="center"><sub>The web app, reached through the broker. It is also the frontend of the Windows and Linux desktop app.</sub></p>
+<p align="center"><sub>A recording: the coordinator asks, the answer folds the question to one line, and a thread opens beside the chat.</sub></p>
+
+<p align="center">
+  <img src="docs/readme/web-chat.png" width="100%" alt="The web app: the project chat in the middle and a finished thread beside it, with its steps, pull request and diff">
+</p>
+
+<p align="center"><sub>The web app, reached through the broker, at the Mac's sizes. It is also the frontend of the Windows and Linux desktop app.</sub></p>
 
 ## Meet Mochi
 
@@ -193,7 +207,10 @@ upgrades. The iPhone and Mac apps are built from `apps/apple` with Xcode
 ## Status
 
 Early, and built for one owner per workspace on a broker you run yourself. The broker, the daemon, the web app and
-the iPhone, iPad and Mac apps work end to end. The iPhone app is furthest along; the web app trails it.
+the iPhone, iPad and Mac apps work end to end, and a new version is released by itself with every change to `main`
+([CHANGELOG.md](CHANGELOG.md)). The iPhone and web apps are furthest along. The Mac app is built on every change to it and
+checked in pictures, with no signed download yet, the Windows and Linux desktop app has no installer, and the remote
+desktop runs on the broker and the daemon with no app showing it yet.
 
 Nothing here is hidden: [docs/engineering/gaps.md](docs/engineering/gaps.md) lists every place where the design says more than the code
 does, from sandboxing outside Linux to installing the daemon as a service.

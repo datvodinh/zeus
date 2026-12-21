@@ -28,7 +28,7 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | Component | Code | Runs where | Job |
 | --- | --- | --- | --- |
 | Broker | `broker/cmd/broker`, `broker/internal/...`, `broker/pkg/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen frames |
-| Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
+| Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes, and runs the capture helper that sends the remote desktop to the media process |
 | Coordinator turns | `worker/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
 | Harness adapters | `worker/daemon/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
 | Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; its frames reach the apps through the daemon and the broker. Holds no keys |
@@ -36,8 +36,9 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by a web server of its own, reached through the broker's `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
+| Media process (optional) | `broker/cmd/media`, `broker/pkg/media`; `broker media` in the broker's image | Next to the broker, on a domain (the `media` profile) | Carries a computer's remote desktop as video: QUIC from the computer, WebRTC and TURN to the apps ([desktops.md](desktops.md)) |
 | Postgres | `compose.yaml` | Next to the broker | All durable state |
-| OpenBao (optional) | `compose.yaml` | Next to the broker | Holds the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
+| OpenBao | `compose.yaml` | Next to the broker | Holds connection values, the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
 | S3 bucket (optional) | SeaweedFS in `compose.yaml`, or your own | Next to the broker or elsewhere | The broker's sealed blobs and the projects' assets |
 
 ```mermaid
@@ -49,7 +50,7 @@ flowchart LR
   subgraph server [Your server]
     broker[Broker]
     pg[(Postgres)]
-    bao[("OpenBao, optional")]
+    bao[(OpenBao)]
     s3[("S3 bucket, optional")]
   end
   subgraph worker [Every paired machine]
@@ -63,7 +64,7 @@ flowchart LR
   web -->|"app socket /v1/ws"| broker
   apple -->|"app socket /v1/ws"| broker
   broker --> pg
-  broker -.->|keys| bao
+  broker -->|"connection values, keys"| bao
   broker -.->|sealed blobs| s3
   daemon -->|"mTLS socket /v1/daemon"| broker
   daemon --> harness

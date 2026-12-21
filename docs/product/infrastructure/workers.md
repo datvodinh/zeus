@@ -61,7 +61,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
 | `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no `computer_*` tools for agents) |
 | `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`); without it this computer opens no editor, whatever the broker asks. It is a terminal on this computer. See [The editor](#the-editor) |
-| `-remote-helper`, `-remote-sunshine` (`DAEMON_REMOTE_HELPER`, `DAEMON_REMOTE_SUNSHINE`) | The capture helper and the encoder it starts: with them the computer offers a remote desktop, off until you turn it on. Nothing on the broker turns it on yet ([remote desktop](../../projects/remote-desktop/README.md)) |
+| `-remote-helper`, `-remote-sunshine` (`DAEMON_REMOTE_HELPER`, `DAEMON_REMOTE_SUNSHINE`) | The capture helper and the encoder it starts: with them the computer offers a remote desktop, off until you turn it on with your passkey. No app shows it yet ([The remote desktop](desktops.md#the-remote-desktop)) |
 | `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [desktops.md](desktops.md#the-real-screen-linux) |
 | `-idle` | Close a session's process this long after its last turn (default 10m) |
 | `-commands` | A capability node's commands file |

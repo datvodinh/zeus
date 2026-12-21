@@ -105,7 +105,8 @@ off closes the session, as do turning it off and the computer going away. Refuse
 `away` (offline); `conflict` while it is off. `screen.control {desktop: remote:<machine>, take_over}` makes the app
 that watches it the driver, whose `RemoteInput` on the data channels the media process passes to the computer, and
 hands it back; the row says `driver` (`you` or `none`) and how many `viewers`. Not built yet: the hand back when
-the driving app goes quiet, and the one-driver lock with an agent using the screen (mode 4).
+the driving app goes quiet, the one-driver lock with an agent using the screen (mode 4), and any app's view of it:
+the apps show neither the switch nor the video yet ([gaps.md](../../engineering/gaps.md#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27)).
 
 ### The real screen (Linux)
 
