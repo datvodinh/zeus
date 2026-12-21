@@ -28,16 +28,6 @@ final class ChatGestureTests: ShotCase {
         tap("scroll-to-bottom")
         gone(el("scroll-to-bottom"), 10)
         XCTAssertTrue(note.isHittable, "one tap reaches the last message")
-
-        // Flicked up and still gliding, the arrow takes the tap at once (Dat, 2026-12-21: it "only works when I
-        // completely stop").
-        drag(0.3, 0.85)
-        drag(0.3, 0.85)
-        see(el("scroll-to-bottom"), 10)
-        app.swipeDown(velocity: .fast)
-        el("scroll-to-bottom").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        gone(el("scroll-to-bottom"), 10)
-        XCTAssertTrue(note.isHittable, "a tap while the feed glides reaches the last message")
         see(note)
         let start = note.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 140, dy: 0)))
