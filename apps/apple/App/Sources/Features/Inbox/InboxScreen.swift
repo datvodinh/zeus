@@ -18,7 +18,8 @@ struct InboxScreen: View {
         let inbox = client.inbox()
         let deletes = InboxDeletes.shared
         let held = Held.shared.ids
-        let items = InboxItem.all(inbox) { deletes.isOut($0) || held.contains($0) }
+        let answering = HeldAnswers.shared.held
+        let items = InboxItem.all(inbox) { deletes.isOut($0) || held.contains($0) || answering[$0] != nil }
         Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
             VStack(spacing: 0) {
                 if selected == nil {

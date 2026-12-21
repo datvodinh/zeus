@@ -38,7 +38,6 @@ test("Choose is disabled until a repository is picked, then sends the whole proj
       name: "Site",
       instructions: "Be kind",
       repos: [],
-      machines: ["m1"],
       sessionVisibility: "",
       icon: "box",
       color: "",

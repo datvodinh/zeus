@@ -22,7 +22,7 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [...]
 ```
 
 **Filter:** approved and online; role fits the kind (`code` work runs on `code` or `computer` machines, `computer`
-work only on `computer`, `capability` only on nodes); allowed for the project (`Project.machines`, empty = all); OS
+work only on `computer`, `capability` only on nodes); OS
 and apps match; holds every named secret (a credential counts as held on every machine its scope
 allows); has a harness that is allowed there, matches the thread's fixed harness if any, and has room (parallel cap,
 the meter of what that computer runs it on not at its limit, spend cap on a key); Gemini CLI and the computer-use
@@ -32,8 +32,17 @@ is offered only for `computer` work, and the script runner only for schedule scr
 
 **Rank:** preference (`needs.prefer`: the machine the thread last ran on comes first, so a resume keeps its native
 session; then what the coordinator passed, e.g. from an `@mention` in your message; a schedule's machine) >
-already has the repo > idle > least busy > a `code` machine over a `computer` one for code work > name. A project's
-`machines` list is a hard filter, not a preference.
+already has the repo > idle > least busy > a `code` machine over a `computer` one for code work > name.
+
+**Allowed for the project** (`placeAllowed` in `project/threads/place.go`). A thread is placed only on machines its
+project may use: the one its coordinator runs on, the ones you always allowed (`Project.machines`, Machine ids) and
+the ones you allowed this thread once (`Needs.granted`). It is a hard filter, not a preference. When none of them
+fits and another approved machine would, the thread asks you for the best of those and waits (`needs_you`, "Waiting
+for you to allow \<machine\>", fix "Answer in the Inbox"); an Allow Once given before any thread was named goes to
+the first thread it fits. A machine you refused is not asked for again and a schedule's thread never asks: both
+pause with the reason and the fix "Allow it in the project's settings"
+([approvals.md](../agents/approvals.md#a-project-asks-to-use-a-machine)). Threads that wait for a machine are tried
+again with the paused ones.
 
 **Nothing fits:** the thread is `paused` with the most common reason and its fix. Paused threads are tried again
 whenever a place may have opened: a machine joins or changes scope, a turn ends, a run ends or is lost, a thread is

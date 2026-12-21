@@ -30,6 +30,13 @@ type Host interface {
 	Repository(ctx context.Context, repo string, makeIt bool) error
 	// WriteInstructions keeps the project's instructions in its repository's .zeus/instructions.md.
 	WriteInstructions(ctx context.Context, project, text string) error
+	// SteppedUp says the person confirmed with their passkey a moment ago; always allowing a machine needs it.
+	SteppedUp(ctx context.Context, id who.Identity) bool
+	// OnceWaiting are the machines of an Allow Once no thread has taken yet.
+	OnceWaiting(ctx context.Context, project string) []string
+	// MachinesSet follows a settings save that allowed machines or took some back: asks no longer needed fold, threads
+	// on a machine that was taken back leave it, and threads that waited for a machine are placed again.
+	MachinesSet(ctx context.Context, project, by string, allowed, revoked []string)
 	// StopRun tells a run's computer to end it: its project is being deleted.
 	StopRun(ctx context.Context, machine, run string)
 }
@@ -76,8 +83,12 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 	if avatar == "" {
 		avatar = s.pickAvatar(ctx, id)
 	}
+	machines := s.approved(ctx, p.Machines)
+	if len(machines) > 0 && !s.host.SteppedUp(ctx, who) {
+		return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to always allow a machine", Reason: "passkey"}
+	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
-		ID: id, Name: f.name, Instructions: p.Instructions, Repos: []string{repo}, Machines: text.NonNil(p.Machines),
+		ID: id, Name: f.name, Instructions: p.Instructions, Repos: []string{repo}, Machines: machines,
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar, Repository: repo,
 	})
 	if err != nil {
@@ -144,9 +155,13 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 		}
 	}
 	pr, err := s.q.UpdateProject(ctx, store.UpdateProjectParams{
-		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: repos, Machines: text.NonNil(p.Machines),
+		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: repos,
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
 	})
+	if err != nil {
+		return nil, err
+	}
+	allowed, revoked, err := s.setMachines(ctx, who, &pr, p.AllowMachines, p.RevokeMachines)
 	if err != nil {
 		return nil, err
 	}
@@ -155,6 +170,7 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 			return nil, err
 		}
 		pr.CoordinatorMachine = p.CoordinatorMachine
+		s.keepMachine(ctx, &pr, old.CoordinatorMachine)
 		s.host.Audit(ctx, who.UserID, "project.coordinator_machine", map[string]string{"id": pr.ID, "from": old.CoordinatorMachine, "to": p.CoordinatorMachine})
 		s.host.HostMoved(ctx, pr.ID, old.CoordinatorMachine, p.CoordinatorMachine)
 	}
@@ -166,6 +182,9 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 	}
 	pr.CoordinatorStandby = standby
 	s.host.Audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name})
+	if len(allowed)+len(revoked) > 0 {
+		s.host.MachinesSet(ctx, pr.ID, who.Name, allowed, revoked)
+	}
 	s.Changed(ctx, pr.ID, true)
 	return s.Row(ctx, pr), nil
 }

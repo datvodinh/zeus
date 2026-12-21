@@ -9,4 +9,7 @@ type Identity struct {
 	Workspace string
 	// Session is the web session's token hash, for step-up checks.
 	Session []byte
+	// SteppedUp is the broker's signed word, on a computer that holds a project, that this person confirmed with
+	// their passkey a moment ago: such a computer has no session to check.
+	SteppedUp bool
 }

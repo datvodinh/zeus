@@ -10,7 +10,7 @@ tests="$root/e2e/apple/Tests"
 smoke="SignInTests ProjectsTests ChatTests ThreadTests SettingsTests"
 # A feature folder's tests that its name does not find: "<Features folder> <class>...".
 also="Chat MessagesTests
-Inbox QuestionTests"
+Inbox QuestionTests MachineAccessTests"
 
 # "<class> <file under Tests>" for every test class, as apple.yml's parts find them.
 index="$(cd "$tests" && grep -rnoE '^[[:space:]]*(final )?class [A-Za-z0-9]+: *(AppCase|ShotCase)' --include='*.swift' . |

@@ -12,6 +12,7 @@ import (
 
 // The project panel's Settings: every field is written as sent, checked like a new project's, and the list shows it.
 // The repository is not a setting: a project keeps the one it was made with, and its repositories are that one.
+// Nor is the old list of machines: a save lets a project use a machine only through allow_machines.
 func TestProjectSettings(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -22,7 +23,7 @@ func TestProjectSettings(t *testing.T) {
 		Machines: []string{"mac-studio"}, SessionVisibility: "tree", Icon: "chart", Color: "teal",
 	}}).GetProject().GetProject()
 	if up.Id != pr.Id || up.Name != "Billing" || up.Instructions != "Ask before refunds" || up.SessionVisibility != "tree" ||
-		up.Icon != "chart" || up.Color != "teal" || strings.Join(up.Repos, ",") != pr.Repository || up.Repository != pr.Repository || strings.Join(up.Machines, ",") != "mac-studio" {
+		up.Icon != "chart" || up.Color != "teal" || strings.Join(up.Repos, ",") != pr.Repository || up.Repository != pr.Repository || len(up.Machines) != 0 {
 		t.Fatalf("updated %+v", up)
 	}
 	listed := app.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects()

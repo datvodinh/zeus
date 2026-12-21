@@ -4,7 +4,6 @@ import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
-import { useProjects } from "../../hooks/useProjects.ts";
 import { clock, dayTime } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 
@@ -20,8 +19,6 @@ export function NodeDetail({ m }: { m: MachineVm }) {
   const c = useClient();
   const now = useNow(15000);
   const calls = useLoad((c) => c.call("nodeCalls", { machine: m.id }, "nodeCalls"), [m.id, now]);
-  const { projects } = useProjects();
-  const allowed = projects.filter((p) => p.machines.length === 0 || p.machines.includes(m.name));
   const [confirm, setConfirm] = useState(false);
   const recent = calls.data?.calls ?? [];
   return (
@@ -54,14 +51,7 @@ export function NodeDetail({ m }: { m: MachineVm }) {
       </div>
       <div className="col" style={{ gap: 14 }}>
         <Grp head="Access">
-          <MCell
-            label="Projects"
-            value={
-              allowed.length === projects.length
-                ? "All projects"
-                : allowed.map((p) => p.name).join(", ") || "None"
-            }
-          />
+          <MCell label="Projects" value="All projects" />
         </Grp>
         <div className="row" style={{ gap: 8 }}>
           {confirm ? (

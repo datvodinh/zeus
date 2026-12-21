@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"example.com/app/project/projects"
+	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -51,6 +53,25 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 // CheckHost refuses a computer that cannot run a coordinator, as a new project's would be.
 func (s *Side) CheckHost(ctx context.Context, machine string) error {
 	return projectsHost{s}.CheckHost(ctx, machine)
+}
+
+func (h projectsHost) SteppedUp(ctx context.Context, id who.Identity) bool {
+	return h.s.stepUp.SteppedUp(ctx, id)
+}
+
+func (h projectsHost) OnceWaiting(ctx context.Context, project string) []string {
+	return h.s.Inbox.OnceUnused(ctx, project)
+}
+
+// MachinesSet follows a change of the project's machines from its settings.
+func (h projectsHost) MachinesSet(ctx context.Context, project, by string, allowed, revoked []string) {
+	if len(revoked) > 0 {
+		h.s.Hub.EndAccess(ctx, project, revoked, revoked)
+	}
+	if pr, err := h.s.q.GetProject(ctx, project); err == nil && len(allowed) > 0 {
+		h.s.Inbox.MachinesAllowed(ctx, project, by, func(m string) bool { return slices.Contains(pr.Machines, m) })
+	}
+	go h.s.Hub.ReplacePaused(context.WithoutCancel(ctx))
 }
 
 // StopRun ends a run of a project that is being deleted.

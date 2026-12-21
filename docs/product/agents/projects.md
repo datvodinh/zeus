@@ -13,6 +13,10 @@ coordinator or you decide, and a change made there outside the app waits for you
 is memory ([storage.md](../infrastructure/storage.md#one-writer)). How far the rest of `.zeus/` is built is in
 [gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06).
 
+A project runs threads on the computer its coordinator runs on and on the machines you allowed it; any other
+computer asks first, once for a thread or always for the project
+([approvals.md](approvals.md#a-project-asks-to-use-a-machine)). Its settings list every computer under Machines.
+
 ```mermaid
 flowchart TB
   p[Project] --- repo[(Its one git repository)]

@@ -13,6 +13,9 @@ import (
 const dismissedNote = "The person deleted your question without answering. Go on with your own judgement " +
 	"(your recommended option, if you gave one) and do not ask it again."
 
+// machinesDeleted is what the coordinator hears when you delete its ask to use machines.
+const machinesDeleted = "Deleted without an answer: the machines are not allowed. Do not ask for them again unless the person brings it up."
+
 // dismissQuestion closes an open question without an answer: you swiped it away in the Inbox. Every copy folds to
 // "Deleted", whoever asked goes on by itself, and a confirmation from policy is denied, never allowed.
 func (s *Service) dismissQuestion(ctx context.Context, who who.Identity, q *pb.Question, row store.Question, from string) error {
@@ -34,6 +37,12 @@ func (s *Service) dismissQuestion(ctx context.Context, who who.Identity, q *pb.Q
 	s.host.Audit(ctx, who.UserID, "question.dismiss", map[string]string{"id": q.Id, "from": from, "source": q.From})
 	s.showQuestion(ctx, q, "question.answered")
 	switch {
+	case q.Action == MachineAction:
+		// Deleting the ask is a no: the machines stay closed to the project, and what waited on them says why.
+		if q.From == "coordinator" {
+			s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, machinesDeleted))
+		}
+		s.host.MachinesChanged(ctx, q.Project)
 	case q.From == "coordinator":
 		s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "Deleted without an answer: go on with your own judgement."))
 	case q.From == "policy":

@@ -39,7 +39,6 @@ export function CoordinatorScreen({ project }: { project: string }) {
           name: p.name,
           instructions: p.instructions,
           repos: p.repos,
-          machines: p.machines,
           sessionVisibility: p.sessionVisibility,
           icon: p.icon,
           color: p.color,

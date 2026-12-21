@@ -76,7 +76,16 @@ func (w *world) project() store.Project {
 	if err != nil {
 		w.t.Fatalf("create project: %v", err)
 	}
+	w.allowAll()
 	return p
+}
+
+// allowAll lets the project use every computer, as before a project asked for one; askFirst takes them away again.
+func (w *world) allowAll() {
+	w.t.Helper()
+	if _, err := w.pool.Exec(w.ctx, `UPDATE projects SET machines = ARRAY(SELECT id FROM machines WHERE status = 'approved')`); err != nil {
+		w.t.Fatalf("allow machines: %v", err)
+	}
 }
 
 // link is a connected computer's socket: it keeps what was pushed down it.
@@ -128,6 +137,7 @@ func (w *world) machine(id string, facts computers.Facts) store.Machine {
 	if err != nil {
 		w.t.Fatalf("approve machine: %v", err)
 	}
+	w.allowAll()
 	return m
 }
 

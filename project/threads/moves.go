@@ -3,6 +3,7 @@ package threads
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"example.com/app/shared/common/wire"
 
@@ -40,16 +41,16 @@ func (s *Hub) Restart(ctx context.Context, id, from string) error {
 	return nil
 }
 
-// ReplacePaused tries to place every paused thread again.
+// ReplacePaused tries to place every paused thread again, and every thread that waits for you to allow a machine.
 func (s *Hub) ReplacePaused(ctx context.Context) {
 	s.placeMu.Lock()
 	defer s.placeMu.Unlock()
-	ts, err := s.q.ListThreadsByState(ctx, []string{"paused"})
+	ts, err := s.q.ListThreadsByState(ctx, []string{"paused", "needs_you"})
 	if err != nil {
 		return
 	}
 	for _, t := range ts {
-		if t.Reason == PausedByYou {
+		if t.Reason == PausedByYou || (t.State == "needs_you" && !strings.HasPrefix(t.Reason, WaitsForMachine)) {
 			continue
 		}
 		if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {

@@ -109,6 +109,7 @@ func (s *Service) Row(ctx context.Context, p store.Project) *pb.Project {
 	out.Unread, _ = s.q.CountUnread(ctx, store.CountUnreadParams{Stream: eventlog.ChatStream(p.ID), After: p.ReadSeq})
 	out.LastMessage = s.lastMessage(ctx, p.ID)
 	out.CoordinatorState = s.hostState(p)
+	out.MachinesOnce = s.machinesOnce(ctx, p)
 	return out
 }
 

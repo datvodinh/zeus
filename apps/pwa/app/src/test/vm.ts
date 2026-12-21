@@ -126,6 +126,7 @@ export function questionVm(over: Partial<QuestionVm> = {}): QuestionVm {
     answeredFrom: "",
     answeredBy: "",
     createdMs: 0,
+    machines: [],
     ...over,
   };
 }

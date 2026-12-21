@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import Components
 import CoreFFI
@@ -65,8 +66,8 @@ struct CoordinatorSheet: View {
     }
 }
 
-/// A project's Settings: the project's name, instructions, which threads can see each other, and the
-/// computer its coordinator runs on.
+/// A project's Settings: the project's name, instructions, which threads can see each other, the computer its
+/// coordinator runs on and the machines it may use.
 struct ProjectSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -79,16 +80,19 @@ struct ProjectSettings: View {
     @State private var visibility = "project"
     @State private var look = ""
     @State private var tone = "1"
+    @State private var access: [String: MachineAccess] = [:]
     @State private var busy = false
     @State private var error = ""
 
     var body: some View {
         let p = model.project(project)
-        let dirty =
+        let edited =
             p.map {
                 $0.name != name || $0.instructions != instructions || $0.sessionVisibility != visibility
                     || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).look != look || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).tone != tone
             } ?? false
+        let machines = changes(p)
+        let dirty = edited || !machines.allow.isEmpty || !machines.revoke.isEmpty
         Page(spacing: 22) {
             Group2(head: "Name") {
                 TextField("Name", text: $name)
@@ -138,6 +142,7 @@ struct ProjectSettings: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("project-coordinator")
             }
+            if let p { ProjectMachines(project: p, edits: $access) }
             Group2(head: "Mascot") {
                 MascotPicker(look: $look, tone: $tone)
             }
@@ -152,6 +157,12 @@ struct ProjectSettings: View {
         .onAppear(perform: fill)
         .onChange(of: p?.name) { _, _ in if !busy { fill() } }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
+    }
+
+    /// The machines a save always allows and the ones it takes back.
+    private func changes(_ p: Project?) -> (allow: [String], revoke: [String]) {
+        guard let p else { return ([], []) }
+        return MachineAccess.changes(access) { p.access($0) }
     }
 
     private func fill() {
@@ -169,21 +180,25 @@ struct ProjectSettings: View {
         busy = true
         error = ""
         defer { busy = false }
+        let machines = changes(p)
+        let req = Params.projectUpdate(
+            .with {
+                $0.id = p.id
+                $0.name = name.trimmingCharacters(in: .whitespaces)
+                $0.instructions = instructions
+                $0.repos = p.repos
+                $0.sessionVisibility = visibility
+                $0.icon = p.icon
+                $0.color = p.color
+                $0.avatar = "\(look)-\(tone)"
+                $0.allowMachines = machines.allow
+                $0.revokeMachines = machines.revoke
+            })
         do {
-            _ = try await client.call(
-                .projectUpdate(
-                    .with {
-                        $0.id = p.id
-                        $0.name = name.trimmingCharacters(in: .whitespaces)
-                        $0.instructions = instructions
-                        $0.repos = p.repos
-                        $0.machines = p.machines
-                        $0.sessionVisibility = visibility
-                        $0.icon = p.icon
-                        $0.color = p.color
-                        $0.avatar = "\(look)-\(tone)"
-                    }), { if case .project(let x) = $0 { x } else { nil } })
+            // Always allowing a machine takes Face ID: the broker says so and the save is sent again after it.
+            try await ApproveDraft.stepped(req, client: client, model: model)
             await model.loadProjects()
+            access = [:]
             model.show("Saved")
             if popover { nav.projectSettings = nil }
         } catch {

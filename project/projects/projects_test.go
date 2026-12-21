@@ -3,6 +3,7 @@ package projects
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -27,6 +28,20 @@ type fakeHost struct {
 	stopped  []string
 	// sending runs before an event is taken, so a test can hold one back.
 	sending func()
+	// notStepped is a session that has not confirmed with its passkey lately; once is what OnceWaiting answers.
+	notStepped bool
+	once       []string
+	machines   []string
+}
+
+func (h *fakeHost) SteppedUp(context.Context, who.Identity) bool { return !h.notStepped }
+
+func (h *fakeHost) OnceWaiting(context.Context, string) []string { return h.once }
+
+func (h *fakeHost) MachinesSet(_ context.Context, project, _ string, allowed, revoked []string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.machines = append(h.machines, project+" +"+strings.Join(allowed, ",")+" -"+strings.Join(revoked, ","))
 }
 
 func (h *fakeHost) StopRun(_ context.Context, machine, run string) {

@@ -9,7 +9,6 @@ import (
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -79,25 +78,6 @@ func TestPlaceNeverGivesAThreadASecondActiveRun(t *testing.T) {
 	}
 	if n := len(l.assigned()); n > 1 {
 		t.Fatalf("the computer was assigned %d runs", n)
-	}
-}
-
-func TestPlaceKeepsAProjectOnTheComputersItIsLimitedTo(t *testing.T) {
-	w := newWorld(t)
-	w.project()
-	w.computer("m1")
-	w.computer("m2")
-	if _, err := w.pool.Exec(w.ctx, `UPDATE projects SET machines = '{name-m2}' WHERE id = 'p1'`); err != nil {
-		t.Fatal(err)
-	}
-	for range 3 {
-		th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := pgval.Text(w.activeRun(th.Id).MachineID); got != "m2" {
-			t.Fatalf("placed on %s, the project is limited to m2", got)
-		}
 	}
 }
 
