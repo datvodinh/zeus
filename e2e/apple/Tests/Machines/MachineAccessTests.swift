@@ -52,8 +52,14 @@ final class MachineAccessTests: AppCase {
         let row = el("inbox-question")
         see(row, 30)
         row.tap()
+        let page = el("machine-page")
+        see(page)
+        see(el("machine-status"))
         tap("machine-once")
-        try await eventually("the project has linux-02 for this thread", 20) {
+        // A touch made while the page still slides in misses the button. The page leaves when the answer is taken.
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: page)
+        if XCTWaiter.wait(for: [left], timeout: 5) != .completed { tap("machine-once") }
+        try await eventually("the project has linux-02 for this thread", 30) {
             let now = try await access(p)
             return now.always.isEmpty && now.once == [box]
         }
