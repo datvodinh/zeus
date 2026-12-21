@@ -12,6 +12,12 @@ final class MachineAccessTests: AppCase {
         (((try await broker.do(["questionList": [:]])["questions"] as? JSON)?["questions"] as? [JSON]) ?? []).count
     }
 
+    /// Whether an element leaves the screen in time. Not async: XCTWaiter's wait is not for asynchronous code.
+    private func leaves(_ e: XCUIElement, _ timeout: TimeInterval) -> Bool {
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: e)
+        return XCTWaiter.wait(for: [left], timeout: timeout) == .completed
+    }
+
     /// A thread that waits for the machine it was placed on; returns the project and the machine.
     private func asking() async throws -> (project: String, machine: String) {
         broker.asksFirst = true
@@ -57,8 +63,7 @@ final class MachineAccessTests: AppCase {
         see(el("machine-status"))
         tap("machine-once")
         // A touch made while the page still slides in misses the button. The page leaves when the answer is taken.
-        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: page)
-        if XCTWaiter.wait(for: [left], timeout: 5) != .completed { tap("machine-once") }
+        if !leaves(page, 5) { tap("machine-once") }
         try await eventually("the project has linux-02 for this thread", 30) {
             let now = try await access(p)
             return now.always.isEmpty && now.once == [box]
