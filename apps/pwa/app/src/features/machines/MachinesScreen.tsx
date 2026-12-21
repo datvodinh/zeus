@@ -6,6 +6,7 @@ import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { useHold } from "../../components/menu/useHold.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { usePress } from "../../hooks/usePress.ts";
 import { useWide, useWideWindow } from "../../hooks/useWide.ts";
@@ -133,7 +134,37 @@ function hostedWord(m: MachineVm): string {
   return n === 1 ? "1 project" : `${n} projects`;
 }
 
+/** A machine's tile with its menu by right-click or hold: Open, and its editor for a computer that runs threads. */
 function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
+  const hold = useHold(() => ({
+    testId: "machine-menu",
+    items: [
+      {
+        label: "Open",
+        icon: "chevR",
+        onSelect: () => navigate(`/machines/${m.id}`),
+        testId: "hold-open-machine",
+      },
+      ...(m.role === "capability" || m.role === "coordinator"
+        ? []
+        : [
+            {
+              label: "Open in Editor",
+              icon: "code" as const,
+              onSelect: () => navigate(`/machines/${m.id}/editor`),
+              testId: "hold-edit-machine",
+            },
+          ]),
+    ],
+  }));
+  return (
+    <div {...hold} style={{ display: "contents" }}>
+      <MachineTile m={m} working={working} />
+    </div>
+  );
+}
+
+function MachineTile({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
   if (m.role === "capability")
     return (
       <MachineCard

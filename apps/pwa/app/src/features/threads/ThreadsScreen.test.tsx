@@ -156,3 +156,14 @@ test("with no artifacts there is no row", () => {
   expect(screen.queryByTestId("artifacts-row")).toBeNull();
   expect(screen.queryByTestId("artifact-chip")).toBeNull();
 });
+
+test("a right-click on a thread's row opens the thread's menu", async () => {
+  show({ threads: [threadVm({ id: "w1", title: "Old work", state: "working" })] });
+  const { ContextMenuHost } = await import("../../components/menu/ContextMenu.tsx");
+  const { render, fireEvent } = await import("@testing-library/react");
+  render(<ContextMenuHost />);
+  fireEvent.contextMenu(screen.getByTestId("thread-card"));
+  expect(screen.getByTestId("thread-menu")).toBeTruthy();
+  await userEvent.click(screen.getByTestId("hold-open-thread"));
+  expect(location.pathname).toBe("/t/w1");
+});

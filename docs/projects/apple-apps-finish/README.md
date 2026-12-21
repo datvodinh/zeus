@@ -214,7 +214,7 @@ Changed in the build (P3, 2026-12-12):
 - Open in New Window shows while the thread's screen is live (`screen.live`), with Pause in the menu's top section,
   which now also shows for it alone.
 - The picture run may not open menus or press Command comma, so a DEBUG launch setting, `E2E_SETTINGS=1`, opens the
-  Settings window at launch; `mac_pictures_settings.py` takes `Msettings` and `Msettings-general`, and the search
+  Settings window at launch; `mac_pictures_settings.py` takes `Msettings` and `Msettings-appearance` (the window is tabs since 2026-12-20), and the search
   board presses a message hit and takes `Mfound`.
 - The cleanup P2 left: `Nav.compact` is gone with every branch for its false value. Removed: the chat's and the
   thread's wide inspectors (`WideInspector`) and the thread's wide toolbar; the list beside a detail in Agents,

@@ -1,5 +1,5 @@
 import { type ApprovalVm, stepped } from "@app/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
@@ -91,6 +91,21 @@ export function Detail({
       setErr((e as Error).message);
     }
   };
+  // Command Return approves what is on screen, as the Mac's default button does.
+  const approveNow = useRef(approve);
+  useEffect(() => {
+    approveNow.current = approve;
+  });
+  useEffect(() => {
+    if (decided) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+      e.preventDefault();
+      void approveNow.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [decided]);
   const facts = factLines(a.facts);
   const machineName = fleet.machines.find((m) => m.id === a.machine)?.name ?? a.machine;
   const offerWhy =
@@ -167,7 +182,13 @@ export function Detail({
             <button type="button" className="mbtn dest" onClick={deny} data-testid="deny">
               Deny
             </button>
-            <button type="button" className="mbtn pri" onClick={() => void approve()} data-testid="approve">
+            <button
+              type="button"
+              className="mbtn pri"
+              title="Approve (⌘Return)"
+              onClick={() => void approve()}
+              data-testid="approve"
+            >
               Approve
             </button>
           </div>

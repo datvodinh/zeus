@@ -1,5 +1,6 @@
 import type { FileEntry } from "@app/protocol";
 import { FileIcon, fileGlyph, Icon } from "@app/ui";
+import type { HoldProps } from "../menu/useHold.ts";
 import { isDir, thumbURL } from "./words.ts";
 
 /** One file or folder (Files.swift, FileRow): the icon, the name over its line, a count for folders, a chevron. */
@@ -12,6 +13,7 @@ export function FileRow({
   count,
   highlight,
   testId,
+  hold,
   onClick,
 }: {
   project: string;
@@ -22,6 +24,8 @@ export function FileRow({
   count?: number;
   highlight?: boolean;
   testId?: string;
+  /** The row's menu, by right-click or hold (`useHold`). */
+  hold?: HoldProps;
   onClick: () => void;
 }) {
   const dir = isDir(entry);
@@ -29,6 +33,7 @@ export function FileRow({
   const image = !dir && entry.mime.startsWith("image/");
   return (
     <button
+      {...hold}
       type="button"
       className={highlight ? "frow fresh" : "frow"}
       onClick={onClick}

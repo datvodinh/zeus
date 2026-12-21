@@ -4,8 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// The composer (design system 11, 60, 67 and 69): one glass row, 56 tall, growing upward to six lines. On iPhone it
-/// is two rows while you write: the text, and under it +, the model capsule, the mic and Send, which slide there
-/// (`ComposerLayout`); a touch outside folds it back with your draft in it. An answer in your own words has its chip above.
+/// is two rows while you write (`ComposerLayout`), and a touch outside folds it back with your draft in it. The Mac's
+/// is always two rows, with 28 buttons. An answer in your own words has its chip above.
 struct Composer: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
@@ -45,7 +45,8 @@ struct Composer: View {
         // The Mac's and the iPad's bars have room for the capsule beside your words. The iPhone's bar is one row at
         // rest, draft or not, and two while you write: the words on top, then +, the capsule, the mic and Send.
         let roomy = nav.desk
-        let tall = !roomy && (focused || dictation.on)
+        let mac = DeskLook.pointer
+        let tall = mac || (!roomy && (focused || dictation.on))
         let capsule = nav.answering == nil && editing == nil ? modelPick : nil
         VStack(alignment: .leading, spacing: 6) {
             if let q = quote {
@@ -59,7 +60,7 @@ struct Composer: View {
                 ReplyCard(ref: m) { MessageActions.shared.replying = nil }
             }
             if let project, nav.answering == nil { ComposerTray(project: project) }
-            ComposerLayout(tall: tall) {
+            ComposerLayout(tall: tall, capsuleTrails: mac) {
                 plus.barPart(.plus)
                 TextField(
                     ph, text: dictation.on ? .constant(joined) : $text,
@@ -67,14 +68,14 @@ struct Composer: View {
                 )
                 .font(Theme.F.chat)
                 .lineSpacing(4)
-                .lineLimit(1...6)
+                .lineLimit(mac ? 2...10 : 1...6)
                 .focused($focused)
                 .onKeyPress(.upArrow) { upEdit() }
                 .onKeyPress(.escape) { dropEdit() }
                 .disabled(dictation.on)
-                .padding(.vertical, 8)
+                .padding(.vertical, mac ? 4 : 8)
                 .padding(.horizontal, tall ? 8 : 0)
-                .frame(minHeight: 40)
+                .frame(minHeight: side)
                 .onSubmit(submit)
                 #if os(macOS)
                     .textFieldStyle(.plain)
@@ -99,9 +100,9 @@ struct Composer: View {
                     .padding(.horizontal, 8).padding(.bottom, 4)
             }
         }
-        .padding(nav.desk ? 5 : 8)
+        .padding(nav.desk && !mac ? 5 : 8)
         .frame(minHeight: CGFloat(56).kit)
-        .glassEffect(Theme.glass, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: mac ? DeskLook.bubbleRadius : 28))
         // The bar grows because the keyboard comes, so it moves on the keyboard's curve and not on one of its own.
         .animation(.keyboard, value: tall)
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
@@ -141,6 +142,9 @@ struct Composer: View {
             .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
         #endif
     }
+
+    /// A round button of the bar: 28 under the Mac's pointer, 40 under a finger.
+    private var side: CGFloat { DeskLook.pick(DeskLook.control, pad: 40) }
 
     /// Typed words, then the spoken ones as they come.
     private var joined: String {
@@ -222,6 +226,7 @@ struct Composer: View {
                     circle("plus", "Add", fill: Theme.overlay(0.1), ink: Theme.text)
                 }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                .help("Add")
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("composer-plus")
             }
@@ -241,13 +246,14 @@ struct Composer: View {
             if dictation.on {
                 Waveform(levels: Array(dictation.levels.suffix(5)))
                     .frame(width: 22, height: 18)
-                    .frame(width: 40, height: 40)
+                    .frame(width: side, height: side)
                     .background(Circle().fill(Theme.overlay(0.18)))
             } else {
                 circle("mic", "Dictate", fill: .clear, ink: Theme.text)
             }
         }
         .buttonStyle(.plain)
+        .help(dictation.on ? "Stop Dictating" : "Dictate")
         .accessibilityLabel(dictation.on ? "Stop dictating" : "Dictate")
         .accessibilityIdentifier(dictation.on ? "dictation-stop" : "dictate")
     }
@@ -265,10 +271,12 @@ struct Composer: View {
             } label: {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.text)
                     .frame(width: 11, height: 11)
-                    .frame(width: 40, height: 40)
+                    .frame(width: side, height: side)
                     .background(Circle().fill(Theme.overlay(0.18)))
             }
             .buttonStyle(.plain)
+            .keyboardShortcut(".", modifiers: .command)
+            .help("Stop (\u{2318}.)")
             .accessibilityLabel("Stop")
             .accessibilityIdentifier("stop")
         } else {
@@ -279,6 +287,7 @@ struct Composer: View {
             }
             .buttonStyle(.plain)
             .disabled(!(ready || dictation.on) || busy)
+            .help(editing != nil ? "Save (Return)" : "Send (Return)")
             .accessibilityLabel(editing != nil ? "Save" : "Send")
             .accessibilityIdentifier("send")
             .keyboardShortcut(.return, modifiers: .command)
@@ -289,7 +298,7 @@ struct Composer: View {
         Image(systemName: symbol)
             .font(.scaled(size: symbol == "arrow.up" || symbol == "checkmark" ? 16 : 19, weight: weight))
             .foregroundStyle(ink)
-            .frame(width: 40, height: 40)
+            .frame(width: side, height: side)
             .background(Circle().fill(fill))
             .contentShape(Circle())
             .animation(.fade, value: fill)

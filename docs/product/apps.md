@@ -88,9 +88,16 @@ section of both pages at phone and desktop widths (`docs/engineering/ci.md`). A 
 
 One window, the desk (`App/Desk/DeskRoot.swift`, design in `zeus/design-system/mac/mac-spec.md` v1.1): a
 `NavigationSplitView` with the sidebar and the main column, and the pane as its trailing inspector, all as the system
-draws them (the spec's "System window chrome": no hand-built panels). It is the iPhone app laid side by side, not a
-second set of screens. An iPad in a regular width draws the same desk; what only the Mac has stays in `App/Mac` (the
-iPad's differences are at the end of this section):
+draws them (the spec's "System window chrome": no hand-built panels). It is the iPhone app's pages laid side by
+side, not a second set of screens, drawn for a pointer and a keyboard at the Mac's own sizes
+([design system, Scale](design/design_system/01_foundations.md#scale) and
+[The desk](design/design_system/03_layout_and_elements.md#the-desk)). An iPad in a regular width draws the same desk
+at touch sizes; what only the Mac has stays in `App/Mac` (the iPad's differences are at the end of this section):
+
+- A part that differs between the two desks picks in one place: `DeskLook.pointer` (`DesignSystem/DeskLook.swift`)
+  is true on the Mac only, and `DeskLook` holds the pointer's sizes from the `native.desk` tokens with the row
+  fills (`deskRowFill`: white 10% selected, 5% under the pointer; `deskHover`; `deskPaneRow`). The columns' widths
+  are `DeskColumns.mac` and `DeskColumns.pad` in `AppRules` (`Desk.swift`), read through `DeskMetrics.columns`.
 
 - `Nav` moves the iPhone's stacks on the desk too, with `desk` true. `nav.tab` picks the main column: the open
   project's chat, Inbox, Schedules or Machines. What the iPhone pushes over the chat (the Overview, a thread, a
@@ -100,35 +107,52 @@ iPad's differences are at the end of this section):
 - The pane (`DeskPaneColumn`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
   with a thread's own back button calling `nav.back()`. It has no navigation stack of its own, because a stack
   inside the inspector pushes over the whole main column on macOS 27 and the chat disappears.
-- The chat's toolbar is one block (`Features/Chat/ChatBar.swift`) so that its order holds: the project capsule in the
-  center, and on the right the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
-  `Features/Thread/ThreadMore.swift`, while it shows a thread), a fixed space, then the threads button as the
-  window's last item. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
-  painted one step lighter than the window by a faint white wash over all of it. It is 450 wide until you drag its
-  edge, between 360 and what leaves the main column 400 (`Desk.paneMax`). Its content is inset 16, and its
+- The chat's toolbar is one block (`Features/Chat/ChatBar.swift`) so that its order holds: on the Mac the project's
+  title leading (its Mochi, its name, and the status as a second line: `ChatStatusLine(inline:)`), which opens
+  Project Settings as a popover (`ProjectSettingsPopover`; its Coordinator row opens `CoordinatorSheet`); on an iPad the project capsule in the center with the status capsule under the bar. On the right
+  sits the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
+  `Features/Thread/ThreadMore.swift`, while it shows a thread), then the threads button as the window's last item;
+  on the Mac the two share the system's group, on an iPad a fixed space parts them. With the Mac's title leading,
+  an empty centered item (`DeskBarCenter` in `App/Desk/DeskBar.swift`), declared first in the block that holds a
+  page's buttons, keeps them at the trailing end: without it the system lays them out right after the title. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
+  painted one step lighter than the window by a faint white wash over all of it. It is 400 wide until you drag its
+  edge, between 320 and what leaves the main column 400 (`DeskColumns.paneMax`); an iPad's is 450 and stops at 360. Its content is inset 16, and its
   first row (the Overview's tabs, or a page's back button and capsule) is centered 78 from the window's top.
 - Every toolbar button on the Mac is a plain button the system draws (New Project, plus, the thread's menu, threads,
-  the Schedules and Machines buttons), so they share one look and dim together in an inactive window. Two actions
-  side by side are two circles with a fixed toolbar spacer between them. The threads button is the system's
+  the Schedules and Machines buttons), so they share one look and dim together in an inactive window, and each has
+  a tooltip with its name and key (`.help`). The threads button is the system's
   prominent button in white 20% while the pane is open. The system clips a button's label to its 36 circle, so the
   threads button's needs-you dot is placed from the glyph's center (+8, -10.5) and sits whole inside the circle,
   clear of the glyph.
 - A thread's last item rests clear of the fade above the input bar (`BottomFade`, shared with the iPhone): the fade
   starts under it and is solid by the bar's top edge, so content dims only while it scrolls under.
-- Machines (`DeskMachines`) is Machines, Agents and Connections as a segmented control centered in the toolbar: the
+- Machines (`DeskMachines`) is Machines, Agents and Connections as a segmented control centered in the toolbar
+  (the regular control, 300 wide, on the Mac): the
   tiles four across in a column up to 1062 wide, Agents and Connections as the same grouped list in the reading
   column (`Features/Machines/ConnectionList.swift` gives Connections the Agents page's look on the Mac). Agents
   has no plus, so a hidden one holds its place in the toolbar and the tabs do not move between the three pages.
-- Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
-  split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
-  wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`deskPage`), since the
+- Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's range, 200 to
+  320, on the split view's own item and puts its edge at 240 on a first launch, since
+  `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144 wide; after that the edge is where
+  you dragged it. The toolbar's background is hidden and root pages draw their own soft edge under it (`deskPage`), since the
   system's scroll edge is a lighter band as wide as the reading column. The iPad's split view needs neither.
 - The sidebar (`DeskSidebar`): New Project at its top, the search field, Inbox (with the needs-you count),
-  Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
-  right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.
+  Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView`; right-click pins, mutes
+  or archives), and the account with Settings and Sign Out pinned to the bottom. On the Mac the rows are the
+  pointer's (32, a project on two lines at 44: `ProjectRowView(line:)`), and the sidebar hides with the system's own
+  button and View, Hide Sidebar (`SidebarCommands`). After a click in it, Up and Down open the place a row away
+  (`DeskSidebarKeys`). An iPad's is 306 and fixed, with its rows at touch size.
+- Inbox on the Mac is a list beside its item (`DeskInbox`): `InboxScreen(selected:pick:)` in a 340 column and
+  `InboxItemScreen(split:)` in the rest, the first item shown until you pick one. Up and Down move through the
+  list. Beside the list Deny and Approve are a dialog's buttons, 30 tall at the trailing end (`deskDialog`). With nothing waiting it is the empty page alone. An iPad's list pushes the item's page.
+- A message under the Mac's pointer shows React, Reply, Copy and More at its top trailing corner
+  (`Feed/Actions/HoverActions.swift`, on every bubble and the agent's text). They are the right-click menu's own
+  items (`MessageMenuItems`), so the two never differ.
+- A thread in the Mac's pane has one header row (`Features/Thread/ThreadHead.swift`): a plain Back, the title over
+  where it stands, and the count. The iPad and the iPhone keep the stacked header.
 - Search is the Command K palette (`DeskPalette`, shown while `nav.searching`): one glass panel over the dimmed
   window listing projects, threads, messages and files by kind, up to eight rows with their labels before it
-  scrolls (it never ends on a label). It has one highlight, on the first row until the arrows or a moving pointer
+  scrolls (it never ends on a label). On the Mac a row is one 36 line with its kind's glyph; on an iPad two lines. It has one highlight, on the first row until the arrows or a moving pointer
   take it; Return opens it, Escape closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
   A message opens its project's chat scrolled to the message, in the middle (`nav.reveal`, `FoundMessage` in
   `AppRules`), and its row shows the found-message fill, white at 13% as a selected sidebar row, fading out over 1.5 s
@@ -152,18 +176,31 @@ iPad's differences are at the end of this section):
 - A pull request or a thread's changes (`MacChangePane`) is a page of the pane: the same head, checks, file rows and
   stacked diff as the iPhone's page, with Merge pinned at the end. Expand opens `MacDiffWindow`, a window of its own per
   change (`MacScenes`, id `diff`, 1196 by 640): files on the left, Unified or Split, and Merge.
-- Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
-  the Mac's rows: Agents Ask Before, Network and Show in menu bar, then General (Time Zone, Model for New Threads) and
-  Advanced, each pushed inside the window with a back button, as on the iPhone.
-- With no projects, the main column is the first run board (`DeskFirstRun`): Mochi, "Welcome to" the app and New
-  Project. The sidebar keeps its three places.
-- Pages keep to the reading column, `min(720, width - 86)` (`DeskColumn`). The input bar is the iPhone's (plus, field,
-  mic, send) at 50 tall, and the composer itself keeps its bottom edge 20 above the window's in both columns. Under 1100
-  wide with the pane open, the sidebar hides and its button shows at the toolbar's leading edge (`Desk.sidebarHidden`).
-- Sizes are the iPhone's at 0.9: `TextScale` multiplies text, `.grown` metrics and `.kit` sizes by 0.9 on the desk
-  (`Sizes` in `AppRules`), and the Text size setting steps from there. Sizes that only the desk has are written in
-  Mac points (`Font.mac`, `DeskMetrics`).
-- The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
+- Settings is the system Settings window as tabs (`App/Mac/MacSettings.swift`, 640 wide): General, Appearance,
+  Approvals, Notifications, Network, Account, Backup and Advanced, each the page the iPhone pushes for that group,
+  and the window reopens on the tab you left (`settingsTab`). A cell in General's form takes the form's inset
+  (`deskForm`).
+- What the iPhone opens as a sheet opens at its control or in the pane on the Mac: the model capsule's picker is a
+  popover over the capsule (`ModelCapsule`), a thread's Details cover the thread in the pane (`ThreadDetailsHost`;
+  a Debug build started with `E2E_THREAD_DETAILS=1` opens them with the thread, for the pictures),
+  and the pane's All files (behind the Files tab's cards) are dense rows under small labels (`Features/Files/FileDense.swift`: `FileDenseRow`,
+  `FileGroup`).
+- With no projects, the main column is the first run board (`DeskFirstRun`): Mochi, "Welcome to" the app, New
+  Project and, while it lasts, Getting started as a card under it. The sidebar keeps its three places.
+- Pages keep to the reading column, `min(720, width - 86)` (`DeskColumn`). The Mac's input bar is always two rows
+  (`ComposerLayout(tall:capsuleTrails:)`): room to write, two lines to ten, over the plus, the model capsule, the mic
+  and Send at 28, and Command Period presses Stop. An iPad's is the iPhone's bar at 50 tall. The composer keeps its
+  bottom edge 20 above the window's in both columns. Under 1000 wide with the pane open (1100 on an iPad), the
+  sidebar hides and its button shows at the toolbar's leading edge (`DeskColumns.sidebarHidden`).
+- Sizes come in three sets (`Sizes` in `AppRules`): the iPhone's, an iPad's desk at 0.9, and the Mac's at 0.8 with
+  nothing under 10 points and the chat's text at 15. `TextScale` multiplies text, `.grown` metrics and `.kit` sizes
+  by the set's factor, and the Text size setting steps from there (View, Bigger and Smaller on the Mac). Sizes that
+  only the desk has are written in Mac points (`Font.mac`, `DeskMetrics`, `DeskLook`).
+- A sheet on the Mac is a dialog: the title leads, and Cancel and the main button sit at the trailing end of the
+  foot at 30 tall (`PillButtonStyle` inside a sheet, `CreateButton`). New Project (520 wide) and Add a Machine are
+  drawn this way; a sheet that has not been redrawn keeps the iPhone's layout with these buttons.
+- The window is at least 800 by 520, reopens the last project and remembers whether its pane was open. The account
+  is the `Settings` scene.
 - The Go menu's Command 1 to 4 are Chat, Threads, Files and Schedules (`GoPage`): the open project's chat, then its
   Overview in the pane on that tab.
 - The iPad (an iPad in a compact width, Slide Over or a narrow split, is the iPhone; `AppLayout`): the account row's
@@ -173,16 +210,21 @@ iPad's differences are at the end of this section):
   pages have no segmented control. The palette's rows take a tap; arrows, Return and Escape work from a keyboard.
   Escape gives a filled page back to the pane, then closes the live frame, then the pane, from a hardware keyboard
   too: a key command, off while it would close nothing.
-- The iPad's sizes follow its layout (`SizesFollowLayout`): its desk is the Mac's window at the Mac's sizes (chat
-  text 19, the input bar 50 tall, round buttons 40), and its compact width is the iPhone at the iPhone's. Each
+- The iPad's sizes follow its layout (`SizesFollowLayout`): its desk is the Mac's window at touch sizes, the
+  iPhone's at 0.9 (chat text 19, the input bar 50 tall, round buttons 40), and its compact width is the iPhone at
+  the iPhone's. Each
   layout keeps its own Text size step (`textSizeDesk` and `textSize`), so the desk opens on the Mac's sizes whatever
   the iPhone layout was left on. A round button drawn at 40 still takes a touch across 44 (`kitTouch`), and the
   system's own text (menus, alerts) is one Dynamic Type step under the chosen one. A thread or New thread in the
   pane leaves the navigation bar shown, since on an iPad that bar is the desk's toolbar: the thread's ··· menu is
   the system's button there, as on the Mac, and the iPhone's own glass circle only in the iPhone's header row.
 
-- The keyboard (`AppCommands`; the iPad's too with a hardware keyboard): Command N New Project, Command Shift N a
-  new message, Command K search, Command 1 to 4 the project's pages, Command Option I the threads. In the composer
+- The keyboard (`AppCommands`; the iPad's too with a hardware keyboard): Command N New Project, Command T a new
+  thread, Command Shift N a new message, Command K search, Command 1 to 4 the project's pages, Command Option I the
+  threads, Command Shift I Inbox, Command Shift M Machines, Command [ Back, Command Option Down and Up the next and
+  previous project (`Desk.neighbor`), Command I Project Settings, Command R Reload, Command Shift R Resolve, and
+  Command Plus, Minus and 0 the Text size; the Project menu also has Pin, Mute and Archive for the open project and
+  the Thread menu Stop ([the desk's keys](design/design_system/06_interaction_and_states.md#the-desks-keys)). In the composer
   Return sends on the Mac, Shift Return adds a line and Command Return sends; Up in an empty composer puts your last
   message of that chat or thread in it to edit, as Edit in its menu does, and Escape drops the edit.
 - The web composer keeps a sent message's words until the broker has it, so a refused send leaves them to send again;
@@ -199,7 +241,8 @@ iPad's differences are at the end of this section):
   drop: its messages carry no files. A sent attachment, a file chip and a row in Files drag out to Finder or another
   app as the file, downloaded when it is dropped (`fileDrag`).
 
-Not built yet on the Mac: the Mac layouts of Machines and the sheets ([gaps.md](../engineering/gaps.md)).
+Not built yet on the Mac: the Mac layout of Machines, and the dialogs other than New Project and Add a Machine
+([gaps.md](../engineering/gaps.md)).
 
 ## Client core
 
@@ -260,22 +303,29 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
 - `apps/pwa/app/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
   credentials, settings, files, git.
 - **The wide window is the Mac app's window** (`app/mac/`, owner's choice 2026-12-07: "exact Mac copy"). At 700 px
-  and wider the web draws the Mac's three columns: the sidebar (306, `MacSidebar.tsx`), the main column and the pane
-  (`MacShell.tsx`: 450 until you drag its left edge, `PaneEdge.tsx`; never under 360, the main column never under
-  400; the arrow keys move the focused edge, a double click sets 450 again, and the browser keeps the width). The sidebar has New Project (the plus at its top), the search capsule (⌘K opens the palette,
+  and wider the web draws the Mac's three columns at the pointer desk's sizes
+  ([The desk](design/design_system/03_layout_and_elements.md#the-desk); the styles are `app/mac/styles/`, with
+  sheets and menus drawn beside the window scoped by `[data-desk]`): the sidebar (`MacSidebar.tsx`: 240 until you
+  drag its right edge, between 200 and 320; Hide Sidebar at its top or Control Command S hides it, Show Sidebar at
+  the main column's leading edge brings it back, and the browser keeps both, `side.ts`), the main column and the pane
+  (`MacShell.tsx`: 400 until you drag its left edge, `PaneEdge.tsx`; never under 320, the main column never under
+  400; the arrow keys move the focused edge, a double click sets 400 again, and the browser keeps the width). The sidebar has New Project (the plus at its top), the search field (⌘K opens the palette,
   `Palette.tsx`: with nothing typed the newest threads and every project; typed, the Mac's four groups from
   `components/search/hits.ts`: Projects (4), Threads (6, by title or goal), Messages (6, from the chats the app holds;
   one opens its project's chat) and Files (6, `files.search` over every project once typing pauses; one opens the
-  viewer)), the round-icon rows Inbox (with its count), Schedules
-  and Machines, the projects as the Mac's chat list (a Mochi avatar, the name and time, two lines of the latest
+  viewer)), the 32 rows Inbox (with its count), Schedules
+  and Machines, the projects as the Mac's chat list (a Mochi avatar, the name and time, one line of the latest
   message, the question or unread count, a working dot) and the account row, whose menu has Settings… and Sign Out.
-  The main column is the project's chat under a toolbar with the centered glass capsule (avatar and name; it opens
-  Project Settings, see below) and the threads button; under it the status line ("All quiet", "2 working · 1 needs
-  you", the coordinator's computer off or restoring). The pane is the project's Overview (Threads, Files, Outputs,
+  The arrow keys move through its rows, and through the rows of the pane's lists (`lib/arrowKeys.ts`). The window
+  is named after the open project (`app/mac/title.ts`).
+  The main column is the project's chat under a toolbar line whose title leads (avatar and name; it opens
+  Project Settings, see below) with the status as its second line ("All quiet", "2 working · 1 needs
+  you", the coordinator's computer off or restoring), and the threads button at its trailing end. The pane is the project's Overview (Threads, Files, Outputs,
   Schedules under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
-  the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
+  the Coordinator page. Under 1000 px with the pane open the sidebar tucks away behind a show-sidebar button.
   Inbox, Schedules (the agenda) and Machines (Machines, Agents and Connections tabs, `MachinesPage.tsx`) open in the
-  main column; `/library` opens the last project's Overview on Outputs, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced (the Mac's Settings window has no Usage), and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Connection) covers the whole window, wherever the page that opens it sits. Old
+  main column; `/library` opens the last project's Overview on Outputs, where its Library is. Settings opens over the app as a window of tabs, 640 wide (`features/settings/SettingsTabs.tsx`): General, Appearance, Approvals, Notifications, Network, Account (with Backup) and Usage (with Advanced's limits; the Mac's Settings window has no Usage). It reopens on the tab you left, and Escape closes it unless a sheet or a menu is open over it. Under 700 px Settings is the Account page, one list (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Connection) covers the whole window, wherever the page that opens it sits, and on a wide window it is a dialog: the title leading, Cancel and the main button at the trailing end of the foot (`components/form/StepSheet.tsx`, `app/mac/styles/dialogs.css`).
+  The window's keys are `app/mac/keys.ts` ([the desk's keys](design/design_system/06_interaction_and_states.md#the-desks-keys)), and a message under the pointer shows React, Reply, Copy and More (`feed/actions/HoverActions.tsx`). Old
   addresses (`/workers`, `/connections`, `/credentials`, `/machines/credentials`, `/settings/agents`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
   `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
@@ -288,10 +338,11 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   pages, then a Machines label over the tiles; Settings has no Machines, Agents or Connections rows. A page inside the
   pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
 - **Project Settings** (`features/projects/ProjectSettings.tsx`, copied from `ProjectSettingsScreens.swift`): the
-  chat's capsule on a wide window, or the gear on a phone's chat bar, opens it as a sheet: Name, Instructions, Threads
+  chat's title on a wide window (or Command I) opens it as a popover under the title, and the gear on a phone's chat
+  bar as a sheet (`SettingsFrame.tsx`): Name, Instructions, Threads
   See (own thread tree or the whole project), Repositories, a Coordinator row that opens the Coordinator page, and the
   Mascot (`MascotPicker.tsx`: the twelve busts in four columns, then the three fills). Save sends `project.update` with
-  `avatar` as `<look>-<tone>`, and the row, the capsule and the Inbox show the new Mochi. The row menus stay Pin,
+  `avatar` as `<look>-<tone>`, and the row, the chat's title and the Inbox show the new Mochi. The row menus stay Pin,
   Mute and Archive.
 - **Picture in picture** (`components/pip/PipTile.tsx`, `lib/pip.ts`, copied from `PipScreen`): leaving a working
   thread while its screen is open big floats that screen in a tile over the app, inside the tab: the picture, what it
@@ -332,7 +383,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
   thread's glass capsule (its icon, title and the plan count "2/5"; a click drops the plan's steps from under it,
   `PlanCapsule.tsx`, [design system 04](design/design_system/04_components_and_assets.md#the-plan)), then the status line, which reads "Done · 12:02" once the
-  thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
+  thread is at rest. On a wide window that header is one row: a plain Back, the title over the status, and the
+  plan count at the trailing end. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
   who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble,
   folded to six lines with Show more when it is long (`feed/Brief.tsx`, `briefFold.ts`); a
   note the coordinator sends later is a gray bubble labelled Coordinator where it arrived, folded the same way
@@ -362,7 +414,9 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   you, newest first (`items.ts`): open questions, steps that wait without a question, and sign-ins to finish; a step
   that asks is one row, its question's. A row is the project's Mochi avatar (a computer for what has no project), the
   project and the age, the ask in up to two lines, and where it comes from (`InboxRow` in `@app/ui`). Nothing waiting
-  is Mochi's empty scene. A row opens its page at `/inbox/<id>`: a question's page (`QuestionPage.tsx`: the head,
+  is Mochi's empty scene. On a wide window the list stays, 340 wide, beside the page of the row you selected, the
+  first one until you pick, and Up and Down move through it; on a phone a row pushes its page. A row opens its page
+  at `/inbox/<id>`: a question's page (`QuestionPage.tsx`: the head,
   the question as the title, its options as rows), a step's (`ApprovalDetail.tsx`: the head, the ask, the command and
   facts, Thread and Machine, Deny and Approve pinned to the bottom on a phone, and Ask Why for a schedule, a pairing, a
   credential, a branch push or a write through a capability; there is no Always Allow or Allow This Host, as on the
@@ -509,7 +563,9 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   from the `OnbStep` context the shell sets: Add a Passkey 2, Connect 3, Pair 4, New Project 5). Skip on Pair, and
   on New Project, finishes onboarding with no project (`onboarded` set) into the app.
 - **Getting started** (`features/getting-started`, guided-onboarding D4): after onboarding, the first run's five
-  items head the sidebar (`MacSidebar`, under New Project) and, under 700 wide, the Projects page: Claim the broker
+  items are a card in a wide window's main column (360 wide: under New Project on the welcome page, `FirstRun`, and
+  over Inbox while its list stands alone, never in the sidebar or beside an open item) and, under 700 wide, head the
+  Projects page: Claim the broker
   (done once signed in), Add a passkey (`passkeys` in the auth state), Pair a computer (an approved computer in the
   fleet view), Add the GitHub App (done when `repository.list` says `app` and lists at least one repository, asked
   again when the socket comes back, as it does after the broker restarts to take the App) and Create a project
@@ -594,7 +650,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   claims with email instead. The owner link (`#recover=`) is web only. The Mac runs the same onboarding on a new
   workspace (`Root.swift`, before `DeskRoot`); its pages whose buttons are pinned get Back and Skip as pills over them
   (`MacStepNav`). Skip on Pair or New Project finishes onboarding into the app, as on the web. Getting started
-  (`Features/GettingStarted/GettingStarted.swift`) heads the Inbox on the iPhone, the iPad and the Mac with the web's
+  (`Features/GettingStarted/GettingStarted.swift`) heads the Inbox on the iPhone, the iPad and the Mac, and on a
+  desk also stands under New Project on the welcome page (`DeskFirstRun`); on the Mac it is a 360 card, and it
+  leaves the Inbox's 340 list column once an item is open beside it. It has the web's
   five items and actions (Add a passkey opens the account, Settings on the Mac; Pair a computer opens Add a Machine);
   dismissal is kept on the device (`gettingStarted`).
 - **Confirming (step-up):** Face ID with this device's key first (`Services/DeviceKey.swift`): a Secure Enclave key
@@ -711,8 +769,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   `tall`): your words on top at the full width, and under them the plus, the capsule, then the mic and Send at the
   right. Both shapes are one layout (`Feed/Keyboard/ComposerLayout.swift`), so the buttons slide between them with
   the keyboard and the capsule fades in. A touch outside the bar closes the keyboard and folds it back to one row with the draft in it
-  (`TouchClosesKeyboard`, design system 67). On the Mac, the iPad and the wide web the bar stays one row and the
-  capsule ends the field; on the web under 700 wide a bar with a capsule follows the iPhone, one row at rest and two
+  (`TouchClosesKeyboard`, design system 67). On an iPad's desk the bar stays one row and the capsule ends the
+  field. On the Mac and the wide web the bar is always two rows, the capsule beside the mic
+  ([The message box](design/design_system/03_layout_and_elements.md#the-message-box)); on the web under 700 wide a bar with a capsule follows the iPhone, one row at rest and two
   while you write (`.composer.writing`, `useWriting` in `@app/ui`, `model-capsule.css`). A tap opens the model
   picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with the workers each is
   signed in on; one signed in nowhere can still be chosen. Choosing an agent only changes the list under it; a tap on a
@@ -787,7 +846,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
   the back circle, the capsule (the thread's icon, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···
   menu (Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). New Thread and Details
-  open as sheets over the page; the inspector column is for Mac and iPad only. Tapping the capsule drops the
+  open as sheets over the page (on the Mac, Details open over the thread in the pane); the inspector column is for
+  Mac and iPad only. Tapping the capsule drops the
   plan's steps from under it (`ThreadHead`, `PlanSteps`: the capsule stays, one glass card of done, now and to-do
   rows, closed by the capsule, a tap outside or a drag up,
   [design system 04](design/design_system/04_components_and_assets.md#the-plan)); the thread under it does not move. Under the nav row: the

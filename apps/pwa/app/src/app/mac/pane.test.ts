@@ -20,9 +20,9 @@ test("the last project is kept across windows, and an empty id does not erase it
   expect(lastProject()).toBe("p5");
 });
 
-test("a dragged pane is never under 360, and it leaves the main column 400", () => {
-  expect(clampPane(200, 1440, 306)).toBe(360);
-  expect(clampPane(520, 1440, 306)).toBe(520);
-  expect(clampPane(900, 1440, 306)).toBe(734);
+test("a dragged pane is never under 320, and it leaves the main column 400", () => {
+  expect(clampPane(200, 1440, 240)).toBe(320);
+  expect(clampPane(520, 1440, 240)).toBe(520);
+  expect(clampPane(900, 1440, 240)).toBe(800);
   expect(clampPane(900, 1000, 0)).toBe(600);
 });

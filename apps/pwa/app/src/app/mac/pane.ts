@@ -14,8 +14,8 @@ export function setLastProject(id: string) {
   if (id) localStorage.setItem("lastProject", id);
 }
 
-/** The pane's width (mac-spec, The pane): 450 until you drag its edge, never under 360, the main column never under 400. */
-export const PANE = { base: 450, min: 360, main: 400 };
+/** The pane's width (design system 03, The pane): 400 until you drag its edge, never under 320, the main column never under 400. */
+export const PANE = { base: 400, min: 320, main: 400 };
 
 export function paneWidth(): number {
   const n = Number(localStorage.getItem("paneWidth"));

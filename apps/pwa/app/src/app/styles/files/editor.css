@@ -105,16 +105,25 @@
 }
 
 /* While the editor page is open the sidebar is a strip of its icons. */
-.app .mac[data-focus] {
-  grid-template-columns: 64px minmax(0, 1fr);
+.app .mac[data-focus]:not([data-side="hidden"]) {
+  grid-template-columns: 52px minmax(0, 1fr);
 }
 .mac[data-focus] .mside .lb,
 .mac[data-focus] .mside .pbody,
 .mac[data-focus] .mside .ssearch,
-.mac[data-focus] .mside .badge {
+.mac[data-focus] .mside .sgroup,
+.mac[data-focus] .mside .stop .new-project,
+.mac[data-focus] .mside .badge,
+.mac[data-focus] .sedge {
   display: none;
 }
 .mac[data-focus] .mside {
   padding: 0 8px 8px;
   align-items: center;
+}
+.mac[data-focus] .mside .srow,
+.mac[data-focus] .mside .prow {
+  justify-content: center;
+  padding: 0;
+  width: 36px;
 }

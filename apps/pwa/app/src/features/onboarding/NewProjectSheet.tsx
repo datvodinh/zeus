@@ -10,14 +10,13 @@ import {
 } from "../../components/repository/RepositoryGroup.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
+import { useWideWindow } from "../../hooks/useWide.ts";
 import { repoTitle } from "../../lib/repos.ts";
 import { CoordinatorRow, hostsOf } from "./CoordinatorRow.tsx";
 import { freshFace, ProjectFace } from "./ProjectFace.tsx";
 
-/**
- * New Project as the Mac's sheet (component 54): the round close and the title, the name, the project's Mochi and its
- * fill, the coordinator's computer and its one GitHub repository, then one full-width Create pinned under the form.
- */
+/** New Project (component 54). A sheet with the round close on a phone; on the desk a dialog with Cancel beside
+ * Create at the trailing edge (design system 03, Dialogs). */
 export function NewProjectSheet({
   onCreated,
   onClose,
@@ -48,6 +47,7 @@ export function NewProjectSheet({
   const [chosen, setChosen] = useState("");
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
+  const desk = useWideWindow() && !standalone;
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -147,9 +147,14 @@ export function NewProjectSheet({
       <p className="err" data-testid="create-failed">
         {failed}
       </p>
+      {desk && (
+        <button type="button" className="mbtn lg" onClick={onClose} data-testid="new-project-close">
+          Cancel
+        </button>
+      )}
       <button
         type="button"
-        className="npcreate"
+        className={desk ? "mbtn pri lg" : "npcreate"}
         onClick={() => void create()}
         disabled={!ready}
         data-testid="sheet-primary"
@@ -179,15 +184,17 @@ export function NewProjectSheet({
       <div className="mdim" onClick={onClose} onKeyDown={() => {}} />
       <div className="msheet npsheet" role="dialog" aria-label="New Project" aria-modal="true">
         <div className="sethead">
-          <button
-            type="button"
-            className="gbtn glass"
-            aria-label="Close"
-            onClick={onClose}
-            data-testid="new-project-close"
-          >
-            <Icon name="x" size="s" />
-          </button>
+          {!desk && (
+            <button
+              type="button"
+              className="gbtn glass"
+              aria-label="Close"
+              onClick={onClose}
+              data-testid="new-project-close"
+            >
+              <Icon name="x" size="s" />
+            </button>
+          )}
           <b>New Project</b>
           <span />
         </div>

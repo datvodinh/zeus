@@ -22,8 +22,10 @@ test("Getting started lists the five items, ticks them as they happen, and stays
   const b = await newBroker({ noGitHubApp: true });
   await skipOnboarding(page, b);
 
-  const list = page.getByTestId("sidebar").getByTestId("getting-started");
+  // On the desk it is a card in the main column, under the welcome, never a section of the sidebar.
+  const list = page.getByTestId("first-run").getByTestId("getting-started");
   await expect(list).toContainText("Getting Started · 2 of 5");
+  await expect(page.getByTestId("sidebar").getByTestId("getting-started")).toHaveCount(0);
   for (const k of ["claim", "passkey"])
     await expect(list.getByTestId(`gs-${k}`)).toHaveAttribute("data-done", "true");
   for (const k of ["computer", "github", "project"])
@@ -48,20 +50,23 @@ test("Getting started lists the five items, ticks them as they happen, and stays
   await list.getByTestId("gs-dismiss").click();
   await expect(page.getByTestId("getting-started")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId("sidebar")).toBeVisible();
+  await expect(page.getByTestId("first-run")).toBeVisible();
   await expect(page.getByTestId("getting-started")).toHaveCount(0);
 });
 
 test("with every item done the list shows ticked once, then goes", async ({ page, newBroker }) => {
   const b = await newBroker();
   await skipOnboarding(page, b);
-  const list = page.getByTestId("sidebar").getByTestId("getting-started");
-  await expect(list).toContainText("3 of 5");
-  await expect(list.getByTestId("gs-github")).toHaveAttribute("data-done", "true");
+  const welcome = page.getByTestId("first-run").getByTestId("getting-started");
+  await expect(welcome).toContainText("3 of 5");
+  await expect(welcome.getByTestId("gs-github")).toHaveAttribute("data-done", "true");
 
-  await list.getByTestId("gs-computer").click();
+  await welcome.getByTestId("gs-computer").click();
   await expect(page.getByTestId("command")).toContainText("install.sh");
   await b.machine("linux-01", host);
+  // Away from the welcome, the list is over Inbox while nothing waits there.
+  await page.goto(`${b.url}/inbox`);
+  const list = page.getByTestId("inbox-list").getByTestId("getting-started");
   await expect(list).toContainText("4 of 5");
 
   await list.getByTestId("gs-project").click();
@@ -69,11 +74,12 @@ test("with every item done the list shows ticked once, then goes", async ({ page
   await page.getByTestId("make-repository").click();
   await page.getByTestId("sheet-primary").click();
   await expect(page.getByTestId("project-title")).toHaveText("Billing web");
+  await page.getByTestId("side-inbox").click();
   await expect(list).toContainText("Getting Started · 5 of 5");
   await expect(list.getByTestId("gs-project")).toHaveAttribute("data-done", "true");
 
   await page.reload();
-  await expect(page.getByTestId("project-title")).toHaveText("Billing web");
+  await expect(page.getByTestId("inbox-list")).toBeVisible();
   await expect(page.getByTestId("getting-started")).toHaveCount(0);
 });
 

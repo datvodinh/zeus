@@ -4,7 +4,7 @@
 import { expect, test } from "../../support/stack.ts";
 
 const note =
-  "Use the EU rates from `rates.json`.\n\nSign in at https://rates.example.test:8443/setup. Then **re-run** the export.\n\nKeep the old export until the new one matches it line for line.";
+  "Use the EU rates from `rates.json`.\n\nSign in at https://rates.example.test:8443/setup. Then **re-run** the export.\n\nKeep the old export until the new one matches it line for line.\n\nTell me which rows differ before you delete anything.";
 
 const coordinator = JSON.stringify({
   rules: [

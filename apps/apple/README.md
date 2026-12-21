@@ -32,8 +32,10 @@ Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that 
 - Colours, radii and spacing come from the `native` group in `design/tokens.json` (`Tokens.native*` after
   `mise run gen`). Never write a hex value in a screen. The Git marks (`Theme.gitOpen`, `gitMerged`, `gitClosed`) are
   the one use of colour for state; nothing else may use them.
-- `DesignSystem/Theme.swift` turns those into `Theme` colours, `Theme.R` radii, `Theme.S` spacing and `Theme.F` type. The Mac
-  and an iPad's desk draw the same sizes at 0.9 (`DesignSystem/TextScale.swift`, `Sizes` in `AppRules`); `Theme.mac` and the branches on it belong to the first Mac
+- `DesignSystem/Theme.swift` turns those into `Theme` colours, `Theme.R` radii, `Theme.S` spacing and `Theme.F` type. An iPad's
+  desk draws the same sizes at 0.9 and the Mac its own pointer sizes, 0.8 with the `native.desk` rows and controls
+  (`DesignSystem/TextScale.swift`, `DesignSystem/DeskLook.swift`, `Sizes` in `AppRules`); a part that differs
+  between the two desks branches on `DeskLook.pointer`. `Theme.mac` and the branches on it belong to the first Mac
   boards and are off. Build screens from its parts:
   - lists and forms: `Group2`, `Header`, `Cell`, `PickCell`, `ToggleCell`, `Sec`, `.boardForm()`
   - actions (`PillButtonStyle`): glass for secondary actions and Deny (`.pill`), the accent for the one main button
@@ -262,7 +264,8 @@ The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead, or `e2
 shell agent-desktop may use: `e2e/apple/mac_pictures.py` starts the built app in the background and drives it with
 agent-desktop accessibility actions only, then captures the app's own windows (`mac-pictures` artifact). Every board
 is taken in dark, then in light (`M<board>-light.png`); Add a Machine and the menu bar's panel (opened in a plain
-window with `E2E_MENU_BAR_WINDOW=1`) are boards of their own. `MacShotsTests` is written for Xcode Cloud, whose
+window with `E2E_MENU_BAR_WINDOW=1`) are boards of their own, and so are the desk's parts (`mac_pictures_desk.py`:
+the pane's All files, the model picker and Project Settings as popovers, Details in the pane). `MacShotsTests` is written for Xcode Cloud, whose
 workflow has no Test action for `AppMac` yet, so the menu bar icon and the Dock badge are checked by hand.
 
 ## Signing and TestFlight

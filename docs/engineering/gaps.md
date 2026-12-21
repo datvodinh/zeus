@@ -31,6 +31,7 @@ repo root. The iPhone app was built first, and the web app now copies the Mac ap
 | [Memory and project files](#memory-and-project-files) | The memory folder, document thumbnails, search across every project | [git-source-of-truth](../projects/git-source-of-truth/README.md), [web-catches-up](../projects/finished/web-catches-up/README.md), [contract-leftovers](../projects/finished/contract-leftovers/README.md) |
 | [Protocol and clients](#protocol-and-clients) | The desktop's broker, appearance, sign-in rows | [apple-apps-finish](../projects/apple-apps-finish/README.md), [harness-adapters](../projects/harness-adapters/README.md), [web-catches-up](../projects/finished/web-catches-up/README.md) |
 | [The Mac app](#the-mac-app-mac-spec-v11-designed-2026-11-28) | What of the Mac design is built differently or not reviewed | [apple-apps-finish](../projects/apple-apps-finish/README.md) |
+| [The desk for a pointer](#the-desk-for-a-pointer-2026-12-20) | What of the pointer desk is not built on the Mac or the web | |
 
 
 ## Security
@@ -256,6 +257,8 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | --- | --- | --- |
 | Window chrome | The system's title bar and traffic lights, Liquid Glass | No title bar of its own (the browser's); glass is a translucent fill with a blur |
 | Picture in picture | A window of its own when you leave a thread with its screen open, over every app | A tile inside the browser tab (2026-12-11); a browser cannot float it outside |
+| The menu bar's keys | Every command is in the menu bar with its key ([the desk's keys](../product/design/design_system/06_interaction_and_states.md#the-desks-keys)) | No menu bar. The keys a browser keeps (Command N, T, [ and the zoom keys) do what the browser does, and New Message, the Go pages and Resolve have no key |
+| Settings' tabs | General, Appearance, Approvals, Notifications, Network, Account, Backup, Advanced | The same window with Usage in place of Backup and Advanced, which sit under Account and Usage |
 
 ## Memory and project files
 
@@ -287,7 +290,22 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | Live screen | The screen in its own window; picture in picture is that window made small and floating; Escape closes the live frame before the pane | Built as two windows (the screen, and a floating tile), with Open in New Window in the thread's menu and Escape closing the live frame before the pane (2026-12-12). Type-checked only: `MacKeyboardTests` waits for Xcode Cloud (or the manual check), and the iPad's `DeskTests.testEscapeOrder` cannot pass on GitHub's iPad simulator, where a key pressed with no text field focused never reaches the app (no hardware keyboard, 2026-12-17), so it needs a check by hand. On the iPad, whether a focused text field gets Escape before the hidden key command does (so Escape drops an Edit in the composer rather than closing the pane) is unchecked |
 | Search | Command K palette over the window: Projects, Threads, Messages, Files; a message opens its chat scrolled to it | Built (2026-12-12): a message opens its project's chat scrolled to it, with the found-message fill. Not yet seen in a picture (`Mfound`) or run (`DeskTests.testSearchOpensTheMessage`) |
 | Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Built and compiled. The panel's content has a picture board (`Mmenubar-quiet`, `Mmenubar`: a Debug build opens it in a plain window with `E2E_MENU_BAR_WINDOW=1`, since the run clicks no status item), not taken yet. The icon with and without its dot and the Dock badge are drawn by the system outside the app's windows: no picture run takes them and Xcode Cloud runs no `MacShotsTests`, so they are checked by hand on the owner's Mac, not yet done |
-| Sheets | Sign in 468 wide and New Project 576 wide, centered, radius 32 | New Project is 576 wide and up to 810 tall with the system's corners; the others are the iPhone's sheets at 0.9 with the system's sheet size and buttons |
-| Settings | A 558 scene with the account, Text size, Questions, Updates, Sign Out | Built from the Account sheet's page: the board's rows, then General and Advanced pushed inside the window (2026-12-12, drawn in apple-apps-finish's prototype; the Mac board has no such rows). Not yet seen in a picture (`Msettings`, `Msettings-general`) |
-| Add a Machine | The sign-in sheet, 468 wide, the iPhone's two steps at 0.9 (component 52) | Built and compiled; its picture board (`Maddmachine`, dark and light) is written but not taken yet, so not reviewed |
+| Sheets | Dialogs: the title leading, Cancel and the main button trailing at 30 ([Dialogs](../product/design/design_system/03_layout_and_elements.md#dialogs), which replaces the spec's 468 and 576 sheets) | New Project (520 wide) and Add a Machine are dialogs (2026-12-20). Every other sheet keeps the iPhone's layout with the system's sheet size, and only its buttons are the dialog's |
+| Settings | A window of tabs ([Settings](../product/design/design_system/03_layout_and_elements.md#settings), which replaces the spec's 558 scene) | Built (2026-12-20, `MacSettings`): eight tabs, each holding the page the iPhone pushes for that group, with the iPhone's rows |
+| Add a Machine | A dialog with the iPhone's two steps (component 52) | Built (2026-12-20): the title leads, Back shows on the second step, Cancel and the main button trail |
 | Keyboard and drag | Command N New Project and Command Shift N a new message (as built, apple-apps-finish D2), Command F find in chat, number keys answer, Up edits; files drag in and out | Built on the Mac and the iPad (2026-12-12, [apps.md](../product/apps.md#the-mac-window)). Type-checked with the Command Line Tools only: not yet built with Xcode, and `KeyboardTests` and `MacDragTests` wait for their first run (the drag on Xcode Cloud or by hand). On GitHub's iPad simulator a key pressed with no text field focused never reaches the app (no hardware keyboard, 2026-12-17), so `KeyboardTests`' keys are unproven there and the iPad's keys need a check by hand. A thread takes no file drop, since its messages carry no files. The Mac spec outside the repo still says Command N is a new thread |
+
+## The desk for a pointer (2026-12-20)
+
+The Mac's window and the wide web draw the desk for a pointer and a keyboard
+([Scale](../product/design/design_system/01_foundations.md#scale),
+[The desk](../product/design/design_system/03_layout_and_elements.md#the-desk)). What of it is not built:
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| Arrow keys in the Mac's pane | Up and Down move through the pane's lists, Return opens | Inbox, search and the sidebar on both, and the pane's lists on the web. The Mac's pane lists (threads, files, schedules) take no arrow keys, and the Mac's sidebar takes them only after a click in it |
+| Keys for a row's actions | Space to preview a file, Command Z for a toast's Undo | Pin, Mute, Archive, Reload and Stop are in the Mac's menu bar, and an Inbox item deletes by key on both. On the web Space opens the file row that has the focus, as it presses any button; the Mac's file rows take no key. Command Z undoes a toast on the web only |
+| Dense Settings rows | A label and its control in two columns, the Mac's small switch | The Mac's tabs are the system's form, and General's rows take its inset. Appearance and Backup keep the iPhone's grouped cards, and the web's tabs its grouped rows |
+| The Mac's popovers | A popover's own layout: a plain title, no round Close | Project Settings and the model picker open as popovers at their controls, holding the pages the iPhone's sheets hold (the model picker keeps its round Close and its header) |
+| An iPad's desk | The same desk at touch sizes | Unchanged by design: 306 sidebar that does not drag, the centered capsule, the one-row message box, Inbox pushing its pages |
+| Tests on the Mac | Every new part checked by a run | The widths, the next project and the sizes are unit-tested (`AppRulesTests`), and the picture run takes the window, Settings' tabs, the dialogs, the pane's Files, Details in the pane and the two popovers (`mac_pictures_desk.py`). The pointer's bar, the menu bar's new commands, the sidebar's drag and its arrow keys have no UI test: `MacKeyboardTests` and its like still wait for a Test action on `AppMac` |

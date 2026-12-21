@@ -31,10 +31,12 @@ struct ThreadLabel: View {
                     .lineLimit(1)
                     .layoutPriority(1)
                 Spacer(minLength: 10)
-                Image(systemName: "chevron.right")
-                    .font(.scaled(size: Theme.mac ? 9 : 11, weight: .semibold))
-                    .foregroundStyle(Theme.text3)
-                    .accessibilityHidden(true)
+                if !DeskLook.pointer {
+                    Image(systemName: "chevron.right")
+                        .font(.scaled(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.text3)
+                        .accessibilityHidden(true)
+                }
             }
             .frame(minHeight: 18)
             // The line is short for a finger: its touch reaches 6 past it, and takes no more room for that.

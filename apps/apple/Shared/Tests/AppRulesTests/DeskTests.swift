@@ -21,15 +21,6 @@ struct DeskTests {
         #expect(AppLayout.of(mac: false, phone: false, compactWidth: true) == .phone)
     }
 
-    @Test func theSidebarHidesOnlyWithThePaneOpenUnder1100() {
-        #expect(!Desk.sidebarHidden(paneOpen: false, width: 700))
-        #expect(!Desk.sidebarHidden(paneOpen: false, width: 1440))
-        #expect(Desk.sidebarHidden(paneOpen: true, width: 1032))
-        #expect(Desk.sidebarHidden(paneOpen: true, width: 1099.5))
-        #expect(!Desk.sidebarHidden(paneOpen: true, width: 1100))
-        #expect(!Desk.sidebarHidden(paneOpen: true, width: 1376))
-    }
-
     @Test func theMainColumnShowsTheLastProjectElseTheFirst() {
         let ps = ["a", "b", "c"]
         #expect(Desk.chat(tab: .projects, last: "b", projects: ps) == "b")
@@ -50,11 +41,49 @@ struct DeskTests {
         #expect(!Desk.paneShown(chat: nil, open: true))
     }
 
-    @Test func thePaneDragsBetween360AndWhatLeavesTheMainColumn400() {
-        #expect(Desk.pane == 450)
-        #expect(Desk.paneMax(width: 1440, sidebar: 306) == 734)
-        #expect(Desk.paneMax(width: 1032, sidebar: 0) == 632)
-        #expect(Desk.paneMax(width: 900, sidebar: 306) == Desk.paneMin)
+    @Test func theIPadsPaneDragsBetween360AndWhatLeavesTheMainColumn400() {
+        let pad = DeskColumns.of(mac: false)
+        #expect(pad.pane == 450)
+        #expect(pad.paneMax(width: 1440, sidebar: 306) == 734)
+        #expect(pad.paneMax(width: 1032, sidebar: 0) == 632)
+        #expect(pad.paneMax(width: 900, sidebar: 306) == pad.paneMin)
+        #expect(pad.sidebar(dragged: 240) == 306)
+    }
+
+    @Test func theMacsColumnsAreAPointers() {
+        let mac = DeskColumns.of(mac: true)
+        #expect(mac.sidebar == 240)
+        #expect(mac.pane == 400)
+        #expect(mac.paneMax(width: 1440, sidebar: 240) == 800)
+        #expect(mac.paneMax(width: 900, sidebar: 240) == 320)
+    }
+
+    @Test func nextAndPreviousProjectStopAtTheEnds() {
+        let all = ["a", "b", "c"]
+        #expect(Desk.neighbor(of: "a", in: all, by: 1) == "b")
+        #expect(Desk.neighbor(of: "c", in: all, by: -1) == "b")
+        #expect(Desk.neighbor(of: "c", in: all, by: 1) == nil)
+        #expect(Desk.neighbor(of: "a", in: all, by: -1) == nil)
+        #expect(Desk.neighbor(of: nil, in: all, by: 1) == "a")
+        #expect(Desk.neighbor(of: nil, in: all, by: -1) == nil)
+        #expect(Desk.neighbor(of: "a", in: [], by: 1) == nil)
+    }
+
+    @Test func theMacsSidebarDragsBetween200And320() {
+        let mac = DeskColumns.mac
+        #expect(mac.sidebar(dragged: 120) == 200)
+        #expect(mac.sidebar(dragged: 260) == 260)
+        #expect(mac.sidebar(dragged: 500) == 320)
+    }
+
+    @Test func aNarrowWindowWithThePaneOpenHidesTheSidebar() {
+        #expect(DeskColumns.mac.sidebarHidden(paneOpen: true, width: 999))
+        #expect(!DeskColumns.mac.sidebarHidden(paneOpen: true, width: 1000))
+        #expect(!DeskColumns.mac.sidebarHidden(paneOpen: false, width: 800))
+        #expect(!DeskColumns.pad.sidebarHidden(paneOpen: false, width: 700))
+        #expect(DeskColumns.pad.sidebarHidden(paneOpen: true, width: 1032))
+        #expect(DeskColumns.pad.sidebarHidden(paneOpen: true, width: 1099))
+        #expect(!DeskColumns.pad.sidebarHidden(paneOpen: true, width: 1100))
     }
 
     @Test func goIsChatThenTheOverviewsThreeTabs() {

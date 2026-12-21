@@ -19,7 +19,7 @@ struct PairStatus: View {
         }
         .font(.scaled(size: 16))
         .foregroundStyle(Theme.text2)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: DeskLook.pointer ? .leading : .center)
         .frame(height: CGFloat(22).grown)
         .accessibilityElement(children: .combine)
         .accessibilityHidden(error.isEmpty && !waiting)

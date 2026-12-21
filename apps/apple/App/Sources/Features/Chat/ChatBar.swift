@@ -3,8 +3,8 @@ import DesignSystem
 import SwiftUI
 
 /// The project chat's bar (design system 40): the capsule in the center, the threads button with its dot on the right.
-/// On the desk the pane's one action sits left of it, apart: plus over the Overview, ··· over a thread (mac-spec v1.1).
-/// It is all one toolbar so that the order holds.
+/// On the desk the pane's one action sits left of it: plus over the Overview, ··· over a thread. The Mac leads the
+/// toolbar with the project's name, the status under it, and groups its buttons (design system 03, Toolbar).
 struct ChatBar: ToolbarContent {
     let nav: Nav
     let project: String
@@ -15,26 +15,64 @@ struct ChatBar: ToolbarContent {
     let desk: Bool
     let pane: Bool
     let top: Route?
+    /// The Mac: the chat's status, the second line of the title.
+    var status: ChatStatusLine?
+    /// The Mac: Project Settings is open, as a popover from the title.
+    var settings = false
 
     var body: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            Button {
-                nav.projectSettings = project
-            } label: {
-                HStack(spacing: 9) {
-                    if let vm { MochiAvatar(project: vm, size: CGFloat(30).kit) }
-                    Text(vm?.name ?? "").font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
+        if let status {
+            ToolbarItem(placement: .navigation) {
+                Button {
+                    nav.projectSettings = project
+                } label: {
+                    HStack(spacing: 8) {
+                        if let vm { MochiAvatar(project: vm, size: 28) }
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(vm?.name ?? "")
+                                .font(.mac(size: DeskLook.title, weight: .semibold))
+                                .foregroundStyle(Theme.text)
+                                .lineLimit(1)
+                                .accessibilityIdentifier("project-title")
+                            status
+                        }
+                    }
+                    .padding(.horizontal, 6)
+                    .frame(height: 40)
+                    .deskRowFill()
                 }
-                .padding(EdgeInsets(top: 0, leading: 7, bottom: 0, trailing: 16))
-                .frame(height: 40)
+                .buttonStyle(.plain)
+                .help("Project Settings (\u{2318}I)")
+                .accessibilityIdentifier("project-name-capsule")
+                .popover(
+                    isPresented: Binding(get: { settings }, set: { if !$0 { nav.projectSettings = nil } }),
+                    arrowEdge: .bottom
+                ) {
+                    ProjectSettingsPopover(project: project)
+                }
             }
-            .buttonStyle(.plain)
-            .glassEffect(Theme.glass.interactive(), in: .capsule)
-            .accessibilityIdentifier("project-name-capsule")
+            .sharedBackgroundVisibility(.hidden)
+            DeskBarCenter()
+        } else {
+            ToolbarItem(placement: .principal) {
+                Button {
+                    nav.projectSettings = project
+                } label: {
+                    HStack(spacing: 9) {
+                        if let vm { MochiAvatar(project: vm, size: CGFloat(30).kit) }
+                        Text(vm?.name ?? "").font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
+                    }
+                    .padding(EdgeInsets(top: 0, leading: 7, bottom: 0, trailing: 16))
+                    .frame(height: 40)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
+                .accessibilityIdentifier("project-name-capsule")
+            }
+            .sharedBackgroundVisibility(.hidden)
         }
-        .sharedBackgroundVisibility(.hidden)
         if desk {
-            // The system draws these (mac-spec v1.1.1): one look for every toolbar button, dimmed together in an inactive window.
+            // The system draws these: one look for every toolbar button, dimmed together in an inactive window.
             if pane {
                 ToolbarItem(placement: .primaryAction) {
                     if case .thread(let id) = top {
@@ -45,11 +83,13 @@ struct ChatBar: ToolbarContent {
                         } label: {
                             Image(systemName: "plus")
                         }
+                        .help("Add")
                         .accessibilityLabel("Add")
                         .accessibilityIdentifier("overview-plus")
                     }
                 }
-                ToolbarSpacer(.fixed, placement: .primaryAction)
+                // The Mac's buttons share one glass group; the iPad's stand apart.
+                if status == nil { ToolbarSpacer(.fixed, placement: .primaryAction) }
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -67,6 +107,7 @@ struct ChatBar: ToolbarContent {
                         }
                 }
                 .modifier(PaneOpen(on: pane))
+                .help(pane ? "Hide Threads (\u{2325}\u{2318}I)" : "Show Threads (\u{2325}\u{2318}I)")
                 .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
                 .accessibilityIdentifier("open-threads")
             }

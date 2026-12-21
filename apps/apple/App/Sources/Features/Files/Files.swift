@@ -165,7 +165,8 @@ struct FileIcon: View {
     }
 }
 
-/// One file or folder: 68 pt, the icon, the name over its line, a count for folders, and a chevron.
+/// One file or folder: 68 pt, the icon, the name over its line, a count for folders, and a chevron. On the Mac it
+/// is the dense row.
 struct FileRow: View {
     let project: String
     let entry: Protocol_V1_FileEntry
@@ -181,40 +182,48 @@ struct FileRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                FileIcon(project: project, path: entry.path, symbol: symbol ?? FileWords.icon(entry), image: entry.isImage && !dim)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title ?? entry.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
-                    if let sub {
-                        HStack(spacing: 4) {
-                            if lock { Image(systemName: "lock").font(.scaled(size: 11, weight: .semibold)).accessibilityLabel("Read only") }
-                            if copy { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)).accessibilityLabel("Conflict copy") }
-                            sub.lineLimit(1)
-                        }
-                        .font(Theme.F.status)
-                        .foregroundStyle(Theme.text2)
+        Button(action: action) { if DeskLook.pointer { dense } else { stacked } }
+            .buttonStyle(.plain)
+            .animation(.easeOut(duration: 0.4), value: highlight)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(id ?? (entry.isDir ? "file-folder" : copy ? "file-conflict" : "file-row"))
+            .fileDrag(project: project, path: entry.path, on: !entry.isDir && !dim)
+    }
+
+    private var dense: some View {
+        FileDenseRow(
+            name: title ?? entry.name, symbol: symbol ?? FileWords.icon(entry), sub: sub, lock: lock, copy: copy, count: count, dim: dim,
+            highlight: highlight)
+    }
+
+    private var stacked: some View {
+        HStack(spacing: 14) {
+            FileIcon(project: project, path: entry.path, symbol: symbol ?? FileWords.icon(entry), image: entry.isImage && !dim)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title ?? entry.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+                if let sub {
+                    HStack(spacing: 4) {
+                        if lock { Image(systemName: "lock").font(.scaled(size: 11, weight: .semibold)).accessibilityLabel("Read only") }
+                        if copy { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)).accessibilityLabel("Conflict copy") }
+                        sub.lineLimit(1)
                     }
+                    .font(Theme.F.status)
+                    .foregroundStyle(Theme.text2)
                 }
-                Spacer(minLength: 6)
-                if let count { Text("\(count)").font(Theme.F.body).monospacedDigit().foregroundStyle(Theme.text2) }
-                Image(systemName: dim ? "icloud" : "chevron.right")
-                    .font(.scaled(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.text3)
-                    .accessibilityLabel(dim ? "Not downloaded" : "")
-                    .accessibilityHidden(!dim)
             }
-            .padding(.horizontal, Theme.S.cell)
-            .frame(height: CGFloat(68).grown)
-            .background(highlight ? Theme.fill3 : Color.clear)
-            .contentShape(Rectangle())
-            .opacity(dim ? 0.45 : 1)
+            Spacer(minLength: 6)
+            if let count { Text("\(count)").font(Theme.F.body).monospacedDigit().foregroundStyle(Theme.text2) }
+            Image(systemName: dim ? "icloud" : "chevron.right")
+                .font(.scaled(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.text3)
+                .accessibilityLabel(dim ? "Not downloaded" : "")
+                .accessibilityHidden(!dim)
         }
-        .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.4), value: highlight)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(id ?? (entry.isDir ? "file-folder" : copy ? "file-conflict" : "file-row"))
-        .fileDrag(project: project, path: entry.path, on: !entry.isDir && !dim)
+        .padding(.horizontal, Theme.S.cell)
+        .frame(height: CGFloat(68).grown)
+        .background(highlight ? Theme.fill3 : Color.clear)
+        .contentShape(Rectangle())
+        .opacity(dim ? 0.45 : 1)
     }
 }
 

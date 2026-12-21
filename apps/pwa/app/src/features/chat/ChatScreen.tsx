@@ -21,7 +21,7 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { hostHarnesses } from "../../lib/names.ts";
-import { openProjectSettings } from "../../lib/projectSettings.ts";
+import { openProjectSettings, useProjectSettings } from "../../lib/projectSettings.ts";
 import { usePath } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { ChooseRepository } from "./ChooseRepository.tsx";
@@ -29,13 +29,12 @@ import { Lost } from "./Lost.tsx";
 import { NewChat } from "./NewChat.tsx";
 import { StatusLine } from "./StatusLine.tsx";
 
-/**
- * Project chat with the coordinator (design system 40): the project capsule centered on the bar with the threads
- * button at the right, the status line under it, the feed in the reading column and the one-row composer.
- */
+/** Project chat with the coordinator (design system 40). On the desk the project's name leads the toolbar with the
+ * status as its second line; a phone draws the status under the bar. */
 export function ChatScreen({ project, pane }: { project: string; pane?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
+  const settingsOpen = useProjectSettings() === project;
   // The pane beside the chat is open: its own bar carries the threads button at the window's edge.
   const paneOpen = usePath() !== `/p/${project}`;
   const { projects, reload } = useProjects();
@@ -105,6 +104,17 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
       throw e;
     }
   };
+  const status = (
+    <StatusLine
+      chat={chat}
+      lost={!!p?.lostWith}
+      away={away && host ? host.name : ""}
+      standby={host && home ? `On ${host.name} until ${home.name} is back` : ""}
+      restoring={restoring?.name ?? ""}
+      moving={moving?.name ?? ""}
+      inline={wide}
+    />
+  );
   return (
     <>
       {wide ? (
@@ -113,12 +123,17 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
           <span className="tt">
             <button
               type="button"
-              className="pcap glass"
+              className="pcap"
+              title="Project Settings (⌘I)"
+              aria-expanded={settingsOpen}
               onClick={() => openProjectSettings(project)}
               data-testid="project-name-capsule"
             >
-              {p && <MochiAvatar id={p.id} avatar={p.avatar} size={27} />}
-              <b data-testid="project-title">{p?.name ?? ""}</b>
+              {p && <MochiAvatar id={p.id} avatar={p.avatar} size={28} />}
+              <span className="ptt">
+                <b data-testid="project-title">{p?.name ?? ""}</b>
+                {status}
+              </span>
             </button>
           </span>
           <span className="tr">{!paneOpen && <ThreadsButton project={project} />}</span>
@@ -140,14 +155,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
           }
         />
       )}
-      <StatusLine
-        chat={chat}
-        lost={!!p?.lostWith}
-        away={away && host ? host.name : ""}
-        standby={host && home ? `On ${host.name} until ${home.name} is back` : ""}
-        restoring={restoring?.name ?? ""}
-        moving={moving?.name ?? ""}
-      />
+      {!wide && status}
       <div className="mcols">
         <div
           className={drop.over ? "mdet mchat dropping" : "mdet mchat"}

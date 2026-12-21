@@ -9,14 +9,16 @@ struct ApproveButtons: View {
     @Environment(AppModel.self) private var model
     let machine: MachineVm
     let draft: ApproveDraft
+    /// The Mac's dialog: the two stand together at its trailing edge, at the dialog's button size.
+    var dialog = false
     var done: (() -> Void)?
 
     var body: some View {
         #if os(macOS)
-            HStack(spacing: 10) {
-                reject.buttonStyle(.pillDestructive)
-                Spacer()
-                approve.buttonStyle(.pillPrimary)
+            HStack(spacing: dialog ? 8 : 10) {
+                reject.buttonStyle(dialog ? PillButtonStyle.pillDestructiveLarge : PillButtonStyle.pillDestructive)
+                if !dialog { Spacer() }
+                approve.buttonStyle(dialog ? PillButtonStyle.pillPrimaryLarge : PillButtonStyle.pillPrimary)
             }
         #else
             Theme.pair {

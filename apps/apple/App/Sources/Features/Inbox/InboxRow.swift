@@ -9,46 +9,47 @@ struct InboxRowView: View {
     let item: InboxItem
     var first = false
 
-    private var avatar: CGFloat { Theme.mac ? 40 : 44 }
+    private var avatar: CGFloat { DeskLook.pick(28, pad: 44) }
 
     var body: some View {
         let w = item.words
-        HStack(alignment: .top, spacing: 12) {
+        let mac = DeskLook.pointer
+        HStack(alignment: .top, spacing: mac ? 10 : 12) {
             ItemAvatar(project: w.projectID, size: avatar)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(w.project)
-                        .font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold))
+                        .font(.scaled(size: mac ? 16 : 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     TimelineView(.periodic(from: .now, by: 30)) { _ in
                         Text(Fmt.age(item.createdMs)).monospacedDigit()
                     }
-                    .font(.scaled(size: Theme.mac ? 13 : 15))
+                    .font(.scaled(size: mac ? 14 : 15))
                     .foregroundStyle(Theme.text3)
                 }
                 Text(w.ask)
-                    .font(.scaled(size: Theme.mac ? 15 : 17))
+                    .font(.scaled(size: mac ? 16 : 17))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !w.from.isEmpty {
                     Text(w.from)
-                        .font(w.fromMono ? Theme.mono(Theme.mac ? 12 : 14) : .scaled(size: Theme.mac ? 13 : 15))
+                        .font(w.fromMono ? Theme.mono(14) : .scaled(size: mac ? 14 : 15))
                         .foregroundStyle(Theme.text2)
                         .lineLimit(1)
                 }
             }
         }
-        .padding(.horizontal, Theme.mac ? 12 : Theme.S.edge)
-        .padding(.vertical, Theme.mac ? 10 : 12)
+        .padding(.horizontal, mac ? 12 : Theme.S.edge)
+        .padding(.vertical, mac ? 8 : 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) {
             if !first {
-                Rectangle().fill(Theme.mac ? Theme.macLine : Theme.sep).frame(height: 0.5)
-                    .padding(.leading, (Theme.mac ? 12 : Theme.S.edge) + avatar + 12)
-                    .padding(.trailing, Theme.mac ? 12 : 0)
+                Rectangle().fill(Theme.sep).frame(height: 0.5)
+                    .padding(.leading, (mac ? 12 : Theme.S.edge) + avatar + (mac ? 10 : 12))
+                    .padding(.trailing, mac ? 12 : 0)
             }
         }
         .contentShape(Rectangle())

@@ -1,14 +1,27 @@
-/// The sizes a window draws (mac-spec, Scale): the iPhone's own, or the desk's, which are the iPhone's at 0.9. The Mac
-/// is always at the desk's. An iPad follows its layout, so its desk is the Mac's window at the Mac's sizes and its
-/// compact width is the iPhone at the iPhone's.
+/// The sizes a window draws: the iPhone's own, an iPad's desk (the iPhone's at 0.9, still for a finger), or the Mac's
+/// window, which has a pointer and draws the desk set (design system, Scale; apps.md, The Mac window). An iPad
+/// follows its layout: its desk keeps touch sizes and its compact width is the iPhone.
 public enum Sizes: Sendable, Equatable {
     case phone
     case desk
+    case mac
 
-    public static func of(_ layout: AppLayout) -> Self { layout == .desk ? .desk : .phone }
+    public static func of(_ layout: AppLayout, mac: Bool = false) -> Self {
+        guard layout == .desk else { return .phone }
+        return mac ? .mac : .desk
+    }
 
-    /// What every size is multiplied by.
-    public var factor: Double { self == .desk ? 0.9 : 1 }
+    /// What every metric is multiplied by.
+    public var factor: Double {
+        switch self {
+        case .phone: 1
+        case .desk: 0.9
+        case .mac: 0.8
+        }
+    }
+
+    /// The window is the desk's, with a sidebar and a pane, whoever points at it.
+    public var wide: Bool { self != .phone }
 
     /// Text size has five steps, and a fresh install is on the second.
     public static let steps = 5
@@ -35,8 +48,26 @@ public enum Sizes: Sendable, Equatable {
     public static let keys = [key, padDeskKey]
 
     /// A design size drawn on the desk at a step: text under 24 pt steps with the body sizes, display text with the
-    /// titles'. The chat's 21 is 19 at the default step.
+    /// titles'. On an iPad the chat's 21 is 19 at the default step.
     public static func deskFont(_ size: Double, step: Int) -> Double {
         (size * Self.desk.factor * grow(step: step, title: size >= 24)).rounded()
+    }
+
+    /// The same size in the Mac's window: close to Apple's own pair of scales, where an iPhone's 17 body sits beside a
+    /// Mac's 13. Nothing is drawn under 10 at any step: a caption that is 11 on the iPhone would be 9.
+    public static func macFont(_ size: Double, step: Int) -> Double {
+        let drawn = (size * Self.mac.factor * grow(step: step, title: size >= 24)).rounded()
+        return max(size <= 11 ? 10 : 11, drawn)
+    }
+
+    /// The chat's text in the Mac's window at the default step, in points.
+    public static let macChat = 15.0
+
+    public func font(_ size: Double, step: Int) -> Double {
+        switch self {
+        case .phone: size
+        case .desk: Self.deskFont(size, step: step)
+        case .mac: Self.macFont(size, step: step)
+        }
     }
 }
