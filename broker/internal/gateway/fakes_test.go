@@ -91,6 +91,16 @@ func (h *fakeHost) SetHostScreen(_ context.Context, who auth.Identity, id string
 	return h.did("SetHostScreen", "%s %s screen=%v agents=%v", who.UserID, id, deref(screen), deref(agents))
 }
 
+func (h *fakeHost) SetRemoteDesktop(_ context.Context, who auth.Identity, id string, on bool) error {
+	return h.did("SetRemoteDesktop", "%s %s on=%v", who.UserID, id, on)
+}
+
+func (h *fakeHost) RemoteWatch(context.Context, desktops.Viewer, *pb.RemoteWatch) (*pb.ScreenLive, error) {
+	return nil, nil
+}
+
+func (h *fakeHost) RemoteAnswer(context.Context, desktops.Viewer, *pb.RemoteAnswer) error { return nil }
+
 func (h *fakeHost) ScopeMachine(_ context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error {
 	return h.did("ScopeMachine", "%s %s harnesses=%v scripts=%v", who.UserID, id, harnesses, deref(hostScripts))
 }

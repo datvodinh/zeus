@@ -8,9 +8,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// errNoRemote answers the remote desktop's requests until the broker's sessions for it are built (remote-desktop P2.8).
-var errNoRemote = &wire.Error{Code: "unavailable", Message: "This broker has no remote desktop yet", Reason: "version"}
-
 func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	s := a.s
 	switch p := req.Params.(type) {
@@ -43,12 +40,20 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Machines{Machines: &pb.Machines{Machines: ms}}}, nil
-	case *pb.Request_RemoteWatch, *pb.Request_RemoteAnswer:
-		return nil, errNoRemote
+	case *pb.Request_RemoteWatch:
+		live, err := s.host.RemoteWatch(ctx, a, p.RemoteWatch)
+		if err != nil || live == nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ScreenLive{ScreenLive: live}}, nil
+	case *pb.Request_RemoteAnswer:
+		return nil, s.host.RemoteAnswer(ctx, a, p.RemoteAnswer)
 	case *pb.Request_MachineDecide:
 		md := p.MachineDecide
-		if md.RemoteDesktop != nil {
-			return nil, errNoRemote
+		if md.Decision == "update" && md.RemoteDesktop != nil {
+			if err := s.host.SetRemoteDesktop(ctx, a.who, md.Machine, *md.RemoteDesktop); err != nil {
+				return nil, err
+			}
 		}
 		// An approved computer is trusted with runs and secrets, so a stolen session cookie must not approve its own.
 		if md.Decision == "approve" && !s.host.SteppedUp(ctx, a.who) {

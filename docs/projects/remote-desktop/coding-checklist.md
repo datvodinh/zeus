@@ -139,6 +139,18 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
 - [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the
       can't-reach reasons; the one-driver lock with mode 4 in `project/desktops`; Let Agents Use This Screen on its
       own. Tests: T.24 to T.29.
+      2026-12-20: the first half built, in `broker/pkg/remotedesktop` rather than `project/remote`, since it is the
+      control side's (your computers) and the media process is the broker's: the switch in the machine's facts
+      (passkey to turn on, `unavailable` reason `helper` without one), `RemoteSwitch` to the daemon now or when it
+      comes back, `remote.report` and the newest still in memory only, `MachineScreen.remote` (`off`, `allow`,
+      `ready`, `unavailable` with `away` or `quic`), the still to apps on `screen.watch remote:<machine>`. Tests:
+      `TestRemoteDesktopSwitchAndStill`, `TestNoRemoteDesktopWithoutItsHelper` (e2e, with a stand-in capture helper
+      in `e2e/go/fakes/capture`) and the row's table. Then the video sessions: one media session a computer,
+      opened with its first viewer and closed with its last, the switch going off or the computer going away; a
+      TURN username and password a watch; the codec the app's first the encoder gives; the driver
+      (`screen.control remote:<machine>`); `-media-api`, `-media-token`, `-media-host` and the two ports, from the
+      stack's `.env` (`TestRemoteDesktopVideoSession`, against the real media process). Not yet: the hand back
+      when the driving app goes quiet, the one-driver lock with mode 4, Let Agents Use This Screen.
 - [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
       per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32.
 - [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them

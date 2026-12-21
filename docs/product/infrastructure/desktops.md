@@ -76,6 +76,35 @@ stateDiagram-v2
   control again, with `desktop.changed` reason `timeout`. See [apps.md](../apps.md#live-screens).
 - The sidecar holds no keys. Its tests use a drawn stand-in desktop (`python -m sandbox fake`).
 
+### The remote desktop
+
+A person sees, hears and drives a computer's own screen as video, apart from the agents' desktops
+([project](../../projects/remote-desktop/README.md), built in part). A daemon started with `-remote-helper` and
+`-remote-sunshine` (the capture helper and the encoder it starts) offers one: its row's `screen.remote` says
+`off`. `machine.decide {remote_desktop: true}` turns it on with your passkey (step-up, else `forbidden`, reason
+`passkey`); off needs nothing. A computer without the helper is refused `unavailable`, reason `helper`. The broker
+keeps the switch in the computer's facts and tells the daemon (`RemoteSwitch`) now or when it comes back.
+
+While it is on, the helper takes a still of the screen every 30 seconds. The daemon sends it as a `ScreenFrame` of
+`remote:<machine>`; the broker keeps only the newest, in memory, never on disk or in the bucket, and forgets it when
+the switch goes off or the computer goes away. `screen.watch {desktop: remote:<machine>, on}` sends an app the newest
+still at once and each one after. The row's state is `allow` until the first still (a Mac asks its owner for Screen
+Recording first), then `ready` with `still_ms`; `unavailable` with reason `away` while the computer is offline, or
+`quic` when the computer could not reach the media process.
+
+`remote.watch {machine, on: true, codecs}` opens it as video. The broker opens the computer's session on the media
+process (one however many apps watch), tells the daemon to link to it over QUIC with its machine certificate
+(`ScreenWatch` with the session, the media process's address and the codec: the app's first the computer's encoder
+gives, else H.264), and answers `ScreenLive`: the media process's offer for this app and a TURN server with a
+username and password good for this watch only. The app answers with `remote.answer {session, sdp}`. Opening it
+again starts the app's peer connection afresh; `on: false`, or the app going away, takes it off, and the last one
+off closes the session, as do turning it off and the computer going away. Refused: `unavailable` with reason
+`helper` (no capture helper), `media` (the broker runs no media process, [run-a-broker.md](run-a-broker.md)) or
+`away` (offline); `conflict` while it is off. `screen.control {desktop: remote:<machine>, take_over}` makes the app
+that watches it the driver, whose `RemoteInput` on the data channels the media process passes to the computer, and
+hands it back; the row says `driver` (`you` or `none`) and how many `viewers`. Not built yet: the hand back when
+the driving app goes quiet, and the one-driver lock with an agent using the screen (mode 4).
+
 ### The real screen (Linux)
 
 A daemon started with `-host-screen` (`DAEMON_HOST_SCREEN`, e.g. `uv run --project worker/sandbox python -m
