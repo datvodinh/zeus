@@ -141,11 +141,14 @@ class Broker:
             pass
 
     def project(self, name, repository=""):
-        """A project in a new repository of its own, or in one the code host already has. It needs a computer first."""
+        """A project in a new repository of its own, or in one the code host already has. It needs a computer first.
+        Like Stack.swift's allow(), every project may always use every paired computer, so no board waits on asking."""
         call(f"/broker/{self.id}/coordinator", {"scenario": '{"rules":[]}', "keep": True})
         new = f"acme/{re.sub('[^a-z0-9]+', '-', name.lower())}-{os.urandom(3).hex()}"
         create = {"name": name, "repository": repository or new, "makeRepository": not repository}
-        return self.do({"projectCreate": create})["project"]["project"]["id"]
+        made = self.do({"projectCreate": create})["project"]["project"]["id"]
+        call(f"/broker/{self.id}/allow")
+        return made
 
     def machines(self):
         return (self.do({"machineList": {}}).get("machines") or {}).get("machines") or []
@@ -160,6 +163,7 @@ class Broker:
         self.do({"machineDecide": {"machine": mid, "decision": "approve", "harnesses": ["claude-code", "computer-use"]}})
         call(f"/broker/{self.id}/stepup", {"off": True})
         until(f"{name} to come online", 30, lambda: (mine() or {}).get("online"))
+        call(f"/broker/{self.id}/allow")
         if host_scripts:
             self.do({"machineDecide": {"machine": mid, "decision": "update", "hostScripts": True}})
 
