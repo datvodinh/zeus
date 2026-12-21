@@ -230,7 +230,8 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
   Command Line Tools' Swift Testing. A rule that can be tested without a view moves into `AppRules`.
 - End-to-end tests are the UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
   GitHub's `xcode-27` macOS runners (see `docs/engineering/apple-runner.md`), on every pull request that touches the app. The iPhone suite is the default and runs on one simulator; `-f pad=true` adds `DeskTests`, `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), or the classes `only` names. The Mac app's UI tests
-  (`MacUITests`) run on Xcode Cloud (`docs/engineering/ci.md`, The Mac app's pictures).
+  (`MacUITests`) are meant for Xcode Cloud and wait for a Test action on `AppMac` there; until then the Mac is checked
+  in pictures (`docs/engineering/ci.md`, The Mac app's pictures).
 - `mise run //apps/apple:lint` checks the hand-written Swift on a Mac: `swift format` (`.swift-format`) for layout,
   then SwiftLint (`.swiftlint.yml`). Xcode is not needed: with only the Command Line Tools, `lint.sh` points SwiftLint
   at their SourceKit (`TOOLCHAIN_DIR`). From anywhere, `gh workflow run apple.yml --ref <branch> -f lint=true` runs it on

@@ -1,9 +1,10 @@
 # Remote desktop
 
-> Status, 2026-12-14: In execution. The owner approved the spec, the prototype and the plan on 2026-12-11. P1 (agent
-> desktops without LiveKit and control) is built but its Apple half (P1.6). In P2, the media records (P2.2), the
-> capture helper for macOS and Windows (P2.4), the daemon's media link (P2.5), the media process (P2.6) and its place
-> in the stack (P2.7, running on the server) are built; the wire (P2.1) and the broker's sessions (P2.8) are next.
+> Status, 2026-12-21: In execution. The owner approved the spec, the prototype and the plan on 2026-12-11. P1 (agent
+> desktops without LiveKit and control) is built but its Apple half (P1.6). In P2, the wire (P2.1), the media records
+> (P2.2), the capture helper for macOS and Windows (P2.4), the daemon's media link (P2.5), the media process (P2.6),
+> its place in the stack (P2.7) and the broker's sessions (P2.8, but the hand back, the lock with an agent and Let
+> Agents Use This Screen) are built and released (1.15.0 to 1.17.0); no app shows it yet, and the web (P2.9) is next.
 > Spikes S4 and S5 recorded; S2, S3 and S6 open.
 > Scope changed 2026-12-14 (owner): macOS and Windows only; Linux X11 leaves this project (D5), with S1 and the
 > fork's Linux capture (D23).
