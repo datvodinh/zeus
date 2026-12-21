@@ -1,7 +1,8 @@
 name: ci
 
-# Every test layer for the lanes a change touches; the weekly run and a dispatch run every lane. The jobs and the
-# runner rules are in docs/engineering/ci.md. Apple runs are on apple.yml, on GitHub's xcode-27 runner.
+# Every test layer for the lanes a change touches (a page touches none); the weekly run and a dispatch run every lane.
+# The jobs, the lanes and the runner rules are in docs/engineering/ci.md. Apple runs are on apple.yml, on GitHub's
+# xcode-27 runner.
 
 on:
   pull_request:
@@ -43,6 +44,13 @@ jobs:
         run: node tools/docs/docs.mjs
       - name: Changelog
         run: node tools/release/changelog.mjs check
+      # A workflow change runs only the lanes it covers, so every workflow is read here. Without shellcheck, as the
+      # pre-push hook reads them.
+      - name: Workflows
+        run: >-
+          docker run --rm -v "$PWD:/repo" -w /repo
+          rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -shellcheck= -pyflakes=
       - id: affected
         env:
           EVENT: ${{ github.event_name }}

@@ -211,8 +211,9 @@ new one (12), since GitHub does not say which version it runs. It goes through `
 ## CI
 
 A pull request and a push to `main` run every test layer for the lanes they touch, on GitHub's own runners (free for
-a public repository); a pull request that touches the Apple apps also runs `apple.yml` on macOS. [ci.md](ci.md) has the jobs, the runner
-rules and the "what to run before you push" table.
+a public repository), and a change to pages alone touches none. A pull request that touches the Apple apps also runs
+`apple.yml` on macOS. [ci.md](ci.md) has the jobs, the lanes, the runner rules and the "what to run before you push"
+table.
 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
@@ -220,25 +221,13 @@ rules and the "what to run before you push" table.
 | `testflight.yml` | From `release.yml`, at the tag of each version that changes the app; on dispatch | Signed iPhone build uploaded to TestFlight, on `xcode-27`. It leaves alone a commit Xcode Cloud has uploaded |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
 | `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; weekly on `main`; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests the change touches on one simulator, on `xcode-27` (the whole suite weekly); dispatch inputs `only`, `full`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
-| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
+| `desktop.yml` | A change under `apps/pwa/desktop/` (Windows only), weekly and on dispatch (Windows and Linux) | Tauri builds (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 
 - Apple jobs run on GitHub's standard `xcode-27` runners, never a larger (billed) one.
 - Docs are updated in every change.
 
-Affected lanes (`tools/affected/affected.sh`):
-
-| Changed path | Lanes |
-| --- | --- |
-| `proto/`, `design/`, `docs/product/interaction-contract.md`, `mise.toml`, `.github/` | all |
-| `shared/`, `project/`, `broker/`, `worker/daemon/`, `deploy/`, `compose.yaml` | go, e2e |
-| `apps/shared/` | rust, apple, desktop, ts, e2e (no `ci.yml` job reads apple: `apple.yml` picks its own paths) |
-| `apps/pwa/` (outside `desktop/`), `tools/` | ts, desktop, e2e |
-| `apps/landing/` | ts |
-| `apps/pwa/desktop/` | desktop |
-| `apps/apple/`, `e2e/apple/` | apple |
-| `worker/sandbox/` | python, e2e |
-| `e2e/` (outside `apple/`) | e2e |
+Which lanes a change touches (`tools/affected/affected.sh`, `mise run affected`) is in [ci.md](ci.md#lanes).
 
 ## Releases
 

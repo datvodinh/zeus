@@ -18,30 +18,45 @@ function lanes(r, ...args) {
   return out.stdout.split("\n").filter(Boolean);
 }
 
-// docs/engineering/development.md, "Affected lanes": one case a row, plus the paths the script adds to a row.
+// docs/engineering/ci.md, "Lanes": one case a row, plus the paths the script adds to a row.
+const LINUX = ["proto", "go", "rust", "ts", "python", "desktop", "e2e"];
 const TABLE = [
   ["proto/protocol/v1/thread.proto", ALL],
   ["design/tokens.json", ALL],
-  ["docs/product/interaction-contract.md", ALL],
   ["mise.toml", ALL],
-  [".github/workflows/release.yml", ALL],
+  [".github/workflows/ci.yml", LINUX],
+  [".github/workflows/apple.yml", ["apple"]],
+  [".github/workflows/desktop.yml", ["desktop"]],
   ["shared/db/db.go", ["go", "e2e"]],
   ["project/threads/threads.go", ["go", "e2e"]],
   ["broker/cmd/broker/main.go", ["go", "e2e"]],
   ["worker/daemon/daemon.go", ["go", "e2e"]],
-  ["deploy/Caddyfile", ["go", "e2e"]],
-  ["compose.yaml", ["go", "e2e"]],
-  ["apps/shared/protocol/src/lib.rs", ["rust", "apple", "desktop", "ts", "e2e"]],
-  ["apps/pwa/app/src/main.tsx", ["ts", "desktop", "e2e"]],
-  ["apps/pwa/packages/ui/src/button.tsx", ["ts", "desktop", "e2e"]],
-  ["apps/pwa/e2e/login.spec.ts", ["ts", "desktop", "e2e"]],
-  ["tools/lint/lint.sh", ["ts", "desktop", "e2e"]],
+  ["deploy/Caddyfile", ["go", "e2e", "ts"]],
+  ["compose.yaml", ["go", "e2e", "ts"]],
+  [".env.example", ["go", "e2e", "ts"]],
+  ["apps/shared/Cargo.lock", ["rust", "apple", "desktop", "ts", "e2e"]],
+  ["apps/shared/protocol/src/lib.rs", ["rust", "apple", "ts", "e2e"]],
+  ["apps/shared/client-core/src/lib.rs", ["rust", "apple", "ts", "e2e"]],
+  ["apps/shared/wasm/src/lib.rs", ["rust", "ts", "e2e"]],
+  ["apps/shared/ffi/src/lib.rs", ["rust", "apple"]],
+  ["apps/pwa/pnpm-lock.yaml", ["ts", "desktop", "e2e"]],
+  ["apps/pwa/app/src/main.tsx", ["ts", "e2e"]],
+  ["apps/pwa/packages/ui/src/button.tsx", ["ts", "e2e"]],
+  ["apps/pwa/e2e/login.spec.ts", ["ts", "e2e"]],
   ["apps/landing/src/main.tsx", ["ts"]],
   ["apps/pwa/desktop/src-tauri/tauri.conf.json", ["desktop"]],
   ["apps/apple/App/Sources/App.swift", ["apple"]],
   ["worker/sandbox/src/sandbox/live.py", ["python", "e2e"]],
   ["e2e/go/broker_test.go", ["e2e"]],
+  ["e2e/go/webstack/stack.go", ["e2e", "apple"]],
   ["e2e/apple/Tests/Chat/ChatTopEdgeTests.swift", ["apple"]],
+  ["tools/lint/golangci.yml", ["ts", "go", "rust"]],
+  ["tools/gen-icons/gen.mjs", ["ts", "proto"]],
+  ["tools/package.json", ["ts", "proto"]],
+  ["tools/affected/parts.sh", ["ts"]],
+  ["tools/affected/apple-tests.sh", ["ts", "apple"]],
+  ["tools/release/changelog.mjs", ["ts"]],
+  ["tools/structure/check.mjs", ["ts"]],
 ];
 
 test("every row of the affected-lanes table selects its lanes, in the table's order", () => {
@@ -57,6 +72,14 @@ test("a path outside the table selects no lane", () => {
   const r = seeded();
   for (const path of [
     "docs/engineering/ci.md",
+    "docs/product/interaction-contract.md",
+    "broker/AGENTS.md",
+    "apps/apple/README.md",
+    "tools/AGENTS.md",
+    "design/boards/inbox.html",
+    ".github/workflows/release.yml",
+    ".github/workflows/testflight.yml",
+    ".github/CODEOWNERS",
     "LICENSE",
     "product.json",
     "worker/README.md",
@@ -90,7 +113,7 @@ test("several changed paths give each lane once, in first-seen order", () => {
     "apps/pwa/app/b.ts": "x\n",
     "e2e/x": "x\n",
   });
-  assert.deepEqual(lanes(r), ["apple", "ts", "desktop", "e2e"]);
+  assert.deepEqual(lanes(r), ["apple", "ts", "e2e"]);
 });
 
 test("committed, modified and untracked changes all count, and an ignored file does not", () => {
