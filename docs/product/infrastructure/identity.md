@@ -56,7 +56,9 @@ Code: `broker/pkg/auth`.
 - **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
   or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)); turning them off never does.
   Approving a new computer needs one (it is then trusted with runs and their secrets), and so does opening an editor
-  on a computer (a terminal there); denying or removing a computer never does. Until the owner registers a passkey,
+  on a computer (a terminal there); denying or removing a computer never does. Letting a project always use a
+  machine needs one, on its ask and in settings; Allow Once, Don't Allow and taking a machine back never do
+  ([approvals.md](../agents/approvals.md#a-project-asks-to-use-a-machine)). Until the owner registers a passkey,
   step-up is treated as satisfied: register one early.
 - **Step-up with a device key (iPhone, iPad, Mac apps).** Apple checks an app's passkey association from the public
   internet, so on a broker only a private network reaches (a tailnet name) the app's passkeys never run natively, and
@@ -93,7 +95,7 @@ sequenceDiagram
   D->>B: PairJoin {code, Ed25519 public key, facts}
   B-->>D: Challenge {nonce}
   D->>B: PairProve {signature over nonce}
-  B->>You: Inbox "approve this computer" (15 min); setup_code.updated at each stage
+  B->>You: Inbox "approve this computer" (15 min), setup_code.updated at each stage
   You->>B: approve
   B-->>D: PairResult {machine id, client cert (24 h), CA}
   Note over D,B: every later connect
@@ -184,7 +186,10 @@ sequenceDiagram
 ```
 
 - **What a token says:** `id`, `user` (who asked), `machine` (the only computer that may answer), `project`, `sum`
-  (SHA-256 of the call's protobuf bytes) and `exp_ms` (two minutes from signing). It is the claims as JSON and an
+  (SHA-256 of the call's protobuf bytes), `exp_ms` (two minutes from signing) and `stepped`, set when that person
+  confirmed with their passkey or device key in the last two minutes: the computer holds no sessions, so this is how
+  it knows before it always allows a machine. A refusal comes back with its reason (`RelayReply.error_reason`), so
+  the app can confirm and send the call again. It is the claims as JSON and an
   Ed25519 signature, each in base64url, joined by a dot.
 - **Who signs:** the broker CA key, over `relay-token-v1\n` followed by the claims, so a token can never be read as
   a certificate or the other way round. Every paired computer pinned that CA at pairing (`ca.pem`), so it checks

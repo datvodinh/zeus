@@ -30,8 +30,23 @@ WHERE t.project_id = $1 AND e.id LIKE 'out:%'
 ORDER BY e.ts DESC LIMIT 500;
 
 -- name: UpdateProject :one
-UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, session_visibility = $6, icon = $7, color = $8
+UPDATE projects SET name = $2, instructions = $3, repos = $4, session_visibility = $5, icon = $6, color = $7
 WHERE id = $1 RETURNING *;
+
+-- name: AllowProjectMachine :exec
+-- Always Allow: the machine joins the ones the project uses without asking.
+UPDATE projects SET machines = array_append(machines, sqlc.arg(machine)::text)
+WHERE id = sqlc.arg(id) AND NOT (sqlc.arg(machine)::text = ANY (machines));
+
+-- name: RevokeProjectMachines :one
+UPDATE projects SET machines = ARRAY(SELECT m FROM unnest(machines) m WHERE NOT (m = ANY (sqlc.arg(machines)::text[])))
+WHERE id = sqlc.arg(id) RETURNING *;
+
+-- name: MachinesOnceIn :many
+-- The machines a project's open threads were allowed once (Needs.granted).
+SELECT DISTINCT g.id::text AS id FROM threads t,
+  jsonb_array_elements_text(CASE WHEN jsonb_typeof(t.needs->'granted') = 'array' THEN t.needs->'granted' ELSE '[]'::jsonb END) AS g(id)
+WHERE t.project_id = $1 AND t.state <> 'done' ORDER BY 1;
 
 -- name: ProjectAvatars :many
 SELECT id, avatar FROM projects;

@@ -166,6 +166,18 @@ export interface QuestionVm {
   answeredFrom: string;
   answeredBy: string;
   createdMs: number;
+  /** For action "machine": the machines asked for, one for each item. Each item's options are Allow Once, Always
+   * Allow and Don't Allow, in that order. */
+  machines: QuestionMachineVm[];
+}
+
+/** A machine a project asks to use. */
+export interface QuestionMachineVm {
+  id: string;
+  name: string;
+  os: "macos" | "linux" | "windows" | (string & {});
+  /** The thread that took an Allow Once given before any thread was named. */
+  usedBy: string;
 }
 
 export interface OutputVm {

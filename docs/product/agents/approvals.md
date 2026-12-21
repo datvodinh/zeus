@@ -115,6 +115,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 | Agent | `ask_user {questions[1-4], allow_text}`: each `{question, header, options[2-4]{label, detail}, recommended, multi}` | `from: agent` |
 | Coordinator | `request_decision {question, options, recommended}` (or `questions` in the same shape) | `from: coordinator` |
 | Policy | A step on the short list ([Approvals and policy](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question | `from: policy` |
+| A project that needs a machine | A thread that fits only a machine its project may not use, or the coordinator's `request_machine` ([A project asks to use a machine](#a-project-asks-to-use-a-machine)): a question with `action: machine`, `machines`, and for each machine the options Allow Once, Always Allow and Don't Allow | `from: policy` for a thread, `from: coordinator` for the tool |
 
 - **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
   `question.answer {id, answers[{chosen[], text}], from: chat | inbox | thread}` from any of them; the first answer
@@ -144,5 +145,66 @@ sequenceDiagram
   B->>Y: question.answered folds every copy
 ```
 
+- **Answered, it folds.** In every app an answered question is one line: the question in small and the answer under
+  it, and a tap shows the options again, read only
+  ([design system 71](../design/design_system/04_components_and_assets.md#questions)).
 - **Pushed** to the native apps as "Question · \<thread\>", category `question`, never with the question's text.
 - `message_coordinator {question: true}` still works for one release: a one-line question answered in your own words.
+
+### A project asks to use a machine
+
+A project may use the machine its coordinator runs on, the machines you always allowed it (`Project.machines`, by
+Machine id) and, for one thread, the machines you allowed once. Every other computer asks first: a thread's agents
+run commands and change files there. A capability node is not a place for a run and is open to every project. Code:
+`project/inbox/machines.go`, `project/inbox/machinetool.go`, `project/threads/place.go`, `project/projects/machines.go`.
+
+| Who asks | When | What you see |
+| --- | --- | --- |
+| A thread (`from: policy`) | Placement finds no machine the project may use that fits, and another approved machine would ([placement.md](../infrastructure/placement.md#placement)) | The thread is `needs_you`, "Waiting for you to allow linux-02", and the ask is in the thread, the chat and the Inbox |
+| The coordinator (`from: coordinator`) | It calls `request_machine {machines[1-4]}` because the work needs a computer its `fleet` tool lists with `access: ask` ([coordinator.md](coordinator.md#coordinator)) | The ask is in the chat and the Inbox, with no thread yet |
+
+| Answer | What it does | Audit |
+| --- | --- | --- |
+| Allow Once | With a thread: that thread may use the machine until it is resolved (`Needs.granted`), across its runs; reopened, it asks again. With none: the next thread of the project that fits the machine takes it (`QuestionMachine.used_by` then names it). `Project.machines_once` lists both | `project.machine.once` |
+| Always Allow | The machine joins `Project.machines`: every thread of the project may run there. It needs step-up ([identity.md](../infrastructure/identity.md#owner-sign-in)): unconfirmed, the answer is refused `forbidden` with reason `passkey`, the question stays open, and the app confirms and sends it again | `project.machine.always` |
+| Don't Allow | Nothing changes. A thread that asked is `paused`, "You did not allow linux-02 for this project", fix "Allow it in the project's settings", and does not ask for the next machine. The coordinator is told not to ask again, and `request_machine` skips the machine until you have written in the chat since | `project.machine.deny` |
+
+- **Deleting the ask** in the Inbox is a Don't Allow. Resolving the thread closes its ask and decides nothing.
+- **One ask a machine.** A machine with an ask still open in the project is not asked for again; `request_machine`
+  answers which names it skipped and why (already allowed, already asked, refused).
+- **Several machines** in one `request_machine` are one question with an item a machine; every item needs an
+  answer, and the apps step through them one at a time.
+- **A schedule's thread never asks.** It pauses with "\<machine\> is not allowed for this project".
+- **Settings** change it without an ask. `project.update` takes `allow_machines` (Always, with step-up) and
+  `revoke_machines` (back to Ask: the machine leaves the list and every Allow Once of it ends, audit
+  `project.machine.revoke`). A thread running on a machine the project may no longer use stops there and moves to one
+  it may use, or waits for one. Allowing a machine in settings folds an open ask for it as Always allowed. A machine
+  the workspace has not approved is refused (`not_found`, "That machine is not one of yours"). `ProjectUpdate.machines`
+  is not read: an app would send back the list it was shown.
+- **The coordinator's computer is always allowed.** When the coordinator moves to another computer, the one it
+  left stays on the project's list.
+- **What the coordinator sees before you allow.** `fleet` gives every approved machine its `name`, `os`, `online`
+  and `access` (`always`, `once` or `ask`); role, activity, apps, description, labels and hardware only for a machine
+  the project may use.
+- **Projects made before this** keep every machine their threads have run on, as Always (migration `00059`).
+
+```mermaid
+sequenceDiagram
+  participant T as Thread (placement)
+  participant B as Project side
+  participant Y as You (thread, chat or Inbox)
+  T->>B: fits only linux-02, which the project may not use
+  B->>Y: question.asked, action machine (thread is needs_you)
+  alt Allow Once
+    Y->>B: question.answer, chosen 0
+    B->>T: granted for this thread, placed on linux-02
+  else Always Allow
+    Y->>B: question.answer, chosen 1
+    B-->>Y: forbidden, reason passkey
+    Y->>B: step-up, then the same answer
+    B->>T: on the project's list, placed on linux-02
+  else Don't Allow
+    Y->>B: question.answer, chosen 2
+    B->>T: paused, "You did not allow linux-02 for this project"
+  end
+```

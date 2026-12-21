@@ -111,3 +111,35 @@ test("Remove asks first: Cancel backs out, the named button revokes and returns 
   expect(client.sentOf("machineDecide")).toEqual([{ machine: "m3", decision: "revoke", harnesses: [] }]);
   await waitFor(() => expect(location.pathname).toBe("/machines"));
 });
+
+test("the projects that can use it are listed with their access, and a change is saved at once", async () => {
+  const client = new FakeClient();
+  renderScreen(<MachineDetail m={machineVm({ id: "m1", name: "mac-mini" })} working={[]} />, {
+    client,
+    projects: [
+      project({ id: "p1", name: "Site", coordinatorMachine: "m1" }),
+      project({ id: "p2", name: "Docs", machines: ["m1"], instructions: "Be brief" }),
+      project({ id: "p3", name: "Ops", machinesOnce: ["m1"] }),
+      project({ id: "p4", name: "Lab" }),
+    ],
+  });
+  const user = userEvent.setup();
+  const group = screen.getByTestId("machine-projects");
+  expect([...group.querySelectorAll(".mcell")].map((c) => c.textContent)).toEqual([
+    "SiteIts coordinator runs hereAlways",
+    "DocsAlwaysAlwaysAsk",
+    "OpsThis threadAlwaysThis threadAsk",
+    "LabAskAlwaysAsk",
+  ]);
+  await user.selectOptions(screen.getByTestId("access-p4"), "always");
+  await user.selectOptions(screen.getByTestId("access-p2"), "ask");
+  await waitFor(() => expect(client.sentOf("projectUpdate")).toHaveLength(2));
+  expect(client.sentOf("projectUpdate")).toMatchObject([
+    { id: "p4", name: "Lab", allowMachines: ["m1"], revokeMachines: [] },
+    { id: "p2", name: "Docs", instructions: "Be brief", allowMachines: [], revokeMachines: ["m1"] },
+  ]);
+  expect(vi.mocked(toast).mock.calls.map((c) => c[0])).toEqual([
+    "Lab can always use mac-mini",
+    "Docs asks before it uses mac-mini",
+  ]);
+});

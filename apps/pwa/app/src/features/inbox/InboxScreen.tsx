@@ -4,6 +4,7 @@ import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useHold } from "../../components/menu/useHold.ts";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
+import { isMachineAsk } from "../../feed/question/answers.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useWide } from "../../hooks/useWide.ts";
@@ -15,6 +16,7 @@ import { deleteWithUndo, forgetDeletes, useDeletes } from "./deletes.ts";
 import { type Resolve, useHeld } from "./held.ts";
 import { ItemAvatar } from "./ItemHead.tsx";
 import { type Item, inboxItems, rowWords } from "./items.ts";
+import { MachinePage } from "./MachinePage.tsx";
 import { MessageDetail } from "./MessageDetail.tsx";
 import { QuestionPage } from "./QuestionPage.tsx";
 import { SignInPage } from "./SignInPage.tsx";
@@ -65,7 +67,11 @@ export function InboxScreen({ id, head }: { id?: string; head?: ReactNode }) {
           <Detail key={step.id} a={step} held={held.has(step.id)} send={send} onDone={done} />
         )
       ) : question ? (
-        <QuestionPage key={question.id} q={question} />
+        isMachineAsk(question) ? (
+          <MachinePage key={question.id} q={question} onDone={done} />
+        ) : (
+          <QuestionPage key={question.id} q={question} />
+        )
       ) : (
         login && <SignInPage l={login} />
       )}

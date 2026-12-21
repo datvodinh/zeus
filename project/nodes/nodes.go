@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -49,22 +48,16 @@ const (
 	capCallTimeout    = 5 * time.Minute
 )
 
-// For lists the capability nodes a thread may call: approved, and allowed for its project.
-func (s *Service) For(ctx context.Context, t store.Thread) []store.Machine {
+// For lists the capability nodes a thread may call: every approved one. A node only answers commands and each write
+// asks you, so a project does not ask for it as it does for a machine that runs its threads.
+func (s *Service) For(ctx context.Context, _ store.Thread) []store.Machine {
 	rows, err := s.q.ListMachines(ctx)
 	if err != nil {
 		return nil
 	}
-	var allowed []string
-	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil {
-		allowed = pr.Machines
-	}
 	var out []store.Machine
 	for _, m := range rows {
 		if m.Role != "capability" || m.Status != "approved" {
-			continue
-		}
-		if len(allowed) > 0 && !slices.Contains(allowed, m.Name) {
 			continue
 		}
 		out = append(out, m)

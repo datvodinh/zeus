@@ -13,6 +13,7 @@ import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { FaceOf } from "./FaceOf.tsx";
 import { MachineAbout } from "./MachineAbout.tsx";
+import { MachineProjects } from "./MachineProjects.tsx";
 import { MachineSetup } from "./MachineSetup.tsx";
 import { WaitingMachine } from "./WaitingMachine.tsx";
 
@@ -113,6 +114,7 @@ export function MachineDetail({
             ))}
           </Grp>
         )}
+        <MachineProjects m={m} />
         {leases.length > 0 && (
           <Grp head="Leased now">
             {leases.map(({ name, l }) => (

@@ -28,7 +28,7 @@ func startState(t *testing.T) (*stack.Broker, *stack.App, *pb.Project) {
 
 func setInstructions(app *stack.App, pr *pb.Project, text string) error {
 	_, err := app.Try(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{
-		Id: pr.Id, Name: pr.Name, Instructions: text, Repos: pr.Repos, Machines: pr.Machines,
+		Id: pr.Id, Name: pr.Name, Instructions: text, Repos: pr.Repos,
 	}})
 	return err
 }

@@ -2575,9 +2575,12 @@ type Question struct {
 	State   string                `protobuf:"bytes,12,opt,name=state,proto3" json:"state,omitempty"`
 	Answers []*QuestionAnswerItem `protobuf:"bytes,13,rep,name=answers,proto3" json:"answers,omitempty"`
 	// chat | inbox | thread
-	AnsweredFrom  string `protobuf:"bytes,14,opt,name=answered_from,json=answeredFrom,proto3" json:"answered_from,omitempty"`
-	AnsweredBy    string `protobuf:"bytes,15,opt,name=answered_by,json=answeredBy,proto3" json:"answered_by,omitempty"`
-	CreatedMs     int64  `protobuf:"varint,16,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	AnsweredFrom string `protobuf:"bytes,14,opt,name=answered_from,json=answeredFrom,proto3" json:"answered_from,omitempty"`
+	AnsweredBy   string `protobuf:"bytes,15,opt,name=answered_by,json=answeredBy,proto3" json:"answered_by,omitempty"`
+	CreatedMs    int64  `protobuf:"varint,16,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	// action "machine": the machines the project asks to use, one for each item in the same order. An item's options
+	// are always Allow Once (0), Always Allow (1) and Don't Allow (2).
+	Machines      []*QuestionMachine `protobuf:"bytes,18,rep,name=machines,proto3" json:"machines,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2722,6 +2725,13 @@ func (x *Question) GetCreatedMs() int64 {
 		return x.CreatedMs
 	}
 	return 0
+}
+
+func (x *Question) GetMachines() []*QuestionMachine {
+	if x != nil {
+		return x.Machines
+	}
+	return nil
 }
 
 // QuestionItem is one question: a prompt and 2 to 4 options.
@@ -4167,7 +4177,7 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x11ApprovalRequested\x121\n" +
 	"\bapproval\x18\x01 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"E\n" +
 	"\x10ApprovalResolved\x121\n" +
-	"\bapproval\x18\x01 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"\xfb\x03\n" +
+	"\bapproval\x18\x01 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"\xb5\x04\n" +
 	"\bQuestion\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x0e\n" +
@@ -4188,7 +4198,8 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\vanswered_by\x18\x0f \x01(\tR\n" +
 	"answeredBy\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\x10 \x01(\x03R\tcreatedMsJ\x04\b\x11\x10\x12R\x03env\"\xad\x01\n" +
+	"created_ms\x18\x10 \x01(\x03R\tcreatedMs\x128\n" +
+	"\bmachines\x18\x12 \x03(\v2\x1c.protocol.v1.QuestionMachineR\bmachinesJ\x04\b\x11\x10\x12R\x03env\"\xad\x01\n" +
 	"\fQuestionItem\x12\x16\n" +
 	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x125\n" +
 	"\aoptions\x18\x02 \x03(\v2\x1b.protocol.v1.QuestionOptionR\aoptions\x12 \n" +
@@ -4347,13 +4358,14 @@ var file_protocol_v1_events_proto_goTypes = []any{
 	(*Content)(nil),            // 59: protocol.v1.Content
 	(*Desktop)(nil),            // 60: protocol.v1.Desktop
 	(*Approval)(nil),           // 61: protocol.v1.Approval
-	(*Machine)(nil),            // 62: protocol.v1.Machine
-	(*SetupCode)(nil),          // 63: protocol.v1.SetupCode
-	(*Usage)(nil),              // 64: protocol.v1.Usage
-	(*Schedule)(nil),           // 65: protocol.v1.Schedule
-	(*ScheduleRun)(nil),        // 66: protocol.v1.ScheduleRun
-	(*FileEntry)(nil),          // 67: protocol.v1.FileEntry
-	(*Project)(nil),            // 68: protocol.v1.Project
+	(*QuestionMachine)(nil),    // 62: protocol.v1.QuestionMachine
+	(*Machine)(nil),            // 63: protocol.v1.Machine
+	(*SetupCode)(nil),          // 64: protocol.v1.SetupCode
+	(*Usage)(nil),              // 65: protocol.v1.Usage
+	(*Schedule)(nil),           // 66: protocol.v1.Schedule
+	(*ScheduleRun)(nil),        // 67: protocol.v1.ScheduleRun
+	(*FileEntry)(nil),          // 68: protocol.v1.FileEntry
+	(*Project)(nil),            // 69: protocol.v1.Project
 }
 var file_protocol_v1_events_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.StreamEvent.chat_message:type_name -> protocol.v1.ChatMessage
@@ -4423,23 +4435,24 @@ var file_protocol_v1_events_proto_depIdxs = []int32{
 	61, // 64: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
 	27, // 65: protocol.v1.Question.items:type_name -> protocol.v1.QuestionItem
 	29, // 66: protocol.v1.Question.answers:type_name -> protocol.v1.QuestionAnswerItem
-	28, // 67: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
-	55, // 68: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
-	51, // 69: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
-	51, // 70: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
-	57, // 71: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
-	62, // 72: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
-	63, // 73: protocol.v1.SetupCodeChanged.code:type_name -> protocol.v1.SetupCode
-	64, // 74: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
-	65, // 75: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
-	66, // 76: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
-	67, // 77: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
-	68, // 78: protocol.v1.ProjectChanged.project:type_name -> protocol.v1.Project
-	79, // [79:79] is the sub-list for method output_type
-	79, // [79:79] is the sub-list for method input_type
-	79, // [79:79] is the sub-list for extension type_name
-	79, // [79:79] is the sub-list for extension extendee
-	0,  // [0:79] is the sub-list for field type_name
+	62, // 67: protocol.v1.Question.machines:type_name -> protocol.v1.QuestionMachine
+	28, // 68: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
+	55, // 69: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
+	51, // 70: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
+	51, // 71: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
+	57, // 72: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
+	63, // 73: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
+	64, // 74: protocol.v1.SetupCodeChanged.code:type_name -> protocol.v1.SetupCode
+	65, // 75: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
+	66, // 76: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
+	67, // 77: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
+	68, // 78: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
+	69, // 79: protocol.v1.ProjectChanged.project:type_name -> protocol.v1.Project
+	80, // [80:80] is the sub-list for method output_type
+	80, // [80:80] is the sub-list for method input_type
+	80, // [80:80] is the sub-list for extension type_name
+	80, // [80:80] is the sub-list for extension extendee
+	0,  // [0:80] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_events_proto_init() }

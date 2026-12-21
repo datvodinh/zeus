@@ -3438,6 +3438,83 @@ public func FfiConverterTypeQuestionItemVm_lower(_ value: QuestionItemVm) -> Rus
 }
 
 
+/**
+ * A machine a project asks to use: one for each item of a question whose action is "machine".
+ */
+public struct QuestionMachineVm: Equatable, Hashable {
+    public var id: String
+    public var name: String
+    /**
+     * macos, linux or windows.
+     */
+    public var os: String
+    /**
+     * The thread that took an Allow Once given before any thread was named; empty until one does.
+     */
+    public var usedBy: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, 
+        /**
+         * macos, linux or windows.
+         */os: String, 
+        /**
+         * The thread that took an Allow Once given before any thread was named; empty until one does.
+         */usedBy: String) {
+        self.id = id
+        self.name = name
+        self.os = os
+        self.usedBy = usedBy
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension QuestionMachineVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeQuestionMachineVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> QuestionMachineVm {
+        return
+            try QuestionMachineVm(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                os: FfiConverterString.read(from: &buf), 
+                usedBy: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: QuestionMachineVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.os, into: &buf)
+        FfiConverterString.write(value.usedBy, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeQuestionMachineVm_lift(_ buf: RustBuffer) throws -> QuestionMachineVm {
+    return try FfiConverterTypeQuestionMachineVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeQuestionMachineVm_lower(_ value: QuestionMachineVm) -> RustBuffer {
+    return FfiConverterTypeQuestionMachineVm.lower(value)
+}
+
+
 public struct QuestionOptionVm: Equatable, Hashable {
     public var label: String
     public var detail: String
@@ -3521,6 +3598,11 @@ public struct QuestionVm: Equatable, Hashable {
     public var answeredFrom: String
     public var answeredBy: String
     public var createdMs: Int64
+    /**
+     * For action "machine": the machines asked for, in the order of the items. Each item's options are Allow Once,
+     * Always Allow and Don't Allow, in that order.
+     */
+    public var machines: [QuestionMachineVm]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -3533,7 +3615,11 @@ public struct QuestionVm: Equatable, Hashable {
          */action: String, detail: String, 
         /**
          * open, answered or closed.
-         */state: String, answers: [AnswerVm], answeredFrom: String, answeredBy: String, createdMs: Int64) {
+         */state: String, answers: [AnswerVm], answeredFrom: String, answeredBy: String, createdMs: Int64, 
+        /**
+         * For action "machine": the machines asked for, in the order of the items. Each item's options are Allow Once,
+         * Always Allow and Don't Allow, in that order.
+         */machines: [QuestionMachineVm]) {
         self.id = id
         self.project = project
         self.projectName = projectName
@@ -3549,6 +3635,7 @@ public struct QuestionVm: Equatable, Hashable {
         self.answeredFrom = answeredFrom
         self.answeredBy = answeredBy
         self.createdMs = createdMs
+        self.machines = machines
     }
 
     
@@ -3581,7 +3668,8 @@ public struct FfiConverterTypeQuestionVm: FfiConverterRustBuffer {
                 answers: FfiConverterSequenceTypeAnswerVm.read(from: &buf), 
                 answeredFrom: FfiConverterString.read(from: &buf), 
                 answeredBy: FfiConverterString.read(from: &buf), 
-                createdMs: FfiConverterInt64.read(from: &buf)
+                createdMs: FfiConverterInt64.read(from: &buf), 
+                machines: FfiConverterSequenceTypeQuestionMachineVm.read(from: &buf)
         )
     }
 
@@ -3601,6 +3689,7 @@ public struct FfiConverterTypeQuestionVm: FfiConverterRustBuffer {
         FfiConverterString.write(value.answeredFrom, into: &buf)
         FfiConverterString.write(value.answeredBy, into: &buf)
         FfiConverterInt64.write(value.createdMs, into: &buf)
+        FfiConverterSequenceTypeQuestionMachineVm.write(value.machines, into: &buf)
     }
 }
 
@@ -6149,6 +6238,31 @@ fileprivate struct FfiConverterSequenceTypeQuestionItemVm: FfiConverterRustBuffe
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeQuestionItemVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeQuestionMachineVm: FfiConverterRustBuffer {
+    typealias SwiftType = [QuestionMachineVm]
+
+    public static func write(_ value: [QuestionMachineVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeQuestionMachineVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [QuestionMachineVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [QuestionMachineVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeQuestionMachineVm.read(from: &buf))
         }
         return seq
     }

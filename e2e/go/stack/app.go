@@ -75,7 +75,11 @@ func (a *App) Try(p any) (*pb.Response, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	return a.conn.call(ctx, req)
+	res, err := a.conn.call(ctx, req)
+	if err == nil && req.GetProjectCreate() != nil && a.br != nil && a.br.b != nil {
+		a.br.b.allowMachines(a)
+	}
+	return res, err
 }
 
 // Do sends a request and fails the test on error.

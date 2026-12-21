@@ -113,7 +113,6 @@ describe("moving", () => {
         name: "Site",
         instructions: "be kind",
         repos: [],
-        machines: [],
         sessionVisibility: "",
         icon: "",
         color: "",

@@ -58,7 +58,25 @@ func (w *World) Project(t testing.TB, id, name string) store.Project {
 	if err != nil {
 		t.Fatalf("sidetest: create project: %v", err)
 	}
+	w.allowAll(t)
 	return p
+}
+
+// allowAll lets every project use every computer, as before a project asked for one: what a project does with a
+// computer it must ask for is tested where a test takes the access away again (AskFirst).
+func (w *World) allowAll(t testing.TB) {
+	t.Helper()
+	if _, err := w.Pool.Exec(context.Background(), `UPDATE projects SET machines = ARRAY(SELECT id FROM machines WHERE status = 'approved')`); err != nil {
+		t.Fatalf("sidetest: allow machines: %v", err)
+	}
+}
+
+// AskFirst takes every computer away from a project but the one its coordinator runs on, so it asks for the others.
+func (w *World) AskFirst(t testing.TB, project string) {
+	t.Helper()
+	if _, err := w.Pool.Exec(context.Background(), `UPDATE projects SET machines = '{}' WHERE id = $1`, project); err != nil {
+		t.Fatalf("sidetest: ask first: %v", err)
+	}
 }
 
 // Machine adds an approved computer that has these harnesses and connects it. The link holds what is pushed to it.
@@ -83,6 +101,7 @@ func (w *World) machine(t testing.TB, id, name, role string, harnesses []string)
 	if _, err := w.Q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: id, Status: "approved"}); err != nil {
 		t.Fatalf("sidetest: approve machine: %v", err)
 	}
+	w.allowAll(t)
 	l := &Link{events: make(chan *pb.Event, 64)}
 	m := computers.NewMachine(id, name, l)
 	w.Online.Add(m)

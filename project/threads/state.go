@@ -100,6 +100,11 @@ func (s *Hub) Resolve(ctx context.Context, id string) (store.Thread, error) {
 	}
 	t = s.SetState(ctx, t.ID, "done", "", "")
 	s.Inbox.CloseQuestions(ctx, t.ID)
+	// An Allow Once ends with the thread: reopened, it asks again.
+	if n := NeedsFromJSON(t.Needs); len(n.Granted) > 0 {
+		n.Granted = nil
+		s.setNeeds(ctx, t.ID, n)
+	}
 	s.CloseRun(ctx, t, "resolved")
 	if s.Credentials != nil {
 		s.Credentials.Release(ctx, seam.ConnectionAt{Project: t.ProjectID, Thread: t.ID})

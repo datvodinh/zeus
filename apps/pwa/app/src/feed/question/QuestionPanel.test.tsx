@@ -2,10 +2,10 @@ import type { QuestionVm } from "@app/client";
 import { stepUp } from "@app/client";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { useToast } from "../lib/toast.ts";
-import { FakeClient } from "../test/fakeClient.ts";
-import { wrapper } from "../test/render.tsx";
-import { questionVm } from "../test/vm.ts";
+import { useToast } from "../../lib/toast.ts";
+import { FakeClient } from "../../test/fakeClient.ts";
+import { wrapper } from "../../test/render.tsx";
+import { questionVm } from "../../test/vm.ts";
 import { QuestionPanel } from "./QuestionPanel.tsx";
 
 vi.mock("@app/client", async (orig) => ({
@@ -222,10 +222,11 @@ describe("a question already settled", () => {
     ]);
   });
 
-  test("a closed one says Closed and cannot be answered", async () => {
+  test("a closed one folds to Closed and cannot be answered", async () => {
     const { client } = show(questionVm({ state: "closed" }));
     expect(panel().dataset.state).toBe("closed");
-    expect(panel().querySelector(".qlast")?.textContent).toBe("Closed");
+    expect(screen.getByTestId("question-closed").textContent).toBe("Closed");
+    click(screen.getByTestId("question-fold"));
     expect(options().every((o) => o.disabled)).toBe(true);
     expect(screen.queryByTestId("question-own-words")).toBeNull();
     await wait(10000);
@@ -238,7 +239,8 @@ describe("a question already settled", () => {
     again(questionVm({ state: "answered", answers: [{ chosen: [1], text: "" }], answeredFrom: "inbox" }));
     await wait(10000);
     expect(client.sent).toEqual([]);
-    expect(options().map((o) => o.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
     expect(screen.queryByTestId("question-undo")).toBeNull();
+    click(screen.getByTestId("question-fold"));
+    expect(options().map((o) => o.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
   });
 });

@@ -55,8 +55,9 @@ type Broker struct {
 	// coord is the computer StartCoordinator paired, nil before; hostMu keeps two first projects from pairing two.
 	coord  *Coordinator
 	hostMu sync.Mutex
-	// noAutoHost is Options.NoAutoHost.
+	// noAutoHost is Options.NoAutoHost; askFirst is Options.AskFirst.
 	noAutoHost bool
+	askFirst   bool
 	// bin is the broker binary it runs: broker, or broker-files for Options.KeysInFiles.
 	bin string
 	// StepUpBy, when set, stands in for a browser's passkey step-up: for an owner whose passkey is in a real browser.
@@ -102,6 +103,9 @@ type Options struct {
 	// NoAutoHost leaves a project made with no computer to take it refused. Otherwise the owner's coordinator
 	// computer is paired first (StartCoordinator), since the broker holds no project.
 	NoAutoHost bool
+	// AskFirst leaves a project with only the computer its coordinator runs on, so it asks before it uses another.
+	// Otherwise every project may use every paired computer (access.go).
+	AskFirst bool
 }
 
 // StartBroker runs a broker.
@@ -121,7 +125,7 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.DataDir == "" {
 		o.DataDir = t.TempDir()
 	}
-	b := &Broker{t: t, DataDir: o.DataDir, DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost}
+	b := &Broker{t: t, DataDir: o.DataDir, DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost, askFirst: o.AskFirst}
 	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
 	b.DirectURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
 	b.DaemonURL = b.DirectURL

@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -54,9 +55,15 @@ enum InboxItem: Identifiable {
         case .login(let l):
             return InboxWords(project: l.machineName, projectID: "", ask: Self.signIn(l), from: l.code, fromMono: true)
         case .question(let q, _):
+            let from = q.from == "coordinator" ? "Coordinator" : q.threadTitle
+            // A machine ask shows a computer, not the project's avatar: it is about the machine.
+            if q.isMachineAsk {
+                let ask = "Use \(MachineAccess.listed(q.machines.map(\.name)))?"
+                return InboxWords(project: q.projectName, projectID: "", ask: ask, from: from, fromMono: false)
+            }
             return InboxWords(
                 project: q.projectName.isEmpty ? "Coordinator" : q.projectName, projectID: q.project,
-                ask: q.items.first?.prompt ?? "", from: q.from == "coordinator" ? "Coordinator" : q.threadTitle, fromMono: false)
+                ask: q.items.first?.prompt ?? "", from: from, fromMono: false)
         case .step(let a):
             let project = a.projectName.isEmpty ? (a.action == "pair" ? "New machine" : "Approval") : a.projectName
             let ask = a.isMono ? (a.consequence.isEmpty ? a.actionText : a.consequence) : a.actionText

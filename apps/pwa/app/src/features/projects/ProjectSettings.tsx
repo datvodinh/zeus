@@ -1,8 +1,10 @@
+import { stepped } from "@app/client";
 import { useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { SheetFoot } from "../../components/form/SheetFoot.tsx";
+import { projectFields } from "../../components/machines/machineAccess.ts";
 import { avatarOf } from "../../components/mochi/Avatar.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -10,6 +12,7 @@ import { closeProjectSettings, useProjectSettings } from "../../lib/projectSetti
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { MascotPicker } from "./MascotPicker.tsx";
+import { type AccessEdits, accessChanges, ProjectMachines } from "./ProjectMachines.tsx";
 import { SettingsFrame } from "./SettingsFrame.tsx";
 
 /** Draws the project's Settings when the chat's capsule opened them. */
@@ -19,8 +22,8 @@ export function ProjectSettingsHost() {
   return <ProjectSettings key={project} project={project} onClose={closeProjectSettings} />;
 }
 
-// Copies ProjectSettingsScreens.swift: name, instructions, which threads see each other, the coordinator's computer
-// and the Mascot, saved together with project.update.
+// Copies ProjectSettingsScreens.swift: name, instructions, which threads see each other, the coordinator's computer,
+// the machines it may use and the Mascot, saved together with project.update.
 export function ProjectSettings({ project, onClose }: { project: string; onClose: () => void }) {
   const c = useClient();
   const { projects, reload } = useProjects();
@@ -32,6 +35,8 @@ export function ProjectSettings({ project, onClose }: { project: string; onClose
   const [visibility, setVisibility] = useState(p?.sessionVisibility || "project");
   const [look, setLook] = useState(start.look);
   const [tone, setTone] = useState(start.tone);
+  const [access, setAccess] = useState<AccessEdits>({});
+  const machines = p ? accessChanges(p, access) : { allow: [], revoke: [] };
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const dirty =
@@ -40,23 +45,25 @@ export function ProjectSettings({ project, onClose }: { project: string; onClose
       p.instructions !== instructions ||
       (p.sessionVisibility || "project") !== visibility ||
       start.look !== look ||
-      start.tone !== tone);
+      start.tone !== tone ||
+      machines.allow.length + machines.revoke.length > 0);
   const save = async () => {
     if (!p) return;
     setBusy(true);
     setErr("");
     try {
-      await c.request("projectUpdate", {
-        id: p.id,
-        name: name.trim(),
-        instructions,
-        repos: p.repos,
-        machines: p.machines,
-        sessionVisibility: visibility,
-        icon: p.icon,
-        color: p.color,
-        avatar: `${look}-${tone}`,
-      });
+      // Always allowing a machine takes your passkey: the broker says so and the save is sent again after it.
+      await stepped(() =>
+        c.request("projectUpdate", {
+          ...projectFields(p),
+          name: name.trim(),
+          instructions,
+          sessionVisibility: visibility,
+          avatar: `${look}-${tone}`,
+          allowMachines: machines.allow,
+          revokeMachines: machines.revoke,
+        }),
+      );
       reload();
       toast("Saved");
       onClose();
@@ -132,6 +139,7 @@ export function ProjectSettings({ project, onClose }: { project: string; onClose
           testId="project-coordinator"
         />
       </Grp>
+      {p && <ProjectMachines p={p} edits={access} onChange={setAccess} />}
       <Grp head="Mascot">
         <MascotPicker look={look} tone={tone} onLook={setLook} onTone={setTone} />
       </Grp>

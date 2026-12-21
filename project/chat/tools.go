@@ -199,22 +199,9 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		if err != nil {
 			return "", err
 		}
-		var list []map[string]any
-		for _, m := range ms {
-			row := map[string]any{"name": m.Name, "role": m.Role, "os": m.Os, "online": m.Online, "activity": m.Activity, "apps": m.Apps}
-			// What you wrote about the computer, and what it has: for the coordinator to read, not a rule for placing work.
-			if m.Description != "" {
-				row["description"] = m.Description
-			}
-			if len(m.Labels) > 0 {
-				row["labels"] = m.Labels
-			}
-			if h := m.Hardware; h != nil {
-				row["hardware"] = map[string]any{"cpu": h.Cpu, "cores": h.Cores, "memory_gb": h.MemoryBytes >> 30, "disk_gb": h.DiskBytes >> 30, "gpu": h.Gpu}
-			}
-			list = append(list, row)
-		}
-		return out(map[string]any{"machines": list})
+		return outErr(s.Inbox.FleetFor(ctx, project, ms))
+	case "request_machine":
+		return outErr(s.Inbox.RequestMachines(ctx, project, anyStrings(args["machines"])))
 	case "connections":
 		var list []map[string]any
 		for _, c := range s.host.Connections(ctx) {

@@ -157,7 +157,16 @@ export class Broker {
       projectCreate: { name, repository, makeRepository: true, ...extra },
     });
     const p = (r as unknown as { project: { project: { id: string } } }).project.project;
+    await this.allow();
     return p.id;
+  }
+
+  /** A test of a project asking for a machine sets this: its projects start with only their coordinator's. */
+  asksFirst = false;
+
+  /** Lets every project always use every paired computer, so a test is about what it shows and not about access. */
+  private async allow() {
+    if (!this.asksFirst) await call(`/broker/${this.id}/allow`);
   }
 
   /** Pushes a commit to a branch of a repository on the broker's GitHub; its pull requests then merge for real. */
@@ -251,6 +260,7 @@ export class Broker {
         if (hostScripts)
           await this.do({ machineDecide: { machine: id, decision: "update", hostScripts: true } });
         if (role === "computer") await this.hosting(name);
+        await this.allow();
         return id;
       }
       await new Promise((r) => setTimeout(r, 150));
@@ -304,7 +314,10 @@ export class Broker {
         await this.approve(m.id, harnesses);
         approved = true;
       }
-      if (m?.online) return m.id;
+      if (m?.online) {
+        await this.allow();
+        return m.id;
+      }
       await new Promise((r) => setTimeout(r, 150));
     }
     throw new Error(`${name} did not come online`);

@@ -89,6 +89,12 @@ func (s *Service) Await(ctx context.Context, machine string) bool {
 	return s.online.Wait(ctx, machine) != nil
 }
 
+type stepped struct{}
+
+// Stepped marks the calls made with ctx as from a person who confirmed with their passkey a moment ago: their
+// tokens say so to the computer, which cannot check it.
+func Stepped(ctx context.Context) context.Context { return context.WithValue(ctx, stepped{}, true) }
+
 // To sends one call to a computer with a token for it and waits for the answer.
 func (s *Service) To(ctx context.Context, user, machine, project string, call *pb.RelayCall) (*pb.RelayResult, error) {
 	d := s.online.Get(machine)
@@ -102,6 +108,7 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 	id := ids.New("rl")
 	token, err := s.signer.RelayToken(relaytoken.Claims{
 		ID: id, User: user, Machine: d.ID, Project: project, Sum: relaytoken.Sum(body), ExpMs: time.Now().Add(relaytoken.Life).UnixMilli(),
+		Stepped: ctx.Value(stepped{}) != nil,
 	})
 	if err != nil {
 		return nil, &wire.Error{Code: "unavailable", Message: "the broker could not sign the call for the project's computer", Reason: "signer"}
@@ -123,7 +130,7 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 	select {
 	case r := <-w.answer:
 		if r.ErrorCode != "" {
-			return nil, wire.Errf(r.ErrorCode, "%s", r.ErrorMessage)
+			return nil, &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage, Reason: r.ErrorReason}
 		}
 		if r.Result == nil {
 			return nil, wire.Errf("internal", "the project's computer sent no answer")
