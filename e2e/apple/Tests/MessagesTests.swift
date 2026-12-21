@@ -5,6 +5,8 @@ import XCTest
 final class MessagesTests: ShotCase {
     func testHoldReactReplyAndEdit() async throws {
         try XCTSkipIf(wide)
+        // Its boards and holds take three to four minutes on a loaded runner: past the default allowance.
+        executionTimeAllowance = 300
         try await seed()
         try await launch()
         openChat("Billing web")
@@ -50,6 +52,8 @@ final class MessagesTests: ShotCase {
 
     func testHoldForwardDeleteAndOpenAThread() async throws {
         try XCTSkipIf(wide)
+        // Its boards and holds take three to four minutes on a loaded runner: past the default allowance.
+        executionTimeAllowance = 300
         try await seed()
         try await launch()
         openChat("Billing web")
@@ -69,7 +73,11 @@ final class MessagesTests: ShotCase {
         see(target, 20)
         target.tap()
         gone(el("forward-sheet"))
-        see(el("forwarded-to"), 20)
+        // Alone on its line, the mark is read as the whole marks row.
+        let forwarded = app.descendants(matching: .any).matching(
+            NSPredicate(format: "(identifier == 'forwarded-to' OR identifier == 'message-marks') AND label BEGINSWITH 'Forwarded to'")
+        ).firstMatch
+        see(forwarded, 20)
         shot("Forwarded")
 
         hold(message("Also check Firefox"))
