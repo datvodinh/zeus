@@ -90,7 +90,7 @@ final class FilesTests: AppCase {
         tap("composer-plus")
         allowPhotos()
         see(el("attach-sheet"))
-        tap("attach-project-files")
+        openProjectFiles()
         let outputs2 = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Outputs")).firstMatch
         see(outputs2)
         outputs2.tap()
@@ -180,7 +180,7 @@ final class FilesShotsTests: ShotCase {
         allowPhotos()
         see(el("attach-sheet"))
         shot("ComposerPlus")
-        tap("attach-project-files")
+        openProjectFiles()
         let outputs2 = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Outputs")).firstMatch
         see(outputs2)
         outputs2.tap()
@@ -212,4 +212,14 @@ private func seedFiles(_ broker: Broker) async throws -> String {
         try await Task.sleep(for: .milliseconds(300))
     }
     throw StackError(description: "timed out: the coordinator wrote the files")
+}
+
+extension AppCase {
+    /// Project Files in the composer's +: the Photos alert can come up late and take the first tap, so tap again.
+    fileprivate func openProjectFiles() {
+        tap("attach-project-files")
+        if el("file-folder").waitForExistence(timeout: 8) || !el("attach-project-files").exists { return }
+        allowPhotos()
+        tap("attach-project-files")
+    }
 }
