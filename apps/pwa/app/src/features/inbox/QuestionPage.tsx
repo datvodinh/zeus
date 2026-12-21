@@ -1,5 +1,5 @@
 import type { QuestionVm } from "@app/client";
-import { QuestionPanel } from "../../feed/QuestionPanel.tsx";
+import { QuestionPanel } from "../../feed/question/QuestionPanel.tsx";
 import { useNow } from "../../hooks/useNow.ts";
 import { age } from "../../lib/format.ts";
 import { ItemHead } from "./ItemHead.tsx";

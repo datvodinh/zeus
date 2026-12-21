@@ -34,6 +34,9 @@ type Claims struct {
 	Sum string `json:"sum"`
 	// ExpMs is when the token runs out, in Unix milliseconds.
 	ExpMs int64 `json:"exp_ms"`
+	// Stepped says the person confirmed with their passkey a moment ago, as the broker saw when it signed. The
+	// computer holds no sessions, so this is how it knows.
+	Stepped bool `json:"stepped,omitempty"`
 }
 
 // Sum is the SHA-256 of a call's bytes, in hex.

@@ -54,6 +54,10 @@ type Host interface {
 	// SteppedUp says the person confirmed with their passkey a moment ago; approving a computer needs it.
 	SteppedUp(ctx context.Context, id who.Identity) bool
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
+	// AllowMachine lets the project use a machine: always (no thread), or for that thread until it is resolved.
+	AllowMachine(ctx context.Context, project, thread, machine string)
+	// MachinesChanged places the project's threads that wait for a machine again: an ask about one was answered.
+	MachinesChanged(ctx context.Context, project string)
 	// OwnRun is a run, when it is on that computer.
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
 }

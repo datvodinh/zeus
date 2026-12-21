@@ -17,7 +17,7 @@ import { CoordinatorLabel } from "./CoordinatorLabel.tsx";
 import { CallsLine } from "./calls/CallsLine.tsx";
 import { fold, type Row } from "./calls/group.ts";
 import { markdown } from "./Markdown.tsx";
-import { QuestionPanel } from "./QuestionPanel.tsx";
+import { QuestionPanel } from "./question/QuestionPanel.tsx";
 import { RelayRow } from "./Relay.tsx";
 import { GrayBubble, Started } from "./Started.tsx";
 import { FeedTail } from "./Tail.tsx";

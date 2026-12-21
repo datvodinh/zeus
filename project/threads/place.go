@@ -63,13 +63,12 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	if t.Harness == "script" {
 		req.Available = append(req.Available, "script")
 	}
-	// A project limited to some machines places only there.
-	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil && len(pr.Machines) > 0 {
-		cands = slices.DeleteFunc(cands, func(m placement.Machine) bool { return !slices.Contains(pr.Machines, m.Name) })
-	}
-	d := placement.Place(req, cands)
+	d, state := s.placeAllowed(ctx, t, needs, req, cands)
 	if d.Paused {
-		s.SetState(ctx, t.ID, "paused", d.Reason, d.Fix)
+		if t.State != state || t.Reason != d.Reason || t.Fix != d.Fix {
+			_, _ = s.q.SetThreadInTurn(ctx, store.SetThreadInTurnParams{ID: t.ID, InTurn: false})
+			s.SetState(ctx, t.ID, state, d.Reason, d.Fix)
+		}
 		return false
 	}
 	harness := d.Harness
@@ -104,6 +103,118 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + run.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(run, m.Name), Reason: d.Reason}}})
 	s.assign(ctx, run, t, resumePrompt)
 	return false
+}
+
+// WaitsForMachine starts the reason of a thread that waits for you to allow a machine.
+const WaitsForMachine = "Waiting for you to allow "
+
+// placeAllowed places a thread on the machines its project may use (docs/product/infrastructure/placement.md).
+// When none fits and another machine would, it asks you for that one and the thread waits (needs_you). A schedule's
+// thread never asks and a machine you refused is not asked for again: both pause with the reason.
+func (s *Hub) placeAllowed(ctx context.Context, t store.Thread, needs *pb.Needs, req placement.Request, cands []placement.Machine) (placement.Decision, string) {
+	pr, err := s.q.GetProject(ctx, t.ProjectID)
+	if err != nil {
+		return placement.Place(req, nil), "paused"
+	}
+	allowed := slices.Concat(pr.Machines, needs.Granted, []string{pr.CoordinatorMachine})
+	var in, out []placement.Machine
+	for _, m := range cands {
+		if m.Role == "capability" || slices.Contains(allowed, m.ID) {
+			in = append(in, m)
+		} else {
+			out = append(out, m)
+		}
+	}
+	if d := placement.Place(req, in); !d.Paused {
+		return d, ""
+	}
+	// An Allow Once given before any thread was named goes to the first thread it fits.
+	if once := s.Inbox.OnceUnused(ctx, pr.ID); len(once) > 0 {
+		free := slices.DeleteFunc(slices.Clone(out), func(m placement.Machine) bool { return !slices.Contains(once, m.ID) })
+		if d := placement.Place(req, free); !d.Paused && s.Inbox.UseOnce(ctx, pr.ID, d.Machine, t.ID) {
+			s.AllowOnce(ctx, t.ID, d.Machine)
+			return d, ""
+		}
+	}
+	ask := slices.DeleteFunc(slices.Clone(out), func(m placement.Machine) bool {
+		no, _ := s.Inbox.MachineRefused(ctx, pr.ID, m.ID)
+		return no
+	})
+	name := func(d placement.Decision) string {
+		i := slices.IndexFunc(out, func(m placement.Machine) bool { return m.ID == d.Machine })
+		return out[i].Name
+	}
+	refused := func(machine string) (placement.Decision, string) {
+		return placement.Decision{Paused: true, Reason: "You did not allow " + machine + " for this project", Fix: "Allow it in the project's settings"}, "paused"
+	}
+	d, mine := placement.Place(req, ask), s.Inbox.RefusedTo(ctx, pr.ID, t.ID)
+	switch no := placement.Place(req, out); {
+	case no.Paused:
+		return placement.Place(req, cands), "paused"
+	case mine != "":
+		return refused(mine)
+	case d.Paused:
+		return refused(name(no))
+	}
+	if _, err := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID)); err == nil || t.Harness == "script" {
+		return placement.Decision{Paused: true, Reason: name(d) + " is not allowed for this project", Fix: "Allow it in the project's settings"}, "paused"
+	}
+	if !s.Inbox.MachineAsked(ctx, pr.ID, d.Machine) {
+		m, _ := s.q.GetMachine(ctx, d.Machine)
+		if _, err := s.Inbox.AskMachines(ctx, pr.ID, t.ID, "policy", []store.Machine{m}); err != nil {
+			s.logger.Error("ask for a machine", "thread", t.ID, "machine", m.ID, "err", err)
+		}
+	}
+	return placement.Decision{Paused: true, Reason: WaitsForMachine + name(d), Fix: "Answer in the Inbox"}, "needs_you"
+}
+
+// AllowOnce lets a thread use a machine until it is resolved.
+func (s *Hub) AllowOnce(ctx context.Context, thread, machine string) {
+	t, err := s.q.GetThread(ctx, thread)
+	if err != nil {
+		return
+	}
+	if n := NeedsFromJSON(t.Needs); !slices.Contains(n.Granted, machine) {
+		n.Granted = append(n.Granted, machine)
+		s.setNeeds(ctx, t.ID, n)
+	}
+}
+
+func (s *Hub) setNeeds(ctx context.Context, thread string, n *pb.Needs) {
+	b, _ := jsonOut.Marshal(n)
+	if _, err := s.pool.Exec(ctx, `UPDATE threads SET needs = $2 WHERE id = $1`, thread, b); err != nil {
+		s.logger.Error("thread needs", "thread", thread, "err", err)
+	}
+}
+
+// EndAccess takes machines back from a project: always left its list, once lose every Allow Once. A thread running
+// on a machine it may no longer use stops there and moves to one it may use, or waits for one.
+func (s *Hub) EndAccess(ctx context.Context, project string, always, once []string) {
+	s.placeMu.Lock()
+	defer s.placeMu.Unlock()
+	pr, err := s.q.GetProject(ctx, project)
+	if err != nil {
+		return
+	}
+	s.Inbox.DropOnce(ctx, project, once)
+	ts, _ := s.q.ListThreadsByState(ctx, []string{"working", "needs_you", "review_ready", "paused", "failed"})
+	for _, t := range ts {
+		if t.ProjectID != project {
+			continue
+		}
+		n := NeedsFromJSON(t.Needs)
+		if kept := slices.DeleteFunc(slices.Clone(n.Granted), func(m string) bool { return slices.Contains(once, m) }); len(kept) != len(n.Granted) {
+			n.Granted = kept
+			s.setNeeds(ctx, t.ID, n)
+		}
+		r, err := s.q.ActiveRunForThread(ctx, t.ID)
+		on := pgval.Text(r.MachineID)
+		if err != nil || !slices.Contains(slices.Concat(always, once), on) || slices.Contains(slices.Concat(pr.Machines, n.Granted, []string{pr.CoordinatorMachine}), on) {
+			continue
+		}
+		s.StopRun(ctx, on, r.ID, "access ended")
+		s.MoveRun(ctx, r, "you ended its access to "+s.MachineName(ctx, on))
+	}
 }
 
 // assign pushes a queued run to its machine.

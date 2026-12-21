@@ -49,6 +49,7 @@ final class Broker: @unchecked Sendable {
     let id: String
     let url: String
     let setupToken: String
+    var asksFirst = false
 
     init(id: String, url: String, setupToken: String) {
         self.id = id
@@ -107,7 +108,14 @@ final class Broker: @unchecked Sendable {
         var create: JSON = ["name": name, "repository": repository, "makeRepository": true]
         if !machine.isEmpty { create["coordinatorMachine"] = machine }
         let r = try await self.do(["projectCreate": create])
+        try await allow()
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
+    }
+
+    /// Lets every project always use every paired computer, so a test is about what it shows and not about access.
+    /// A test of a project asking for a machine sets `asksFirst` and its projects start with their coordinator's only.
+    func allow() async throws {
+        if !asksFirst { _ = try await Stack.call("/broker/\(id)/allow") }
     }
 
     /// Makes a repository on the fake GitHub, as a person does by hand; the broker's GitHub App reaches it.
@@ -186,6 +194,7 @@ final class Broker: @unchecked Sendable {
         for _ in 0..<200 {
             if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {
                 if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "hostScripts": true]]) }
+                try await allow()
                 return id
             }
             try await Task.sleep(for: .milliseconds(150))

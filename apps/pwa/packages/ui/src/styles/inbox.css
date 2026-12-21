@@ -201,6 +201,50 @@
   font-size: 17px;
   font-weight: 600;
 }
+/* A machine ask (design system 72): three answers, the main one first; a column on the phone, a row from 700. */
+.ibtns.three {
+  flex-direction: column;
+}
+.ibtns.three .mbtn {
+  flex: none;
+}
+.ibtns.three .mbtn.dest {
+  background: none;
+}
+.ikey {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  background: var(--fill3);
+}
+.mbtn.pri .ikey {
+  background: color-mix(in srgb, var(--on-accent) 22%, transparent);
+}
+.istep {
+  align-self: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--l2);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 700px) {
+  .ibtns.three {
+    flex-direction: row;
+  }
+  .ibtns.three .mbtn {
+    flex: 1;
+  }
+  .istep {
+    display: block;
+    margin: 18px 0 -18px;
+    text-align: center;
+  }
+}
 .iquiet {
   align-self: center;
   margin-top: 10px;
@@ -243,6 +287,9 @@
 @media (max-width: 699px) {
   .iitem:has(.ibtns-w) {
     padding-bottom: 170px;
+  }
+  .iitem:has(.ibtns.three) {
+    padding-bottom: 250px;
   }
   .ibtns-w {
     position: fixed;

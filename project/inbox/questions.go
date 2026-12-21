@@ -49,7 +49,7 @@ func (s *Service) AskQuestion(ctx context.Context, q *pb.Question, runID, approv
 		return nil, err
 	}
 	s.showQuestion(ctx, q, "question.asked")
-	if q.From != "policy" {
+	if q.From != "policy" || q.Action == MachineAction {
 		// A confirmation is pushed as its approval.
 		go s.host.PushQuestion(q)
 	}
@@ -103,6 +103,9 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	}
 	if ans.Dismiss {
 		return s.dismissQuestion(ctx, who, q, row, ans.From)
+	}
+	if q.Action == MachineAction {
+		return s.answerMachines(ctx, who, q, ans)
 	}
 	if err := checkAnswers(q, ans.Answers); err != nil {
 		return err

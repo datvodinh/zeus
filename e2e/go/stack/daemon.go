@@ -89,6 +89,7 @@ func (b *Broker) Pair(app *App, o MachineOpts) *Machine {
 		c := ev.GetComputer()
 		return c != nil && c.Machine.GetName() == o.Name && c.Machine.Online
 	})
+	b.allowMachines(app)
 	if o.HostScripts {
 		on := true
 		for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {

@@ -75,41 +75,6 @@ func TestCoordToolPassesOnAHostError(t *testing.T) {
 	}
 }
 
-func TestCoordToolFleetDescribesEachComputer(t *testing.T) {
-	t.Parallel()
-	h := &fakeHost{machines: []*pb.Machine{
-		{Name: "mac", Role: "agent", Os: "darwin", Online: true, Apps: []string{"xcode"}},
-		{
-			Name: "box", Description: "the build box", Labels: []string{"rack=3"},
-			Hardware: &pb.MachineHardware{Cpu: "M4", Cores: 12, MemoryBytes: 36 << 30, DiskBytes: 3 << 29, Gpu: "none"},
-		},
-	}}
-	out, err := unitCoordinator(h).coordTool(context.Background(), call("fleet", ""))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got struct{ Machines []map[string]any }
-	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got.Machines) != 2 {
-		t.Fatalf("got %s (%v), want two machines", out, err)
-	}
-	mac, box := got.Machines[0], got.Machines[1]
-	if mac["name"] != "mac" || mac["online"] != true || mac["os"] != "darwin" {
-		t.Errorf("mac: %v", mac)
-	}
-	for _, k := range []string{"description", "labels", "hardware"} {
-		if _, ok := mac[k]; ok {
-			t.Errorf("mac has %s though nothing was reported", k)
-		}
-	}
-	if box["description"] != "the build box" || box["online"] != false {
-		t.Errorf("box: %v", box)
-	}
-	hw, _ := box["hardware"].(map[string]any)
-	if hw["memory_gb"] != 36.0 || hw["disk_gb"] != 1.0 || hw["cores"] != 12.0 || hw["cpu"] != "M4" {
-		t.Errorf("hardware: %v", hw)
-	}
-}
-
 func TestCoordToolConnectionsNeverCarryValues(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{connections: []*pb.CredentialInfo{

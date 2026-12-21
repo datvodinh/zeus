@@ -14,6 +14,8 @@ message ProjectCreate {
   string name = 1;
   string instructions = 2;
   repeated string repos = 3;
+  // Machines the project may always use (Machine ids), beside its coordinator's; ones the workspace has not
+  // approved are left out.
   repeated string machines = 4;
   reserved 5;
   reserved "env";
@@ -40,6 +42,8 @@ message ProjectUpdate {
   string name = 2;
   string instructions = 3;
   repeated string repos = 4;
+  // Not read: an app sends back the list it was shown, which may be an old one. The list changes through
+  // allow_machines and revoke_machines.
   repeated string machines = 5;
   reserved 6;
   reserved "env";
@@ -56,6 +60,11 @@ message ProjectUpdate {
   // Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
   // refused. Empty changes nothing.
   string repository = 13;
+  // Machines (Machine ids) the project may always use from now on. Takes your passkey, as Always Allow on its ask does.
+  repeated string allow_machines = 14;
+  // Machines (Machine ids) the project asks for again from now on: they leave its list and every Allow Once of them
+  // ends. A thread running there stops and moves to a machine the project may use, or waits for one.
+  repeated string revoke_machines = 15;
 }
 
 // RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches

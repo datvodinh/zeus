@@ -44,21 +44,25 @@ final class HeldAnswers {
         held[id] = nil
     }
 
+    static func request(_ q: QuestionVm, _ answers: [AnswerVm], from: String) -> Params {
+        .questionAnswer(
+            .with {
+                $0.id = q.id
+                $0.from = from
+                $0.answers = answers.map { a in
+                    Protocol_V1_QuestionAnswerItem.with {
+                        $0.chosen = a.chosen
+                        $0.text = a.text
+                    }
+                }
+            })
+    }
+
+    /// Sends the answer. Always Allow for a machine takes Face ID when the broker still wants it.
     static func send(_ q: QuestionVm, _ answers: [AnswerVm], from: String, model: AppModel) async {
         guard let client = model.client else { return }
         do {
-            try await client.send(
-                .questionAnswer(
-                    .with {
-                        $0.id = q.id
-                        $0.from = from
-                        $0.answers = answers.map { a in
-                            Protocol_V1_QuestionAnswerItem.with {
-                                $0.chosen = a.chosen
-                                $0.text = a.text
-                            }
-                        }
-                    }))
+            try await ApproveDraft.stepped(request(q, answers, from: from), client: client, model: model)
         } catch {
             shared.held[q.id] = nil
             shared.failed[q.id] = answers
@@ -135,6 +139,6 @@ struct FileChips: View {
 extension InboxView {
     /// What waits for you, each once, as the Inbox lists it: a deleted item or a held approval leaves the count at once.
     @MainActor var needsYou: Int {
-        InboxItem.all(self) { InboxDeletes.shared.isOut($0) || Held.shared.ids.contains($0) }.count
+        InboxItem.all(self) { InboxDeletes.shared.isOut($0) || Held.shared.ids.contains($0) || HeldAnswers.shared.held[$0] != nil }.count
     }
 }

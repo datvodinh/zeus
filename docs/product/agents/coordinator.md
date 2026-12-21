@@ -38,7 +38,8 @@ into the default branch never conflicts.
 
 It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
-project memory, read usage, the fleet and the connections, create, update, run or pause schedules, show an
+project memory, read usage, the fleet and the connections, ask you to let the project use a computer
+(`request_machine`, [approvals.md](approvals.md#a-project-asks-to-use-a-machine)), create, update, run or pause schedules, show an
 artifact a thread published as a card under its message, decide a thread's proposal for another thread's artifact,
 and retract an artifact when you ask.
 
@@ -62,7 +63,7 @@ nothing keeps it warm between wakes.
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |
 | `chat.message` | You post in the project chat | `principal` |
-| `decision.answered` | You answer a question from `request_decision` (the text is your answer in words) | `principal` |
+| `decision.answered` | You answer a question from `request_decision` (the text is your answer in words) or `request_machine` (what each machine is now allowed for) | `principal` |
 | `thread.message` | A worker calls `message_coordinator` | `relay` |
 | `question` | A worker calls `ask_user` (or `message_coordinator` with `question: true`); the question is already in the chat and the Inbox | `relay` |
 | `thread.idle` | A thread's turn ended | `relay` |
@@ -189,6 +190,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools, checklist and what it published as artifacts (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
+| `request_machine` | Ask you to let the project use 1 to 4 computers whose access is `ask` (`machines`, by name): a prompt in the chat and the Inbox with Allow Once, Always Allow and Don't Allow ([approvals.md](approvals.md#a-project-asks-to-use-a-machine)). The answer says which were asked and which were skipped and why; yours comes back as `decision.answered`. A machine you refused is not asked for again until you write in the chat |
 | `pull_request_files` | What a pull request of the project changes (`number`, optional `repo`, `page`): each file with its status, line counts and patch (4 KB a file, 64 KB in all), `.zeus/` files marked, with a note to have them proposed instead |
 | `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, a check failed, or it changes `.zeus/` (the answer names the files and says to have the thread propose them); a conflict answers `conflict` for the thread that opened it to resolve |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
@@ -202,7 +204,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `artifact_review` | `show`, `accept` or `reject` (with a `note`) a version a thread proposed for another thread's artifact (`proposal`, from the `artifact.proposal` wake): `show` compares it with the live version; accepted it is the next version, as that thread made it; one made from a version no longer live is never accepted, and that thread is asked to make its change again ([artifacts.md](../artifacts.md#proposals-review-and-retract)) |
 | `artifact_retract` | Take an artifact off every app (`artifact`, and `reason`: what you asked, in your words), only when you ask; its folder is deleted from the repository, whose history keeps it |
 | `files_review` | `show`, `accept` or `reject` (with a `note`) the files threads proposed (`ids`, separated by spaces): `show` gives a diff against the current version; an accepted one is written and committed; one made from a version the file has moved on from comes back `stale` with its text, and nothing is written; one the thread replaced with a later offer answers `replaced`, with the new id in its note |
-| `usage`, `fleet` | Usage meters; machines with role, OS, apps and online state, and where set their description, labels and hardware |
+| `usage`, `fleet` | Usage meters; your computers and how the project stands with each (`access`: `always`, `once` or `ask`). One the project may use has its role, OS, apps, online state and activity, and where set its description, labels and hardware; one it must ask for has only its name, OS and online state |
 | `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) when it names some, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets`, that a person allows it once for the thread, and that the run reads the values while its transcript shows them redacted |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); an agent schedule naming no connection is active at once, shown in the chat with Pause; a script, or one naming a connection, waits for you in the Inbox |
 

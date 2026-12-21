@@ -68,20 +68,9 @@ test("recent calls show when, for which thread and how each ended; one with a th
 
 const projectsCell = () => screen.getByText("Projects").parentElement?.querySelector(".v")?.textContent;
 
-test.each([
-  [[[], []], "All projects"],
-  [[["DB"], []], "All projects"],
-  [[["DB"], ["Other"]], "Site"],
-  [[["Other"], ["Other", "DB"]], "Docs"],
-  [[["Other"], ["Other"]], "None"],
-])("projects limited to machines %j may use the node: %s", (limits, want) => {
-  show(node(), {
-    projects: [
-      project({ id: "p1", name: "Site", machines: limits[0] }),
-      project({ id: "p2", name: "Docs", machines: limits[1] }),
-    ],
-  });
-  expect(projectsCell()).toBe(want);
+test("every project may use a node, whatever machines it is allowed", () => {
+  show(node(), { projects: [project({ id: "p1", name: "Site", machines: ["m9"] })] });
+  expect(projectsCell()).toBe("All projects");
 });
 
 test("Remove asks first, then revokes the node and returns to Machines", async () => {

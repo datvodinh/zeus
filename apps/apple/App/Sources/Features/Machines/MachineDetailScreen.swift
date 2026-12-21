@@ -214,6 +214,7 @@ struct MachineDetailScreen: View {
                     }
                 }
             }
+            MachineProjects(machine: m)
             if !leases.isEmpty {
                 Group2(head: "Leased now") {
                     ForEach(Array(leases.enumerated()), id: \.offset) { i, l in
@@ -240,7 +241,6 @@ struct MachineDetailScreen: View {
 
     @ViewBuilder
     private func node(_ m: MachineVm) -> some View {
-        let allowed = model.projects.filter { $0.machines.isEmpty || $0.machines.contains(m.name) }
         VStack(alignment: .leading, spacing: Theme.S.section) {
             Group2(head: "Commands") {
                 ForEach(Array(m.commands.enumerated()), id: \.offset) { i, c in
@@ -262,11 +262,7 @@ struct MachineDetailScreen: View {
                 }
             }
             Group2(head: "Access") {
-                Cell(
-                    "Projects",
-                    value: allowed.count == model.projects.count
-                        ? "All projects"
-                        : allowed.isEmpty ? "None" : allowed.map(\.name).joined(separator: ", "))
+                Cell("Projects", value: "All projects")
             }
             remove(m)
         }

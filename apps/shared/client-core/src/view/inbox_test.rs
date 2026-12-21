@@ -1,7 +1,8 @@
 use protocol::v1 as pb;
 
 use super::{
-    AnswerVm, ApprovalVm, InboxView, LoginVm, QuestionItemVm, QuestionOptionVm, QuestionVm,
+    AnswerVm, ApprovalVm, InboxView, LoginVm, QuestionItemVm, QuestionMachineVm, QuestionOptionVm,
+    QuestionVm,
 };
 
 #[test]
@@ -71,6 +72,12 @@ fn a_question_view_carries_who_asked_and_what_was_answered() {
         answered_from: "inbox".to_owned(),
         answered_by: "you".to_owned(),
         created_ms: 42,
+        machines: vec![pb::QuestionMachine {
+            id: "m1".to_owned(),
+            name: "mac-mini".to_owned(),
+            os: "macos".to_owned(),
+            used_by: "t9".to_owned(),
+        }],
         ..Default::default()
     };
     let want = QuestionVm {
@@ -92,6 +99,12 @@ fn a_question_view_carries_who_asked_and_what_was_answered() {
         answered_from: "inbox".to_owned(),
         answered_by: "you".to_owned(),
         created_ms: 42,
+        machines: vec![QuestionMachineVm {
+            id: "m1".to_owned(),
+            name: "mac-mini".to_owned(),
+            os: "macos".to_owned(),
+            used_by: "t9".to_owned(),
+        }],
     };
     assert_eq!(QuestionVm::from(&q), want);
 }

@@ -18,7 +18,11 @@ struct InboxItemScreen: View {
         let item = InboxItem.all(inbox) { _ in false }.first { $0.open == id }
         Group {
             if let q = inbox.questions.first(where: { $0.id == id }) {
-                QuestionItemPage(q: q)
+                if q.isMachineAsk {
+                    MachineAskPage(q: q).id(q.id)
+                } else {
+                    QuestionItemPage(q: q)
+                }
             } else {
                 ApprovalScreen(id: id)
             }
@@ -46,7 +50,7 @@ struct InboxItemScreen: View {
     private func deletable(_ item: InboxItem) -> Bool {
         switch item {
         case .login: false
-        case .question(let q, _): !InboxDeletes.shared.isOut(q.id) && q.state == "open"
+        case .question(let q, _): !InboxDeletes.shared.isOut(q.id) && HeldAnswers.shared.held[q.id] == nil && q.state == "open"
         case .step(let a): !InboxDeletes.shared.isOut(a.id) && !Held.shared.ids.contains(a.id) && a.status == "pending"
         }
     }

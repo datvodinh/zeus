@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -106,4 +107,9 @@ func (c *conn) close() {
 		close(c.closed)
 		_ = c.ws.Close(websocket.StatusNormalClosure, "bye")
 	})
+}
+
+// setParams puts a oneof wrapper such as &pb.Request_ChatSend{...} into a request.
+func setParams(req *pb.Request, p any) {
+	reflect.ValueOf(req).Elem().FieldByName("Params").Set(reflect.ValueOf(p))
 }

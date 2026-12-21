@@ -52,6 +52,10 @@ test("the coordinator's decision is a question panel: recommended, Undo, then an
   await d.getByRole("button", { name: /acct_9Qa · EU/ }).click();
   await expect(d.getByTestId("question-answered")).toBeVisible();
   await expect(d).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
+  // It is one line now, the answer; a tap shows the options again, read only.
+  await expect(d.getByTestId("question-answered")).toContainText("acct_9Qa · EU");
+  await expect(d.getByTestId("question-option")).toHaveCount(0);
+  await d.getByTestId("question-fold").click();
   await expect(d.getByRole("button", { name: /acct_9Qa · EU/ })).toHaveAttribute("aria-pressed", "true");
   await expect(d.getByRole("button", { name: /acct_1Nx · US/ })).toBeDisabled();
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "Using" })).toContainText("acct_9Qa");

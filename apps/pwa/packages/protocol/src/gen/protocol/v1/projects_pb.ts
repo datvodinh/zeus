@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/projects.proto.
  */
 export const file_protocol_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEi8gEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSGgoSc2Vzc2lvbl92aXNpYmlsaXR5GAYgASgJEgwKBGljb24YByABKAkSDQoFY29sb3IYCCABKAkSDgoGYXZhdGFyGAkgASgJEhsKE2Nvb3JkaW5hdG9yX21hY2hpbmUYCiABKAkSEgoKcmVwb3NpdG9yeRgLIAEoCRIXCg9tYWtlX3JlcG9zaXRvcnkYDCABKAhKBAgFEAZSA2VudiKCAgoNUHJvamVjdFVwZGF0ZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhQKDGluc3RydWN0aW9ucxgDIAEoCRINCgVyZXBvcxgEIAMoCRIQCghtYWNoaW5lcxgFIAMoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJEhIKCnJlcG9zaXRvcnkYDSABKAlKBAgGEAdSA2VudiIQCg5SZXBvc2l0b3J5TGlzdCJaCgxSZXBvc2l0b3JpZXMSCwoDYXBwGAEgASgIEi0KDHJlcG9zaXRvcmllcxgCIAMoCzIXLnByb3RvY29sLnYxLlJlcG9zaXRvcnkSDgoGb3duZXJzGAMgAygJIiEKDkludGVncmF0aW9uR2V0Eg8KB3Byb2plY3QYASABKAkiJQoSSW50ZWdyYXRpb25Qcm9wb3NlEg8KB3Byb2plY3QYASABKAkijwEKC0ludGVncmF0aW9uEg8KB3Byb2plY3QYASABKAkSEgoKcmVwb3NpdG9yeRgCIAEoCRIOCgZicmFuY2gYAyABKAkSDAoEYmFzZRgEIAEoCRINCgVhaGVhZBgFIAEoBRIuCgxwdWxsX3JlcXVlc3QYBiABKAsyGC5wcm90b2NvbC52MS5QdWxsUmVxdWVzdCI9CgpSZXBvc2l0b3J5EgwKBG5hbWUYASABKAkSDwoHcHJpdmF0ZRgCIAEoCBIQCgh0YWtlbl9ieRgDIAEoCSIKCghSZXBvTGlzdCI8CgVSZXBvcxINCgVyZXBvcxgBIAMoCRIkCgVpdGVtcxgCIAMoCzIVLnByb3RvY29sLnYxLlJlcG9JdGVtIioKCFJlcG9JdGVtEgwKBHJlcG8YASABKAkSEAoIbWFjaGluZXMYAiADKAkiHwoLUHJvamVjdExpc3QSEAoIYXJjaGl2ZWQYASABKAgiKwoLUHJvamVjdFJlYWQSDwoHcHJvamVjdBgBIAEoCRILCgNzZXEYAiABKAQifAoMUHJvamVjdEZsYWdzEgoKAmlkGAEgASgJEhMKBnBpbm5lZBgCIAEoCEgAiAEBEhIKBW11dGVkGAMgASgISAGIAQESFQoIYXJjaGl2ZWQYBCABKAhIAogBAUIJCgdfcGlubmVkQggKBl9tdXRlZEILCglfYXJjaGl2ZWQiGwoNUHJvamVjdERlbGV0ZRIKCgJpZBgBIAEoCSIgCg1Qcm9qZWN0Rm9yZ2V0Eg8KB3Byb2plY3QYASABKAkiNgoNUHJvamVjdFJlc3VsdBIlCgdwcm9qZWN0GAEgASgLMhQucHJvdG9jb2wudjEuUHJvamVjdCIyCghQcm9qZWN0cxImCghwcm9qZWN0cxgBIAMoCzIULnByb3RvY29sLnYxLlByb2plY3RCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common, file_protocol_v1_git]);
+  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEi8gEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSGgoSc2Vzc2lvbl92aXNpYmlsaXR5GAYgASgJEgwKBGljb24YByABKAkSDQoFY29sb3IYCCABKAkSDgoGYXZhdGFyGAkgASgJEhsKE2Nvb3JkaW5hdG9yX21hY2hpbmUYCiABKAkSEgoKcmVwb3NpdG9yeRgLIAEoCRIXCg9tYWtlX3JlcG9zaXRvcnkYDCABKAhKBAgFEAZSA2VudiKzAgoNUHJvamVjdFVwZGF0ZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhQKDGluc3RydWN0aW9ucxgDIAEoCRINCgVyZXBvcxgEIAMoCRIQCghtYWNoaW5lcxgFIAMoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJEhIKCnJlcG9zaXRvcnkYDSABKAkSFgoOYWxsb3dfbWFjaGluZXMYDiADKAkSFwoPcmV2b2tlX21hY2hpbmVzGA8gAygJSgQIBhAHUgNlbnYiEAoOUmVwb3NpdG9yeUxpc3QiWgoMUmVwb3NpdG9yaWVzEgsKA2FwcBgBIAEoCBItCgxyZXBvc2l0b3JpZXMYAiADKAsyFy5wcm90b2NvbC52MS5SZXBvc2l0b3J5Eg4KBm93bmVycxgDIAMoCSIhCg5JbnRlZ3JhdGlvbkdldBIPCgdwcm9qZWN0GAEgASgJIiUKEkludGVncmF0aW9uUHJvcG9zZRIPCgdwcm9qZWN0GAEgASgJIo8BCgtJbnRlZ3JhdGlvbhIPCgdwcm9qZWN0GAEgASgJEhIKCnJlcG9zaXRvcnkYAiABKAkSDgoGYnJhbmNoGAMgASgJEgwKBGJhc2UYBCABKAkSDQoFYWhlYWQYBSABKAUSLgoMcHVsbF9yZXF1ZXN0GAYgASgLMhgucHJvdG9jb2wudjEuUHVsbFJlcXVlc3QiPQoKUmVwb3NpdG9yeRIMCgRuYW1lGAEgASgJEg8KB3ByaXZhdGUYAiABKAgSEAoIdGFrZW5fYnkYAyABKAkiCgoIUmVwb0xpc3QiPAoFUmVwb3MSDQoFcmVwb3MYASADKAkSJAoFaXRlbXMYAiADKAsyFS5wcm90b2NvbC52MS5SZXBvSXRlbSIqCghSZXBvSXRlbRIMCgRyZXBvGAEgASgJEhAKCG1hY2hpbmVzGAIgAygJIh8KC1Byb2plY3RMaXN0EhAKCGFyY2hpdmVkGAEgASgIIisKC1Byb2plY3RSZWFkEg8KB3Byb2plY3QYASABKAkSCwoDc2VxGAIgASgEInwKDFByb2plY3RGbGFncxIKCgJpZBgBIAEoCRITCgZwaW5uZWQYAiABKAhIAIgBARISCgVtdXRlZBgDIAEoCEgBiAEBEhUKCGFyY2hpdmVkGAQgASgISAKIAQFCCQoHX3Bpbm5lZEIICgZfbXV0ZWRCCwoJX2FyY2hpdmVkIhsKDVByb2plY3REZWxldGUSCgoCaWQYASABKAkiIAoNUHJvamVjdEZvcmdldBIPCgdwcm9qZWN0GAEgASgJIjYKDVByb2plY3RSZXN1bHQSJQoHcHJvamVjdBgBIAEoCzIULnByb3RvY29sLnYxLlByb2plY3QiMgoIUHJvamVjdHMSJgoIcHJvamVjdHMYASADKAsyFC5wcm90b2NvbC52MS5Qcm9qZWN0QjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common, file_protocol_v1_git]);
 
 /**
  * ProjectCreate makes a project with its coordinator chat.
@@ -40,6 +40,9 @@ export type ProjectCreate = Message<"protocol.v1.ProjectCreate"> & {
   repos: string[];
 
   /**
+   * Machines the project may always use (Machine ids), beside its coordinator's; ones the workspace has not
+   * approved are left out.
+   *
    * @generated from field: repeated string machines = 4;
    */
   machines: string[];
@@ -127,6 +130,9 @@ export type ProjectUpdate = Message<"protocol.v1.ProjectUpdate"> & {
   repos: string[];
 
   /**
+   * Not read: an app sends back the list it was shown, which may be an old one. The list changes through
+   * allow_machines and revoke_machines.
+   *
    * @generated from field: repeated string machines = 5;
    */
   machines: string[];
@@ -175,6 +181,21 @@ export type ProjectUpdate = Message<"protocol.v1.ProjectUpdate"> & {
    * @generated from field: string repository = 13;
    */
   repository: string;
+
+  /**
+   * Machines (Machine ids) the project may always use from now on. Takes your passkey, as Always Allow on its ask does.
+   *
+   * @generated from field: repeated string allow_machines = 14;
+   */
+  allowMachines: string[];
+
+  /**
+   * Machines (Machine ids) the project asks for again from now on: they leave its list and every Allow Once of them
+   * ends. A thread running there stops and moves to a machine the project may use, or waits for one.
+   *
+   * @generated from field: repeated string revoke_machines = 15;
+   */
+  revokeMachines: string[];
 };
 
 /**

@@ -1,4 +1,5 @@
 import type { ApprovalVm, InboxView, LoginVm, QuestionVm } from "@app/client";
+import { isMachineAsk } from "../../feed/question/answers.ts";
 import { actionText, consequence, loginName, monoActions, threadWord } from "./words.ts";
 
 /** One row of the Inbox (design system 65). A step that asks is one row, its question's; the row opens the step. */
@@ -25,6 +26,12 @@ export function inboxItems(inbox: InboxView, out: (id: string) => boolean): Item
   return items.toSorted((x, y) => y.createdMs - x.createdMs);
 }
 
+/** Names as a person lists them: "a", "a and b", "a, b and c". */
+function listed(names: string[]): string {
+  if (names.length < 2) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
 export type RowWords = { project: string; projectId: string; ask: string; from: string; fromMono: boolean };
 
 /** What a row says: the project, the ask, and where it comes from. */
@@ -39,11 +46,21 @@ export function rowWords(it: Item): RowWords {
     };
   if (it.kind === "question") {
     const q = it.q;
+    const from = q.from === "coordinator" ? "Coordinator" : q.threadTitle;
+    // A machine ask shows a computer, not the project's avatar: it is about the machine.
+    if (isMachineAsk(q))
+      return {
+        project: q.projectName,
+        projectId: "",
+        ask: `Use ${listed(q.machines.map((m) => m.name))}?`,
+        from,
+        fromMono: false,
+      };
     return {
       project: q.projectName || "Coordinator",
       projectId: q.project,
       ask: q.items[0]?.prompt ?? "",
-      from: q.from === "coordinator" ? "Coordinator" : q.threadTitle,
+      from,
       fromMono: false,
     };
   }

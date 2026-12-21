@@ -66,6 +66,13 @@ runs out) in the machine's fake folder. The fake ACP agent takes the same steps;
 (or `grok-device-ok`) and refuses to start on `opencode-device-broken` (or `grok-device-broken`). Moves are tested with real git: a bare
 origin and one clone per machine (`moves_test.go`), and the broker's sealed checkpoints under `<data>/blobs`.
 
+A project asks before it uses a machine, and the tests are not about that: every stack lets each project always use
+each computer it pairs (`stack.AllowMachines` in `go/stack/access.go`, the web stack's `POST /broker/{id}/allow`,
+called by `project()` and `machine()` in the Playwright and XCUITest stacks). A test of the asking turns it off
+(`Options.AskFirst` in Go, `broker.asksFirst = true` in Playwright and XCUITest), and its projects start, as yours
+do, with only the computer their coordinator runs on (`go/inbox/machines_test.go`, `tests/machines/access.spec.ts`,
+`MachineAccessTests`).
+
 Capability nodes are real daemons paired with role `capability` and a commands file (`MachineOpts.Commands`, the
 `-commands` flag); their commands run real programs (`sh`, `seq`, `echo`) and read their secret from the daemon's own
 environment, so the tests check that it is redacted before anything leaves the node (`capability_test.go`, `nodes.spec.ts`).

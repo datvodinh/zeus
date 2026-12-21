@@ -173,7 +173,11 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"query": m.Str("words"), "prefix": m.Str("only paths under this")}, "query"),
 		},
 		{Name: "usage", Description: "Subscription and API usage, limits and spend.", Schema: m.Obj(map[string]any{})},
-		{Name: "fleet", Description: "The project's computers: name, role, OS, online, activity, apps, and what you wrote of each (description, labels) and its hardware.", Schema: m.Obj(map[string]any{})},
+		{Name: "fleet", Description: "Your computers and how this project stands with each (access: always, once or ask). For one the project may use: role, OS, online, activity, apps, what you wrote of it (description, labels) and its hardware. For one it must ask for: only name, OS and online.", Schema: m.Obj(map[string]any{})},
+		{
+			Name: "request_machine", Description: "Ask the person to let this project use computers whose access is ask: a prompt in the chat and their Inbox with Allow Once (one thread), Always Allow (this project) and Don't Allow. Only when the work needs that computer; a thread that fits nowhere else asks by itself. After a Don't Allow, do not ask for it again unless the person brings it up.",
+			Schema: m.Obj(map[string]any{"machines": m.Arr(m.Str("machine name"), "1 to 4 names, as fleet names them")}, "machines"),
+		},
 		{
 			Name: "connections", Description: "The outside systems your threads may use (a payment provider, a database, a site's login): what each is for, and the variables its values reach a run as. Never the values.",
 			Schema: m.Obj(map[string]any{}),

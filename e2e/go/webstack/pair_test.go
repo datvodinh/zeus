@@ -2,6 +2,7 @@ package webstack
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 // pairRoute pairs a machine with the fake harness using a setup code the app showed; it runs once approved.
 func (ws *webStack) pairRoute(mux *http.ServeMux) {
+	ws.allowRoute(mux)
 	mux.HandleFunc("POST /broker/{id}/pair", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err != nil {
@@ -70,6 +72,30 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 				m.Run()
 			}
 		}()
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+}
+
+// allowRoute lets every project always use every paired computer, as the Go tests' stack does: a test says what it
+// is about, not which computers its project may use. A test of the asking never calls it.
+func (ws *webStack) allowRoute(mux *http.ServeMux) {
+	mux.HandleFunc("POST /broker/{id}/allow", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil && (wb.app == nil || wb.br == nil) {
+			err = errors.New("make the owner first")
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		// Always allowing takes the owner's passkey: confirm as /stepup does, and leave no step-up behind.
+		if wb.br.Passkey.Created() {
+			_ = wb.br.TryStepUp()
+		} else {
+			wb.b.SQL(`UPDATE web_sessions SET stepup_at = now()`)
+		}
+		wb.b.AllowMachines(wb.app)
+		wb.b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
 }
