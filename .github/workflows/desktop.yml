@@ -1,7 +1,8 @@
 name: desktop
 
 # Builds on a pull request or a push to main that touches the shell, weekly and on dispatch (docs/engineering/ci.md).
-# The shell publishes nothing yet, so a release does not build it.
+# The shell publishes nothing yet, so a release does not build it. On a pull request or a push only Windows builds
+# here: ci.yml's desktop job builds the Linux shell for the same change. Every package is built weekly and on dispatch.
 on:
   pull_request:
     paths: &shell
@@ -26,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest]
+        os: ${{ fromJSON(contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name) && '["ubuntu-24.04", "windows-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
