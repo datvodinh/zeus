@@ -2,8 +2,8 @@
 
 What runs on a user's computer. Each folder is its own project.
 
-- `daemon/`: Go module `example.com/app/worker/daemon`, the daemon (`cmd/daemon`), release signing (`cmd/release`) and
-  the harness adapters (`harness/`); each part is a package at the module root, small helpers under `utils/`. Imports `shared` and `project`, never `broker`. `mise run //worker/daemon:check`;
+- `daemon/`: Go module `example.com/app/worker/daemon`, the daemon (`cmd/daemon`), release signing (`cmd/release`), the remote desktop's capture
+  helper (`cmd/helper`, with `capture/` and `remote/`) and the harness adapters (`harness/`); each part is a package at the module root, small helpers under `utils/`. Imports `shared` and `project`, never `broker`. `mise run //worker/daemon:check`;
   `mise run //worker/daemon:dist` builds the daemon for every OS with GoReleaser (`.goreleaser.yaml`) and signs it. Design rules (development.md, Go design):
   an interface only where something has several forms (the harness adapters), otherwise concrete types; `Daemon` composes
   the parts and embeds the broker `link`; no `init()` registries, factories or other patterns.

@@ -106,12 +106,12 @@ broker/                the broker
     server/              the wiring: config, HTTP, housekeeping, phone pushes, host adapters
     gateway/             the app and daemon sockets, request routing, stream subscriptions
       workspaces/        the listeners, sign-in, one server.Server per workspace
-      relay/  homes/  editor/  web/  apicheck/  deletes/
+      relay/  homes/  editor/  web/  apicheck/  deletes/  content/ (the artifact pages' content host)
     worker/              background passes
       standby/  backup/  late/
   pkg/                   the control side: who you are, your computers, your secrets
     auth/  pairing/  fleet/  vault/  lease/  credentials/  grants/  logins/  models/  push/  github/  githubapp/
-    pushgate/  bucket/  userservice/  media/  certmanager/
+    pushgate/  bucket/  s3relay/  userservice/  media/  certmanager/  remotedesktop/
 project/               the project side: the work and its records
   threads/     threads, steps, checkpoints
   sessions/    agent sessions: list, send, spawn, wait
@@ -123,6 +123,7 @@ project/               the project side: the work and its records
   state/       the one writer of the project's .zeus/
   policy/  placement/  cronexpr/  blob/  carry/  assets/  late/
   memory/  projects/  forge/  nodes/  agents/
+  artifacts/   what worker threads publish for people to read
   side/        the assembly: builds every project service and joins them; what runs the project side
 shared/                what every module uses
   gen/protocolv1/  wire types (generated from proto/)
@@ -137,7 +138,7 @@ worker/
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
     link/          the broker connection every part shares: Call, HTTPClient, Life
     runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
-    pushgate/  bucket/  remote/  capture/  setup/
+    pushgate/  bucket/  remote/  capture/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
     utils/         hardware/  keystore/  spool/
@@ -171,10 +172,10 @@ module, which links no broker code, so the daemon can run it too:
 
 | Side | Packages | What it is |
 | --- | --- | --- |
-| Control (`broker/pkg`) | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `grants`, `logins`, `models`, `push`, `github` | Who you are, your computers, your secrets |
-| Project (`project/`) | `side`, `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `carry`, `projects`, `forge`, `desktops`, `nodes`, `agents` | The work and its records |
-| Edge (`broker/internal/gateway`, `broker/internal/worker`) | `gateway` with `workspaces`, `relay`, `homes`, `editor`, `web`, `apicheck`; `worker/standby`, `worker/backup` | `workspaces` is the front of the broker: the listeners, sign-in, the list of workspaces and a `server.Server` for each. `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
-| Shared (`shared/`) | `gen`, `db`, `eventlog`, `computers`, `common`, `seam` (with `seam/remote`, the seam carried between two computers) | The schema and its queries, the event log, the connected computers and their facts, and the seam between the sides |
+| Control (`broker/pkg`) | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `grants`, `logins`, `models`, `push`, `github`, `githubapp`, `pushgate`, `bucket`, `s3relay`, `userservice`, `certmanager`, `remotedesktop`, `media` | Who you are, your computers, your secrets |
+| Project (`project/`) | `side`, `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `carry`, `projects`, `forge`, `desktops`, `nodes`, `agents`, `artifacts`, `assets`, `state`, `late` | The work and its records |
+| Edge (`broker/internal/gateway`, `broker/internal/worker`) | `gateway` with `workspaces`, `relay`, `homes`, `editor`, `web`, `apicheck`, `deletes`, `content`; `worker/standby`, `worker/backup`, `worker/late` | `workspaces` is the front of the broker: the listeners, sign-in, the list of workspaces and a `server.Server` for each. `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
+| Shared (`shared/`) | `gen`, `db`, `eventlog`, `computers`, `common`, `media`, `seam` (with `seam/remote`, the seam carried between two computers) | The schema and its queries, the event log, the connected computers and their facts, and the seam between the sides |
 
 The control side never imports the project side (`control-no-project` in depguard; add each new broker package to
 its list), and the project side and the shared packages cannot import broker or daemon code: their modules do not

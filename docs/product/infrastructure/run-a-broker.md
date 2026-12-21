@@ -2,8 +2,8 @@
 
 One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
 ([overview.md](../overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the web app on a web server
-of its own, daemon downloads, OpenBao for connector values and the keys, and optionally an S3 bucket for sealed blobs. Live screens are frames over
-the app socket and need nothing more. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
+of its own, daemon downloads, OpenBao for connector values and the keys, and optionally an S3 bucket for sealed blobs and a media process for
+the remote desktop ([The stack](#the-stack)). Agents' live screens are frames over the app socket and need nothing more. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
 what each part is, and are all you need to run the binaries yourself. There is no coordinator to deploy: each project's coordinator
 runs in the daemon of one of your paired machines ([hosts.md](hosts.md#the-coordinator-machine)).
 

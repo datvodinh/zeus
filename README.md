@@ -31,6 +31,9 @@ machines.
 
 - **One chat per project.** You talk to that project's coordinator. It answers short questions itself and turns the
   rest into threads.
+- **A project is a repository.** Each project has one GitHub repository, and its memory, instructions and files live
+  in it under `.zeus/`. Threads open pull requests, the coordinator merges them into an integration branch, and only
+  you merge into the default branch.
 - **You never pick a machine.** The broker places each thread on a computer that has the repository, the agent and
   the room for it, and moves it when that computer goes away.
 - **The agents you already use.** Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, signed in once for every
@@ -38,10 +41,14 @@ machines.
   the coordinator.
 - **Agents work on their own.** They ask only when they have a question or reach a short list of steps that always
   confirm (capability writes, publishing, pushing to a default branch). What needs you shows in the Inbox and inline
-  in the chat.
+  in the chat. A project asks before it first uses one of your machines, once or always.
+- **Docs and pages to read.** A thread can publish a plan, a report or a page you click through as an artifact, in
+  versions, shown in every app. Secrets an agent needs reach it as connections: allowed once per thread, kept in
+  OpenBao, and redacted from what it prints.
 - **Watch, or take over.** See an agent's screen live with its steps beside it, and take control when you want to.
 - **Native apps.** SwiftUI on iPhone, iPad and Mac, a React web app, and a Tauri shell for Windows and Linux, all on
-  one shared Rust core, in dark and light.
+  one shared Rust core, in dark and light. The Mac window and a wide browser are drawn for a pointer and a keyboard,
+  with menu bar commands and their keys.
 
 "Zeus" is a code name. The product name is one setting in [`product.json`](product.json).
 
@@ -84,6 +91,7 @@ sequenceDiagram
 | Daemon | Runs on every paired machine: starts agents, gates what they do, streams their output and screen | `worker/daemon/cmd/daemon` |
 | Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `worker/daemon/coordinator` |
 | Sandbox sidecar | Gives agents a desktop to work on for computer use | `worker/sandbox` (Python, Cua) |
+| Media process | Optional, beside the broker: carries a computer's remote desktop to the apps as video | `broker/cmd/media` |
 | Client core | One Rust library every app shares | `apps/shared/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |
 
@@ -192,7 +200,10 @@ upgrades. The iPhone and Mac apps are built from `apps/apple` with Xcode
 ## Status
 
 Early, and built for one owner per workspace on a broker you run yourself. The broker, the daemon, the web app and
-the iPhone, iPad and Mac apps work end to end. The iPhone app is furthest along; the web app trails it.
+the iPhone, iPad and Mac apps work end to end, and a new version is released by itself with every change to `main`
+([CHANGELOG.md](CHANGELOG.md)). The iPhone and web apps are furthest along. The Mac app is built on every change to it and
+checked in pictures, with no signed download yet, the Windows and Linux desktop app has no installer, and the remote
+desktop runs on the broker and the daemon with no app showing it yet.
 
 Nothing here is hidden: [docs/engineering/gaps.md](docs/engineering/gaps.md) lists every place where the design says more than the code
 does, from sandboxing outside Linux to installing the daemon as a service.
