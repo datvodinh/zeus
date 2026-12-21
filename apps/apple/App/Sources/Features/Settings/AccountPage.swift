@@ -50,7 +50,7 @@ import SwiftUI
                     .padding(.top, 12)
                 Text(line).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1).padding(.top, 3)
                 HStack(spacing: 8) {
-                    SmallChip(title: "Change Mochi") { mochi = true }
+                    SmallChip(title: "Change Mochi", fill: Theme.card) { mochi = true }
                         .accessibilityIdentifier("change-mochi")
                     NavigationLink {
                         Form { AccountsSettings() }.boardForm().navigationTitle("Accounts")

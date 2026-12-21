@@ -193,12 +193,13 @@ struct NewAgentCard: View {
     }
 }
 
-/// A small capsule on a card: a second action, on the inner gray. `opens` adds the down chevron of something that
+/// A small capsule on a card: a second action, on the inner gray (on the page, the card's). `opens` adds the down chevron of something that
 /// opens a choice.
 struct SmallChip: View {
     let title: String
     var glyph = ""
     var opens = false
+    var fill = Theme.bg3
     let action: () -> Void
 
     var body: some View {
@@ -212,7 +213,7 @@ struct SmallChip: View {
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 12)
             .frame(height: CGFloat(32).grown)
-            .background(Capsule().fill(Theme.bg3))
+            .background(Capsule().fill(fill))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
