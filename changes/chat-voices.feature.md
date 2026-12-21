@@ -7,3 +7,4 @@
   words.
 - Chat text on iPhone is smaller by default: 17 points instead of 21, with thread and pull request pills to match.
   Text size still makes it larger or smaller.
+
