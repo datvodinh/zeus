@@ -22,6 +22,7 @@ struct MarkdownStack: View {
     /// Where a doc's pictures are: its own files, nil for an address it may not show.
     var pictures: ((String) -> URL?)?
     @Environment(\.proseInk) private var ink
+    @Environment(\.voice) private var voice
 
     private var gap: CGFloat { Theme.mac ? 4 : 2 }
 
@@ -39,11 +40,11 @@ struct MarkdownStack: View {
         switch b {
         case .heading(let level, let t):
             words(t)
-                .font(.scaled(size: headSize(level), weight: .semibold))
+                .font(.prose(headSize(level), weight: .semibold, voice: voice))
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
         case .para(let t):
-            words(t).font(.scaled(size: size)).lineSpacing(gap).foregroundStyle(ink)
+            words(t).font(.prose(size, voice: voice)).lineSpacing(gap).foregroundStyle(ink)
         case .list(let items):
             list(items)
         case .code(let lang, let t):
@@ -98,7 +99,7 @@ struct MarkdownStack: View {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.mac ? 6 : 8) {
                     marker(item)
                     words(item.text)
-                        .font(.scaled(size: size))
+                        .font(.prose(size, voice: voice))
                         .lineSpacing(gap)
                         .foregroundStyle(item.check == true ? Theme.text2 : ink)
                 }
@@ -117,7 +118,7 @@ struct MarkdownStack: View {
                 .accessibilityLabel(done ? "Done" : "Not done")
         } else {
             Text(item.marker)
-                .font(.scaled(size: size))
+                .font(.prose(size, voice: voice))
                 .monospacedDigit()
                 .foregroundStyle(Theme.text2)
                 .frame(minWidth: Theme.mac ? 12 : 16, alignment: .trailing)

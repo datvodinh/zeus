@@ -124,6 +124,10 @@ gray). They mark which project, never a state.
   (`--font`).
 - **Geist Mono** (`apps/apple/App/Resources/Fonts`, OFL; `--mono` on the web) is only for numbers that change,
   commands and code.
+- **SF Pro Rounded** in medium is the coordinator's voice: its answers to you and its notes in a thread, and nothing
+  else (design system 73, [Coordinator voice](04_components_and_assets.md#chat-and-thread-parts)). It is the
+  system's own rounded design, so the app ships no font for it. iPhone and iPad first; the Mac and the web follow
+  once Dat has tried it.
 - There are no large titles in the apps: a title sits centered in the nav row.
 
 ### Type scale
@@ -157,8 +161,9 @@ desktop"). The Mac and the wide web draw the pointer desk's sizes, where body te
   with 2 between lines (`Theme.chatSize`; on the Mac and an iPad's desk it draws at 19, and the desktop web
   layout is 17/23): the coordinator's and an agent's words, your message and
   the composer. Code in a line is Geist Mono three points under the words around it (two on the Mac), so it stands
-  no taller than them. A relay's open message is quoted, not said, so it is the relay line's size instead: 16 on
-  iPhone and iPad, 13 on the Mac and the web (design system 62).
+  no taller than them. A message sent on is quoted, not said, so it is smaller: 16 in its open Sent to panel on
+  iPhone and iPad, 13 on the Mac and the web (design system 62). The coordinator's own words keep the one chat size in
+  its rounded voice.
 
 ### Text size
 

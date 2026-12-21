@@ -94,14 +94,40 @@ computer, the chat's count line) keeps the glyphs above.
   the sentence stays outside it; a link written as a link stays underlined words. Swift: `Feed/Markdown/InlineCode.swift`
   (the pieces carry a `CodeStyle` and `TagRenderer` fills the chips); web: `code` in `markdown.css`
   (`box-decoration-break: clone`) and the bare address in `feed/Markdown.tsx`.
-- **Relays** (design system 68, contract 19). A message the coordinator or a thread sent the other is a gray bubble
+- **Coordinator voice** (design system 73, Dat, 2026-12-21: "use font B", on the design page
+  "Coordinator chat: who is it talking to"). In the project chat it must be clear at a glance whether the coordinator
+  is answering you or sending a thread a message. Its answers to you, and its notes where they arrive in a thread,
+  have no bubble: they are words on the page in SF Pro Rounded (`.rounded` design) in medium, at the one chat size
+  (`Theme.chatSize`), with bold runs and headings in bold. Only the words are rounded: thread and pull request pills,
+  code in a line (Geist Mono), code blocks and tables keep their fonts, and everything else in the chat stays SF
+  (your accent bubble, the capsules, a thread's post, chrome). The project's Mochi and "Coordinator" sit above the
+  first message of a run of them, not on every one; a row drawn between (your message, a "Sent to" row, a question,
+  a time mark) starts a new run, and rows that draw nothing are passed over (`Runs` in the shared rules). A long note
+  in a thread keeps its six-line fold, now fading out on the page itself. Light and dark, theme tokens only. Swift:
+  `Feed/Bubbles/CoordinatorVoice.swift` sets `voice` in the environment and `Font.prose` (`Feed/Prose.swift`) picks
+  the font, read by `ProseText`, `StreamingText` and `MarkdownStack`. **iPhone and iPad first** (Dat, 2026-12-21:
+  "Implement only for phone first, when i am happy then desktop app"): `Voices.on` is true only on iOS, so the Mac
+  and the web keep the gray bubble below until he has tried it.
+- **Sent to** (design system 62, the new look of relays on iPhone and iPad). What the coordinator sends threads is
+  interface, not conversation: never a card. A turn's messages to threads gather in one row under the turn's last
+  answer, or, in a turn that answered nothing, where its first message was sent (`SentTo` in the shared rules): "Sent
+  to" in 14 pt `text-3`, then one capsule per thread, 30 tall, filled `bg-2`, with a 21 pt round mark in `bg-3`
+  holding an arrow up and right in `text-2`, and the thread's name in 15 pt semibold `text-2`. A name is never cut;
+  the capsules wrap. A tap on a capsule opens a panel under the row (and steps the capsule up to `bg-3`): `bg-2`,
+  radius 18, "To *thread* · 17:24" in 13 pt `text-3`, the whole message as Markdown in `text-2` at 16, then "Open
+  thread ›", which opens the thread; a second tap closes it, and nothing above the row moves. No accent and no badge.
+  In a thread, its own message to the coordinator is the same capsule ("Coordinator") followed by its first words in
+  `text-3` on one line, and a tap opens the same panel (`RelayLine`). A thread's post in the chat keeps its card
+  with the thread's name. Swift: `Feed/Relay.swift`, rows placed by `FeedEntry.list` and `FeedView`.
+- **Relays on the Mac and the web** (design system 68, contract 19; the iPhone and iPad draw Sent to, above). A
+  message the coordinator or a thread sent the other is a gray bubble
   on the sender's side, like every other message. Its label says where it went, an arrow up and right and "To
   **Fix currency**" in the chat or "To **the coordinator**" in a thread, in 13 pt semibold `text-2`; in the chat the
   label opens the thread. Under it the message is Markdown in the second text tone, since it is quoted: two lines of
   it, then Show more, which opens it in place and reads Show less (the brief's fold, `BriefFold.relayLines`; a
   message a line or two over stays whole). Where the coordinator's message arrives, in the thread, it is a gray
   bubble labelled Coordinator, folded to six lines when it is long (How a thread starts, below). An open bubble stays open when it
-  scrolls away and back. Swift: `Feed/Relay.swift` over `Feed/Bubbles/BriefText.swift`; web: `feed/Relay.tsx` over
+  scrolls away and back. Swift: `Feed/RelayBubble.swift` over `Feed/Bubbles/BriefText.swift`; web: `feed/Relay.tsx` over
   `feed/Fold.tsx`, and `.relay-to` in `thread-links.css`.
 - **Presence** (design system 63). Nothing in the apps spins and nothing says "Thinking". What an agent is doing is
   three dots in a soft capsule at the end of its turn, the same height and place in every state, so the feed never
@@ -151,7 +177,8 @@ computer, the chat's count line) keeps the glyphs above.
   are the brief. A thread started before this was recorded shows the brief alone. Swift:
   `Feed/Bubbles/ThreadStart.swift`, `Feed/Bubbles/BriefText.swift`, and `StartLine` and `BriefFold` in the shared
   rules; web: `feed/Started.tsx`, `feed/Brief.tsx`.
-- **Every message is a bubble** (design system 67 and 68, Dat, 2026-12-15: "I also want the coordinator message to
+- **Every message is a bubble** (design system 67 and 68; on iPhone and iPad the coordinator talking to you has
+  none, Coordinator voice above, Dat, 2026-12-15: "I also want the coordinator message to
   be rendered like a message like this", and 2026-12-17: "the message from worker should also in a bubble").
   Anything someone says to you is a bubble of the page's second gray (`bg-2`), never a color: on the leading side,
   the bubble radius, 16 by 11 inside, as wide as its widest part and never wider than the column. Tables and code

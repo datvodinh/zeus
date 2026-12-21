@@ -24,6 +24,19 @@ enum Prose {
 extension EnvironmentValues {
     /// How wide the feed's column is, so a thread's pill in a sentence knows how long a name fits on one line.
     @Entry var feedWidth = CGFloat.zero
+    /// The color of a message's plain words: the text color, or the second tone for a message that is quoted.
+    @Entry var proseInk = Theme.text
+    /// The coordinator is talking to you: its words are in its own voice (`Font.prose`).
+    @Entry var voice = false
+}
+
+extension Font {
+    /// The words of a message at `size`. In the coordinator's voice (design system 73) they are SF Pro Rounded, a
+    /// step heavier: medium for plain words, bold for a heading. Pills and code in a line keep their own fonts.
+    static func prose(_ size: CGFloat, weight: Font.Weight = .regular, voice: Bool) -> Font {
+        guard voice else { return .scaled(size: size, weight: weight) }
+        return .scaled(size: size, weight: weight == .semibold ? .bold : .medium, design: .rounded)
+    }
 }
 
 /// Inline markdown, parsed once per text. A row parses its text every time it is drawn or scrolls back on screen,
@@ -62,8 +75,8 @@ enum InlineMarkdown {
     }
 }
 
-/// Coordinator prose (21/27: lines sit close, like a message, not like a page) with the names in it drawn as chips.
-/// A post is always whole: nothing folds it.
+/// Coordinator prose (21/27: lines sit close, like a message, not like a page) with the names in it drawn as chips,
+/// in the coordinator's voice where it talks to you. A post is always whole: nothing folds it.
 struct ProseText: View {
     let text: String
     let project: String
@@ -71,6 +84,7 @@ struct ProseText: View {
     /// Inside a bubble: plain words take their own width, so a short message makes a short bubble.
     var hug = false
     @Environment(\.proseInk) private var ink
+    @Environment(\.voice) private var voice
 
     var body: some View {
         if MarkdownBlocks.has(text) {
@@ -86,7 +100,7 @@ struct ProseText: View {
 
     private var plain: some View {
         NamedText(text: text, project: project, size: size)
-            .font(.scaled(size: size))
+            .font(.prose(size, voice: voice))
             .lineSpacing(Theme.mac ? 4 : 2)
             .foregroundStyle(ink)
             .tint(ink)

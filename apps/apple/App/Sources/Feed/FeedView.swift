@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -53,7 +54,9 @@ struct FeedView: View {
         let sight = FeedSight(
             inThread: inThread, inTurn: live?.thread?.inTurn ?? false, failedThread: live?.thread?.state == "failed",
             openThought: marks.openThought, tagged: tagged, pulls: pulls)
-        let entries = FeedEntry.list(rows, layout: layout, sight: sight)
+        let sent: [Int: [Int]] = inThread || !Voices.on ? [:] : SentTo.rows(rows.map(FeedEntry.sentKind))
+        let entries = FeedEntry.list(rows, layout: layout, sight: sight, sent: sent)
+        let continued = FeedLayout.continued(entries, rows: rows)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
         FeedStack(rows: entries.count) {
@@ -62,11 +65,16 @@ struct FeedView: View {
                 // has to walk every row before it to place the ones on screen.
                 VStack(alignment: .leading, spacing: 12) {
                     if let ts = e.mark { TimeMark(ts: ts) }
-                    FeedRowView(
-                        row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
-                        tagged: tagged, continued: layout.continued.contains(e.id)
-                    )
-                    .modifier(FoundFill(on: e.id == found))
+                    if !e.alone {
+                        FeedRowView(
+                            row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
+                            tagged: tagged, continued: continued.contains(e.id)
+                        )
+                        .modifier(FoundFill(on: e.id == found))
+                    }
+                    if !e.sent.isEmpty {
+                        SentRow(row: e.id, relays: e.sent.compactMap { RelayNote(rows[$0]) }, project: project)
+                    }
                     if e.id == lastAgent { gitRow }
                 }
                 .modifier(FoundMark(id: e.id))
@@ -116,12 +124,10 @@ struct FeedView: View {
     }
 }
 
-/// Where the feed adds a time mark and which posts follow one from the same thread, or from the coordinator, so
-/// their bubble has no label of its own (design system 46, 68 and 70).
-/// A coordinator's note in a thread is a relay row of its own (62), so nothing folds here.
+/// Where the feed adds a time mark, and which messages follow one from the same speaker, so they carry no label of
+/// their own (design system 46, 68, 70 and 73).
 struct FeedLayout {
     var timeMarks: [String: Int64] = [:]
-    var continued: Set<String> = []
 
     /// Ten minutes between groups; UI tests shrink it (E2E_TIME_MARK_SECONDS) to show a time mark without waiting.
     nonisolated static var markGapMs: Int64 {
@@ -132,32 +138,45 @@ struct FeedLayout {
     }
 
     init(rows: [FeedRow], inThread: Bool) {
+        guard !inThread else { return }
         var lastTs: Int64?
-        var lastPost = ""
         for r in rows {
-            guard case .item(let it) = r else {
-                lastPost = ""
-                continue
-            }
-            var marked = false
-            if !inThread {
-                if let l = lastTs, it.tsMs - l > Self.markGapMs {
-                    timeMarks[r.id] = it.tsMs
-                    marked = true
-                }
-                lastTs = it.tsMs
-            }
-            let from = Self.speaker(it)
-            if !from.isEmpty, !marked, lastPost == from { continued.insert(r.id) }
-            lastPost = from
+            guard case .item(let it) = r else { continue }
+            if let l = lastTs, it.tsMs - l > Self.markGapMs { timeMarks[r.id] = it.tsMs }
+            lastTs = it.tsMs
         }
     }
 
-    /// Whose bubble a row is, for the label it shares with the one above: a thread, or the coordinator.
-    private static func speaker(_ it: Item) -> String {
-        guard case .message(_, _, let author, _, _, _, _, _, _, _, let thread, _, _) = it else { return "" }
-        if author == "coordinator" { return "coordinator" }
-        return author == "thread" && !thread.isEmpty ? "thread:\(thread)" : ""
+    /// The entries that continue a run (`Runs`), read over what the feed draws: a row that draws nothing is passed
+    /// over, and a "Sent to" row ends the run it follows.
+    static func continued(_ entries: [FeedEntry], rows: [FeedRow]) -> Set<String> {
+        var speakers: [String] = []
+        var ids: [String] = []
+        var marked: Set<Int> = []
+        for e in entries {
+            if e.mark != nil { marked.insert(speakers.count) }
+            speakers.append(e.alone ? "" : speaker(rows[e.index]))
+            ids.append(e.id)
+            if !e.sent.isEmpty, !e.alone {
+                speakers.append("")
+                ids.append("")
+            }
+        }
+        return Set(Runs.continued(speakers, marked: marked).map { ids[$0] })
+    }
+
+    /// Whose message a row is: the coordinator (its answers, and its notes in a thread), a thread, or no one.
+    private static func speaker(_ r: FeedRow) -> String {
+        guard case .item(let it) = r else { return "" }
+        switch it {
+        case .message(_, _, let author, _, _, _, _, _, _, _, let thread, _, _):
+            if author == "coordinator" { return "coordinator" }
+            return author == "thread" && !thread.isEmpty ? "thread:\(thread)" : ""
+        case .you(_, _, _, _, let author, _, _):
+            return author == "coordinator" ? "coordinator" : ""
+        default:
+            return ""
+        }
     }
 }
 
