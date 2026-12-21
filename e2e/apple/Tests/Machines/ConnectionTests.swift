@@ -22,6 +22,8 @@ final class ConnectionTests: ShotCase {
 
     func testAddThenEditAConnection() async throws {
         try XCTSkipIf(wide)
+        // Adding, editing and a scope change took three to four and a half minutes on a loaded runner.
+        executionTimeAllowance = 300
         try await openAddConnection()
         XCTAssertFalse(el("sheet-primary").isEnabled, "nothing typed yet")
         type("conn-name", "stripe")

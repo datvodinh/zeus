@@ -4,7 +4,7 @@ import XCTest
 /// its history in git, so a later write wins with no conflict copy and a delete is for good, with no Recently Deleted;
 /// search finds a line inside a file and Ask in Chat sends the file with a message; the composer's + adds a project file.
 final class FilesTests: AppCase {
-    func testFilesPanelViewerSearchAndAskInChat() async throws {
+    func testFilesPanelViewerAndDelete() async throws {
         try XCTSkipIf(wide)
         let p = try await seedFiles(broker)
         try await launch()
@@ -56,6 +56,16 @@ final class FilesTests: AppCase {
         gone(october)
         backFrom("invoices")
         XCTAssertFalse(el("files-deleted").exists, "a delete is for good: no Recently Deleted")
+    }
+
+    func testSearchAskInChatAndTheComposersPlus() async throws {
+        try XCTSkipIf(wide)
+        _ = try await seedFiles(broker)
+        try await launch()
+        openChat("Billing web")
+        openOverview("files")
+        tap("overview-all-files")
+        see(el("files-root"))
 
         tap("files-search")
         gone(el("overview"))
