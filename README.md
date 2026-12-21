@@ -14,13 +14,13 @@ which agent does the work, and you follow along and answer from your phone.
 </div>
 
 <p align="center">
-  <img src="docs/readme/iphone-projects.png" width="24%" alt="Projects: one chat per project, each with a Mochi avatar">
+  <img src="docs/readme/iphone-projects.png" width="24%" alt="Projects: one chat per project, each with a Mochi avatar and what needs you">
   <img src="docs/readme/iphone-chat.png" width="24%" alt="A project chat: the coordinator starts a thread, and its question shows inline">
   <img src="docs/readme/iphone-thread.png" width="24%" alt="A thread: an agent working through its plan, step 3 of 4">
-  <img src="docs/readme/iphone-inbox.png" width="24%" alt="Inbox: every question that needs you, across projects">
+  <img src="docs/readme/iphone-settings.png" width="24%" alt="Project settings: its repository, its coordinator, and which machines it may use">
 </p>
 
-<p align="center"><sub>Real screens of the iPhone app, taken by the end-to-end tests on a simulator against a real broker.</sub></p>
+<p align="center"><sub>Real screens of the iPhone app at version 1.19, taken by the end-to-end tests on a simulator against a real broker.</sub></p>
 
 ## What it is
 
@@ -107,13 +107,12 @@ agent CLIs standing in for the models.
 ### iPhone
 
 <p align="center">
-  <img src="docs/readme/iphone-demo.webp" width="24%" alt="Recording: opening a project, asking for work, and the agent's question arriving in the chat">
-  <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: paired computers, and the one that runs the coordinators">
-  <img src="docs/readme/iphone-pair.png" width="24%" alt="Pairing a computer: its environment and agents, then Approve and Add">
-  <img src="docs/readme/iphone-all-clear.png" width="24%" alt="An empty Inbox: Mochi loafing, nothing needs you">
+  <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: paired computers with their load, and the one that runs the coordinators">
+  <img src="docs/readme/iphone-pair.png" width="24%" alt="Pairing a computer: its system, fingerprint and agents, then Approve and Add">
+  <img src="docs/readme/iphone-all-clear.png" width="24%" alt="Inbox with Getting Started above it, and Mochi loafing: nothing needs you">
 </p>
 
-<p align="center"><sub>A recording of a chat · Machines · pairing a computer · nothing needs you</sub></p>
+<p align="center"><sub>Machines · pairing a computer · nothing needs you</sub></p>
 
 ### Mac
 
