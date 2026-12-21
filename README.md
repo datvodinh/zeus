@@ -120,13 +120,13 @@ agent CLIs standing in for the models.
   <img src="docs/readme/mac-thread.png" width="100%" alt="The Mac app: projects in the sidebar, the project chat in the middle, a finished thread with its steps and pull request beside it">
 </p>
 
-<p align="center"><sub>Projects in the sidebar, the chat in the middle, a thread beside it.</sub></p>
+<p align="center"><sub>Drawn for a pointer and a keyboard: projects in the sidebar, the chat in the middle, a finished thread beside it.</sub></p>
 
 <p align="center">
-  <img src="docs/readme/mac-inbox.png" width="100%" alt="The Mac app's Inbox: two agents asking before they push to main">
+  <img src="docs/readme/mac-inbox.png" width="100%" alt="The Mac app's Inbox: a list beside the selected item, an agent asking before it pushes to main">
 </p>
 
-<p align="center"><sub>The Inbox: two agents ask before pushing to main, one of the few steps that always confirm.</sub></p>
+<p align="center"><sub>The Inbox, a list beside the item you select: an agent asks before pushing to main, one of the few steps that always confirm.</sub></p>
 
 ### Web
 
