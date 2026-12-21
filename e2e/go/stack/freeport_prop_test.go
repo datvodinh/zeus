@@ -7,9 +7,9 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Bug: two test brokers starting at once could be given the same port, and one died with "address already in use".
-// The kernel may offer a port again as soon as its probe listener closes (PR 86, FreePort in 1b99451's branch).
-// Property: however many stacks ask at once and however often, no port is handed out twice in one test process.
+// Bug: two brokers were given one port, or an outbound connection took a broker's port between probe and bind.
+// Property: however many stacks ask at once and however often, no port is handed out twice in one test process,
+// and none is in an ephemeral range.
 func TestFreePortNeverRepeats(t *testing.T) {
 	var all sync.Map // every port this test was given, across rapid's runs
 	rapid.Check(t, func(rt *rapid.T) {
@@ -27,8 +27,8 @@ func TestFreePortNeverRepeats(t *testing.T) {
 		wg.Wait()
 		close(ports)
 		for p := range ports {
-			if p <= 0 || p > 65535 {
-				rt.Fatalf("port %d", p)
+			if p < FreePortLow || p > FreePortHigh {
+				rt.Fatalf("port %d is outside %d-%d, where an outbound connection can take it", p, FreePortLow, FreePortHigh)
 			}
 			if _, dup := all.LoadOrStore(p, true); dup {
 				rt.Fatalf("port %d handed out twice", p)
