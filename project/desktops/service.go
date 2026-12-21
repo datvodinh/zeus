@@ -61,6 +61,9 @@ type Service struct {
 	online *computers.Online
 	host   Host
 
+	// emitMu keeps desktop.changed in the order the desks changed, so the last one says where a desk stands.
+	emitMu sync.Mutex
+
 	mu       sync.Mutex
 	watchers map[string]map[Viewer]watchMode // desktop -> the apps watching it
 	driving  map[string]Viewer               // real screen -> the app that took it over

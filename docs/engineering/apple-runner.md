@@ -58,6 +58,8 @@ are a slow simulator, and the other way to try again is the whole job, with its 
    runner's three cores and 7 GB the build took 15 minutes instead of 5 in one try, and the stack's start 9 instead
    of 3 in the other (runs 49956881219 and 49966912564).
 5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-1` for a run of one part).
+   A failed test keeps its broker's log and each computer's, with the harness calls there, as the attachment
+   `stack logs` in its result bundle (`AppCase.tearDown`, from the web stack's `GET /broker/{id}/logs`).
 
 ## Inputs (manual runs)
 

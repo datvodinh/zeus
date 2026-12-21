@@ -102,13 +102,19 @@ type fakeLink struct {
 	mu     sync.Mutex
 	events []*pb.Event
 	err    error
+	// onPush is the computer answering an event before Push returns.
+	onPush func(*pb.Event)
 }
 
 func (l *fakeLink) Push(_ context.Context, ev *pb.Event) error {
 	l.mu.Lock()
-	defer l.mu.Unlock()
 	l.events = append(l.events, ev)
-	return l.err
+	err, answer := l.err, l.onPush
+	l.mu.Unlock()
+	if answer != nil && err == nil {
+		answer(ev)
+	}
+	return err
 }
 
 func (l *fakeLink) Close(string) {}

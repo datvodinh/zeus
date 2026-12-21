@@ -234,7 +234,8 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 		return nil, wire.Errf("unavailable", "the computer is offline")
 	}
 	s.mu.Lock()
-	cur := s.desks[id]
+	was := s.desks[id]
+	cur := was
 	if cur == nil || cur.State == "off" {
 		run := ""
 		if cur != nil {
@@ -245,12 +246,25 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 	}
 	s.mu.Unlock()
 	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopOpen{DesktopOpen: &pb.DesktopOpen{Machine: m.ID, Kind: kind, Desktop: id}}}); err != nil {
+		s.unbook(id, cur, was)
 		return nil, wire.Errf("unavailable", "the computer is offline")
 	}
 	s.host.Audit(ctx, who.UserID, "desktop.open", map[string]string{"desktop": id, "machine": m.Name})
-	v := s.desktopView(ctx, cur)
-	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "desktop:" + id, Kind: "desktop.changed", Body: &pb.StreamEvent_DesktopChanged{DesktopChanged: &pb.DesktopChanged{Desktop: v, Reason: "opened"}}})
-	return v, nil
+	return s.desktopChanged(ctx, cur, "opened"), nil
+}
+
+// unbook puts a desk back as it was when the open that marked it booting never reached its computer.
+func (s *Service) unbook(id string, booting, was *pb.Desktop) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.desks[id] != booting || booting == was {
+		return
+	}
+	if was == nil {
+		delete(s.desks, id)
+		return
+	}
+	s.desks[id] = was
 }
 
 // desktopClose stops a desktop now.
@@ -317,9 +331,22 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, in *pb.Deskt
 	s.desktopChanged(ctx, in, reason)
 }
 
-func (s *Service) desktopChanged(ctx context.Context, d *pb.Desktop, reason string) {
+// desktopChanged tells every app where a desk stands now, and a desk the broker no longer holds is off: a daemon's
+// report may have landed since d was read, and an older copy sent last would leave apps showing it for good.
+func (s *Service) desktopChanged(ctx context.Context, d *pb.Desktop, reason string) *pb.Desktop {
+	s.emitMu.Lock()
+	defer s.emitMu.Unlock()
+	s.mu.Lock()
+	if now := s.desks[d.Id]; now != nil {
+		d = now
+	} else if d.State != "off" {
+		d = proto.CloneOf(d)
+		d.State = "off"
+	}
+	s.mu.Unlock()
 	v := s.desktopView(ctx, d)
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "desktop:" + d.Id, Kind: "desktop.changed", Body: &pb.StreamEvent_DesktopChanged{DesktopChanged: &pb.DesktopChanged{Desktop: v, Reason: reason}}})
+	return v
 }
 
 // deskOf is the desktop a key names, as last reported (or a stand-in for an agent's that has not reported yet).
