@@ -102,10 +102,11 @@ struct MachinesScreen: View {
             }
         } else {
             VStack(alignment: .leading, spacing: Theme.S.section) {
-                if let hero = MachineHero.pick(list, work) {
+                let hero = MachineHero.pick(list, work)
+                if let hero {
                     MachineHero(machine: hero, working: work[hero.id] ?? [])
                 }
-                MachineShelf(list: list, work: work) { add = true }
+                MachineShelf(list: list, work: work, shown: hero?.id) { add = true }
                 ConnectionsCard(names: conns)
             }
         }

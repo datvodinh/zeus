@@ -8,12 +8,14 @@ struct MachineShelf: View {
     @Environment(Nav.self) private var nav
     let list: [MachineVm]
     let work: [String: [ThreadVm]]
+    /// The machine the hero above already shows, left out of the row (See All shows every machine).
+    var shown: String?
     let add: () -> Void
     @State private var all = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Header(text: "Machines", action: list.count > 1 ? (all ? "Show Less" : "See All") : nil) {
+            Header(text: "Machines", action: list.count > 2 ? (all ? "Show Less" : "See All") : nil) {
                 withAnimation(.move) { all.toggle() }
             }
             if all {
@@ -23,7 +25,7 @@ struct MachineShelf: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: Theme.S.cardGap) {
-                        ForEach(list) { card($0).frame(width: CGFloat(236).grown) }
+                        ForEach(list.filter { $0.id != shown }) { card($0).frame(width: CGFloat(236).grown) }
                         addCard
                     }
                     .fixedSize(horizontal: false, vertical: true)

@@ -35,7 +35,7 @@ struct SettingsScreen: View {
         #if os(macOS)
             NavigationStack { PhoneSettings() }.region("settings")
         #else
-            PhoneSettings()
+            AccountPage()
         #endif
     }
 }

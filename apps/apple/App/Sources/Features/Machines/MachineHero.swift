@@ -26,12 +26,16 @@ struct MachineHero: View {
                 nav.open(.machine(machine.id))
             } label: {
                 ZStack(alignment: .bottom) {
-                    Theme.terminal
+                    Theme.card
                     Group {
                         if let face {
                             ThreadFace(thread: face, radius: 0).padding(.bottom, screen ? 0 : 74)
-                        } else {
+                        } else if machine.role == "coordinator" {
+                            HostedBusts(projects: machine.hostedProjects).padding(.bottom, 74)
+                        } else if machine.role == "capability" {
                             MachineTile(machine: machine, working: [], radius: 0).padding(.bottom, 74)
+                        } else {
+                            CoverArt(seed: machine.id).opacity(machine.online ? 1 : 0.45)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
