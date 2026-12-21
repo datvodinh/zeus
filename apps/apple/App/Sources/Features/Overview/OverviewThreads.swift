@@ -5,7 +5,8 @@ import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Threads tab: the project's artifacts, Needs you, Working, Recent files, then the latest five of Done and "N more".
+/// Threads tab: the project's artifacts, Needs you, Working, then the latest five of Done and "N more". Files live
+/// only on the Files tab; here they show as the chips of the thread that made them.
 struct OverviewThreads: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -38,21 +39,10 @@ struct OverviewThreads: View {
                             OverviewLabel(title: "Working", count: working.count, top: asking.isEmpty && made.isEmpty ? 22 : 28)
                             rows(working) { (ThreadWords.sub($0), Theme.text2) }
                         }
-                        if !files.isEmpty {
-                            OverviewLabel(title: "Recent files", top: asking.isEmpty && working.isEmpty && made.isEmpty ? 22 : 28)
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 12) {
-                                    ForEach(files.prefix(8), id: \.path) { FileCard(project: project, file: $0).frame(width: 148) }
-                                }
-                                .padding(.horizontal, 16)
-                            }
-                            .padding(.horizontal, -16)
-                            .region("recent-files")
-                        }
                         if !done.isEmpty {
                             OverviewLabel(
                                 title: "Done", count: done.count,
-                                top: asking.isEmpty && working.isEmpty && files.isEmpty && made.isEmpty ? 22 : 28)
+                                top: asking.isEmpty && working.isEmpty && made.isEmpty ? 22 : 28)
                             rows(moreDone || done.count <= 5 ? done : Array(done.prefix(5))) { t in
                                 (t.latest.isEmpty ? t.stateLine : t.latest, Theme.text2)
                             }

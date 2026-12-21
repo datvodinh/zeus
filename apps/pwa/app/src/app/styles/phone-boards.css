@@ -48,6 +48,18 @@
   .pseg {
     padding: 0 16px 16px;
   }
+  .pseg .seg {
+    background: var(--bg2);
+  }
+  .pseg .seg button {
+    font-weight: 600;
+    color: var(--l2);
+  }
+  .pseg .seg button.on {
+    color: var(--l1);
+    background: rgb(var(--ov) / calc(28% * var(--ovk)));
+    box-shadow: none;
+  }
   .mh {
     font-size: 13px;
     line-height: 18px;

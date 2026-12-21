@@ -11,7 +11,7 @@ export function PhoneTabs({ path }: { path: string }) {
   return (
     <div className="tabsbar" data-testid="tab-bar">
       <div className="tabs glass">
-        <Tab to="/" icon="grid" label="Projects" on={on === "/"} />
+        <Tab to="/" icon="chats" label="Projects" on={on === "/"} />
         <Tab to="/inbox" icon="inbox" label="Inbox" on={on === "/inbox"} badge={badge} />
         <Tab to="/schedules" icon="calendar" label="Schedules" on={on === "/schedules"} />
         <Tab to="/machines" icon="monitor" label="Machines" on={on === "/machines"} />
