@@ -94,6 +94,10 @@ public enum Theme {
         Color(light: Tokens.nativeLightOverlay.opacity(n / 2), dark: Tokens.nativeColorOverlay.opacity(n))
     }
 
+    /// The chosen segment of a page's tabs on their opaque bg2 track: the system gray's step above the track in dark,
+    /// a clear gray in light, so the choice reads at a glance with nothing behind showing through.
+    public static let segmentOn = overlay(0.28)
+
     /// Search fields and chips.
     public static let field = Color(light: Tokens.nativeLightFill3, dark: Tokens.nativeColorFill3)
     public static let onTrack = Color(light: Tokens.nativeLightSwitchOn, dark: Tokens.nativeColorSwitchOn)

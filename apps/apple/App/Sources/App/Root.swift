@@ -128,7 +128,7 @@ struct PhoneRoot: View {
         @Bindable var nav = nav
         let inbox = client.inbox()
         TabView(selection: $nav.tab) {
-            Tab("Projects", systemImage: "square.grid.2x2", value: PhoneTab.projects) {
+            Tab("Projects", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.projects) {
                 NavigationStack(path: $nav.projectsPath) {
                     ProjectsScreen()
                         .modifier(TabBarShown())

@@ -31,12 +31,14 @@ public struct FormSegments: View {
 #if os(iOS)
     import UIKit
 
-    /// UIKit's control: SwiftUI's segmented picker comes only in fixed heights and one text size.
-    private struct SegmentedControl: UIViewRepresentable {
+    /// UIKit's control: SwiftUI's segmented picker comes only in fixed heights and one text size. `page` paints a
+    /// page's tabs (`PageSegments`): an opaque track and a clear chosen segment instead of the system's glass.
+    struct SegmentedControl: UIViewRepresentable {
         let id: String
         let options: [(value: String, label: String)]
         @Binding var selection: String
         let font: CGFloat
+        var page = false
 
         func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -56,6 +58,10 @@ public struct FormSegments: View {
             let words = UIFont.systemFont(ofSize: font, weight: .semibold)
             c.setTitleTextAttributes([.font: words, .foregroundColor: UIColor(Theme.text2)], for: .normal)
             c.setTitleTextAttributes([.font: words, .foregroundColor: UIColor(Theme.text)], for: .selected)
+            if page {
+                c.backgroundColor = UIColor(Theme.bg2)
+                c.selectedSegmentTintColor = UIColor(Theme.segmentOn)
+            }
             let i = options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
             if c.selectedSegmentIndex != i { c.selectedSegmentIndex = i }
         }

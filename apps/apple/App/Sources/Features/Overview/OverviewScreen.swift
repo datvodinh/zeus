@@ -5,9 +5,9 @@ import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// iPhone: a project's Overview (design system 43), a full page pushed from the chat's threads button. The system
-/// segmented control stays pinned under the nav row: Threads, Files and Schedules, each keeping its scroll position.
-/// The plus follows the tab: New thread, Add file, New schedule.
+/// iPhone: a project's Overview (design system 43), pushed from the chat's threads button. The tabs (`PageSegments`)
+/// stay pinned under the nav row on a band of the page's color, so content scrolls out of sight under them; each tab
+/// keeps its scroll position. The plus follows the tab: New thread, Add file, New schedule.
 struct OverviewScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -30,12 +30,12 @@ struct OverviewScreen: View {
         }
         .animation(.fade, value: tab)
         .safeAreaBar(edge: .top) {
-            Picker("Show", selection: $tab) {
-                ForEach(OverviewTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented).labelsHidden().wideSegments()
-            .accessibilityIdentifier("overview-tabs")
-            .padding(.horizontal, 16).padding(.top, 8)
+            PageSegments(
+                id: "overview-tabs", options: OverviewTab.allCases.map { ($0.rawValue, $0.rawValue) },
+                selection: Binding(get: { tab.rawValue }, set: { tab = OverviewTab(rawValue: $0) ?? .threads })
+            )
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 8)
+            .background(Theme.bg.ignoresSafeArea(edges: .top))
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Overview")

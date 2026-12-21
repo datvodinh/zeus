@@ -692,7 +692,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`, which notes per frame whether the tab bar and a
   navigation bar are on screen) and fails on a bar that ends wrong, blinks, takes longer than the push or pop to
   settle, shows during a swipe that is let go, or moves after launch.
-- **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Features/Projects/ProjectRows.swift`):
+- **Projects as chats (design system v1.8):** the Projects tab (its tab bar glyph is two chat bubbles, `bubble.left.and.bubble.right`; the web's `chats` icon) is a `List` of `ProjectRowView`s (`Features/Projects/ProjectRows.swift`):
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
   `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
@@ -734,13 +734,14 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   machine a project asks to use has one). The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
   **Overview** (`Features/Overview/`, design system 43), a full page with back, "Overview" and a glass plus
-  that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav
-  row. Threads leads with the project's artifacts when it has any ("Artifacts · N", a row of live previews and See
+  that follows the tab (New thread, Add file, New schedule), and the tabs pinned under the nav row on a band of the
+  page's color (`PageSegments`: the native segmented control on an opaque bg2 track, the chosen tab in
+  `Theme.segmentOn` with its words in text and the others in text2, so nothing scrolling under them shows through). Threads leads with the project's artifacts when it has any ("Artifacts · N", a row of live previews and See
   all, [artifacts.md](artifacts.md#in-the-apps)), then lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
-  too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways; on a card the time never truncates, the thread name gives way) and Done (finished threads, the latest
+  too) and Done (finished threads, the latest
   five then "N more"), as rows on the page with no wells: the thread's icon, the title and the time of the last
   activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow “Push the branch”?" for a confirmation, the command staying in the panel), and for a working computer thread its live picture, then a chip for each artifact the thread published and the files it made (the chips that fit
-  the width, then "+N"), joined to the icon by a curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
+  the width, then "+N"), joined to the icon by a curve. Files is a two-column grid of cards (the only place the Overview shows the project's files as cards; on a card the time never truncates, the thread name gives way), then All files for the folders; Schedules lists
   the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the
   keyboard up) whose first message starts the thread in the project (`thread.spawn` with
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
