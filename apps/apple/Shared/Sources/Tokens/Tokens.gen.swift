@@ -65,6 +65,10 @@ public enum Tokens {
     public static let nativeColorMacRowOn = Color(red: 1.000, green: 1.000, blue: 1.000, opacity: 0.10980392156862745)
     public static let nativeColorNeedsYou = Color(red: 0.980, green: 0.980, blue: 0.980, opacity: 1)
     public static let nativeColorOverlay = Color(red: 1.000, green: 1.000, blue: 1.000, opacity: 1)
+    public static let nativeColorPhoneBg = Color(red: 0.000, green: 0.000, blue: 0.000, opacity: 1) /** iPhone and iPad grounds (Dat, 2026-12-21): a true black page in dark, raised cards in system grays; until the Mac and the web take them, bg to bg-4 stay theirs. */
+    public static let nativeColorPhoneBg2 = Color(red: 0.110, green: 0.110, blue: 0.118, opacity: 1)
+    public static let nativeColorPhoneBg3 = Color(red: 0.173, green: 0.173, blue: 0.180, opacity: 1)
+    public static let nativeColorPhoneBg4 = Color(red: 0.227, green: 0.227, blue: 0.235, opacity: 1)
     public static let nativeColorSep = Color(red: 0.329, green: 0.329, blue: 0.345, opacity: 0.5490196078431373)
     public static let nativeColorShadow = Color(red: 0.000, green: 0.000, blue: 0.000, opacity: 1)
     public static let nativeColorSwitchKnob = Color(red: 0.086, green: 0.086, blue: 0.094, opacity: 1)
@@ -134,6 +138,10 @@ public enum Tokens {
     public static let nativeLightMacRowOn = Color(red: 0.000, green: 0.000, blue: 0.000, opacity: 0.054901960784313725)
     public static let nativeLightNeedsYou = Color(red: 0.094, green: 0.094, blue: 0.106, opacity: 1)
     public static let nativeLightOverlay = Color(red: 0.000, green: 0.000, blue: 0.000, opacity: 1)
+    public static let nativeLightPhoneBg = Color(red: 0.961, green: 0.961, blue: 0.969, opacity: 1) /** iPhone and iPad grounds in light: a soft gray page under white cards. */
+    public static let nativeLightPhoneBg2 = Color(red: 1.000, green: 1.000, blue: 1.000, opacity: 1)
+    public static let nativeLightPhoneBg3 = Color(red: 0.925, green: 0.925, blue: 0.941, opacity: 1)
+    public static let nativeLightPhoneBg4 = Color(red: 0.894, green: 0.894, blue: 0.914, opacity: 1)
     public static let nativeLightSep = Color(red: 0.235, green: 0.235, blue: 0.263, opacity: 0.2196078431372549)
     public static let nativeLightShadow = Color(red: 0.000, green: 0.000, blue: 0.000, opacity: 1)
     public static let nativeLightSwitchKnob = Color(red: 1.000, green: 1.000, blue: 1.000, opacity: 1)

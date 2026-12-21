@@ -18,15 +18,24 @@ struct AppearanceRows: View {
             .padding(.horizontal, 16)
             .frame(minHeight: Theme.S.cellHeight)
             Sep()
-            HStack(spacing: 0) {
-                ForEach(AccentChoice.allCases, id: \.self) { choice in
-                    swatch(choice)
-                }
-            }
-            .padding(.horizontal, 16)
-            .frame(height: CGFloat(64).kit)
+            AccentSwatches()
         }
         .sensoryFeedback(.selection, trigger: look.mode)
+    }
+}
+
+/// The five accent swatches in one row; the chosen one has a ring.
+struct AccentSwatches: View {
+    @State private var look = Appearance.shared
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(AccentChoice.allCases, id: \.self) { choice in
+                swatch(choice)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(height: CGFloat(64).kit)
         .sensoryFeedback(.selection, trigger: look.accent)
     }
 

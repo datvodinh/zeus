@@ -49,7 +49,9 @@ for (const [mode, group] of [
   ["light", native.light],
 ]) {
   const v = (k) => group[k].$value;
-  for (const ground of ["bg", "bg-2", "bg-3"]) {
+  for (const ground of ["bg", "bg-2", "bg-3", "phone-bg", "phone-bg-2", "phone-bg-3"].filter(
+    (g) => group[g],
+  )) {
     need(`${mode} text on ${ground}`, v("text"), v(ground), 12);
     need(`${mode} text-2 on ${ground}`, v("text-2"), v(ground), 4.5);
     // Light mode keeps even its quietest text readable (WCAG AA): the grounds are bright, so gray text washes out fast.
@@ -62,6 +64,7 @@ for (const [mode, group] of [
       continue;
     }
     need(`${mode} accent ${choice} on the page`, fill, v("bg"), 5);
+    if (group["phone-bg"]) need(`${mode} accent ${choice} on the phone's page`, fill, v("phone-bg"), 5);
     // The spec says 5.7 to 1 to one decimal: 5.65 and up rounds to it.
     need(`${mode} label on accent ${choice}`, native.accent[`on-${mode}`].$value, fill, 5.65);
   }
