@@ -1,0 +1,356 @@
+/* The wide window at the desk's sizes (`native.desk`; design system 01, Scale). Imported last in app.css, so
+   these rules win. */
+.app .mac {
+  --side-w: var(--native-desk-sidebar);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  background: var(--bg);
+  font-size: var(--native-desk-text);
+  line-height: 18px;
+  letter-spacing: -0.08px;
+}
+.app .mac[data-pane="open"] {
+  grid-template-columns: var(--side-w) minmax(0, 1fr) calc(var(--pane-w, 400px) * var(--pane-shown));
+}
+.app .mac[data-side="hidden"] {
+  --side-w: 0px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app .mac[data-side="hidden"][data-pane="open"] {
+  grid-template-columns: minmax(0, 1fr) calc(var(--pane-w, 400px) * var(--pane-shown));
+}
+.mac[data-side="hidden"] .mside,
+.mac[data-side="hidden"] .sedge {
+  display: none;
+}
+.app .mac .mmain {
+  position: relative;
+  inset: auto;
+  left: auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+.mac .mpane {
+  width: var(--pane-w, 400px);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--inspector);
+  box-shadow: inset 0.5px 0 0 rgb(var(--ov) / calc(8% * var(--ovk)));
+  position: relative;
+}
+/* A column's edge: 9 wide over the hairline, a line of its own as you point at it or drag it. */
+.mac .sedge {
+  position: absolute;
+  left: calc(var(--side-w) - 5px);
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  z-index: 21;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.mac .pedge {
+  position: absolute;
+  right: calc(var(--pane-w, 400px) - 5px);
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  z-index: 12;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.mac .sedge::after,
+.mac .pedge::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--l3);
+  opacity: 0;
+  transition: opacity var(--fade);
+}
+.mac .sedge:hover::after,
+.mac .sedge:focus-visible::after,
+.mac[data-resizing="side"] .sedge::after,
+.mac .pedge:hover::after,
+.mac .pedge:focus-visible::after,
+.mac[data-resizing="pane"] .pedge::after {
+  opacity: 1;
+}
+.mac[data-resizing] {
+  cursor: col-resize;
+  user-select: none;
+}
+.mac .offline-line {
+  font-size: 12px;
+  color: var(--l2);
+  text-align: center;
+  padding: 4px;
+}
+
+/* A toolbar button alone is the system's 36 glass circle; two or more share one glass group (design system 03). */
+.mac .gbtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  position: relative;
+}
+.mac .gbtn .i {
+  width: 16px;
+  height: 16px;
+}
+/* The buttons at a toolbar's end share one glass capsule; Back and the sidebar's own buttons are plain. */
+.mac .tbar .tr:has(.gbtn, .mg):not(:has(.mbtn, .seg, .mfield)) {
+  height: 36px;
+  border-radius: 18px;
+  gap: 2px;
+  padding: 0 4px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.08);
+  backdrop-filter: blur(22px) saturate(190%) brightness(1.08);
+  box-shadow:
+    inset 0 0.5px 0 rgb(var(--hi) / 32%),
+    inset 0 0 0 0.5px rgb(var(--ov) / calc(10% * var(--ovk))),
+    0 6px 20px -6px rgb(var(--shade) / calc(45% * var(--shk)));
+}
+.mac .tbar .tr .mg {
+  height: var(--native-desk-control);
+  padding: 0;
+  gap: 2px;
+}
+.mac .tbar .tr .mg > * {
+  height: var(--native-desk-control);
+  min-width: 32px;
+  border-radius: 14px;
+}
+.mac .tbar .tr .gbtn,
+.mac .tbar .tr .mg,
+.mac .gbtn.back,
+.mac .gbtn.plain {
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.mac .tbar .tr .gbtn {
+  width: 32px;
+  height: var(--native-desk-control);
+  border-radius: 14px;
+}
+.mac .gbtn.back,
+.mac .gbtn.plain {
+  width: var(--native-desk-control);
+  height: var(--native-desk-control);
+  border-radius: 7px;
+}
+.mac .tbar .tr .gbtn:hover,
+.mac .tbar .tr .mg > *:hover,
+.mac .gbtn.back:hover,
+.mac .gbtn.plain:hover {
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
+}
+.mac .tbar .tr .gbtn:active,
+.mac .tbar .tr .gbtn.on,
+.mac .tbar .tr .mg > [aria-pressed="true"],
+.mac .gbtn.back:active,
+.mac .gbtn.plain:active {
+  background: rgb(var(--ov) / calc(12% * var(--ovk)));
+}
+
+/* ---------- the toolbar line: 52 tall, the title leading with its status under it, buttons trailing ---------- */
+.mac .tbar {
+  height: var(--native-desk-toolbar);
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 16px;
+  position: relative;
+  z-index: 8;
+}
+.mac .tbar .tl,
+.mac .tbar .tr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.mac .tbar .tl:empty {
+  display: none;
+}
+.mac .tbar .tl:empty + .tt {
+  grid-column: 1 / 3;
+}
+.mac .tbar .tr {
+  justify-content: flex-end;
+}
+.mac .tbar .tt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 18px;
+}
+.mac .tbar .tt b {
+  font-size: var(--native-desk-title);
+  font-weight: 600;
+  letter-spacing: -0.23px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.mac .tbar .tt small {
+  font-size: var(--native-desk-small);
+  line-height: 14px;
+  color: var(--l2);
+}
+.mac .tbar .seg {
+  height: var(--native-desk-control);
+  min-width: 240px;
+}
+.mac .tbar .seg button {
+  font-size: var(--native-desk-text);
+  padding: 0 12px;
+}
+
+/* The Mochi avatars (design system 31): a bust on its tone's circle. */
+.avatar {
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: end center;
+  flex: none;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The tones of design/avatars.json: bg-2, bg-3, bg-4. */
+.avatar.tone-1 {
+  background: var(--bg2);
+}
+.avatar.tone-2 {
+  background: var(--bg3);
+}
+.avatar.tone-3 {
+  background: var(--bg4);
+}
+/* The working dot: three small dots on a bg circle at the avatar's lower right. */
+.wdot {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--bg2);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-shadow: 0 0 0 2px var(--bg2);
+}
+.wdot i {
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--l2);
+  animation: wdot 1.2s infinite ease-in-out;
+}
+.wdot i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.wdot i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes wdot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wdot i {
+    animation: none;
+  }
+}
+
+/* ---------- the sidebar hidden, or tucked away under 1000 wide with the pane open ---------- */
+.mac .show-side {
+  display: none;
+}
+.mac[data-side="hidden"] .show-side {
+  display: grid;
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 9;
+}
+.mac[data-side="hidden"] .mmain .tbar {
+  padding-left: 52px;
+}
+@media (max-width: 999px) {
+  .app .mac[data-pane="open"] {
+    grid-template-columns: minmax(0, 1fr) calc(var(--pane-w, 400px) * var(--pane-shown));
+  }
+  .mac[data-pane="open"] .sedge {
+    display: none;
+  }
+  .mac[data-pane="open"] .mside {
+    display: flex;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--native-desk-sidebar);
+    transform: translateX(-100%);
+    transition: transform var(--move);
+  }
+  .mac[data-pane="open"][data-side="shown"] .mside {
+    transform: none;
+    box-shadow: 0 20px 60px rgb(var(--shade) / calc(50% * var(--shk)));
+  }
+  .mac[data-pane="open"] .show-side {
+    display: grid;
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    z-index: 9;
+  }
+  .mac[data-pane="open"] .mmain .tbar {
+    padding-left: 52px;
+  }
+}
+
+/* A sheet covers the whole window as the Mac's sheets do, wherever the page that opens it sits (the pane too). */
+.mac .mdim {
+  position: fixed;
+  z-index: 55;
+}
+.mac .msheet {
+  position: fixed;
+  z-index: 56;
+}
+/* The pane is a layer of its own: a sheet it opens lifts it over the sidebar and its edge, or they take the clicks. */
+.mac .mpane:has(.msheet) {
+  z-index: 70;
+}

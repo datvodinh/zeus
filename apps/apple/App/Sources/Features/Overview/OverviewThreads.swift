@@ -100,6 +100,7 @@ struct OverviewThreads: View {
                     files: files.filter { $0.by.threadID == t.id },
                     artifacts: made.filter { $0.thread == t.id }
                 )
+                .deskPaneRow()
                 .modifier(ZoomSource(id: "thread-\(t.id)", ns: zoom))
                 .transition(.opacity)
             }

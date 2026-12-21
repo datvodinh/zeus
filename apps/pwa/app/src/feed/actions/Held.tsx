@@ -6,11 +6,13 @@ import { useHold } from "../../components/menu/useHold.ts";
 import { ClientContext } from "../../hooks/useClient.ts";
 import type { MessageRef } from "./actions.ts";
 import { chips } from "./actions.ts";
+import { HoverActions } from "./HoverActions.tsx";
 import { messageMenu } from "./hold.ts";
 import { MarkLine, ReactionRow, ReplyQuote } from "./Marks.tsx";
 
 /** Words on the page (the agent's own writing in its thread) or in a gray bubble (a message from the coordinator,
- * a thread or a peer) that open the message menu, with their reactions under. */
+ * a thread or a peer) that open the message menu, with their reactions under. On the desk the pointer over them
+ * shows `HoverActions`. */
 export function HeldText({
   m,
   marks,
@@ -36,6 +38,7 @@ export function HeldText({
         {label}
         <ReplyQuote marks={marks} />
         {children}
+        <HoverActions m={m} marks={marks} />
       </div>
       <ReactionRow marks={marks} m={m} />
       <MarkLine marks={marks} />
@@ -64,7 +67,12 @@ export function HeldYou({
         text={text}
         quote={quote}
         bubble={hold}
-        reply={<ReplyQuote marks={marks} />}
+        reply={
+          <>
+            <HoverActions m={m} marks={marks} />
+            <ReplyQuote marks={marks} />
+          </>
+        }
         chips={hang ? <ReactionRow marks={marks} m={m} hang /> : undefined}
       />
       <MarkLine marks={marks} mine />

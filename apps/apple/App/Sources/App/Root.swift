@@ -202,9 +202,16 @@ struct RootSheets: ViewModifier {
             #if os(iOS)
                 .sheet(isPresented: $nav.account) { AccountSheet() }
             #endif
-            .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
-                ProjectSettingsSheet(project: k.id)
-            }
+            // On the Mac Project Settings is a popover from the chat's title (`ChatBar`).
+            #if os(iOS)
+                .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
+                    ProjectSettingsSheet(project: k.id)
+                }
+            #else
+                .sheet(item: Binding(get: { nav.coordinatorPage.map(SheetKey.init) }, set: { nav.coordinatorPage = $0?.id })) { k in
+                    CoordinatorSheet(project: k.id)
+                }
+            #endif
             .sheet(item: Binding(get: { nav.approval.map(SheetKey.init) }, set: { nav.approval = $0?.id })) { k in
                 ApprovalSheet(id: k.id)
             }

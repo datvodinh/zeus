@@ -192,3 +192,20 @@ describe("NewProjectSheet", () => {
     expect(onLater).toHaveBeenCalledTimes(1);
   });
 });
+
+test("on the desk it is a dialog: no round close, and Cancel beside Create closes it", async () => {
+  const client = new FakeClient()
+    .on("repoList", () => ({ case: "repos", value: { items: [] } }))
+    .on("repositoryList", () => ({
+      case: "repositories",
+      value: { app: true, repositories: [], owners: [] },
+    }));
+  client.fleet = fleetView({ machines: [machineVm()] });
+  const onClose = vi.fn();
+  renderScreen(<NewProjectSheet onCreated={() => {}} onClose={onClose} />, { client, wide: true });
+  expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  const cancel = screen.getByRole("button", { name: "Cancel" });
+  expect(cancel.nextElementSibling).toBe(screen.getByTestId("sheet-primary"));
+  await userEvent.click(cancel);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

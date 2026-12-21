@@ -28,9 +28,42 @@ in light, on every platform.
 | Surface | Code | Layout |
 | --- | --- | --- |
 | iPhone | `apps/apple` | Four tabs in the floating glass tab bar, one stack each |
-| iPad, Mac | `apps/apple` | Sidebar, list and detail, or chat with an inspector. The Mac, and an iPad in a regular width, draw the iPhone sizes at 0.9. An iPad in a compact width is the iPhone |
-| Web app, desktop shell | `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/desktop` | The Mac layout at 700 px and wider, the iPhone layout below |
+| iPad, Mac | `apps/apple` | The desk: sidebar, main column and a pane beside the chat. The Mac draws it at the pointer's sizes, an iPad in a regular width at touch sizes ([Scale](#scale)). An iPad in a compact width is the iPhone |
+| Web app, desktop shell | `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/desktop` | The Mac's desk at 700 px and wider, the iPhone layout below |
 | Widgets, Live Activity | `apps/apple/Widgets` | Take the accent; follow the system's mode |
+
+## Scale
+
+There are three size sets, and a window draws one of them (`Sizes` in `AppRules`; Dat, 2026-12-20: the desktop
+app "feels quite mobile-ish, not truly a desktop app").
+
+| Set | Who draws it | Sizes |
+| --- | --- | --- |
+| Phone | iPhone, the web under 700 px, an iPad in a compact width | The sizes in these pages as written: body text 17, rows 56, buttons 50 |
+| Touch desk | An iPad in a regular width | The phone's at 0.9. It is still used with a finger, so rows and buttons stay touch size |
+| Pointer desk | The Mac's window, the web at 700 px and wider | The Mac's own: text 13, small text 11, chat text 15, rows 32, controls 28, dialog buttons 30 |
+
+The pointer desk's sizes are the `native.desk` tokens in `design/tokens.json` (`--native-desk-*` on the web,
+`DeskLook` in Swift):
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `text`, `small` | 13, 11 | Labels and row text; second lines, group labels, status words |
+| `chat`, `title` | 15, 15 | The words of a conversation; a page's or a dialog's title, semibold |
+| `row`, `row-two`, `list-row` | 32, 44, 28 | A sidebar or menu row; a row with a second line (a project, a thread); a dense list row (a file) |
+| `control`, `button` | 28, 30 | A field, a segmented control or a round button; a dialog's button |
+| `toolbar` | 52 | The toolbar line |
+| `sidebar`, `sidebar-min`, `sidebar-max` | 240, 200, 320 | The sidebar and how far its edge drags |
+| `pane`, `pane-min` | 400, 320 | The pane beside the chat |
+| `list` | 340 | The list of a list beside its item (Inbox) |
+| `radius-row`, `radius-group`, `radius-dialog`, `radius-bubble`, `radius-palette` | 8, 10, 14, 16, 16 | A row's fill; grouped rows; a dialog; a message bubble and the message box; the search panel |
+
+- Text that is not one of these follows the set's factor. On the Mac that is the phone's size at 0.8 and never
+  under 10 points (`Sizes.macFont`), which lands an iPhone's 17 on a Mac's 13 as Apple's own pair of scales does.
+- The Text size setting has five steps and a fresh install is on the second, where the sizes above hold. Every step
+  grows the whole set, on the Mac from the menu bar too (View, Bigger and Smaller).
+- A part of the desk that differs between the two desks picks its size in one place: `DeskLook.pointer` in Swift
+  (true on the Mac only), the `[data-desk]` scope in the web's styles. A phone's layout reads neither.
 
 ## Where the truth lives
 

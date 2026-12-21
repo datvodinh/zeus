@@ -37,6 +37,7 @@ struct SchedulesHome: View {
         .inlineTitle()
         .connectionCapsule()
         .toolbar {
+            if DeskLook.pointer { DeskBarCenter() }
             ToolbarItem(placement: nav.desk ? .primaryAction : .navigation) {
                 Button {
                     nav.open(.allSchedules)

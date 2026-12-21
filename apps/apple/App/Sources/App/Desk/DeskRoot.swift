@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import DesignSystem
 import SwiftUI
@@ -14,21 +15,27 @@ struct DeskRoot: View {
     @AppStorage("lastProject") private var lastProject = ""
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var width: CGFloat = 1440
+    @State private var side = DeskMetrics.sidebar
 
     var body: some View {
         let chat = Desk.chat(tab: nav.tab, last: nav.lastProject, projects: model.projects.map(\.id))
         let pane = Desk.paneShown(chat: chat, open: nav.pane)
+        let cols = DeskMetrics.columns
         NavigationSplitView(columnVisibility: $columns) {
             DeskSidebar(project: chat)
-                .modifier(SidebarPin(on: columns != .detailOnly))
-                .navigationSplitViewColumnWidth(DeskMetrics.sidebar)
-                .toolbar(removing: .sidebarToggle)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    side = $0
+                }
+                .modifier(SidebarWidth(on: columns != .detailOnly))
         } detail: {
             NavigationStack(path: path) {
                 page(chat)
                     .navigationDestination(for: Route.self) { RouteView(route: $0) }
                     .toolbar {
-                        if columns == .detailOnly {
+                        // The Mac keeps the system's sidebar button, which also brings a hidden sidebar back.
+                        if columns == .detailOnly, !DeskLook.pointer {
                             ToolbarItem(placement: .navigation) {
                                 Button {
                                     columns = .all
@@ -45,8 +52,9 @@ struct DeskRoot: View {
             .inspector(isPresented: Binding(get: { pane }, set: { if !$0 { nav.closePane() } })) {
                 if let chat {
                     // A range, not one width: that is what gives the pane's edge its drag.
-                    let most = Desk.paneMax(width: Double(width), sidebar: columns == .detailOnly ? 0 : Double(DeskMetrics.sidebar))
-                    DeskPaneColumn(project: chat).inspectorColumnWidth(min: Desk.paneMin, ideal: Desk.pane, max: most)
+                    let most = cols.paneMax(width: Double(width), sidebar: columns == .detailOnly ? 0 : Double(side))
+                    DeskPaneColumn(project: chat)
+                        .inspectorColumnWidth(min: CGFloat(cols.paneMin), ideal: CGFloat(cols.pane), max: CGFloat(most))
                 }
             }
         }
@@ -63,7 +71,7 @@ struct DeskRoot: View {
         } action: {
             width = $0
         }
-        .onChange(of: Desk.sidebarHidden(paneOpen: pane, width: Double(width)), initial: true) { _, hide in
+        .onChange(of: cols.sidebarHidden(paneOpen: pane, width: Double(width)), initial: true) { _, hide in
             withAnimation(.move) { columns = hide ? .detailOnly : .all }
         }
         .onAppear {
@@ -120,7 +128,12 @@ struct DeskRoot: View {
             } else {
                 Theme.bg.ignoresSafeArea()
             }
-        case .inbox: InboxScreen().deskPage("Inbox")
+        case .inbox:
+            if DeskLook.pointer {
+                DeskInbox()
+            } else {
+                InboxScreen().deskPage("Inbox")
+            }
         case .schedules: SchedulesHome().deskPage("Schedules")
         case .machines: DeskMachines()
         }
@@ -204,6 +217,7 @@ private struct MacWindow: ViewModifier {
     func body(content: Content) -> some View {
         #if os(macOS)
             content
+                .frame(minWidth: 800, minHeight: 520)
                 .toolbar(removing: .title)
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                 .containerBackground(Theme.bg, for: .window)
@@ -246,15 +260,19 @@ private struct MacWindow: ViewModifier {
     }
 }
 
-/// Mac: holds the sidebar at its width (`MacSidebarPin`). The iPad's split view keeps the width it is given.
-private struct SidebarPin: ViewModifier {
+/// The sidebar's width. The Mac's drags between 200 and 320 from 240 and keeps the system's sidebar button
+/// (`MacSidebarPin` gives the split view the range). The iPad's is one width, hidden behind the app's own button.
+private struct SidebarWidth: ViewModifier {
     let on: Bool
 
     func body(content: Content) -> some View {
+        let cols = DeskMetrics.columns
         #if os(macOS)
-            content.background(MacSidebarPin(width: DeskMetrics.sidebar, on: on))
-        #else
             content
+                .background(MacSidebarPin(width: CGFloat(cols.sidebar), range: CGFloat(cols.sidebarMin)...CGFloat(cols.sidebarMax), on: on))
+                .navigationSplitViewColumnWidth(min: CGFloat(cols.sidebarMin), ideal: CGFloat(cols.sidebar), max: CGFloat(cols.sidebarMax))
+        #else
+            content.navigationSplitViewColumnWidth(CGFloat(cols.sidebar)).toolbar(removing: .sidebarToggle)
         #endif
     }
 }

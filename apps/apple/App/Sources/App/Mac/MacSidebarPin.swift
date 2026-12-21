@@ -3,15 +3,16 @@
     import DesignSystem
     import SwiftUI
 
-    /// Holds the sidebar at its width (mac-spec, The window). On macOS 27 `navigationSplitViewColumnWidth` does not reach
-    /// the split view's own item (it keeps a smallest width of 140 and no largest), and the window opens with the
-    /// divider wherever it was last saved, 144 on a first launch. So this sets the width on the item and puts the
-    /// divider back when it strays. `on` is false while the sidebar is hidden.
+    /// Keeps the sidebar inside its range. On macOS 27 `navigationSplitViewColumnWidth` does not reach the split view's
+    /// own item, and a first launch opens with the divider at 144. So this sets the range on the item and puts the
+    /// divider at `width` on the first launch or when it is out of range. `on` is false while the sidebar is hidden.
     struct MacSidebarPin: NSViewRepresentable {
+        static let placed = "sidebarPlaced"
         let width: CGFloat
+        let range: ClosedRange<CGFloat>
         let on: Bool
 
-        func makeNSView(context: Context) -> NSView { Probe(width: width, on: on) }
+        func makeNSView(context: Context) -> NSView { Probe(width: width, range: range, on: on) }
 
         func updateNSView(_ view: NSView, context: Context) {
             guard let probe = view as? Probe, probe.on != on else { return }
@@ -21,6 +22,7 @@
 
         private final class Probe: NSView {
             private let width: CGFloat
+            private let range: ClosedRange<CGFloat>
             var on: Bool
             private weak var watched: NSSplitView?
             private var token: NSObjectProtocol?
@@ -28,8 +30,9 @@
             private var second = 0.0
             private var spent = 0
 
-            init(width: CGFloat, on: Bool) {
+            init(width: CGFloat, range: ClosedRange<CGFloat>, on: Bool) {
                 self.width = width
+                self.range = range
                 self.on = on
                 super.init(frame: .zero)
             }
@@ -75,13 +78,16 @@
                     spent = 0
                 }
                 guard on, !item.isCollapsed, spent < 6 else { return }
-                if item.minimumThickness != width || item.maximumThickness != width {
+                if item.minimumThickness != range.lowerBound || item.maximumThickness != range.upperBound {
                     spent += 1
-                    item.minimumThickness = width
-                    item.maximumThickness = width
+                    item.minimumThickness = range.lowerBound
+                    item.maximumThickness = range.upperBound
                 }
-                if index == 0, abs(item.viewController.view.frame.width - width) > 0.5 {
+                let wide = item.viewController.view.frame.width
+                let fresh = !UserDefaults.standard.bool(forKey: MacSidebarPin.placed)
+                if index == 0, fresh || wide < range.lowerBound - 0.5 || wide > range.upperBound + 0.5 {
                     spent += 1
+                    UserDefaults.standard.set(true, forKey: MacSidebarPin.placed)
                     split.setPosition(width, ofDividerAt: 0)
                 }
             }

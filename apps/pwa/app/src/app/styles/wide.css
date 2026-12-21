@@ -122,6 +122,9 @@
   overflow-y: auto;
   max-width: calc(100vw - 32px);
 }
+.psform {
+  gap: 22px;
+}
 .field-in {
   flex: 1;
   height: 36px;

@@ -104,6 +104,14 @@ for (const mode of ["dark", "light"] as const) {
         },
       ],
       [
+        "project-settings",
+        async () => {
+          await app.goto(`${url}/p/${p}`);
+          await app.getByTestId("project-name-capsule").click();
+          await expect(app.getByTestId("project-settings")).toBeVisible();
+        },
+      ],
+      [
         "inbox",
         async () => {
           await app.goto(`${url}/inbox`);

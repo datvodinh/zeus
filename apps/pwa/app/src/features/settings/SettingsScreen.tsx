@@ -1,5 +1,4 @@
 import type { Settings } from "@app/protocol";
-import { Icon } from "@app/ui";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
@@ -13,6 +12,7 @@ import { Backup } from "./Backup.tsx";
 import { General } from "./General.tsx";
 import { NetworkPage } from "./network/NetworkPage.tsx";
 import { SettingsList } from "./SettingsList.tsx";
+import { SettingsTabs } from "./SettingsTabs.tsx";
 import { Usage } from "./Usage.tsx";
 
 const pages: Record<string, string> = {
@@ -25,7 +25,8 @@ const pages: Record<string, string> = {
   advanced: "Advanced",
 };
 
-// Settings: the Mac's Settings window (558 wide) or the iPhone's Account page; each row's page is pushed in place.
+// Settings: on the desk a window with a tab for each group (`SettingsTabs`); on a phone the Account page, whose
+// rows push their pages.
 export function SettingsScreen({ tab, id }: { tab?: string; id?: string }) {
   const wide = useWideWindow();
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
@@ -74,33 +75,7 @@ export function SettingsScreen({ tab, id }: { tab?: string; id?: string }) {
     );
   return (
     <div className="setwin-wrap" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="setwin" data-testid="settings">
-        <div className="sethead">
-          {cur ? (
-            <button
-              type="button"
-              className="gbtn glass"
-              aria-label="Back"
-              onClick={() => navigate("/settings", true)}
-            >
-              <Icon name="chevL" size="s" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="gbtn glass"
-              aria-label="Close"
-              onClick={close}
-              data-testid="settings-close"
-            >
-              <Icon name="x" size="s" />
-            </button>
-          )}
-          <b data-testid="title">{title}</b>
-          <span className="sp36" />
-        </div>
-        <div className="setbody">{body}</div>
-      </div>
+      <SettingsTabs page={tab} s={settings.data} save={save} reload={settings.reload} onClose={close} />
     </div>
   );
 }

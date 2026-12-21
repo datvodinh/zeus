@@ -11,6 +11,7 @@ struct ApprovalScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @Environment(\.inSheet) private var inSheet
+    @Environment(\.deskDialog) private var trailing
     let id: String
     var onDone: ((String) -> Void)?
     /// In a sheet: the height the content needs, so the sheet fits it.
@@ -177,8 +178,8 @@ struct ApprovalScreen: View {
             .font(.scaled(size: 15, weight: .medium))
             .foregroundStyle(Theme.text2)
             .buttonStyle(.plain)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .center)
+            .frame(minHeight: trailing ? 20 : 44)
         }
     }
 
@@ -209,15 +210,15 @@ struct ApprovalScreen: View {
                 Theme.pair {
                     Button("Deny") { Task { await deny(a) } }
                         .buttonStyle(PillButtonStyle(kind: .destructive, large: true))
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: trailing ? nil : .infinity)
                         .accessibilityIdentifier("deny")
                     Button("Approve") { approve(a) }
                         .buttonStyle(.pillPrimaryLarge)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: trailing ? nil : .infinity)
                         .keyboardShortcut(.return, modifiers: .command)
                         .accessibilityIdentifier("approve")
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
@@ -311,7 +312,7 @@ struct ApprovalScreen: View {
 
     @ViewBuilder
     private func messageButtons(_ a: ApprovalVm) -> some View {
-        VStack(spacing: 10) {
+        VStack(alignment: trailing ? .trailing : .center, spacing: 10) {
             GlassEffectContainer {
                 Theme.pair {
                     Button("Deny") { decide(a, "deny", "once") }.buttonStyle(PillButtonStyle(kind: .destructive, large: true))

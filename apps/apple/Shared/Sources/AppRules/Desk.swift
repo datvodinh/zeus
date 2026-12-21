@@ -13,12 +13,33 @@ public enum AppLayout: Sendable, Equatable {
     }
 }
 
-/// The desk's columns (mac-spec v1.1, The window), shared by the Mac and the iPad.
-public enum Desk {
+/// The widths of the desk's columns (design system 03, The Mac's window). The Mac's are a pointer's: the sidebar is
+/// dragged between 200 and 320 from 240 and the pane starts at 400. The iPad's keep the room touch rows need.
+public struct DeskColumns: Sendable, Equatable {
+    public let sidebar: Double
+    public let sidebarMin: Double
+    public let sidebarMax: Double
+    public let pane: Double
+    public let paneMin: Double
     /// With the pane open, a window narrower than this hides the sidebar behind its button.
-    public static let tight = 1100.0
+    public let tight: Double
 
-    public static func sidebarHidden(paneOpen: Bool, width: Double) -> Bool { paneOpen && width < tight }
+    public static let mac = Self(sidebar: 240, sidebarMin: 200, sidebarMax: 320, pane: 400, paneMin: 320, tight: 1000)
+    public static let pad = Self(sidebar: 306, sidebarMin: 306, sidebarMax: 306, pane: 450, paneMin: 360, tight: 1100)
+
+    public static func of(mac: Bool) -> Self { mac ? .mac : .pad }
+
+    public func sidebarHidden(paneOpen: Bool, width: Double) -> Bool { paneOpen && width < tight }
+
+    /// A dragged sidebar width, kept inside its range.
+    public func sidebar(dragged: Double) -> Double { min(sidebarMax, max(sidebarMin, dragged)) }
+
+    /// The widest the pane goes in a window this wide, beside a sidebar this wide (0 when it is tucked away).
+    public func paneMax(width: Double, sidebar: Double) -> Double { max(paneMin, width - sidebar - Desk.mainMin) }
+}
+
+/// The desk's main column and pane (design system 03, The Mac's window), shared by the Mac and the iPad.
+public enum Desk {
 
     /// The project whose chat fills the main column: the last one opened while it still exists, else the first; none
     /// while Inbox, Schedules or Machines is the main column.
@@ -28,17 +49,18 @@ public enum Desk {
         return projects.first
     }
 
+    /// The project a step away from the open one in the sidebar's order, for Next and Previous Project: none past
+    /// either end. With none open, Next is the first.
+    public static func neighbor(of project: String?, in projects: [String], by step: Int) -> String? {
+        let at = (project.flatMap { projects.firstIndex(of: $0) } ?? -1) + step
+        return projects.indices.contains(at) ? projects[at] : nil
+    }
+
     /// The pane opens only beside a chat.
     public static func paneShown(chat: String?, open: Bool) -> Bool { chat != nil && open }
 
-    /// The pane is 450 wide until you drag its edge, and never under 360.
-    public static let pane = 450.0
-    public static let paneMin = 360.0
     /// The main column keeps this much however wide the pane is dragged.
     public static let mainMin = 400.0
-
-    /// The widest the pane goes in a window this wide, beside a sidebar this wide (0 when it is tucked away).
-    public static func paneMax(width: Double, sidebar: Double) -> Double { max(paneMin, width - sidebar - mainMin) }
 }
 
 /// The desk's projects column as a value: the project whose chat is in the main column, whether the pane beside it is

@@ -2,9 +2,9 @@ import type { MachineVm } from "@app/client";
 import type { Project } from "@app/protocol";
 import { AccessCell } from "../../components/form/AccessCell.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
+import { accessOf, saveAccess } from "../../components/machines/machineAccess.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
-import { accessOf, saveAccess } from "../../lib/machineAccess.ts";
 import { toast } from "../../lib/toast.ts";
 
 /** The projects that can use a computer (design system 72), each with its access. A change is saved at once:

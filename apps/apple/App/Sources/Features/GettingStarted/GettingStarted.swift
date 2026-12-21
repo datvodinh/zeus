@@ -24,9 +24,9 @@ struct StartItem: Identifiable, Equatable {
     }
 }
 
-/// Getting started (guided-onboarding D4): the first run's five items at the head of the Inbox, each undone one with
-/// its one action, until every item is done or the owner dismisses it. The visit that completes it shows it ticked;
-/// the next does not. Dismissal is kept on this device, as the web keeps it in the browser.
+/// Getting started (guided-onboarding D4): the first run's five items at the head of the Inbox and, on a desk, under
+/// the welcome, each undone one with its one action, until every item is done or the owner dismisses it. The visit
+/// that completes it shows it ticked; the next does not. Dismissal is kept on this device, as the web keeps it.
 struct GettingStarted: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client

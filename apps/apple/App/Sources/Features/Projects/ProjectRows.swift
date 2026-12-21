@@ -79,15 +79,79 @@ struct WorkingDot: View {
 }
 
 /// One row of Projects (design system 1): the Mochi, the name and time, then two lines of the last message and the
-/// count. 88 tall in every state. In the Mac's sidebar (mac-spec, Sidebar 4) it is 76 tall with a 47 avatar, the name
-/// 16 and the preview 14 / 19, and the sidebar pads its sides.
+/// count. 88 tall in every state. In the iPad's sidebar it is 76 tall with a 47 avatar and the sidebar pads its
+/// sides; in the Mac's (`line`) it is two lines at 44 with a 28 avatar (design system 03, The sidebar).
 struct ProjectRowView: View {
     let project: Project
     var side = false
+    var line = false
 
     var body: some View {
         let last = project.hasLastMessage ? project.lastMessage : nil
         let asks = project.openQuestions > 0
+        Group {
+            if line {
+                lineRow(last, asks: asks)
+            } else {
+                row(last, asks: asks)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("project-row")
+    }
+
+    private func lineRow(_ last: Protocol_V1_LastMessage?, asks: Bool) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            MochiAvatar(project: project, size: 28)
+                .overlay(alignment: .bottomTrailing) {
+                    if project.activeThreads > 0 { WorkingDot().scaleEffect(0.55).offset(x: 7, y: 4) }
+                }
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(project.name)
+                        .font(.mac(size: DeskLook.text, weight: .medium))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    if project.muted {
+                        Image(systemName: "bell.slash.fill")
+                            .font(.mac(size: 9))
+                            .foregroundStyle(Theme.text3)
+                            .accessibilityLabel("Muted")
+                    }
+                    Spacer(minLength: 6)
+                    time(last?.atMs ?? project.createdMs)
+                }
+                HStack(alignment: .center, spacing: 6) {
+                    preview(last, asks: asks)
+                        .font(.mac(size: DeskLook.small))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    lineCount
+                }
+            }
+        }
+        .frame(minHeight: DeskLook.rowTwo)
+    }
+
+    /// The count at the end of the Mac's second line: 16 tall, and no slot kept while there is none.
+    @ViewBuilder private var lineCount: some View {
+        let asks = project.openQuestions > 0
+        let n = asks ? Int(project.openQuestions) : Int(project.unread)
+        if n > 0 {
+            Text("\(n)")
+                .font(.mac(size: 10, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(asks ? Theme.onAccent : Theme.text)
+                .padding(.horizontal, n > 9 ? 4 : 0)
+                .frame(minWidth: 16, minHeight: 16)
+                .background(Capsule().fill(asks ? Theme.accent : Theme.bg4))
+                .accessibilityLabel(asks ? "\(n) question\(n == 1 ? "" : "s")" : "\(n) unread")
+                .accessibilityIdentifier(asks ? "question-count" : "unread-count")
+        }
+    }
+
+    private func row(_ last: Protocol_V1_LastMessage?, asks: Bool) -> some View {
         HStack(alignment: .center, spacing: side ? 11 : 14) {
             MochiAvatar(project: project, size: side ? 47 : 60)
                 .overlay(alignment: .bottomTrailing) {
@@ -121,9 +185,6 @@ struct ProjectRowView: View {
         }
         .padding(.horizontal, side ? 0 : Theme.S.edge)
         .frame(minHeight: side ? 76 : 88)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("project-row")
     }
 
     @ViewBuilder

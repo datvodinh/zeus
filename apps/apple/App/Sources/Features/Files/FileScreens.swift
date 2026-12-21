@@ -97,10 +97,10 @@ struct FilesScreen: View {
                 } else if root {
                     rootGroups
                 } else {
-                    Group2 { rows(ordered(entries)) }
+                    FileGroup { rows(ordered(entries)) }
                 }
             }
-            .padding(.horizontal, Theme.S.edge)
+            .padding(.horizontal, DeskLook.pick(8, pad: Theme.S.edge))
             .padding(.top, 4)
             .padding(.bottom, 40)
         }
@@ -120,16 +120,16 @@ struct FilesScreen: View {
         }
         let files = entries.filter { !$0.isDir }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if !recent.isEmpty {
-            Group2(head: "Recent") { rows(recent) }
+            FileGroup(head: "Recent") { rows(recent) }
         }
         if !folders.isEmpty {
-            Group2(head: "Folders") { rows(folders) }
+            FileGroup(head: "Folders") { rows(folders) }
         }
         if !files.isEmpty {
-            Group2 { rows(files) }
+            FileGroup { rows(files) }
         }
         if let t = entries.first(where: { $0.path == ".trash" }), pick == nil {
-            Group2 {
+            FileGroup {
                 FileRow(project: project, entry: t, title: "Recently Deleted", count: Int(t.childCount), id: "files-deleted") { push(".trash") }
             }
         }
@@ -148,20 +148,20 @@ struct FilesScreen: View {
         let order = ["memory/rules.md", "memory/commitments.md", "memory/knowledge.md"]
         let known = order.compactMap { p in entries.first { $0.path == p } }
         let other = entries.filter { named[$0.path] == nil }
-        Group2 {
+        FileGroup {
             ForEach(Array(known.enumerated()), id: \.element.path) { i, e in
-                if i > 0 { Sep() }
+                if i > 0 { FileSep() }
                 FileRow(project: project, entry: e, title: named[e.path], sub: fileSub(e)) { open(e) }
             }
         }
         if !other.isEmpty {
-            Group2 { rows(other) }
+            FileGroup { rows(other) }
         }
     }
 
     private func rows(_ list: [Protocol_V1_FileEntry]) -> some View {
         ForEach(Array(list.enumerated()), id: \.element.path) { i, e in
-            if i > 0 { Sep() }
+            if i > 0 { FileSep() }
             row(e)
         }
     }

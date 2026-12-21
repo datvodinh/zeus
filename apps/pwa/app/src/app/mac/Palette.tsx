@@ -1,4 +1,4 @@
-import { Icon } from "@app/ui";
+import { Icon, type IconName } from "@app/ui";
 import { useEffect, useState } from "react";
 import type { Hit } from "../../components/search/hits.ts";
 import { useSearchHits } from "../../components/search/useSearchHits.ts";
@@ -7,8 +7,15 @@ import { useAllThreads, useProjects } from "../../hooks/useProjects.ts";
 import { openFile } from "../../lib/fileOpen.ts";
 import { navigate } from "../../lib/router.ts";
 
+const glyph: Record<Hit["kind"], IconName> = {
+  project: "folder",
+  thread: "chat",
+  message: "reply",
+  file: "doc",
+};
+
 /** The Command K palette: with nothing typed, the newest threads and every project; typed, MacPaletteHits' groups.
- * Up and Down move, Return opens, Escape or a click outside closes. */
+ * A result is one row with its kind's glyph. Up and Down move, Return opens, Escape or a click outside closes. */
 export function Palette({ onClose }: { onClose: () => void }) {
   const { projects } = useProjects();
   const threads = useAllThreads();
@@ -98,6 +105,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
                       onClick={() => go(h)}
                       data-testid={`search-${h.kind}`}
                     >
+                      <Icon name={glyph[h.kind]} size="s" />
                       <b>{h.title}</b>
                       {h.sub && <small>{h.sub}</small>}
                     </button>

@@ -185,8 +185,9 @@ computer, the chat's count line) keeps the glyphs above.
   line, its row in the Overview and its Details all read "Done" and the time, whatever its plan says,
   and the chat's status line no longer counts it as working. The rule is `ThreadVm.rested` in the client core. A
   thread still waiting for its first turn is not at rest.
-- **The pane's edge drags** (design system 66). On the Mac and the wide web window the pane beside the chat is 450
-  wide until you drag its left edge: never under 360, and the main column never under 400.
+- **The pane's edge drags** (design system 66). On the Mac and the wide web window the pane beside the chat is 400
+  wide until you drag its left edge: never under 320, and the main column never under 400. An iPad's is 450 and
+  stops at 360.
 - **No daily brief.** The broker posts none, Settings has no row for it and a chat draws none: a `brief.posted`
   event in an old chat's history is skipped. The wire keeps the event and the two settings fields so old history
   and old apps still read.
@@ -260,18 +261,19 @@ and each row opens its own page, where you answer.
 messages from threads, machine asks, setup steps and sign-ins are all rows, newest first. A step that asks has one row, its
 question's. Empty, it is Mochi's idle scene and "Nothing needs you". Pull to refresh on iPhone and iPad.
 
-| Part of a row (`InboxRow`) | iPhone, an iPad in a compact width, the web under 700 px | Mac and an iPad's desk (x 0.9), the web at 700 px and wider |
-| --- | --- | --- |
-| Avatar | The project's Mochi, 44. A sign-in, a computer that asks to join, or a machine a project asks to use, has its glyph on a `bg-3` circle | 40 |
-| First line | The project, 17 semibold `text`; the age at the end, 15 `text-3`, tabular digits | 15 and 13 |
-| Second line | The ask, 17 `text`, at most two lines: the question, the step in words ("Push the branch"), or "Use linux-02?" for a machine a project asks to use | 15 |
-| Third line | Where it comes from, 15 `text-2`, one line: the thread's title or "Coordinator"; a command in mono | 13 |
-| Space | 12 above and below, the screen's edge at the sides, 12 between the avatar and the text; the hairline `sep` between rows starts at the text | the same |
+| Part of a row (`InboxRow`) | iPhone, an iPad in a compact width, the web under 700 px | An iPad's desk (x 0.9) | Mac, the web at 700 px and wider |
+| --- | --- | --- | --- |
+| Avatar | The project's Mochi, 44. A sign-in, a computer that asks to join, or a machine a project asks to use, has its glyph on a `bg-3` circle | 40 | 28 |
+| First line | The project, 17 semibold `text`; the age at the end, 15 `text-3`, tabular digits | 15 and 13 | 13 and 11 |
+| Second line | The ask, 17 `text`, at most two lines: the question, the step in words ("Push the branch"), or "Use linux-02?" for a machine a project asks to use | 15 | 13 |
+| Third line | Where it comes from, 15 `text-2`, one line: the thread's title or "Coordinator"; a command in mono | 13 | 11 |
+| Space | 12 above and below, the screen's edge at the sides, 12 between the avatar and the text; the hairline `sep` between rows starts at the text | the same | On the web 6 above and below, 8 at the sides and between the avatar and the text, no hairline. On the Mac 8, 12 and 10, with the hairline |
 
-A row has no fill. Pressed, it takes `fill`; the open one on the Mac and the wide web is `bg-2`, rounded 12.
+A row has no fill. Pressed, it takes `fill`. On the Mac and the wide web the selected one is white 10% and the one
+under the pointer white 5%, rounded 8.
 
-**The item page** (`InboxItem`). Pushed on iPhone and the web under 700 px; the detail on iPad, the Mac and the wide
-web, its content at most 560 wide.
+**The item page** (`InboxItem`). Pushed on iPhone, iPad and the web under 700 px; beside the list on the Mac and the
+wide web ([Inbox](03_layout_and_elements.md#inbox)). Its content is at most 560 wide.
 
 - The bar: back, and Delete (`trash`) at the trailing end.
 - The head: the avatar at 36, the project in 15 semibold and the thread or "Coordinator" in 15 `text-2` under it, the
@@ -284,7 +286,8 @@ web, its content at most 560 wide.
   Machine, System, Status and, when a thread asked, For with the thread. Allow Once is the main button, Always Allow
   second, Don't Allow in `danger` words: a column pinned to the bottom on iPhone, a row on the Mac and the wide web,
   where 1, 2 and 3 answer. Allow Once and Don't Allow leave the page with the toast's Undo; Always Allow confirms
-  with Face ID and has none. Several machines step one at a time ("1 of 2").
+  with Face ID and has none. Several machines step one at a time ("1 of 2"). Beside the Mac's Inbox list the row
+  trails, as a dialog's buttons do, and the page stays with its buttons off while Undo is offered.
 - A step or a confirmation: what it does in 17 `text-2`, the command in a code block, its facts, Thread and Machine in
   one group, then Deny and Approve at 50 (pinned to the bottom on iPhone) and Ask Why, quiet, under them.
 - A message from a thread: the message in a block, From and To, then Deny, Allow and Allow This Conversation.

@@ -60,9 +60,9 @@ export function movedTo(path: string): string | undefined {
 
 /** Which page goes where in the wide window for an address. Settings opens over the page it was opened from, or
  * over the last project's chat when the app opened on it. */
-export function useMacRoute(path: string, fallback?: string): MacPlace {
+export function useMacRoute(path: string, fallback?: string, start?: ReactNode): MacPlace {
   const under = isSettingsPath(path) ? pageUnderSettings() : "";
-  const place = usePage(under || path, fallback);
+  const place = usePage(under || path, fallback, start);
   return under ? { ...place, over: settingsOf(path) } : place;
 }
 
@@ -71,7 +71,7 @@ function settingsOf(path: string): ReactNode {
   return <SettingsScreen tab={m?.tab} id={m?.id} />;
 }
 
-function usePage(path: string, fallback?: string): MacPlace {
+function usePage(path: string, fallback?: string, start?: ReactNode): MacPlace {
   let m: Record<string, string> | null;
   const g = gitRoute(path);
   // A thread's page opens beside its project's chat, once the thread says which project it is.
@@ -123,8 +123,9 @@ function usePage(path: string, fallback?: string): MacPlace {
       project: tproject || fallback,
       focus: true,
     };
-  if (match("/inbox", path)) return { main: <InboxScreen />, project: fallback };
-  if ((m = match("/inbox/:id", path))) return { main: <InboxScreen id={m.id} />, project: fallback };
+  if (match("/inbox", path)) return { main: <InboxScreen head={start} />, project: fallback };
+  if ((m = match("/inbox/:id", path)))
+    return { main: <InboxScreen id={m.id} head={start} />, project: fallback };
   if (path === "/schedules") return { main: <AgendaScreen />, project: fallback };
   if (path === "/archived") return { main: <ArchivedScreen />, project: fallback };
   if ((m = match("/machines/:id/desktops/:desktop", path)))

@@ -20,7 +20,7 @@ export function ThreadsButton({ project }: { project: string }) {
       className={open ? "gbtn glass threads-btn on" : "gbtn glass threads-btn"}
       aria-label={dot ? "Threads, one asks" : "Threads"}
       aria-pressed={open}
-      title="Threads"
+      title={open ? "Hide Threads" : "Show Threads"}
       onClick={() => navigate(open ? `/p/${project}` : `/p/${project}/threads`)}
       data-testid="open-threads"
     >

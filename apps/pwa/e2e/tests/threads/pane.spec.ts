@@ -13,7 +13,7 @@ test("the thread pane's edge drags to resize it, the width is kept, a double cli
   const pane = app.getByTestId("pane");
   const edge = app.getByTestId("pane-edge");
   const width = async () => Math.round((await pane.boundingBox())?.width ?? 0);
-  expect(await width()).toBe(450);
+  expect(await width()).toBe(400);
 
   // Hovering waits until the edge takes the pointer: the page's opening transition is over by then.
   await edge.hover({ position: { x: 4, y: 400 } });
@@ -36,5 +36,5 @@ test("the thread pane's edge drags to resize it, the width is kept, a double cli
   expect(await width()).toBe(widest);
 
   await edge.dblclick();
-  await expect.poll(width).toBe(450);
+  await expect.poll(width).toBe(400);
 });

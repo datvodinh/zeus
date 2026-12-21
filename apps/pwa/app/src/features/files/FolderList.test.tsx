@@ -47,6 +47,7 @@ function client(recent = [file("outputs/plan.md", 3000)]) {
 }
 
 const names = (el: HTMLElement) => [...el.querySelectorAll(".fname")].map((n) => n.textContent);
+const items = () => [...screen.getByTestId("file-menu").querySelectorAll("[role=menuitem]")];
 
 test("the root: Recent (the four newest), the folders in order, its files and Recently Deleted", async () => {
   const c = client();
@@ -104,4 +105,26 @@ test("an empty project says so", async () => {
   const c = new FakeClient().on("filesList", () => ({ case: "files", value: { files: [] } }));
   renderScreen(<FolderList project="p1" dir="" onDir={() => {}} />, { client: c });
   expect((await screen.findByTestId("files-empty")).textContent).toBe("No files yet");
+});
+
+test("a right-click on a file offers Open, Download and Delete; a read-only file and a folder are never deleted", async () => {
+  const { ContextMenuHost } = await import("../../components/menu/ContextMenu.tsx");
+  const { fireEvent } = await import("@testing-library/react");
+  const c = client().on("fileDelete", () => undefined);
+  renderScreen(
+    <>
+      <FolderList project="p1" dir="" onDir={() => {}} />
+      <ContextMenuHost />
+    </>,
+    { client: c },
+  );
+  const root = await screen.findByTestId("files-root");
+  fireEvent.contextMenu(await within(root).findByText("plan.md"));
+  expect(items().map((i) => i.textContent)).toEqual(["Open", "Download", "Delete"]);
+  act(() => screen.getByTestId("hold-delete-file").click());
+  await waitFor(() => expect(c.sentOf("fileDelete")).toEqual([{ project: "p1", path: "outputs/plan.md" }]));
+  fireEvent.contextMenu(within(root).getByText("README.md"));
+  expect(items().map((i) => i.textContent)).toEqual(["Open", "Download"]);
+  fireEvent.contextMenu(within(root).getByText("alpha"));
+  expect(items().map((i) => i.textContent)).toEqual(["Open"]);
 });

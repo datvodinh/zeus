@@ -1,4 +1,4 @@
-/* The Overview's thread rows at phone width, at the iPhone's sizes; the Mac's pane scales them in mac-pages.css. */
+/* The Overview's thread rows at phone width, at the iPhone's sizes; the Mac's pane scales them in mac/styles/pages.css. */
 .ovlist {
   padding: 0 16px 120px;
 }

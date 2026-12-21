@@ -10,11 +10,42 @@ struct SizesTests {
         #expect(Sizes.phone.factor == 1)
     }
 
-    @Test func anIPadIsAtTheMacsSizesOnlyWhileItDrawsTheDesk() {
+    @Test func theMacsWindowHasSizesOfItsOwn() {
+        #expect(Sizes.of(.desk, mac: true) == .mac)
+        #expect(Sizes.of(.phone, mac: true) == .phone)
+        #expect(Sizes.mac.factor == 0.8)
+        #expect(Sizes.mac.wide && Sizes.desk.wide && !Sizes.phone.wide)
+    }
+
+    @Test func theMacsTextFollowsApplesOwnPairOfScales() {
+        let step = Sizes.defaultStep
+        #expect(Sizes.macFont(17, step: step) == 14)
+        #expect(Sizes.macFont(16, step: step) == 13)
+        #expect(Sizes.macFont(14, step: step) == 11)
+        #expect(Sizes.macFont(34, step: step) == 27)
+        #expect(Sizes.macFont((Sizes.macChat / Sizes.mac.factor).rounded(), step: step) == Sizes.macChat)
+    }
+
+    @Test func nothingOnTheMacIsDrawnUnderTen() {
+        for size in stride(from: 9.0, through: 34.0, by: 0.5) {
+            #expect(Sizes.macFont(size, step: 0) >= 10)
+        }
+        #expect(Sizes.macFont(13, step: Sizes.defaultStep) == 11)
+        #expect(Sizes.macFont(11, step: Sizes.defaultStep) == 10)
+    }
+
+    @Test func theMacsTextGrowsWithEachStep() {
+        for step in 1..<Sizes.steps {
+            #expect(Sizes.macFont(19, step: step) > Sizes.macFont(19, step: step - 1))
+        }
+    }
+
+    @Test func anIPadsDeskKeepsItsTouchSizes() {
         let regular = AppLayout.of(mac: false, phone: false, compactWidth: false)
         let compact = AppLayout.of(mac: false, phone: false, compactWidth: true)
-        #expect(Sizes.of(regular) == Sizes.of(AppLayout.of(mac: true, phone: false, compactWidth: false)))
+        #expect(Sizes.of(regular) == .desk)
         #expect(Sizes.of(compact) == .phone)
+        #expect(Sizes.desk.font(21, step: Sizes.defaultStep) == 19)
     }
 
     @Test func anIPhoneOnItsSideKeepsItsOwnSizes() {

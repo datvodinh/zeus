@@ -13,11 +13,12 @@ extension View {
     func barPart(_ part: BarPart) -> some View { layoutValue(key: BarPartKey.self, value: part) }
 }
 
-/// The input bar's two shapes as one layout (design system 69). At rest it is one row: +, the words, the model
-/// capsule, the mic and Send. While you write on iPhone the words take the whole first row and the buttons the
-/// second. Each button is the same view in both, so it slides to its new place and is never swapped for a copy.
+/// The input bar's two shapes as one layout (design system 69): one row at rest; while you write on iPhone, and always
+/// on the Mac, the words take the first row and the buttons the second. Each button is the same view in both, so it
+/// slides to its new place and is never swapped for a copy.
 struct ComposerLayout: Layout {
     var tall: Bool
+    var capsuleTrails = false
     var gap: CGFloat = 8
     var rows: CGFloat = 6
 
@@ -94,7 +95,8 @@ struct ComposerLayout: Layout {
         put(.send, x: width - send)
         put(.mic, x: width - send - mic)
         let room = max(0, width - plus - send - mic - gap)
-        put(.capsule, x: plus, width: min(own[.capsule]?.width ?? 0, room))
+        let capsule = min(own[.capsule]?.width ?? 0, room)
+        put(.capsule, x: capsuleTrails ? width - send - mic - gap - capsule : plus, width: capsule)
         plan.size = CGSize(width: width, height: top + buttons)
         return plan
     }

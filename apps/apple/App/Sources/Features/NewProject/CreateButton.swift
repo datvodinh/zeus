@@ -13,10 +13,11 @@ struct CreateButton: View {
                 if draft.busy { Dots(size: 6, ink: Theme.onAccent) }
             }
             #if os(macOS)
-                .font(.mac(size: 17, weight: .semibold))
+                .font(.mac(size: DeskLook.text, weight: .semibold))
                 .foregroundStyle(Theme.onAccent)
-                .frame(maxWidth: .infinity)
-                .frame(height: 45)
+                .padding(.horizontal, 18)
+                .frame(minWidth: 88)
+                .frame(height: DeskLook.button)
                 .background(Capsule().fill(Theme.accent))
                 .contentShape(Capsule())
             #endif

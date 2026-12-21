@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -131,11 +132,7 @@ struct ThreadScreen: View {
             // In the desk's pane the bar is the window's toolbar, with this thread's ··· and the threads button.
             .toolbar(nav.desk ? .automatic : .hidden, for: .navigationBar)
         #endif
-        .sheet(isPresented: Binding(get: { nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
-            ThreadInspector(tv: client.thread(id), id: id)
-                .navBackground(Theme.bg2)
-                .presentationDetents([.medium, .large])
-        }
+        .modifier(ThreadDetailsHost(id: id))
         .onDisappear {
             // Left with its frame open: the frame closes, and on the iPhone a working screen floats on.
             guard nav.frame == id, !nav.current.contains(.thread(id)) else { return }
@@ -143,6 +140,9 @@ struct ThreadScreen: View {
             if !nav.desk, client.thread(id).thread?.state == "working" { nav.pip = id }
         }
         .task(id: id) { await StepPaging.shared.page(client, id, first: true) }
+        #if DEBUG
+            .task(id: id) { if TestLaunch.threadDetails(ProcessInfo.processInfo.environment) { nav.inspector = true } }
+        #endif
         .onChange(of: tv.plan.isEmpty) { _, empty in if empty { plan.set(false) } }
         .onChange(of: t?.state) { was, now in
             guard was != nil, tv.loaded else { return }
@@ -197,40 +197,55 @@ struct ThreadStatus: View {
     let thread: ThreadVm
     let tv: ThreadView
     let machine: String
+    /// The Mac draws it under the thread's title, at the small size and leading.
+    var inline = false
 
     var body: some View {
         let t = thread
         let finished = t.rested
         let words = finished ? ThreadWords.done(t) : ThreadWords.status(t, machine: machine, plan: tv.plan)
         let strong = t.state == "needs_you"
-        HStack(spacing: 6) {
+        HStack(spacing: inline ? 4 : 6) {
             ThreadIcon(live: t.inTurn, size: ThreadIcon.label)
-            Theme.timed(words, 16)
+            Theme.timed(words, inline ? 14 : 16)
                 .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
                 .foregroundStyle(strong ? Theme.text : Theme.text2)
                 .lineLimit(1)
         }
         .contentTransition(.opacity)
         .animation(.fade, value: words)
-        .frame(maxWidth: .infinity, minHeight: 24)
+        .frame(maxWidth: .infinity, minHeight: inline ? 0 : 24, alignment: inline ? .leading : .center)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("thread-status")
     }
 }
 
-/// The 44 glass back circle of a page with its own nav row.
+/// The back button of a page with its own nav row: a 44 glass circle under a finger, a plain 28 button with a hover
+/// fill under the Mac's pointer.
 struct BackCircle: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                .kitTouch()
+        if DeskLook.pointer {
+            Button(action: action) {
+                Image(systemName: "chevron.left").font(.mac(size: DeskLook.text, weight: .semibold)).foregroundStyle(Theme.text)
+                    .frame(width: DeskLook.control, height: DeskLook.control)
+                    .deskRowFill()
+            }
+            .buttonStyle(.plain)
+            .help("Back (\u{2318}[)")
+            .accessibilityLabel("Back")
+            .accessibilityIdentifier("thread-back")
+        } else {
+            Button(action: action) {
+                Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
+                    .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
+                    .kitTouch()
+            }
+            .buttonStyle(.plain)
+            .glassEffect(Theme.glass, in: .circle)
+            .accessibilityLabel("Back")
+            .accessibilityIdentifier("thread-back")
         }
-        .buttonStyle(.plain)
-        .glassEffect(Theme.glass, in: .circle)
-        .accessibilityLabel("Back")
-        .accessibilityIdentifier("thread-back")
     }
 }

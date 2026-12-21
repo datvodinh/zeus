@@ -10,6 +10,8 @@ struct InboxItemScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let id: String
+    /// The Mac: the page stands beside the list, so nothing is popped when its item goes.
+    var split = false
 
     var body: some View {
         let inbox = client.inbox()
@@ -25,15 +27,19 @@ struct InboxItemScreen: View {
                 ApprovalScreen(id: id)
             }
         }
+        .environment(\.deskDialog, split)
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         .toolbar {
             if let item, deletable(item) {
+                if split { DeskBarCenter() }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         remove(item)
                     } label: {
                         Image(systemName: "trash")
                     }
+                    .keyboardShortcut(.delete, modifiers: .command)
+                    .help("Delete (\u{2318}\u{232B})")
                     .accessibilityLabel("Delete")
                     .accessibilityIdentifier("item-delete")
                 }
@@ -55,7 +61,7 @@ struct InboxItemScreen: View {
         case .step(let a): InboxDeletes.shared.deny(a, model: model)
         case .login: return
         }
-        nav.back()
+        if !split { nav.back() }
     }
 }
 

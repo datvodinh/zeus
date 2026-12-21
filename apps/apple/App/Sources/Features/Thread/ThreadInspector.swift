@@ -3,6 +3,29 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
+/// Where a thread's Details open: over the thread in the Mac's pane (design system 03, The pane), and as a sheet on
+/// an iPhone and an iPad.
+struct ThreadDetailsHost: ViewModifier {
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    let id: String
+
+    func body(content: Content) -> some View {
+        let shown = nav.inspector && nav.top(.thread(id))
+        #if os(macOS)
+            content.overlay {
+                if shown { ThreadInspector(tv: client.thread(id), id: id).background(Theme.bg) }
+            }
+        #else
+            content.sheet(isPresented: Binding(get: { shown }, set: { if !$0 { nav.inspector = false } })) {
+                ThreadInspector(tv: client.thread(id), id: id)
+                    .navBackground(Theme.bg2)
+                    .presentationDetents([.medium, .large])
+            }
+        #endif
+    }
+}
+
 struct ThreadInspector: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -28,7 +51,30 @@ struct ThreadInspector: View {
         .region("thread-inspector")
     }
 
+    @ViewBuilder
     private var sheetHeader: some View {
+        if DeskLook.pointer {
+            HStack {
+                Text("Details").font(.mac(size: DeskLook.title, weight: .semibold)).foregroundStyle(Theme.text)
+                Spacer()
+                Button {
+                    nav.inspector = false
+                } label: {
+                    Image(systemName: "xmark").font(.mac(size: DeskLook.small, weight: .semibold)).foregroundStyle(Theme.text2)
+                        .frame(width: DeskLook.control, height: DeskLook.control)
+                        .deskHover(RoundedRectangle(cornerRadius: DeskLook.rowRadius, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .help("Close")
+                .accessibilityLabel("Close")
+                .accessibilityIdentifier("details-close")
+            }
+        } else {
+            phoneHeader
+        }
+    }
+
+    private var phoneHeader: some View {
         ZStack {
             Text("Details").font(Theme.F.headline)
             HStack {

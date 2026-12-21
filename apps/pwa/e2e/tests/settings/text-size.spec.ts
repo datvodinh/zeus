@@ -5,7 +5,7 @@ test("Text size has five steps, applies live, survives a reload, and a right-cli
   broker,
 }) => {
   const p = await broker.project("Billing web");
-  await app.goto(`${broker.url}/settings`);
+  await app.goto(`${broker.url}/settings/appearance`);
   const slider = app.getByTestId("text-size");
   await expect(slider).toHaveAttribute("max", "4");
   await expect(slider).toHaveValue("1");
@@ -41,7 +41,7 @@ test("Text size has five steps, applies live, survives a reload, and a right-cli
   expect(Math.abs((menu?.y ?? -99) - at.y)).toBeLessThan(2);
 
   await app.keyboard.press("Escape");
-  await app.goto(`${broker.url}/settings`);
+  await app.goto(`${broker.url}/settings/appearance`);
   await app.getByTestId("text-size").fill("1");
   expect(await zoom()).toBe("");
 });

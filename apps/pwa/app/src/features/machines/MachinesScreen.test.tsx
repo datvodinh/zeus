@@ -20,6 +20,7 @@ function client(machines = [machineVm()]): FakeClient {
 }
 
 const cards = () => screen.getAllByTestId("machine-card").map((c) => c.textContent);
+const items = () => [...screen.getByTestId("machine-menu").querySelectorAll("[role=menuitem]")];
 
 test("a node shows its command count and a coordinator its projects", () => {
   renderScreen(<MachinesScreen />, {
@@ -96,4 +97,29 @@ test.each([
   expect(screen.getByTestId("title").parentElement?.querySelector("small")?.textContent).toBe(sub);
   expect(screen.getByTestId(body)).toBeTruthy();
   expect(screen.queryByTestId("machines-grid")).toBeNull();
+});
+
+test("a right-click on a machine's tile opens its menu: Open, and its editor for a computer that runs threads", async () => {
+  const { ContextMenuHost } = await import("../../components/menu/ContextMenu.tsx");
+  const { fireEvent } = await import("@testing-library/react");
+  renderScreen(
+    <>
+      <MachinesScreen />
+      <ContextMenuHost />
+    </>,
+    {
+      wide: true,
+      client: client([
+        machineVm({ id: "w1", name: "Studio" }),
+        machineVm({ id: "c1", name: "Host", role: "coordinator" }),
+      ]),
+    },
+  );
+  const [worker, host] = screen.getAllByTestId("machine-card");
+  fireEvent.contextMenu(host as HTMLElement);
+  expect(items().map((i) => i.textContent)).toEqual(["Open"]);
+  fireEvent.contextMenu(worker as HTMLElement);
+  expect(items().map((i) => i.textContent)).toEqual(["Open", "Open in Editor"]);
+  await userEvent.click(screen.getByTestId("hold-edit-machine"));
+  expect(location.pathname).toBe("/machines/w1/editor");
 });

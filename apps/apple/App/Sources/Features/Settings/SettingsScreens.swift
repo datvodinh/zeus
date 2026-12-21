@@ -9,7 +9,7 @@ private func quietLabel(_ v: String) -> String {
 }
 
 /// Settings: your accounts, text size, appearance, questions and notifications, General and Advanced, Sign Out.
-/// The Account sheet on iPhone and iPad; the same groups in the Settings window on the Mac (mac-spec, Settings).
+/// The Account sheet on iPhone and iPad; the Mac's Settings window has the same groups as tabs (`MacSettings`).
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav

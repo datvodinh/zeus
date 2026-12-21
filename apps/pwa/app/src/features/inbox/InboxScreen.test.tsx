@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
@@ -197,6 +197,35 @@ test("Delete on an item's page deletes it and returns to the list", async () => 
   expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
 });
 
+test("Delete on the row that has the focus deletes it and moves the focus to the next row", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] }, undefined, true);
+  const rows = screen.getAllByTestId("inbox-row");
+  act(() => rows[0]?.focus());
+  act(() => {
+    fireEvent.keyDown(rows[0] as HTMLElement, { key: "Delete" });
+  });
+  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
+  expect(document.activeElement).toBe(screen.getByTestId("inbox-row"));
+  expect(screen.getByTestId("toast").textContent).toBe("DeletedUndo");
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(c.sentOf("questionAnswer")).toHaveLength(1);
+});
+
+test("what the shell puts over the list shows while the list stands alone, not beside an item", () => {
+  const head = <p data-testid="head">Getting Started</p>;
+  const clear = new FakeClient();
+  clear.inbox = inboxView({});
+  renderScreen(<InboxScreen head={head} />, { client: clear, wide: true });
+  expect(within(screen.getByTestId("inbox-list")).getByTestId("head")).toBeTruthy();
+  cleanup();
+  const waiting = new FakeClient();
+  waiting.inbox = inboxView({ questions: [questionVm({ id: "q1" })] });
+  renderScreen(<InboxScreen head={head} />, { client: waiting, wide: true });
+  expect(screen.getByTestId("inbox-row")).toBeTruthy();
+  expect(screen.queryByTestId("head")).toBeNull();
+});
+
 test("a refused delete brings the row back", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const c = new FakeClient().fail("questionAnswer", "conflict", "already answered");
@@ -212,4 +241,50 @@ test("sign-ins have no delete, in the list or on their page", () => {
   expect(screen.queryByTestId("inbox-delete")).toBeNull();
   show({ logins: [loginVm({ id: "l1" })] }, "l1");
   expect(screen.queryByTestId("item-delete")).toBeNull();
+});
+
+test("on the desk the list stays beside the item: the first is open until you pick, and the picked row is marked", async () => {
+  history.replaceState(null, "", "/inbox");
+  const now = Date.now();
+  show(
+    {
+      pending: [
+        approvalVm({ id: "a1", detail: "ls", createdMs: now }),
+        approvalVm({ id: "a2", detail: "pwd", createdMs: now - 60_000 }),
+      ],
+    },
+    undefined,
+    true,
+  );
+  const rows = screen.getAllByTestId("inbox-row");
+  expect(rows.map((r) => r.classList.contains("on"))).toEqual([true, false]);
+  expect(within(screen.getByTestId("approval-detail")).getByTestId("item-title").textContent).toBe("ls");
+  expect(screen.queryByRole("button", { name: "Inbox" })).toBeNull();
+  await userEvent.click(rows[1] as HTMLElement);
+  expect(location.pathname).toBe("/inbox/a2");
+});
+
+test("on the desk, answering opens the next item, and Command Return approves", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  history.replaceState(null, "", "/inbox/a1");
+  const c = new FakeClient();
+  c.inbox = inboxView({
+    pending: [approvalVm({ id: "a1", detail: "ls" }), approvalVm({ id: "a2", detail: "pwd" })],
+  });
+  const { rerender } = render(view("a1"), { wrapper: wrapper({ client: c, wide: true }).Wrap });
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true }));
+    await Promise.resolve();
+  });
+  expect(location.pathname).toBe("/inbox");
+  rerender(view());
+  expect(within(screen.getByTestId("approval-detail")).getByTestId("item-title").textContent).toBe("pwd");
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "allow", scope: "once" }]);
+});
+
+test("on the desk an empty Inbox is one scene, with no column beside it", () => {
+  show({}, undefined, true);
+  expect(screen.getByTestId("inbox-clear")).toBeTruthy();
+  expect(screen.queryByTestId("approval-detail")).toBeNull();
 });

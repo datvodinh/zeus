@@ -148,7 +148,7 @@ test("Skip on Pair finishes onboarding into Getting started; New Project names t
   await page.getByTestId("skip").click();
 
   // The app, not a New Project that cannot be created.
-  const list = page.getByTestId("sidebar").getByTestId("getting-started");
+  const list = page.getByTestId("first-run").getByTestId("getting-started");
   await expect(list).toContainText("Getting Started · 2 of 5");
   await expect(page.getByTestId("first-run")).toBeVisible();
   await page.reload();

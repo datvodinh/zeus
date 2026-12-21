@@ -10,6 +10,8 @@ struct MachineAskPage: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    /// The Mac: the page stands beside the list, so nothing is popped, and it waits out the Undo with its buttons off.
+    @Environment(\.deskDialog) private var beside
     let q: QuestionVm
     @State private var picked: [Int] = []
     @State private var error = ""
@@ -100,7 +102,8 @@ struct MachineAskPage: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: Theme.mac ? .leading : .center)
+        .frame(maxWidth: .infinity, alignment: beside ? .trailing : Theme.mac ? .leading : .center)
+        .disabled(HeldAnswers.shared.held[q.id] != nil)
     }
 
     private func answer(_ choice: Int) {
@@ -116,7 +119,7 @@ struct MachineAskPage: View {
             let id = q.id
             HeldAnswers.shared.hold(q, answers, from: "inbox", model: model)
             model.show(said, action: "Undo") { HeldAnswers.shared.undo(id) }
-            nav.back()
+            if !beside { nav.back() }
             return
         }
         // Always Allow is confirmed with Face ID, and that is the confirmation: no undo hold.
@@ -126,7 +129,7 @@ struct MachineAskPage: View {
                 try await ApproveDraft.stepped(HeldAnswers.request(q, answers, from: "inbox"), client: client, model: model)
                 model.haptic(.success)
                 model.show(said)
-                nav.back()
+                if !beside { nav.back() }
             } catch {
                 picked = []
                 self.error = error.localizedDescription

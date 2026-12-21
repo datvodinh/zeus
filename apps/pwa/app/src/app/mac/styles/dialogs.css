@@ -1,0 +1,196 @@
+/* Sheets as the desk's dialogs (design system 03, Dialogs): corners of 14, the title leading, fields and buttons at
+ * the desk's sizes, Cancel and the main button at the trailing edge of the foot. `[data-desk]` is the wide window's
+ * root: sheets and menus are drawn beside the Mac window, not in it. */
+[data-desk] .msheet {
+  border-radius: var(--native-desk-radius-dialog);
+  padding: 20px;
+  gap: 14px;
+  font-size: var(--native-desk-text);
+  line-height: 18px;
+}
+[data-desk] .msheet .mbtn.lg,
+[data-desk] .setwin .mbtn.lg {
+  height: var(--native-desk-button);
+  min-width: 88px;
+  border-radius: var(--native-desk-radius-row);
+  padding: 0 14px;
+  font-size: var(--native-desk-text);
+}
+[data-desk] .msheet .mgrp {
+  border-radius: var(--native-desk-radius-group);
+}
+[data-desk] .msheet .mcell {
+  min-height: var(--native-desk-row);
+  font-size: var(--native-desk-text);
+}
+[data-desk] .msheet .field-in {
+  height: var(--native-desk-control);
+  border-radius: 6px;
+  padding: 0 8px;
+}
+[data-desk] .msheet .mcell .field-in {
+  padding: 0;
+}
+
+/* ---------- a sheet with steps: the title leads, Back is a plain chevron, the foot's buttons trail ---------- */
+[data-desk] .stepsheet {
+  border-radius: var(--native-desk-radius-dialog);
+  padding: 16px 20px 20px;
+}
+[data-desk] .stepsheet .shead {
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 28px;
+}
+[data-desk] .stepsheet .shead .roundbtn {
+  position: static;
+  width: var(--native-desk-control);
+  height: var(--native-desk-control);
+  margin-left: -6px;
+  border-radius: 7px;
+  background: none;
+}
+[data-desk] .stepsheet .shead .roundbtn:hover {
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
+}
+[data-desk] .stepsheet .shead .roundbtn .i {
+  width: 16px;
+  height: 16px;
+}
+[data-desk] .stepsheet .mgrp {
+  border-radius: var(--native-desk-radius-group);
+}
+[data-desk] .stepsheet .sfoot {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+[data-desk] .stepsheet .sfoot > * {
+  flex: 1 0 100%;
+}
+[data-desk] .stepsheet .sfoot > .mbtn,
+[data-desk] .stepsheet .sfoot > button,
+[data-desk] .stepsheet .sfoot > .pinrow {
+  flex: none;
+  order: 1;
+  width: auto !important;
+}
+[data-desk] .stepsheet .sfoot .pinrow .mbtn {
+  flex: none !important;
+  width: auto;
+}
+[data-desk] .cmdbox {
+  border-radius: var(--native-desk-radius-group);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* ---------- New Project ---------- */
+[data-desk] .msheet.npsheet {
+  width: 520px;
+  height: auto;
+  max-height: calc(100vh - 64px);
+  padding: 16px 0 0;
+}
+[data-desk] .npsheet .sethead {
+  display: flex;
+  height: 28px;
+  padding: 0 20px;
+}
+[data-desk] .npsheet .sethead b {
+  font-size: var(--native-desk-title);
+  text-align: left;
+}
+[data-desk] .npsheet .npform {
+  gap: 16px;
+  padding: 12px 20px;
+}
+[data-desk] .npsheet .npname {
+  height: var(--native-desk-control);
+  border-radius: 6px;
+  padding: 0 8px;
+  font-size: var(--native-desk-text);
+}
+[data-desk] .npsheet .npface {
+  gap: 12px;
+}
+[data-desk] .npsheet .nplooks {
+  grid-template-columns: repeat(12, 34px);
+  gap: 6px;
+}
+[data-desk] .npsheet .nplooks .avatar {
+  width: 34px !important;
+  height: 34px !important;
+}
+[data-desk] .npsheet .nplooks button.on,
+[data-desk] .npsheet .nptones button.on {
+  outline-width: 2px;
+  outline-offset: 2px;
+}
+[data-desk] .npsheet .nptones {
+  gap: 10px;
+}
+[data-desk] .npsheet .nptones button {
+  width: 22px;
+  height: 22px;
+}
+[data-desk] .npsheet .npfoot {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 20px;
+  box-shadow: inset 0 0.5px 0 rgb(var(--ov) / calc(10% * var(--ovk)));
+}
+[data-desk] .npsheet .npfoot .err {
+  flex: 1;
+  min-height: 0;
+  text-align: left;
+}
+
+/* ---------- menus drawn beside the window ---------- */
+[data-desk] .cmenu {
+  min-width: 200px;
+  padding: 5px;
+  border-radius: var(--native-desk-radius-group);
+}
+[data-desk] .cmenu button[role="menuitem"] {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: var(--native-desk-text);
+  line-height: 18px;
+  gap: 8px;
+}
+[data-desk] .cmenu .cmenu-react button[role="menuitem"] {
+  width: 32px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 17px;
+}
+
+/* ---------- Project Settings as a popover under the chat's title: no dim, an arrow at the title ---------- */
+[data-desk] .mdim.clear {
+  background: transparent;
+}
+[data-desk] .msheet.ppop {
+  position: fixed;
+  transform: none;
+  width: 380px;
+  padding: 0;
+  overflow: visible;
+  border-radius: var(--native-desk-radius-dialog);
+  animation: cpop-in var(--panel-in);
+}
+[data-desk] .msheet.ppop {
+  gap: 0;
+}
+[data-desk] .ppop .ppin {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 16px 4px;
+  gap: 14px;
+}
+[data-desk] .ppop .ppfoot {
+  padding: 12px 16px 14px;
+}

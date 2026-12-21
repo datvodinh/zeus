@@ -129,9 +129,10 @@ gray). They mark which project, never a state.
 ### Type scale
 
 Sizes are in points on the iPhone (`Theme.F` in `apps/apple/Shared/Sources/DesignSystem/Theme.swift`) and the
-same in pixels on the phone web layout (`apps/pwa/packages/ui/src/styles/type.css`). The Mac draws the iPhone sizes at 0.9
-(`DesignSystem/TextScale.swift`), and so does an iPad in a regular width, where it draws the Mac's window (Dat,
-2026-12-15: "It should have the same layout as desktop"). An iPad in a compact width is the iPhone, at its sizes.
+same in pixels on the phone web layout (`apps/pwa/packages/ui/src/styles/type.css`). An iPad in a regular width draws the iPhone sizes at 0.9
+(`DesignSystem/TextScale.swift`), in the Mac's window layout (Dat, 2026-12-15: "It should have the same layout as
+desktop"). The Mac and the wide web draw the pointer desk's sizes, where body text is 13 and the chat's is 15
+([Scale](01_foundations.md#scale)). An iPad in a compact width is the iPhone, at its sizes.
 
 | Style | Size | Weight | Web class | Use |
 | --- | --- | --- | --- | --- |

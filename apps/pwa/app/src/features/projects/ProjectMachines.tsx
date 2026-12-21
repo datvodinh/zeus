@@ -1,8 +1,8 @@
 import type { Project } from "@app/protocol";
 import { AccessCell } from "../../components/form/AccessCell.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
+import { type Access, accessOf } from "../../components/machines/machineAccess.ts";
 import { useView } from "../../hooks/useClient.ts";
-import { type Access, accessOf } from "../../lib/machineAccess.ts";
 
 /** What a settings sheet changed and has not saved: a machine set to Always or back to Ask. */
 export type AccessEdits = Record<string, "always" | "ask">;

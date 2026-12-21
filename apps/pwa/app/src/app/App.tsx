@@ -310,7 +310,7 @@ function Shell() {
   );
   if (wide)
     return (
-      <div className="app dk">
+      <div className="app dk" data-desk="">
         <MacShell path={moved ?? path} onNewProject={() => setNewProject(true)} />
         {sheet}
         <Hosts />

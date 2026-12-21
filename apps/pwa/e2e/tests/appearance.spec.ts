@@ -37,7 +37,7 @@ test("Appearance: System follows the computer, a choice applies at once, moves n
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.emulateMedia({ colorScheme: "light" });
-  await app.goto(`${broker.url}/settings`);
+  await app.goto(`${broker.url}/settings/appearance`);
   await expect(app.getByTestId("appearance")).toBeVisible();
   // System is the default: the page is light because the computer is.
   const mode = app.getByTestId("appearance-mode");

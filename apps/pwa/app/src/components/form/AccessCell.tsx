@@ -1,4 +1,4 @@
-import type { Access } from "../../lib/machineAccess.ts";
+import type { Access } from "../machines/machineAccess.ts";
 import { MCell } from "./MCell.tsx";
 import { Popup } from "./Popup.tsx";
 

@@ -52,7 +52,7 @@ button.tcap {
 
 /* The dim: the column's own color at two thirds over the conversation, under the input bar. It takes the clicks, so
  * a click outside the plan closes it and opens nothing. */
-.thbar ~ .mcols .mchat::after {
+:is(.thbar, .thhead) ~ .mcols .mchat::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -62,13 +62,13 @@ button.tcap {
   pointer-events: none;
   transition: opacity var(--panel-out);
 }
-.mac .mpane .thbar ~ .mcols .mchat::after {
+.mac .mpane :is(.thbar, .thhead) ~ .mcols .mchat::after {
   background: var(--inspector);
 }
 .mac .mpane .tplan {
   background: color-mix(in srgb, var(--inspector) 97%, transparent);
 }
-.thbar:has(.tplan[data-open="true"]) ~ .mcols .mchat::after {
+:is(.thbar, .thhead):has(.tplan[data-open="true"]) ~ .mcols .mchat::after {
   opacity: 0.67;
   pointer-events: auto;
   transition: opacity var(--panel-in);

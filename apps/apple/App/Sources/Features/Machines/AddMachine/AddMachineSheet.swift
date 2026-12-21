@@ -89,12 +89,28 @@ struct AddMachineSheet: View {
         return fresh
     }
 
+    /// The Mac's way out of the dialog, in place of the sheet's close: Cancel before the main button. Escape presses it.
+    @ViewBuilder private var cancel: some View {
+        if DeskLook.pointer {
+            Button("Cancel") { dismiss() }
+                .buttonStyle(.pillLarge)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("add-machine-close")
+        }
+    }
+
+    /// The Mac's dialog has its buttons in one row at the trailing edge, Cancel first, with the status leading.
     @ViewBuilder private func bar(_ waiting: MachineVm?, stage: PairStage, failure: String, name: String) -> some View {
-        VStack(spacing: 12) {
+        let mac = DeskLook.pointer
+        let rows = mac ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 12))
+        rows {
             if let waiting, let draft {
                 PairStatus(error: draft.error)
-                ApproveButtons(machine: waiting, draft: draft) { if pair.id.isEmpty { dismiss() } }
+                cancel
+                ApproveButtons(machine: waiting, draft: draft, dialog: DeskLook.pointer) { if pair.id.isEmpty { dismiss() } }
             } else if stage == .failed {
+                if mac { Spacer(minLength: 0) }
+                cancel
                 Theme.pair {
                     if pairFailure(failure, name).done {
                         Button("Done") { dismiss() }.buttonStyle(.pillLarge).accessibilityIdentifier("pair-done")
@@ -106,10 +122,11 @@ struct AddMachineSheet: View {
                 Button("Done") { dismiss() }.buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("pair-done")
             } else {
                 PairStatus(waiting: true, error: pair.error, text: stage == .noContact ? "Nothing has reached the broker yet" : nil)
+                cancel
                 CopyCommandButton(pair: pair)
             }
         }
-        .padding(.bottom, 30)
+        .padding(.bottom, mac ? 16 : 30)
         .animation(.fade, value: draft == nil)
     }
 }
