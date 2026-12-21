@@ -1,8 +1,8 @@
 import XCTest
 
-/// iPhone Files: the Overview's file cards open the viewer and All files lists Recent and folders; the project keeps
-/// its history in git, so a later write wins with no conflict copy and a delete is for good, with no Recently Deleted;
-/// search finds a line inside a file and Ask in Chat sends the file with a message; the composer's + adds a project file.
+/// iPhone Files in a project kept in git: cards open the viewer, All files lists Recent and folders, a later write wins
+/// with no conflict copy, there are no Versions, and a delete is for good with no Undo and no Recently Deleted; search
+/// finds a line, Ask in Chat sends the file, and the composer's + adds a project file.
 final class FilesTests: AppCase {
     func testFilesPanelViewerAndDelete() async throws {
         try XCTSkipIf(wide)
@@ -48,8 +48,11 @@ final class FilesTests: AppCase {
         tap("file-more")
         let del = app.buttons["Delete"].firstMatch
         see(del)
+        XCTAssertFalse(app.buttons["Versions"].exists, "git keeps the history: no Versions")
         del.tap()
         gone(el("file-viewer"))
+        see(el("toast"))
+        XCTAssertFalse(el("toast-action").exists, "a delete is for good: no Undo")
         try await eventually("october.md is deleted") {
             try await !broker.files(p).contains { ($0["path"] as? String) == "invoices/october.md" }
         }
@@ -142,7 +145,7 @@ final class FilesShotsTests: ShotCase {
         see(el("file-markdown"))
         shot("FileMarkdown")
         tap("file-more")
-        see(app.buttons["Versions"].firstMatch)
+        see(app.buttons["Rename"].firstMatch)
         shot("FileMore")
         app.tap()
         tap("file-close")
