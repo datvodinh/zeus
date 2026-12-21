@@ -219,9 +219,8 @@ func TestAProjectAsksBeforeItUsesAMachine(t *testing.T) {
 	if th := kit.WaitState(t, app, pr.Id, three.Id, "paused"); th.Reason != "You did not allow box for this project" {
 		t.Fatalf("the next thread: %q", th.Reason)
 	}
-	if n := openAsks(app); n != 0 {
-		t.Fatalf("%d asks are open after a no", n)
-	}
+	// The answered ask's last event comes on the Inbox stream, after the threads' on the project's.
+	stack.Eventually(t, 10*time.Second, "no ask is open after a no", func() bool { return openAsks(app) == 0 })
 
 	// 5. A new computer: the thread that was never asked itself asks for it, the one you said no to does not.
 	b.Pair(app, stack.MachineOpts{Name: "mac", Role: "code", Scenario: workerDone})
@@ -257,9 +256,7 @@ func TestAProjectAsksBeforeItUsesAMachine(t *testing.T) {
 	if res, _ := again["result"].(string); !strings.Contains(res, `"mac":"the person said no`) || strings.Contains(res, `"question"`) {
 		t.Fatalf("asking again after a no answered %v", again["result"])
 	}
-	if n := openAsks(app); n != 0 {
-		t.Fatalf("the coordinator asked again after a no: %d open", n)
-	}
+	stack.Eventually(t, 10*time.Second, "the coordinator did not ask again after a no", func() bool { return openAsks(app) == 0 })
 
 	// 7. You bring it up again, and an Allow Once with no thread goes to the next thread that fits.
 	say("ask for mac")
