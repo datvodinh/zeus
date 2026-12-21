@@ -35,7 +35,8 @@ machines.
   in it under `.zeus/`. Threads open pull requests, the coordinator merges them into an integration branch, and only
   you merge into the default branch.
 - **You never pick a machine.** The broker places each thread on a computer that has the repository, the agent and
-  the room for it, and moves it when that computer goes away.
+  the room for it, and moves it when that computer goes away. A project starts with the computer its coordinator
+  runs on and asks before it uses another: Allow Once, Always Allow or Don't Allow.
 - **The agents you already use.** Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, signed in once for every
   computer, plus computer use on a desktop of its own. Pick the agent and model from the input bar, or leave it to
   the coordinator.
@@ -199,8 +200,8 @@ upgrades. The iPhone and Mac apps are built from `apps/apple` with Xcode
 ([apps/apple/README.md](apps/apple/README.md)).
 
 > [!WARNING]
-> Agents work on their own by default. They run commands and reach the network on the machines you pair without
-> asking first. Read [docs/product/infrastructure/security.md](docs/product/infrastructure/security.md) for what is protected today before you pair a computer you
+> Agents work on their own by default. Once a project may use a machine, they run commands and reach the network
+> there without asking first. Read [docs/product/infrastructure/security.md](docs/product/infrastructure/security.md) for what is protected today before you pair a computer you
 > care about. Signing in to a model with a subscription instead of an API key is subject to that provider's terms:
 > check them for your use.
 

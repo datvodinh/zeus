@@ -1,23 +1,12 @@
 import XCTest
 
-/// iPhone Files: the Overview's file cards open the viewer and All files lists Recent and folders, a conflict
-/// copy resolves, a file moves to Recently Deleted and comes back; search finds a line inside a file and Ask in Chat
-/// sends the file with a message; the composer's + adds a project file.
+/// iPhone Files in a project kept in git: cards open the viewer, All files lists Recent and folders, a later write wins
+/// with no conflict copy, there are no Versions, and a delete is for good with no Undo and no Recently Deleted; search
+/// finds a line, Ask in Chat sends the file, and the composer's + adds a project file.
 final class FilesTests: AppCase {
-    private func seedFiles() async throws -> String {
-        let p = try await broker.project("Billing web")
-        try await broker.coordinator(Scenarios.files)
-        try await broker.chat(p, "seed files")
-        try await eventually("the coordinator wrote the files", 60) {
-            try await broker.files(p).contains { ($0["conflictOf"] as? String) == "invoices/totals.md" }
-        }
-        try await broker.upload(p, "stripe-dashboard.png", w: 640, h: 400)
-        return p
-    }
-
-    func testFilesPanelViewerSearchAndAskInChat() async throws {
+    func testFilesPanelViewerAndDelete() async throws {
         try XCTSkipIf(wide)
-        let p = try await seedFiles()
+        let p = try await seedFiles(broker)
         try await launch()
         openChat("Billing web")
 
@@ -34,6 +23,7 @@ final class FilesTests: AppCase {
         see(el("files-root"))
         see(text("Recent"))
         see(text("stripe-dashboard.png"))
+        XCTAssertFalse(el("files-deleted").exists, "a project kept in git has no Recently Deleted")
         let outputs = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Outputs")).firstMatch
         see(outputs)
         outputs.tap()
@@ -44,13 +34,13 @@ final class FilesTests: AppCase {
         let invoices = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "invoices")).firstMatch
         see(invoices)
         invoices.tap()
-        tap("file-conflict")
-        see(el("file-use-copy"))
-        tap("file-use-copy")
+        let totals = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "totals.md")).firstMatch
+        see(totals)
+        XCTAssertFalse(el("file-conflict").exists, "the later write won, with no conflict copy")
+        totals.tap()
+        see(text("Total 2,140.81"))
+        tap("file-close")
         gone(el("file-viewer"))
-        try await eventually("the copy is the file") {
-            try await !broker.files(p).contains { ($0["conflictOf"] as? String) == "invoices/totals.md" }
-        }
 
         let october = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "october.md")).firstMatch
         see(october)
@@ -58,21 +48,27 @@ final class FilesTests: AppCase {
         tap("file-more")
         let del = app.buttons["Delete"].firstMatch
         see(del)
+        XCTAssertFalse(app.buttons["Versions"].exists, "git keeps the history: no Versions")
         del.tap()
         gone(el("file-viewer"))
-        backFrom("invoices")
-        tap("files-deleted")
-        see(el("files-trash"))
-        let gone1 = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "october.md")).firstMatch
-        see(gone1)
-        gone1.swipeLeft()
-        let restore = app.buttons["Restore"].firstMatch
-        see(restore)
-        restore.tap()
-        try await eventually("october.md is back") {
-            try await broker.files(p).contains { ($0["path"] as? String) == "invoices/october.md" }
+        see(el("toast"))
+        XCTAssertFalse(el("toast-action").exists, "a delete is for good: no Undo")
+        try await eventually("october.md is deleted") {
+            try await !broker.files(p).contains { ($0["path"] as? String) == "invoices/october.md" }
         }
-        backFrom("Recently Deleted")
+        gone(october)
+        backFrom("invoices")
+        XCTAssertFalse(el("files-deleted").exists, "a delete is for good: no Recently Deleted")
+    }
+
+    func testSearchAskInChatAndTheComposersPlus() async throws {
+        try XCTSkipIf(wide)
+        _ = try await seedFiles(broker)
+        try await launch()
+        openChat("Billing web")
+        openOverview("files")
+        tap("overview-all-files")
+        see(el("files-root"))
 
         tap("files-search")
         gone(el("overview"))
@@ -94,7 +90,7 @@ final class FilesTests: AppCase {
         tap("composer-plus")
         allowPhotos()
         see(el("attach-sheet"))
-        tap("attach-project-files")
+        openProjectFiles()
         let outputs2 = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Outputs")).firstMatch
         see(outputs2)
         outputs2.tap()
@@ -110,22 +106,13 @@ final class FilesTests: AppCase {
     }
 }
 
-/// The Files design boards: root, a folder with a conflict copy, Memory, Recently Deleted, the viewer, More, search,
-/// the composer's + and an upload in the tray, and file cards in the chat.
+/// The Files design boards: root, a folder, Memory, the viewer, More, search, the composer's + and an upload in the
+/// tray, and file cards in the chat.
 final class FilesShotsTests: ShotCase {
     func testFilesBoards() async throws {
         try XCTSkipUnless(shots)
         try XCTSkipIf(wide)
-        let p = try await broker.project("Billing web")
-        try await broker.coordinator(Scenarios.files)
-        try await broker.chat(p, "seed files")
-        try await eventually("the coordinator wrote the files", 60) {
-            try await broker.files(p).contains { ($0["conflictOf"] as? String) == "invoices/totals.md" }
-        }
-        try await broker.upload(p, "stripe-dashboard.png", w: 640, h: 400)
-        try await broker.upload(p, "old-plan.md", text: "# Old plan\n")
-        let up = try await broker.files(p).first { ($0["name"] as? String) == "old-plan.md" }
-        try await broker.do(["fileDelete": ["project": p, "path": up?["path"] as? String ?? ""]])
+        _ = try await seedFiles(broker)
         try await launch()
         openChat("Billing web")
         see(el("file-chip"), 30)
@@ -140,12 +127,8 @@ final class FilesShotsTests: ShotCase {
         let invoices = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "invoices")).firstMatch
         see(invoices)
         invoices.tap()
-        see(el("file-conflict"))
+        see(all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "totals.md")).firstMatch)
         shot("FilesFolder")
-        tap("file-conflict")
-        see(el("file-use-copy"))
-        shot("FilesConflict")
-        tap("file-close")
         backFrom("invoices")
         let memory = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Memory")).firstMatch
         see(memory)
@@ -154,10 +137,6 @@ final class FilesShotsTests: ShotCase {
         see(text("Rules"))
         shot("FilesMemory")
         backFrom("Memory")
-        tap("files-deleted")
-        see(el("files-trash"))
-        shot("FilesDeleted")
-        backFrom("Recently Deleted")
         let outputs = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Outputs")).firstMatch
         outputs.tap()
         let plan = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "currency-fix-plan.md")).firstMatch
@@ -166,7 +145,7 @@ final class FilesShotsTests: ShotCase {
         see(el("file-markdown"))
         shot("FileMarkdown")
         tap("file-more")
-        see(app.buttons["Versions"].firstMatch)
+        see(app.buttons["Rename"].firstMatch)
         shot("FileMore")
         app.tap()
         tap("file-close")
@@ -201,7 +180,7 @@ final class FilesShotsTests: ShotCase {
         allowPhotos()
         see(el("attach-sheet"))
         shot("ComposerPlus")
-        tap("attach-project-files")
+        openProjectFiles()
         let outputs2 = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Outputs")).firstMatch
         see(outputs2)
         outputs2.tap()
@@ -213,5 +192,34 @@ final class FilesShotsTests: ShotCase {
         see(el("sent-file"), 30)
         hideKeyboard()
         shot("FilesSent")
+    }
+}
+
+/// A project in git with the coordinator's files: the plan and refunds in Outputs, the invoices, and totals.md
+/// written twice, so its second write is version 2; then a picture uploaded at the root.
+@MainActor
+private func seedFiles(_ broker: Broker) async throws -> String {
+    let p = try await broker.project("Billing web")
+    try await broker.coordinator(Scenarios.files)
+    try await broker.chat(p, "seed files")
+    let end = Date().addingTimeInterval(60)
+    while Date() < end {
+        let files = try await broker.files(p)
+        if files.contains(where: { ($0["path"] as? String) == "invoices/totals.md" && ($0["version"] as? Int) == 2 }) {
+            try await broker.upload(p, "stripe-dashboard.png", w: 640, h: 400)
+            return p
+        }
+        try await Task.sleep(for: .milliseconds(300))
+    }
+    throw StackError(description: "timed out: the coordinator wrote the files")
+}
+
+extension AppCase {
+    /// Project Files in the composer's +: the Photos alert can come up late and take the first tap, so tap again.
+    fileprivate func openProjectFiles() {
+        tap("attach-project-files")
+        if el("file-folder").waitForExistence(timeout: 8) || !el("attach-project-files").exists { return }
+        allowPhotos()
+        tap("attach-project-files")
     }
 }

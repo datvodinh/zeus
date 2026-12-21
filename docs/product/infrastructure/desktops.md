@@ -37,7 +37,9 @@ There is no desktop of your own beside the agents': `desktop.open` and `desktop.
 screen. Driving a worker's whole screen from anywhere is the [remote desktop](../../projects/remote-desktop/README.md),
 in progress. Every desktop reports `booting`, `ready` and `off`
 to the broker (`desktop.report`, in order), which keeps `Desktop` rows (with who drives each: `none`, `agent`, `you`)
-and posts `desktop.changed` on `fleet`.
+and posts `desktop.changed` on `fleet`. Each `desktop.changed` carries the desktop as the broker holds it when the
+event is written, one at a time, so the last one an app gets is where the desktop stands: a daemon's `ready` that
+lands while `desktop.open` is still finishing is never followed by the open's older `booting`.
 
 ```mermaid
 stateDiagram-v2

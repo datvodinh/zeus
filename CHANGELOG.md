@@ -5,6 +5,18 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.19.2 (2026-12-21)
+
+### iPhone, iPad and Mac
+
+- In a project kept in a repository, a file no longer offers Versions, and deleting one no longer offers an Undo that could not work: git keeps the history, as on the web.
+
+## 1.19.1 (2026-12-21)
+
+### Everywhere
+
+- Showing a computer's real screen no longer leaves the apps on "Booting" when the screen came up quickly.
+
 ## 1.19.0 (2026-12-21)
 
 ### Everywhere

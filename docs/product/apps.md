@@ -526,7 +526,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   first, each conflict copy under its original. A row (`components/files/FileRow.tsx`, `FileIcon` in `@app/ui`) has
   the thumbnail or the kind's glyph and "who · when · size". A file opens over the window (`FileViewer.tsx`):
   Markdown, text and code in wrapped mono (a search hit opens at its line), a PDF in the browser's viewer, an image;
-  More has Versions, Rename, Move, Download and Delete (with Undo); a conflict copy offers Delete Copy and Use This
+  More has Versions, Rename, Move, Download and Delete (with Undo; no Versions and no Undo in a project with a
+  repository); a conflict copy offers Delete Copy and Use This
   One; Ask in Chat puts the file on the composer. Recently Deleted restores by swipe at phone width or the hold and
   right-click menu (Restore, Delete Now), with the days left. Search sits in the tab with the project as a token
   (backspace it to search every project): File names and Inside files. Add File (the Overview's plus on Files, at
@@ -979,8 +980,8 @@ the branch outside the app once you keep it, and an object put in the bucket fol
 ([storage.md](infrastructure/storage.md#one-writer)). Git is such a
 project's history: `file.versions`, `file.restore` and `conflict.resolve` are refused, and a delete removes the file
 for good. A project with no repository keeps the folder as below, with kept versions, Recently Deleted and conflict
-copies; so do the apps' screens for both (they do not yet hide Versions and Recently Deleted in a project with a
-repository).
+copies. The apps' screens follow the project: in one with a repository a file's More has no Versions, a delete shows
+"Deleted" with no Undo, and there is no Recently Deleted.
 
 Each project's files (the folder every run gets, [agents/agents.md](agents/agents.md#worker-sessions)) are open to the apps too.
 Code: `project/files` (`app.go`, `http.go`).
@@ -1005,7 +1006,8 @@ coordinator's wake lists their paths. The coordinator attaches files to a messag
 Overview) follow the approved design (`zeus/ux/files/` in the project files): Recent, the folders
 (Outputs, Uploads, yours, Memory read only) and Recently Deleted (swipe to restore), each list live from
 `files:<project>` and cached for offline. A file opens full screen (Markdown, text and code, PDF, images; Versions,
-Rename, Move, Delete; conflict copies offer Delete Copy and Use This One); Ask in Chat puts it in the composer as a
+Rename, Move, Delete with Undo, but no Versions and no Undo in a project with a repository; conflict copies offer
+Delete Copy and Use This One); Ask in Chat puts it in the composer as a
 path attachment. The search button opens the one search with the project as a token (backspace it to search every
 project): "File names" and "Inside files" (tapping a line opens the file there). The composer's + offers recent
 photos, Camera, Photos, Files and Project Files; uploads start at once (the tray shows a ring, a red × retries) and

@@ -30,6 +30,8 @@ struct FileViewer: View {
     private var readOnly: Bool { entry?.readOnly == true || path == "README.md" || path.hasPrefix("memory/") }
     private var deleted: Bool { path.hasPrefix(".trash/") }
     private var conflict: Bool { !(entry?.conflictOf.isEmpty ?? true) }
+    /// A project with a repository keeps its history in git: no Versions here, and a delete has no trash to undo from.
+    private var inGit: Bool { !(model.projects.first { $0.id == target.project }?.repository.isEmpty ?? true) }
 
     var body: some View {
         NavigationStack {
@@ -146,7 +148,7 @@ struct FileViewer: View {
             if let file {
                 ShareLink(item: file) { Label("Share", systemImage: "square.and.arrow.up") }
             }
-            if !deleted {
+            if !deleted, !inGit {
                 Button {
                     versions = true
                 } label: {
@@ -318,6 +320,10 @@ struct FileViewer: View {
                         $0.path = p
                     }))
             dismiss()
+            if inGit {
+                model.show("Deleted")
+                return
+            }
             model.show("Deleted", action: "Undo") { [client] in
                 Task {
                     _ = try? await client.send(
