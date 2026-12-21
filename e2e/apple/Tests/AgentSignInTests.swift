@@ -19,6 +19,8 @@ final class AgentSignInTests: ShotCase {
 
         // The page of one harness: where it is signed in, and no way to sign in or out from here.
         try await broker.machine("linux-02", harnesses: ["claude-code", "codex", "opencode", "computer-use"])
+        // On iPhone a signed-in agent's card moves up to Ready: tap it once it has.
+        try await eventually("Codex says it is signed in on linux-02", 60) { self.harnessRow("codex").label.contains("Signed in on linux-02") }
         harnessRow("codex").tap()
         see(el("agent-signed-in"))
         XCTAssertTrue(el("agent-signed-in").label.localizedCaseInsensitiveContains("signed in"), el("agent-signed-in").label)
