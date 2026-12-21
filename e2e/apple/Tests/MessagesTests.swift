@@ -3,10 +3,8 @@ import XCTest
 /// iPhone: hold a message for its menu (contract 19, design system 44 to 48): react, reply, edit, forward, and delete
 /// with five seconds of Undo. Each step is a design-review board.
 final class MessagesTests: ShotCase {
-    func testHoldReactReplyEditForwardAndDelete() async throws {
+    func testHoldReactReplyAndEdit() async throws {
         try XCTSkipIf(wide)
-        // Eleven boards and seven holds take three to four minutes: past the default allowance on a loaded runner.
-        executionTimeAllowance = 300
         try await seed()
         try await launch()
         openChat("Billing web")
@@ -48,6 +46,20 @@ final class MessagesTests: ShotCase {
         see(el("message-marks"))
         hideKeyboard()
         shot("Edited")
+    }
+
+    func testHoldForwardDeleteAndOpenAThread() async throws {
+        try XCTSkipIf(wide)
+        try await seed()
+        try await launch()
+        openChat("Billing web")
+        send("start: fix the double submit")
+        see(text("On it."), 60)
+        send("Keep the old handler for Edge")
+        see(message("Keep the old handler for Edge"), 20)
+        send("Also check Firefox")
+        see(message("Also check Firefox"), 20)
+        hideKeyboard()
 
         hold(message("Keep the old handler for Edge"))
         tap("message-forward")
