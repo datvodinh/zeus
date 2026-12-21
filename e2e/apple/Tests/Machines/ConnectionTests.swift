@@ -88,8 +88,8 @@ final class ConnectionTests: ShotCase {
         type("conn-description", "Stripe, test mode")
         type("conn-key", "STRIPE_API_KEY")
         type("conn-secret", "sk_test_e2e_00004242")
-        // No host, and agents may not see the values: Continue stays off.
-        XCTAssertFalse(el("sheet-primary").isEnabled, "a connection with no host that is not plain")
+        // Hosts are optional: with a name, what it is for and a value, Continue is on.
+        XCTAssertTrue(el("sheet-primary").isEnabled, "a connection with no host can be saved")
         // A URL is not a host name: the broker says so, and nothing is saved.
         type("conn-hosts", "https://api.stripe.com")
         tap("sheet-primary")

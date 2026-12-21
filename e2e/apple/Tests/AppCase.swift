@@ -29,6 +29,12 @@ class AppCase: XCTestCase {
 
     override func tearDown() async throws {
         app?.terminate()
+        if let broker, testRun?.hasSucceeded == false {
+            let logs = XCTAttachment(string: await broker.logs())
+            logs.name = "stack logs"
+            logs.lifetime = .keepAlways
+            add(logs)
+        }
         await broker?.stop()
     }
 

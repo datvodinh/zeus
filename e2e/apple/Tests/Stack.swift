@@ -34,6 +34,15 @@ enum Stack {
         }
         return obj
     }
+
+    /// A control route that answers with plain text, such as a broker's logs.
+    static func text(_ path: String) async throws -> String {
+        // swiftlint:disable:next force_unwrapping - a test fails loudly on a bad control URL
+        var req = URLRequest(url: URL(string: control + path)!)
+        req.timeoutInterval = 30
+        let (data, _) = try await URLSession.shared.data(for: req)
+        return String(decoding: data, as: UTF8.self)
+    }
 }
 
 final class Broker: @unchecked Sendable {
@@ -56,6 +65,9 @@ final class Broker: @unchecked Sendable {
     }
 
     func stop() async { _ = try? await Stack.call("/broker/\(id)/stop") }
+
+    /// The broker's log and each computer's, with the harness calls there.
+    func logs() async -> String { (try? await Stack.text("/broker/\(id)/logs")) ?? "" }
 
     /// Signs the owner up with a software passkey; returns the session cookie for the app.
     func owner() async throws -> String {
