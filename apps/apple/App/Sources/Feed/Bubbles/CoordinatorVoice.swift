@@ -14,6 +14,8 @@ struct CoordinatorVoice<Content: View>: View {
             content.environment(\.voice, true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // With no bubble, a hold between the name and the words still lands on the message.
+        .contentShape(.rect)
     }
 }
 
