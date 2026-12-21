@@ -41,11 +41,13 @@ machines.
   the coordinator.
 - **Agents work on their own.** They ask only when they have a question or reach a short list of steps that always
   confirm (capability writes, publishing, pushing to a default branch). What needs you shows in the Inbox and inline
-  in the chat. A project asks before it first uses one of your machines, once or always.
+  in the chat. A project asks before it uses a machine other than its coordinator's: once, always,
+  or not at all.
 - **Docs and pages to read.** A thread can publish a plan, a report or a page you click through as an artifact, in
   versions, shown in every app. Secrets an agent needs reach it as connections: allowed once per thread, kept in
   OpenBao, and redacted from what it prints.
-- **Watch, or take over.** See an agent's screen live with its steps beside it, and take control when you want to.
+- **Watch the work.** See an agent's desktop live with its steps beside it. A Linux computer's real screen you can
+  also drive yourself; a remote desktop of a Mac or a Windows PC is being built.
 - **Native apps.** SwiftUI on iPhone, iPad and Mac, a React web app, and a Tauri shell for Windows and Linux, all on
   one shared Rust core, in dark and light. The Mac window and a wide browser are drawn for a pointer and a keyboard,
   with menu bar commands and their keys.
