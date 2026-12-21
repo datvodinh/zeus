@@ -42,8 +42,7 @@ machines.
   the coordinator.
 - **Agents work on their own.** They ask only when they have a question or reach a short list of steps that always
   confirm (capability writes, publishing, pushing to a default branch). What needs you shows in the Inbox and inline
-  in the chat. A project asks before it uses a machine other than its coordinator's: once, always,
-  or not at all.
+  in the chat.
 - **Docs and pages to read.** A thread can publish a plan, a report or a page you click through as an artifact, in
   versions, shown in every app. Secrets an agent needs reach it as connections: allowed once per thread, kept in
   OpenBao, and redacted from what it prints.

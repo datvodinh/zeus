@@ -3,9 +3,11 @@
 > Status, 2026-12-14: Built (not released); ready to finish once the Xcode runs are in. P1 to P7 and Finish F.1 and F.2 are done: the `AppRules` target and
 > `swift test`, the iPad on the Mac's desk, the Mac's gaps, keyboard and drag, live workers, Connections and Hardware,
 > VoiceOver (all 109 findings; the New Project sheet's 4 were fixed in `fe48b23c`), and the Mac's pictures in
-> light with Add a Machine and the menu bar window. Nothing of it has run with Xcode: every Mac runner dispatch and
-> every UI test is parked with its command, and spike S3 found no Xcode Cloud run of the Mac tests, so M.1 to M.3 are
-> manual checks ([Left open](#left-open)). F.3 (moving to `finished/`) waits for those runs.
+> light with Add a Machine and the menu bar window. Since 2026-12-14 GitHub's `xcode-27` runners build the apps and
+> run the unit tests and the iPhone UI tests a change touches, and the Mac's pictures run by dispatch (taken for
+> 1.18.0's desk and again on 2026-12-21); the parked iPad and Mac UI tests (`gaps.md`, The Apple apps' unrun tests)
+> have not run, and spike S3 found no Xcode Cloud run of the Mac tests, so M.1 to M.3 are manual checks
+> ([Left open](#left-open)). F.3 (moving to `finished/`) waits for those.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
