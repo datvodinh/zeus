@@ -73,6 +73,11 @@ func main() {
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
 	flag.DurationVar(&cfg.HeartbeatEvery, "heartbeat", dur("BROKER_HEARTBEAT", 15*time.Second), "daemon heartbeat interval")
 	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")
+	flag.StringVar(&cfg.Media.API, "media-api", env("BROKER_MEDIA_API", ""), "the remote desktop's media process: its internal API (empty: stills only)")
+	flag.StringVar(&cfg.Media.Token, "media-token", env("BROKER_MEDIA_TOKEN", ""), "the media process's API token")
+	flag.StringVar(&cfg.Media.Host, "media-host", env("BROKER_MEDIA_HOST", ""), "the host name computers and apps reach the media process on")
+	flag.IntVar(&cfg.Media.ComputersPort, "media-computers-port", intEnv("BROKER_MEDIA_COMPUTERS_PORT", 4443), "the media process's UDP port for computers' QUIC links")
+	flag.IntVar(&cfg.Media.TURNPort, "media-turn-port", intEnv("BROKER_MEDIA_TURN_PORT", 3478), "the media process's TURN port")
 	flag.DurationVar(&cfg.HandBack, "hand-back", dur("BROKER_HAND_BACK", 120*time.Second), "hand a desktop back this long after the driving app goes to the background or quiet")
 	flag.DurationVar(&cfg.Retention, "retention", dur("BROKER_RETENTION", 30*24*time.Hour), "keep raw deltas and terminal chunks this long")
 	flag.BoolVar(&cfg.Workspaces, "workspaces", os.Getenv("BROKER_WORKSPACES") != "0", "serve the workspaces made with `broker workspace add` beside the first one")
@@ -268,6 +273,13 @@ func dur(k string, d time.Duration) time.Duration {
 func num(k string, d int64) int64 {
 	if v, err := strconv.ParseInt(os.Getenv(k), 10, 64); err == nil && v > 0 {
 		return v
+	}
+	return d
+}
+
+func intEnv(k string, d int) int {
+	if n, err := strconv.Atoi(os.Getenv(k)); err == nil {
+		return n
 	}
 	return d
 }

@@ -34,8 +34,13 @@ func alone(t *testing.T) {
 // running starts the daemon against the broker and stops it with the test.
 func running(t *testing.T, st *State, b *tlsBroker) (*Daemon, context.CancelFunc, chan error) {
 	t.Helper()
+	return runningWith(t, st, b, Config{RecordsURL: noRecords})
+}
+
+func runningWith(t *testing.T, st *State, b *tlsBroker, cfg Config) (*Daemon, context.CancelFunc, chan error) {
+	t.Helper()
 	st.DaemonURL = b.srv.URL
-	d, err := New(st, Config{RecordsURL: noRecords}, quiet)
+	d, err := New(st, cfg, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}

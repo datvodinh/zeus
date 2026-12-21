@@ -94,8 +94,14 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       the helper runs; video only between `OpVideoStart` and `OpVideoStop`),
       Linux (left with Linux): segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
-- [ ] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
-      still as a `ScreenFrame`. Tests: T.16. 2026-12-14: `worker/daemon/remote` built up to the wire: `On` and `Off`
+- [x] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
+      still as a `ScreenFrame`. Tests: T.16. 2026-12-20: the glue is built (`worker/daemon/remotes.go`):
+      `-remote-helper` and `-remote-sunshine` give the computer a remote desktop (`MachineScreen.remote`, `off`, codec
+      h264); `RemoteSwitch` starts and stops the helper in order on the socket's reader; each still goes up as a
+      `ScreenFrame` of `remote:<machine>` with `cover`, and the first one reports `ready`; `ScreenWatch` of
+      `remote:<machine>` dials the session's media address and reports `unavailable`, reason `quic`, when it cannot;
+      off reports `off`; a daemon with no helper answers the switch with `unavailable`, reason `helper`. Tested with
+      a fake helper (`TestTheRemoteDesktopFollowsTheBroker`); end to end waits for the broker's sessions (P2.8). 2026-12-14: `worker/daemon/remote` built up to the wire: `On` and `Off`
       run the helper and hand its stills on; `Watch` dials the media process with the machine certificate (ALPN,
       stream kinds and the hello in `shared/media`), one stream each for video, sound and control, starts the video
       and passes keyframe asks and input down; a link slower than the video drops to the next keyframe and asks for
@@ -133,6 +139,18 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
 - [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the
       can't-reach reasons; the one-driver lock with mode 4 in `project/desktops`; Let Agents Use This Screen on its
       own. Tests: T.24 to T.29.
+      2026-12-20: the first half built, in `broker/pkg/remotedesktop` rather than `project/remote`, since it is the
+      control side's (your computers) and the media process is the broker's: the switch in the machine's facts
+      (passkey to turn on, `unavailable` reason `helper` without one), `RemoteSwitch` to the daemon now or when it
+      comes back, `remote.report` and the newest still in memory only, `MachineScreen.remote` (`off`, `allow`,
+      `ready`, `unavailable` with `away` or `quic`), the still to apps on `screen.watch remote:<machine>`. Tests:
+      `TestRemoteDesktopSwitchAndStill`, `TestNoRemoteDesktopWithoutItsHelper` (e2e, with a stand-in capture helper
+      in `e2e/go/fakes/capture`) and the row's table. Then the video sessions: one media session a computer,
+      opened with its first viewer and closed with its last, the switch going off or the computer going away; a
+      TURN username and password a watch; the codec the app's first the encoder gives; the driver
+      (`screen.control remote:<machine>`); `-media-api`, `-media-token`, `-media-host` and the two ports, from the
+      stack's `.env` (`TestRemoteDesktopVideoSession`, against the real media process). Not yet: the hand back
+      when the driving app goes quiet, the one-driver lock with mode 4, Let Agents Use This Screen.
 - [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
       per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32.
 - [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them

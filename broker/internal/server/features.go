@@ -20,6 +20,7 @@ import (
 	"example.com/app/broker/pkg/logins"
 	"example.com/app/broker/pkg/models"
 	"example.com/app/broker/pkg/pushgate"
+	"example.com/app/broker/pkg/remotedesktop"
 	"example.com/app/project/agents"
 	"example.com/app/project/projects"
 	"example.com/app/project/side"
@@ -53,6 +54,8 @@ type controlSide struct {
 	cards *fleet.Cards
 	// push is the gate every git push of a computer goes through, with the GitHub App's write token.
 	push *pushgate.Service
+	// remote is each computer's remote desktop: your switch, where it stands, its newest still.
+	remote *remotedesktop.Service
 }
 
 // edge is the sockets: they route requests to both sides, and become the relay.
@@ -102,6 +105,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.credentials = credentials.New(q, s.lease, credentialsHost{s})
 	f.models = models.New(q, s.logger, modelsHost{s})
 	f.machines = fleet.NewMachines(q, pool, s.ca, online, pair, f.installs, machinesHost{s})
+	f.remote = remotedesktop.New(pool, q, s.auth, online, machinesHost{s})
+	f.remote.Media, f.remote.Workspace = cfg.Media, s.ca.Fingerprint()
 	f.Side = side.New(side.Config{
 		HandBack:    cfg.HandBack,
 		ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait, Retention: cfg.Retention,

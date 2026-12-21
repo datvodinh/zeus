@@ -41,7 +41,9 @@ type MachineOpts struct {
 	Sidecar  string // sidecar command; default the drawn test screen
 	// HostScreen is the sidecar command for the computer's real screen; empty leaves it out.
 	HostScreen string
-	Idle       time.Duration
+	// RemoteDesktop gives the computer a remote desktop, with the stand-in capture helper.
+	RemoteDesktop bool
+	Idle          time.Duration
 	// Bins override harness executables (harness=path), e.g. a broken script runner.
 	Bins map[string]string
 	// HostScripts allows scheduled scripts to run on the host when the computer has no sandbox.
@@ -127,6 +129,9 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 		idle = time.Minute
 	}
 	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-harness-bin", "gemini-cli=" + Bin(b.t, "gemini"), "-harness-bin", "grok-build=" + Bin(b.t, "grok"), "-sidecar", sidecar, "-idle", idle.String()}
+	if o.RemoteDesktop {
+		m.args = append(m.args, "-remote-helper", Bin(b.t, "capture-helper"), "-remote-sunshine", "none")
+	}
 	if o.HostScreen != "" {
 		m.args = append(m.args, "-host-screen", o.HostScreen)
 	}

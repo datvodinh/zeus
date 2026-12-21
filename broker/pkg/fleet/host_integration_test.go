@@ -88,6 +88,8 @@ func (h *host) Runs(context.Context, string) (int, pgtype.Timestamptz) {
 
 func (h *host) EditorOn() bool { return h.editorOn }
 
+func (h *host) RemoteDesktop(string, computers.Facts, bool) *pb.RemoteDesktop { return nil }
+
 func (h *host) MachineView(_ context.Context, m store.Machine) *pb.Machine {
 	return &pb.Machine{Id: m.ID, Name: m.Name, Status: m.Status}
 }
