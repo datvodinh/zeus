@@ -132,10 +132,16 @@ agent CLIs standing in for the models.
 ### Web
 
 <p align="center">
-  <img src="docs/readme/web-chat.png" width="100%" alt="The web app: a project chat with the coordinator's question and the working threads beside it">
+  <img src="docs/readme/web-demo.webp" width="100%" alt="Recording of the web app: asking which account to use, the coordinator's question arriving, the answer folding it to one line, then a thread started and opened beside the chat">
 </p>
 
-<p align="center"><sub>The web app, reached through the broker. It is also the frontend of the Windows and Linux desktop app.</sub></p>
+<p align="center"><sub>A recording: the coordinator asks, the answer folds the question to one line, and a thread opens beside the chat.</sub></p>
+
+<p align="center">
+  <img src="docs/readme/web-chat.png" width="100%" alt="The web app: the project chat in the middle and a finished thread beside it, with its steps, pull request and diff">
+</p>
+
+<p align="center"><sub>The web app, reached through the broker, at the Mac's sizes. It is also the frontend of the Windows and Linux desktop app.</sub></p>
 
 ## Meet Mochi
 
