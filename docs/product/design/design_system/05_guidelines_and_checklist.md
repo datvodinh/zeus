@@ -40,6 +40,7 @@
 | Use glass on bars, menus and floating panels | Put content on glass |
 | Use a card for something recognized by sight, a list for uniform rows | Wrap uniform rows in cards |
 | Let the control speak | Add helper or description text |
+| Draw an icon plain, in the color of its words | Put an icon on a tile, a disc or a circle, or inside a bordered shape |
 | Reserve the space live data will fill | Let a row, a bubble or a bar move when data arrives |
 | Use the platform's navigation, sheets and window chrome | Draw your own tab bar, traffic lights or menu bar |
 | Put machine and harness names in Details and Settings | Name a machine or a harness in a chat or a list |
@@ -49,7 +50,7 @@
 - [ ] The screen matches its board in dark and in light.
 - [ ] No color, radius or font is written in the screen; `mise run lint colors` passes.
 - [ ] One main button at most, and it is the accent.
-- [ ] No helper text, no borders, no icon beside a label.
+- [ ] No helper text, no borders, no icon beside a label, no icon on a tile or inside a shape.
 - [ ] Loading, empty, offline and error states exist ([states](06_interaction_and_states.md#screen-states)).
 - [ ] Nothing moves when live data arrives, when a row opens, or when the appearance changes.
 - [ ] It holds at the largest text size: nothing clipped, Deny and Approve stack.
