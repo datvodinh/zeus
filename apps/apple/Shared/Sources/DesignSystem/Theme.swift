@@ -147,9 +147,18 @@ public enum Theme {
         TextScale.shared.roomy ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
     }
 
-    /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad, or the size that draws 15 in
-    /// the Mac's window (design system, Scale).
-    public static var chatSize: CGFloat { TextScale.shared.scale == .mac ? CGFloat((Sizes.macChat / Sizes.mac.factor).rounded()) : 21 }
+    /// The one size of chat text, before the Text size setting: 17 on iPhone (Dat, 2026-12-21: 21 read "very big"),
+    /// 21 on an iPad's desk, or the size that draws 15 in the Mac's window (design system, Scale).
+    public static var chatSize: CGFloat {
+        switch TextScale.shared.scale {
+        case .mac: CGFloat((Sizes.macChat / Sizes.mac.factor).rounded())
+        case .phone: 17
+        case .desk: 21
+        }
+    }
+
+    /// A thread's or a pull request's name on its pill in a line of chat text: four points under the words.
+    public static var pillSize: CGFloat { TextScale.shared.scale == .phone ? 14 : 17 }
 
     public enum F {
         public static var largeTitle: Font { Font.scaled(size: 34, weight: .bold) }

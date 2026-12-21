@@ -111,10 +111,11 @@ computer, the chat's count line) keeps the glyphs above.
 - **Sent to** (design system 62, the new look of relays on iPhone and iPad). What the coordinator sends threads is
   interface, not conversation: never a card. A turn's messages to threads gather in one row under the turn's last
   answer, or, in a turn that answered nothing, where its first message was sent (`SentTo` in the shared rules): "Sent
-  to" in 14 pt `text-3`, then one capsule per thread, 30 tall, filled `bg-2`, with a 21 pt round mark in `bg-3`
-  holding an arrow up and right in `text-2`, and the thread's name in 15 pt semibold `text-2`. A name is never cut;
+  to" in 12 pt `text-3`, then one capsule per thread, 28 tall, filled `bg-2`, with a 19 pt round mark in `bg-3`
+  holding an arrow up and right in `text-2`, and the thread's name in 13 pt semibold `text-2` (the design page's
+  15 and 30 at the 21 pt chat, scaled to the 17 pt one). A name is never cut;
   the capsules wrap. A tap on a capsule opens a panel under the row (and steps the capsule up to `bg-3`): `bg-2`,
-  radius 18, "To *thread* · 17:24" in 13 pt `text-3`, the whole message as Markdown in `text-2` at 16, then "Open
+  radius 18, "To *thread* · 17:24" in 12 pt `text-3`, the whole message as Markdown in `text-2` at 14, then "Open
   thread ›", which opens the thread; a second tap closes it, and nothing above the row moves. No accent and no badge.
   In a thread, its own message to the coordinator is the same capsule ("Coordinator") followed by its first words in
   `text-3` on one line, and a tap opens the same panel (`RelayLine`). A thread's post in the chat keeps its card

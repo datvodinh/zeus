@@ -129,7 +129,7 @@ struct NamedText: View {
             let looks =
                 text.contains("](thread:")
                 ? Dictionary(client.threads(project).map { ($0.id, $0.look) }, uniquingKeysWith: { a, _ in a }) : [:]
-            let letters = ThreadLook.letters(width: width, size: TextScale.shared.font(Theme.mac ? 15 : 17))
+            let letters = ThreadLook.letters(width: width, size: TextScale.shared.font(Theme.pillSize))
             Self.build(text, looks: looks, pulls: place.pulls, size: size, letters: letters)
                 .textRenderer(TagRenderer())
                 .environment(\.openURL, OpenURLAction { open($0) })
@@ -180,14 +180,14 @@ struct NamedText: View {
         link.link = URL(string: "thread:\(id)")
         // The whole pill sits 2 up; the icon 1 more, so its middle is the name's.
         let glyph = Text(Image(systemName: ThreadIcon.glyph))
-            .font(.scaled(size: Theme.mac ? 13 : 14, weight: .semibold))
+            .font(.scaled(size: Theme.pillSize - 3, weight: .semibold))
             .foregroundStyle(Theme.text)
             .accessibilityLabel(look.word)
             .baselineOffset(3)
             .customAttribute(style)
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
         let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 9)).customAttribute(style)
-        let body = Text(link).font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold)).foregroundStyle(Theme.text).customAttribute(style)
+        let body = Text(link).font(.scaled(size: Theme.pillSize, weight: .semibold)).foregroundStyle(Theme.text).customAttribute(style)
         let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 15)).customAttribute(style)
         return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
     }
@@ -199,9 +199,9 @@ struct NamedText: View {
         link.link = URL(string: url)
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
         // The whole chip sits 2 up; the mark 1 more, so its middle is the number's.
-        let glyph = mark.font(.scaled(size: 14, weight: .semibold)).baselineOffset(3).customAttribute(style)
+        let glyph = mark.font(.scaled(size: Theme.pillSize - 3, weight: .semibold)).baselineOffset(3).customAttribute(style)
         let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 9)).customAttribute(style)
-        let body = Text(link).font(Theme.mono(17, .medium)).customAttribute(style)
+        let body = Text(link).font(Theme.mono(Theme.pillSize, .medium)).customAttribute(style)
         let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 14)).customAttribute(style)
         return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
     }
@@ -218,6 +218,8 @@ struct TagStyle: TextAttribute {
 /// so it stands out on the page and inside a gray bubble alike, then
 /// the text. Code in a line gets its chip the same way (`codeChips`, design system 61).
 struct TagRenderer: TextRenderer {
+    private var pill: CGFloat { TextScale.shared.scale == .phone ? 22 : 26 }
+
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         for line in layout {
             Self.codeChips(line, in: &ctx)
@@ -228,7 +230,7 @@ struct TagRenderer: TextRenderer {
                 boxes[t.n] = boxes[t.n].map { $0.union(b) } ?? b
             }
             for (_, b) in boxes {
-                let r = CGRect(x: b.minX, y: b.midY - 13, width: b.width, height: 26)
+                let r = CGRect(x: b.minX, y: b.midY - pill / 2, width: b.width, height: pill)
                 let pill = Capsule().path(in: r.insetBy(dx: 0.5, dy: 0.5))
                 ctx.fill(pill, with: .color(Theme.bg))
                 ctx.stroke(pill, with: .color(Theme.sep), lineWidth: 1)

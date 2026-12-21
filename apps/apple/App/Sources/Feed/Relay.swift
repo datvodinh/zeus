@@ -52,7 +52,7 @@ struct SentRow: View {
         VStack(alignment: .leading, spacing: 8) {
             WrapChips(spacing: 6) {
                 Text("Sent to")
-                    .font(.scaled(size: Theme.mac ? 12 : 14))
+                    .font(.scaled(size: 12))
                     .foregroundStyle(Theme.text3)
                     .frame(minHeight: RelayMark.height)
                 ForEach(relays) { r in
@@ -92,7 +92,7 @@ struct RelayLine: View {
                 HStack(spacing: 8) {
                     RelayMark(title: "Coordinator", on: open)
                     Text(SentTo.firstWords(relay.text))
-                        .font(.scaled(size: Theme.mac ? 12 : 14.5))
+                        .font(.scaled(size: 13))
                         .foregroundStyle(Theme.text3)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -114,20 +114,20 @@ struct RelayLine: View {
 /// One capsule: the `bg2` fill, a round mark in `bg3` with an arrow up and out, and the name in semibold `text2`. An
 /// open one steps up a gray.
 struct RelayMark: View {
-    static var height: CGFloat { CGFloat(Theme.mac ? 26 : 30).grown }
+    static var height: CGFloat { CGFloat(28).grown }
     let title: String
     var on = false
 
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "arrow.up.right")
-                .font(.scaled(size: Theme.mac ? 9 : 10, weight: .bold))
+                .font(.scaled(size: 9, weight: .bold))
                 .foregroundStyle(Theme.text2)
-                .frame(width: CGFloat(Theme.mac ? 18 : 21).grown, height: CGFloat(Theme.mac ? 18 : 21).grown)
+                .frame(width: CGFloat(19).grown, height: CGFloat(19).grown)
                 .background(Circle().fill(on ? Theme.bg4 : Theme.bg3))
                 .accessibilityHidden(true)
             Text(title)
-                .font(.scaled(size: Theme.mac ? 13 : 15, weight: .semibold))
+                .font(.scaled(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.text2)
                 .lineLimit(1)
                 .fixedSize()
@@ -149,11 +149,11 @@ struct RelayPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Theme.timed("To \(relay.who) · \(Fmt.clock(relay.ts))", Theme.mac ? 11 : 13)
-                .font(.scaled(size: Theme.mac ? 11 : 13))
+            Theme.timed("To \(relay.who) · \(Fmt.clock(relay.ts))", 12)
+                .font(.scaled(size: 12))
                 .foregroundStyle(Theme.text3)
                 .lineLimit(1)
-            ProseText(text: relay.text, project: project, size: Theme.mac ? 13 : 16)
+            ProseText(text: relay.text, project: project, size: 14)
                 .environment(\.proseInk, Theme.text2)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("relay-body")
@@ -163,9 +163,9 @@ struct RelayPanel: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("Open thread")
-                        Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 10 : 12, weight: .semibold)).accessibilityHidden(true)
+                        Image(systemName: "chevron.right").font(.scaled(size: 11, weight: .semibold)).accessibilityHidden(true)
                     }
-                    .font(.scaled(size: Theme.mac ? 13 : 15, weight: .semibold))
+                    .font(.scaled(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .frame(minHeight: 28)
                     .contentShape(Rectangle())

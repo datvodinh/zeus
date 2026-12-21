@@ -298,7 +298,7 @@ struct YouBubble: View {
                             Text("\(Text(name).fontWeight(.semibold)) \(Text(m.replyExcerpt))")
                         }
                     }
-                    .font(.scaled(size: 16))
+                    .font(.scaled(size: TextScale.shared.scale == .phone ? 13 : 16))
                     .foregroundStyle(Theme.onAccent.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -314,7 +314,7 @@ struct YouBubble: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
-            .frame(minHeight: 51)
+            .frame(minHeight: TextScale.shared.scale == .phone ? 44 : 51)
             .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.accent))
             .messageMenu(ref, marks: marks)
             .swipeReply(ref)

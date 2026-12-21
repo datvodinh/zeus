@@ -144,7 +144,7 @@ desktop"). The Mac and the wide web draw the pointer desk's sizes, where body te
 | Title 1 | 28 | Bold | `.t-t1` | |
 | Title 2 | 22 | Bold | `.t-t2` | |
 | Title 3 | 20 | Semibold | `.t-t3` | Section titles |
-| Chat | 21, 2 between lines | Regular | | Every word in a chat: the coordinator, an agent, you, the composer |
+| Chat | 17 on iPhone (21 on an iPad's desk), 2 between lines | Regular | | Every word in a chat: the coordinator, an agent, you, the composer |
 | Headline, name | 17 | Semibold | `.t-hl` | Row and card names |
 | Body | 17 | Regular | `.t-body` | |
 | Callout | 16 | Regular | `.t-cal` | Buttons are 16 semibold |
@@ -157,13 +157,16 @@ desktop"). The Mac and the wide web draw the pointer desk's sizes, where body te
 | Code | 13.5 | Regular | | Code blocks |
 | Amount | 48 mono | Semibold | | The number in an approval's hero |
 
-- **Chat text sits close.** A message is read like a message, not a page: on iPhone chat text is one size, 21
-  with 2 between lines (`Theme.chatSize`; on the Mac and an iPad's desk it draws at 19, and the desktop web
-  layout is 17/23): the coordinator's and an agent's words, your message and
-  the composer. Code in a line is Geist Mono three points under the words around it (two on the Mac), so it stands
-  no taller than them. A message sent on is quoted, not said, so it is smaller: 16 in its open Sent to panel on
-  iPhone and iPad, 13 on the Mac and the web (design system 62). The coordinator's own words keep the one chat size in
-  its rounded voice.
+- **Chat text sits close.** A message is read like a message, not a page: chat text is one size, 17 on iPhone
+  with 2 between lines (`Theme.chatSize`; Dat, 2026-12-21: the 21 it was "is very big, make it smaller"; it draws at
+  19 at the default Text size step), 21 on an iPad's desk, which draws it at 19 like the Mac, and the desktop web
+  layout is 17/23: the coordinator's and an agent's words, your message and the composer. Code in a line is Geist
+  Mono three points under the words around it (two on the Mac), so it stands no taller than them, and a thread's or
+  a pull request's pill in a line is four under them (`Theme.pillSize`: 14 on iPhone, 17 elsewhere; the pill 22
+  tall on iPhone, 26 elsewhere). A message sent on is quoted, not said, so it is smaller: 14 in its open Sent to
+  panel on iPhone and iPad, 13 on the Mac and the web (design system 62). The coordinator's own words keep the one
+  chat size in its rounded voice. The Text size setting still scales all of it from these defaults; a step you chose
+  is kept.
 
 ### Text size
 

@@ -706,7 +706,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   ("● 1 working · ■ 1 needs you", or "Offline · …" with the wifi.slash glyph while the connection is down; with
   nothing to say it is gone and the chat has the row). The feed runs up under the capsules and the buttons with only
   the system's soft edge over it,
-  the coordinator's answers at 21 pt with no bubble, on the page in SF Pro Rounded medium on iPhone and iPad
+  the coordinator's answers at the one chat size (17 on iPhone, `Theme.chatSize`) with no bubble, on the page in SF Pro Rounded medium on iPhone and iPad
   (`CoordinatorVoice`, design system 73; the Mac keeps its gray bubble, `GrayBubble`, design system 67, until Dat has
   tried the new look on his phone), and what it sent threads as one "Sent to" row of capsules under the turn's
   answer (`SentRow` in `Feed/Relay.swift`, placed by `SentTo` in the shared rules, design system 62), where
