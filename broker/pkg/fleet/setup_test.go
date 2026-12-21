@@ -20,6 +20,9 @@ func (viewHost) Runs(context.Context, string) (int, pgtype.Timestamptz) {
 func (viewHost) HostHarnesses(context.Context) []string          { return nil }
 func (viewHost) HostedProjects(context.Context, string) []string { return nil }
 func (viewHost) EditorOn() bool                                  { return false }
+func (viewHost) RemoteDesktop(string, computers.Facts, bool) *pb.RemoteDesktop {
+	return nil
+}
 
 // The list a computer sent rides on its Machine while it is online, with the service command this broker's
 // address makes; a computer that is offline shows none, and the list kept on its session is not changed.

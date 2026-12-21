@@ -172,11 +172,18 @@ if [ "$host" = localhost ]; then fill REMOTE_DESKTOP off; else fill REMOTE_DESKT
 fill MEDIA_API_TOKEN "$(rand 24)"
 media=off
 if [ "$(get REMOTE_DESKTOP)" = on ]; then
-  [ -n "$(get MEDIA_PUBLIC_IP)" ] || fill MEDIA_PUBLIC_IP "$(resolve4 "$host")"
-  if [ -n "$(get MEDIA_PUBLIC_IP)" ]; then
+  # The media process looks the name up itself, so a new address needs nothing. A MEDIA_PUBLIC_IP the name still
+  # gives was written by an older configure: empty it. One the name does not give was set by hand, and stays.
+  named="$(resolve4 "$(get MEDIA_PUBLIC_HOST | grep . || echo "$host")")"
+  if [ -n "$named" ] && [ "$(get MEDIA_PUBLIC_IP)" = "$named" ]; then
+    tmp="$(mktemp)"
+    sed "s|^MEDIA_PUBLIC_IP=.*\$|MEDIA_PUBLIC_IP=|" .env >"$tmp" && cat "$tmp" >.env && rm -f "$tmp"
+    say "emptied MEDIA_PUBLIC_IP: the media process follows $host's address"
+  fi
+  if [ -n "$named" ] || [ -n "$(get MEDIA_PUBLIC_IP)" ]; then
     media=on
   else
-    say "$host has no IPv4 address to find: the remote desktop stays off until MEDIA_PUBLIC_IP is set in .env"
+    say "$host has no IPv4 address to find: the remote desktop stays off until $host has an IPv4 address, or MEDIA_PUBLIC_IP is set in .env"
   fi
 fi
 profile media $media

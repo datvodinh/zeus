@@ -10,6 +10,7 @@ import (
 
 	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/pkg/auth"
+	"example.com/app/project/desktops"
 	"example.com/app/project/policy"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -94,6 +95,22 @@ func (h gatewayHost) mirrored(ctx context.Context, err error) error {
 
 func (h gatewayHost) SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error {
 	return h.mirrored(ctx, h.s.setHostScreen(ctx, who, id, screen, agents))
+}
+
+func (h gatewayHost) SetRemoteDesktop(ctx context.Context, who auth.Identity, id string, on bool) error {
+	return h.s.remote.Switch(ctx, who, id, on)
+}
+
+func (h gatewayHost) RemoteWatch(ctx context.Context, v desktops.Viewer, w *pb.RemoteWatch) (*pb.ScreenLive, error) {
+	if !w.On {
+		h.s.remote.Leave(ctx, v, w.Machine)
+		return nil, nil
+	}
+	return h.s.remote.Open(ctx, v, w.Machine, w.Codecs)
+}
+
+func (h gatewayHost) RemoteAnswer(ctx context.Context, v desktops.Viewer, a *pb.RemoteAnswer) error {
+	return h.s.remote.Answer(ctx, v, a.Session, a.Sdp)
 }
 
 func (h gatewayHost) ScopeMachine(ctx context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error {

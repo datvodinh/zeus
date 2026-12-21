@@ -68,6 +68,11 @@ type Host interface {
 	CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error)
 	Machines(ctx context.Context) ([]*pb.Machine, error)
 	SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error
+	SetRemoteDesktop(ctx context.Context, who auth.Identity, id string, on bool) error
+	// RemoteWatch opens a computer's remote desktop for an app (ScreenLive) or leaves it (nil); RemoteAnswer
+	// passes the app's answer.
+	RemoteWatch(ctx context.Context, v desktops.Viewer, w *pb.RemoteWatch) (*pb.ScreenLive, error)
+	RemoteAnswer(ctx context.Context, v desktops.Viewer, a *pb.RemoteAnswer) error
 	ScopeMachine(ctx context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
 	// SteppedUp says the session confirmed with its passkey a moment ago (or its owner has none yet).

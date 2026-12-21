@@ -5,6 +5,40 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.17.0 (2026-12-21)
+
+### Broker
+
+- A computer whose daemon has the capture helper lists a remote desktop. You turn it on with your passkey; the
+  broker then keeps the newest still of its screen, every 30 seconds, in memory only, and shows it to your apps.
+- The broker opens a computer's remote desktop as video through its media process, with a TURN password for each
+  watch, and lets the app that watches it take it over and hand it back. No app opens it yet.
+
+## 1.16.0 (2026-12-20)
+
+### Daemon
+
+- `-remote-helper` and `-remote-sunshine` give a computer a remote desktop: the daemon runs the capture helper when
+  the broker turns it on, sends its stills, and links it to the broker's media process while someone watches. No
+  broker turns it on yet.
+
+## 1.15.0 (2026-12-20)
+
+### Broker
+
+- The remote desktop's requests are on the wire: until the broker can open one, asking a computer for its remote
+  desktop or turning it on says it is not on this broker yet, rather than an unknown request.
+
+## 1.14.2 (2026-12-20)
+
+### Broker
+
+- The remote desktop's media process finds its public address from the broker's name, and looks it up again each
+  minute, so a broker whose address changes keeps its remote desktop with no new setting and no restart.
+  `MEDIA_PUBLIC_HOST` names another host name, and `MEDIA_PUBLIC_IP` still fixes the address.
+- `mise run configure` no longer writes `MEDIA_PUBLIC_IP`, and empties one it wrote before while the name still
+  gives that address. `mise run doctor` says when a fixed `MEDIA_PUBLIC_IP` is not where the name points.
+
 ## 1.14.1 (2026-12-20)
 
 ### Daemon

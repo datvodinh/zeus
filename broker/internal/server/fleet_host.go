@@ -85,6 +85,15 @@ func (h machinesHost) ClearPairing(ctx context.Context, machine, status string) 
 
 func (h machinesHost) EditorOn() bool { return h.s.editors.On() }
 
+// For the remote desktop: Changed sends a computer's current row to the apps, RemoteDesktop is its part of it.
+func (h machinesHost) Changed(ctx context.Context, machine string) {
+	h.s.machines.Changed(ctx, machine)
+}
+
+func (h machinesHost) RemoteDesktop(machine string, f computers.Facts, online bool) *pb.RemoteDesktop {
+	return h.s.remote.View(machine, f, online)
+}
+
 // cardsHost is what the pair cards need from the rest of the broker.
 type cardsHost struct{ controlHost }
 

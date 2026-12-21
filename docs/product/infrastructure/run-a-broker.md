@@ -77,6 +77,10 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny. This and the other flags of a project's records (`-question-wait`, `-retention`, `-schedule-jitter`, `-schedule-retry`, `-checkpoint-max`, `-checkpoint-keep`, `-pull-poll`, `-pull-idle`) go to every computer that holds projects with the mirror, and its project side follows them ([workers.md](workers.md#records)) |
 | `-question-wait` | `BROKER_QUESTION_WAIT` | `2m` | How long `ask_user` waits for a quick answer before the agent goes on ([approvals.md](../agents/approvals.md#questions)) |
 | `-hand-back` | `BROKER_HAND_BACK` | `2m` | Hand a desktop back this long after the driving app goes to the background or quiet ([desktops.md](desktops.md)) |
+| `-media-api` | `BROKER_MEDIA_API` | empty | The remote desktop's media process, its internal API (the stack: `http://media:8090`); empty, the remote desktop shows stills only ([desktops.md](desktops.md#the-remote-desktop)) |
+| `-media-token` | `BROKER_MEDIA_TOKEN` | empty | Its API token (`MEDIA_API_TOKEN`) |
+| `-media-host` | `BROKER_MEDIA_HOST` | empty | The name or address computers and apps reach it on (the stack: `MEDIA_PUBLIC_IP`, else `MEDIA_PUBLIC_HOST`, else `BROKER_HOST`) |
+| `-media-computers-port`, `-media-turn-port` | `BROKER_MEDIA_COMPUTERS_PORT`, `BROKER_MEDIA_TURN_PORT` | `4443`, `3478` | Its UDP ports for computers' QUIC and for TURN, as published |
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
 | `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([hosts.md](hosts.md#the-sealed-backup)) |
 | `-backup-max` | `BROKER_BACKUP_MAX_BYTES` | 4 GiB | The largest sealed project backup kept; a bigger one is refused and the one before stays ([Data folder and backups](#data-folder-and-backups)) |
@@ -577,13 +581,20 @@ Settings in `.env`:
 - **Artifacts' pages** ([artifacts.md](../artifacts.md#the-content-host)) can have a name of their own:
   `CONTENT_HOST=pages.example.com`, pointed here, which the broker serves as `-content-url` with a certificate for
   it too. Without it pages run under the app's `/c/`, in the same sandbox.
-- **The remote desktop.** On a domain `configure` sets `REMOTE_DESKTOP=on`, finds `MEDIA_PUBLIC_IP` from the
-  name's address, makes `MEDIA_API_TOKEN` and adds the `media` profile, which publishes UDP 4443 (computers),
-  4444 (apps' WebRTC) and 3478 (TURN) straight to this computer (`MEDIA_COMPUTERS_PORT`, `MEDIA_WEBRTC_PORT`,
-  `MEDIA_TURN_PORT` move them). Open them in the firewall. A proxy or tunnel carries none of them, so with no domain
-  it is off, and `REMOTE_DESKTOP=off` keeps it off on a domain. A name behind a proxy that hides this computer's
-  address (Cloudflare's orange cloud) gives the wrong `MEDIA_PUBLIC_IP`: set the real one. The broker writes
+- **The remote desktop.** On a domain `configure` sets `REMOTE_DESKTOP=on`, makes `MEDIA_API_TOKEN` and adds the
+  `media` profile, which publishes UDP 4443 (computers), 4444 (apps' WebRTC) and 3478 (TURN) straight to this
+  computer (`MEDIA_COMPUTERS_PORT`, `MEDIA_WEBRTC_PORT`, `MEDIA_TURN_PORT` move them). Open them in the firewall. A
+  proxy or tunnel carries none of them, so with no domain it is off, and `REMOTE_DESKTOP=off` keeps it off on a
+  domain. The media process looks `BROKER_HOST` up at start and each minute after, and moves to a new address on
+  its own, so a broker whose address changes needs no new setting and no restart. A name behind a proxy that hides
+  this computer's address (Cloudflare's orange cloud) points elsewhere: set `MEDIA_PUBLIC_HOST` to a name that
+  points here, or fix the address with `MEDIA_PUBLIC_IP`. An older `configure` wrote `MEDIA_PUBLIC_IP` itself; it
+  now empties it while the name still gives that address, and `doctor` says when a fixed one is not where the name
+  points. The broker writes
   `media.pem` and `media.key` beside each workspace's `ca.pem` and renews them; the media process reads them.
+  The broker drives it at `http://media:8090` with `MEDIA_API_TOKEN`, and gives computers and apps the address it
+  offers (`MEDIA_PUBLIC_IP`, else the name) with the two ports; with `REMOTE_DESKTOP=off` nothing answers there, so
+  a computer's remote desktop shows its still and opening it as video is refused, reason `media`.
   `mise run doctor` probes each port at the public address from this computer, as the HTTPS check does.
 - Read OpenBao's release notes before changing its image version.
 

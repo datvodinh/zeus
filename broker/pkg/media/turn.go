@@ -17,8 +17,8 @@ var (
 )
 
 // relay is the embedded TURN server. It knows only the credentials the broker minted for a viewer that is in a
-// session now, and relays only to the media process's public address, so it is no open relay. Its relayed address
-// is loopback: only the media process itself ever sends to it.
+// session now, and relays only to the media process's public address as it is now, so it is no open relay. Its
+// relayed address is loopback: only the media process itself ever sends to it.
 type relay struct {
 	srv *turn.Server
 
@@ -27,7 +27,7 @@ type relay struct {
 	owner map[string]string // username to "session/viewer"
 }
 
-func newRelay(conn net.PacketConn, self net.IP) (*relay, error) {
+func newRelay(conn net.PacketConn, self func() net.IP) (*relay, error) {
 	loopback := net.IPv4(127, 0, 0, 1)
 	r := &relay{users: map[string][]byte{}, owner: map[string]string{}}
 	srv, err := turn.NewServer(turn.ServerConfig{
@@ -41,7 +41,7 @@ func newRelay(conn net.PacketConn, self net.IP) (*relay, error) {
 		PacketConnConfigs: []turn.PacketConnConfig{{
 			PacketConn:            conn,
 			RelayAddressGenerator: &turn.RelayAddressGeneratorStatic{RelayAddress: loopback, Address: "0.0.0.0"},
-			PermissionHandler:     func(_ net.Addr, peer net.IP) bool { return peer.Equal(self) },
+			PermissionHandler:     func(_ net.Addr, peer net.IP) bool { return peer.Equal(self()) },
 		}},
 	})
 	if err != nil {

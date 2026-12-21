@@ -68,9 +68,15 @@ with no platform, and reaches users with P3.
 
 Pull requests: the contract with every platform's stub (P2.1), then one per task group.
 
-- [ ] P2.1 Wire: the remote desktop object on a computer; `ScreenWatch` session id and media address; `ScreenLive`
+- [x] P2.1 Wire: the remote desktop object on a computer; `ScreenWatch` session id and media address; `ScreenLive`
       as offer, TURN servers and credentials, session id; the answer; the input events; `you` on a mode 4 screen;
       `mise run gen`; every platform builds with stubs. Tests: T.1 again at this commit.
+      2026-12-20: done (contract v1.87). `RemoteDesktop` on `MachineScreen.remote`; `remote.watch`, `remote.answer`,
+      `remote.report`, the `RemoteSwitch` event, `RemoteInput` for the data channels (`moves`, `input`; buttons by
+      name, keys as HID usages, as `shared/media`'s input record), `machine.decide {remote_desktop}`. `ScreenLive`'s
+      LiveKit fields are deprecated, not reserved, so `buf breaking` passes. Stubs: the broker refuses the remote
+      desktop's requests `unavailable`, reason `version` (`TestNoRemoteDesktopBeforeItsSessions`), the daemon skips
+      `RemoteSwitch`; every app builds unchanged, the Swift bindings did not change.
 - [x] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13. 2026-12-14: frame
       (video and audio, the fork's 17-byte header) and control (keyframe, bitrate) records; the input record waits for
       P2.1, which fixes the input events' shape.
@@ -88,8 +94,14 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       the helper runs; video only between `OpVideoStart` and `OpVideoStop`),
       Linux (left with Linux): segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
-- [ ] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
-      still as a `ScreenFrame`. Tests: T.16. 2026-12-14: `worker/daemon/remote` built up to the wire: `On` and `Off`
+- [x] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
+      still as a `ScreenFrame`. Tests: T.16. 2026-12-20: the glue is built (`worker/daemon/remotes.go`):
+      `-remote-helper` and `-remote-sunshine` give the computer a remote desktop (`MachineScreen.remote`, `off`, codec
+      h264); `RemoteSwitch` starts and stops the helper in order on the socket's reader; each still goes up as a
+      `ScreenFrame` of `remote:<machine>` with `cover`, and the first one reports `ready`; `ScreenWatch` of
+      `remote:<machine>` dials the session's media address and reports `unavailable`, reason `quic`, when it cannot;
+      off reports `off`; a daemon with no helper answers the switch with `unavailable`, reason `helper`. Tested with
+      a fake helper (`TestTheRemoteDesktopFollowsTheBroker`); end to end waits for the broker's sessions (P2.8). 2026-12-14: `worker/daemon/remote` built up to the wire: `On` and `Off`
       run the helper and hand its stills on; `Watch` dials the media process with the machine certificate (ALPN,
       stream kinds and the hello in `shared/media`), one stream each for video, sound and control, starts the video
       and passes keyframe asks and input down; a link slower than the video drops to the next keyframe and asks for
@@ -121,9 +133,24 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       probe from outside needs a host outside). The TURN relay's own address is loopback, so the media process
       reaches it without leaving the host; the relay forwards to the public WebRTC port, which Docker loops back.
       T.23 is in `tools/stack/media.test.mjs`, where `configure` and `doctor` are tested, not `e2e/go/stack`.
+      2026-12-20: a broker whose address moved kept the old `MEDIA_PUBLIC_IP`, and every port failed. The media
+      process now looks `MEDIA_PUBLIC_HOST` (`BROKER_HOST` by default) up each minute and swaps its WebRTC stacks
+      and the relay's peer on a move (`pkg/media/address.go`); `MEDIA_PUBLIC_IP` is only a fixed override.
 - [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the
       can't-reach reasons; the one-driver lock with mode 4 in `project/desktops`; Let Agents Use This Screen on its
       own. Tests: T.24 to T.29.
+      2026-12-20: the first half built, in `broker/pkg/remotedesktop` rather than `project/remote`, since it is the
+      control side's (your computers) and the media process is the broker's: the switch in the machine's facts
+      (passkey to turn on, `unavailable` reason `helper` without one), `RemoteSwitch` to the daemon now or when it
+      comes back, `remote.report` and the newest still in memory only, `MachineScreen.remote` (`off`, `allow`,
+      `ready`, `unavailable` with `away` or `quic`), the still to apps on `screen.watch remote:<machine>`. Tests:
+      `TestRemoteDesktopSwitchAndStill`, `TestNoRemoteDesktopWithoutItsHelper` (e2e, with a stand-in capture helper
+      in `e2e/go/fakes/capture`) and the row's table. Then the video sessions: one media session a computer,
+      opened with its first viewer and closed with its last, the switch going off or the computer going away; a
+      TURN username and password a watch; the codec the app's first the encoder gives; the driver
+      (`screen.control remote:<machine>`); `-media-api`, `-media-token`, `-media-host` and the two ports, from the
+      stack's `.env` (`TestRemoteDesktopVideoSession`, against the real media process). Not yet: the hand back
+      when the driving app goes quiet, the one-driver lock with mode 4, Let Agents Use This Screen.
 - [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
       per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32.
 - [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them

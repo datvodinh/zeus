@@ -265,6 +265,25 @@ message MachineScreen {
   bool host_on = 3;
   // Agents may drive the real screen too (a second switch, off by default).
   bool agents_on_host = 4;
+  // Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
+  RemoteDesktop remote = 5;
+}
+
+// RemoteDesktop is where a computer's remote desktop stands.
+message RemoteDesktop {
+  // off | allow | ready | unavailable. allow: on, waiting for the computer's own permission (Screen Recording
+  // and Accessibility on a Mac). ready: a still is kept and opening it starts video. unavailable: see reason.
+  string state = 1;
+  // Why it cannot be reached or turned on: platform | version | media | quic | helper | away. Empty otherwise.
+  string reason = 2;
+  // none | you | agent. you while an agent uses the screen (mode 4) means you paused it.
+  string driver = 3;
+  // The apps watching it now.
+  int32 viewers = 4;
+  // When the newest still was taken (unix ms); 0 when there is none (screen.watch remote:<machine>, thumb).
+  int64 still_ms = 5;
+  // The codecs its encoder gives: h264, hevc.
+  repeated string codecs = 6;
 }
 
 // Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).

@@ -45,6 +45,8 @@ message MachineDecide {
   optional string description = 9;
   // update: its labels, replacing the ones it has. Unset keeps them.
   MachineLabels labels = 10;
+  // update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
+  optional bool remote_desktop = 11;
 }
 
 // MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.

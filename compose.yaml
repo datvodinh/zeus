@@ -61,6 +61,13 @@ services:
       BROKER_S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
       # Off unless .env sets it: without SMTP, email sign-in is off, and this writes the codes to a file instead.
       BROKER_MAIL_OUTBOX: ${BROKER_MAIL_OUTBOX:-}
+      # The remote desktop's media process (deploy/compose/media.yaml): with REMOTE_DESKTOP off nothing answers there,
+      # and the remote desktop shows stills only. Apps and computers reach it on the address it offers.
+      BROKER_MEDIA_API: http://media:8090
+      BROKER_MEDIA_TOKEN: ${MEDIA_API_TOKEN:-}
+      BROKER_MEDIA_HOST: ${MEDIA_PUBLIC_IP:-${MEDIA_PUBLIC_HOST:-${BROKER_HOST}}}
+      BROKER_MEDIA_COMPUTERS_PORT: ${MEDIA_COMPUTERS_PORT:-4443}
+      BROKER_MEDIA_TURN_PORT: ${MEDIA_TURN_PORT:-3478}
       BROKER_S3_ACCESS_KEY: ${S3_ACCESS_KEY:?run mise run configure first}
       BROKER_S3_SECRET_KEY: ${S3_SECRET_KEY:?run mise run configure first}
     ports:
