@@ -34,8 +34,8 @@ func workByMachine(_ model: AppModel, _ client: Client) -> [String: [ThreadVm]] 
     return out
 }
 
-/// The Machines tab on iPhone: no title, the bar's switch between Machines and Agents. Machines is the machine doing
-/// the most work, its threads, every machine in a row, then Connections; Agents is the agents' cards.
+/// The Machines tab on iPhone: no title, the bar's switch between Machines and Agents. Machines is every machine as a
+/// tile in a fixed order; Agents is the agents' cards. The Mac keeps the hero, the shelf and Connections.
 struct MachinesScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -46,7 +46,7 @@ struct MachinesScreen: View {
 
     var body: some View {
         let fleet = client.fleet()
-        let work = workByMachine(model, client)
+        let work = working()
         let list = fleet.machines.filter { $0.status != "revoked" }
         Loading(ready: fleet.loaded, failed: client.loadFailure("Machines", loaded: fleet.loaded, model: model)) {
             ScrollView {
@@ -62,7 +62,9 @@ struct MachinesScreen: View {
             }
             .refreshable {
                 await client.refresh([Streams.fleet])
-                await loadPages()
+                #if !os(iOS)
+                    await loadPages()
+                #endif
             }
         } skeleton: {
             GridSkeleton(dot: true)
@@ -73,24 +75,34 @@ struct MachinesScreen: View {
         .connectionCapsule()
         #if os(iOS)
             .toolbar {
-                MachinesBar(page: $page, session: session, add: { add = true }, account: { nav.account = true })
+                MachinesBar(page: $page, add: { add = true }, connections: { nav.open(.credentials) }, account: { nav.account = true })
             }
         #endif
         .sheet(isPresented: $add) { AddMachineSheet() }
         .task(id: "fleet") { await client.watching([Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
-        .task { await loadPages() }
+        #if os(iOS)
+            .task { await client.watchingWorkers() }
+            .onChange(of: fleet.loaded ? list.map(\.id) : []) { _, ids in ScreenPictureStore.shared.prune(paired: Set(ids)) }
+        #else
+            .task { await loadPages() }
+        #endif
     }
 
-    /// How much of the coordinator's session is used, for the ring in the bar.
-    private var session: Double? {
-        guard let h = model.settings?.coordinatorHosts.first else { return nil }
-        return usageWindows(h.harness, client.fleet().usage).session?.utilization
+    /// iPhone and iPad count only the threads in a turn; the Mac counts every thread marked working.
+    private func working() -> [String: [ThreadVm]] {
+        #if os(iOS)
+            PhoneMachines.working(model, client)
+        #else
+            workByMachine(model, client)
+        #endif
     }
 
-    private func loadPages() async {
-        if model.debugState == "cold" || model.debugState == "error" { return }
-        conns = await loadCredentials(client).filter { ConnectionWords.listed(kind: $0.kind) }.map(\.name)
-    }
+    #if !os(iOS)
+        private func loadPages() async {
+            if model.debugState == "cold" || model.debugState == "error" { return }
+            conns = await loadCredentials(client).filter { ConnectionWords.listed(kind: $0.kind) }.map(\.name)
+        }
+    #endif
 
     @ViewBuilder
     private func machines(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
@@ -98,17 +110,23 @@ struct MachinesScreen: View {
             VStack(spacing: Theme.S.section) {
                 StateView(scene: .machines, title: "Pair your first machine", button: "Add Machine", buttonID: "add-machine") { add = true }
                     .frame(height: 420)
-                ConnectionsCard(names: conns)
+                #if !os(iOS)
+                    ConnectionsCard(names: conns)
+                #endif
             }
         } else {
-            VStack(alignment: .leading, spacing: Theme.S.section) {
-                let hero = MachineHero.pick(list, work)
-                if let hero {
-                    MachineHero(machine: hero, working: work[hero.id] ?? [])
+            #if os(iOS)
+                MachineTileGrid(list: list, work: work)
+            #else
+                VStack(alignment: .leading, spacing: Theme.S.section) {
+                    let hero = MachineHero.pick(list, work)
+                    if let hero {
+                        MachineHero(machine: hero, working: work[hero.id] ?? [])
+                    }
+                    MachineShelf(list: list, work: work, shown: hero?.id) { add = true }
+                    ConnectionsCard(names: conns)
                 }
-                MachineShelf(list: list, work: work, shown: hero?.id) { add = true }
-                ConnectionsCard(names: conns)
-            }
+            #endif
         }
     }
 }

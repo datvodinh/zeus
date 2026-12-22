@@ -68,7 +68,7 @@ final class AgentSignInTests: ShotCase {
         try await launch()
         openMachines()
         tap("machine-card")
-        tap("machine-details")
+        machineMenu("machine-details")
         see(el("machine-signins"), 90)
         try await eventually("Codex says its subscription") { self.el("signin-codex").label.contains("Subscription") }
         XCTAssertFalse(el("sign-in").exists, "nothing signs in from the app")

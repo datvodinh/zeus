@@ -75,7 +75,7 @@ final class StatesShotsTests: ShotCase {
         openMachines()
         see(el("add-machine"))
         shot("MachinesEmpty")
-        tap("open-credentials")
+        openConnections()
         see(el("add-credential"))
         shot("CredentialsEmpty")
 

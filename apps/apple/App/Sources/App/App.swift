@@ -41,6 +41,9 @@ struct MainApp: App {
                     Push.shared.nav = nav
                     model.onSignOut = {
                         GlanceWriter.shared.stop()
+                        #if os(iOS)
+                            ScreenPictureStore.shared.deleteAll()
+                        #endif
                     }
                     #if DEBUG
                         if let s = ProcessInfo.processInfo.environment["E2E_SETUP"] { model.setupToken = s }
@@ -89,6 +92,9 @@ enum TestHooks {
                 // What a test run left in this app's own storage goes (the saved server, the session, the cache, every
                 // saved setting), and the launch ends before a window opens. The app then starts like a fresh install.
                 DiskCache.wipeAll()
+                #if os(iOS)
+                    ScreenPictureStore.wipeFiles()
+                #endif
                 for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
                 if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
                 AppearanceStore.defaults.removeObject(forKey: AppearanceStore.modeKey)
@@ -99,6 +105,9 @@ enum TestHooks {
             guard let s = env["E2E_BROKER_URL"], let url = URL(string: s) else { return }
             if env["E2E_KEEP_CACHE"] != "1" {
                 DiskCache.wipeAll()
+                #if os(iOS)
+                    ScreenPictureStore.wipeFiles()
+                #endif
                 UserDefaults.standard.removeObject(forKey: "gettingStarted")
             }
             for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }

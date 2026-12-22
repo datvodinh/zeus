@@ -525,6 +525,105 @@ func (x *RemoteReport) GetCodecs() []string {
 	return nil
 }
 
+// SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
+// (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
+type SnapshotSwitch struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	On            bool                   `protobuf:"varint,1,opt,name=on,proto3" json:"on,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotSwitch) Reset() {
+	*x = SnapshotSwitch{}
+	mi := &file_protocol_v1_desktops_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotSwitch) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotSwitch) ProtoMessage() {}
+
+func (x *SnapshotSwitch) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_desktops_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotSwitch.ProtoReflect.Descriptor instead.
+func (*SnapshotSwitch) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SnapshotSwitch) GetOn() bool {
+	if x != nil {
+		return x.On
+	}
+	return false
+}
+
+// SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
+type SnapshotReport struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	State         string                 `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SnapshotReport) Reset() {
+	*x = SnapshotReport{}
+	mi := &file_protocol_v1_desktops_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SnapshotReport) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SnapshotReport) ProtoMessage() {}
+
+func (x *SnapshotReport) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_desktops_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SnapshotReport.ProtoReflect.Descriptor instead.
+func (*SnapshotReport) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SnapshotReport) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *SnapshotReport) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 // RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
 // (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
 // process takes it only from the driver the broker named.
@@ -550,7 +649,7 @@ type RemoteInput struct {
 
 func (x *RemoteInput) Reset() {
 	*x = RemoteInput{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[7]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -562,7 +661,7 @@ func (x *RemoteInput) String() string {
 func (*RemoteInput) ProtoMessage() {}
 
 func (x *RemoteInput) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[7]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -575,7 +674,7 @@ func (x *RemoteInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoteInput.ProtoReflect.Descriptor instead.
 func (*RemoteInput) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{7}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RemoteInput) GetOp() string {
@@ -650,7 +749,7 @@ type ScreenControl struct {
 
 func (x *ScreenControl) Reset() {
 	*x = ScreenControl{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[8]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -662,7 +761,7 @@ func (x *ScreenControl) String() string {
 func (*ScreenControl) ProtoMessage() {}
 
 func (x *ScreenControl) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[8]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -675,7 +774,7 @@ func (x *ScreenControl) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenControl.ProtoReflect.Descriptor instead.
 func (*ScreenControl) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{8}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ScreenControl) GetRun() string {
@@ -732,7 +831,7 @@ type ScreenInput struct {
 
 func (x *ScreenInput) Reset() {
 	*x = ScreenInput{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[9]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -744,7 +843,7 @@ func (x *ScreenInput) String() string {
 func (*ScreenInput) ProtoMessage() {}
 
 func (x *ScreenInput) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[9]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -757,7 +856,7 @@ func (x *ScreenInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenInput.ProtoReflect.Descriptor instead.
 func (*ScreenInput) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{9}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ScreenInput) GetRun() string {
@@ -847,7 +946,7 @@ type DesktopList struct {
 
 func (x *DesktopList) Reset() {
 	*x = DesktopList{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[10]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -859,7 +958,7 @@ func (x *DesktopList) String() string {
 func (*DesktopList) ProtoMessage() {}
 
 func (x *DesktopList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[10]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -872,7 +971,7 @@ func (x *DesktopList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DesktopList.ProtoReflect.Descriptor instead.
 func (*DesktopList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{10}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DesktopList) GetMachine() string {
@@ -891,7 +990,7 @@ type Desktops struct {
 
 func (x *Desktops) Reset() {
 	*x = Desktops{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[11]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -903,7 +1002,7 @@ func (x *Desktops) String() string {
 func (*Desktops) ProtoMessage() {}
 
 func (x *Desktops) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[11]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -916,7 +1015,7 @@ func (x *Desktops) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Desktops.ProtoReflect.Descriptor instead.
 func (*Desktops) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{11}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Desktops) GetDesktops() []*Desktop {
@@ -939,7 +1038,7 @@ type DesktopOpen struct {
 
 func (x *DesktopOpen) Reset() {
 	*x = DesktopOpen{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[12]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -951,7 +1050,7 @@ func (x *DesktopOpen) String() string {
 func (*DesktopOpen) ProtoMessage() {}
 
 func (x *DesktopOpen) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[12]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -964,7 +1063,7 @@ func (x *DesktopOpen) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DesktopOpen.ProtoReflect.Descriptor instead.
 func (*DesktopOpen) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{12}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DesktopOpen) GetMachine() string {
@@ -998,7 +1097,7 @@ type DesktopClose struct {
 
 func (x *DesktopClose) Reset() {
 	*x = DesktopClose{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[13]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1010,7 +1109,7 @@ func (x *DesktopClose) String() string {
 func (*DesktopClose) ProtoMessage() {}
 
 func (x *DesktopClose) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[13]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1023,7 +1122,7 @@ func (x *DesktopClose) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DesktopClose.ProtoReflect.Descriptor instead.
 func (*DesktopClose) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{13}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DesktopClose) GetDesktop() string {
@@ -1043,7 +1142,7 @@ type DesktopReport struct {
 
 func (x *DesktopReport) Reset() {
 	*x = DesktopReport{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[14]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1055,7 +1154,7 @@ func (x *DesktopReport) String() string {
 func (*DesktopReport) ProtoMessage() {}
 
 func (x *DesktopReport) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[14]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1068,7 +1167,7 @@ func (x *DesktopReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DesktopReport.ProtoReflect.Descriptor instead.
 func (*DesktopReport) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{14}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DesktopReport) GetDesktop() *Desktop {
@@ -1098,7 +1197,7 @@ type ScreenFrame struct {
 
 func (x *ScreenFrame) Reset() {
 	*x = ScreenFrame{}
-	mi := &file_protocol_v1_desktops_proto_msgTypes[15]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1110,7 +1209,7 @@ func (x *ScreenFrame) String() string {
 func (*ScreenFrame) ProtoMessage() {}
 
 func (x *ScreenFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_desktops_proto_msgTypes[15]
+	mi := &file_protocol_v1_desktops_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1123,7 +1222,7 @@ func (x *ScreenFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenFrame.ProtoReflect.Descriptor instead.
 func (*ScreenFrame) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{15}
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ScreenFrame) GetRun() string {
@@ -1182,11 +1281,160 @@ func (x *ScreenFrame) GetThumb() bool {
 	return false
 }
 
+// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
+// An agent's sandbox is only watched; only the real screen is driven by a person.
+type Desktop struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Machine string                 `protobuf:"bytes,2,opt,name=machine,proto3" json:"machine,omitempty"`
+	// sandbox | host
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The computer's own screen that stays (the real screen), not an agent's.
+	Standing bool `protobuf:"varint,4,opt,name=standing,proto3" json:"standing,omitempty"`
+	// off | booting | ready
+	State string `protobuf:"bytes,5,opt,name=state,proto3" json:"state,omitempty"`
+	// none | agent | you
+	Driver string `protobuf:"bytes,6,opt,name=driver,proto3" json:"driver,omitempty"`
+	// The thread whose agent has it.
+	Thread      string `protobuf:"bytes,7,opt,name=thread,proto3" json:"thread,omitempty"`
+	ThreadTitle string `protobuf:"bytes,8,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
+	// The thread's title, "Sandbox" or "Real screen".
+	Title string `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
+	// Machines only, never in chat or threads.
+	DriverHarness string `protobuf:"bytes,10,opt,name=driver_harness,json=driverHarness,proto3" json:"driver_harness,omitempty"`
+	Run           string `protobuf:"bytes,11,opt,name=run,proto3" json:"run,omitempty"`
+	Width         int32  `protobuf:"varint,12,opt,name=width,proto3" json:"width,omitempty"`
+	Height        int32  `protobuf:"varint,13,opt,name=height,proto3" json:"height,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Desktop) Reset() {
+	*x = Desktop{}
+	mi := &file_protocol_v1_desktops_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Desktop) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Desktop) ProtoMessage() {}
+
+func (x *Desktop) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_desktops_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Desktop.ProtoReflect.Descriptor instead.
+func (*Desktop) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *Desktop) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Desktop) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *Desktop) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *Desktop) GetStanding() bool {
+	if x != nil {
+		return x.Standing
+	}
+	return false
+}
+
+func (x *Desktop) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Desktop) GetDriver() string {
+	if x != nil {
+		return x.Driver
+	}
+	return ""
+}
+
+func (x *Desktop) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
+func (x *Desktop) GetThreadTitle() string {
+	if x != nil {
+		return x.ThreadTitle
+	}
+	return ""
+}
+
+func (x *Desktop) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Desktop) GetDriverHarness() string {
+	if x != nil {
+		return x.DriverHarness
+	}
+	return ""
+}
+
+func (x *Desktop) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
+func (x *Desktop) GetWidth() int32 {
+	if x != nil {
+		return x.Width
+	}
+	return 0
+}
+
+func (x *Desktop) GetHeight() int32 {
+	if x != nil {
+		return x.Height
+	}
+	return 0
+}
+
 var File_protocol_v1_desktops_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_desktops_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprotocol/v1/desktops.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xee\x01\n" +
+	"\x1aprotocol/v1/desktops.proto\x12\vprotocol.v1\"\xee\x01\n" +
 	"\vScreenWatch\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x0e\n" +
 	"\x02on\x18\x02 \x01(\bR\x02on\x12\x16\n" +
@@ -1227,7 +1475,12 @@ const file_protocol_v1_desktops_proto_rawDesc = "" +
 	"\fRemoteReport\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x16\n" +
-	"\x06codecs\x18\x03 \x03(\tR\x06codecs\"\x97\x01\n" +
+	"\x06codecs\x18\x03 \x03(\tR\x06codecs\" \n" +
+	"\x0eSnapshotSwitch\x12\x0e\n" +
+	"\x02on\x18\x01 \x01(\bR\x02on\">\n" +
+	"\x0eSnapshotReport\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\x97\x01\n" +
 	"\vRemoteInput\x12\x0e\n" +
 	"\x02op\x18\x01 \x01(\tR\x02op\x12\f\n" +
 	"\x01x\x18\x02 \x01(\rR\x01x\x12\f\n" +
@@ -1277,7 +1530,22 @@ const file_protocol_v1_desktops_proto_rawDesc = "" +
 	"\x05frame\x18\x05 \x01(\x04R\x05frame\x12\x14\n" +
 	"\x05cover\x18\x06 \x01(\bR\x05cover\x12\x18\n" +
 	"\adesktop\x18\a \x01(\tR\adesktop\x12\x14\n" +
-	"\x05thumb\x18\b \x01(\bR\x05thumbB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
+	"\x05thumb\x18\b \x01(\bR\x05thumb\"\xc9\x02\n" +
+	"\aDesktop\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\amachine\x18\x02 \x01(\tR\amachine\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x1a\n" +
+	"\bstanding\x18\x04 \x01(\bR\bstanding\x12\x14\n" +
+	"\x05state\x18\x05 \x01(\tR\x05state\x12\x16\n" +
+	"\x06driver\x18\x06 \x01(\tR\x06driver\x12\x16\n" +
+	"\x06thread\x18\a \x01(\tR\x06thread\x12!\n" +
+	"\fthread_title\x18\b \x01(\tR\vthreadTitle\x12\x14\n" +
+	"\x05title\x18\t \x01(\tR\x05title\x12%\n" +
+	"\x0edriver_harness\x18\n" +
+	" \x01(\tR\rdriverHarness\x12\x10\n" +
+	"\x03run\x18\v \x01(\tR\x03run\x12\x14\n" +
+	"\x05width\x18\f \x01(\x05R\x05width\x12\x16\n" +
+	"\x06height\x18\r \x01(\x05R\x06heightB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_desktops_proto_rawDescOnce sync.Once
@@ -1291,30 +1559,32 @@ func file_protocol_v1_desktops_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_desktops_proto_rawDescData
 }
 
-var file_protocol_v1_desktops_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_protocol_v1_desktops_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_protocol_v1_desktops_proto_goTypes = []any{
-	(*ScreenWatch)(nil),   // 0: protocol.v1.ScreenWatch
-	(*ScreenLive)(nil),    // 1: protocol.v1.ScreenLive
-	(*IceServer)(nil),     // 2: protocol.v1.IceServer
-	(*RemoteWatch)(nil),   // 3: protocol.v1.RemoteWatch
-	(*RemoteAnswer)(nil),  // 4: protocol.v1.RemoteAnswer
-	(*RemoteSwitch)(nil),  // 5: protocol.v1.RemoteSwitch
-	(*RemoteReport)(nil),  // 6: protocol.v1.RemoteReport
-	(*RemoteInput)(nil),   // 7: protocol.v1.RemoteInput
-	(*ScreenControl)(nil), // 8: protocol.v1.ScreenControl
-	(*ScreenInput)(nil),   // 9: protocol.v1.ScreenInput
-	(*DesktopList)(nil),   // 10: protocol.v1.DesktopList
-	(*Desktops)(nil),      // 11: protocol.v1.Desktops
-	(*DesktopOpen)(nil),   // 12: protocol.v1.DesktopOpen
-	(*DesktopClose)(nil),  // 13: protocol.v1.DesktopClose
-	(*DesktopReport)(nil), // 14: protocol.v1.DesktopReport
-	(*ScreenFrame)(nil),   // 15: protocol.v1.ScreenFrame
-	(*Desktop)(nil),       // 16: protocol.v1.Desktop
+	(*ScreenWatch)(nil),    // 0: protocol.v1.ScreenWatch
+	(*ScreenLive)(nil),     // 1: protocol.v1.ScreenLive
+	(*IceServer)(nil),      // 2: protocol.v1.IceServer
+	(*RemoteWatch)(nil),    // 3: protocol.v1.RemoteWatch
+	(*RemoteAnswer)(nil),   // 4: protocol.v1.RemoteAnswer
+	(*RemoteSwitch)(nil),   // 5: protocol.v1.RemoteSwitch
+	(*RemoteReport)(nil),   // 6: protocol.v1.RemoteReport
+	(*SnapshotSwitch)(nil), // 7: protocol.v1.SnapshotSwitch
+	(*SnapshotReport)(nil), // 8: protocol.v1.SnapshotReport
+	(*RemoteInput)(nil),    // 9: protocol.v1.RemoteInput
+	(*ScreenControl)(nil),  // 10: protocol.v1.ScreenControl
+	(*ScreenInput)(nil),    // 11: protocol.v1.ScreenInput
+	(*DesktopList)(nil),    // 12: protocol.v1.DesktopList
+	(*Desktops)(nil),       // 13: protocol.v1.Desktops
+	(*DesktopOpen)(nil),    // 14: protocol.v1.DesktopOpen
+	(*DesktopClose)(nil),   // 15: protocol.v1.DesktopClose
+	(*DesktopReport)(nil),  // 16: protocol.v1.DesktopReport
+	(*ScreenFrame)(nil),    // 17: protocol.v1.ScreenFrame
+	(*Desktop)(nil),        // 18: protocol.v1.Desktop
 }
 var file_protocol_v1_desktops_proto_depIdxs = []int32{
 	2,  // 0: protocol.v1.ScreenLive.ice_servers:type_name -> protocol.v1.IceServer
-	16, // 1: protocol.v1.Desktops.desktops:type_name -> protocol.v1.Desktop
-	16, // 2: protocol.v1.DesktopReport.desktop:type_name -> protocol.v1.Desktop
+	18, // 1: protocol.v1.Desktops.desktops:type_name -> protocol.v1.Desktop
+	18, // 2: protocol.v1.DesktopReport.desktop:type_name -> protocol.v1.Desktop
 	3,  // [3:3] is the sub-list for method output_type
 	3,  // [3:3] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
@@ -1327,14 +1597,13 @@ func file_protocol_v1_desktops_proto_init() {
 	if File_protocol_v1_desktops_proto != nil {
 		return
 	}
-	file_protocol_v1_common_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_desktops_proto_rawDesc), len(file_protocol_v1_desktops_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

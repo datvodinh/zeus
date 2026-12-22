@@ -28,6 +28,8 @@ type RawDaemon struct {
 	Wakes chan *pb.Wake
 	// Relays are the relayed calls the broker passed to this computer.
 	Relays chan *pb.RelayRequest
+	// Switches are the SnapshotSwitch events the broker sent this computer.
+	Switches chan *pb.SnapshotSwitch
 	// Frames are the frames the broker sent this computer as one that holds projects (Control reads its replies).
 	Frames chan *pb.HostFrame
 	key    ed25519.PrivateKey
@@ -35,6 +37,11 @@ type RawDaemon struct {
 
 // Raw connects as this machine (stop its daemon first: a second session replaces the first) and says hello.
 func (m *Machine) Raw(b *Broker) *RawDaemon {
+	return m.RawWith(b, &pb.Machine{Os: "linux", Harnesses: []string{"claude-code"}})
+}
+
+// RawWith is Raw with the facts it says in its hello, such as the pictures of its screen it can take.
+func (m *Machine) RawWith(b *Broker, facts *pb.Machine) *RawDaemon {
 	m.t.Helper()
 	read := func(name string) []byte {
 		raw, err := os.ReadFile(filepath.Join(m.State, name))
@@ -59,13 +66,16 @@ func (m *Machine) Raw(b *Broker) *RawDaemon {
 		m.t.Fatalf("raw daemon dial: %v", err)
 	}
 	nonce := make(chan string, 1)
-	d := &RawDaemon{t: m, key: key, Wakes: make(chan *pb.Wake, 64), Relays: make(chan *pb.RelayRequest, 64), Frames: make(chan *pb.HostFrame, 256)}
+	d := &RawDaemon{t: m, key: key, Wakes: make(chan *pb.Wake, 64), Relays: make(chan *pb.RelayRequest, 64), Frames: make(chan *pb.HostFrame, 256), Switches: make(chan *pb.SnapshotSwitch, 64)}
 	d.conn = newConn(ws, func(ev *pb.Event) {
 		if w := ev.GetWake(); w != nil {
 			d.Wakes <- w
 		}
 		if r := ev.GetRelayRequest(); r != nil {
 			d.Relays <- r
+		}
+		if sw := ev.GetSnapshotSwitch(); sw != nil {
+			d.Switches <- sw
 		}
 		if f := ev.GetHostFrame(); f != nil {
 			select {
@@ -85,7 +95,7 @@ func (m *Machine) Raw(b *Broker) *RawDaemon {
 	select {
 	case n := <-nonce:
 		sig := base64.StdEncoding.EncodeToString(ed25519.Sign(key, []byte(n)))
-		if _, err := d.Try(&pb.Request_DaemonHello{DaemonHello: &pb.DaemonHello{Signature: sig, Version: "dev", Facts: &pb.Machine{Os: "linux", Harnesses: []string{"claude-code"}}}}); err != nil {
+		if _, err := d.Try(&pb.Request_DaemonHello{DaemonHello: &pb.DaemonHello{Signature: sig, Version: "dev", Facts: facts}}); err != nil {
 			m.t.Fatalf("raw daemon hello: %v", err)
 		}
 	case <-time.After(10 * time.Second):
@@ -181,3 +191,6 @@ func (p *RawPair) ProveWrong() error {
 
 // Close drops the socket, as a pair command that stopped.
 func (p *RawPair) Close() { p.conn.close() }
+
+// Close drops the socket, as a computer that went away.
+func (d *RawDaemon) Close() { d.conn.close() }

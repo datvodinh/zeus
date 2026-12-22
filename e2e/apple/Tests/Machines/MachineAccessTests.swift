@@ -62,8 +62,9 @@ final class MachineAccessTests: AppCase {
         see(page)
         see(el("machine-status"))
         tap("machine-once")
-        // A touch made while the page still slides in misses the button. The page leaves when the answer is taken.
-        if !leaves(page, 5) { tap("machine-once") }
+        // A touch made while the page still slides in misses the button. The page leaves when the answer is taken, which
+        // takes over 5 seconds on a slow runner: a second tap then looks for a button that is gone.
+        if !leaves(page, 20) { tap("machine-once") }
         try await eventually("the project has linux-02 for this thread", 30) {
             let now = try await access(p)
             return now.always.isEmpty && now.once == [box]

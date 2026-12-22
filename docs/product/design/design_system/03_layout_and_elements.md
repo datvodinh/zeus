@@ -15,7 +15,7 @@
 - No tabs inside a screen. Page sections are grouped rows that push their pages. A segmented control appears as a
   form field, and in two places as a page's sections: a project's Overview (Threads, Files, Schedules), the pane the
   Mac, the iPad and the web keep beside the chat; and Machines (Machines, Agents, Connections; on the iPhone, Machines
-  and Agents on a glass capsule in the bar, with Connections as a card under the machines). The Overview's tabs
+  and Agents on a glass capsule in the bar, with Connections in the plus menu). The Overview's tabs
   sit over scrolling content, so on the iPhone, the iPad and the phone-sized web they are opaque (`PageSegments`,
   `.pseg .seg`): a bg2 track with the chosen tab in `Theme.segmentOn` (white 28% in dark, black 14% in light), its
   words in text and the others in text2, on a band of the page's color. Mac and iPad filters

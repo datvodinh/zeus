@@ -709,12 +709,16 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   ("● 1 working · ■ 1 needs you", or "Offline · …" with the wifi.slash glyph while the connection is down; with
   nothing to say it is gone and the chat has the row). The feed runs up under the capsules and the buttons with only
   the system's soft edge over it,
-  the coordinator's answers at the one chat size (17 on iPhone, `Theme.chatSize`) with no bubble, on the page in SF Pro Rounded medium on iPhone and iPad
-  (`CoordinatorVoice`, design system 73; the Mac keeps its gray bubble, `GrayBubble`, design system 67, until Dat has
-  tried the new look on his phone), and what it sent threads as one "Sent to" row of capsules under the turn's
-  answer (`SentRow` in `Feed/Relay.swift`, placed by `SentTo` in the shared rules, design system 62), where
-  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a white capsule with a hairline behind
-  the tag's runs, the message icon in the text's color; a tag never breaks across lines, a name longer than the line is cut at its end; a tap opens the thread). A thread's own post is a gray bubble with the thread's
+  the coordinator's answers at the one chat size (18 on iPhone, `Theme.chatSize`), each one bubble in the card color as
+  wide as the column, in SF Pro Rounded semibold with no name and no face on iPhone and iPad (`CoordinatorVoice`,
+  design system 73; the Mac keeps its gray bubble, `GrayBubble`, design system 67, until Dat has tried the new look on
+  his phone). What a thread reported and what the coordinator sent threads are small lines under its next answer,
+  "From \<thread\> ›" and "Sent to \<thread\> ›" (`ThreadLine`; placed by `ReportFold` and `SentTo` in the shared rules,
+  design system 62), and a tap opens that thread on that message (`ThreadTarget`). `[title](thread:<id>)` links
+  are drawn as thread tags (`Feed/Prose.swift`): in the coordinator's words on iPhone and iPad the whole name on a
+  soft fill that wraps like the words, elsewhere a `TextRenderer` paints a white capsule with a hairline behind the
+  tag's runs, the message icon in the text's color, a tag never breaking across lines and a name longer than the line
+  cut at its end; a tap opens the thread. On the Mac a thread's own post is a gray bubble with the thread's
   label on top (`ThreadLabel`), and a thread the coordinator started without naming it shows as a pill of its own (`ThreadPill`, design system 68); a thread that asks
   shows only its "asks" label above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
@@ -754,15 +758,31 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Machines, Agents and Account (iPhone, Dat 2026-12-21, approved from the canvas "Machines, Agents and Account
-  redesign"):** the Machines tab has no title. Its bar (`Features/Machines/MachinesBar.swift`) holds the coordinator's
-  five-hour session as a still ring with its percent (a tap shows Agents), Machines and Agents on one glass capsule
-  (`MachinesSwitch`, `open-machines` and `open-agents`), the plus and your Mochi, which opens Account. Machines
-  (`MachinesScreen`) is the machine with the most threads running, else the first worker online: its screen the width
-  of the page, 268 tall on the terminal's ground, a Live tag while a thread works there (a live picture carries its
-  own), and a glass caption with its name, "2 threads running · CPU 38%", the running agents' logos and the expand
-  glyph (`MachineHero.swift`); under it a chip for each of those threads, which opens it. Then every machine as a
-  row of 236-wide cards to swipe through, ending with Add, or two across after See All (`MachineShelf.swift`), and
-  Connections as one card with their names and count. Agents (`Features/Agents/AgentCards.swift`, also the page a
+  redesign"; Machines redone 2026-12-22, "Chat and Machines, redone"):** the Machines tab has no title. Its bar
+  (`Features/Machines/MachinesBar.swift`) holds Machines and Agents on one glass capsule (`MachinesSwitch`,
+  `open-machines` and `open-agents`), the plus and your Mochi, which opens Account. The plus is a menu: Add Machine and
+  Connections (the all-connections page, `open-credentials`); the coordinator's session ring is on Agents only. Machines
+  (`MachinesScreen`, `Features/Machines/Phone/`) is every machine as one tile and nothing else: no load, logos, threads,
+  Connections card or Add tile. A tile is a 16:10 picture (radius 18), the name (17 semibold) and one word, Working,
+  Ready or Offline (15 medium), two across 13 apart and 20 between rows, in the order of the names so a state change never
+  moves one; a single machine fills the width, its picture 26 round, its name 20 (`MachineTileGrid`, `PhoneMachineTile`).
+  Working counts only threads in a turn (`ThreadVm.inTurn`; `PhoneMachines.working`, not the Mac's `workByMachine`,
+  which also counts stopped ones). The picture is the whole desktop as last seen (`MachinePicture`): the newer of your
+  own screen's picture and the cover of the desktop an agent used last on that machine (`GET /v1/threads/{id}/cover`,
+  `Covers`); a small dark capsule at its lower left says Live while the picture is under a minute old and the machine is
+  online, else how long ago ("2h ago"); offline it is gray and faded; with no picture yet, Mochi (working, idle or
+  offline). A tap opens the machine page (`MachinePage`): the picture large (a tap opens the live screen), a line
+  ("Working on 2 threads", "Ready" or "Offline"), its threads (the step each is on while it works, else the last three
+  with their age), CPU, memory and free disk as three numbers in SF Rounded, its agents two across, and Finish Setup
+  while there is something to finish. Its ••• menu holds the rest: Details (settings, sign-ins, hardware, projects, Unpair),
+  Screens, Threads Here, Agents, Connections, Turn Off Screen Picture, Unpair. While pictures of the computer's own screen
+  are off and it can take them, the page offers them in a card ("Show this Mac's screen?", "Only the newest picture is
+  kept, and only on your iPhone.", Turn On, which asks for Face ID or the passkey as the real screen's switch does);
+  when it cannot, the card says why in one line (no screen attached, Wayland, waiting for Screen Recording with where to
+  allow it, away). The phone keeps only the newest picture of each computer in its own folder under Application Support
+  (`ScreenPictureStore`: complete file protection, left out of backups, never in settings or logs) and deletes it when
+  pictures go off, when the machine is unpaired and when you sign out. The iPad's desk and the Mac keep their own
+  Machines (`DeskMachines`, tiles four across). Agents (`Features/Agents/AgentCards.swift`, also the page a
   machine's Agents row pushes; the desk keeps its grouped list) is the coordinator's card (its agent's logo and name
   big, the session ring with its reset time, then its model as a chip that opens the model list and its backup), a
   card for each agent signed in on a worker (usage of the session and the week, and the workers as chips, a dot on
@@ -935,23 +955,26 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   started (`ThreadStart`, design system 67): who started it and when, your own messages with their files, then the
   coordinator's brief in a gray bubble. A long brief is folded to six lines with Show more (`BriefText`; the rule
   is `BriefFold` in the shared rules, and `BriefFolds` keeps which are open so a row that scrolls away comes back
-  the size it was left). Each run of calls in it is one gray line (`CallsLine` in
-  `Feed/Calls/`, design system 66; the words are `CallWords` in the shared rules, the same as the web's): "Ran 2
-  commands, edited 1 file", the call still running by name with the dots, failures counted in red. The line opens its
-  calls (`CallsPanel`): on iPhone a sheet at half height that pulls up to full (`callsHost`), on the Mac and a wide
-  iPad a popover beside the line (420 wide on the list, 640 on a page of code, the arrow keys and Return to move).
-  The list is one row a call on a rail, with what it did, what it acted on and its result; a row opens the call's page
-  (`CallPage`: the command with Copy and what it printed, a diff with its counts, a file's lines, the hosts it
-  reached), and one call alone opens straight to its page. A computer step's row (from the core's steps list,
-  `Client.steps`, contract 15) shows the screen as it was
+  the size it was left). Each run of calls in it is one line (`CallsLine` in `Feed/Calls/`, design system 66; the
+  words are `CallWords` and `StepRows` in the shared rules). On iPhone and iPad it reads "Ran 14 steps ›" (and " · 1
+  failed"), the running step by its own name with the dots, and unfolds in place under itself into one card of rows
+  (`StepsCard`, `StepRowView`): steps of one kind in a row are one row ("Read 5 files", "Edited 3 files +38 −12"), a
+  tap on a row opens it in place, one at a time (a computer step's screen with why it was taken, an edit's files, a
+  command's result in words, a read's file names), and "Full Output ›" pushes the step's page (`Route.call`,
+  `CallScreen`, `CallPage`). On the Mac the line is the group's summary ("Ran 2 commands, edited 1 file", failures
+  counted in red) and opens a popover beside it (`CallsPanel`, 420 wide on the list, 640 on a page of code, the arrow
+  keys and Return to move): one row a call on a rail, with what it did, what it acted on and its result; a row opens
+  the call's page, and one call alone opens straight to its page. A computer step's row there (from the core's steps
+  list, `Client.steps`, contract 15) shows the screen as it was
   in the strip's place (`StepLookCard`: the picture, the step's label, why and time, and the Live capsule back), and a
   picture that is gone leaves its words. The conversation fades in under the nav row and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
   where its mark line goes until the agent takes it. A note the coordinator sends a thread later is in the
-  coordinator's voice where it arrived, on iPhone and iPad with no bubble (`CoordinatorVoice`; a gray bubble on the
-  Mac), six lines of a long one and then Show more (`BriefText`, as the brief), and the thread's own message to the
-  coordinator is a capsule and its first words that open it (`RelayLine`, design system 62); the coordinator's
-  messages, here and in the chat, carry the project's Mochi and "Coordinator" where a run of them starts
+  coordinator's voice where it arrived, on iPhone and iPad a bubble on the right in the fourth gray with a small
+  "Coordinator" under it (`ToldBubble`; a gray bubble on the Mac), six lines of a long one and then Show more
+  (`BriefText`, as the brief); the thread's own words are plain full-width text, and its own message to the
+  coordinator is those plain words with "Sent to the coordinator" under them (`SentUpLine`, design system 62). On the
+  Mac the coordinator's messages carry the project's Mochi and "Coordinator" where a run of them starts
   (`CoordinatorLabel`, design system 70, the run read by `Runs` in the shared rules); a finished thought folds into "Thought for 1s ›". The iPhone conversation has no
   "Done in" line: the status line and the strip already say it. While the agent thinks it ends on the presence bubble
   (design system 63): three dots in a soft capsule, never a spinner or the word "Thinking". A failed thread ends on the

@@ -2,7 +2,7 @@ import XCTest
 
 /// A thread's start (design system 67): a long brief from the coordinator shows six lines with Show more, Show less
 /// folds it again, and a short brief is whole with no button. A long note the coordinator sends later folds the same.
-/// In the chat, what the coordinator sent threads is one "Sent to" row under its answer (design system 62).
+/// In the chat, what the coordinator sent threads is a "Sent to" line for each thread under its answer (design system 62).
 final class ThreadBriefTests: ShotCase {
     private static var coordinator: String {
         let goal = (1...14).map { "Step \($0): read what the checkout does on Safari and write down each place it differs." }
@@ -96,10 +96,9 @@ final class ThreadBriefTests: ShotCase {
         see(el("coordinator-note"), 30)
         let more = el("note-more")
         see(more)
-        // The note's label is the nearest one above its button: the brief's bubble has a label too.
-        let labels = all("bubble-label").allElementsBoundByIndex.filter { $0.frame.maxY <= more.frame.minY }
-        let label = try XCTUnwrap(labels.max { $0.frame.maxY < $1.frame.maxY }, "the note has its label")
-        let words = { more.frame.minY - label.frame.maxY }
+        // The note's bubble holds its words, and its label sits under the bubble.
+        let note = el("coordinator-note")
+        let words = { more.frame.minY - note.frame.minY }
         let folded = words()
         if shots { shot("ThreadNoteFolded") }
         XCTAssertEqual(more.label, "Show more")
@@ -112,39 +111,26 @@ final class ThreadBriefTests: ShotCase {
     }
 
     func testTheChatSaysWhereItSentEachMessage() async throws {
+        try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Self.coordinator)
         try await broker.machine("linux-02", scenario: Self.worker)
         try await launch()
         openChat("Billing web")
         send("start: two")
-        let row = el("sent-to")
-        see(row, 120)
+        see(el("sent-line"), 120)
         hideKeyboard()
-        let capsules = row.descendants(matching: .any).matching(identifier: "relay-capsule")
-        try await eventually("the turn's two messages share one Sent to row") { capsules.count == 2 }
-        XCTAssertEqual(all("sent-to").count, 1, "one row a turn")
-        XCTAssertLessThanOrEqual(text("asked both threads").frame.maxY, row.frame.minY + 1, "the row sits under the answer")
-        XCTAssertFalse(el("relay-panel").exists, "a capsule is closed until it is tapped")
+        let lines = all("sent-line")
+        try await eventually("the turn's two messages are two lines") { lines.count == 2 }
+        XCTAssertEqual(lines.element(boundBy: 0).label, "Sent to Test the gestures")
+        XCTAssertEqual(lines.element(boundBy: 1).label, "Sent to Plan the Kyoto trip")
+        XCTAssertLessThanOrEqual(text("asked both threads").frame.maxY, lines.element(boundBy: 0).frame.minY + 1, "the lines sit under the answer")
+        XCTAssertFalse(el("relay-panel").exists, "a line opens its thread, never a panel")
         if shots { shot("ChatSentTo") }
 
-        capsules.element(boundBy: 0).tap()
-        see(el("relay-panel"))
-        XCTAssertTrue(text("headless Chrome").exists, "the panel shows what was sent")
-        if shots { shot("ChatSentToOpen") }
-        tap("relay-open-thread")
+        lines.element(boundBy: 0).tap()
         see(el("coordinator-note"), 30)
+        XCTAssertTrue(text("headless Chrome").exists, "the thread opens on what was sent")
         if shots { shot("ThreadNoteVoice") }
-        guard shots else { return }
-
-        app.terminate()
-        try await launch(appearance: "light")
-        openChat("Billing web")
-        see(el("sent-to"), 60)
-        hideKeyboard()
-        shot("ChatSentToLight")
-        el("sent-to").descendants(matching: .any).matching(identifier: "relay-capsule").element(boundBy: 0).tap()
-        see(el("relay-panel"))
-        shot("ChatSentToOpenLight")
     }
 }

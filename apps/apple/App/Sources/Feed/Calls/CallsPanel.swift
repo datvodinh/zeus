@@ -148,7 +148,7 @@ private struct CallsHead: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .accessibilityIdentifier("calls-title")
-                sub.font(.scaled(size: 13)).foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("calls-sub")
+                sub.font(.small(13)).foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("calls-sub")
             }
             .frame(maxWidth: .infinity)
             circle("xmark", "Close", "calls-close", on: closes, close)

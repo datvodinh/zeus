@@ -15,6 +15,8 @@ import SwiftUI
 final class Covers {
     static let shared = Covers()
     private(set) var images: [String: PlatformImage] = [:]
+    /// When each cover was taken (unix ms), from the response's Last-Modified.
+    private(set) var takenMs: [String: Int64] = [:]
     @ObservationIgnored private var fetched: [String: Date] = [:]
     @ObservationIgnored private var modified: [String: String] = [:]
 
@@ -31,6 +33,7 @@ final class Covers {
             let img = PlatformImage(data: data)
         else { return }
         modified[thread] = h.value(forHTTPHeaderField: "Last-Modified")
+        if let ms = HTTPDate.ms(modified[thread]) { takenMs[thread] = ms }
         images[thread] = img
     }
 }

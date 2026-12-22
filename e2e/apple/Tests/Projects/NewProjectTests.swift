@@ -218,7 +218,7 @@ final class NewProjectTests: ShotCase {
         let at = el("create-project").frame
         tap("create-project")
         see(el("create-failed"))
-        XCTAssertEqual(el("create-project").frame, at, "the line was already there")
+        try await eventually("Create is where it was: the line was already there", 4) { self.el("create-project").frame == at }
         XCTAssertEqual(el("project-name").value as? String, "Pricing study", "nothing you entered is lost")
         picture("NewProjectFailed")
 
@@ -229,7 +229,8 @@ final class NewProjectTests: ShotCase {
         repo("pricing-study").tap()
         tap("create-project")
         try await eventually("it says it is creating", 4) { self.el("create-project").label == "Creating" }
-        XCTAssertEqual(el("create-project").frame, at)
+        // A button just tapped is still springing back to its size.
+        try await eventually("Create is where it was", 4) { self.el("create-project").frame == at }
         picture("NewProjectCreating")
         see(el("new-chat-name"), 60)
     }

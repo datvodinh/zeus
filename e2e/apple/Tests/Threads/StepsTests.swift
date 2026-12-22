@@ -1,9 +1,9 @@
 import XCTest
 
 /// A computer thread's steps (contract 15): its computer actions are one line in the thread that opens them as rows;
-/// tapping one shows the screen as it was in the screen's place, with its label and why, and Live goes back.
+/// tapping one opens it in place, with the screen as it was and why the step was taken.
 final class StepsTests: AppCase {
-    func testTappingAStepShowsTheScreenAsItWasAndLiveGoesBack() async throws {
+    func testTappingAStepOpensTheScreenAsItWasInItsRow() async throws {
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("mac-studio", scenario: Scenarios.screenWorker)
@@ -13,23 +13,19 @@ final class StepsTests: AppCase {
         openThread(el("thread-chip"))
         see(el("live-screen"), 150)
 
-        let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "clicked 1 time")).firstMatch
+        let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "Ran 3 steps")).firstMatch
         see(line, 60)
-        XCTAssertTrue(line.label.contains("Looked at the screen"), line.label)
         press(line)
-        see(el("calls-panel"))
+        see(el("steps-card"))
         let click = all("step-computer").matching(NSPredicate(format: "label CONTAINS %@", "Clicked (300, 230)")).firstMatch
         see(click, 60)
         see(all("step-computer").matching(NSPredicate(format: "label CONTAINS %@", "Looked at the screen")).firstMatch)
         press(click)
-        gone(el("calls-panel"))
-        see(el("step-look"))
+        see(el("step-detail"))
         see(el("step-picture"), 30)
-        XCTAssertTrue(el("step-look-words").label.contains("focus the field"))
-        if !wide { gone(el("open-screen")) }
-
-        tap("step-live")
-        gone(el("step-look"))
-        if !wide { see(el("open-screen")) }
+        XCTAssertTrue(text("focus the field").exists, "the step says why it was taken")
+        XCTAssertFalse(el("step-look").exists, "the picture opens in the row, not in the screen's place")
+        press(click)
+        gone(el("step-detail"))
     }
 }

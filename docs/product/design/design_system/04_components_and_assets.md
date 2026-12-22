@@ -94,32 +94,41 @@ computer, the chat's count line) keeps the glyphs above.
   the sentence stays outside it; a link written as a link stays underlined words. Swift: `Feed/Markdown/InlineCode.swift`
   (the pieces carry a `CodeStyle` and `TagRenderer` fills the chips); web: `code` in `markdown.css`
   (`box-decoration-break: clone`) and the bare address in `feed/Markdown.tsx`.
-- **Coordinator voice** (design system 73, Dat, 2026-12-21: "use font B", on the design page
-  "Coordinator chat: who is it talking to"). In the project chat it must be clear at a glance whether the coordinator
-  is answering you or sending a thread a message. Its answers to you, and its notes where they arrive in a thread,
-  have no bubble: they are words on the page in SF Pro Rounded (`.rounded` design) in medium, at the one chat size
-  (`Theme.chatSize`), with bold runs and headings in bold. Only the words are rounded: thread and pull request pills,
-  code in a line (Geist Mono), code blocks and tables keep their fonts, and everything else in the chat stays SF
-  (your accent bubble, the capsules, a thread's post, chrome). The project's Mochi and "Coordinator" sit above the
-  first message of a run of them, not on every one; a row drawn between (your message, a "Sent to" row, a question,
-  a time mark) starts a new run, and rows that draw nothing are passed over (`Runs` in the shared rules). A long note
-  in a thread keeps its six-line fold, now fading out on the page itself. Light and dark, theme tokens only. Swift:
-  `Feed/Bubbles/CoordinatorVoice.swift` sets `voice` in the environment and `Font.prose` (`Feed/Prose.swift`) picks
-  the font, read by `ProseText`, `StreamingText` and `MarkdownStack`. **iPhone and iPad first** (Dat, 2026-12-21:
-  "Implement only for phone first, when i am happy then desktop app"): `Voices.on` is true only on iOS, so the Mac
-  and the web keep the gray bubble below until he has tried it.
-- **Sent to** (design system 62, the new look of relays on iPhone and iPad). What the coordinator sends threads is
-  interface, not conversation: never a card. A turn's messages to threads gather in one row under the turn's last
-  answer, or, in a turn that answered nothing, where its first message was sent (`SentTo` in the shared rules): "Sent
-  to" in 12 pt `text-3`, then one capsule per thread, 28 tall, filled `bg-2`, with a 19 pt round mark in `bg-3`
-  holding an arrow up and right in `text-2`, and the thread's name in 13 pt semibold `text-2` (the design page's
-  15 and 30 at the 21 pt chat, scaled to the 17 pt one). A name is never cut;
-  the capsules wrap. A tap on a capsule opens a panel under the row (and steps the capsule up to `bg-3`): `bg-2`,
-  radius 18, "To *thread* · 17:24" in 12 pt `text-3`, the whole message as Markdown in `text-2` at 14, then "Open
-  thread ›", which opens the thread; a second tap closes it, and nothing above the row moves. No accent and no badge.
-  In a thread, its own message to the coordinator is the same capsule ("Coordinator") followed by its first words in
-  `text-3` on one line, and a tap opens the same panel (`RelayLine`). A thread's post in the chat keeps its card
-  with the thread's name. Swift: `Feed/Relay.swift`, rows placed by `FeedEntry.list` and `FeedView`.
+- **Coordinator voice** (design system 73, Dat, 2026-12-21: "use font B"; the bubble and the lines, 2026-12-22, on the
+  design page "Chat and machines, redone"). In the project chat it must be clear at a glance whether the
+  coordinator is answering you or telling a thread something. **iPhone and iPad** (`Voices.on`, true only on iOS; the
+  Mac and the web keep the gray bubbles below until Dat has tried this on his phone): the coordinator's answer is one
+  bubble in the card color (`bg-2`), as wide as the column (16 in from each edge), radius 21, 12 above the words and
+  13 under, 16 at the sides, with no name and no face. One message is one bubble. The words are SF Pro Rounded
+  (`.rounded` design) in semibold at the one chat size (`Theme.chatSize`, 18), bold runs and headings in bold, 3 points
+  between lines (about 1.33). There are 20 between speakers (8 more than the stack's 12; a coordinator bubble that
+  follows another of its own has none). Only the words are rounded: code in a line (Geist Mono), code blocks and
+  tables keep their fonts, and everything else in the chat stays SF, in medium (your message, an agent's words).
+  A thread's name inside the coordinator's words is its whole name on a soft fill (`bg-3`), semibold SF 17, radius 7,
+  1 above and below and 6 at the sides, no outline and no icon; it wraps like the words, each line with its own fill,
+  and is never cut (`softChip` in `Feed/Prose.swift`, drawn by `TagRenderer`). Your own bubble is in the accent on the
+  right, at most 310 wide, radius 21 with the corner under its tail 7 (`BubbleShape`). Where the coordinator tells a
+  thread something, in the thread, it is a bubble on the right in `bg-4`, SF Pro Rounded semibold 18, radius 21 21 7 21,
+  with a small "Coordinator" (14 pt, `text-2`) under it, right-aligned (`ToldBubble`); a long one keeps its six-line
+  fold. Swift: `Feed/Bubbles/CoordinatorVoice.swift` (which also holds `Voices`) sets `voice` in the environment and
+  `Font.prose` (`Feed/Prose.swift`) picks the font, read by `ProseText`, `StreamingText` and `MarkdownStack`. Light and
+  dark, theme tokens only.
+- **Sent to** and **From** (design system 62, the lines that replace the relay cards and capsules on iPhone and
+  iPad). What the coordinator sends threads, and what threads report back, is interface, not conversation: never a
+  card and never a bubble in the project chat. Each is one small line under the coordinator's answer, aligned with the
+  bubble's words (16 in): "Sent to *thread* ›" for what the coordinator sent and "From *thread* ›" for what a thread
+  reported, in 14 pt medium `text-2` (36 tall to touch). A name is never cut; the line wraps. A tap opens that thread
+  on that message, scrolled to it and marked as a found message is: no sheet, no panel and no preview (`ThreadLine`,
+  `ThreadTarget`). The chat's message and the thread's copy of it are two events, so the thread's one is found by its
+  id first and else by the nearest time. What goes under which answer is the shared rules' (`ReportFold`,
+  `SentTo`): a turn's messages to threads go under the turn's last answer, or, in a turn that answered nothing, where
+  its first message was sent; the reports that arrived since the coordinator's previous message go under its next
+  one, one line for each thread, on that thread's newest report. A report the coordinator never answered, or said nothing
+  about before you wrote again, keeps a line of its own where it arrived. What a report made (outputs, files, artifact cards, a question) still shows in
+  the chat; only its words live in the thread. Old history follows the same rule; a peer's message is unchanged.
+  In a thread the other side reads the same: what the thread sent the coordinator is its plain words with a small
+  "Sent to the coordinator" (14 pt, `text-2`) under them (`SentUpLine`). Swift: `Feed/Threads/ThreadLine.swift`, rows
+  placed by `FeedEntry.list` and `FeedView`.
 - **Relays on the Mac and the web** (design system 68, contract 19; the iPhone and iPad draw Sent to, above). A
   message the coordinator or a thread sent the other is a gray bubble
   on the sender's side, like every other message. Its label says where it went, an arrow up and right and "To
@@ -143,20 +152,29 @@ computer, the chat's count line) keeps the glyphs above.
   (`styles/presence.css`), placed by `feed/Tail.tsx`.
 - **Calls** (design system 66, Dat, 2026-12-15: "toolcode should be grouped, open up panel"). A thread never lists
   its tool calls one a row. Calls that follow each other, with the thoughts between them, are one gray line in the
-  conversation, in the words of what they did: "Ran 2 commands, edited 1 file", "Looked at the screen, clicked 1
-  time". While one runs the line names it in the text color with the three dots ("Running the checkout tests"); a
-  failure is counted in red after the words ("1 failed"). The line is 44 tall, 17 pt in `text-2`, with a chevron, and
-  lights a faint ground (the overlay at 9%) while its calls are open. Housekeeping calls are left out: the agent's
-  own `mcp__agent__` tools (but not its computer actions) and `ToolSearch`, which is the agent looking up its own
-  tools (design system 67; `Housekeeping` in the shared rules, `bookkeeping` in `feed/calls/group.ts`).
-  The line opens its calls. On iPhone and a narrow web window that is a sheet from the bottom, at half height until
-  pulled up; on the Mac, a wide iPad and the web from 700 px a popover beside the line, 420 wide on the list and 640
-  on a page of code. The list is a rail of rows: a glyph, what the call did over what it acted on in mono, and its
-  result at the far end (the exit's last word, a diff's "+12 −3", a clock while it runs, "failed" in red). A row
-  opens the call's page under the same head (back, the title over its time and how long it took, close on the sheet):
-  the command with Copy, what it printed, a diff with green and red rows, a file's lines with their numbers, the
-  hosts it reached and why. One call alone opens straight to its page. A computer action's row shows the screen as it
-  was instead. Swift: `Feed/Calls/` and the wording in `AppRules/Calls/`; web: `feed/calls/` and `styles/calls/`.
+  conversation. Housekeeping calls are left out: the agent's own `mcp__agent__` tools (but not its computer actions)
+  and `ToolSearch`, which is the agent looking up its own tools (design system 67; `Housekeeping` in the shared
+  rules, `bookkeeping` in `feed/calls/group.ts`).
+  **iPhone and iPad** (2026-12-22): the line reads "Ran 14 steps ›", with " · 1 failed" in semibold when any failed;
+  while a step runs it shows that step's own words with the dots ("Running the checkout tests"). A tap unfolds the
+  group in place under its own line and the chevron turns down; a second tap folds it (`StepsCard`). Open it is one
+  card in the card color, radius 21, of rows at least 42 tall in 16 pt medium: done has a small check, failed an x and
+  "Failed" in semibold, the running step moving dots and its clock (0:04). Steps of one kind in a row are one row
+  ("Read 5 files", "Edited 3 files" with "+38 −12"; `StepRows.merge`); a running step, a failed step and each step on
+  a computer's screen stay rows of their own. A tap on a row unfolds it in place, one at a time: a computer step shows
+  its screen (radius 13, 150 tall), why it was taken and how it ended; an edit its files with their lines added and
+  removed, and a file opens its changed lines; a command the result in words ("38 passed, 2 failed. Took 12 seconds.",
+  "Failed after 4 seconds"); a read the file names ("and 3 more"). Only words the steps already have are used. "Full
+  Output ›" (14 pt semibold) pushes the step's page (`Route.call`, `CallScreen`) on the navigation stack: never a sheet.
+  On the Mac, a wide web window and the web from 700 px the line is the group's summary ("Ran 2 commands, edited 1
+  file"), 17 pt in `text-2`, with a failure counted in red after the words, and it opens a popover beside it, 420 wide
+  on the list and 640 on a page of code. The list is a rail of rows: a glyph, what the call did over what it acted on
+  in mono, and its result at the far end (the exit's last word, a diff's "+12 −3", a clock while it runs, "failed" in
+  red). A row opens the call's page under the same head (back, the title over its time and how long it took): the
+  command with Copy, what it printed, a diff with green and red rows, a file's lines with their numbers, the hosts it
+  reached and why. One call alone opens straight to its page. A computer action's row shows the screen as it was
+  instead. Swift: `Feed/Calls/` and the wording in `AppRules/Calls/` (`CallWords`, `StepRows`); web: `feed/calls/` and
+  `styles/calls/`.
 - **The screen strip is for screens** (design system 66). The 72 pt strip above a thread's conversation, and the
   live frame it opens, show a computer's screen and nothing else: a thread has them once it has a screen, and a
   computer thread while it waits for one. Terminal work has no strip; its calls are the lines above. A thread's card
@@ -172,14 +190,14 @@ computer, the chat's count line) keeps the glyphs above.
   it, the last fading into the bubble, and under them "Show more" in `text-2` (15 pt medium, 13 on the Mac and the
   web), which opens the whole brief in place and turns into "Show less". A brief that fits in six lines, or runs
   no more than a third over, is whole with no button. A note the coordinator sends the thread later, the bubble
-  labelled "Coordinator", folds by the same rule with the same button (Dat, 2026-12-18: "We should have a show more
+  in the thread it is a bubble on the right in `bg-4` with "Coordinator" under it (Coordinator voice, above), folds by the same rule with the same button (Dat, 2026-12-18: "We should have a show more
   button and truncate to a specific height"); its Swift is the same `BriefText`, its web `GrayBubble` in
   `feed/Started.tsx` over `feed/Fold.tsx`. A thread you started yourself shows only your words: they
   are the brief. A thread started before this was recorded shows the brief alone. Swift:
   `Feed/Bubbles/ThreadStart.swift`, `Feed/Bubbles/BriefText.swift`, and `StartLine` and `BriefFold` in the shared
   rules; web: `feed/Started.tsx`, `feed/Brief.tsx`.
-- **Every message is a bubble** (design system 67 and 68; on iPhone and iPad the coordinator talking to you has
-  none, Coordinator voice above, Dat, 2026-12-15: "I also want the coordinator message to
+- **Every message is a bubble** (design system 67 and 68; on iPhone and iPad the coordinator's bubble has no name
+  and a thread's report is a line, Coordinator voice and Sent to above, Dat, 2026-12-15: "I also want the coordinator message to
   be rendered like a message like this", and 2026-12-17: "the message from worker should also in a bubble").
   Anything someone says to you is a bubble of the page's second gray (`bg-2`), never a color: on the leading side,
   the bubble radius, 16 by 11 inside, as wide as its widest part and never wider than the column. Tables and code

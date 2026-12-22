@@ -55,7 +55,7 @@ struct PlanCard: View {
                             .foregroundStyle(done ? Theme.text2 : current ? Theme.text : Theme.text3)
                         if current, needsYou {
                             Text("Needs you")
-                                .font(.scaled(size: 13, weight: .semibold))
+                                .font(.small(13, weight: .semibold))
                                 .foregroundStyle(Theme.onAccent)
                                 .padding(.horizontal, 10)
                                 .frame(height: 24)
@@ -93,8 +93,8 @@ struct ActivityCapsule: View {
         HStack(spacing: 7) {
             if spinning { Dots(motion, size: Theme.mac ? 4 : 5, ink: Theme.text) }
             if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 11 : 12, weight: .semibold)).accessibilityHidden(true) }
-            Text(text).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
-            if !count.isEmpty { Text(count).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }
+            Text(text).font(.small(Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
+            if !count.isEmpty { Text(count).font(.small(Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }
         }
         .padding(.horizontal, 14)
         .frame(height: Theme.mac ? 30 : 36)

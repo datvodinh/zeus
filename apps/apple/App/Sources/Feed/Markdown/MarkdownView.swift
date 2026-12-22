@@ -24,7 +24,7 @@ struct MarkdownStack: View {
     @Environment(\.proseInk) private var ink
     @Environment(\.voice) private var voice
 
-    private var gap: CGFloat { Theme.mac ? 4 : 2 }
+    private var gap: CGFloat { Theme.mac ? 4 : Theme.chatLeading }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -129,7 +129,7 @@ struct MarkdownStack: View {
     private func code(_ lang: String, _ t: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text(lang).font(.scaled(size: 13, weight: .medium)).foregroundStyle(Theme.text3).lineLimit(1)
+                Text(lang).font(.small(13, weight: .medium)).foregroundStyle(Theme.text3).lineLimit(1)
                 Spacer(minLength: 8)
                 CopyButton(text: t)
             }

@@ -100,7 +100,7 @@ and `ci.yml`'s jobs run by them. The first row a path matches decides:
 | `e2e/` (the rest) | e2e |
 | `tools/lint/` | ts, go, rust (the Go config and the Rust lane's lint script live there) |
 | `tools/gen-*`, `tools/package.json`, `tools/pnpm-lock.yaml` | ts, proto (the generated-code check) |
-| `tools/affected/apple-tests.sh` | ts, apple |
+| `tools/affected/apple-tests.sh`, `tools/affected/apple-again.sh` | ts, apple |
 | `tools/affected/integration.sh` | ts, go |
 | `tools/` (the rest) | ts |
 | Anything else (`changes/`, `docs/` outside pages, `product.json`, `LICENSE`) | none |

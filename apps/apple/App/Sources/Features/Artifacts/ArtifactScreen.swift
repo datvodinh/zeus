@@ -435,7 +435,7 @@ struct ArtifactScreen: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark.shield").font(.scaled(size: 12, weight: .semibold)).accessibilityHidden(true)
-                        Text("Made by an agent \u{00B7} runs offline").font(.scaled(size: 13, weight: .medium)).lineLimit(1)
+                        Text("Made by an agent \u{00B7} runs offline").font(.small(13, weight: .medium)).lineLimit(1)
                     }
                     .foregroundStyle(Theme.text2)
                     .padding(.horizontal, 10)

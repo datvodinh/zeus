@@ -55,6 +55,8 @@ type MachinesHost interface {
 	EditorOn() bool
 	// RemoteDesktop is a computer's remote desktop as the broker knows it now, nil when it has none.
 	RemoteDesktop(machine string, f computers.Facts, online bool) *pb.RemoteDesktop
+	// ScreenSnapshots is where the pictures of a computer's own screen stand, nil when its daemon does not say.
+	ScreenSnapshots(machine string, f computers.Facts, online bool) *pb.ScreenSnapshots
 }
 
 func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *computers.Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
@@ -119,6 +121,7 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	runs, last := s.host.Runs(ctx, m.ID)
 	v := machinePB(m, online, runs, last)
 	v.Screen.Remote = s.host.RemoteDesktop(m.ID, computers.FactsOf(m), online)
+	v.Screen.Snapshots = s.host.ScreenSnapshots(m.ID, computers.FactsOf(m), online)
 	v.CanHost, v.HostBlocker = computers.CanHost(m, s.host.HostHarnesses(ctx))
 	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
 	if d := s.online.Get(m.ID); d != nil {

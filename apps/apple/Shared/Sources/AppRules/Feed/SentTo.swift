@@ -33,12 +33,4 @@ public enum SentTo {
         close()
         return out
     }
-
-    /// The first words of a message sent on, for its line in a thread: its first line, without Markdown's marks.
-    public static func firstWords(_ text: String) -> String {
-        let line = text.split(whereSeparator: \.isNewline).first { !$0.allSatisfy(\.isWhitespace) } ?? ""
-        let linked = String(line).replacing(/\[([^\]\n]*)\]\([^)\s]*\)/) { String($0.output.1) }
-        let bare = linked.replacing(/^\s*(?:#{1,6}|[-*+>]|\d+[.)])\s+/, with: "")
-        return bare.filter { !"*_`~".contains($0) }.trimmingCharacters(in: .whitespaces)
-    }
 }

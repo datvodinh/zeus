@@ -19,6 +19,8 @@ struct FeedRowView: View {
     var tagged: Set<String> = []
     /// A post right under one from the same thread, or the coordinator's under its own: its bubble has no label.
     var continued = false
+    /// A thread's report in the project chat, on the iPhone and iPad: what is left of it there.
+    var report = Report.none
 
     var body: some View {
         switch row {
@@ -41,6 +43,8 @@ struct FeedRowView: View {
         case .message(let id, _, let author, let authorName, let text, _, _, let outputs, let files, let artifacts, _, let threadTitle, let mk):
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author != "human")
+            } else if report != .none {
+                reported(it)
             } else if author == "human" {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
@@ -72,13 +76,11 @@ struct FeedRowView: View {
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author == "coordinator")
             } else if author == "coordinator" {
-                // The coordinator's note to this thread, where it arrived, in its voice (design system 67 and 73):
-                // a long one folds as the brief does.
+                // The coordinator's note to this thread, where it arrived (design system 67 and 73): a long one folds
+                // as the brief does.
                 Group {
                     if Voices.on {
-                        CoordinatorVoice(project: project, head: !continued) {
-                            BriefText(id: id, text: text, project: project, more: "note-more")
-                        }
+                        ToldBubble(id: id, text: text, project: project)
                     } else {
                         GrayBubble {
                             CoordinatorLabel(project: project)
@@ -181,8 +183,8 @@ struct FeedRowView: View {
         case .relay(let id, _, let thread, let title, let text):
             if !Voices.on {
                 RelayRow(id: id, thread: thread, title: title, text: text, project: project)
-            } else if let r = RelayNote(row) {
-                if inThread { RelayLine(relay: r, project: project) } else { SentRow(row: r.id, relays: [r], project: project) }
+            } else if inThread, let r = RelayNote(row) {
+                SentUpLine(text: r.text, project: project)
             }
         case .artifact(_, _, let a):
             if inThread { ArtifactCard(project: project, ref: ArtifactRefVm(name: a.name, version: a.version, title: a.title, kind: a.kind)) }
@@ -205,7 +207,7 @@ extension FeedRowView {
     func said(_ it: Item) -> some View {
         if case .message(let id, let ts, let author, let authorName, let text, _, _, _, _, _, let thread, let threadTitle, _) = it {
             if author == "coordinator", Voices.on {
-                CoordinatorVoice(project: project, head: !continued) {
+                CoordinatorVoice(follows: continued) {
                     if marks.streaming, marks.streamingId == id {
                         StreamingText(text: text, streaming: true)
                     } else {
@@ -229,6 +231,24 @@ extension FeedRowView {
                     }
                 }
             }
+        }
+    }
+
+    /// A thread's report in the project chat: the words are in the thread, so what stays is its line, where no answer
+    /// of the coordinator holds it, and what it made.
+    @ViewBuilder
+    func reported(_ it: Item) -> some View {
+        if case .message(let id, let ts, _, _, _, _, _, let outputs, let files, let artifacts, let thread, let title, _) = it {
+            VStack(alignment: .leading, spacing: 8) {
+                if report == .lone {
+                    ThreadLine(target: ThreadTarget(thread: thread, kind: .report, message: id, ts: ts), title: title)
+                }
+                OutputChips(outputs: outputs, project: project, inThread: inThread)
+                FileChips(project: project, files: files)
+                ForEach(artifacts, id: \.name) { ArtifactCard(project: project, ref: $0) }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("thread-post")
         }
     }
 
@@ -298,7 +318,7 @@ struct YouBubble: View {
                             Text("\(Text(name).fontWeight(.semibold)) \(Text(m.replyExcerpt))")
                         }
                     }
-                    .font(.scaled(size: TextScale.shared.scale == .phone ? 13 : 16))
+                    .font(.small(TextScale.shared.scale == .phone ? 13 : 16))
                     .foregroundStyle(Theme.onAccent.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -315,7 +335,7 @@ struct YouBubble: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
             .frame(minHeight: TextScale.shared.scale == .phone ? 44 : 51)
-            .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.accent))
+            .background(BubbleShape.yours.fill(Theme.accent))
             .messageMenu(ref, marks: marks)
             .swipeReply(ref)
             .overlay(alignment: .bottomLeading) {
@@ -324,8 +344,11 @@ struct YouBubble: View {
                         .offset(x: 12, y: 16)
                 }
             }
+            // Outside the fill, so a short message's bubble stays as narrow as its words.
+            .frame(maxWidth: Voices.on ? 310 : nil, alignment: .trailing)
         }
         .padding(.bottom, hangs ? 16 : 0)
+        .padding(.top, Voices.on ? 8 : 0)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("you-message")
         .hoverActions(ref, marks: marks)

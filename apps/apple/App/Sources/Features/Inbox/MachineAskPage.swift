@@ -80,7 +80,7 @@ struct MachineAskPage: View {
         return VStack(spacing: 10) {
             if q.machines.count > 1 {
                 Text("\(step + 1) of \(q.machines.count)")
-                    .font(.scaled(size: 13))
+                    .font(.small(13))
                     .monospacedDigit()
                     .foregroundStyle(Theme.text2)
                     .accessibilityIdentifier("machine-step")

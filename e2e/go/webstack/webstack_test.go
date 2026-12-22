@@ -185,7 +185,7 @@ func (ws *webStack) routes() http.Handler {
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
 				wb.b = stack.StartBroker(st, stack.Options{
 					WebURL: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true, NoMailOutbox: in.NoMail,
-					NoGitHubApp: in.NoGitHubApp,
+					NoGitHubApp: in.NoGitHubApp, Heartbeat: beat(),
 				})
 				ready <- nil
 				select {

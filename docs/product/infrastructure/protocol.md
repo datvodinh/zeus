@@ -66,6 +66,7 @@ From an app, about your computers, secrets and settings:
 | `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; open or close its real screen (`kind: host`, the only kind they take) |
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
 | `remote.watch`, `remote.answer` | Open or leave a computer's remote desktop (answered with `ScreenLive`: the media process's offer, TURN servers, the session); the app's SDP answer. One media session a computer, a TURN username and password a watch; `screen.control {desktop: remote:<machine>}` drives it, and `machine.decide {remote_desktop}` turns it on and off ([desktops](desktops.md#the-remote-desktop)) |
+| `machine.decide {screen_snapshots}` | Turn the pictures of a computer's own screen on (step-up, else `forbidden`, reason `passkey`; `unavailable` with a reason when it cannot) or off; `screen.watch {desktop: snapshot:<machine>}` reads the newest and each one after ([desktops](desktops.md#pictures-of-a-computers-own-screen)) |
 | `editor.open`, `editor.close`, `editor.trees_get` | VS Code on a computer that offers it (step-up): the agents' git trees it holds, one folder per thread named by its title, or the computer's folder; end it; a project's trees with the computer holding each |
 | `node.calls` | The recent calls a capability node answered |
 | `credential.set`, `credential.list`, `credential.revoke`, `credential.disallow` | Store a secret for an outside system (write only); names only, and where each connection is allowed; end every live lease of one, and remove it when asked; take a connection from one thread or every thread, which asks again ([secrets](secrets.md)) |
@@ -87,6 +88,7 @@ From a daemon:
 | `agent.tool` | An agent's tool call, passed on by its daemon |
 | `usage.report`, `login.report`, `models.report` | A run's usage; a device sign-in on this computer, or its end; the CLI's model list |
 | `screen.frame`, `desktop.report`, `editor.report`, `diff.report`, `capability.result` | A JPEG frame (not stored); where a desktop stands; whether an editor is up; a thread's work against its base; a capability node's answer, capped and redacted |
+| `snapshot.report` | Where the pictures of the computer's own screen stand (`on`, or `unavailable` with a reason); the picture itself is a `screen.frame` of `snapshot:<machine>` |
 | `remote.report` | Where the computer's remote desktop stands (`ready` with its first still, `off`, `unavailable` with a reason) |
 | `wake.done`, `coord.tool`, `coord.events` | A coordinator turn on this computer: its end, its tool calls, its live output for the chat |
 | `relay.call`, `relay.reply` | An app's request passed to the computer that holds its project (the broker sends it; an app that does is refused); that computer's answer |

@@ -15,12 +15,14 @@ struct ThreadScreen: View {
     let id: String
     @State private var plan = PlanShown()
     @State private var look: StepRowVm?
+    @State private var marked: FoundRow?
 
     var body: some View {
         let tv = client.thread(id)
         let t = tv.thread
         let project = t?.project ?? ""
         let machine = tv.runs.last?.machineName ?? ""
+        let reveal = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
         let live = ThreadLive(
             thread: t, plan: tv.plan, machine: machine,
             retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
@@ -51,7 +53,12 @@ struct ThreadScreen: View {
                     Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model), eager: true) {
                         FeedScroll(
                             last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
-                            fade: true
+                            fade: true,
+                            reveal: { if case .show(let m)? = reveal { m } else { nil } }(),
+                            revealed: {
+                                marked = FoundRow(id: $0)
+                                nav.target = nil
+                            }
                         ) {
                             FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
                                 .environment(\.lookBack, { look = $0 })
@@ -59,6 +66,7 @@ struct ThreadScreen: View {
                         } header: { proxy in
                             FindBar(stream: Streams.thread(id), items: tv.items, proxy: proxy)
                         }
+                        .environment(\.foundRow, marked)
                         .modifier(BottomFade(on: true))
                         .region("thread-feed")
                     } skeleton: {
@@ -125,7 +133,8 @@ struct ThreadScreen: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .holdHost(project: project)
-        .callsHost(thread: id) { look = $0 }
+        .callsHost(thread: id)
+        .onChange(of: reveal == .drop, initial: true) { _, drop in if drop { nav.target = nil } }
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)

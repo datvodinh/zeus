@@ -1015,9 +1015,7 @@ public nonisolated struct Protocol_V1_CuStep: Sendable {
   public init() {}
 }
 
-/// ScreenInfo says a run has a live screen and who drives it.
-/// DesktopChanged is a desktop on the fleet stream: opened | closed | driver | timeout (the broker handed back after
-/// the app went quiet).
+/// DesktopChanged is a desktop on the fleet stream: opened | closed | driver | timeout (handed back, the app quiet).
 public nonisolated struct Protocol_V1_DesktopChanged: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1041,6 +1039,7 @@ public nonisolated struct Protocol_V1_DesktopChanged: Sendable {
   fileprivate var _desktop: Protocol_V1_Desktop? = nil
 }
 
+/// ScreenInfo says a run has a live screen and who drives it.
 public nonisolated struct Protocol_V1_ScreenInfo: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

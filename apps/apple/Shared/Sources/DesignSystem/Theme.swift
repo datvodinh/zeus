@@ -159,12 +159,12 @@ public enum Theme {
         TextScale.shared.roomy ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
     }
 
-    /// The one size of chat text, before the Text size setting: 17 on iPhone (Dat, 2026-12-21: 21 read "very big"),
+    /// The one size of chat text, before the Text size setting: 18 on iPhone (17 read small beside the bubbles' rounded words),
     /// 21 on an iPad's desk, or the size that draws 15 in the Mac's window (design system, Scale).
     public static var chatSize: CGFloat {
         switch TextScale.shared.scale {
         case .mac: CGFloat((Sizes.macChat / Sizes.mac.factor).rounded())
-        case .phone: 17
+        case .phone: 18
         case .desk: 21
         }
     }
@@ -181,39 +181,39 @@ public enum Theme {
         public static var headline: Font { Font.scaled(size: Theme.mac ? 13 : 17, weight: .semibold) }
         public static var body: Font { Font.scaled(size: Theme.mac ? 13 : 17) }
         public static var callout: Font { Font.scaled(size: Theme.mac ? 13 : 16) }
-        public static var sub: Font { Font.scaled(size: Theme.mac ? 12 : 14) }
-        public static var footnote: Font { Font.scaled(size: Theme.mac ? 12 : 13) }
-        public static var caption: Font { Font.scaled(size: Theme.mac ? 11 : 12) }
-        public static var caption2: Font { Font.scaled(size: 11, weight: .semibold) }
-        public static var header: Font { Font.scaled(size: 13, weight: .semibold) }
+        public static var sub: Font { Font.small(Theme.mac ? 12 : 14) }
+        public static var footnote: Font { Font.small(Theme.mac ? 12 : 13) }
+        public static var caption: Font { Font.small(Theme.mac ? 11 : 12) }
+        public static var caption2: Font { Font.small(11, weight: .semibold) }
+        public static var header: Font { Font.small(13, weight: .semibold) }
         public static var mono: Font { Font.scaled(size: Theme.mac ? 12.5 : 15, design: .monospaced) }
         public static var monoBody: Font { Font.scaled(size: Theme.mac ? 13 : 17, design: .monospaced) }
         /// Chat text is one size everywhere: the coordinator's and an agent's words, your message, the composer.
-        public static var chat: Font { Font.scaled(size: Theme.chatSize) }
-        public static var bubble: Font { Font.scaled(size: Theme.chatSize) }
+        public static var chat: Font { Font.scaled(size: Theme.chatSize, weight: Theme.chatWeight) }
+        public static var bubble: Font { Font.scaled(size: Theme.chatSize, weight: Theme.chatWeight) }
         /// Card and row names, status lines, section labels and tab labels.
         public static var name: Font { Font.scaled(size: Theme.mac ? 13 : 17, weight: .semibold) }
-        public static var status: Font { Font.scaled(size: Theme.mac ? 12 : 14) }
-        public static var section: Font { Font.scaled(size: 13, weight: .semibold) }
+        public static var status: Font { Font.small(Theme.mac ? 12 : 14) }
+        public static var section: Font { Font.small(13, weight: .semibold) }
         public static var ask: Font { Font.scaled(size: Theme.mac ? 15 : 19, weight: .semibold) }
         public static var action: Font { Font.scaled(size: Theme.mac ? 15 : 21, weight: .semibold) }
         public static var amount: Font { Theme.mono(Theme.mac ? 36 : 48, .semibold) }
         public static var agendaTime: Font { Theme.mono(Theme.mac ? 14 : 17, .medium) }
         public static var cardTitle: Font { Font.scaled(size: Theme.mac ? 13 : 15, weight: .semibold) }
-        public static var cardMeta: Font { Font.scaled(size: Theme.mac ? 12 : 13) }
+        public static var cardMeta: Font { Font.small(Theme.mac ? 12 : 13) }
         public static var rowTitle: Font { Font.scaled(size: Theme.mac ? 14 : 16, weight: .semibold) }
         public static var button: Font { Font.scaled(size: Theme.mac ? 14 : 16, weight: Theme.mac ? .medium : .semibold) }
         public static var chip: Font { Font.scaled(size: Theme.mac ? 13 : 15) }
-        public static var inboxMeta: Font { Font.scaled(size: Theme.mac ? 12 : 14) }
+        public static var inboxMeta: Font { Font.small(Theme.mac ? 12 : 14) }
         public static var inboxAction: Font { Font.scaled(size: Theme.mac ? 14 : 21, weight: .semibold) }
         public static var inboxActionMono: Font { Font.scaled(size: Theme.mac ? 12.5 : 15, weight: .medium, design: .monospaced) }
-        public static var heroLabel: Font { Font.scaled(size: 13, weight: .semibold) }
+        public static var heroLabel: Font { Font.small(13, weight: .semibold) }
         public static var heroAmount: Font { Font.scaled(size: Theme.mac ? 64 : 56, weight: .bold) }
         public static var heroCommand: Font { Font.scaled(size: Theme.mac ? 28 : 24, weight: .semibold, design: .monospaced) }
         public static var heroWhat: Font { Font.scaled(size: Theme.mac ? 17 : 19, weight: .semibold) }
         public static var heroMeta: Font { Font.scaled(size: Theme.mac ? 13 : 15) }
         public static var code: Font { Font.scaled(size: Theme.mac ? 12.5 : 13.5, design: .monospaced) }
-        public static var tool: Font { Font.scaled(size: Theme.mac ? 13 : 14) }
+        public static var tool: Font { Font.small(Theme.mac ? 13 : 14) }
     }
 
     /// Geist Mono, only for times, amounts, counts, commands and code. Follows the text size like the text around it.

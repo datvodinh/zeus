@@ -102,7 +102,7 @@ func New(send func(ctx context.Context, f *pb.HostFrame) error, serve func(ctx c
 	return t
 }
 
-// Close ends the tunnel: frames still waiting to be served are dropped.
+// Close ends the tunnel: frames still waiting to be served are dropped, and calls still waiting for a reply end.
 func (t *Tunnel) Close() { t.once.Do(func() { close(t.done) }) }
 
 // Send sends a frame nothing answers.
@@ -135,15 +135,27 @@ func (t *Tunnel) CallFor(ctx context.Context, f *pb.HostFrame, wait time.Duratio
 	defer timer.Stop()
 	select {
 	case r := <-ch:
-		if r.ErrorCode != "" {
-			return nil, &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage}
-		}
-		return r.Body, nil
+		return answer(r)
 	case <-timer.C:
 		return nil, &wire.Error{Code: "unavailable", Message: "the other end did not answer", Reason: "timeout"}
+	case <-t.done:
+		select {
+		case r := <-ch:
+			return answer(r)
+		default:
+		}
+		return nil, &wire.Error{Code: "unavailable", Message: "the other end is away", Reason: "away"}
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+}
+
+// answer is what a reply gives the call that waited for it.
+func answer(r *pb.HostFrame) ([]byte, error) {
+	if r.ErrorCode != "" {
+		return nil, &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage}
+	}
+	return r.Body, nil
 }
 
 // Got takes a frame from the other end. A reply goes to the call that waits for it. A frame that asks for an answer

@@ -22,7 +22,7 @@ struct GrayBubble<Head: View, Content: View>: View {
         HugColumn(spacing: 4) {
             if !label.isEmpty {
                 Text(label)
-                    .font(.scaled(size: 13, weight: .semibold))
+                    .font(.small(13, weight: .semibold))
                     .foregroundStyle(Theme.text2)
                     .accessibilityIdentifier("bubble-label")
             }

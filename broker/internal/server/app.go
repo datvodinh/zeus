@@ -101,6 +101,10 @@ func (h gatewayHost) SetRemoteDesktop(ctx context.Context, who auth.Identity, id
 	return h.s.remote.Switch(ctx, who, id, on)
 }
 
+func (h gatewayHost) SetScreenSnapshots(ctx context.Context, who auth.Identity, id string, on bool) error {
+	return h.s.snapshots.Switch(ctx, who, id, on)
+}
+
 func (h gatewayHost) RemoteWatch(ctx context.Context, v desktops.Viewer, w *pb.RemoteWatch) (*pb.ScreenLive, error) {
 	if !w.On {
 		h.s.remote.Leave(ctx, v, w.Machine)

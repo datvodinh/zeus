@@ -22,10 +22,10 @@ tests live beside the code they test (`docs/engineering/testing.md`).
 - `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners (pull requests that touch the apps, and dispatch).
   A test that reads the text of a page in a web view has the runner evaluate its queries (`XCTDisableRemoteQueryEvaluation`,
   as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s.
-  XCTest then cannot answer the notifications alert of a first launch, which takes whichever tap comes after it, so
-  `AppCase.launch` has a Debug app not ask in such a test (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`). It
-  reads and taps inside the page last: on the runner's simulator a stuck Screen Time service soon leaves the app unable
-  to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
+  `AppCase.launch` has a Debug app never ask for notifications (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`):
+  the alert of a first launch takes whichever tap comes after it, and XCTest answering it can jam the test runner. A
+  test that reads a page reads and taps inside it last: on the runner's simulator a stuck Screen Time service soon
+  leaves the app unable to take a tap after that. The first test to open the app on the runner's iPad takes its slow first launch (two to
   three minutes), so a class's first desk test, by name, is a short one (`ArtifactsTests`, `ArtifactKindsTests`). On
   the iPad simulator GitHub runs, a key `typeKey` presses with no text field focused (Escape) never reaches the app,
   whichever side evaluates the queries, while its touches and the text typed into a field do: it shows the software

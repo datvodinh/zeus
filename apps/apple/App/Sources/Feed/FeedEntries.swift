@@ -18,6 +18,19 @@ struct FeedEntry: Identifiable {
     var sent: [Int] = []
     /// It is a message sent on that stands for its turn's "Sent to" row, which takes its place.
     var alone = false
+    /// The thread reports that its answer holds as "From" lines (`ReportFold`), drawn under it.
+    var froms: [Int] = []
+    /// What the chat draws of a thread's report on this row.
+    var report = Report.none
+}
+
+/// A thread's report in the project chat on the iPhone and iPad: its words live in the thread.
+enum Report {
+    case none
+    /// Its line sits under the coordinator's answer: only what the report made is drawn here.
+    case folded
+    /// No answer followed it: its own line, where it arrived.
+    case lone
 }
 
 /// What an entry needs to know to leave out a row that draws nothing.
@@ -33,7 +46,9 @@ struct FeedSight {
 extension FeedEntry {
     /// The entries of a feed: a row that draws nothing is left out, so no entry leaves an empty gap in the stack, and
     /// so is a message sent on that joined its turn's "Sent to" row.
-    static func list(_ rows: [FeedRow], layout: FeedLayout, sight: FeedSight, sent: [Int: [Int]] = [:]) -> [FeedEntry] {
+    static func list(
+        _ rows: [FeedRow], layout: FeedLayout, sight: FeedSight, sent: [Int: [Int]] = [:], reports: ReportFold.Plan? = nil
+    ) -> [FeedEntry] {
         let joined = Set(sent.values.joined())
         var out: [FeedEntry] = []
         out.reserveCapacity(rows.count)
@@ -42,10 +57,18 @@ extension FeedEntry {
             let mark = layout.timeMarks[id]
             let carried = sent[i] ?? []
             if joined.contains(i), carried.isEmpty { continue }
+            var report = Report.none
+            if let reports, case .report = reportKind(r) {
+                report = reports.folded.contains(i) ? .folded : .lone
+                if report == .folded, !makes(r), mark == nil { continue }
+            }
             guard mark != nil || draws(r, sight) else { continue }
             var anchor = id
             if case .item(.question(_, _, let q)) = r { anchor = "q:\(q.id)" }
-            out.append(FeedEntry(id: id, index: i, mark: mark, anchor: anchor, sent: carried, alone: carried.first == i))
+            out.append(
+                FeedEntry(
+                    id: id, index: i, mark: mark, anchor: anchor, sent: carried, alone: carried.first == i,
+                    froms: reports?.under[i] ?? [], report: report))
         }
         return out
     }
@@ -62,6 +85,21 @@ extension FeedEntry {
         case .relay: return .relay
         default: return .other
         }
+    }
+
+    /// What each row is to the chat's folding of thread reports: the coordinator's words are an answer, a thread's
+    /// post is a report, and your message ends what the next answer can hold.
+    static func reportKind(_ r: FeedRow) -> ReportFold.Kind {
+        guard case .item(.message(_, _, let author, _, let text, _, _, _, _, _, let thread, _, _)) = r else { return .other }
+        if author == "human" { return .person }
+        if author == "thread", !thread.isEmpty { return .report(thread: thread) }
+        return author == "coordinator" && !text.isEmpty ? .answer : .other
+    }
+
+    /// A message made something besides its words: an output, a file or an artifact, which show where it arrived.
+    static func makes(_ r: FeedRow) -> Bool {
+        guard case .item(.message(_, _, _, _, _, _, _, let outputs, let files, let artifacts, _, _, _)) = r else { return false }
+        return !outputs.isEmpty || !files.isEmpty || !artifacts.isEmpty
     }
 
     /// False only for a row `FeedRowView` draws nothing for. Keep the two in step: a row wrongly kept leaves a gap,

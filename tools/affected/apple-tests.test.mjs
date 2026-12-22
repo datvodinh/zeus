@@ -89,6 +89,20 @@ test("a feature folder runs the classes named after it, its test folder, its lis
   assert.deepEqual(picked(r, ["apps/apple/App/Sources/Features/Overview/Home.swift"]), SMOKE);
 });
 
+test("the feed that draws the chat and the threads runs the chat's and the threads' classes", () => {
+  const r = tree();
+  assert.deepEqual(picked(r, ["apps/apple/App/Sources/Feed/FeedRow.swift"]), [
+    "ChatTests",
+    "MarkdownTests",
+    "MessagesTests",
+    "SignInTests",
+    "ProjectsTests",
+    "ThreadTests",
+    "SettingsTests",
+    "StepsTests",
+  ]);
+});
+
 test("the core, the wire types, shared Swift and the workflow run the smoke set", () => {
   const r = tree();
   for (const path of [

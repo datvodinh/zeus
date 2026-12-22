@@ -125,6 +125,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
 		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, SignIns: old.SignIns,
 		Remote: f.GetScreen().GetRemote() != nil, RemoteCodecs: checkedCodecs(f.GetScreen().GetRemote().GetCodecs()), RemoteOn: old.RemoteOn,
+		Snapshots: f.GetScreen().GetSnapshots().GetState() == "off", SnapshotsWhy: snapshotsWhy(f.GetScreen().GetSnapshots()), SnapshotsOn: old.SnapshotsOn, SnapshotsStillMs: old.SnapshotsStillMs,
 	})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	cert, err := s.ca.ClientCert(d.ID, pub)

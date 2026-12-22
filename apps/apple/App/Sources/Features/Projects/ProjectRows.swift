@@ -258,7 +258,7 @@ struct MascotPicker: View {
                         VStack(spacing: 6) {
                             MochiBust(look: l.key, tone: tone, size: 72)
                                 .overlay(Circle().stroke(Theme.text, lineWidth: look == l.key ? 2.5 : 0).padding(-4))
-                            Text(l.name).font(.scaled(size: 13)).foregroundStyle(look == l.key ? Theme.text : Theme.text2).lineLimit(1)
+                            Text(l.name).font(.small(13)).foregroundStyle(look == l.key ? Theme.text : Theme.text2).lineLimit(1)
                         }
                     }
                     .buttonStyle(.plain)

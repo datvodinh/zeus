@@ -55,7 +55,8 @@ struct FeedView: View {
             inThread: inThread, inTurn: live?.thread?.inTurn ?? false, failedThread: live?.thread?.state == "failed",
             openThought: marks.openThought, tagged: tagged, pulls: pulls)
         let sent: [Int: [Int]] = inThread || !Voices.on ? [:] : SentTo.rows(rows.map(FeedEntry.sentKind))
-        let entries = FeedEntry.list(rows, layout: layout, sight: sight, sent: sent)
+        let reports = inThread || !Voices.on ? nil : ReportFold.plan(rows.map(FeedEntry.reportKind))
+        let entries = FeedEntry.list(rows, layout: layout, sight: sight, sent: sent, reports: reports)
         let continued = FeedLayout.continued(entries, rows: rows)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
@@ -68,13 +69,11 @@ struct FeedView: View {
                     if !e.alone {
                         FeedRowView(
                             row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
-                            tagged: tagged, continued: continued.contains(e.id)
+                            tagged: tagged, continued: continued.contains(e.id), report: e.report
                         )
                         .modifier(FoundFill(on: e.id == found))
                     }
-                    if !e.sent.isEmpty {
-                        SentRow(row: e.id, relays: e.sent.compactMap { RelayNote(rows[$0]) }, project: project)
-                    }
+                    if !e.froms.isEmpty || !e.sent.isEmpty { threadLines(e, rows) }
                     if e.id == lastAgent { gitRow }
                 }
                 .modifier(FoundMark(id: e.id))
@@ -99,6 +98,23 @@ struct FeedView: View {
         }
         .environment(\.feedWidth, width)
         .environment(\.gitPlace, GitPlace(project: project, stream: stream, pulls: pulls))
+    }
+
+    /// Under the coordinator's answer, one line for each thread that reported and each it sent words to.
+    private func threadLines(_ e: FeedEntry, _ rows: [FeedRow]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(e.froms, id: \.self) { i in
+                if case .item(.message(let id, let ts, _, _, _, _, _, _, _, _, let thread, let title, _)) = rows[i] {
+                    ThreadLine(target: ThreadTarget(thread: thread, kind: .report, message: id, ts: ts), title: title)
+                }
+            }
+            ForEach(ReportFold.latest(e.sent.map { RelayNote(rows[$0])?.thread ?? "" }).map { e.sent[$0] }, id: \.self) { i in
+                if let r = RelayNote(rows[i]) {
+                    ThreadLine(target: ThreadTarget(thread: r.thread, kind: .sent, message: r.id, ts: r.ts), title: r.title)
+                }
+            }
+        }
+        .padding(.top, -6)
     }
 
     /// A thread's pull requests and how much it changes, under its last message.
@@ -157,7 +173,7 @@ struct FeedLayout {
             if e.mark != nil { marked.insert(speakers.count) }
             speakers.append(e.alone ? "" : speaker(rows[e.index]))
             ids.append(e.id)
-            if !e.sent.isEmpty, !e.alone {
+            if !e.sent.isEmpty || !e.froms.isEmpty, !e.alone {
                 speakers.append("")
                 ids.append("")
             }

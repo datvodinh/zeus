@@ -310,3 +310,15 @@ The Mac's window and the wide web draw the desk for a pointer and a keyboard
 | The Mac's popovers | A popover's own layout: a plain title, no round Close | Project Settings and the model picker open as popovers at their controls, holding the pages the iPhone's sheets hold (the model picker keeps its round Close and its header) |
 | An iPad's desk | The same desk at touch sizes | Unchanged by design: 306 sidebar that does not drag, the centered capsule, the one-row message box, Inbox pushing its pages |
 | Tests on the Mac | Every new part checked by a run | The widths, the next project and the sizes are unit-tested (`AppRulesTests`), and the picture run takes the window, Settings' tabs, the dialogs, the pane's Files, Details in the pane and the two popovers (`mac_pictures_desk.py`). The pointer's bar, the menu bar's new commands, the sidebar's drag and its arrow keys have no UI test: `MacKeyboardTests` and its like still wait for a Test action on `AppMac` |
+
+## Pictures of a computer's own screen (2026-12-22)
+
+The Machines page's pictures ([desktops.md](../product/infrastructure/desktops.md#pictures-of-a-computers-own-screen)).
+What is not built:
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| Wayland | A picture of a Wayland desktop | None: a Wayland session says `wayland` and sends nothing, since the X11 root window of XWayland shows only X11 programs. It needs the desktop portal's screenshot with the person's consent, or PipeWire |
+| A lock the desktop does not report | Never a picture of a locked screen | Linux reads the X screen saver and systemd-logind's `LockedHint`; a desktop that locks without telling either is not seen locked. macOS and Windows read the session's own lock; only the idle rule then covers a computer that locked and sits for under 2 minutes |
+| Tested on real computers | Each OS's capture, idle and lock readings run on that OS | Linux runs against Xvfb in the tests; macOS and Windows build and are checked by hand only (no Screen Recording grant or lock screen in CI) |
+| Several displays | A picture of each | The primary display only (Linux: the whole X screen) |

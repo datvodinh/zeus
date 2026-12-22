@@ -9,6 +9,7 @@ require (
 	github.com/coder/websocket v1.8.15
 	github.com/ebitengine/purego v0.9.1
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jezek/xgb v1.3.1
 	github.com/quic-go/quic-go v0.59.1
 	github.com/ulikunitz/xz v0.5.15
 	golang.org/x/crypto v0.60.0

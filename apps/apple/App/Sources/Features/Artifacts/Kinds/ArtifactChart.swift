@@ -89,8 +89,8 @@ struct ChartLegend: View {
         ForEach(Array(items.enumerated()), id: \.offset) { _, it in
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(ChartWords.shade(it.shade)).frame(width: 10, height: 10)
-                Text(it.name).font(.scaled(size: 13)).foregroundStyle(Theme.text2).lineLimit(1)
-                if !it.value.isEmpty { Text(it.value).font(.scaled(size: 13, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.text) }
+                Text(it.name).font(.small(13)).foregroundStyle(Theme.text2).lineLimit(1)
+                if !it.value.isEmpty { Text(it.value).font(.small(13, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.text) }
             }
         }
     }

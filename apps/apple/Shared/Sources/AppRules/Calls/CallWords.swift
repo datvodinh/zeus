@@ -111,13 +111,19 @@ public enum CallWords {
         return String(format: "%d:%02d", s / 60, s % 60)
     }
 
-    public static func diffStat(_ diff: String) -> String {
+    /// The lines a diff adds and removes.
+    public static func diffCounts(_ diff: String) -> (added: Int, removed: Int) {
         var a = 0
         var d = 0
         for l in diff.split(separator: "\n", omittingEmptySubsequences: false) {
             if l.hasPrefix("+"), !l.hasPrefix("+++") { a += 1 } else if l.hasPrefix("-"), !l.hasPrefix("---") { d += 1 }
         }
-        return "+\(a) \u{2212}\(d)"
+        return (a, d)
+    }
+
+    public static func diffStat(_ diff: String) -> String {
+        let c = diffCounts(diff)
+        return "+\(c.added) \u{2212}\(c.removed)"
     }
 
     /// A finished call's result in a word: the lines an edit changed, the tests a command counted, its exit code.

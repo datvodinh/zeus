@@ -40,7 +40,7 @@ struct AccountLook: View {
                     )
                     .padding(5)
                 Text(m.name)
-                    .font(.scaled(size: 13, weight: on ? .semibold : .regular))
+                    .font(.small(13, weight: on ? .semibold : .regular))
                     .foregroundStyle(on ? Theme.text : Theme.text2)
             }
             .frame(maxWidth: .infinity)

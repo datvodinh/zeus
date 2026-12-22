@@ -61,7 +61,9 @@ func TestACommentWakesTheThreadThatAnswersIt(t *testing.T) {
 	if comment(answered).GetAnsweredIn() != 2 {
 		t.Fatalf("answered in v%d, want v2", comment(answered).GetAnsweredIn())
 	}
-	answers := app.Latest(chat, func(ev *pb.StreamEvent) bool { return comment(ev).GetReplyTo() == asked.GetId() })
+	isAnswer := func(ev *pb.StreamEvent) bool { return comment(ev).GetReplyTo() == asked.GetId() }
+	app.Wait(chat, 10*time.Second, "the answer itself", isAnswer)
+	answers := app.Latest(chat, isAnswer)
 	if len(answers) != 1 {
 		t.Fatalf("%d answers on the chat stream, want 1", len(answers))
 	}
@@ -94,6 +96,8 @@ func TestACommentWakesTheThreadThatAnswersIt(t *testing.T) {
 	if res, _ := read[0]["result"].(string); !strings.Contains(res, asked.GetId()) || !strings.Contains(res, `"sent_to_agent":true`) || !strings.Contains(res, "Nice chart.") {
 		t.Fatalf("artifact_comments answered %q", res)
 	}
+	// The answer reaches the app before the agent's own call returns and is logged.
+	stack.Eventually(t, 10*time.Second, "the agent's artifact_reply", func() bool { return len(mcpCalls(m, "artifact_reply")) > 0 })
 	if r := mcpCalls(m, "artifact_reply"); len(r) != 1 || r[0]["is_error"] == true {
 		t.Fatalf("artifact_reply: %v", r)
 	}

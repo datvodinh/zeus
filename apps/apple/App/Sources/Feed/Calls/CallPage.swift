@@ -101,7 +101,7 @@ private struct CallSection<Content: View>: View {
                     .truncationMode(.head)
                 Spacer(minLength: 0)
                 if !extra.isEmpty {
-                    Text(verbatim: extra).font(mono ? Theme.mono(14) : Font.scaled(size: 13)).foregroundStyle(mono ? Theme.text2 : Theme.text3).lineLimit(1)
+                    Text(verbatim: extra).font(mono ? Theme.mono(14) : Font.small(13)).foregroundStyle(mono ? Theme.text2 : Theme.text3).lineLimit(1)
                 }
                 if !copy.isEmpty { CopyButton(text: copy) }
             }

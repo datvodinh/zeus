@@ -60,8 +60,8 @@ class AppCase: XCTestCase {
             a.launchEnvironment["E2E_COOKIE"] = cookie
         }
         if setup { a.launchEnvironment["E2E_SETUP"] = broker.setupToken }
-        // XCTest answers the notifications alert only when the app evaluates the queries (`readPagesInTheRunner`).
-        if UserDefaults.standard.bool(forKey: "XCTDisableRemoteQueryEvaluation") { a.launchEnvironment["E2E_NO_NOTIFICATIONS"] = "1" }
+        // The notifications alert comes up in the middle of a run's first tests, and answering it can jam the test runner.
+        a.launchEnvironment["E2E_NO_NOTIFICATIONS"] = "1"
         a.launch()
         app = a
         if state == nil { try await settle() }
@@ -253,10 +253,32 @@ class AppCase: XCTestCase {
         see(el("inbox-list"))
     }
 
-    /// iPhone: the Machines tab, or the Agents or Connections page pushed from its list.
+    /// iPhone: the Machines tab, or its Agents page, or the Connections page from the plus menu.
     func openMachines(_ page: String = "machines") {
         tab("Machines")
-        if page != "machines" { tap("open-\(page)") }
+        if page == "credentials" { openConnections() } else if page != "machines" { tap("open-\(page)") }
+    }
+
+    /// iPhone: the plus menu's Connections, from the Machines tab.
+    func openConnections() {
+        tap("machines-plus")
+        tap("open-credentials")
+    }
+
+    /// Opens the Add Machine sheet: the plus menu on iPhone, the plus on the desk.
+    func addMachine() {
+        if wide {
+            tap("add-machine")
+        } else {
+            tap("machines-plus")
+            tap("menu-add-machine")
+        }
+    }
+
+    /// A machine's page: an item of its ••• menu on iPhone, a row on the desk.
+    func machineMenu(_ item: String) {
+        if !wide { tap("machine-menu") }
+        tap(item)
     }
 
     /// Picks a segment of the segmented control on screen.

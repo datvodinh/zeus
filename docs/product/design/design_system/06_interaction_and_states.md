@@ -163,7 +163,7 @@ Command or Control, less the ones a browser keeps for itself (`app/mac/keys.ts`)
 - One slow motion in an empty scene, and 0.25 s between Mochi's states.
 - Nothing moves the layout. A row that opens does not move its own line, and an open row stays open when it
   scrolls away and back. The plan opens over the thread, which holds still under it. Folded text (a brief, a
-  relay) opens and closes in the Move motion.
+  relay) and a group of steps opened under its line open and close in the Move motion.
 - On the web (`app/styles/interaction/motion.css`, view transitions; design system 67): at phone width a pushed page
   is solid and slides in from the right over the one it leaves, which shifts a third left and dims, 0.3 s. Going
   back is the same move in reverse, from the browser's Back and from the page's own Back button alike, and both

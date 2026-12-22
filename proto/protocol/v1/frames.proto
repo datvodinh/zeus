@@ -4,7 +4,6 @@ syntax = "proto3";
 
 package protocol.v1;
 
-import "protocol/v1/common.proto";
 import "protocol/v1/coordinator.proto";
 import "protocol/v1/desktops.proto";
 import "protocol/v1/events.proto";
@@ -171,6 +170,8 @@ message Request {
     RemoteAnswer remote_answer = 184;
     // daemon: where its remote desktop stands
     RemoteReport remote_report = 185;
+    // daemon: where the pictures of its own screen stand
+    SnapshotReport snapshot_report = 186;
   }
 }
 
@@ -270,6 +271,7 @@ message Event {
     EditorStop editor_stop = 37;
     ProjectForget project_forget = 38;
     RemoteSwitch remote_switch = 39;
+    SnapshotSwitch snapshot_switch = 40;
   }
 }
 

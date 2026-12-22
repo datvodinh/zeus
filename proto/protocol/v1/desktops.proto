@@ -4,8 +4,6 @@ syntax = "proto3";
 
 package protocol.v1;
 
-import "protocol/v1/common.proto";
-
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
@@ -76,6 +74,18 @@ message RemoteReport {
   string state = 1;
   string reason = 2;
   repeated string codecs = 3;
+}
+
+// SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
+// (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
+message SnapshotSwitch {
+  bool on = 1;
+}
+
+// SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
+message SnapshotReport {
+  string state = 1;
+  string reason = 2;
 }
 
 // RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
@@ -170,4 +180,29 @@ message ScreenFrame {
   string desktop = 7;
   // A 320 px thumbnail for lists (ScreenWatch thumb).
   bool thumb = 8;
+}
+
+// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
+// An agent's sandbox is only watched; only the real screen is driven by a person.
+message Desktop {
+  string id = 1;
+  string machine = 2;
+  // sandbox | host
+  string kind = 3;
+  // The computer's own screen that stays (the real screen), not an agent's.
+  bool standing = 4;
+  // off | booting | ready
+  string state = 5;
+  // none | agent | you
+  string driver = 6;
+  // The thread whose agent has it.
+  string thread = 7;
+  string thread_title = 8;
+  // The thread's title, "Sandbox" or "Real screen".
+  string title = 9;
+  // Machines only, never in chat or threads.
+  string driver_harness = 10;
+  string run = 11;
+  int32 width = 12;
+  int32 height = 13;
 }

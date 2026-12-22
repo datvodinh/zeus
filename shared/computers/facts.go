@@ -29,6 +29,14 @@ type Facts struct {
 	Remote       bool     `json:"remote,omitempty"`
 	RemoteCodecs []string `json:"remoteCodecs,omitempty"`
 	RemoteOn     bool     `json:"remoteOn,omitempty"`
+	// Snapshots: the daemon can take pictures of its own screen; SnapshotsWhy says why it cannot (platform, display,
+	// wayland, permission) and is empty for a daemon that does not say. SnapshotsOn is your switch for them,
+	// SnapshotsStillMs when the newest was taken since it went on (unix ms; the picture itself is never stored).
+	Snapshots    bool   `json:"snapshots,omitempty"`
+	SnapshotsWhy string `json:"snapshotsWhy,omitempty"`
+	SnapshotsOn  bool   `json:"snapshotsOn,omitempty"`
+
+	SnapshotsStillMs int64 `json:"snapshotsStillMs,omitempty"`
 	// Editor: the daemon was started with an editor's command (VS Code) you may open from the web app.
 	Editor bool `json:"editor,omitempty"`
 	// Commands a capability node answers.

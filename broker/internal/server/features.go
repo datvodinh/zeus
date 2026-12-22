@@ -21,6 +21,7 @@ import (
 	"example.com/app/broker/pkg/models"
 	"example.com/app/broker/pkg/pushgate"
 	"example.com/app/broker/pkg/remotedesktop"
+	"example.com/app/broker/pkg/snapshots"
 	"example.com/app/project/agents"
 	"example.com/app/project/projects"
 	"example.com/app/project/side"
@@ -56,6 +57,8 @@ type controlSide struct {
 	push *pushgate.Service
 	// remote is each computer's remote desktop: your switch, where it stands, its newest still.
 	remote *remotedesktop.Service
+	// snapshots are the pictures of each computer's own screen, held in memory only.
+	snapshots *snapshots.Service
 }
 
 // edge is the sockets: they route requests to both sides, and become the relay.
@@ -107,6 +110,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.machines = fleet.NewMachines(q, pool, s.ca, online, pair, f.installs, machinesHost{s})
 	f.remote = remotedesktop.New(pool, q, s.auth, online, machinesHost{s})
 	f.remote.Media, f.remote.Workspace = cfg.Media, s.ca.Fingerprint()
+	f.snapshots = snapshots.New(pool, q, s.auth, online, machinesHost{s})
 	f.Side = side.New(side.Config{
 		HandBack:    cfg.HandBack,
 		ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait, Retention: cfg.Retention,
