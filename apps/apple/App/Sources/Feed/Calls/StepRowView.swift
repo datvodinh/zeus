@@ -198,6 +198,8 @@ private struct StepShot: View {
                     .scaledToFill()
                     .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 150)
                     .clipped()
+                    // Clipping hides what the picture has past its 150 but still takes touches there, over the row above.
+                    .allowsHitTesting(false)
                     .background(Theme.bg3)
                     .accessibilityLabel(step.label)
                     .accessibilityIdentifier("step-picture")

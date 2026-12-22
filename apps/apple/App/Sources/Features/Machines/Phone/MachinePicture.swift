@@ -59,6 +59,7 @@
         private func fill(_ image: PlatformImage) -> some View {
             Color.clear.overlay { Image(platform: image).resizable().scaledToFill() }
                 .clipped()
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
 
