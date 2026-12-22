@@ -5,6 +5,18 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.23.0 (2026-12-22)
+
+### Web and desktop
+
+- A worker's page has a Name field: rename a worker after it joined. Agents' "Runs on" lists and connections that
+  name the worker follow the new name.
+
+### Broker
+
+- `machine.decide` with `update` takes `name`. A daemon that is connected takes the new name at once, so its next
+  runs carry it.
+
 ## 1.22.1 (2026-12-22)
 
 ### Other changes
