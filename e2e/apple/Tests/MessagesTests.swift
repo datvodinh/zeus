@@ -83,12 +83,13 @@ final class MessagesTests: ShotCase {
         hold(message("Also check Firefox"))
         tap("message-delete")
         see(el("deleted-message"))
-        shot("Deleted")
+        // Undo lasts five seconds: the board waits for the second delete, which is kept.
         tap("undo-delete")
         see(message("Also check Firefox"))
         hold(message("Also check Firefox"))
         tap("message-delete")
         see(el("deleted-message"))
+        shot("Deleted")
         gone(el("deleted-message"), 20)
         XCTAssertFalse(message("Also check Firefox").exists)
 
