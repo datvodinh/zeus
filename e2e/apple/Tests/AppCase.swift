@@ -376,19 +376,19 @@ enum Stop {
         let description = "stopped at the first failed check"
     }
 
-    /// What tearDown tells XCTest, built again so it carries nothing that stops the test.
-    struct Failure: Sendable {
-        let type: Int
+    /// What tearDown tells XCTest: the failure built again, so it carries nothing that stops the test.
+    struct Failure: @unchecked Sendable {
+        let type: XCTIssue.IssueType
         let text: String
         let detail: String?
-        let file: String?
-        let line: Int
+        let context: XCTSourceCodeContext
+        let error: (any Error)?
+        let attachments: [XCTAttachment]
 
         var issue: XCTIssue {
-            let at = file.map { XCTSourceCodeLocation(filePath: $0, lineNumber: line) }
-            return XCTIssue(
-                type: XCTIssue.IssueType(rawValue: type) ?? .assertionFailure, compactDescription: text,
-                detailedDescription: detail, sourceCodeContext: XCTSourceCodeContext(location: at))
+            XCTIssue(
+                type: type, compactDescription: text, detailedDescription: detail, sourceCodeContext: context,
+                associatedError: error, attachments: attachments)
         }
     }
 
@@ -409,10 +409,9 @@ enum Stop {
 
     /// Holds a test's first failure for tearDown and drops the ones after it; false once tearDown has told XCTest.
     static func keep(_ issue: XCTIssue) -> Bool {
-        let at = issue.sourceCodeContext.location
         let failure = Failure(
-            type: issue.type.rawValue, text: issue.compactDescription, detail: issue.detailedDescription,
-            file: at?.fileURL.path, line: at?.lineNumber ?? 0)
+            type: issue.type, text: issue.compactDescription, detail: issue.detailedDescription,
+            context: issue.sourceCodeContext, error: issue.associatedError, attachments: issue.attachments)
         return state.withLock { s in
             if s.told { return false }
             if !s.failed { s.first = failure }

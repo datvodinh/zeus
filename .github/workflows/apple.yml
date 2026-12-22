@@ -299,10 +299,6 @@ jobs:
             tail -n 15 "$RUNNER_TEMP/build-$f.log"
           done
           [ $ios = 0 ] && [ $mac = 0 ]
-      - name: PROBE start the simulator behind the stack's steps (temporary)
-        if: env.PHONE != '' && env.BUILD_ONLY != 'true'
-        run: |
-          nohup sh -c 'xcrun simctl bootstatus "$PHONE" -b 2>&1 | while IFS= read -r l; do echo "$(date +%T) $l"; done; echo "$(date +%T) booted"' > "$RUNNER_TEMP/boot.log" 2>&1 &
       - name: Postgres
         if: env.BUILD_ONLY != 'true'
         run: |
@@ -342,9 +338,7 @@ jobs:
           set -o pipefail
           # The simulator outlives runs: drop the last run's app and its data so the first test starts clean.
           # Uninstalling needs a booted simulator: boot it without a window and wait, then say what happened.
-          echo "PROBE $(date +%T) waiting for the simulator"
           xcrun simctl bootstatus "$PHONE" -b > /dev/null || echo "::warning::The iPhone simulator did not boot before the tests"
-          echo "PROBE $(date +%T) booted"; cat "$RUNNER_TEMP/boot.log" || true
           bundle="$(jq -r .bundleIdPrefix "$GITHUB_WORKSPACE/product.json")"
           xcrun simctl terminate "$PHONE" "$bundle" 2>/dev/null || true
           xcrun simctl uninstall "$PHONE" "$bundle" || echo "::warning::Could not uninstall the last run's app"
