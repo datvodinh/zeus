@@ -181,12 +181,13 @@ final class PlanShotsTests: ShotCase {
         tap("thread-capsule")
         gone(el("plan-panel"))
 
-        // The coordinator's notes are bubbles where they arrived (design system 67), among the thread's first rows,
-        // which the newer rows have pushed under the header and the strip: bring the conversation down by that much,
-        // so the picture shows one. A longer pull would close the thread.
+        // The coordinator's notes are among the thread's first rows: when newer rows have pushed them under the header,
+        // bring the conversation down by that much. At its top already, the same pull would close the thread.
         see(el("coordinator-note"), 30)
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: 200, dy: 420)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 560)))
+        if !el("thread-start-line").isHittable {
+            origin.withOffset(CGVector(dx: 200, dy: 420)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 560)))
+        }
         try await Task.sleep(for: .seconds(1))
         shot("ThreadCoordinatorNote")
         for _ in 0..<2 {

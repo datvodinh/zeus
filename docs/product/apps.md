@@ -719,8 +719,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   soft fill that wraps like the words, elsewhere a `TextRenderer` paints a white capsule with a hairline behind the
   tag's runs, the message icon in the text's color, a tag never breaking across lines and a name longer than the line
   cut at its end; a tap opens the thread. On the Mac a thread's own post is a gray bubble with the thread's
-  label on top (`ThreadLabel`), and a thread the coordinator started without naming it shows as a pill of its own (`ThreadPill`, design system 68); a thread that asks
-  shows only its "asks" label above the panel. The coordinator's tool calls are not shown in the chat. Files are
+  label on top (`ThreadLabel`), and a thread the coordinator started without naming it shows as a row of its own
+  (`ThreadPill`, design system 68: a small line on the iPhone and iPad, a pill on the Mac); a thread that asks shows only its "asks" label above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
   Questions are `QuestionPanel`s (`Feed/Question/QuestionPanel.swift`): one tap answers, the footer holds "Answer in
   your own words" (it puts the composer in answer mode), and the card folds to one line a question
@@ -953,7 +953,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   numbers each time they change (`FeedLaying.near`, `FeedLaying.far`). The page shows its
   skeleton from the first frame and cross-fades into the thread (`Loading(eager:)`). Its first row is how the thread
   started (`ThreadStart`, design system 67): who started it and when, your own messages with their files, then the
-  coordinator's brief in a gray bubble. A long brief is folded to six lines with Show more (`BriefText`; the rule
+  coordinator's brief: on the iPhone and iPad a bubble on the right with "Coordinator" under it (`ToldBubble`), on the
+  Mac a gray bubble on the left. A long brief is folded to six lines with Show more (`BriefText`; the rule
   is `BriefFold` in the shared rules, and `BriefFolds` keeps which are open so a row that scrolls away comes back
   the size it was left). Each run of calls in it is one line (`CallsLine` in `Feed/Calls/`, design system 66; the
   words are `CallWords` and `StepRows` in the shared rules). On iPhone and iPad it reads "Ran 14 steps ›" (and " · 1

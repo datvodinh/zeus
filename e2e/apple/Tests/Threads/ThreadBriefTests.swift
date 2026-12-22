@@ -51,8 +51,12 @@ final class ThreadBriefTests: ShotCase {
         see(el("thread-brief"), 30)
         let more = el("brief-more")
         see(more)
-        // The words' height, from under the label to the button: the bubble's own frame takes in the words cut away.
-        let words = { more.frame.minY - self.el("bubble-label").frame.maxY }
+        // The words' height, from the bubble's top to the button: the bubble's own frame takes in the words cut away.
+        let words = { more.frame.minY - self.el("thread-brief").frame.minY }
+        let who = el("bubble-label")
+        XCTAssertEqual(who.label, "Coordinator", "the brief says who told the thread")
+        XCTAssertGreaterThanOrEqual(who.frame.minY, more.frame.maxY - 1, "under its bubble, as its notes do")
+        if !wide { XCTAssertGreaterThan(who.frame.maxX, app.frame.width - 24, "on the right, where a thread is told things") }
         let folded = words()
         if shots { shot("ThreadBriefFolded") }
         XCTAssertEqual(more.label, "Show more")
