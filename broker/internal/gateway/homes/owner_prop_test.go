@@ -5,6 +5,7 @@ package homes
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"pgregory.net/rapid"
 
@@ -73,6 +74,56 @@ func TestARunIsNobodysOnlyWhenEveryHolderSaidSo(t *testing.T) {
 		}
 		for _, f := range here {
 			s.MachineGone(t.Context(), f.d)
+		}
+	})
+}
+
+// Bug: after a broker restart an agent's next command was "no such run": it came before its project's computer said hello.
+// Property: from the moment the computer that holds a run is connected, the run is found on it, whenever it says hello
+// and takes its first mirror; and not when it goes instead.
+func TestARunIsFoundFromTheMomentItsComputerIsConnected(t *testing.T) {
+	t.Parallel()
+	s := newService(t, dbtest.Pool(t))
+	n := 0
+	rapid.Check(t, func(rt *rapid.T) {
+		n++
+		var all []*far
+		owner := rapid.IntRange(0, 2).Draw(rt, "whose run it is")
+		goes := rapid.Bool().Draw(rt, "goes instead")
+		for i := range 3 {
+			f := connect(t, s, fmt.Sprintf("c%d-%d", n, i))
+			all = append(all, f)
+			f.answers(func(fr *pb.HostFrame) ([]byte, error) {
+				if fr.Kind == tunnel.KindOwns && i == owner {
+					return []byte("yes"), nil
+				}
+				return []byte("no"), nil
+			})
+			if err := s.SetProjectHome(t.Context(), fmt.Sprintf("p%d-%d", n, i), f.d.ID); err != nil {
+				rt.Fatalf("project home: %v", err)
+			}
+			delay := time.Duration(rapid.IntRange(0, 10).Draw(rt, "delay ms")) * time.Millisecond
+			go func() {
+				time.Sleep(delay)
+				if i == owner && goes {
+					f.goes()
+					return
+				}
+				if _, err := f.call(tunnel.KindHello, hello(t, 47)); err != nil {
+					t.Errorf("hello: %v", err)
+				}
+				s.tookMirror(s.of(f.d), [32]byte{1})
+			}()
+		}
+		want := all[owner].d.ID
+		if goes {
+			want = ""
+		}
+		if got := s.Owner(t.Context(), "run", fmt.Sprintf("r%d", n)); got != want {
+			rt.Fatalf("the run's computer is %q, want %q", got, want)
+		}
+		for _, f := range all {
+			f.goes()
 		}
 	})
 }

@@ -106,7 +106,11 @@ heartbeat reconciles both ways: a run the daemon holds that the broker has ended
 [hosts.md](hosts.md#following-the-coordinator)), and a run the
 broker shows as running that the daemon no longer holds (it restarted) is ended and its thread placed again
 ([placement.md](placement.md#moves-and-checkpoints)). Reconnects back off from 1 s to
-30 s. Requests made while the socket is down wait for the next connection and retry.
+30 s. Requests made while the socket is down wait for the next connection, and one whose connection ended before its
+answer goes out again on it. A running agent outlives the connection it was started on the same way: its next command,
+its agent tools and an approval it waits for wait too, and go on when the broker is back. Only an agent's tool call
+that was already sent is not repeated, since it may have been carried out: the agent is told to look before it does it
+again (`link.ErrMaybeDone`).
 
 ### What it reports
 

@@ -9,6 +9,10 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
+// HookWait is how long HookCommand waits for an answer before it refuses the step itself: longer than an approval
+// waits for a person, whose own answer then comes first.
+const HookWait = 31 * time.Minute
+
 // Spec says how to start one session.
 type Spec struct {
 	// Binary overrides the harness executable (tests point it at a fake).
@@ -28,7 +32,7 @@ type Spec struct {
 	HomeDir string
 	// MCP is a stdio MCP server the session gets as "agent" (or "coordinator" for hosts).
 	MCP *MCPServer
-	// HookCommand answers Claude Code PreToolUse hooks (stdin JSON in, decision JSON out).
+	// HookCommand answers Claude Code PreToolUse hooks (stdin JSON in, decision JSON out), within HookWait.
 	HookCommand []string
 	// Ask decides a permission request raised inside the harness protocol (Codex, ACP).
 	Ask func(ctx context.Context, a *pb.Approval) (allow bool, reason string)

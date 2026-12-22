@@ -43,6 +43,7 @@ type broker struct {
 	ack  func(ev *pb.RunEvents) uint64
 	http http.Handler
 	seen chan struct{}
+	url  string
 }
 
 func (b *broker) serve(_ context.Context, req *pb.Request) (*pb.Response, error) {
@@ -93,6 +94,19 @@ func (b *broker) await(t *testing.T, what string, pick func(*pb.Request) bool) *
 	}
 }
 
+// dial opens a connection to b, as the daemon does each time the one before ended.
+func (b *broker) dial(t *testing.T) *wire.Conn {
+	t.Helper()
+	ws, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(b.url, "http")+"/socket", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn := wire.New(ws)
+	go func() { _ = conn.Serve(context.WithoutCancel(t.Context())) }()
+	t.Cleanup(func() { conn.Close("test over") })
+	return conn
+}
+
 // newRunner is a runner connected to b, with its state and work under a temp folder.
 func newRunner(t *testing.T, b *broker, cfg Config) *Runner {
 	t.Helper()
@@ -121,15 +135,9 @@ func newRunnerWith(t *testing.T, b *broker, cfg Config, sidecarCmd []string) *Ru
 		_ = c.Serve(r.Context())
 	}))
 	t.Cleanup(srv.Close)
-	ws, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(srv.URL, "http")+"/socket", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	conn := wire.New(ws)
-	go func() { _ = conn.Serve(context.WithoutCancel(t.Context())) }()
-	t.Cleanup(func() { conn.Close("test over") })
+	b.url = srv.URL
 	l := link.New(srv.URL, func() (*tls.Config, error) { return nil, nil })
-	l.Connected(conn)
+	l.Connected(b.dial(t))
 	dir := t.TempDir()
 	if cfg.Dir == "" {
 		cfg.Dir = filepath.Join(dir, "state")

@@ -79,7 +79,7 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 	br, app := b.Owner()
 	pr := kit.NewProject(t, app, "Restart")
 	b.StartCoordinator(kit.CoordStart)
-	b.Pair(app, stack.MachineOpts{Name: "steady-box", Role: "code", Scenario: workerLong})
+	box := b.Pair(app, stack.MachineOpts{Name: "steady-box", Role: "code", Scenario: workerLong})
 	th := kit.StartThread(t, app, pr.Id, "start: steady")
 	app.Wait("thread:"+th.Id, 20*time.Second, "first tool", func(ev *pb.StreamEvent) bool {
 		tc := ev.GetToolCall()
@@ -89,6 +89,16 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 	app2 := br.Open()
 	app2.Subscribe("thread:"+th.Id, "chat:"+pr.Id)
 	kit.WaitFinished(t, app2, th.Id, 1)
+	// The run outlives the connection it was assigned on: its next command is asked on the new one and runs.
+	hooks := kit.Calls(box.Calls(), "hook")
+	if len(hooks) != 2 {
+		t.Fatalf("%d commands asked, want 2", len(hooks))
+	}
+	for _, c := range hooks {
+		if c["decision"] != "allow" {
+			t.Fatalf("a command of a run that lived through the restart was refused: %v", c["reason"])
+		}
+	}
 	evs := app2.Events("thread:" + th.Id)
 	kit.SeqsHold(t, b, "thread:"+th.Id, evs)
 	// Each of the two tool calls is stored going in progress once: nothing lost, nothing twice.

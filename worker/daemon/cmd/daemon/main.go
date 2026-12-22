@@ -26,6 +26,7 @@ import (
 	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/editor"
 	"example.com/app/worker/daemon/egress"
+	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/hook"
 	"example.com/app/worker/daemon/mcp"
 	"example.com/app/worker/daemon/runenv"
@@ -169,7 +170,7 @@ func main() {
 	case "hook":
 		_ = fs.Parse(args)
 		in, _ := io.ReadAll(os.Stdin)
-		res, err := toolsock.Call(*sock, toolsock.Request{Op: "hook", Hook: in}, 31*time.Minute)
+		res, err := toolsock.Call(*sock, toolsock.Request{Op: "hook", Hook: in}, harness.HookWait)
 		if err != nil {
 			_, _ = os.Stdout.Write(hook.Output(false, "The approval service is unreachable: "+err.Error()))
 			return

@@ -401,8 +401,9 @@ store`), and the next start tries again; the folder goes once it is empty.
 ## Upgrades
 
 Migrations (goose, embedded in the binary) run on start. Stop the broker, replace the binary, start it. Daemons keep
-retrying while it is down and reconnect by themselves; in-flight approvals that were waiting are lost and the asking
-tool call is denied, so the agent asks again. In the stack an upgrade is a new `BROKER_VERSION` and `mise run up`
+retrying while it is down and reconnect by themselves. Agents keep working: a command or an approval asked meanwhile
+waits for the broker, and an approval that was already in the Inbox still counts when you answer it afterwards
+([workers.md](workers.md#connection)). In the stack an upgrade is a new `BROKER_VERSION` and `mise run up`
 ([Released images](#released-images)).
 
 ### Updating

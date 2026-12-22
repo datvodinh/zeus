@@ -194,5 +194,7 @@ sequenceDiagram
 ```
 
 - Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](../../engineering/formal/README.md).
-- Requests carry no idempotency key (`Request.idem` was removed in contract v1.67: nothing read it). A retried app
+- Requests carry no idempotency key (`Request.idem` was removed in contract v1.67: nothing read it). A daemon sends a
+  request again when its connection ended before the answer, numbered anew by the next connection, except an agent's
+  tool call, which it never sends twice ([workers.md](workers.md#connection)). A retried app
   request can repeat a side effect, so the iPhone's Outbox looks for its message in the chat before it sends again.

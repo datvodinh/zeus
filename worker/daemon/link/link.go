@@ -49,17 +49,27 @@ func (l *Link) Dropped(conn *wire.Conn) {
 	l.mu.Unlock()
 }
 
-// Call sends a request on the current connection, waiting for one if the broker is away.
+// ErrMaybeDone answers an agent's tool call whose connection ended before the answer. Sent again it could start a
+// second thread or ask the person twice, so the agent is told instead.
+var ErrMaybeDone = errors.New("the connection to the broker ended before it answered, so this may be done already: look before you do it again")
+
+// Call sends a request on the current connection, waiting for one if the broker is away. A request whose connection
+// ends before the answer goes out again on the next one, except an agent's tool call (ErrMaybeDone).
 func (l *Link) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	for {
 		l.mu.Lock()
 		c, ch := l.conn, l.connCh
 		l.mu.Unlock()
 		if c != nil {
+			// Every connection numbers its own requests: the number this one had before may be another call's now.
+			req.Id = ""
 			res, err := c.Call(ctx, req)
 			var we *wire.Error
 			if err == nil || errors.As(err, &we) || ctx.Err() != nil {
 				return res, err
+			}
+			if req.GetAgentTool() != nil && errors.Is(err, wire.ErrUnanswered) {
+				return nil, ErrMaybeDone
 			}
 			// Connection dropped mid-call: wait for the next one and retry.
 		}

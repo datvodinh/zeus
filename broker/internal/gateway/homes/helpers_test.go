@@ -130,6 +130,12 @@ func (f *far) call(kind string, body []byte) ([]byte, error) {
 	return f.tun.Call(f.t.Context(), &pb.HostFrame{Kind: kind, Body: body})
 }
 
+// goes ends the computer's daemon session, as its socket closing does.
+func (f *far) goes() {
+	f.s.online.Remove(f.d)
+	f.s.MachineGone(context.Background(), f.d)
+}
+
 // ready is a connected computer the broker routes to, without the mirror a real one takes first.
 func ready(t *testing.T, s *Service, id string) *far {
 	t.Helper()
