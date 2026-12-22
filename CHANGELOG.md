@@ -5,6 +5,13 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.1 (2026-12-22)
+
+### iPhone, iPad and Mac
+
+- On the iPhone and iPad a thread's brief sits on the right like everything else the thread is told, with "Coordinator" under it.
+- On the iPhone and iPad a thread the coordinator started without naming it is a small line, "Check the receipts · Failed ›", with no box.
+
 ## 1.24.0 (2026-12-22)
 
 ### iPhone, iPad and Mac
