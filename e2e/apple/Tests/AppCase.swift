@@ -30,6 +30,7 @@ class AppCase: XCTestCase {
 
     override func tearDown() async throws {
         app?.terminate()
+        if let first = Stop.told() { record(first.issue) }
         if let broker, testRun?.hasSucceeded == false {
             let logs = XCTAttachment(string: await broker.logs())
             logs.name = "stack logs"
@@ -39,9 +40,9 @@ class AppCase: XCTestCase {
         await broker?.stop()
     }
 
-    /// A test keeps its first failure only: what fails after it is the helpers standing down (Stop, below).
+    /// A test keeps its first failure only, and tearDown is where XCTest hears of it (Stop, below).
     override nonisolated func record(_ issue: XCTIssue) {
-        if Stop.first() { super.record(issue) }
+        if !Stop.keep(issue) { super.record(issue) }
     }
 
     @discardableResult
@@ -367,28 +368,65 @@ class AppCase: XCTestCase {
     }
 }
 
-/// Whether the test on the run has failed. XCTest's own stop at the first failure (`continueAfterFailure = false`)
-/// runs tearDown from inside the failing call, where an async tearDown never starts, so the test sat until its time
-/// limit. The helpers stop the test instead: the plain ones do nothing more, the throwing ones end it.
+/// The test on the run's first failure. XCTest stops a test from inside the failing call: with
+/// `continueAfterFailure = false` at any failure, and always when a tap or a query fails inside XCTest. It runs
+/// tearDown right there, where an async tearDown never starts, so the test sat until its time limit.
 enum Stop {
     struct Stopped: Error, CustomStringConvertible {
         let description = "stopped at the first failed check"
     }
 
-    private static let failed = OSAllocatedUnfairLock(initialState: false)
+    /// What tearDown tells XCTest, built again so it carries nothing that stops the test.
+    struct Failure: Sendable {
+        let type: Int
+        let text: String
+        let detail: String?
+        let file: String?
+        let line: Int
 
-    static var on: Bool { failed.withLock { $0 } }
-
-    static func clear() { failed.withLock { $0 = false } }
-
-    /// True for a test's first failure only.
-    static func first() -> Bool {
-        failed.withLock { was in
-            let first = !was
-            was = true
-            return first
+        var issue: XCTIssue {
+            let at = file.map { XCTSourceCodeLocation(filePath: $0, lineNumber: line) }
+            return XCTIssue(
+                type: XCTIssue.IssueType(rawValue: type) ?? .assertionFailure, compactDescription: text,
+                detailedDescription: detail, sourceCodeContext: XCTSourceCodeContext(location: at))
         }
     }
 
+    private struct State: Sendable {
+        var failed = false
+        var first: Failure?
+        var told = false
+    }
+
+    private static let state = OSAllocatedUnfairLock(initialState: State())
+
+    /// So the helpers stop the test themselves: the plain ones do nothing more, the throwing ones end it.
+    static var on: Bool { state.withLock { $0.failed } }
+
+    static func clear() { state.withLock { $0 = State() } }
+
     static func check() throws { if on { throw Stopped() } }
+
+    /// Holds a test's first failure for tearDown and drops the ones after it; false once tearDown has told XCTest.
+    static func keep(_ issue: XCTIssue) -> Bool {
+        let at = issue.sourceCodeContext.location
+        let failure = Failure(
+            type: issue.type.rawValue, text: issue.compactDescription, detail: issue.detailedDescription,
+            file: at?.fileURL.path, line: at?.lineNumber ?? 0)
+        return state.withLock { s in
+            if s.told { return false }
+            if !s.failed { s.first = failure }
+            s.failed = true
+            return true
+        }
+    }
+
+    /// The failure to tell XCTest now; what fails from here on goes straight to it.
+    static func told() -> Failure? {
+        state.withLock { s in
+            s.told = true
+            defer { s.first = nil }
+            return s.first
+        }
+    }
 }
