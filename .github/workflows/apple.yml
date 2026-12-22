@@ -219,14 +219,18 @@ jobs:
         with:
           path: apps/apple/Shared/CoreFFI.xcframework
           key: coreffi-${{ hashFiles('apps/shared/**', 'proto/**') }}
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # Saved by the weekly run on main (the last step but one), so what it holds is at most a week old.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: env.BUILD_ONLY != 'true'
         with:
           path: |
             ~/.cache/go-build
             ~/Library/Caches/go-build
             ~/go/pkg/mod
-          key: apple-go-${{ hashFiles('**/go.sum') }}
+          key: apple-go-${{ hashFiles('**/go.sum') }}-${{ github.run_id }}
+          restore-keys: |
+            apple-go-${{ hashFiles('**/go.sum') }}
+            apple-go-
       # On a miss the core compiles through sccache, so the crates that did not change come from the Actions cache.
       # The cache is a speed-up only: without sccache, or when a build through it fails, the core builds plainly.
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
@@ -268,21 +272,25 @@ jobs:
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           echo "PAD=$pad" >> "$GITHUB_ENV"
           echo "iPhone $phone, iPad $pad"
-      - name: Build for testing (iPhone/iPad simulator and Mac)
+      # The Mac app is only compiled here, so one part does it: no iPhone test reads it.
+      - name: Build for testing (iPhone/iPad simulator, and the Mac in the first part)
         id: build
         working-directory: apps/apple
         run: |
           ios=0; mac=0
           : > "$RUNNER_TEMP/build-ios.log"
+          : > "$RUNNER_TEMP/build-mac.log"
           if [ -n "$PHONE" ] && [ "$IN_MAC_PICTURES" != "true" ]; then
             xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
               -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
               > "$RUNNER_TEMP/build-ios.log" 2>&1 || ios=1
           fi
-          xcodebuild build-for-testing -workspace App.xcworkspace -scheme AppMac -configuration Debug \
-            -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-            > "$RUNNER_TEMP/build-mac.log" 2>&1 || mac=1
+          if [ "$PART" = 1 ]; then
+            xcodebuild build-for-testing -workspace App.xcworkspace -scheme AppMac -configuration Debug \
+              -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
+              CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+              > "$RUNNER_TEMP/build-mac.log" 2>&1 || mac=1
+          fi
           for f in ios mac; do
             echo "== $f"; grep -E ' error: |error: ' "$RUNNER_TEMP/build-$f.log" | sort -u | head -n 150 || true
             tail -n 15 "$RUNNER_TEMP/build-$f.log"
@@ -436,6 +444,14 @@ jobs:
             ${{ runner.temp }}/build-*.log
             ${{ runner.temp }}/test-*.log
           retention-days: 5
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: always() && github.event_name == 'schedule' && matrix.shard == 1 && steps.stack.outcome == 'success'
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/Library/Caches/go-build
+            ~/go/pkg/mod
+          key: apple-go-${{ hashFiles('**/go.sum') }}-${{ github.run_id }}
       - name: Lint and the unit tests passed
         if: always() && (steps.lint.outcome == 'failure' || steps.wire.outcome == 'failure' || steps.unit.outcome == 'failure')
         env:

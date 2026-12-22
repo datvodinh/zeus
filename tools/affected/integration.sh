@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Run a Go module's packages that have integration tests; `go test ./...` already runs every other one.
+# Usage, in the module's folder: integration.sh [--list]. Each test has a database of its own (shared/db/dbtest),
+# so packages run side by side.
+set -euo pipefail
+packages="$(grep -rlE --include='*_test.go' '^//go:build .*\bintegration\b' . | sed -E 's|/[^/]*$||' | sort -u || true)"
+if [ -z "$packages" ]; then echo "no integration tests under $PWD" >&2 && exit 1; fi
+if [ "${1:-}" = --list ]; then echo "$packages" && exit 0; fi
+# shellcheck disable=SC2086 # one word a package
+exec go test -count=1 -tags integration $packages

@@ -47,9 +47,9 @@ test("a part outside the count is refused", () => {
   }
 });
 
-test("the real suite's four parts hold every package with tests once", () => {
+test("the real suite's six parts hold every package with tests once", () => {
   const r = repo();
-  const all = [1, 2, 3, 4].flatMap((n) => part(r, n, 4, SUITE));
+  const all = [1, 2, 3, 4, 5, 6].flatMap((n) => part(r, n, 6, SUITE));
   const withTests = readdirSync(SUITE, { recursive: true })
     .filter((f) => f.endsWith("_test.go"))
     .map((f) => `./${f.split("/").slice(0, -1).join("/") || "."}`);

@@ -273,10 +273,9 @@ final class SettingsTests: AppCase {
         at(from).press(forDuration: 0.1, thenDragTo: at(to), withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
-    func testAccountTextSizeAndTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
+    func testAccountTextSizeAndMochi() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
-        try await broker.machine("linux-02")
         try await launch()
         openSettings()
         see(text("Dana"))
@@ -304,7 +303,13 @@ final class SettingsTests: AppCase {
         app.navigationBars.buttons.firstMatch.tap()
         tap("account-done")
         gone(el("settings-phone"))
+    }
 
+    func testTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.machine("linux-02")
+        try await launch()
         openMachines()
         see(el("machine-card"))
         see(text("linux-02"))

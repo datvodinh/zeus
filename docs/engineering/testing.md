@@ -82,7 +82,7 @@ inside calls to a database or another computer, the decisions move into small fu
 | `apps/landing/` | None: a static site with no logic | | `pnpm --filter landing build` |
 
 `mise run test` runs every unit and in-process integration test and needs no Docker. `mise run integration` runs the
-Go modules again with the tests that need Postgres; it starts the Postgres of `e2e/compose.yaml`, and each test makes
+Go packages that have tests needing Postgres, side by side (`tools/affected/integration.sh`); it starts the Postgres of `e2e/compose.yaml`, and each test makes
 and drops its own database. `mise run //<lane>:check` runs the lane's unit tests after its lint and build.
 
 ## Integration tests on Postgres

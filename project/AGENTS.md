@@ -13,5 +13,5 @@ mise run //project:lint          # golangci-lint with the format check (tools/li
 mise run //project:compile       # go build ./...
 mise run //project:test          # unit, in-process integration and property tests: no Docker
 mise run //project:props         # the property tests (they run with test)
-mise run //project:integration   # every test, with the ones that need the Postgres of e2e/compose.yaml
+mise run //project:integration   # the packages with tests that need the Postgres of e2e/compose.yaml
 ```

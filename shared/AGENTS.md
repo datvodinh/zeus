@@ -11,7 +11,7 @@ mise run //shared:lint          # golangci-lint with the format check (tools/lin
 mise run //shared:compile       # go build ./...
 mise run //shared:test          # unit, in-process integration and property tests: no Docker
 mise run //shared:props         # the property tests (they run with test)
-mise run //shared:integration   # every test, with the ones that need the Postgres of e2e/compose.yaml
+mise run //shared:integration   # the packages with tests that need the Postgres of e2e/compose.yaml
 mise run //shared:sqlc:gen      # regenerate db/gen/store from migrations and queries
 mise run //shared:migrate       # apply migrations to $DATABASE_URL
 ```

@@ -4,8 +4,12 @@ import XCTest
 /// you back to the end; a message swiped right is replied to; what you were writing is still there when you come
 /// back; a held message opens the system's menu; pulling the chat down scrolls it and never closes it.
 final class ChatGestureTests: ShotCase {
-    func testScrollBackSwipeToReplyDraftsAndHold() async throws {
-        try XCTSkipIf(wide)
+    private var note: XCUIElement {
+        all("you-message").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch
+    }
+
+    /// Billing web's chat, open on ten notes: more than a screen of them.
+    private func openNotes() async throws {
         let billing = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         for i in 1...10 {
@@ -15,7 +19,11 @@ final class ChatGestureTests: ShotCase {
         try await launch()
         openChat("Billing web")
         see(text("Note 10"), 30)
-        let note = all("you-message").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch
+    }
+
+    func testScrollBackAndSwipeToReply() async throws {
+        try XCTSkipIf(wide)
+        try await openNotes()
 
         drag(0.3, 0.85)
         drag(0.3, 0.85)
@@ -35,7 +43,11 @@ final class ChatGestureTests: ShotCase {
         see(all("reply-chip").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch, 5)
         XCTAssertFalse(text("Replying to yourself").exists, "the card shows the message, not words about it")
         shot("ReplyCard")
+    }
 
+    func testADraftIsKeptAndAHeldMessageOpensItsMenu() async throws {
+        try XCTSkipIf(wide)
+        try await openNotes()
         type("composer", "Half a thought")
         hideKeyboard()
         tab("Projects")
@@ -43,7 +55,7 @@ final class ChatGestureTests: ShotCase {
         XCTAssertTrue((el("composer").value as? String ?? "").contains("Half a thought"), "the draft is gone")
 
         hideKeyboard()
-        // The reply card and the draft make the composer tall: bring the note up from behind it before holding it.
+        // The draft can make the composer tall: bring the note up from behind it before holding it.
         if !note.isHittable { drag(0.45, 0.65) }
         note.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).press(forDuration: 0.9)
         see(el("message-reply"))
