@@ -51,8 +51,12 @@ function show(w: World = {}) {
   return { client, onCreated, onClose };
 }
 const create = () => screen.getByTestId<HTMLButtonElement>("sheet-primary");
+const own = () => screen.getByTestId<HTMLInputElement>("repo-new-name");
 const nameField = () => screen.getByTestId<HTMLInputElement>("project-name");
-const repos = () => screen.findAllByTestId("repo");
+const repos = async () => {
+  await userEvent.click(screen.queryByTestId("repo-change") ?? screen.getByTestId("repo-open"));
+  return screen.findAllByTestId("repo");
+};
 
 describe("freshFace", () => {
   test("when every face is taken it starts over rather than failing", () => {
@@ -69,26 +73,63 @@ describe("freshFace", () => {
 });
 
 describe("NewProjectSheet", () => {
-  test("a name you typed is kept when you choose a repository; choosing it again lets it go", async () => {
+  test("a name you typed is kept when you choose a repository", async () => {
     show();
     await userEvent.type(nameField(), "Mine");
-    const [pricing] = await repos();
-    await userEvent.click(pricing as HTMLElement);
+    await userEvent.click((await repos())[0] as HTMLElement);
     expect(nameField().value).toBe("Mine");
     expect(create().disabled).toBe(false);
-    await userEvent.click(pricing as HTMLElement);
-    expect(pricing?.getAttribute("aria-checked")).toBe("false");
-    expect(create().disabled).toBe(true);
   });
 
-  test("a filled-in name follows the repository, and is cleared when it is let go", async () => {
+  test("a filled-in name follows the repository, and leaving a change unmade keeps both", async () => {
     show({ repositories: [{ name: "acme/pricing-study" }, { name: "acme/billing_web" }] });
-    const [a, b] = await repos();
-    await userEvent.click(a as HTMLElement);
-    await userEvent.click(b as HTMLElement);
+    await userEvent.click((await repos())[0] as HTMLElement);
+    await userEvent.click((await repos())[1] as HTMLElement);
     expect(nameField().value).toBe("Billing web");
-    await userEvent.click(b as HTMLElement);
-    expect(nameField().value).toBe("");
+    await repos();
+    await userEvent.click(screen.getByTestId("repo-back"));
+    expect(screen.getByTestId("repo-chosen").textContent).toContain("acme/billing_web");
+    expect(nameField().value).toBe("Billing web");
+  });
+
+  test("a new repository is named after the project until you name it; its name fills an empty one", async () => {
+    const { client } = show({ owners: ["acme", "labs"] });
+    await repos();
+    await userEvent.click(screen.getByTestId("make-repository"));
+    expect(create().disabled).toBe(true);
+    await userEvent.type(nameField(), "Billing web");
+    expect(own().value).toBe("billing-web");
+    await userEvent.clear(own());
+    await userEvent.type(own(), "invoices");
+    expect(nameField().value).toBe("Billing web");
+    await userEvent.selectOptions(screen.getByLabelText("Owner"), "labs");
+    await userEvent.click(create());
+    await waitFor(() =>
+      expect(client.sentOf("projectCreate")[0]).toMatchObject({
+        name: "Billing web",
+        repository: "labs/invoices",
+        makeRepository: true,
+      }),
+    );
+  });
+
+  test("words that find nothing become the new repository's name and the project's", async () => {
+    show();
+    await repos();
+    await userEvent.type(screen.getByTestId("repo-search"), "Invoice tool");
+    await userEvent.click(screen.getByTestId("make-repository"));
+    expect(screen.getByTestId<HTMLInputElement>("repo-new-name").value).toBe("invoice-tool");
+    expect(nameField().value).toBe("Invoice tool");
+    expect(create().disabled).toBe(false);
+  });
+
+  test("a new repository can't take the name of one that exists", async () => {
+    show();
+    await userEvent.type(nameField(), "Pricing study");
+    await repos();
+    await userEvent.click(screen.getByTestId("make-repository"));
+    expect(screen.getByTestId("repo-hint").textContent).toContain("acme/pricing-study exists already");
+    expect(create().disabled).toBe(true);
   });
 
   test("with no computer, the Coordinator row says a project needs one and offers Pair a Computer", async () => {
@@ -119,8 +160,9 @@ describe("NewProjectSheet", () => {
       checkedOut: [{ repo: "acme/pricing-study", machines: ["m2"] }],
     });
     const [pricing] = await repos();
-    await waitFor(() => expect(pricing?.textContent).toContain("Private · Mini"));
+    await waitFor(() => expect(pricing?.textContent).toContain("Mini"));
     await userEvent.click(pricing as HTMLElement);
+    expect(screen.getByTestId("repo-hint").textContent).toContain("Mini already has this repository");
     expect(screen.getByTestId<HTMLSelectElement>("project-coordinator").value).toBe("m2");
     await userEvent.click(create());
     await waitFor(() => expect(client.sentOf("projectCreate")[0]?.coordinatorMachine).toBe("m2"));

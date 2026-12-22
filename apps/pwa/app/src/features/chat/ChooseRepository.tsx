@@ -2,12 +2,10 @@ import type { Project } from "@app/protocol";
 import { Sheet } from "@app/ui";
 import { useState } from "react";
 import { SheetFoot } from "../../components/form/SheetFoot.tsx";
-import {
-  type Choice,
-  type Reachable,
-  RepositoryGroup,
-} from "../../components/repository/RepositoryGroup.tsx";
+import { RepositoryPicker } from "../../components/repository/RepositoryPicker.tsx";
+import type { Reachable } from "../../components/repository/search.ts";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
 import { repoLine } from "../../lib/repos.ts";
 
 /** The banner over the chat of a project made before a project had one repository. The project keeps
@@ -74,27 +72,22 @@ function Chooser({
   onChosen: () => void;
 }) {
   const c = useClient();
+  const { projects, archived = [] } = useProjects();
   const reach = useLoad((c) => c.call("repositoryList", {}, "repositories"), []);
   const data = reach.data as Reachable | undefined;
-  // A project made before keeps a repository the App reaches; it cannot have a new one made here.
-  const shown = data && { ...data, owners: [] };
   const first = data?.repositories.find((r) => !r.takenBy && project.repos.includes(r.name))?.name ?? "";
-  const [choice, setChoice] = useState<Choice>({ repo: "", make: false });
-  const repo = choice.repo || first;
+  const [choice, setChoice] = useState("");
+  const repo = choice || first;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState("");
   return (
     <Sheet title="Choose a Repository" onClose={onClose}>
       <div className="col" style={{ gap: 14 }} data-testid="choose-repository-sheet">
-        <RepositoryGroup
-          reach={shown}
-          loaded={data !== undefined}
-          choice={{ repo, make: false }}
-          onChoose={setChoice}
-          owner=""
-          onOwner={() => {}}
-          newName=""
-          places={() => ""}
+        <RepositoryPicker
+          reach={reach}
+          repo={repo}
+          onRepo={setChoice}
+          usedBy={(id) => [...projects, ...archived].find((p) => p.id === id)?.name ?? ""}
         />
         <p className="err" style={{ minHeight: 20, textAlign: "center" }}>
           {failed}

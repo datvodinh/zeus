@@ -51,8 +51,9 @@ test("New Project: no computer asks for one, one is taken, and with two you choo
   await expect(app.getByTestId("project-coordinator")).toHaveCount(0);
   // A project has one repository: Create waits for one, here a new one the GitHub App makes.
   await expect(app.getByTestId("sheet-primary")).toBeDisabled();
+  await app.getByTestId("repo-search").click();
   await app.getByTestId("make-repository").click();
-  await expect(app.getByTestId("make-repository")).toContainText("acme/website, made by the GitHub App");
+  await expect(app.getByTestId("repo-new-name")).toHaveValue("website");
   await expect(app.getByTestId("sheet-primary")).toBeEnabled();
 
   const second = await broker.machine("linux-02", host);
@@ -77,21 +78,23 @@ test("New Project: the repository names the project and its computer, one is ano
   await app.goto(broker.url);
   await app.getByTestId("new-project").click();
   const row = (name: string) => app.getByTestId("repo").filter({ hasText: name });
-  await expect(row("billing-web")).toContainText("Private · linux-01 · mac-studio");
-  await expect(row("ledger")).toContainText("Used by another project");
+  await expect(row("billing-web")).toContainText("linux-01 · mac-studio");
+  await expect(row("ledger")).toContainText("Ledger");
   await expect(row("ledger")).toBeDisabled();
+  // The panel is longer than the dialog and runs over its edge, whole.
+  await expect(app.getByTestId("make-repository")).toBeInViewport({ ratio: 1 });
   await expect(app.getByTestId("sheet-primary")).toBeDisabled();
 
-  // Choosing fills the name and moves the coordinator; letting go undoes both; another choice replaces it.
-  await row("checkout").click();
-  await expect(app.getByTestId("project-name")).toHaveValue("Checkout");
-  await expect(app.getByTestId("project-coordinator")).toHaveValue(studio);
-  await row("checkout").click();
-  await expect(app.getByTestId("project-name")).toHaveValue("");
-  await row("pricing-study").click();
+  // Choosing fills the name and moves the coordinator; another choice, here by its address on GitHub, replaces both.
+  await app.getByTestId("repo-search").fill("pric");
+  await expect(app.getByTestId("repo")).toHaveCount(1);
+  await app.getByTestId("repo-search").press("Enter");
   await expect(app.getByTestId("project-name")).toHaveValue("Pricing study");
+  await expect(app.getByTestId("repo-hint")).toContainText("linux-01 already has this repository");
+  await app.getByTestId("repo-change").click();
+  await app.getByTestId("repo-search").fill("https://github.com/acme/checkout");
   await row("checkout").click();
-  await expect(row("pricing-study")).toHaveAttribute("aria-checked", "false");
+  await expect(app.getByTestId("repo-chosen")).toContainText("acme/checkout");
   await expect(app.getByTestId("project-name")).toHaveValue("Checkout");
   await expect(app.getByTestId("project-coordinator")).toHaveValue(studio);
   await app.getByTestId("sheet-primary").click();

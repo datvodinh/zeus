@@ -214,6 +214,7 @@ describe("first run", () => {
     await userEvent.click(screen.getByTestId("continue"));
     expect(screen.getByRole("heading", { name: "New Project" })).toBeTruthy();
     expect(client.sentOf("settingsSet")).toEqual([]);
+    if (!screen.queryByTestId("repo")) await userEvent.click(screen.getByTestId("repo-open"));
     await userEvent.click(await screen.findByTestId("repo"));
     await userEvent.click(screen.getByTestId("sheet-primary"));
     await waitFor(() => expect(location.pathname).toBe("/p/p7"));
