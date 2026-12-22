@@ -303,6 +303,8 @@ func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 	}
 	err = conn.Serve(sctx)
 	d.Dropped(conn)
+	// Off may have been said while the computer was away; the broker says on again after the next hello.
+	d.snaps.Off()
 	select {
 	case u := <-got:
 		*next = &u

@@ -43,6 +43,8 @@ func service(on *bool) *Service {
 		}
 		return computers.Facts{Snapshots: true, SnapshotsOn: *on}, true
 	}
+	s.setOn = func(_ context.Context, _ string, v bool) error { *on = v; return nil }
+	s.stamp = func(context.Context, string, int64) error { return nil }
 	return s
 }
 
@@ -53,6 +55,8 @@ func TestTheRowSaysWhereThePicturesStand(t *testing.T) {
 	can := computers.Facts{Snapshots: true}
 	on := can
 	on.SnapshotsOn = true
+	taken := on
+	taken.SnapshotsStillMs = 5
 	for _, c := range []struct {
 		name          string
 		f             computers.Facts
@@ -69,6 +73,8 @@ func TestTheRowSaysWhereThePicturesStand(t *testing.T) {
 		{name: "on, nothing yet", f: on, online: true, state: "on"},
 		{name: "on with a picture", f: on, online: true, live: &live{state: "on", still: &pb.ScreenFrame{}}, state: "on", still: true},
 		{name: "away keeps the picture", f: on, live: &live{still: &pb.ScreenFrame{}}, state: "unavailable", reason: "away", still: true},
+		{name: "after a restart, when it was taken", f: taken, online: true, state: "on", still: true},
+		{name: "after a restart, away", f: taken, state: "unavailable", reason: "away", still: true},
 		{name: "the daemon says no display", f: on, online: true, live: &live{state: "unavailable", reason: "display"}, state: "unavailable", reason: "display"},
 	} {
 		s := service(new(bool))
@@ -125,6 +131,20 @@ func TestTurningItOffForgetsThePictureAndALateOneCannotReturn(t *testing.T) {
 	s.Still(t.Context(), "m", frame(2))
 	if s.live["m"] != nil {
 		t.Fatal("a late picture was kept after turning it off")
+	}
+}
+
+func TestAPictureOverTheSizeLimitIsDropped(t *testing.T) {
+	t.Parallel()
+	on := true
+	s := service(&on)
+	s.Still(t.Context(), "m", &pb.ScreenFrame{Jpeg: make([]byte, maxPicture+1)})
+	if s.live["m"] != nil {
+		t.Fatal("a picture over the limit was kept")
+	}
+	s.Still(t.Context(), "m", &pb.ScreenFrame{Jpeg: make([]byte, maxPicture)})
+	if s.live["m"] == nil {
+		t.Fatal("a picture at the limit was dropped")
 	}
 }
 

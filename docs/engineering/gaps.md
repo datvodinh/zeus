@@ -318,6 +318,6 @@ What is not built:
 | Gap | Design | Built |
 | --- | --- | --- |
 | Wayland | A picture of a Wayland desktop | None: a Wayland session says `wayland` and sends nothing, since the X11 root window of XWayland shows only X11 programs. It needs the desktop portal's screenshot with the person's consent, or PipeWire |
-| A lock the desktop does not report | Never a picture of a locked screen | Linux reads the X screen saver and systemd-logind's `LockedHint`; a desktop that locks without either, or a session without `XDG_SESSION_ID`, is not seen locked. macOS and Windows read the session's own lock; only the idle rule then covers a computer that locked and sits for under 2 minutes |
+| A lock the desktop does not report | Never a picture of a locked screen | Linux reads the X screen saver and systemd-logind's `LockedHint`; a desktop that locks without telling either is not seen locked. macOS and Windows read the session's own lock; only the idle rule then covers a computer that locked and sits for under 2 minutes |
 | Tested on real computers | Each OS's capture, idle and lock readings run on that OS | Linux runs against Xvfb in the tests; macOS and Windows build and are checked by hand only (no Screen Recording grant or lock screen in CI) |
 | Several displays | A picture of each | The primary display only (Linux: the whole X screen) |

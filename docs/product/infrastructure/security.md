@@ -240,17 +240,18 @@ sensitive thing the Machines page can hold, so it is built to be the smallest it
 - **Off by default, behind step-up.** Turning it on needs the passkey or the session's device key, as the remote
   desktop does; turning it off does not. It never comes with another switch.
 - **Only while someone uses the screen.** The daemon takes a picture every 30 seconds with input in the last 2
-  minutes, never while the screen is locked, and none when it cannot tell. It stops when told off.
+  minutes, never while the screen is locked, and none when it cannot tell. It stops when told off and whenever its connection ends.
 - **Who gets it.** The workspace's signed-in apps and nobody else: each workspace has its own server, and a daemon
   can send only for its own id. Apps get it as one thumbnail; it is the same JPEG, scaled to 1280 pixels.
 - **Where it lives.** The newest picture of each computer, in the broker's memory. Never on disk, in the database, the
-  bucket, backups or logs, and the broker does not log its bytes. A restart forgets it.
-- **How it is deleted.** Turning the switch off, removing the computer and restarting the broker drop it at once; a
+  bucket, backups or logs, and the broker does not log its bytes. A restart forgets it. Only the time it was taken is
+  stored.
+- **How it is deleted.** Turning the switch off, removing the computer and restarting the broker drop it from the broker at once; a
   picture sent after the switch went off is dropped. The apps are told by the row (`off`, `still_ms` 0) and delete
   theirs.
 - **On the iPhone and iPad.** Only the newest picture of each computer, one file in `Application Support/ScreenPictures/`
   written with complete file protection (unreadable while the device is locked) and excluded from backup; never in
-  settings or logs. It is deleted when the row says off, when the computer is unpaired or leaves the fleet, and on
+  settings or logs. It stays while the computer is away, grayed with its age. It is deleted when the row says off, when the computer is unpaired or leaves the fleet, and on
   sign-out. The Mac and the web app never ask for it.
 - **Audit.** Each change is `machine.screen_snapshots` with the computer and `on`.
 

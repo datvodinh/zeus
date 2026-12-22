@@ -1,6 +1,6 @@
-// Package snapshots is the broker's side of the pictures of a computer's own screen for the Machines page: your
-// switch, where its daemon says it stands, and the newest picture, kept in memory only. Nothing of a picture is
-// stored, logged or backed up; turning the switch off, removing the computer or restarting the broker forgets it.
+// Package snapshots is the broker's side of the pictures of a computer's own screen: your switch, where its daemon
+// says it stands, and the newest picture, in memory only until it goes off, the computer is removed or the broker
+// restarts. Only when it was taken is stored, so a phone knows its own copy still stands.
 package snapshots
 
 import (
@@ -19,6 +19,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam"
 )
+
+// maxPicture is the largest picture kept, in bytes: it sits in memory for each computer.
+const maxPicture = 2 << 20
 
 // Prefix starts a computer's snapshot id, snapshot:<machine>, on the wire.
 const Prefix = "snapshot:"
@@ -50,13 +53,15 @@ type Host interface {
 
 // Service keeps the pictures.
 type Service struct {
-	pool   *pgxpool.Pool
 	q      *store.Queries
 	auth   seam.StepUp
 	online *computers.Online
 	host   Host
 	// facts reads a computer's stored facts; a test swaps it for a table.
 	facts func(ctx context.Context, machine string) (computers.Facts, bool)
+	// setOn stores the switch and clears when the newest picture was taken; stamp stores that time while it is on.
+	setOn func(ctx context.Context, machine string, on bool) error
+	stamp func(ctx context.Context, machine string, ms int64) error
 
 	mu       sync.Mutex
 	live     map[string]*live
@@ -72,12 +77,20 @@ type live struct {
 
 func New(pool *pgxpool.Pool, q *store.Queries, a seam.StepUp, online *computers.Online, host Host) *Service {
 	s := &Service{
-		pool: pool, q: q, auth: a, online: online, host: host,
+		q: q, auth: a, online: online, host: host,
 		live: map[string]*live{}, watchers: map[string]map[string]Viewer{}, turns: map[string]int{},
 	}
 	s.facts = func(ctx context.Context, machine string) (computers.Facts, bool) {
 		m, err := q.GetMachine(ctx, machine)
 		return computers.FactsOf(m), err == nil
+	}
+	s.setOn = func(ctx context.Context, machine string, on bool) error {
+		_, err := pool.Exec(ctx, `UPDATE machines SET facts = jsonb_set(facts, '{snapshotsOn}', to_jsonb($2::boolean)) - 'snapshotsStillMs' WHERE id = $1`, machine, on)
+		return err
+	}
+	s.stamp = func(ctx context.Context, machine string, ms int64) error {
+		_, err := pool.Exec(ctx, `UPDATE machines SET facts = jsonb_set(facts, '{snapshotsStillMs}', to_jsonb($2::bigint)) WHERE id = $1 AND facts->'snapshotsOn' = 'true'`, machine, ms)
+		return err
 	}
 	return s
 }
@@ -100,13 +113,22 @@ func (s *Service) Switch(ctx context.Context, id who.Identity, machine string, o
 	if on && !s.auth.SteppedUp(ctx, id) {
 		return &wire.Error{Code: "forbidden", Message: "confirm with your passkey to keep pictures of " + m.Name + "'s screen", Reason: "passkey"}
 	}
-	s.forget(machine)
-	if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = jsonb_set(facts, '{snapshotsOn}', to_jsonb($2::boolean)) WHERE id = $1`, machine, on); err != nil {
+	if err := s.store(ctx, machine, on); err != nil {
 		return err
 	}
 	s.host.Audit(ctx, id.UserID, "machine.screen_snapshots", map[string]any{"machine": m.Name, "on": on})
 	s.tell(ctx, machine, on)
 	s.host.Changed(ctx, machine)
+	return nil
+}
+
+// store writes the switch and then forgets the picture. In this order nothing outlives it: a picture that read the
+// switch before the write is forgotten or refused by turns, and one that reads it after finds it off.
+func (s *Service) store(ctx context.Context, machine string, on bool) error {
+	if err := s.setOn(ctx, machine, on); err != nil {
+		return err
+	}
+	s.forget(machine)
 	return nil
 }
 
@@ -127,7 +149,8 @@ func (s *Service) Forget(ctx context.Context, machine string) {
 	s.host.Changed(ctx, machine)
 }
 
-// Online tells a computer that comes back that its pictures are on.
+// Online tells a computer that comes back that its pictures are on. Its daemon stopped when the connection ended, so
+// one switched off meanwhile stays stopped.
 func (s *Service) Online(ctx context.Context, d *computers.Machine) {
 	if f, ok := s.facts(ctx, d.ID); ok && f.SnapshotsOn {
 		s.tell(ctx, d.ID, true)
@@ -179,9 +202,10 @@ func (s *Service) Still(ctx context.Context, machine string, f *pb.ScreenFrame) 
 	s.mu.Lock()
 	turn := s.turns[machine]
 	s.mu.Unlock()
-	if cf, ok := s.facts(ctx, machine); !ok || !cf.SnapshotsOn || len(f.Jpeg) == 0 {
+	if cf, ok := s.facts(ctx, machine); !ok || !cf.SnapshotsOn || len(f.Jpeg) == 0 || len(f.Jpeg) > maxPicture {
 		return
 	}
+	at := time.Now()
 	still := &pb.ScreenFrame{Desktop: Prefix + machine, Jpeg: f.Jpeg, Width: f.Width, Height: f.Height, Thumb: true}
 	s.mu.Lock()
 	if s.turns[machine] != turn {
@@ -189,12 +213,14 @@ func (s *Service) Still(ctx context.Context, machine string, f *pb.ScreenFrame) 
 		return
 	}
 	l := s.entry(machine)
-	l.still, l.at = still, time.Now()
+	l.still, l.at = still, at
 	if l.state == "" || l.state == "unavailable" {
 		l.state, l.reason = "on", ""
 	}
 	vs := s.viewers(machine)
 	s.mu.Unlock()
+	// Best effort: without it a phone drops its copy after the broker restarts.
+	_ = s.stamp(ctx, machine, at.UnixMilli())
 	for _, v := range vs {
 		_ = v.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenFrame{ScreenFrame: still}})
 	}
@@ -249,7 +275,7 @@ func (s *Service) View(machine string, f computers.Facts, online bool) *pb.Scree
 		cp = *l
 	}
 	s.mu.Unlock()
-	r := &pb.ScreenSnapshots{State: "on"}
+	r := &pb.ScreenSnapshots{State: "on", StillMs: f.SnapshotsStillMs}
 	switch {
 	case !online:
 		r.State, r.Reason = "unavailable", "away"

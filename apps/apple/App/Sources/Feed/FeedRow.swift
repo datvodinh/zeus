@@ -335,7 +335,6 @@ struct YouBubble: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
             .frame(minHeight: TextScale.shared.scale == .phone ? 44 : 51)
-            .frame(maxWidth: Voices.on ? 310 : nil, alignment: .leading)
             .background(BubbleShape.yours.fill(Theme.accent))
             .messageMenu(ref, marks: marks)
             .swipeReply(ref)
@@ -345,6 +344,8 @@ struct YouBubble: View {
                         .offset(x: 12, y: 16)
                 }
             }
+            // Outside the fill, so a short message's bubble stays as narrow as its words.
+            .frame(maxWidth: Voices.on ? 310 : nil, alignment: .trailing)
         }
         .padding(.bottom, hangs ? 16 : 0)
         .padding(.top, Voices.on ? 8 : 0)

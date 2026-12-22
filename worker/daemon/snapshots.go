@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"context"
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
@@ -20,14 +21,14 @@ func (d *Daemon) newSnapshots() *snapshots.Service {
 	})
 }
 
-func (d *Daemon) sendSnapshot(s media.Still) {
-	_, _ = d.Call(d.Life(), &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{
+func (d *Daemon) sendSnapshot(ctx context.Context, s media.Still) {
+	_, _ = d.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{
 		Desktop: "snapshot:" + d.st.MachineID, Jpeg: s.JPEG, Width: int32(s.Width), Height: int32(s.Height),
 	}}})
 }
 
-func (d *Daemon) reportSnapshots(state, reason string) {
-	_, _ = d.Call(d.Life(), &pb.Request{Params: &pb.Request_SnapshotReport{SnapshotReport: &pb.SnapshotReport{State: state, Reason: reason}}})
+func (d *Daemon) reportSnapshots(ctx context.Context, state, reason string) {
+	_, _ = d.Call(ctx, &pb.Request{Params: &pb.Request_SnapshotReport{SnapshotReport: &pb.SnapshotReport{State: state, Reason: reason}}})
 }
 
 // snapshotFacts says whether this computer can take pictures of its own screen, off until the broker turns them on.

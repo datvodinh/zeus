@@ -19,9 +19,10 @@ type Config struct {
 	Read func() (Reading, error)
 	// Take is one picture of the screen.
 	Take func() (media.Still, error)
-	// Send hands a picture to the broker; Report says where the pictures stand (on or unavailable, and why).
-	Send   func(media.Still)
-	Report func(state, reason string)
+	// Send hands a picture to the broker; Report says where the pictures stand (on or unavailable, and why). Their
+	// context ends with Off, so nothing waits for a broker that is away and goes out late.
+	Send   func(context.Context, media.Still)
+	Report func(ctx context.Context, state, reason string)
 	Now    func() time.Time
 }
 
@@ -30,6 +31,7 @@ type Service struct {
 	cfg Config
 
 	mu     sync.Mutex
+	ctx    context.Context //nolint:containedctx // the run On started; Off ends it
 	cancel context.CancelFunc
 	state  [2]string
 }
@@ -48,15 +50,15 @@ func (s *Service) On() {
 	defer s.mu.Unlock()
 	if s.cancel != nil {
 		st := s.state
-		go s.cfg.Report(st[0], st[1])
+		go s.cfg.Report(s.ctx, st[0], st[1])
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	s.cancel, s.state = cancel, [2]string{"on", ""}
+	s.ctx, s.cancel, s.state = ctx, cancel, [2]string{"on", ""}
 	go s.run(ctx)
 }
 
-// Off stops at once. A picture being sent at that moment is dropped by the broker, which has the switch off too.
+// Off stops at once: the switch went off, or the connection to the broker ended, which says on again when it is back. A picture being sent at that moment is dropped by the broker, which has the switch off too.
 func (s *Service) Off() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -74,7 +76,7 @@ func (s *Service) set(ctx context.Context, state, reason string) {
 	}
 	s.mu.Unlock()
 	if changed {
-		s.cfg.Report(state, reason)
+		s.cfg.Report(ctx, state, reason)
 	}
 }
 
@@ -82,7 +84,7 @@ func (s *Service) run(ctx context.Context) {
 	if why := s.cfg.Can(); why != "" {
 		s.set(ctx, "unavailable", why)
 	} else {
-		s.cfg.Report("on", "")
+		s.cfg.Report(ctx, "on", "")
 	}
 	var last time.Time
 	tick := time.NewTicker(s.cfg.Poll)
@@ -96,7 +98,7 @@ func (s *Service) run(ctx context.Context) {
 			} else if ctx.Err() == nil {
 				last = s.cfg.Now()
 				s.set(ctx, "on", "")
-				s.cfg.Send(still)
+				s.cfg.Send(ctx, still)
 			}
 		}
 		select {

@@ -24,6 +24,13 @@ struct ReportFoldTests {
         #expect(plan.folded.isEmpty)
     }
 
+    @Test func aReportFromBeforeYourMessageIsNotHeldByTheAnswerToIt() {
+        let kinds: [ReportFold.Kind] = [report("a"), .person, report("b"), .answer]
+        let plan = ReportFold.plan(kinds)
+        #expect(plan.under == [3: [2]])
+        #expect(plan.folded == [2])
+    }
+
     @Test func eachAnswerTakesOnlyWhatArrivedSinceThePreviousOne() {
         let kinds: [ReportFold.Kind] = [report("a"), .answer, report("a"), report("b"), .answer, report("c")]
         let plan = ReportFold.plan(kinds)

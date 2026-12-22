@@ -53,6 +53,12 @@ struct MachinePicturesTests {
         #expect(!PictureRules.accepts(stored: nil, incoming: 0))
     }
 
+    @Test func theCopyStaysWhileAComputerIsAwayOrCannotTakeOne() {
+        for reason in ["away", "permission", "display"] {
+            #expect(!PictureRules.dropCopy(SnapshotFacts(state: "unavailable", reason: reason, stillMs: 5)))
+        }
+    }
+
     @Test func theCopyGoesWhenPicturesAreOffOrGone() {
         #expect(PictureRules.dropCopy(SnapshotFacts(state: "off", reason: "", stillMs: 5)))
         #expect(PictureRules.dropCopy(SnapshotFacts(state: "on", reason: "", stillMs: 0)))

@@ -123,8 +123,8 @@ computer, the chat's count line) keeps the glyphs above.
   id first and else by the nearest time. What goes under which answer is the shared rules' (`ReportFold`,
   `SentTo`): a turn's messages to threads go under the turn's last answer, or, in a turn that answered nothing, where
   its first message was sent; the reports that arrived since the coordinator's previous message go under its next
-  one, one line for each thread, on that thread's newest report. A report the coordinator never answered keeps a
-  line of its own where it arrived. What a report made (outputs, files, artifact cards, a question) still shows in
+  one, one line for each thread, on that thread's newest report. A report the coordinator never answered, or said nothing
+  about before you wrote again, keeps a line of its own where it arrived. What a report made (outputs, files, artifact cards, a question) still shows in
   the chat; only its words live in the thread. Old history follows the same rule; a peer's message is unchanged.
   In a thread the other side reads the same: what the thread sent the coordinator is its plain words with a small
   "Sent to the coordinator" (14 pt, `text-2`) under them (`SentUpLine`). Swift: `Feed/Threads/ThreadLine.swift`, rows

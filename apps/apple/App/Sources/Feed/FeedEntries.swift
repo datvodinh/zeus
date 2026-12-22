@@ -88,9 +88,10 @@ extension FeedEntry {
     }
 
     /// What each row is to the chat's folding of thread reports: the coordinator's words are an answer, a thread's
-    /// post is a report.
+    /// post is a report, and your message ends what the next answer can hold.
     static func reportKind(_ r: FeedRow) -> ReportFold.Kind {
         guard case .item(.message(_, _, let author, _, let text, _, _, _, _, _, let thread, _, _)) = r else { return .other }
+        if author == "human" { return .person }
         if author == "thread", !thread.isEmpty { return .report(thread: thread) }
         return author == "coordinator" && !text.isEmpty ? .answer : .other
     }

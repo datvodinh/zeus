@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 
@@ -71,14 +72,23 @@ func Read() (Reading, error) {
 	}, nil
 }
 
-// sessionLocked asks systemd-logind, which GNOME, KDE and the other desktops tell when they lock the screen. A
-// computer without loginctl or a session id has only the screen saver's word.
+// sessionLocked asks systemd-logind, which GNOME, KDE and the other desktops tell when they lock the screen. A daemon
+// run as a service has no session id, so it asks for the user's graphical session. A computer without loginctl has
+// only the screen saver's word.
 func sessionLocked(id string) bool {
 	if id == "" {
-		return false
+		id = loginctl("show-user", strconv.Itoa(os.Getuid()), "-p", "Display", "--value")
 	}
+	return id != "" && loginctl("show-session", id, "-p", "LockedHint", "--value") == "yes"
+}
+
+// loginctl is one answer of systemd-logind, empty when it gives none.
+func loginctl(args ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "loginctl", "show-session", id, "-p", "LockedHint", "--value").Output()
-	return err == nil && strings.TrimSpace(string(out)) == "yes"
+	out, err := exec.CommandContext(ctx, "loginctl", args...).Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }

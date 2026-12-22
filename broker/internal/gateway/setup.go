@@ -49,7 +49,6 @@ func (s *Daemons) setup(ctx context.Context, d *computers.Machine, said *pb.Mach
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.host.MachineView(ctx, m)}}})
 }
 
-// checkedCodecs keeps the codecs a daemon names that the media process sends.
 // snapshotsWhy is why a daemon says it cannot take pictures of its screen, empty when it can or does not say.
 func snapshotsWhy(s *pb.ScreenSnapshots) string {
 	if s.GetState() != "unavailable" {
@@ -61,6 +60,7 @@ func snapshotsWhy(s *pb.ScreenSnapshots) string {
 	return "platform"
 }
 
+// checkedCodecs keeps the codecs a daemon names that the media process sends.
 func checkedCodecs(cs []string) []string {
 	var out []string
 	for _, c := range cs {

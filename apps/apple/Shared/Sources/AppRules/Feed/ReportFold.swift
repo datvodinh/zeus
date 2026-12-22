@@ -1,6 +1,6 @@
 /// How the project chat holds what threads reported (design system 62): the report's words live in the thread, and the
 /// chat keeps one line for each thread under the coordinator's next answer, "From <thread>". A report the coordinator
-/// never answered keeps a line of its own, where it arrived.
+/// said nothing about before you wrote again, or never answered, keeps a line of its own, where it arrived.
 public enum ReportFold {
     /// What a row of the chat is to the rule.
     public enum Kind: Sendable, Equatable {
@@ -8,6 +8,8 @@ public enum ReportFold {
         case answer
         /// A thread's report.
         case report(thread: String)
+        /// Your message: what the coordinator says next answers it, not the reports above it.
+        case person
         case other
     }
 
@@ -36,6 +38,7 @@ public enum ReportFold {
                 out.under[i] = latest(threads).map { pending[$0] }
                 out.folded.formUnion(pending)
                 pending = []
+            case .person: pending = []
             case .other: break
             }
         }

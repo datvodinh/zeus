@@ -87,8 +87,9 @@ row has none. It is off for every computer until you turn it on: `machine.decide
 passkey (step-up, else `forbidden`, reason `passkey`), refuses a computer that cannot with `unavailable` and its
 reason, and turning it off needs nothing. It turns on nothing else: not the remote desktop, not the real screen, not
 agents on it, and turning those on does not turn it on. The broker keeps the switch in the computer's facts
-(`snapshots`, `snapshotsWhy`, `snapshotsOn`), audits each change (`machine.screen_snapshots`) and tells the daemon
-(`SnapshotSwitch`) now or when it comes back.
+(`snapshots`, `snapshotsWhy`, `snapshotsOn`, and `snapshotsStillMs`, when the newest was taken), audits each change (`machine.screen_snapshots`) and tells the daemon
+(`SnapshotSwitch`) now or when it comes back. The daemon stops whenever its connection ends and starts again only when
+the broker says on, so one switched off while the computer was away stays off.
 
 With it on, the daemon takes a picture every 30 seconds, only while the screen is in use (keyboard or pointer input in
 the last 2 minutes, `snapshots.Default`) and never while it is locked; a computer that is idle, locked, or whose use
@@ -101,14 +102,15 @@ How it reads use and lock:
 | --- | --- | --- |
 | macOS | CoreGraphics display copy, needs Screen Recording (the daemon asks once per run, else says `permission`) | seconds since the last event of the session; `CGSSessionScreenIsLocked` |
 | Windows | GDI screen copy | `GetLastInputInfo`; the input desktop is not the person's (lock screen) |
-| Linux | the X11 root window over the wire protocol (no helper, no flags) | the X server's screen saver extension (idle time, saver on) and systemd-logind's `LockedHint` |
+| Linux | the X11 root window over the wire protocol (no helper, no flags) | the X server's screen saver extension (idle time, saver on) and systemd-logind's `LockedHint` of the daemon's session, else of the user's graphical one |
 | Wayland, no `DISPLAY`, other | none: `wayland`, `display` or `platform` | none |
 
-The picture is held in the broker's memory only: never in the database, the bucket, a backup or a log. The newest
+The picture (2 MB at most) is held in the broker's memory only: never in the database, the bucket, a backup or a log. The newest
 stays on the row while the computer is idle or offline (`still_ms` is when it was taken, so its age grows; an offline
 computer with the switch on says `unavailable`, reason `away`). It is dropped when the switch goes off (the row
 changes to `off`, `still_ms` 0, which is how every app deletes its copy; a picture still on its way is refused), when
-the computer is removed, and when the broker restarts. `screen.watch {desktop: snapshot:<machine>, on, thumb}` sends an
+the computer is removed, and when the broker restarts. A restart keeps only `still_ms`, so the phone's copy of the last
+picture stands until a newer one comes; turning the switch off or on again clears it, and with it every copy. `screen.watch {desktop: snapshot:<machine>, on, thumb}` sends an
 app the newest at once and each one after; only the workspace's own signed-in apps are viewers, and a workspace
 never reaches another's computers.
 

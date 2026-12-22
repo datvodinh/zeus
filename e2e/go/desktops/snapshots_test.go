@@ -153,7 +153,8 @@ func TestSnapshotsThatCannotShowWhy(t *testing.T) {
 }
 
 // A daemon can only send a picture of its own screen, whatever computer the desktop names, and its newest picture
-// stays on the row while it is away.
+// stays on the row while it is away. After a restart the broker has no picture but still says when it was taken, so a
+// phone keeps its copy, until the switch goes off.
 func TestSnapshotsBelongToTheirSender(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -176,6 +177,27 @@ func TestSnapshotsBelongToTheirSender(t *testing.T) {
 	snapRow(t, app, idA, "away, the picture kept", func(s *pb.ScreenSnapshots) bool {
 		return s.GetState() == "unavailable" && s.GetReason() == "away" && s.GetStillMs() > 0
 	})
+
+	taken := machineNamed(t, app, "a").GetScreen().GetSnapshots().GetStillMs()
+	b.Restart()
+	back := br.Open()
+	if s := machineNamed(t, back, "a").GetScreen().GetSnapshots(); s.GetReason() != "away" || s.GetStillMs() != taken {
+		t.Fatalf("after a restart the row says %v, want the picture of %d", s, taken)
+	}
+	back.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Desktop: "snapshot:" + idA, On: true, Thumb: true}})
+	if err := snapDecide(back, idA, false); err != nil {
+		t.Fatal(err)
+	}
+	kit.StepUp(t, br)
+	if err := snapDecide(back, idA, true); err != nil {
+		t.Fatal(err)
+	}
+	if s := machineNamed(t, back, "a").GetScreen().GetSnapshots(); s.GetStillMs() != 0 {
+		t.Fatalf("an old picture's time outlived the switch: %v", s)
+	}
+	if n := (snapWatch{back, "snapshot:" + idA}).count(); n != 0 {
+		t.Fatalf("the broker still had %d pictures after a restart", n)
+	}
 }
 
 // Only the workspace's own owner watches or switches its computers' pictures: another workspace on the same broker

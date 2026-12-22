@@ -64,10 +64,11 @@ public enum PictureRules {
         incoming > 0 && incoming > (stored ?? 0)
     }
 
-    /// The phone's copy goes the moment pictures are off or the broker has none. A row not read yet keeps it.
+    /// The phone's copy goes the moment pictures are off, or when none was taken since they went on again. A computer
+    /// that is away or cannot take one now keeps its last, and so does a row not read yet.
     public static func dropCopy(_ facts: SnapshotFacts?) -> Bool {
         guard let facts else { return false }
-        return facts.state != "on" || facts.stillMs == 0
+        return facts.state == "off" || facts.stillMs == 0
     }
 
     /// Machines the phone keeps a picture of that are no longer paired.

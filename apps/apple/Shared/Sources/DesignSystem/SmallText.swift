@@ -13,7 +13,6 @@ extension Font {
 }
 
 extension Theme {
-    /// Chat text is medium on the iPhone and iPad, regular on the Mac.
     /// Extra space between the lines of chat text: about 1.33 of its size on the iPhone and iPad.
     public static var chatLeading: CGFloat {
         #if os(iOS)
@@ -23,6 +22,7 @@ extension Theme {
         #endif
     }
 
+    /// Chat text is medium on the iPhone and iPad, regular on the Mac.
     public static var chatWeight: Font.Weight {
         #if os(iOS)
             .medium

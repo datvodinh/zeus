@@ -1,6 +1,7 @@
 package snapshots
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -34,8 +35,8 @@ func (r *rig) service() *Service {
 			defer r.mu.Unlock()
 			return media.Still{Width: 1, Height: 1, JPEG: []byte{1}}, r.takeErr
 		},
-		Send: func(media.Still) { r.sent.Add(1) },
-		Report: func(state, reason string) {
+		Send: func(context.Context, media.Still) { r.sent.Add(1) },
+		Report: func(_ context.Context, state, reason string) {
 			r.mu.Lock()
 			r.reports = append(r.reports, state+"/"+reason)
 			r.mu.Unlock()
@@ -101,6 +102,26 @@ func TestOffStopsAtOnce(t *testing.T) {
 	s.On()
 	waitFor(t, "pictures again after on", func() bool { return r.sent.Load() > n })
 	s.Off()
+}
+
+func TestAPictureWaitingForTheBrokerEndsWithOff(t *testing.T) {
+	t.Parallel()
+	r := &rig{}
+	s := r.service()
+	waiting, ended := make(chan struct{}), make(chan struct{})
+	s.cfg.Send = func(ctx context.Context, _ media.Still) {
+		close(waiting)
+		<-ctx.Done()
+		close(ended)
+	}
+	s.On()
+	<-waiting
+	s.Off()
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("a picture still waits to be sent after off")
+	}
 }
 
 func TestAComputerThatCannotSaysWhy(t *testing.T) {
