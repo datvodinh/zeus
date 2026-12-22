@@ -12,8 +12,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Bug: a call waiting on a connection that ended waited out its whole timeout, and the broker's mirror, which it held
-// up, reached no other computer meanwhile.
+// Bug: a call waiting on a connection that ended ran out its whole timeout and held the broker's mirror up.
 // Property: however many calls wait when a tunnel closes, and whenever it closes, each ends then: with its answer when
 // that came, and as away when it did not.
 func TestNoCallOutlivesItsTunnel(t *testing.T) {

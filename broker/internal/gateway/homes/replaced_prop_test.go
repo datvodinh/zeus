@@ -10,10 +10,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Bug: a last frame from the connection a computer had before closed the home on its new one, and its projects were
-// away until it connected again.
-// Property: whatever frames still come on the sessions a computer had before, and in whatever order, the home stays on
-// the newest session.
+// Bug: a last frame from the connection a computer had before closed the home on its new one.
+// Property: whatever frames still come on the sessions a computer had before, and in whatever order, the home stays
+// on the newest session.
 func TestAReplacedSessionNeverTakesTheHomeBack(t *testing.T) {
 	t.Parallel()
 	s := newService(t, noDatabase(t))
