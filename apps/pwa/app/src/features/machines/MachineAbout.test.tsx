@@ -86,6 +86,31 @@ test.each([
   expect((await screen.findByTestId(`signin-${signIn.harness}`)).textContent).toBe(want);
 });
 
+test("the name saves trimmed on Save or Enter, never empty, and Cancel puts the saved name back", async () => {
+  const { client, user } = show({ name: "Studio" });
+  const box = await screen.findByTestId<HTMLInputElement>("machine-name");
+  expect(box.value).toBe("Studio");
+  expect(screen.queryByTestId("machine-name-save")).toBeNull();
+  await user.type(box, "  ");
+  expect(screen.queryByTestId("machine-name-save")).toBeNull();
+  await user.clear(box);
+  expect(screen.queryByTestId("machine-name-save")).toBeNull();
+  await user.type(box, "{Enter}");
+  await user.type(box, "Other");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(box.value).toBe("Studio");
+  expect(client.sentOf("machineDecide")).toEqual([]);
+  await user.clear(box);
+  await user.type(box, "  Studio Mac ");
+  await user.click(screen.getByTestId("machine-name-save"));
+  await user.clear(box);
+  await user.type(box, "Render box{Enter}");
+  expect(client.sentOf("machineDecide")).toEqual([
+    { machine: "m1", decision: "update", name: "Studio Mac" },
+    { machine: "m1", decision: "update", name: "Render box" },
+  ]);
+});
+
 test("the description saves only when changed, and Cancel puts the saved words back", async () => {
   const { client, user } = show({ description: "Builds" });
   const box = await screen.findByTestId<HTMLTextAreaElement>("machine-description");

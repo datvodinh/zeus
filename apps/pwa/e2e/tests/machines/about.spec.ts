@@ -13,7 +13,7 @@ interface About {
   };
 }
 
-test("a worker's page: its hardware and load, the description you gave when adding it, labels", async ({
+test("a worker's page: its hardware and load, the description you gave when adding it, labels, a new name", async ({
   app,
   broker,
 }) => {
@@ -70,4 +70,17 @@ test("a worker's page: its hardware and load, the description you gave when addi
   await app.reload();
   await expect(app.getByTestId("machine-description")).toHaveValue("Builds and signs the Mac app");
   await expect(app.getByTestId("machine-label")).toHaveCount(1);
+
+  // A new name: the broker keeps it, and the list of workers shows it.
+  const name = app.getByTestId("machine-name");
+  await expect(name).toHaveValue(host);
+  await name.fill("  Build Mac ");
+  await name.press("Enter");
+  await expect(app.getByTestId("machine-name-save")).toHaveCount(0);
+  await expect(name).toHaveValue("Build Mac");
+  const names = async () =>
+    (await broker.do<About>({ machineList: {} })).machines.machines?.map((x) => x.name);
+  await expect.poll(names).toContain("Build Mac");
+  await app.goto(`${broker.url}/workers`);
+  await expect(app.getByTestId("machine-card").filter({ hasText: "Build Mac" })).toHaveCount(1);
 });

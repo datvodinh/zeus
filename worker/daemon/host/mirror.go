@@ -85,7 +85,8 @@ func (s *Service) connected(ctx context.Context, now []*structpb.Value) {
 		o := v.GetStructValue().GetFields()
 		id := o["id"].GetStringValue()
 		seen[id] = true
-		if s.online.Is(id) {
+		if d := s.online.Get(id); d != nil {
+			d.Rename(o["name"].GetStringValue())
 			continue
 		}
 		d := computers.NewMachine(id, o["name"].GetStringValue(), link{s: s, machine: id})

@@ -21217,6 +21217,9 @@ impl serde::Serialize for MachineDecide {
         if self.remote_desktop.is_some() {
             len += 1;
         }
+        if self.name.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.MachineDecide", len)?;
         if !self.machine.is_empty() {
             struct_ser.serialize_field("machine", &self.machine)?;
@@ -21248,6 +21251,9 @@ impl serde::Serialize for MachineDecide {
         if let Some(v) = self.remote_desktop.as_ref() {
             struct_ser.serialize_field("remoteDesktop", v)?;
         }
+        if let Some(v) = self.name.as_ref() {
+            struct_ser.serialize_field("name", v)?;
+        }
         struct_ser.end()
     }
 }
@@ -21272,6 +21278,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             "labels",
             "remote_desktop",
             "remoteDesktop",
+            "name",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -21286,6 +21293,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             Description,
             Labels,
             RemoteDesktop,
+            Name,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -21317,6 +21325,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             "description" => Ok(GeneratedField::Description),
                             "labels" => Ok(GeneratedField::Labels),
                             "remoteDesktop" | "remote_desktop" => Ok(GeneratedField::RemoteDesktop),
+                            "name" => Ok(GeneratedField::Name),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -21346,6 +21355,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                 let mut description__ = None;
                 let mut labels__ = None;
                 let mut remote_desktop__ = None;
+                let mut name__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Machine => {
@@ -21408,6 +21418,12 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             }
                             remote_desktop__ = map_.next_value()?;
                         }
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(MachineDecide {
@@ -21421,6 +21437,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                     description: description__,
                     labels: labels__,
                     remote_desktop: remote_desktop__,
+                    name: name__,
                 })
             }
         }

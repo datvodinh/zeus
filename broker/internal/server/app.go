@@ -133,6 +133,10 @@ func (h gatewayHost) DescribeMachine(ctx context.Context, who auth.Identity, id 
 	return h.mirrored(ctx, h.s.machines.Describe(ctx, who.UserID, id, description, labels))
 }
 
+func (h gatewayHost) RenameMachine(ctx context.Context, who auth.Identity, id, name string) error {
+	return h.mirrored(ctx, h.s.machines.Rename(ctx, who.UserID, id, name))
+}
+
 func (h gatewayHost) RepoList(ctx context.Context) (*pb.Repos, error) { return h.s.machines.Repos(ctx) }
 
 func (h gatewayHost) RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error {

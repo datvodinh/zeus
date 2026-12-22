@@ -35,7 +35,8 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   ([run-a-broker.md](run-a-broker.md#openbao)). A broker without OpenBao does not start. OpenBao changes where a
   value is, not who may use it: that is still the leases and grants below, and machines never talk to OpenBao.
   Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names, scope, a
-  connection's description and variables, and the last characters as a hint, never a value.
+  connection's description and variables, and the last characters as a hint, never a value. A connection's scope
+  names computers by name; renaming one rewrites it ([workers.md](workers.md#roles)).
 - **The move into OpenBao.** Before, values were sealed in Postgres, under `<data>/vault.key` or a Transit key. The
   first start of this release opens each one, writes it into the key-value store, clears it, deletes `vault.key`
   (it logs `deleted vault.key`), and only then runs `control/00003_values_in_openbao.sql`, which drops the sealed

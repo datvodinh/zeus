@@ -66,7 +66,7 @@ func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
 	}
 	var online []any
 	for _, d := range s.online.All() {
-		o := map[string]any{"id": d.ID, "name": d.Name}
+		o := map[string]any{"id": d.ID, "name": d.Name()}
 		if d.Box != nil {
 			if b, err := proto.Marshal(d.Box); err == nil {
 				o["box"] = base64.StdEncoding.EncodeToString(b)
