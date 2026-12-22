@@ -397,6 +397,28 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b > /dev/null || true
           run phone "$only" && exit 0
           [ "$IN_SHOTS" != "true" ] && again
+      - name: PROBE simulator starts (temporary)
+        if: always() && env.PHONE != '' && env.BUILD_ONLY != 'true'
+        run: |
+          d="$HOME/Library/Developer/CoreSimulator/Devices"
+          boot() { s=$(date +%s); xcrun simctl bootstatus "$PHONE" -b > /dev/null || true; echo "PROBE boot $1: $(($(date +%s) - s)) s"; }
+          sw_vers; sysctl -n hw.ncpu hw.memsize; df -h / | tail -1
+          du -sh "$d/$PHONE" || true
+          xcrun simctl shutdown "$PHONE" || true
+          boot second
+          xcrun simctl shutdown "$PHONE" || true
+          du -sh "$d/$PHONE"
+          du -sh "$d/$PHONE"/data/* "$d/$PHONE"/data/Library/* 2> /dev/null | sort -h | tail -15
+          s=$(date +%s); tar -cf - -C "$d" "$PHONE" | zstd -T0 -3 -q > "$RUNNER_TEMP/sim.tar.zst"; echo "PROBE pack: $(($(date +%s) - s)) s"
+          ls -lh "$RUNNER_TEMP/sim.tar.zst"
+          xcrun simctl erase "$PHONE"
+          du -sh "$d/$PHONE"
+          boot erased
+          xcrun simctl shutdown "$PHONE" || true
+          xcrun simctl erase "$PHONE"
+          s=$(date +%s); rm -rf "${d:?}/$PHONE"; zstd -dc "$RUNNER_TEMP/sim.tar.zst" | tar -xf - -C "$d"; echo "PROBE unpack: $(($(date +%s) - s)) s"
+          boot restored
+          xcrun simctl list devices | grep "$PHONE" || true
       - name: UI tests on iPad
         if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
         working-directory: apps/apple

@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import os
 
 /// One test: a fresh broker, the app launched against it (signed in as the owner unless asked not to).
 @MainActor
@@ -22,7 +23,7 @@ class AppCase: XCTestCase {
     var brokerArgs: [String] { [] }
 
     override func setUp() async throws {
-        continueAfterFailure = false
+        Stop.clear()
         broker = try await Broker.start(codeHost: codeHost, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }
@@ -38,12 +39,18 @@ class AppCase: XCTestCase {
         await broker?.stop()
     }
 
+    /// A test keeps its first failure only: what fails after it is the helpers standing down (Stop, below).
+    override nonisolated func record(_ issue: XCTIssue) {
+        if Stop.first() { super.record(issue) }
+    }
+
     @discardableResult
     func launch(
         signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
         keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil,
         appearance: String? = nil, accent: String? = nil
     ) async throws -> XCUIApplication {
+        try Stop.check()
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
@@ -116,13 +123,17 @@ class AppCase: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", s, s)).firstMatch
     }
 
-    func see(_ e: XCUIElement, _ timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) {
-        if !e.waitForExistence(timeout: timeout) {
-            XCTFail("not found: \(e) on screen: \(screen())", file: file, line: line)
-        }
+    /// Whether the element is there to act on; false once the test has failed, without waiting.
+    @discardableResult
+    func see(_ e: XCUIElement, _ timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        if Stop.on { return false }
+        if e.waitForExistence(timeout: timeout) { return true }
+        XCTFail("not found: \(e) on screen: \(screen())", file: file, line: line)
+        return false
     }
 
     func gone(_ e: XCUIElement, _ timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+        if Stop.on { return }
         let p = NSPredicate(format: "exists == false")
         let r = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: p, object: e)], timeout: timeout)
         if r != .completed { XCTFail("still there: \(e)", file: file, line: line) }
@@ -130,13 +141,12 @@ class AppCase: XCTestCase {
 
     func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let e = el(id)
-        see(e, file: file, line: line)
-        press(e)
+        if see(e, file: file, line: line) { press(e) }
     }
 
     /// Flips a switch at its knob, on the right of its row: a tap on a Toggle's label in a list does nothing.
     func flip(_ e: XCUIElement) {
-        see(e)
+        guard see(e) else { return }
         let knob = e.switches.firstMatch
         if knob.exists { knob.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
     }
@@ -144,12 +154,13 @@ class AppCase: XCTestCase {
     /// Taps an element; one XCTest reports as not hittable (a glass control at the top of a sheet) gets the touch at its
     /// centre instead, which is where a finger lands.
     func press(_ e: XCUIElement) {
+        if Stop.on { return }
         if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
 
     func type(_ id: String, _ s: String, file: StaticString = #filePath, line: UInt = #line) {
         let e = el(id)
-        see(e, file: file, line: line)
+        guard see(e, file: file, line: line) else { return }
         e.tap()
         skipKeyboardIntro()
         #if os(iOS)
@@ -171,6 +182,7 @@ class AppCase: XCTestCase {
         func holds(_ want: String) -> Bool { ((field.value as? String) ?? "").hasSuffix(want) }
         var want = ""
         for ch in s {
+            if Stop.on { return }
             want.append(ch)
             for attempt in 0..<2 where !holds(want) {
                 field.typeText(String(ch))
@@ -188,6 +200,7 @@ class AppCase: XCTestCase {
     private var keyboardIntroChecked = false
     func skipKeyboardIntro() {
         #if os(iOS)
+            if Stop.on { return }
             let intro = app.otherElements["UIContinuousPathIntroductionView"]
             let there = keyboardIntroChecked ? intro.exists : intro.waitForExistence(timeout: 2)
             keyboardIntroChecked = true
@@ -210,16 +223,18 @@ class AppCase: XCTestCase {
     func eventually(_ what: @autoclosure () -> String, _ timeout: TimeInterval = 30, _ f: () async throws -> Bool) async throws {
         let end = Date().addingTimeInterval(timeout)
         while Date() < end {
+            try Stop.check()
             if try await f() { return }
             try await Task.sleep(for: .milliseconds(300))
         }
         XCTFail("timed out: \(what())")
+        throw Stop.Stopped()
     }
 
     /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere; `until` shows the chat is open.
     func openChat(_ name: String, until: String = "composer") {
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        see(row)
+        guard see(row) else { return }
         row.tap()
         see(el(until))
     }
@@ -233,14 +248,13 @@ class AppCase: XCTestCase {
     func tab(_ name: String) {
         let b = app.tabBars.buttons[name].firstMatch
         var n = 0
-        while !(b.exists && b.isHittable), n < 5 {
+        while !Stop.on, !(b.exists && b.isHittable), n < 5 {
             let back = app.navigationBars.buttons.firstMatch
             if el("thread-back").exists { el("thread-back").tap() } else if back.exists { back.tap() }
             Thread.sleep(forTimeInterval: 0.6)
             n += 1
         }
-        see(b)
-        b.tap()
+        if see(b) { b.tap() }
     }
 
     /// The Inbox: its tab on iPhone, the sidebar row elsewhere.
@@ -284,8 +298,7 @@ class AppCase: XCTestCase {
     /// Picks a segment of the segmented control on screen.
     func segment(_ name: String) {
         let s = app.segmentedControls.buttons[name]
-        see(s)
-        s.tap()
+        if see(s) { s.tap() }
     }
 
     /// iPhone: a project's Overview from the chat's threads button, on Threads, Files or Schedules; Settings opens from
@@ -304,8 +317,7 @@ class AppCase: XCTestCase {
     /// The Overview's segmented control: Threads, Files, Schedules.
     func panelTab(_ name: String) {
         let b = app.segmentedControls.buttons[name].firstMatch
-        see(b)
-        b.tap()
+        if see(b) { b.tap() }
     }
 
     /// Settings: the account menu at the foot of the sidebar (Mac and iPad, "Settings…"), the Account sheet from the
@@ -314,10 +326,10 @@ class AppCase: XCTestCase {
         if wide {
             tap("account-menu")
             let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
-            see(item)
-            item.tap()
+            if see(item) { item.tap() }
             return
         }
+        if Stop.on { return }
         if !(el("open-account").exists && el("open-account").isHittable) { tab("Projects") }
         tap("open-account")
         see(el("settings-phone"))
@@ -326,13 +338,13 @@ class AppCase: XCTestCase {
     /// Back from the screen with this title.
     func backFrom(_ title: String) {
         let b = app.navigationBars[title].buttons["BackButton"].firstMatch
-        see(b)
-        b.tap()
+        if see(b) { b.tap() }
     }
 
     /// The photo library prompt the composer's + asks once: full access.
     func allowPhotos() {
         #if os(iOS)
+            if Stop.on { return }
             let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
             let allow = board.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow")).firstMatch
             if allow.waitForExistence(timeout: 4) { allow.tap() }
@@ -344,6 +356,7 @@ class AppCase: XCTestCase {
     func send(_ message: String, keyboardStays: Bool = false) {
         type("composer", message)
         tap("send")
+        if Stop.on { return }
         let left = { (self.el("composer").value as? String ?? "").contains(String(message.prefix(12))) }
         for _ in 0..<3 {
             guard left() else { break }
@@ -352,4 +365,30 @@ class AppCase: XCTestCase {
         }
         if !keyboardStays { keyboardAway() }
     }
+}
+
+/// Whether the test on the run has failed. XCTest's own stop at the first failure (`continueAfterFailure = false`)
+/// runs tearDown from inside the failing call, where an async tearDown never starts, so the test sat until its time
+/// limit. The helpers stop the test instead: the plain ones do nothing more, the throwing ones end it.
+enum Stop {
+    struct Stopped: Error, CustomStringConvertible {
+        let description = "stopped at the first failed check"
+    }
+
+    private static let failed = OSAllocatedUnfairLock(initialState: false)
+
+    static var on: Bool { failed.withLock { $0 } }
+
+    static func clear() { failed.withLock { $0 = false } }
+
+    /// True for a test's first failure only.
+    static func first() -> Bool {
+        failed.withLock { was in
+            let first = !was
+            was = true
+            return first
+        }
+    }
+
+    static func check() throws { if on { throw Stopped() } }
 }
