@@ -31,6 +31,10 @@ flowchart LR
   `bg-4`), and text keeps WCAG AA on all of them: `text-2` and even the quiet `text-3` are at least 4.5 to 1 on
   `bg`, `bg-2` and `bg-3`. `tools/lint/colors.mjs` checks it, and `AppearanceTests` checks on the iPhone that
   Projects and a chat are bright in light.
+- **The phone's grounds.** The iPhone and the iPad draw `Theme.bg` to `Theme.bg4` from `phone-bg` to `phone-bg-4`
+  (Dat, 2026-12-21: the dark background "should be black", and light needs "better contrast"): a pure black page in
+  dark under cards in the system's grays, and in light a soft gray page under white cards. The Mac and the web keep
+  `bg` to `bg-4` until they take the same look. The lint holds the phone's grounds to the same contrast.
 - **Glass, fades and shadows in light.** Bars, menus and floating panels use `Theme.glass`: the system's Liquid
   Glass, with 5% gray in light so it has an edge on the white page (nothing in dark). Scroll-edge fades are made
   from `Theme.bg`, so they fade to white. `Theme.shadow` is a third as strong in light. On the web the glass is the
@@ -44,6 +48,10 @@ flowchart LR
 | `bg-2` | `#232326` | `#f5f5f7` | Raised surface: groups, cards |
 | `bg-3` | `#2f2f33` | `#eeeef2` | Surface on a raised surface |
 | `bg-4` | `#3a3a40` | `#e4e4e9` | The highest step |
+| `phone-bg` | `#000000` | `#f5f5f7` | The page on iPhone and iPad |
+| `phone-bg-2` | `#1c1c1e` | `#ffffff` | Cards and groups on iPhone and iPad |
+| `phone-bg-3` | `#2c2c2e` | `#ececf0` | Chips and wells on a card, on iPhone and iPad |
+| `phone-bg-4` | `#3a3a3c` | `#e4e4e9` | The highest step on iPhone and iPad |
 | `text` | `#f5f5f7` | `#111113` | Words |
 | `text-2` | `#ebebf5` at 62% | `#3c3c43` at 90% | Second line, meta |
 | `text-3` | `#ebebf5` at 34% | `#3c3c43` at 80% | Quiet text |
@@ -53,7 +61,7 @@ flowchart LR
 | `terminal` | `#0c0c0d` | `#f5f5f7` | Terminal ground |
 | `always-bg`, `always-text` | `#161618`, `#f5f5f7` | the same | Full Screen and Control, which stay dark |
 
-Never pure black, and in dark never pure white for a ground. The Mac adds `mac-inspector`, `mac-group`, `mac-row-on`
+In dark never pure white for a ground, and pure black only for the phone's page (`phone-bg`). The Mac adds `mac-inspector`, `mac-group`, `mac-row-on`
 and `mac-line`; cover art uses the five `art-*` grays; fills (`fill`, `fill-3`, `fill-4`), switches, `tint`, `dim`,
 `overlay` and `shadow` are in the token file.
 
@@ -96,9 +104,11 @@ gray). They mark which project, never a state.
 
 ### Appearance
 
-- **Appearance** is a group under Text size in the Account sheet (`Features/Settings/AppearanceRows.swift`), in the
-  Mac's Settings window, and in the web's Settings, under Text size (`features/settings/Appearance.tsx`): System, Dark or Light in a segmented control (System by default), then five
-  swatches. A choice applies at once with a 0.2 s cross-fade and moves nothing.
+- **Appearance** is a group under Text size in the Mac's Settings window (`Features/Settings/AppearanceRows.swift`)
+  and in the web's Settings, under Text size (`features/settings/Appearance.tsx`): System, Dark or Light in a segmented control (System by default), then five
+  swatches. On the iPhone and the iPad it is the Account sheet's Look card (`Features/Settings/AccountLook.swift`):
+  System, Light and Dark as three small phones drawn in that mode, the chosen one ringed, then the swatches and Text
+  size. A choice applies at once with a 0.2 s cross-fade and moves nothing.
 - **Kept on the device, like Text size.** The Apple apps keep `appearance` and `accent` in `UserDefaults` (the App
   Group on iPhone and iPad, so the widgets and the Live Activity read the accent; they follow the system's mode). The
   web keeps them in `localStorage`, and a script in `index.html` puts them on `<html>` before the first paint.

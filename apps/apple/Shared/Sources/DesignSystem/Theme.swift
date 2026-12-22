@@ -8,10 +8,18 @@ import Tokens
 /// generated tokens and `Tokens/Palette.swift` are the only places a color value is written (the Swift lint keeps
 /// `.white`, `.black` and `Color(red:)` out of every other file).
 public enum Theme {
-    public static let bg = Color(light: Tokens.nativeLightBg, dark: Tokens.nativeColorBg)
-    public static let bg2 = Color(light: Tokens.nativeLightBg2, dark: Tokens.nativeColorBg2)
-    public static let bg3 = Color(light: Tokens.nativeLightBg3, dark: Tokens.nativeColorBg3)
-    public static let bg4 = Color(light: Tokens.nativeLightBg4, dark: Tokens.nativeColorBg4)
+    #if os(iOS)
+        /// iPhone and iPad: a true black page in dark and a soft gray one under white cards in light (design system 02).
+        public static let bg = Color(light: Tokens.nativeLightPhoneBg, dark: Tokens.nativeColorPhoneBg)
+        public static let bg2 = Color(light: Tokens.nativeLightPhoneBg2, dark: Tokens.nativeColorPhoneBg2)
+        public static let bg3 = Color(light: Tokens.nativeLightPhoneBg3, dark: Tokens.nativeColorPhoneBg3)
+        public static let bg4 = Color(light: Tokens.nativeLightPhoneBg4, dark: Tokens.nativeColorPhoneBg4)
+    #else
+        public static let bg = Color(light: Tokens.nativeLightBg, dark: Tokens.nativeColorBg)
+        public static let bg2 = Color(light: Tokens.nativeLightBg2, dark: Tokens.nativeColorBg2)
+        public static let bg3 = Color(light: Tokens.nativeLightBg3, dark: Tokens.nativeColorBg3)
+        public static let bg4 = Color(light: Tokens.nativeLightBg4, dark: Tokens.nativeColorBg4)
+    #endif
     public static let text = Color(light: Tokens.nativeLightText, dark: Tokens.nativeColorText)
     public static let text2 = Color(light: Tokens.nativeLightText2, dark: Tokens.nativeColorText2)
     public static let text3 = Color(light: Tokens.nativeLightText3, dark: Tokens.nativeColorText3)
