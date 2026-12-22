@@ -115,13 +115,17 @@ func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox,
 	return s
 }
 
-// of is the home on this daemon session, made when the computer first speaks on it.
+// of is the home on this daemon session, made when the computer first speaks on it. It is nil on a session a newer
+// one replaced: its last frames may still arrive, and must not close the home on the newer one.
 func (s *Service) of(d *computers.Machine) *home {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	h := s.homes[d.ID]
 	if h != nil && h.d == d {
 		return h
+	}
+	if now := s.online.Get(d.ID); now != nil && now != d {
+		return nil
 	}
 	if h != nil {
 		h.tun.Close()
@@ -136,7 +140,9 @@ func (s *Service) of(d *computers.Machine) *home {
 
 // FromHost takes a frame a computer sent on its daemon socket.
 func (s *Service) FromHost(ctx context.Context, d *computers.Machine, f *pb.HostFrame) {
-	s.of(d).tun.Got(context.WithoutCancel(ctx), f)
+	if h := s.of(d); h != nil {
+		h.tun.Got(context.WithoutCancel(ctx), f)
+	}
 }
 
 // MachineGone forgets the home on a session that ended, and tells the apps its projects are away.

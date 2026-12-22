@@ -10,6 +10,7 @@
 ### Broker
 
 - Pictures of a computer's own screen have their own switch, off by default; turning it on needs your passkey and never turns on the remote desktop. The broker keeps only the newest picture, in memory, and drops it everywhere when the switch goes off.
+- One computer reconnecting no longer holds up the others for up to 15 seconds.
 
 ### Daemon
 
