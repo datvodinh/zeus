@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# From an iPhone UI test log on stdin, print the tests that never got the second try the run promises, one
-# AppUITests/<Class>/<test> a line. xcodebuild repeats a failed test in place, but not one that hung or whose runner died.
-# Prints nothing when a test failed twice, or when more than three are left: that is a break, not a slow simulator.
-# With --passed <test>..., succeeds only when each named test passed in the log. Rules: docs/engineering/apple-runner.md.
+# From an iPhone UI test log on stdin, print each test that hung or lost its runner and so got no second try, as
+# AppUITests/<Class>/<test>; nothing when one failed twice or more than three are left. --passed <test>... succeeds
+# when each named test passed in the log. Why: docs/engineering/apple-runner.md.
 set -euo pipefail
 if [ "${1:-}" = --passed ]; then
   shift
