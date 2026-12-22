@@ -269,7 +269,8 @@ Inside are plain sentences about what changed for that person, not the commit's 
 One file a pull request, so two pull requests never edit the same lines and `CHANGELOG.md` is written only by the
 release. A change merged without a file is still released: as a fix, under its commit's title (a pull request's
 title for a merge) in a last section, Other changes. A commit that ships nothing is no version: one that touches
-only docs, tests, CI, `tools/`, `e2e/` or the landing page.
+only docs, tests, CI, `tools/`, `e2e/`, the landing page or a `mise.toml` (a folder's tasks; when a task's
+change does alter what ships, its change file makes the version).
 
 `mise run changelog` (`tools/release/changelog.mjs check`) refuses a change file or a `CHANGELOG.md` of any other
 shape; it runs in `ci.yml`, in `mise run check` and in the pre-push hook. `mise run changelog:next` prints the

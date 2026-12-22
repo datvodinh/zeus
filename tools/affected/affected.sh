@@ -16,7 +16,8 @@ while IFS= read -r f; do
     *.md) ;;
     design/boards/*) ;;
     proto/*|design/*|mise.toml) add $all ;;
-    .github/workflows/ci.yml|.github/actions/*) add $linux ;;
+    .github/actions/*|tools/affected/tools-key.sh) add $all ;;
+    .github/workflows/ci.yml) add $linux ;;
     .github/workflows/apple.yml) add apple ;;
     .github/workflows/desktop.yml) add desktop ;;
     .github/*) ;;

@@ -24,9 +24,10 @@ const CHANGE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(fix|feature|breaking)\.md$/;
 const RELEASED = /^(\d+)\.(\d+)\.(\d+) \((\d{4}-\d{2}-\d{2})\)$/;
 const APPLE = "apps/apple/Project.swift";
 const MARKETING = /("MARKETING_VERSION": ")[^"]*(")/g;
-// What a release ships. A commit that touches none of it, or only its tests and pages, is no version.
+// What a release ships. A commit that touches none of it, or only its tests, pages and task files, is no version.
 const SHIPS = /^(apps|broker|project|shared|worker|proto|design|deploy)\/|^compose\.yaml$/;
-const QUIET = /^apps\/(landing|pwa\/e2e)\/|(^|\/)[Tt]ests?\/|\.md$|_test\.(go|rs)$|\.test\.[a-z]+$/;
+const QUIET =
+  /^apps\/(landing|pwa\/e2e)\/|(^|\/)[Tt]ests?\/|(^|\/)mise\.toml$|\.md$|_test\.(go|rs)$|\.test\.[a-z]+$/;
 const MERGE = /^Merge pull request #(\d+) from /;
 
 const numbers = (version) => version.split(".").map(Number);

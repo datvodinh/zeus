@@ -13,6 +13,8 @@ on:
       - "e2e/go/webstack/**"
       - "tools/affected/apple-tests.sh"
       - "tools/affected/apple-again.sh"
+      - "tools/affected/tools-key.sh"
+      - ".github/actions/**"
       - ".github/workflows/apple.yml"
       # A page changes no build and no test, and the apps never link the web app's wasm crate.
       - "!**/*.md"
@@ -141,7 +143,7 @@ jobs:
       queue: max
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: ./.github/actions/tools
       - name: SwiftLint
         if: github.event.inputs.lint == 'true'
         working-directory: apps/apple
@@ -194,7 +196,7 @@ jobs:
       - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
         if: github.event.inputs.mac_pictures == 'true'
         run: python3 e2e/apple/mac_pictures.py --check
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: ./.github/actions/tools
       # Lint and the unit tests run here, in the first part: as jobs of their own each waited for a Mac as long as
       # the tests did. A failure is kept for the last step, so the build and the UI tests still run.
       - name: SwiftLint

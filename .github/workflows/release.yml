@@ -117,7 +117,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: ./.github/actions/tools
       - name: Sign in to GHCR
         env:
           GH_TOKEN: ${{ github.token }}
@@ -141,7 +141,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { ref: "${{ needs.cut.outputs.tag }}", fetch-depth: 0, persist-credentials: false }
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: ./.github/actions/tools
       # Six binaries from a cold cache took four minutes. Each version saves its own and starts from the last one's;
       # only a run on main can write a cache a release reads.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -186,7 +186,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: ./.github/actions/tools
       - run: cd worker/sandbox && uv build
 
   # The iPhone app at this version on TestFlight (testflight.yml, at the tag), unless Xcode Cloud uploaded the release
@@ -220,7 +220,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: ./.github/actions/tools
       # Keys come from repo secrets only, passed to the step that signs and to no other. Never commit certificates
       # or .p8 files.
       - name: Build, sign, notarize and staple the app and its DMG
