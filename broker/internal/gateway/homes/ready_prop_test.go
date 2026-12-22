@@ -14,9 +14,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Bug: after a broker restart a turn's requests, its end too, came before the first mirror and were refused as away.
-// Property: a request between a computer's hello and its first mirror is answered by that computer once it takes the
-// mirror, and is away only when the computer goes instead.
+// Bug: after a broker restart requests that came before a computer's hello or its first mirror were refused as away.
+// Property: a request from the moment a computer is connected to its first mirror is answered by that computer once
+// it takes the mirror, and is away only when the computer goes instead.
 func TestARequestWaitsForTheFirstMirror(t *testing.T) {
 	t.Parallel()
 	s := newService(t, noDatabase(t))
@@ -31,16 +31,25 @@ func TestARequestWaitsForTheFirstMirror(t *testing.T) {
 			}
 			return proto.Marshal(&pb.Response{Id: req.Id})
 		})
-		if _, err := f.call(tunnel.KindHello, hello(t, 47)); err != nil {
-			rt.Fatalf("hello: %v", err)
+		says := func() {
+			if _, err := f.call(tunnel.KindHello, hello(t, 47)); err != nil {
+				t.Errorf("hello: %v", err)
+			}
+		}
+		helloed := rapid.Bool().Draw(rt, "said hello before")
+		if helloed {
+			says()
 		}
 		delay := time.Duration(rapid.IntRange(0, 20).Draw(rt, "delay ms")) * time.Millisecond
 		goes := rapid.Bool().Draw(rt, "goes instead")
 		go func() {
 			time.Sleep(delay)
 			if goes {
-				s.MachineGone(t.Context(), f.d)
+				f.goes()
 				return
+			}
+			if !helloed {
+				says()
 			}
 			s.tookMirror(s.of(f.d), [32]byte{1})
 		}()
@@ -82,7 +91,7 @@ func TestAnOwnerIsFoundOnAComputerTakingItsFirstMirror(t *testing.T) {
 		go func() {
 			time.Sleep(delay)
 			if goes {
-				s.MachineGone(t.Context(), f.d)
+				f.goes()
 				return
 			}
 			s.tookMirror(s.of(f.d), [32]byte{1})

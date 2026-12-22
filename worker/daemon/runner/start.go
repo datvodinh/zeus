@@ -110,7 +110,8 @@ func (r *run) start(ctx context.Context) error {
 	r.mu.Lock()
 	r.env = env
 	r.mu.Unlock()
-	r.sock, err = toolsock.Listen(ctx, sock, r.handleSock)
+	// A run outlives the connection it was assigned on: a hook or tool call made later goes out on the next one.
+	r.sock, err = toolsock.Listen(context.WithoutCancel(ctx), sock, r.handleSock)
 	if err != nil {
 		return err
 	}

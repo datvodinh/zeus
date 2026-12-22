@@ -259,7 +259,7 @@ func (s *Service) remember(kind, id, machine string) {
 // Owner is the computer whose records hold a thing (a project, thread, run, wake, approval, question or
 // schedule), or "" when no computer's do. It remembers what it found.
 func (s *Service) Owner(ctx context.Context, kind, id string) string {
-	machine, _ := s.find(ctx, kind, id)
+	machine, _ := s.find(ctx, kind, id, true)
 	return machine
 }
 
@@ -267,7 +267,7 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 // together: one that is away, or has not said hello since the broker started, may hold it. Only a run that is
 // nobody's for sure may be ended for having no owner.
 func (s *Service) Whose(ctx context.Context, kind, id string) (machine string, nobodys bool) {
-	machine, no := s.find(ctx, kind, id)
+	machine, no := s.find(ctx, kind, id, false)
 	if machine != "" || id == "" {
 		return machine, false
 	}
@@ -295,8 +295,9 @@ func (s *Service) holders(ctx context.Context) ([]string, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-// find is Owner, with the computers that answered that the thing is not their own.
-func (s *Service) find(ctx context.Context, kind, id string) (machine string, no map[string]bool) {
+// find is Owner, with the computers that answered that the thing is not their own. coming waits for the ones that are
+// connected and have yet to say hello, too: a heartbeat must not, or its computer is taken for gone.
+func (s *Service) find(ctx context.Context, kind, id string, coming bool) (machine string, no map[string]bool) {
 	if id == "" {
 		return "", nil
 	}
@@ -326,6 +327,14 @@ func (s *Service) find(ctx context.Context, kind, id string) (machine string, no
 	}
 	if _, ok := tunnel.Tables[kind]; !ok {
 		return "", nil
+	}
+	if coming {
+		holders, _ := s.holders(ctx)
+		for _, m := range holders {
+			if !slices.Contains(ask, m) && s.online.Get(m) != nil {
+				ask = append(ask, m)
+			}
+		}
 	}
 	no = map[string]bool{}
 	// A computer that has not taken its first mirror (right after a broker restart) is waited for, as readyHome does.

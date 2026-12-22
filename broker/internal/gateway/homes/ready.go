@@ -6,11 +6,11 @@ import (
 )
 
 // mirrorWait is how long a computer's request waits for the computer that holds what it is about to take its first
-// mirror. After a broker restart a turn can start on a computer before that computer took it.
+// mirror. After a broker restart an agent's next command, or a turn, can come before that computer took it.
 const mirrorWait = 30 * time.Second
 
-// readyHome is the home of a computer whose project side runs, or nil. One that said hello on its session and has
-// not taken the mirror yet is waited for, until it does, goes, mirrorWait passes or ctx ends.
+// readyHome is the home of a computer whose project side runs, or nil. One that is connected and has not said hello
+// or taken the mirror yet is waited for, until it does, goes, mirrorWait passes or ctx ends.
 func (s *Service) readyHome(ctx context.Context, machine string) *home {
 	timer := time.NewTimer(mirrorWait)
 	defer timer.Stop()
@@ -22,7 +22,7 @@ func (s *Service) readyHome(ctx context.Context, machine string) *home {
 		if ready {
 			return h
 		}
-		if !greeted {
+		if !greeted && s.online.Get(machine) == nil {
 			return nil
 		}
 		select {
