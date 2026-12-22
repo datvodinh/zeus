@@ -55,6 +55,7 @@ const TABLE = [
   ["tools/package.json", ["ts", "proto"]],
   ["tools/affected/parts.sh", ["ts"]],
   ["tools/affected/apple-tests.sh", ["ts", "apple"]],
+  ["tools/affected/integration.sh", ["ts", "go"]],
   ["tools/release/changelog.mjs", ["ts"]],
   ["tools/structure/check.mjs", ["ts"]],
 ];

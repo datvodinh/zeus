@@ -23,7 +23,7 @@ mise run //worker/daemon:compile         # every package, and the daemon for eve
 mise run //worker/daemon:build           # the binaries into bin/
 mise run //worker/daemon:test            # unit, in-process integration and property tests: no Docker
 mise run //worker/daemon:props           # the property tests (they run with test)
-mise run //worker/daemon:integration     # every test, with the ones that need the Postgres of e2e/compose.yaml
+mise run //worker/daemon:integration     # the packages with tests that need the Postgres of e2e/compose.yaml
 mise run //worker/daemon:release:check   # validate .goreleaser.yaml
 mise run //worker/daemon:dist            # build (and sign) the daemon for every OS into $DIST
 mise run //worker/daemon:publish         # upload $DIST to Cloudflare R2 (DRY_RUN=1 only prints)

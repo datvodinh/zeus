@@ -36,13 +36,14 @@ requires no check today, so a pages-only pull request is merged without waiting 
 | --- | --- | --- |
 | `proto` | proto, rust | `buf lint`, `buf breaking` against a pull request's base, and the generated-code check (`mise run gen:verify`, [development.md](development.md#generated-code)). The rust lane runs it too, because a change to the core changes the Swift bindings |
 | `go` | go | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`, with the daemon's GoReleaser config check), then `govulncheck` |
-| `go-integration` | go | `mise run integration`: the Go tests that need Postgres |
+| `go-integration` | go | `mise run integration`: the packages with Go tests that need Postgres, side by side; `go` runs the rest |
+| `go-cache` | go, on `main` only | Compiles what the Go jobs and the end-to-end suites compile and saves it as the Go cache they start from ([Where a job runs](#where-a-job-runs)). Nothing waits for it, and `summary` does not count it |
 | `rust` | rust | Lint and the tests of the client core, `cargo deny`, and the wasm build |
 | `desktop` | desktop (the shell, the Cargo workspace's own files, the web workspace's lockfile) | Clippy on the Tauri shell, the wasm core, then the shell's Linux build packaged as a `.deb` (`pnpm --filter desktop build --bundles deb`), with WebKitGTK installed on GitHub's runner. The AppImage, rpm and Windows packages stay in `desktop.yml` |
 | `ts` | ts | Lint, type-check and the Vitest tests of the web app and its packages; the landing page; the repo's own checks and their tests; the web app's build |
 | `python` | python | ruff and pytest for the sidecar |
-| `e2e-go` | e2e, unless only the web side changed | The Go end-to-end suite in four parts on four runners at once, about 8 minutes where one runner took 26. `tools/affected/parts.sh <part> 4` deals the packages by the seconds in `e2e/go/parts.txt`, longest first, each to the part with the least so far; a package the file does not name counts as 60 seconds, so a new one always runs. Each part runs `go test -p 1` over its packages against its own Postgres. On GitHub's runner each part deletes the image's Android, .NET, Haskell and CodeQL behind its other steps: a cold mise cache (any change to `mise.toml`) installs every tool from scratch, and with the suite's Go builds that filled the disk. It caches the daemon's pinned Postgres (`~/.cache/app-daemon`, keyed on `worker/daemon/records/binaries.go`), so the fleet test that runs it fetches it from Maven Central once a pin, not every run |
-| `e2e-web` | e2e | `mise run e2e:web`. A failed run keeps `e2e-web-results`: each failed test's page and `stack-logs.txt` (the broker's log, each computer's, and the harness calls there) |
+| `e2e-go` | e2e, unless only the web side changed | The Go end-to-end suite in six parts on six runners at once, where one runner took 26 minutes. `tools/affected/parts.sh <part> 6` deals the packages by the seconds in `e2e/go/parts.txt`, longest first, each to the part with the least so far; a package the file does not name counts as 60 seconds, so a new one always runs. Each part runs `go test -p 1` over its packages against its own Postgres. On GitHub's runner each part deletes the image's Android, .NET, Haskell and CodeQL behind its other steps: a cold mise cache (any change to `mise.toml`) installs every tool from scratch, and with the suite's Go builds that filled the disk. It caches the daemon's pinned Postgres (`~/.cache/app-daemon`, keyed on `worker/daemon/records/binaries.go`), so the fleet test that runs it fetches it from Maven Central once a pin, not every run |
+| `e2e-web` | e2e | `mise run e2e:web` in two halves on two runners (`E2E_WEB_SHARD`, read by the Playwright config). A failed half keeps `e2e-web-results-<half>`: each failed test's page and `stack-logs.txt` (the broker's log, each computer's, and the harness calls there) |
 | `e2e-full` | The weekly run only, in place of the two above | `mise run e2e:openapi`: both suites under the OpenAPI check, then every operation of the spec must have been driven ([openapi.md](openapi.md)); it frees disk as `e2e-go` does |
 | `formal` | The weekly run and a dispatch, whatever the lanes | `mise run formal`, the one job that installs Java (pinned on the task, not in `[tools]`): TLC over every checked model; each `.cfg` must pass and each `.before.cfg` must fail with a violation ([formal/README.md](formal/README.md#running-them)) |
 
@@ -100,6 +101,7 @@ and `ci.yml`'s jobs run by them. The first row a path matches decides:
 | `tools/lint/` | ts, go, rust (the Go config and the Rust lane's lint script live there) |
 | `tools/gen-*`, `tools/package.json`, `tools/pnpm-lock.yaml` | ts, proto (the generated-code check) |
 | `tools/affected/apple-tests.sh` | ts, apple |
+| `tools/affected/integration.sh` | ts, go |
 | `tools/` (the rest) | ts |
 | Anything else (`changes/`, `docs/` outside pages, `product.json`, `LICENSE`) | none |
 
@@ -137,6 +139,12 @@ AppArmor switch that lets bubblewrap make user namespaces. `e2e-go` and `e2e-ful
 when its framework is not cached) and the daemon's pinned Postgres are kept in the Actions cache. Every job sets up
 its tools with `jdx/mise-action` v5 or later, which unpacks mise on
 Windows with PowerShell; v3 needed `unzip`, which GitHub's Windows image does not have.
+
+A key in the Actions cache is written once and never again, so a Go cache keyed on `go.sum` alone keeps the code of the
+day it was made. The Linux jobs share one cache, `go-linux-<go.sum>-<commit>`: `go-cache` saves it on each push to
+`main` that changes Go code, without the entries that build did not use, and deletes all but the newest of it, of
+`apple-go-` (saved by `apple.yml`'s weekly run) and of `release-daemon-go-`. The repository has 10 GB for all of its
+caches, past which GitHub drops the ones used longest ago; a pull request reads the Go caches and saves none.
 
 ## Self-hosted runners and forks
 
