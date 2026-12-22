@@ -1,6 +1,7 @@
 package homes
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -21,7 +22,10 @@ func TestAskingAComputerThatIsNotRunningSaysItIsAway(t *testing.T) {
 		wantAway(t, err)
 		_, err = s.AskFor(t.Context(), machine, &pb.HostFrame{Kind: tunnel.KindOwns}, time.Second)
 		wantAway(t, err)
-		_, err = s.FromMachine(t.Context(), machine, "m2", &pb.Request{Id: "1"})
+		// One that is connected has yet to say hello, and is waited for as long as the asking computer waits.
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
+		_, err = s.FromMachine(ctx, machine, "m2", &pb.Request{Id: "1"})
+		cancel()
 		wantAway(t, err)
 		_, err = s.Side(t.Context(), machine, tunnel.SideCall{Op: tunnel.SideThread})
 		wantAway(t, err)

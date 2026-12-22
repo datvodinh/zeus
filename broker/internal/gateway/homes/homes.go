@@ -149,13 +149,14 @@ func (s *Service) FromHost(ctx context.Context, d *computers.Machine, f *pb.Host
 func (s *Service) MachineGone(ctx context.Context, d *computers.Machine) {
 	s.mu.Lock()
 	h := s.homes[d.ID]
+	// Whoever waits for this computer looks again, also when it went before it said hello.
+	s.homesChanged()
 	if h == nil || h.d != d {
 		s.mu.Unlock()
 		return
 	}
 	h.tun.Close()
 	delete(s.homes, d.ID)
-	s.homesChanged()
 	s.mu.Unlock()
 	for _, pr := range s.AwayProjects(ctx) {
 		if pr.CoordinatorMachine != d.ID {

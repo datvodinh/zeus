@@ -129,6 +129,10 @@ func TestTheInboxOfAProjectOnItsComputerIsNotStoredInTheBroker(t *testing.T) {
 	later.Subscribe("thread:" + th.Id)
 	later.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: req.Id, Decision: "allow", Scope: "once"}})
 	later.Wait("thread:"+th.Id, 30*time.Second, "thread done", func(ev *pb.StreamEvent) bool { return ev.GetThreadFinished() != nil })
+	// The agent went on waiting for the answer through the restart: allowed, its push runs.
+	if tc := kit.ToolBy(later, th.Id, "Bash"); tc.GetStatus() != "completed" || !strings.Contains(tc.GetOutput(), "pushed") {
+		t.Fatalf("a push allowed after a restart: %+v", tc)
+	}
 	settled := later.Wait("inbox", 10*time.Second, "the card is settled", func(ev *pb.StreamEvent) bool {
 		r := ev.GetApprovalResolved()
 		return r != nil && r.GetApproval().GetId() == req.Id
