@@ -5,6 +5,18 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.19.3 (2026-12-21)
+
+### iPhone, iPad and Mac
+
+- The Overview's Threads, Files and Schedules tabs sit on a solid track with a clearer chosen tab, and the page no longer shows through them while it scrolls.
+- The Overview's Threads tab no longer shows Recent files; the project's files are on the Files tab.
+- The Projects tab's icon is a pair of chat bubbles instead of a grid of squares.
+
+### Web and desktop
+
+- On a phone-sized window, the Overview's tabs have the same clearer chosen tab, and the Projects tab's icon is a pair of chat bubbles.
+
 ## 1.19.2 (2026-12-21)
 
 ### iPhone, iPad and Mac

@@ -344,6 +344,10 @@ setup step is denied. Haptic `.impact(.light)` on the iPhone.
 
 - Icons appear only on tabs, toolbar buttons, disclosure chevrons and status marks. A row or a button with a label
   has no icon.
+- An icon is drawn plain: the glyph alone, in the color of the words beside it. Never on a filled tile, square, disc
+  or circle, and never inside a bordered or outlined shape (Dat, 2026-12-21: "ban the use of icon with outer
+  background border", "Icon should be used plainly"). An agent's logo follows the same rule. The system's own glass
+  toolbar buttons and the tab bar are chrome, drawn by the platform, and are not covered.
 - Apple platforms use SF Symbols; the web uses Lucide (`apps/pwa/packages/ui/src/icons.ts`).
 - A project icon is a neutral key on the wire (`design/icons.json`): database, table, globe, box, bolt, pin, timer,
   gift, doc, chart, each mapped to one SF Symbol and one Lucide icon, in one of seven colors.
