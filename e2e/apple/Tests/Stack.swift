@@ -20,7 +20,9 @@ enum Stack {
         return s
     }
 
-    static func call(_ path: String, _ body: Any? = nil, method: String = "POST") async throws -> JSON {
+    /// A call a failed test makes ends it there; `always` is for what tearDown still has to do.
+    static func call(_ path: String, _ body: Any? = nil, method: String = "POST", always: Bool = false) async throws -> JSON {
+        if !always { try Stop.check() }
         // swiftlint:disable:next force_unwrapping - a test fails loudly on a bad control URL
         var req = URLRequest(url: URL(string: control + path)!)
         req.httpMethod = method
@@ -65,7 +67,7 @@ final class Broker: @unchecked Sendable {
         return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
     }
 
-    func stop() async { _ = try? await Stack.call("/broker/\(id)/stop") }
+    func stop() async { _ = try? await Stack.call("/broker/\(id)/stop", always: true) }
 
     /// The broker's log and each computer's, with the harness calls there.
     func logs() async -> String { (try? await Stack.text("/broker/\(id)/logs")) ?? "" }

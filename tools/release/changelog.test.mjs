@@ -253,6 +253,8 @@ test("a commit that ships something with no change file is released under its ti
     "e2e/go/a.go": "package e2e\n",
     "tools/a.mjs": "",
     "mise.toml": "",
+    "broker/mise.toml": "",
+    "apps/pwa/app/mise.toml": "",
     "apps/landing/a.ts": "",
     "apps/apple/Shared/Tests/A.swift": "",
   });

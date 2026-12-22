@@ -25,6 +25,8 @@ const TABLE = [
   ["design/tokens.json", ALL],
   ["mise.toml", ALL],
   [".github/workflows/ci.yml", LINUX],
+  [".github/actions/tools/action.yml", ALL],
+  ["tools/affected/tools-key.sh", ALL],
   [".github/workflows/apple.yml", ["apple"]],
   [".github/workflows/desktop.yml", ["desktop"]],
   ["shared/db/db.go", ["go", "e2e"]],

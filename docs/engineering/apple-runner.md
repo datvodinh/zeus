@@ -43,10 +43,21 @@ the script's `also` list.
 
 A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures are
 a slow simulator, and the other way to try again is the whole job, with its build and its boot. xcodebuild repeats
-only a test that threw. A failed `XCTFail`, or a query that failed inside XCTest, stops an `async` test without ever
-ending it: it sits there until its time (four minutes) is out, the runner starts again, and the test gets no second
-try. So the step reads the log (`tools/affected/apple-again.sh`) and runs those tests once more by name; the part
-passes only when each of them passes then. A test that failed twice, or more than three such tests, fails the part at
+only a test that ended.
+
+XCTest stops a test from inside the failing call (at any failure with `continueAfterFailure = false`, and always when
+a tap or a query fails inside XCTest) and runs tearDown right there, where an `async` tearDown never starts. The test
+then sat until its time (four minutes) was out, the runner started again, and the test got no second try. So the
+tests stop themselves (`Stop`, in `e2e/apple/Tests/AppCase.swift`): `continueAfterFailure` stays on, the first
+failure is held and told to XCTest in tearDown, the ones after it are dropped, the plain helpers (`see`, `tap`,
+`gone`, `type`, `send`) do nothing more, and the throwing ones (`launch`, `eventually`, every broker call) end the
+test. A failed check now costs about twenty seconds, and the test runs again in place (run 51111031297; the same
+failed tap sat for four minutes in run 51100807096). A raw XCTest call after a failed check still runs, and fails
+quietly after a few seconds, so a test waits and acts through the helpers. `StopTests` holds the rule.
+
+A test that hangs for another reason, or whose runner dies, still gets no try in place. So the step reads the log
+(`tools/affected/apple-again.sh`) and runs those tests once more by name; the part passes only when each of them
+passes then. A test that failed twice, or more than three such tests, fails the part at
 once. On a Mac the test brokers wait ten seconds, not two, before they call a silent computer offline
 (`e2e/go/webstack`), since a stall of the runner would close a screen under a test. The second try's log and results
 are `test-phone-again.log` and `phone-again.xcresult`. A test that takes over three minutes is still worth splitting.
@@ -66,7 +77,10 @@ to the end of its range, and each query takes half a second there.
    without a window (`simctl bootstatus -b`) and removes any earlier install of the app. A cold boot takes six to
    seven minutes, and starting it earlier, behind the build or behind the stack's start, saves nothing: on the
    runner's three cores and 7 GB the build took 15 minutes instead of 5 in one try, and the stack's start 9 instead
-   of 3 in the other (runs 49956881219 and 49966912564).
+   of 3 in the other (runs 49956881219 and 49966912564); in a third, behind Postgres, OpenBao and the stack, the
+   Postgres step took six minutes instead of half of one (run 51111031297). Keeping the simulator between runs
+   gains nothing either: once the Mac is warm, an erased simulator boots in 75 seconds and one unpacked from a
+   saved copy in 74 (run 51100807096), so the minutes are the fresh Mac's and not the simulator's data.
 5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-1` for a run of one part).
    A failed test keeps its broker's log and each computer's, with the harness calls there, as the attachment
    `stack logs` in its result bundle (`AppCase.tearDown`, from the web stack's `GET /broker/{id}/logs`).
