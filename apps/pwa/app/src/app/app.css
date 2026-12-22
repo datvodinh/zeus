@@ -33,6 +33,7 @@
 @import "./mac/styles/settings.css";
 @import "./mac/styles/desk.css";
 @import "./mac/styles/dialogs.css";
+@import "./styles/repository.css";
 @import "./styles/artifacts/wide.css";
 @import "./styles/files/editor.css";
 @import "./styles/interaction/actions.css";

@@ -13,3 +13,10 @@ export function repoTitle(repo: string): string {
 
 /** Every short name, for one line. */
 export const repoLine = (repos: string[]) => repos.map((r) => repoName(r, repos)).join(", ");
+
+/** "billing-web" for "Billing web": the name a repository the App makes would have. */
+export const slugOf = (name: string) =>
+  name
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9._-]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "");

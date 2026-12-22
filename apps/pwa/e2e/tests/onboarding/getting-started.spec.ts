@@ -71,6 +71,7 @@ test("with every item done the list shows ticked once, then goes", async ({ page
 
   await list.getByTestId("gs-project").click();
   await page.getByTestId("project-name").fill("Billing web");
+  await page.getByTestId("repo-search").click();
   await page.getByTestId("make-repository").click();
   await page.getByTestId("sheet-primary").click();
   await expect(page.getByTestId("project-title")).toHaveText("Billing web");

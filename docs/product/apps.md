@@ -870,11 +870,16 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   Mac). The web's sheet is the Mac's board (`features/onboarding/NewProjectSheet.tsx`, `ProjectFace.tsx`): a round close,
   the name field, twelve Mochis six across and three fills, the Coordinator row and the repository, and one Create.
   It has no Machines row.
-  Its Repository group (`features/onboarding/RepositoryGroup.tsx`, from `repository.list`) is the project's one
-  repository, chosen like a radio: every repository the broker's GitHub App reaches, with Private or Public and the
-  computers that have it checked out, a repository another project of the workspace has dimmed with "Used by another
-  project" (one a project of another workspace has is not marked, and Create is refused for it), and
-  "Make a new private repository" (named from the project's name, in the App's organization) when the App is on one.
+  Its repository comes first (`components/repository/RepositoryPicker.tsx`, from `repository.list`), a search over
+  every repository the broker's GitHub App reaches (`search.ts`): by the words of owner/name in any order, by a GitHub
+  address, and kept to one owner when there are several. With nothing typed, what your computers have checked out is
+  first, with their names; a repository another project of the workspace has is last, dimmed, under that project's name
+  (one a project of another workspace has is not marked, and Create is refused for it). On the desk the list is a panel
+  under the field, moved through with the arrow keys and Return, and Escape clears the words, then closes it; on a phone
+  it is a page. Once chosen it is one line with Change, and a line under it says when the coordinator moved to a computer
+  that has it. "Make a new repository" at the list's foot, there when the App is on an organization, takes the words
+  searched for, else follows the project's name, and can be renamed (`features/onboarding/useRepositoryChoice.ts`).
+  The banner of a project from before opens the same search, with no new repository.
   Create stays off until one is chosen. With an App that reaches none the sentence stays and the broker's owner gets
   Install on GitHub. With no GitHub App the group says so, gives the owner Create GitHub App and shows the command
   (`mise run configure --github-app`, with Copy on the web), and Create stays off.

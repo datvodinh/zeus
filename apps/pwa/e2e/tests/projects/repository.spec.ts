@@ -15,9 +15,11 @@ test("a project from before chooses its one repository", async ({ app, broker })
 
   await app.getByTestId("choose-repository-open").click();
   const sheet = app.getByTestId("choose-repository-sheet");
-  const row = (name: string) => sheet.getByTestId("repo").filter({ hasText: name });
-  await expect(row("web")).toHaveAttribute("aria-checked", "true");
+  await expect(sheet.getByTestId("repo-chosen")).toContainText("acme/web");
+  await sheet.getByTestId("repo-change").click();
+  await expect(sheet.getByTestId("repo").filter({ hasText: "web" })).toBeVisible();
   await expect(sheet.getByTestId("make-repository")).toHaveCount(0);
+  await app.keyboard.press("Escape");
   await app.getByTestId("sheet-primary").click();
 
   await expect(banner).toHaveCount(0);
