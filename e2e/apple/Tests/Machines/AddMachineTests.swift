@@ -7,7 +7,7 @@ final class AddMachineTests: ShotCase {
         try await broker.onboarded()
         try await launch()
         openMachines()
-        tap("add-machine")
+        addMachine()
         see(el("command"))
         try await eventually("the command is there") { self.el("command").label.contains("install.sh") }
         see(el("pair-time"))

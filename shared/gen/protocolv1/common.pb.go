@@ -1619,48 +1619,34 @@ func (x *RemoteDesktop) GetCodecs() []string {
 	return nil
 }
 
-// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
-// An agent's sandbox is only watched; only the real screen is driven by a person.
-type Desktop struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Machine string                 `protobuf:"bytes,2,opt,name=machine,proto3" json:"machine,omitempty"`
-	// sandbox | host
-	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
-	// The computer's own screen that stays (the real screen), not an agent's.
-	Standing bool `protobuf:"varint,4,opt,name=standing,proto3" json:"standing,omitempty"`
-	// off | booting | ready
-	State string `protobuf:"bytes,5,opt,name=state,proto3" json:"state,omitempty"`
-	// none | agent | you
-	Driver string `protobuf:"bytes,6,opt,name=driver,proto3" json:"driver,omitempty"`
-	// The thread whose agent has it.
-	Thread      string `protobuf:"bytes,7,opt,name=thread,proto3" json:"thread,omitempty"`
-	ThreadTitle string `protobuf:"bytes,8,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
-	// The thread's title, "Sandbox" or "Real screen".
-	Title string `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
-	// Machines only, never in chat or threads.
-	DriverHarness string `protobuf:"bytes,10,opt,name=driver_harness,json=driverHarness,proto3" json:"driver_harness,omitempty"`
-	Run           string `protobuf:"bytes,11,opt,name=run,proto3" json:"run,omitempty"`
-	Width         int32  `protobuf:"varint,12,opt,name=width,proto3" json:"width,omitempty"`
-	Height        int32  `protobuf:"varint,13,opt,name=height,proto3" json:"height,omitempty"`
+// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+type ScreenSnapshots struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+	State string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// When the newest picture was taken (unix ms); 0 when there is none.
+	StillMs       int64 `protobuf:"varint,3,opt,name=still_ms,json=stillMs,proto3" json:"still_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Desktop) Reset() {
-	*x = Desktop{}
+func (x *ScreenSnapshots) Reset() {
+	*x = ScreenSnapshots{}
 	mi := &file_protocol_v1_common_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Desktop) String() string {
+func (x *ScreenSnapshots) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Desktop) ProtoMessage() {}
+func (*ScreenSnapshots) ProtoMessage() {}
 
-func (x *Desktop) ProtoReflect() protoreflect.Message {
+func (x *ScreenSnapshots) ProtoReflect() protoreflect.Message {
 	mi := &file_protocol_v1_common_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1672,98 +1658,28 @@ func (x *Desktop) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Desktop.ProtoReflect.Descriptor instead.
-func (*Desktop) Descriptor() ([]byte, []int) {
+// Deprecated: Use ScreenSnapshots.ProtoReflect.Descriptor instead.
+func (*ScreenSnapshots) Descriptor() ([]byte, []int) {
 	return file_protocol_v1_common_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *Desktop) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *Desktop) GetMachine() string {
-	if x != nil {
-		return x.Machine
-	}
-	return ""
-}
-
-func (x *Desktop) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *Desktop) GetStanding() bool {
-	if x != nil {
-		return x.Standing
-	}
-	return false
-}
-
-func (x *Desktop) GetState() string {
+func (x *ScreenSnapshots) GetState() string {
 	if x != nil {
 		return x.State
 	}
 	return ""
 }
 
-func (x *Desktop) GetDriver() string {
+func (x *ScreenSnapshots) GetReason() string {
 	if x != nil {
-		return x.Driver
+		return x.Reason
 	}
 	return ""
 }
 
-func (x *Desktop) GetThread() string {
+func (x *ScreenSnapshots) GetStillMs() int64 {
 	if x != nil {
-		return x.Thread
-	}
-	return ""
-}
-
-func (x *Desktop) GetThreadTitle() string {
-	if x != nil {
-		return x.ThreadTitle
-	}
-	return ""
-}
-
-func (x *Desktop) GetTitle() string {
-	if x != nil {
-		return x.Title
-	}
-	return ""
-}
-
-func (x *Desktop) GetDriverHarness() string {
-	if x != nil {
-		return x.DriverHarness
-	}
-	return ""
-}
-
-func (x *Desktop) GetRun() string {
-	if x != nil {
-		return x.Run
-	}
-	return ""
-}
-
-func (x *Desktop) GetWidth() int32 {
-	if x != nil {
-		return x.Width
-	}
-	return 0
-}
-
-func (x *Desktop) GetHeight() int32 {
-	if x != nil {
-		return x.Height
+		return x.StillMs
 	}
 	return 0
 }
@@ -3008,7 +2924,7 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\x1a\x1bprotocol/v1/snapshots.proto\"\xc4\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xc4\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -3165,22 +3081,11 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06driver\x18\x03 \x01(\tR\x06driver\x12\x18\n" +
 	"\aviewers\x18\x04 \x01(\x05R\aviewers\x12\x19\n" +
 	"\bstill_ms\x18\x05 \x01(\x03R\astillMs\x12\x16\n" +
-	"\x06codecs\x18\x06 \x03(\tR\x06codecs\"\xc9\x02\n" +
-	"\aDesktop\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\amachine\x18\x02 \x01(\tR\amachine\x12\x12\n" +
-	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x1a\n" +
-	"\bstanding\x18\x04 \x01(\bR\bstanding\x12\x14\n" +
-	"\x05state\x18\x05 \x01(\tR\x05state\x12\x16\n" +
-	"\x06driver\x18\x06 \x01(\tR\x06driver\x12\x16\n" +
-	"\x06thread\x18\a \x01(\tR\x06thread\x12!\n" +
-	"\fthread_title\x18\b \x01(\tR\vthreadTitle\x12\x14\n" +
-	"\x05title\x18\t \x01(\tR\x05title\x12%\n" +
-	"\x0edriver_harness\x18\n" +
-	" \x01(\tR\rdriverHarness\x12\x10\n" +
-	"\x03run\x18\v \x01(\tR\x03run\x12\x14\n" +
-	"\x05width\x18\f \x01(\x05R\x05width\x12\x16\n" +
-	"\x06height\x18\r \x01(\x05R\x06height\"\xd7\x01\n" +
+	"\x06codecs\x18\x06 \x03(\tR\x06codecs\"Z\n" +
+	"\x0fScreenSnapshots\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x19\n" +
+	"\bstill_ms\x18\x03 \x01(\x03R\astillMs\"\xd7\x01\n" +
 	"\x11CapabilityCommand\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12.\n" +
@@ -3330,7 +3235,7 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*MachineLoad)(nil),        // 9: protocol.v1.MachineLoad
 	(*MachineScreen)(nil),      // 10: protocol.v1.MachineScreen
 	(*RemoteDesktop)(nil),      // 11: protocol.v1.RemoteDesktop
-	(*Desktop)(nil),            // 12: protocol.v1.Desktop
+	(*ScreenSnapshots)(nil),    // 12: protocol.v1.ScreenSnapshots
 	(*CapabilityCommand)(nil),  // 13: protocol.v1.CapabilityCommand
 	(*CapabilityArg)(nil),      // 14: protocol.v1.CapabilityArg
 	(*CapabilityCallInfo)(nil), // 15: protocol.v1.CapabilityCallInfo
@@ -3344,8 +3249,7 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*RuleInfo)(nil),           // 23: protocol.v1.RuleInfo
 	(*LeaseInfo)(nil),          // 24: protocol.v1.LeaseInfo
 	(*Changes)(nil),            // 25: protocol.v1.Changes
-	(*ScreenSnapshots)(nil),    // 26: protocol.v1.ScreenSnapshots
-	(*FileRef)(nil),            // 27: protocol.v1.FileRef
+	(*FileRef)(nil),            // 26: protocol.v1.FileRef
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	2,  // 0: protocol.v1.Project.last_message:type_name -> protocol.v1.LastMessage
@@ -3358,9 +3262,9 @@ var file_protocol_v1_common_proto_depIdxs = []int32{
 	7,  // 7: protocol.v1.Machine.sign_ins:type_name -> protocol.v1.MachineSignIn
 	6,  // 8: protocol.v1.Machine.setup:type_name -> protocol.v1.SetupItem
 	11, // 9: protocol.v1.MachineScreen.remote:type_name -> protocol.v1.RemoteDesktop
-	26, // 10: protocol.v1.MachineScreen.snapshots:type_name -> protocol.v1.ScreenSnapshots
+	12, // 10: protocol.v1.MachineScreen.snapshots:type_name -> protocol.v1.ScreenSnapshots
 	14, // 11: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
-	27, // 12: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
+	26, // 12: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
 	13, // [13:13] is the sub-list for method output_type
 	13, // [13:13] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
@@ -3375,7 +3279,6 @@ func file_protocol_v1_common_proto_init() {
 	}
 	file_protocol_v1_files_proto_init()
 	file_protocol_v1_git_proto_init()
-	file_protocol_v1_snapshots_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

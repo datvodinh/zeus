@@ -169,11 +169,11 @@ final class PlanShotsTests: ShotCase {
         shot("ThreadWorking")
 
         press(all("calls-line").element(boundBy: all("calls-line").count - 1))
-        see(el("calls-panel"))
+        see(el("steps-card"))
         try await Task.sleep(for: .seconds(1))
         shot("ThreadCallsOpen")
-        tap("calls-close")
-        gone(el("calls-panel"))
+        press(all("calls-line").element(boundBy: all("calls-line").count - 1))
+        gone(el("steps-card"))
 
         tap("thread-capsule")
         see(el("plan-panel"))

@@ -90,7 +90,7 @@ struct ArtifactComposer: View {
                 agent.buttonStyle(.pillPrimaryLarge)
                 note.buttonStyle(.pillLarge)
                 Text("\(thread) wakes up, answers here and publishes the change.")
-                    .font(.scaled(size: 13))
+                    .font(.small(13))
                     .foregroundStyle(Theme.text3)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
@@ -168,7 +168,7 @@ struct ArtifactCommentThread: View {
                             row(ans.authorName.isEmpty ? thread : ans.authorName, ans.createdMs, ans.text, "", agent: true)
                             if i == c.answers.count - 1 && c.answeredIn > 0 {
                                 Text(verbatim: "Addressed in v\(c.answeredIn)")
-                                    .font(.scaled(size: 13, weight: .semibold))
+                                    .font(.small(13, weight: .semibold))
                                     .foregroundStyle(Theme.onAccent)
                                     .padding(.horizontal, 10)
                                     .frame(height: 26)
@@ -213,7 +213,7 @@ struct ArtifactCommentThread: View {
                 Text(verbatim: Fmt.mark(ms)).font(Theme.mono(13)).foregroundStyle(Theme.text3)
             }
             Text(text).font(.scaled(size: 17)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            if !foot.isEmpty { Text(foot).font(.scaled(size: 13)).foregroundStyle(Theme.text3).padding(.top, 2) }
+            if !foot.isEmpty { Text(foot).font(.small(13)).foregroundStyle(Theme.text3).padding(.top, 2) }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

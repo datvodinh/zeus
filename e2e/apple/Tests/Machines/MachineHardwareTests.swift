@@ -10,7 +10,7 @@ final class MachineHardwareTests: ShotCase {
         try await launch()
         openMachines()
         tap("machine-card")
-        tap("machine-details")
+        machineMenu("machine-details")
         see(el("machine-hardware"), 60)
         see(el("hardware-processor"))
         // The real daemon on the runner says its memory and disk, and how full they are.

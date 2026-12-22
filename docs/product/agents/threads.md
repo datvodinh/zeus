@@ -114,7 +114,7 @@ it is sent (contract 19). Code: `project/chat/`.
   has the coordinator's message as a `user.message` with `author: coordinator` (a gray bubble labelled Coordinator) and its own
   `message_coordinator` text as a `relay` event ("Sent to the coordinator"); the chat has the thread's post under
   its connector and the coordinator's `message_thread` text as a `relay` event with the thread's id and title
-  ("Sent to Fix currency"). The apps draw each as one quiet line that opens in place (design system 62).
+  ("Sent to Fix currency"). The Mac and web draw each as a bubble that opens in place (design system 68); the iPhone and iPad draw a line, "Sent to Fix currency ›" or "From Fix currency ›" in the chat, that opens the thread at that message (design system 62).
 
 
 ### Who is told of an edit or a delete

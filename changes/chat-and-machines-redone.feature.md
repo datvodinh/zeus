@@ -1,6 +1,6 @@
 ### iPhone, iPad and Mac
 
-- On the iPhone and iPad the coordinator's message is one full-width bubble, and a thread's report becomes a line "From <thread> ›" under its answer; tapping it opens the thread at that message. What the coordinator sends a thread is a line "Sent to <thread> ›".
+- On the iPhone and iPad the coordinator's message is one full-width bubble, and a thread's report becomes a line "From \<thread\> ›" under its answer; tapping it opens the thread at that message. What the coordinator sends a thread is a line "Sent to \<thread\> ›".
 - On the iPhone and iPad a thread's own words are plain text, and what it was told sits in bubbles on the right.
 - On the iPhone and iPad "Ran 14 steps" unfolds in place: one card of steps, alike steps merged ("Read 5 files"), and a tapped step opens to its screen, its files or its result. Full Output opens the call's page.
 - On the iPhone and iPad chat text is larger (18) and small text is at least 14.

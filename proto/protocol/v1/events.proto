@@ -5,6 +5,7 @@ syntax = "proto3";
 package protocol.v1;
 
 import "protocol/v1/common.proto";
+import "protocol/v1/desktops.proto";
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
 import "protocol/v1/machines.proto";
@@ -258,14 +259,13 @@ message CuStep {
   string screenshot_blob = 5;
 }
 
-// ScreenInfo says a run has a live screen and who drives it.
-// DesktopChanged is a desktop on the fleet stream: opened | closed | driver | timeout (the broker handed back after
-// the app went quiet).
+// DesktopChanged is a desktop on the fleet stream: opened | closed | driver | timeout (handed back, the app quiet).
 message DesktopChanged {
   Desktop desktop = 1;
   string reason = 2;
 }
 
+// ScreenInfo says a run has a live screen and who drives it.
 message ScreenInfo {
   string run = 1;
   bool live = 2;

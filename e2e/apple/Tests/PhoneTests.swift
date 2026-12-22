@@ -78,7 +78,8 @@ final class ChatTests: AppCase {
         see(el("activity-line"))
         see(text("Here is the plan"), 60)
         see(text("watch the numbers all week"), 60)
-        XCTAssertEqual(el("bubble-label").label, "Coordinator", "the coordinator's bubble says who it is from")
+        XCTAssertFalse(el("bubble-label").exists, "the coordinator's bubble carries no name")
+        see(el("coordinator-message"))
         see(el("thought"))
         see(text("Thought for"))
         keyboardAway()
@@ -223,21 +224,22 @@ final class ThreadTests: AppCase {
         send("start: fix the double submit")
         openThread(el("thread-chip"))
         see(text("Patched: listen to pointerup only."), 60)
-        // The three calls are one line; it opens them in a sheet, a row opens its call, and Back returns to the list.
-        let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "Ran 2 commands, edited 1 file")).firstMatch
+        // The three calls are one line; it opens them under itself, a row opens in place, and Full Output pushes its page.
+        let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "Ran 3 steps")).firstMatch
         see(line)
         press(line)
-        see(el("calls-sheet"))
-        let wrote = all("call-row").matching(NSPredicate(format: "label CONTAINS %@", "Wrote pay.ts")).firstMatch
+        see(el("steps-card"))
+        let wrote = all("call-row").matching(NSPredicate(format: "label CONTAINS %@", "pay.ts")).firstMatch
         see(wrote)
-        XCTAssertEqual(all("call-row").count, 3)
         press(wrote)
+        see(el("step-detail"))
+        tap("step-full-output")
         see(el("call-page"))
         see(el("call-diff"))
-        tap("calls-back")
-        gone(el("call-page"))
-        tap("calls-close")
-        gone(el("calls-sheet"))
+        app.navigationBars.buttons.firstMatch.tap()
+        see(el("steps-card"))
+        press(line)
+        gone(el("steps-card"))
         see(text("PR #486"))
         let capsule = el("thread-capsule")
         see(capsule)
@@ -314,7 +316,7 @@ final class SettingsTests: AppCase {
         app.navigationBars.buttons.firstMatch.tap()
         see(el("coordinator-row"))
         tap("open-machines")
-        tap("open-credentials")
+        openConnections()
         see(el("add-credential"))
     }
 }
@@ -325,7 +327,7 @@ final class MachinesTests: AppCase {
         try await broker.onboarded()
         try await launch()
         openMachines()
-        tap("add-machine")
+        addMachine()
         let cmd = el("command")
         see(cmd)
         try await broker.pair(cmd.label, name: "linux-03")
@@ -341,11 +343,11 @@ final class MachinesTests: AppCase {
         try await eventually("approved") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         see(el("machine-card"), 30)
         // The add sheet is still going away when the card shows: a tap then can land on nothing, so tap again.
-        for _ in 0..<3 where !el("machine-details").exists {
+        for _ in 0..<3 where !el("machine-menu").exists {
             press(el("machine-card"))
-            _ = el("machine-details").waitForExistence(timeout: 5)
+            _ = el("machine-menu").waitForExistence(timeout: 5)
         }
-        tap("machine-details")
+        machineMenu("machine-details")
         tap("details-screen")
         try await eventually("the computer's desktops", 30) { self.el("desktops-empty").exists || self.el("desktop-host").exists }
     }

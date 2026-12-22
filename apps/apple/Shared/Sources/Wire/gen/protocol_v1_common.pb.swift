@@ -804,45 +804,21 @@ public nonisolated struct Protocol_V1_RemoteDesktop: Sendable {
   public init() {}
 }
 
-/// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
-/// An agent's sandbox is only watched; only the real screen is driven by a person.
-public nonisolated struct Protocol_V1_Desktop: Sendable {
+/// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+/// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+public nonisolated struct Protocol_V1_ScreenSnapshots: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var id: String = String()
-
-  public var machine: String = String()
-
-  /// sandbox | host
-  public var kind: String = String()
-
-  /// The computer's own screen that stays (the real screen), not an agent's.
-  public var standing: Bool = false
-
-  /// off | booting | ready
+  /// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
   public var state: String = String()
 
-  /// none | agent | you
-  public var driver: String = String()
+  /// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+  public var reason: String = String()
 
-  /// The thread whose agent has it.
-  public var thread: String = String()
-
-  public var threadTitle: String = String()
-
-  /// The thread's title, "Sandbox" or "Real screen".
-  public var title: String = String()
-
-  /// Machines only, never in chat or threads.
-  public var driverHarness: String = String()
-
-  public var run: String = String()
-
-  public var width: Int32 = 0
-
-  public var height: Int32 = 0
+  /// When the newest picture was taken (unix ms); 0 when there is none.
+  public var stillMs: Int64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2530,9 +2506,9 @@ nonisolated extension Protocol_V1_RemoteDesktop: SwiftProtobuf.Message, SwiftPro
   }
 }
 
-nonisolated extension Protocol_V1_Desktop: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".Desktop"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}machine\0\u{1}kind\0\u{1}standing\0\u{1}state\0\u{1}driver\0\u{1}thread\0\u{3}thread_title\0\u{1}title\0\u{3}driver_harness\0\u{1}run\0\u{1}width\0\u{1}height\0")
+nonisolated extension Protocol_V1_ScreenSnapshots: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ScreenSnapshots"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}reason\0\u{3}still_ms\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2540,81 +2516,31 @@ nonisolated extension Protocol_V1_Desktop: SwiftProtobuf.Message, SwiftProtobuf.
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.machine) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.standing) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.state) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.driver) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.thread) }()
-      case 8: try { try decoder.decodeSingularStringField(value: &self.threadTitle) }()
-      case 9: try { try decoder.decodeSingularStringField(value: &self.title) }()
-      case 10: try { try decoder.decodeSingularStringField(value: &self.driverHarness) }()
-      case 11: try { try decoder.decodeSingularStringField(value: &self.run) }()
-      case 12: try { try decoder.decodeSingularInt32Field(value: &self.width) }()
-      case 13: try { try decoder.decodeSingularInt32Field(value: &self.height) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.state) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.reason) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.stillMs) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.machine.isEmpty {
-      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 2)
-    }
-    if !self.kind.isEmpty {
-      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 3)
-    }
-    if self.standing != false {
-      try visitor.visitSingularBoolField(value: self.standing, fieldNumber: 4)
-    }
     if !self.state.isEmpty {
-      try visitor.visitSingularStringField(value: self.state, fieldNumber: 5)
+      try visitor.visitSingularStringField(value: self.state, fieldNumber: 1)
     }
-    if !self.driver.isEmpty {
-      try visitor.visitSingularStringField(value: self.driver, fieldNumber: 6)
+    if !self.reason.isEmpty {
+      try visitor.visitSingularStringField(value: self.reason, fieldNumber: 2)
     }
-    if !self.thread.isEmpty {
-      try visitor.visitSingularStringField(value: self.thread, fieldNumber: 7)
-    }
-    if !self.threadTitle.isEmpty {
-      try visitor.visitSingularStringField(value: self.threadTitle, fieldNumber: 8)
-    }
-    if !self.title.isEmpty {
-      try visitor.visitSingularStringField(value: self.title, fieldNumber: 9)
-    }
-    if !self.driverHarness.isEmpty {
-      try visitor.visitSingularStringField(value: self.driverHarness, fieldNumber: 10)
-    }
-    if !self.run.isEmpty {
-      try visitor.visitSingularStringField(value: self.run, fieldNumber: 11)
-    }
-    if self.width != 0 {
-      try visitor.visitSingularInt32Field(value: self.width, fieldNumber: 12)
-    }
-    if self.height != 0 {
-      try visitor.visitSingularInt32Field(value: self.height, fieldNumber: 13)
+    if self.stillMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.stillMs, fieldNumber: 3)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: Protocol_V1_Desktop, rhs: Protocol_V1_Desktop) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.machine != rhs.machine {return false}
-    if lhs.kind != rhs.kind {return false}
-    if lhs.standing != rhs.standing {return false}
+  public static func ==(lhs: Protocol_V1_ScreenSnapshots, rhs: Protocol_V1_ScreenSnapshots) -> Bool {
     if lhs.state != rhs.state {return false}
-    if lhs.driver != rhs.driver {return false}
-    if lhs.thread != rhs.thread {return false}
-    if lhs.threadTitle != rhs.threadTitle {return false}
-    if lhs.title != rhs.title {return false}
-    if lhs.driverHarness != rhs.driverHarness {return false}
-    if lhs.run != rhs.run {return false}
-    if lhs.width != rhs.width {return false}
-    if lhs.height != rhs.height {return false}
+    if lhs.reason != rhs.reason {return false}
+    if lhs.stillMs != rhs.stillMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

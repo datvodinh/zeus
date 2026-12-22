@@ -8,6 +8,8 @@ public enum Route: Hashable, Codable, Sendable {
     case scheduleRun(String, String, String)
     case library(String?)
     case thread(String)
+    /// One step of a thread, its full output: the thread, then the call.
+    case call(String, String)
     case change(ChangeTarget)
     case changedFile(ChangeTarget, String)
     case overview(String)
@@ -40,7 +42,7 @@ extension Route {
     /// hides while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
     public var ownsScreen: Bool {
         switch self {
-        case .chat, .thread, .change, .changedFile, .overview, .newThread, .control, .approval, .inboxItem, .artifact: true
+        case .chat, .thread, .call, .change, .changedFile, .overview, .newThread, .control, .approval, .inboxItem, .artifact: true
         default: false
         }
     }

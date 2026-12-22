@@ -40,7 +40,7 @@ struct ArtifactTable: View {
         HStack(spacing: 0) {
             ForEach(Array(t.columns.enumerated()), id: \.offset) { j, c in
                 Text(c.label)
-                    .font(.scaled(size: 13, weight: .semibold))
+                    .font(.small(13, weight: .semibold))
                     .foregroundStyle(Theme.text2)
                     .lineLimit(1)
                     .frame(width: widths[j], alignment: c.numeric ? .trailing : .leading)

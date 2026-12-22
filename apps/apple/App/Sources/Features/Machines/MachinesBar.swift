@@ -9,39 +9,30 @@ enum MachinesPage: String, CaseIterable {
 }
 
 #if os(iOS)
-    /// The Machines tab's bar on iPhone, no title: on the left the coordinator's session as a ring, in the middle Machines
-    /// and Agents on one glass capsule, on the right the plus and your Mochi, which opens Account.
+    /// The Machines tab's bar on iPhone, no title: Machines and Agents on one glass capsule in the middle, on the right
+    /// the plus (Add Machine, Connections) and your Mochi, which opens Account. The usage ring is on Agents.
     struct MachinesBar: ToolbarContent {
         @Binding var page: MachinesPage
-        let session: Double?
         let add: () -> Void
+        let connections: () -> Void
         let account: () -> Void
 
         var body: some ToolbarContent {
-            if let session {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        page = .agents
-                    } label: {
-                        UsageRing(used: session, size: 28, line: 3) {
-                            Text(verbatim: "\(Int((session * 100).rounded()))")
-                                .font(Theme.mono(10, .semibold))
-                                .foregroundStyle(Theme.text)
-                        }
-                    }
-                    .accessibilityLabel("Coordinator, \(percent(session)) of the session used")
-                    .accessibilityIdentifier("coordinator-usage")
-                }
-            }
             ToolbarItem(placement: .principal) {
                 MachinesSwitch(page: $page)
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button(action: add) {
-                    Label("Add Machine", systemImage: "plus")
+                Menu {
+                    Button("Add Machine", systemImage: "plus", action: add)
+                        .accessibilityIdentifier("menu-add-machine")
+                    Button("Connections", systemImage: "link", action: connections)
+                        .accessibilityIdentifier("open-credentials")
+                } label: {
+                    Image(systemName: "plus")
                 }
-                .accessibilityIdentifier("add-machine")
+                .accessibilityLabel("Add")
+                .accessibilityIdentifier("machines-plus")
                 Button(action: account) {
                     AccountMochi(size: 32)
                 }

@@ -4,7 +4,6 @@ syntax = "proto3";
 
 package protocol.v1;
 
-import "protocol/v1/common.proto";
 import "protocol/v1/coordinator.proto";
 import "protocol/v1/desktops.proto";
 import "protocol/v1/events.proto";
@@ -17,7 +16,6 @@ import "protocol/v1/projects.proto";
 import "protocol/v1/runs.proto";
 import "protocol/v1/schedules.proto";
 import "protocol/v1/settings.proto";
-import "protocol/v1/snapshots.proto";
 import "protocol/v1/threads.proto";
 
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";

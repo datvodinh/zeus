@@ -248,6 +248,10 @@ sensitive thing the Machines page can hold, so it is built to be the smallest it
 - **How it is deleted.** Turning the switch off, removing the computer and restarting the broker drop it at once; a
   picture sent after the switch went off is dropped. The apps are told by the row (`off`, `still_ms` 0) and delete
   theirs.
+- **On the iPhone and iPad.** Only the newest picture of each computer, one file in `Application Support/ScreenPictures/`
+  written with complete file protection (unreadable while the device is locked) and excluded from backup; never in
+  settings or logs. It is deleted when the row says off, when the computer is unpaired or leaves the fleet, and on
+  sign-out. The Mac and the web app never ask for it.
 - **Audit.** Each change is `machine.screen_snapshots` with the computer and `on`.
 
 ## Reporting and audit

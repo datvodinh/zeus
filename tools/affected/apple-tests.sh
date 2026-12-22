@@ -43,6 +43,8 @@ while IFS= read -r f; do
       if [ -n "$found" ]; then pick $found; else pick $smoke; fi
       ;;
     apps/apple/App/Sources/Features/*/*) rest="${f#apps/apple/App/Sources/Features/}" && feature "${rest%%/*}" ;;
+    # The chat and thread feed draws every message, line and step: the chat's tests and the thread's.
+    apps/apple/App/Sources/Feed/*) feature Chat && feature Thread ;;
     # shellcheck disable=SC2086 # one word a class
     *) pick $smoke ;;
   esac

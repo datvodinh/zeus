@@ -23,7 +23,7 @@ final class ScreenShotsTests: ShotCase {
         try await launch(textSize: textSize)
         openMachines()
         tap("machine-card")
-        tap("machine-screen")
+        machineMenu("machine-screen")
         see(el("desktop-host"), 30)
         try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
         tap("host-screen")

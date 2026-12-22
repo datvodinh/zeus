@@ -22,7 +22,7 @@ final class AddMachineShotsTests: ShotCase {
         try await broker.onboarded()
         try await launch(textSize: textSize)
         openMachines()
-        tap("add-machine")
+        addMachine()
         see(el("command"))
         try await eventually("the command is there") { self.el("command").label.contains("install.sh") }
         shot("AddMachine" + suffix)

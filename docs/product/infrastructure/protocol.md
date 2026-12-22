@@ -13,7 +13,7 @@ and its clients against them ([openapi.md](../../engineering/openapi.md)).
 | File | Contents |
 | --- | --- |
 | `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
-| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files`, `git`, `snapshots` (pictures of a computer's own screen) (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
+| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files`, `git` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
 | `common.proto` | Records several features share: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Usage`, capability commands |
 | `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
 

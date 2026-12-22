@@ -26,12 +26,4 @@ struct SentToTests {
     @Test func aMessageSentBeforeAnyTurnStandsAlone() {
         #expect(SentTo.rows([.relay, .relay, .edge]) == [0: [0, 1]])
     }
-
-    @Test func aMessagesFirstWordsAreItsFirstLineWithoutMarks() {
-        #expect(SentTo.firstWords("Rates applied, the export is running.") == "Rates applied, the export is running.")
-        #expect(SentTo.firstWords("\n\n**Published.** `kyoto-trip` is live\nmore") == "Published. kyoto-trip is live")
-        #expect(SentTo.firstWords("## Done\nall four") == "Done")
-        #expect(SentTo.firstWords("- see [the PR](https://x.test/1)") == "see the PR")
-        #expect(SentTo.firstWords("").isEmpty)
-    }
 }

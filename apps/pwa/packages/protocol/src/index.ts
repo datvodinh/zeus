@@ -12,5 +12,4 @@ export * from "./gen/protocol/v1/projects_pb.ts";
 export * from "./gen/protocol/v1/runs_pb.ts";
 export * from "./gen/protocol/v1/schedules_pb.ts";
 export * from "./gen/protocol/v1/settings_pb.ts";
-export * from "./gen/protocol/v1/snapshots_pb.ts";
 export * from "./gen/protocol/v1/threads_pb.ts";

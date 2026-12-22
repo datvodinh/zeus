@@ -1,21 +1,24 @@
+import DesignSystem
 import SwiftUI
 
-/// The coordinator talking to you (design system 73): no bubble, its words on the page in its own voice, SF Pro
-/// Rounded in medium at the one chat size, under the project's Mochi and "Coordinator" where a run of its messages
-/// starts. Everything around it stays SF, so its answers read apart from what it sends threads.
+/// The coordinator talking to you (design system 73), on the iPhone and iPad: one message is one bubble in the card
+/// color, as wide as the column, its words in SF Pro Rounded semibold. No name and no face: the bubble is the
+/// coordinator's, and a thread's report is a "From" line under it.
 struct CoordinatorVoice<Content: View>: View {
-    let project: String
-    var head = true
+    /// The gap above it is the 20 between speakers, less when it follows another of its own bubbles.
+    var follows = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if head { CoordinatorLabel(project: project) }
-            content.environment(\.voice, true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // With no bubble, a hold between the name and the words still lands on the message.
-        .contentShape(.rect)
+        content
+            .environment(\.voice, true)
+            .padding(.top, 12)
+            .padding(.bottom, 13)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 21, style: .continuous).fill(Theme.bg2))
+            .padding(.top, follows ? 0 : 8)
+            .contentShape(.rect)
     }
 }
 

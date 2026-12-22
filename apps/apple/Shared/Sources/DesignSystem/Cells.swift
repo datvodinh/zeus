@@ -21,7 +21,7 @@ public struct Header: View {
             Spacer(minLength: 8)
             if let action, let perform {
                 Button(action, action: perform)
-                    .font(.scaled(size: 13, weight: .medium))
+                    .font(.small(13, weight: .medium))
                     .foregroundStyle(Theme.text)
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("header-\(action.lowercased().replacingOccurrences(of: " ", with: "-"))")

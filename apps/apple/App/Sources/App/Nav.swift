@@ -51,6 +51,8 @@ final class Nav {
     var fill: ArtifactVm?
     /// A message search found, which its chat scrolls to and marks.
     var found: FoundMessage?
+    /// The message in a thread that a "From" or "Sent to" line of the chat opened it on.
+    var target: ThreadTarget?
     /// iPhone: the thread an Overview row opened, so its page zooms out of that row.
     var zoomThread: String?
     var newSchedule = false
@@ -152,9 +154,16 @@ final class Nav {
     /// iPhone: a thread is a pushed page on the tab you are on (design system 51). The page already on top stays.
     func openThread(_ id: String) {
         inspector = false
+        if let target, !target.kept(opening: id) { self.target = nil }
         if pip == id { pip = nil }
         guard !top(.thread(id)) else { return }
         push(.thread(id))
+    }
+
+    /// A thread opened on one of its messages (a line of the chat).
+    func openThread(_ id: String, at target: ThreadTarget) {
+        self.target = target
+        openThread(id)
     }
 
     /// iPhone: a project's Overview, pushed from the chat's threads button, on the tab asked for.
@@ -327,6 +336,7 @@ struct RouteView: View {
         case .schedule(let p, let id): ScheduleDetailScreen(project: p, id: id)
         case .scheduleRun(let p, let id, let run): ScheduleRunScreen(project: p, schedule: id, run: run)
         case .library(let p): LibraryScreen(project: p)
+        case .call(let thread, let call): CallScreen(thread: thread, call: call)
         case .thread(let id): ThreadScreen(id: id).fileHost().modifier(ZoomDestination(id: "thread-\(id)", on: nav.zoomThread == id))
         case .change(let t): ChangeScreen(target: t)
         case .changedFile(let t, let path): DiffPage(target: t, path: path)

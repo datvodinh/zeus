@@ -20,6 +20,10 @@ struct MachineDetailScreen: View {
                 Group {
                     if m.status == "pending" {
                         WaitingMachine(machine: m).id(m.id)
+                    } else if phonePage(m) {
+                        #if os(iOS)
+                            MachinePage(machine: m)
+                        #endif
                     } else {
                         ScrollView {
                             Group {
@@ -52,6 +56,15 @@ struct MachineDetailScreen: View {
         // Sign-ins, Hardware and Finish Setup draw nothing until the workers are read, so their own tasks never start.
         .task(id: "workers/\(id)") { await client.watchingWorkers() }
         .task(id: id) { await load() }
+    }
+
+    /// iPhone and iPad (not the iPad's desk) show a computer's picture page; Details, the Mac and nodes keep the lists.
+    private func phonePage(_ m: MachineVm) -> Bool {
+        #if os(iOS)
+            return !details && !nav.desk && m.role != "capability"
+        #else
+            return false
+        #endif
     }
 
     private func subtitle(_ m: MachineVm) -> String {

@@ -246,10 +246,32 @@ class AppCase: XCTestCase {
         see(el("inbox-list"))
     }
 
-    /// iPhone: the Machines tab, or the Agents or Connections page pushed from its list.
+    /// iPhone: the Machines tab, or its Agents page, or the Connections page from the plus menu.
     func openMachines(_ page: String = "machines") {
         tab("Machines")
-        if page != "machines" { tap("open-\(page)") }
+        if page == "credentials" { openConnections() } else if page != "machines" { tap("open-\(page)") }
+    }
+
+    /// iPhone: the plus menu's Connections, from the Machines tab.
+    func openConnections() {
+        tap("machines-plus")
+        tap("open-credentials")
+    }
+
+    /// Opens the Add Machine sheet: the plus menu on iPhone, the plus on the desk.
+    func addMachine() {
+        if wide {
+            tap("add-machine")
+        } else {
+            tap("machines-plus")
+            tap("menu-add-machine")
+        }
+    }
+
+    /// A machine's page: an item of its ••• menu on iPhone, a row on the desk.
+    func machineMenu(_ item: String) {
+        if !wide { tap("machine-menu") }
+        tap(item)
     }
 
     /// Picks a segment of the segmented control on screen.

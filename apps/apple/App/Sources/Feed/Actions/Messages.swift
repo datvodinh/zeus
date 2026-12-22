@@ -246,7 +246,7 @@ struct TimeMark: View {
 
     var body: some View {
         Text(verbatim: Fmt.mark(ts))
-            .font(.scaled(size: Theme.mac ? 11 : 13, weight: .medium))
+            .font(.small(Theme.mac ? 11 : 13, weight: .medium))
             .monospacedDigit()
             .foregroundStyle(Theme.text3)
             .frame(maxWidth: .infinity)

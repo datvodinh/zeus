@@ -31,11 +31,12 @@ extension EnvironmentValues {
 }
 
 extension Font {
-    /// The words of a message at `size`. In the coordinator's voice (design system 73) they are SF Pro Rounded, a
-    /// step heavier: medium for plain words, bold for a heading. Pills and code in a line keep their own fonts.
+    /// The words of a message at `size`, on the iPhone and iPad a step heavier than regular: medium in SF, and in the
+    /// coordinator's voice (design system 73) semibold in SF Pro Rounded. A heading is bold. The Mac keeps regular.
     static func prose(_ size: CGFloat, weight: Font.Weight = .regular, voice: Bool) -> Font {
-        guard voice else { return .scaled(size: size, weight: weight) }
-        return .scaled(size: size, weight: weight == .semibold ? .bold : .medium, design: .rounded)
+        guard Voices.on else { return .scaled(size: size, weight: weight) }
+        let heavier: Font.Weight = weight == .semibold ? .bold : weight == .regular ? (voice ? .semibold : .medium) : weight
+        return .scaled(size: size, weight: heavier, design: voice ? .rounded : .default)
     }
 }
 
@@ -101,7 +102,7 @@ struct ProseText: View {
     private var plain: some View {
         NamedText(text: text, project: project, size: size)
             .font(.prose(size, voice: voice))
-            .lineSpacing(Theme.mac ? 4 : 2)
+            .lineSpacing(Theme.mac ? 4 : Theme.chatLeading)
             .foregroundStyle(ink)
             .tint(ink)
             #if os(macOS)
@@ -119,6 +120,7 @@ struct NamedText: View {
     @Environment(Nav.self) private var nav
     @Environment(\.gitPlace) private var place
     @Environment(\.feedWidth) private var width
+    @Environment(\.voice) private var voice
     let text: String
     let project: String
     var size: CGFloat = Theme.chatSize
@@ -130,7 +132,7 @@ struct NamedText: View {
                 text.contains("](thread:")
                 ? Dictionary(client.threads(project).map { ($0.id, $0.look) }, uniquingKeysWith: { a, _ in a }) : [:]
             let letters = ThreadLook.letters(width: width, size: TextScale.shared.font(Theme.pillSize))
-            Self.build(text, looks: looks, pulls: place.pulls, size: size, letters: letters)
+            Self.build(text, looks: looks, pulls: place.pulls, size: size, letters: letters, soft: voice && Voices.on)
                 .textRenderer(TagRenderer())
                 .environment(\.openURL, OpenURLAction { open($0) })
         } else {
@@ -151,12 +153,15 @@ struct NamedText: View {
     }
 
     static func build(
-        _ text: String, looks: [String: ThreadLook], pulls: [PullVm], size: CGFloat = Theme.chatSize, letters: Int = 28
+        _ text: String, looks: [String: ThreadLook], pulls: [PullVm], size: CGFloat = Theme.chatSize, letters: Int = 28,
+        soft: Bool = false
     ) -> Text {
         var out = Text(verbatim: "")
         for (n, piece) in Names.pieces(text, pulls: pulls).enumerated() {
             switch piece {
             case .words(let s): out = Text("\(out)\(InlineMarkdown.text(s, size: size))")
+            case .thread(let id, let title) where soft:
+                out = Text("\(out)\(softChip(title, id: id, n: n))")
             case .thread(let id, let title):
                 out = Text("\(out)\(chip(Prose.unbroken(title, letters: letters), id: id, look: looks[id] ?? .idle, n: n))")
             case .pull(let repo, let number):
@@ -192,6 +197,17 @@ struct NamedText: View {
         return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
     }
 
+    /// A thread's name in the coordinator's words (design system 73): the whole name on a soft fill, semibold, wrapping
+    /// like the words around it and never cut. Each line of it carries its own fill, with 6 of room at the ends.
+    private static func softChip(_ title: String, id: String, n: Int) -> Text {
+        let style = TagStyle(n: n, look: nil, soft: true)
+        var link = AttributedString(title)
+        link.link = URL(string: "thread:\(id)")
+        let pad = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
+        let body = Text(link).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).customAttribute(style)
+        return Text("\(pad)\(body)\(pad)")
+    }
+
     /// A pull request or a commit: the 16 pt mark in its color, then the number or short id in mono (design system 55).
     private static func git(_ mark: Text, _ words: String, _ url: String, n: Int) -> Text {
         let style = TagStyle(n: n, look: nil)
@@ -212,6 +228,8 @@ struct NamedText: View {
 struct TagStyle: TextAttribute {
     let n: Int
     let look: ThreadLook?
+    /// A thread's name in the coordinator's words: a soft fill instead of the pill.
+    var soft = false
 }
 
 /// Draws each tag as a pill on the line it is on (design system 68): the page's own color with a hairline, 26 tall,
@@ -224,12 +242,18 @@ struct TagRenderer: TextRenderer {
         for line in layout {
             Self.codeChips(line, in: &ctx)
             var boxes: [Int: CGRect] = [:]
+            var softs: Set<Int> = []
             for run in line {
                 guard let t = run[TagStyle.self] else { continue }
                 let b = run.typographicBounds.rect
                 boxes[t.n] = boxes[t.n].map { $0.union(b) } ?? b
+                if t.soft { softs.insert(t.n) }
             }
-            for (_, b) in boxes {
+            for (n, b) in boxes {
+                if softs.contains(n) {
+                    ctx.fill(RoundedRectangle(cornerRadius: 7, style: .continuous).path(in: b), with: .color(Theme.bg3))
+                    continue
+                }
                 let r = CGRect(x: b.minX, y: b.midY - pill / 2, width: b.width, height: pill)
                 let pill = Capsule().path(in: r.insetBy(dx: 0.5, dy: 0.5))
                 ctx.fill(pill, with: .color(Theme.bg))

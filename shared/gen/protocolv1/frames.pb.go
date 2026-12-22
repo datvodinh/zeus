@@ -3827,7 +3827,7 @@ var File_protocol_v1_frames_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/frames.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x1dprotocol/v1/coordinator.proto\x1a\x1aprotocol/v1/desktops.proto\x1a\x18protocol/v1/events.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\x1a\x17protocol/v1/inbox.proto\x1a\x18protocol/v1/logins.proto\x1a\x1aprotocol/v1/machines.proto\x1a\x1aprotocol/v1/projects.proto\x1a\x16protocol/v1/runs.proto\x1a\x1bprotocol/v1/schedules.proto\x1a\x1aprotocol/v1/settings.proto\x1a\x1bprotocol/v1/snapshots.proto\x1a\x19protocol/v1/threads.proto\"\x90\x01\n" +
+	"\x18protocol/v1/frames.proto\x12\vprotocol.v1\x1a\x1dprotocol/v1/coordinator.proto\x1a\x1aprotocol/v1/desktops.proto\x1a\x18protocol/v1/events.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\x1a\x17protocol/v1/inbox.proto\x1a\x18protocol/v1/logins.proto\x1a\x1aprotocol/v1/machines.proto\x1a\x1aprotocol/v1/projects.proto\x1a\x16protocol/v1/runs.proto\x1a\x1bprotocol/v1/schedules.proto\x1a\x1aprotocol/v1/settings.proto\x1a\x19protocol/v1/threads.proto\"\x90\x01\n" +
 	"\x05Frame\x12(\n" +
 	"\x03req\x18\x01 \x01(\v2\x14.protocol.v1.RequestH\x00R\x03req\x12)\n" +
 	"\x03res\x18\x02 \x01(\v2\x15.protocol.v1.ResponseH\x00R\x03res\x12*\n" +
@@ -4531,7 +4531,6 @@ func file_protocol_v1_frames_proto_init() {
 	if File_protocol_v1_frames_proto != nil {
 		return
 	}
-	file_protocol_v1_common_proto_init()
 	file_protocol_v1_coordinator_proto_init()
 	file_protocol_v1_desktops_proto_init()
 	file_protocol_v1_events_proto_init()
@@ -4544,7 +4543,6 @@ func file_protocol_v1_frames_proto_init() {
 	file_protocol_v1_runs_proto_init()
 	file_protocol_v1_schedules_proto_init()
 	file_protocol_v1_settings_proto_init()
-	file_protocol_v1_snapshots_proto_init()
 	file_protocol_v1_threads_proto_init()
 	file_protocol_v1_frames_proto_msgTypes[0].OneofWrappers = []any{
 		(*Frame_Req)(nil),

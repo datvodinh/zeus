@@ -98,11 +98,11 @@ struct ItemHead: View {
                 ItemAvatar(project: project, size: 36)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(projectName).font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
-                    if !from.isEmpty { Text(from).font(.scaled(size: 13)).foregroundStyle(Theme.text2) }
+                    if !from.isEmpty { Text(from).font(.small(13)).foregroundStyle(Theme.text2) }
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(Fmt.age(createdMs)).font(.scaled(size: 13)).monospacedDigit().foregroundStyle(Theme.text3)
+                Text(Fmt.age(createdMs)).font(.small(13)).monospacedDigit().foregroundStyle(Theme.text3)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("item-head")

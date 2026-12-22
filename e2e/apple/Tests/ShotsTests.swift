@@ -218,7 +218,7 @@ final class ShotsTests: ShotCase {
         _ = el("agent-list").waitForExistence(timeout: 10)
         shot("Agents")
         tap("open-machines")
-        tap("open-credentials")
+        openConnections()
         shot("Credentials")
         tab("Projects")
         openSettings()

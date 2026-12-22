@@ -6,7 +6,6 @@ package protocol.v1;
 
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
-import "protocol/v1/snapshots.proto";
 
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
@@ -293,29 +292,15 @@ message RemoteDesktop {
   repeated string codecs = 6;
 }
 
-// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
-// An agent's sandbox is only watched; only the real screen is driven by a person.
-message Desktop {
-  string id = 1;
-  string machine = 2;
-  // sandbox | host
-  string kind = 3;
-  // The computer's own screen that stays (the real screen), not an agent's.
-  bool standing = 4;
-  // off | booting | ready
-  string state = 5;
-  // none | agent | you
-  string driver = 6;
-  // The thread whose agent has it.
-  string thread = 7;
-  string thread_title = 8;
-  // The thread's title, "Sandbox" or "Real screen".
-  string title = 9;
-  // Machines only, never in chat or threads.
-  string driver_harness = 10;
-  string run = 11;
-  int32 width = 12;
-  int32 height = 13;
+// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+message ScreenSnapshots {
+  // off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+  string state = 1;
+  // Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+  string reason = 2;
+  // When the newest picture was taken (unix ms); 0 when there is none.
+  int64 still_ms = 3;
 }
 
 // CapabilityCommand is one typed command a capability node answers with its own credentials.

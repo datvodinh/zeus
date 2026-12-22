@@ -19,7 +19,7 @@ struct ThreadStart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Theme.timed(StartLine.words(title: title, by: by, when: Fmt.mark(ts)), 13)
-                .font(.scaled(size: 13, weight: .medium))
+                .font(.small(13, weight: .medium))
                 .foregroundStyle(Theme.text3)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)

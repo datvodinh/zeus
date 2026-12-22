@@ -176,7 +176,7 @@ struct NewAgentCard: View {
                 Spacer(minLength: 12)
                 Text(Fmt.harness(harness)).font(Theme.F.name).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.85)
                 Text("Sign in")
-                    .font(.scaled(size: 13, weight: .semibold))
+                    .font(.small(13, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 12)
                     .frame(height: 28)
