@@ -96,6 +96,8 @@ final class ArtifactKindsTests: AppCase {
         see(back)
         XCTAssertTrue(back.label.contains("Viewing v1 of 2"), back.label)
         see(text("against $1.10M in Q2"))
+        // The sheet of versions still slides away over the bar, and a touch made meanwhile is lost.
+        gone(el("artifact-versions"))
         back.tap()
         gone(back)
         XCTAssertEqual(el("artifact-version").label, "v2")
