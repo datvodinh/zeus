@@ -5,6 +5,19 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.21.0 (2026-12-22)
+
+### iPhone, iPad and Mac
+
+- On iPhone and iPad the coordinator's answers have no bubble: they read on the page in a rounded font, with its
+  Mochi and name only where a run of its messages starts. The Mac keeps its gray bubbles for now.
+- On iPhone and iPad what the coordinator sends threads is one "Sent to" row of capsules under its answer; tap one to
+  read the message and open the thread. In a thread, its own message to the coordinator is a capsule with its first
+  words.
+- Chat text on iPhone is smaller by default: 17 points instead of 21, with thread and pull request pills to match.
+  Text size still makes it larger or smaller.
+- The arrow that scrolls a chat back to its end works while the chat is still gliding from a flick.
+
 ## 1.20.0 (2026-12-22)
 
 ### iPhone, iPad and Mac
