@@ -110,15 +110,69 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-${{ hashFiles('**/go.sum') }}
+          key: go-linux-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-linux-${{ hashFiles('**/go.sum') }}-
+            go-linux-
+            go-
       - name: Lint, compile and unit tests
         run: for m in shared project broker worker/daemon; do mise run "//$m:check" || exit 1; done
       - run: for m in shared project broker worker/daemon; do (cd $m && govulncheck ./...) || exit 1; done
+
+  # The Go cache every job above and below reads. A cache's key is written once and never again, so main saves a new
+  # one for each push that changes Go code and deletes the ones before it; a pull request saves none.
+  go-cache:
+    needs: changes
+    if: github.ref == 'refs/heads/main' && contains(needs.changes.outputs.lanes, 'go')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-linux-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-linux-${{ hashFiles('**/go.sum') }}-
+            go-linux-
+            go-
+      - name: Compile what the Go jobs and the end-to-end suites compile
+        run: |
+          for m in shared project broker worker/daemon; do
+            (cd "$m" && go build ./... && go test -c -o /dev/null ./... && go test -c -o /dev/null -tags integration ./...)
+          done
+          (cd broker && go build -tags apicheck -o /dev/null ./cmd/broker)
+          (cd e2e/go && go build ./... && go test -c -o /dev/null ./...)
+          mise run //worker/daemon:compile
+      # Go marks an entry it used within the last hour, so an older one belongs to code that is gone.
+      - name: Drop what this build did not use
+        run: find ~/.cache/go-build -type f -mmin +90 -delete
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-linux-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+      - name: Keep only the newest of each Go cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for prefix in go-linux- apple-go- release-daemon-go-; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100&key=$prefix&ref=refs/heads/main&sort=created_at&direction=desc" \
+              --jq '.actions_caches[].id' | tail -n +2 |
+              while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" || true; done
+          done
 
   go-integration:
     needs: changes
@@ -128,13 +182,16 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-integration-${{ hashFiles('**/go.sum') }}
-          restore-keys: go-
+          key: go-linux-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-linux-${{ hashFiles('**/go.sum') }}-
+            go-linux-
+            go-
       - name: Integration tests on the Postgres of e2e/compose.yaml
         run: mise run integration
 
@@ -209,7 +266,7 @@ jobs:
       - name: Lint and tests
         run: mise run //worker/sandbox:check
 
-  # The suite in four parts side by side: one runner takes its packages one after another for 26 minutes. The parts
+  # The suite in six parts side by side: one runner takes its packages one after another for 26 minutes. The parts
   # are dealt by measured time (tools/affected/parts.sh, e2e/go/parts.txt).
   e2e-go:
     needs: changes
@@ -219,9 +276,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # The first package waits for these images, so they come in behind the steps that follow.
+      - name: Pull the test services
+        run: nohup docker compose -f e2e/compose.yaml pull --quiet postgres openbao openbao-init > /dev/null 2>&1 &
       # A cold mise cache (any mise.toml change) installs every tool from scratch, and with the suite's Go builds
       # that filled the hosted runner's disk. The runner's Android, .NET, Haskell and CodeQL are never used here,
       # and deleting them takes two minutes, so it goes on behind the steps that follow.
@@ -230,13 +290,16 @@ jobs:
           df -h /
           nohup sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: e2e-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: go-
+          key: go-linux-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-linux-${{ hashFiles('**/go.sum') }}-
+            go-linux-
+            go-
       # The daemon's pinned Postgres, which a fleet test fetches from Maven Central: once a pin, not every run, so a
       # refusal from Maven Central (a 403 on 0c0650ab) fails no run that already has it.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -253,8 +316,8 @@ jobs:
         env:
           PART: ${{ matrix.part }}
         run: |
-          packages="$(../../tools/affected/parts.sh "$PART" 4)"
-          echo "Part $PART of 4: $packages"
+          packages="$(../../tools/affected/parts.sh "$PART" 6)"
+          echo "Part $PART of 6: $packages"
           # shellcheck disable=SC2086 # one word a package
           go test -count=1 -p 1 -timeout 20m $packages
 
@@ -263,28 +326,40 @@ jobs:
     if: needs.changes.outputs.e2e_web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     env:
       SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # The first package waits for these images, so they come in behind the steps that follow.
+      - name: Pull the test services
+        run: nohup docker compose -f e2e/compose.yaml pull --quiet postgres openbao openbao-init > /dev/null 2>&1 &
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: e2e-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: go-
+          key: go-linux-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-linux-${{ hashFiles('**/go.sum') }}-
+            go-linux-
+            go-
       - run: mise run //apps/pwa:install
       - name: Chromium for Playwright
         run: pnpm --dir apps/pwa --filter e2e-web exec playwright install --with-deps chromium
       - run: mise run e2e:web
+        env:
+          E2E_WEB_SHARD: ${{ matrix.part }}/2
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
-          name: e2e-web-results
+          name: e2e-web-results-${{ matrix.part }}
           path: apps/pwa/e2e/test-results
           retention-days: 5
 
@@ -307,13 +382,16 @@ jobs:
           df -h /
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: e2e-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: go-
+          key: go-linux-${{ hashFiles('**/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-linux-${{ hashFiles('**/go.sum') }}-
+            go-linux-
+            go-
       # The daemon's pinned Postgres, which a fleet test fetches from Maven Central: once a pin, not every run, so a
       # refusal from Maven Central (a 403 on 0c0650ab) fails no run that already has it.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

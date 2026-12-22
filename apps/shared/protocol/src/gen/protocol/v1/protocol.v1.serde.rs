@@ -21231,6 +21231,9 @@ impl serde::Serialize for MachineDecide {
         if self.remote_desktop.is_some() {
             len += 1;
         }
+        if self.name.is_some() {
+            len += 1;
+        }
         if self.screen_snapshots.is_some() {
             len += 1;
         }
@@ -21265,6 +21268,9 @@ impl serde::Serialize for MachineDecide {
         if let Some(v) = self.remote_desktop.as_ref() {
             struct_ser.serialize_field("remoteDesktop", v)?;
         }
+        if let Some(v) = self.name.as_ref() {
+            struct_ser.serialize_field("name", v)?;
+        }
         if let Some(v) = self.screen_snapshots.as_ref() {
             struct_ser.serialize_field("screenSnapshots", v)?;
         }
@@ -21292,6 +21298,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             "labels",
             "remote_desktop",
             "remoteDesktop",
+            "name",
             "screen_snapshots",
             "screenSnapshots",
         ];
@@ -21308,6 +21315,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             Description,
             Labels,
             RemoteDesktop,
+            Name,
             ScreenSnapshots,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -21340,6 +21348,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             "description" => Ok(GeneratedField::Description),
                             "labels" => Ok(GeneratedField::Labels),
                             "remoteDesktop" | "remote_desktop" => Ok(GeneratedField::RemoteDesktop),
+                            "name" => Ok(GeneratedField::Name),
                             "screenSnapshots" | "screen_snapshots" => Ok(GeneratedField::ScreenSnapshots),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -21370,6 +21379,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                 let mut description__ = None;
                 let mut labels__ = None;
                 let mut remote_desktop__ = None;
+                let mut name__ = None;
                 let mut screen_snapshots__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -21433,6 +21443,12 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             }
                             remote_desktop__ = map_.next_value()?;
                         }
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = map_.next_value()?;
+                        }
                         GeneratedField::ScreenSnapshots => {
                             if screen_snapshots__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("screenSnapshots"));
@@ -21452,6 +21468,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                     description: description__,
                     labels: labels__,
                     remote_desktop: remote_desktop__,
+                    name: name__,
                     screen_snapshots: screen_snapshots__,
                 })
             }

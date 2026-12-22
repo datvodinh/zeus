@@ -45,3 +45,20 @@ SELECT project_id, machine_id FROM project_homes ORDER BY created_at;
 -- name: MergeMachineFacts :one
 -- Sets only the facts keys in $2, so two writers of different keys never undo each other.
 UPDATE machines SET facts = facts || sqlc.arg(patch)::jsonb WHERE id = sqlc.arg(id) RETURNING facts;
+
+-- name: SetMachineName :one
+UPDATE machines SET name = $2 WHERE id = $1 RETURNING *;
+
+-- name: CountMachinesNamed :one
+SELECT count(*) FROM machines WHERE name = $1 AND status <> 'revoked';
+
+-- name: RenameInCredentialScopes :exec
+-- A connection kept to computers by name follows a renamed one; keep_old leaves the old name for another computer
+-- that still has it.
+UPDATE credentials SET machines = CASE
+  WHEN sqlc.arg(new_name)::text = ANY(machines) THEN
+    CASE WHEN sqlc.arg(keep_old)::bool THEN machines ELSE array_remove(machines, sqlc.arg(old_name)::text) END
+  WHEN sqlc.arg(keep_old)::bool THEN array_append(machines, sqlc.arg(new_name)::text)
+  ELSE array_replace(machines, sqlc.arg(old_name)::text, sqlc.arg(new_name)::text)
+END
+WHERE sqlc.arg(old_name)::text = ANY(machines);

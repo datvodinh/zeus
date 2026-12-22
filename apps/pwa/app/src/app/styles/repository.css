@@ -1,0 +1,350 @@
+/* ---------- choosing a repository: a search field that folds to a line, its panel on the desk, its page on a phone ---------- */
+.rpick {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rpfield {
+  width: 100%;
+  height: 52px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 26px;
+  padding: 0 8px 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  text-align: left;
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
+}
+.rpfield > .i,
+.rpmark {
+  flex: none;
+  color: var(--l2);
+}
+.rpmark {
+  display: grid;
+}
+.rpfield input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+.rpfield input::placeholder {
+  color: var(--l2);
+}
+.rpfield input:focus-visible,
+.rppage:focus-visible {
+  outline: none;
+}
+.rpfield.edit:focus-within {
+  box-shadow: inset 0 0 0 1px rgb(var(--ov) / calc(22% * var(--ovk)));
+}
+.rpfield select {
+  flex: none;
+  max-width: 40%;
+  color: var(--l2);
+  background: none;
+  border: 0;
+  font: inherit;
+}
+.rpfield > button[aria-label="Clear"] {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--l2);
+}
+.rpfield > .rpname {
+  flex: 1;
+}
+.rpchange {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  font-weight: 500;
+  background: rgb(var(--ov) / calc(11% * var(--ovk)));
+}
+.rphint {
+  margin: 0;
+  padding: 0 4px;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.rpick:has(.rppanel) .rphint {
+  visibility: hidden;
+}
+.rphint.err {
+  color: var(--red);
+}
+.rpname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rpname .own {
+  color: var(--l2);
+}
+.rpname mark {
+  color: var(--l1);
+  background: rgb(var(--ov) / calc(20% * var(--ovk)));
+  border-radius: 3px;
+}
+
+/* what a search finds */
+.rpowners {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 16px 10px;
+  scrollbar-width: none;
+}
+.rpowners button {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  font-weight: 500;
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
+}
+.rpowners button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.rpowners span {
+  margin-left: 2px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.rplist {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 6px;
+}
+.rphead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 8px 5px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--l2);
+  background: var(--pop-solid);
+}
+.rprow {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  border-radius: 12px;
+  font-size: 16px;
+  text-align: left;
+  scroll-margin-top: 30px;
+}
+.rprow > .i {
+  flex: none;
+}
+.rprow:disabled {
+  opacity: 0.55;
+}
+.rprow.on,
+.rprow:active:not(:disabled) {
+  background: rgb(var(--ov) / calc(11% * var(--ovk)));
+}
+.rptext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.rpside {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.rpend {
+  flex: none;
+  padding: 6px 10px;
+  box-shadow: inset 0 0.5px 0 rgb(var(--ov) / calc(12% * var(--ovk)));
+}
+.rpaccess {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+  text-decoration: none;
+}
+.rpnone {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 44px 20px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.rpnone b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--l1);
+  overflow-wrap: anywhere;
+}
+.rpload {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 20px 18px;
+}
+.rpload i {
+  height: 10px;
+  border-radius: 5px;
+  background: rgb(var(--ov) / calc(11% * var(--ovk)));
+}
+
+/* a phone's page, over the sheet it was opened from */
+.rppage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: max(12px, env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+  background: var(--pop-solid);
+  color: var(--l1);
+}
+.rppage > .rpfield {
+  width: auto;
+  margin: 0 16px 10px;
+}
+.rptop {
+  flex: none;
+  height: 44px;
+  margin: 0 16px 12px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+}
+.rptop .gbtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+}
+.rptop b {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* the desk's panel, over the rest of the dialog */
+.rppanel {
+  position: absolute;
+  top: 100%;
+  left: -4px;
+  right: -4px;
+  z-index: 3;
+  margin-top: -18px;
+  display: flex;
+  flex-direction: column;
+  max-height: max(240px, min(420px, calc(100vh - 210px)));
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--pop-solid);
+  box-shadow:
+    0 0 0 0.5px rgb(var(--ov) / calc(16% * var(--ovk))),
+    0 18px 50px rgb(var(--shade) / calc(60% * var(--shk)));
+}
+@media (min-width: 700px) {
+  .rpfield {
+    height: 36px;
+    border-radius: 8px;
+    padding: 0 6px 0 10px;
+    font-size: 13px;
+  }
+  .rpchange {
+    height: 24px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .rphint {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+  .rppanel .rpowners {
+    padding: 10px 10px 6px;
+  }
+  .rppanel .rpowners button {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .rppanel .rplist {
+    padding: 0 6px 6px;
+  }
+  .rppanel .rphead {
+    font-size: 11px;
+  }
+  .rppanel .rprow {
+    min-height: 36px;
+    gap: 9px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .rppanel .rptext {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  .rppanel .rpname {
+    flex: 1;
+  }
+  .rppanel .rpside {
+    flex: none;
+    max-width: 45%;
+    font-size: 12px;
+  }
+  .rppanel .rpend {
+    padding: 6px;
+  }
+  .rppanel .rpaccess {
+    min-height: 30px;
+    gap: 9px;
+    font-size: 12px;
+  }
+  .rppanel .rpnone {
+    padding: 30px 20px;
+  }
+  /* The panel is longer than the form under it: it runs over the dialog's edge instead of scrolling in it. */
+  .msheet:has(.rppanel),
+  .npform:has(.rppanel) {
+    overflow: visible;
+  }
+}

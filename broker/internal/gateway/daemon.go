@@ -144,7 +144,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 	m, _ = s.q.GetMachine(ctx, d.ID)
 	view := s.host.MachineView(ctx, m)
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.joined", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: view}}})
-	s.logger.Info("machine online", "machine", d.ID, "name", d.Name)
+	s.logger.Info("machine online", "machine", d.ID, "name", d.Name())
 	go func() {
 		bg := context.WithoutCancel(ctx)
 		s.pairing.Online(bg, d.ID)

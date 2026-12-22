@@ -175,7 +175,7 @@ run = [
 ]
 
 [tasks.integration]
-description = "The Go modules' tests again, with the ones that need the Postgres of e2e/compose.yaml"
+description = "The Go packages with tests that need the Postgres of e2e/compose.yaml"
 run = [
   "mise run //shared:integration",
   "mise run //project:integration",

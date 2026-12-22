@@ -5,6 +5,33 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.23.0 (2026-12-22)
+
+### Web and desktop
+
+- A worker's page has a Name field: rename a worker after it joined. Agents' "Runs on" lists and connections that
+  name the worker follow the new name.
+
+### Broker
+
+- `machine.decide` with `update` takes `name`. A daemon that is connected takes the new name at once, so its next
+  runs carry it.
+
+## 1.22.1 (2026-12-22)
+
+### Other changes
+
+- CI: faster iPhone tests, a fresh Go cache, more parts side by side (#292)
+
+## 1.22.0 (2026-12-22)
+
+### Web and desktop
+
+- New Project starts with a search for its repository: type part of its name, paste a GitHub link, or keep to one
+  owner. What your computers already have comes first, and a repository another project uses says which.
+- A new repository can have a name of its own; until you give it one it follows the project's name.
+- A project from before chooses its repository with the same search.
+
 ## 1.21.0 (2026-12-22)
 
 ### iPhone, iPad and Mac

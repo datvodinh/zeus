@@ -22,7 +22,6 @@ type Link interface {
 // Machine is one connected computer's daemon session.
 type Machine struct {
 	ID   string
-	Name string
 	Conn Link
 	// Connected is when this session said hello.
 	Connected time.Time
@@ -30,6 +29,7 @@ type Machine struct {
 	Box *pb.BoxKey
 
 	mu       sync.Mutex
+	name     string
 	lastSeen time.Time
 	load     *pb.MachineLoad
 	setup    []*pb.SetupItem
@@ -37,7 +37,21 @@ type Machine struct {
 
 func NewMachine(id, name string, conn Link) *Machine {
 	now := time.Now()
-	return &Machine{ID: id, Name: name, Conn: conn, Connected: now, lastSeen: now}
+	return &Machine{ID: id, name: name, Conn: conn, Connected: now, lastSeen: now}
+}
+
+// Name is what the computer is called now: you can rename it while it stays connected.
+func (m *Machine) Name() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.name
+}
+
+// Rename gives the connected session the name you gave the computer.
+func (m *Machine) Rename(name string) {
+	m.mu.Lock()
+	m.name = name
+	m.mu.Unlock()
 }
 
 // Seen records that the computer just spoke.

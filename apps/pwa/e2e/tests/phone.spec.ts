@@ -117,3 +117,22 @@ test("phone: swiping a confirmation left deletes it, the Inbox tab's count drops
   await expect(item).toBeVisible();
   await expect(badge).toHaveText("1");
 });
+
+test("phone: New Project chooses its repository on a page of its own", async ({ app, broker }) => {
+  await broker.project("Ledger");
+  for (const name of ["pricing-study", "billing-web", "checkout"]) await broker.repository(name);
+  await app.goto(broker.url);
+  await app.getByTestId("new-project-phone").click();
+  await expect(app.getByTestId("sheet-primary")).toBeDisabled();
+  await app.getByTestId("repo-open").click();
+  const page = app.getByTestId("repo-page");
+  await page.getByTestId("repo-search").fill("bill");
+  await expect(page.getByTestId("repo")).toHaveCount(1);
+  await expect(page.getByTestId("make-repository")).toBeInViewport({ ratio: 1 });
+  await page.getByTestId("repo").click();
+  await expect(page).toHaveCount(0);
+  await expect(app.getByTestId("repo-chosen")).toContainText("acme/billing-web");
+  await expect(app.getByTestId("project-name")).toHaveValue("Billing web");
+  await app.getByTestId("sheet-primary").click();
+  await expect(app.getByTestId("title")).toHaveText("Billing web");
+});

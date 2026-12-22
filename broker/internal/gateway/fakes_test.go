@@ -125,6 +125,10 @@ func (h *fakeHost) DescribeMachine(_ context.Context, who auth.Identity, id stri
 	return h.did("DescribeMachine", "%s %s description=%v labels=%v", who.UserID, id, deref(description), labels != nil)
 }
 
+func (h *fakeHost) RenameMachine(_ context.Context, who auth.Identity, id, name string) error {
+	return h.did("RenameMachine", "%s %s %s", who.UserID, id, name)
+}
+
 func (h *fakeHost) RepoList(context.Context) (*pb.Repos, error) {
 	return &pb.Repos{}, h.did("RepoList", "")
 }

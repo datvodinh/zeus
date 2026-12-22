@@ -2,18 +2,13 @@ import { RequestError } from "@app/client";
 import { Icon } from "@app/ui";
 import { useEffect, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
-import {
-  type Choice,
-  type Reachable,
-  RepositoryGroup,
-  slugOf,
-} from "../../components/repository/RepositoryGroup.tsx";
+import { RepositoryPicker } from "../../components/repository/RepositoryPicker.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useWideWindow } from "../../hooks/useWide.ts";
-import { repoTitle } from "../../lib/repos.ts";
 import { CoordinatorRow, hostsOf } from "./CoordinatorRow.tsx";
 import { freshFace, ProjectFace } from "./ProjectFace.tsx";
+import { useRepositoryChoice } from "./useRepositoryChoice.ts";
 
 /** New Project (component 54). A sheet with the round close on a phone; on the desk a dialog with Cancel beside
  * Create at the trailing edge (design system 03, Dialogs). */
@@ -37,12 +32,9 @@ export function NewProjectSheet({
   const joined = fleet.machines.filter((m) => m.status === "approved").length;
   const repos = useLoad((c) => c.call("repoList", {}, "repos"), [joined]);
   const reach = useLoad((c) => c.call("repositoryList", {}, "repositories"), []);
-  const [name, setName] = useState("");
-  // The name a chosen repository filled in.
-  const [filled, setFilled] = useState("");
-  const [choice, setChoice] = useState<Choice>({ repo: "", make: false });
-  const [owner, setOwner] = useState("");
-  const { projects } = useProjects();
+  const picked = useRepositoryChoice(reach.data);
+  const { name, setName, repository, clash } = picked;
+  const { projects, archived = [] } = useProjects();
   const [face, setFace] = useState(() => freshFace(projects.map((p) => p.avatar)));
   const [chosen, setChosen] = useState("");
   const [failed, setFailed] = useState("");
@@ -54,25 +46,12 @@ export function NewProjectSheet({
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
   const list = repos.data?.items ?? [];
-  const reachable = reach.data as Reachable | undefined;
   const { hosts, first } = hostsOf(fleet.machines);
   // Yours once you choose, else a computer that has the repository checked out, else the first that can host.
-  const has = list.find((r) => r.repo === choice.repo)?.machines ?? [];
+  const has = list.find((r) => r.repo === picked.repo)?.machines ?? [];
   const near = hosts.find((m) => m.online && has.includes(m.id))?.id;
   const host = hosts.some((m) => m.id === chosen) ? chosen : (near ?? first);
-  const org = owner || reachable?.owners[0] || "";
-  const repository = choice.make ? (org && slugOf(name) ? `${org}/${slugOf(name)}` : "") : choice.repo;
-  const choose = (c: Choice) => {
-    const off = !c.make && c.repo === choice.repo && !choice.make;
-    const next = off ? { repo: "", make: false } : c;
-    setChoice(next);
-    if (name === filled) {
-      const title = next.repo ? repoTitle(next.repo) : "";
-      setFilled(title);
-      setName(title);
-    }
-  };
-  const places = (repo: string) => {
+  const computers = (repo: string) => {
     const ids = list.find((r) => r.repo === repo)?.machines ?? [];
     const on = fleet.machines.filter((m) => ids.includes(m.id));
     const off = on.length > 0 && !on.some((m) => m.online);
@@ -88,7 +67,7 @@ export function NewProjectSheet({
           name: name.trim(),
           instructions: "",
           repository,
-          makeRepository: choice.make,
+          makeRepository: picked.fresh.chosen,
           machines: [],
           coordinatorMachine: host,
           avatar: `${face.look}-${face.tone}`,
@@ -102,9 +81,24 @@ export function NewProjectSheet({
       setBusy(false);
     }
   };
-  const ready = !!name.trim() && !!host && !!repository && !busy;
+  const ready = !!name.trim() && !!host && !!repository && !clash && !busy;
+  const nearest = !chosen && near ? fleet.machines.find((m) => m.id === near)?.name : undefined;
+  const hint = clash
+    ? `${repository} exists already. Choose it from the list, or use another name.`
+    : repositoryHint(picked, nearest);
   const form = (
     <div className="npform" data-testid="new-project-sheet">
+      <RepositoryPicker
+        reach={reach}
+        repo={picked.repo}
+        onRepo={picked.onRepo}
+        fresh={picked.fresh}
+        computers={computers}
+        usedBy={(id) => [...projects, ...archived].find((p) => p.id === id)?.name ?? ""}
+        hint={hint}
+        wrong={clash}
+        start
+      />
       <input
         className="npname"
         aria-label="Name"
@@ -113,7 +107,6 @@ export function NewProjectSheet({
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && ready && void create()}
         data-testid="project-name"
-        autoFocus
       />
       <ProjectFace
         look={face.look}
@@ -130,16 +123,6 @@ export function NewProjectSheet({
           computers={joined}
         />
       </Grp>
-      <RepositoryGroup
-        reach={reachable}
-        loaded={reach.data !== undefined}
-        choice={choice}
-        onChoose={choose}
-        owner={org}
-        onOwner={setOwner}
-        newName={slugOf(name)}
-        places={places}
-      />
     </div>
   );
   const foot = (
@@ -203,6 +186,14 @@ export function NewProjectSheet({
       </div>
     </>
   );
+}
+
+/** What the repository means for the project, under its field. */
+function repositoryHint(picked: { repo: string; fresh: { chosen: boolean } }, nearest?: string): string {
+  if (picked.fresh.chosen) return "The GitHub App makes it, private, when you press Create.";
+  if (!picked.repo) return "The project keeps its work and memory in one GitHub repository.";
+  if (nearest) return `${nearest} already has this repository, so the coordinator runs there.`;
+  return "The project keeps its work and memory here.";
 }
 
 /** Why Create failed, in words: the broker's own when no computer can take it, else by error code. */

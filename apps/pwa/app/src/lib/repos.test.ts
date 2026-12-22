@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { repoName, repoTitle } from "./repos.ts";
+import { repoName, repoTitle, slugOf } from "./repos.ts";
 
 test.each([
   ["acme/billing-web", [], "billing-web"],
@@ -19,4 +19,17 @@ test.each([
   ["", ""],
 ])("repoTitle(%j) is %j", (repo, want) => {
   expect(repoTitle(repo)).toBe(want);
+});
+
+test.each([
+  ["Billing web", "billing-web"],
+  ["  Pricing   Study!  ", "pricing-study"],
+  ["v1.2_final-cut", "v1.2_final-cut"],
+  ["Café Ünïcode", "caf-n-code"],
+  ["日本語", ""],
+  ["", ""],
+  ["---", ""],
+  ["a/b\\c", "a-b-c"],
+])("slugOf(%j) is %j", (name, want) => {
+  expect(slugOf(name)).toBe(want);
 });

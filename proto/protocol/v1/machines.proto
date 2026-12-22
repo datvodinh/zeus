@@ -22,7 +22,7 @@ message SetupCodeCreate {
 // MachineList lists the fleet.
 message MachineList {}
 
-// MachineDecide approves or revokes a machine.
+// MachineDecide approves, updates or revokes a machine.
 message MachineDecide {
   string machine = 1;
   // approve | revoke | update
@@ -47,9 +47,11 @@ message MachineDecide {
   MachineLabels labels = 10;
   // update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
   optional bool remote_desktop = 11;
+  // update: its name, trimmed: one line of at most 64 characters, not empty. Unset keeps it.
+  optional string name = 12;
   // update: keep the newest picture of its own screen for the Machines page (on needs your passkey; off drops the
   // picture everywhere at once). It never turns on video, control or agents on the screen. Unset keeps it.
-  optional bool screen_snapshots = 12;
+  optional bool screen_snapshots = 13;
 }
 
 // MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.

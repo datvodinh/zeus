@@ -3,10 +3,8 @@ import XCTest
 /// iPhone: hold a message for its menu (contract 19, design system 44 to 48): react, reply, edit, forward, and delete
 /// with five seconds of Undo. Each step is a design-review board.
 final class MessagesTests: ShotCase {
-    func testHoldReactReplyAndEdit() async throws {
+    func testHoldReactAndReply() async throws {
         try XCTSkipIf(wide)
-        // Its boards and holds take three to four minutes on a loaded runner: past the default allowance.
-        executionTimeAllowance = 300
         try await seed()
         try await launch()
         openChat("Billing web")
@@ -33,6 +31,16 @@ final class MessagesTests: ShotCase {
         see(el("quoted-reply"), 20)
         hideKeyboard()
         shot("Replied")
+    }
+
+    func testHoldAndEdit() async throws {
+        try XCTSkipIf(wide)
+        try await seed()
+        try await launch()
+        openChat("Billing web")
+        send("Keep the old handler for Safari")
+        see(message("Keep the old handler"))
+        hideKeyboard()
 
         hold(message("Keep the old handler"))
         tap("message-edit")
@@ -50,10 +58,8 @@ final class MessagesTests: ShotCase {
         shot("Edited")
     }
 
-    func testHoldForwardDeleteAndOpenAThread() async throws {
+    func testHoldAndForward() async throws {
         try XCTSkipIf(wide)
-        // Its boards and holds take three to four minutes on a loaded runner: past the default allowance.
-        executionTimeAllowance = 300
         try await seed()
         try await launch()
         openChat("Billing web")
@@ -61,8 +67,6 @@ final class MessagesTests: ShotCase {
         see(text("On it."), 60)
         send("Keep the old handler for Edge")
         see(message("Keep the old handler for Edge"), 20)
-        send("Also check Firefox")
-        see(message("Also check Firefox"), 20)
         hideKeyboard()
 
         hold(message("Keep the old handler for Edge"))
@@ -79,6 +83,18 @@ final class MessagesTests: ShotCase {
         ).firstMatch
         see(forwarded, 20)
         shot("Forwarded")
+    }
+
+    func testHoldDeleteWithUndoAndOpenAThread() async throws {
+        try XCTSkipIf(wide)
+        try await seed()
+        try await launch()
+        openChat("Billing web")
+        send("start: fix the double submit")
+        see(text("On it."), 60)
+        send("Also check Firefox")
+        see(message("Also check Firefox"), 20)
+        hideKeyboard()
 
         hold(message("Also check Firefox"))
         tap("message-delete")

@@ -12,6 +12,7 @@ test("New Project is refused while the chosen computer is offline", async ({ app
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");
   await app.getByTestId("project-coordinator").selectOption(linux);
+  await app.getByTestId("repo-search").click();
   await app.getByTestId("make-repository").click();
   await broker.turnOff("linux-01");
   await app.getByTestId("sheet-primary").click();
@@ -34,6 +35,7 @@ test("New Project says when the GitHub App cannot reach the repository", async (
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");
   await app.getByTestId("project-coordinator").selectOption(linux);
+  await app.getByTestId("repo-search").click();
   await app.getByTestId("make-repository").click();
   await broker.githubAway(true);
   await app.getByTestId("sheet-primary").click();

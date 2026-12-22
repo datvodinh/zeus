@@ -42,13 +42,17 @@ design system) should also get a dispatch with `full`. A new feature whose tests
 the script's `also` list.
 
 A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures
-are a slow simulator, and the other way to try again is the whole job, with its build and its boot.
+are a slow simulator, and the other way to try again is the whole job, with its build and its boot. A test that runs
+out of its time (four minutes) usually gets no second run and fails the job, so split a test that takes over three. In
+a helper every test calls, wait with a `guard ... else { break }` inside the loop: `for ... where` goes on asking to
+the end of its range, and each query takes half a second there.
 
 ## What a run does
 
 1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`; on a
    miss it compiles through sccache, so crates that did not change come from the Actions cache).
-2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
+2. Generates the Xcode project with Tuist and builds the iPhone/iPad app for testing, and in the first part the Mac
+   app too: no iPhone test reads it, so the other parts leave it out.
 3. Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
    a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,

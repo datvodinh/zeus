@@ -20,9 +20,8 @@ function size(bytes: bigint): string {
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 /**
- * What a worker says of itself (hardware, how busy it is, its system) and what you say of it (a description and
- * labels). The broker sends no event for a load reading, so the page asks again every 15 seconds.
- */
+ * What a worker says of itself and what you say of it (name, description, labels). The broker sends no event for
+ * a load reading, so the page asks again every 15 seconds. */
 export function MachineAbout({ id }: { id: string }) {
   const c = useClient();
   const list = useLoad((c) => c.call("machineList", {}, "machines"), [id]);
@@ -44,7 +43,7 @@ export function MachineAbout({ id }: { id: string }) {
   }, [reload]);
   const m = list.data?.machines.find((x) => x.id === id);
   if (!m) return null;
-  const save = async (change: { description?: string; labels?: { labels: string[] } }) => {
+  const save = async (change: { name?: string; description?: string; labels?: { labels: string[] } }) => {
     try {
       await c.request("machineDecide", { machine: id, decision: "update", ...change });
       reload();
@@ -75,6 +74,7 @@ export function MachineAbout({ id }: { id: string }) {
         )}
       </Grp>
       <MachineSignIns m={m} />
+      <Name key={m.name} value={m.name} onSave={(n) => save({ name: n })} />
       <Description key={m.description} value={m.description} onSave={(d) => save({ description: d })} />
       <Labels labels={m.labels} onSave={(labels) => save({ labels: { labels } })} />
     </>
@@ -108,6 +108,44 @@ function Hardware({ m }: { m: Machine }) {
         ) : (
           <MCell label="Disk" value={size(h.diskBytes)} />
         ))}
+    </Grp>
+  );
+}
+
+function Name({ value, onSave }: { value: string; onSave: (v: string) => Promise<boolean> }) {
+  const [text, setText] = useState(value);
+  const name = text.trim();
+  const dirty = name !== value;
+  const save = () => {
+    if (name) void onSave(name);
+  };
+  return (
+    <Grp head="Name">
+      <div className="wabout">
+        <input
+          className="field-in"
+          aria-label="Name"
+          maxLength={64}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && dirty) save();
+          }}
+          data-testid="machine-name"
+        />
+        {dirty && (
+          <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+            <button type="button" className="mbtn" onClick={() => setText(value)}>
+              Cancel
+            </button>
+            {name && (
+              <button type="button" className="mbtn pri" onClick={save} data-testid="machine-name-save">
+                Save
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </Grp>
   );
 }

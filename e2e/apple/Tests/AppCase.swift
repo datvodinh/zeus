@@ -72,9 +72,14 @@ class AppCase: XCTestCase {
     /// "Can't reach server"; Try Again until it gets through. "Connecting to your machines" shows until it knows.
     private func settle() async throws {
         let connecting = el("connecting")
-        for _ in 0..<30 where connecting.exists { try await Task.sleep(for: .seconds(1)) }
+        for _ in 0..<30 {
+            // Leave at the first miss: a `where` would go on asking, and each query takes half a second on CI.
+            guard connecting.exists else { break }
+            try await Task.sleep(for: .seconds(1))
+        }
         let off = el("offline")
-        for _ in 0..<10 where off.exists {
+        for _ in 0..<10 {
+            guard off.exists else { break }
             off.tap()
             try await Task.sleep(for: .seconds(2))
         }
@@ -150,9 +155,11 @@ class AppCase: XCTestCase {
         #if os(iOS)
             // A tap that lands while the screen is still settling (an iPad's columns sliding in) leaves the field
             // without the keyboard, and typing then fails: tap again until it has it.
-            for _ in 0..<4 where !((e.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) {
+            let focused = { (e.value(forKey: "hasKeyboardFocus") as? Bool) ?? false }
+            for _ in 0..<4 {
+                if focused() { break }
                 Thread.sleep(forTimeInterval: 1)
-                if !((e.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) { e.tap() }
+                if !focused() { e.tap() }
             }
         #endif
         e.typeText(s)
@@ -338,7 +345,8 @@ class AppCase: XCTestCase {
         type("composer", message)
         tap("send")
         let left = { (self.el("composer").value as? String ?? "").contains(String(message.prefix(12))) }
-        for _ in 0..<3 where left() {
+        for _ in 0..<3 {
+            guard left() else { break }
             Thread.sleep(forTimeInterval: 1)
             if left(), el("send").isEnabled { el("send").tap() }
         }

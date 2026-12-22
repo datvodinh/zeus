@@ -38,6 +38,7 @@ while IFS= read -r f; do
     tools/lint/*) add ts go rust ;;
     tools/gen-*|tools/package.json|tools/pnpm-lock.yaml) add ts proto ;;
     tools/affected/apple-tests.sh) add ts apple ;;
+    tools/affected/integration.sh) add ts go ;;
     tools/*) add ts ;;
   esac
 done <<< "$files"

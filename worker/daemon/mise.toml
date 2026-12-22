@@ -24,10 +24,10 @@ description = "Property tests for past bugs (docs/engineering/property-tests.md)
 depends = ["test"]
 
 [tasks.integration]
-description = "Every test, with the ones that need the Postgres of e2e/compose.yaml (build tag integration)"
+description = "The packages with tests that need the Postgres of e2e/compose.yaml (build tag integration); test runs the rest"
 run = [
   "docker compose -f {{config_root}}/../../e2e/compose.yaml up -d --wait postgres",
-  "go test -count=1 -p 1 -tags integration ./...",
+  "../../tools/affected/integration.sh",
 ]
 
 [tasks.check]

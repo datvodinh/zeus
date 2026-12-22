@@ -74,6 +74,11 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 				return nil, err
 			}
 		}
+		if md.Decision == "update" && md.Name != nil {
+			if err := s.host.RenameMachine(ctx, a.who, md.Machine, *md.Name); err != nil {
+				return nil, err
+			}
+		}
 		if md.Decision == "update" && (md.Description != nil || md.Labels != nil) {
 			if err := s.host.DescribeMachine(ctx, a.who, md.Machine, md.Description, md.Labels); err != nil {
 				return nil, err

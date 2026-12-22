@@ -263,7 +263,8 @@
   font-size: 17px;
   font-weight: 600;
 }
-.npcreate:disabled {
+.npcreate:disabled,
+.npfoot .mbtn.pri:disabled {
   background: rgb(var(--ov) / calc(10% * var(--ovk)));
   color: var(--l3);
 }

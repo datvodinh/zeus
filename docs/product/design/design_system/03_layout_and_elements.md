@@ -114,7 +114,8 @@ touch sizes: where a part below differs on the iPad, it says so.
   the main button last in the accent. Escape cancels and Return presses the main button. There is no round Close
   at the top.
 - A dialog with steps (Add a Machine) shows a plain Back chevron beside the title from its second step.
-- New Project is 520 wide.
+- New Project is 520 wide. On the web it opens on its repository search, a 36 field whose panel runs over the
+  dialog's edge: rows of 36, at most 420 tall, its foot (a new repository, access on GitHub) always in view.
 - What belongs to one control opens at that control as a popover, with an arrow and nothing dimmed. Project
   Settings is 380 wide under the chat's title, at most 600 tall on the web and 560 on the Mac, with Cancel and Save
   at its foot; a click outside or Escape closes it, and Save closes it too. Its Coordinator row closes it and opens

@@ -106,6 +106,7 @@ test("sidebar: Inbox, Schedules, Machines, the projects as chat rows, and New Pr
   await app.getByTestId("project-name").fill("Website");
   await app.getByTestId("look-chef").click();
   await app.getByTestId("tone-3").click();
+  await app.getByTestId("repo-search").click();
   await app.getByTestId("make-repository").click();
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("project-title")).toHaveText("Website");

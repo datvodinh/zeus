@@ -11,6 +11,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countMachinesNamed = `-- name: CountMachinesNamed :one
+SELECT count(*) FROM machines WHERE name = $1 AND status <> 'revoked'
+`
+
+func (q *Queries) CountMachinesNamed(ctx context.Context, name string) (int64, error) {
+	row := q.db.QueryRow(ctx, countMachinesNamed, name)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createMachine = `-- name: CreateMachine :one
 INSERT INTO machines (id, name, role, os, arch, facts, public_key, status)
 VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending') RETURNING id, name, role, os, arch, facts, public_key, status, last_seen, version, created_at, allowed
@@ -258,6 +269,29 @@ func (q *Queries) RedeemSetupCode(ctx context.Context, codeHash []byte) (SetupCo
 	return i, err
 }
 
+const renameInCredentialScopes = `-- name: RenameInCredentialScopes :exec
+UPDATE credentials SET machines = CASE
+  WHEN $1::text = ANY(machines) THEN
+    CASE WHEN $2::bool THEN machines ELSE array_remove(machines, $3::text) END
+  WHEN $2::bool THEN array_append(machines, $1::text)
+  ELSE array_replace(machines, $3::text, $1::text)
+END
+WHERE $3::text = ANY(machines)
+`
+
+type RenameInCredentialScopesParams struct {
+	NewName string
+	KeepOld bool
+	OldName string
+}
+
+// A connection kept to computers by name follows a renamed one; keep_old leaves the old name for another computer
+// that still has it.
+func (q *Queries) RenameInCredentialScopes(ctx context.Context, arg RenameInCredentialScopesParams) error {
+	_, err := q.db.Exec(ctx, renameInCredentialScopes, arg.NewName, arg.KeepOld, arg.OldName)
+	return err
+}
+
 const seenMachine = `-- name: SeenMachine :exec
 UPDATE machines SET last_seen = now() WHERE id = $1
 `
@@ -265,6 +299,35 @@ UPDATE machines SET last_seen = now() WHERE id = $1
 func (q *Queries) SeenMachine(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, seenMachine, id)
 	return err
+}
+
+const setMachineName = `-- name: SetMachineName :one
+UPDATE machines SET name = $2 WHERE id = $1 RETURNING id, name, role, os, arch, facts, public_key, status, last_seen, version, created_at, allowed
+`
+
+type SetMachineNameParams struct {
+	ID   string
+	Name string
+}
+
+func (q *Queries) SetMachineName(ctx context.Context, arg SetMachineNameParams) (Machine, error) {
+	row := q.db.QueryRow(ctx, setMachineName, arg.ID, arg.Name)
+	var i Machine
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Role,
+		&i.Os,
+		&i.Arch,
+		&i.Facts,
+		&i.PublicKey,
+		&i.Status,
+		&i.LastSeen,
+		&i.Version,
+		&i.CreatedAt,
+		&i.Allowed,
+	)
+	return i, err
 }
 
 const setMachineRole = `-- name: SetMachineRole :one
