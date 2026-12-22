@@ -39,6 +39,6 @@ final class ProbeTests: AppCase {
 
     func testPassesAfterAFailedOne() async throws {
         try await launch()
-        see(el("open-account"))
+        see(el("onb-step"))
     }
 }
