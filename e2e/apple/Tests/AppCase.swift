@@ -60,8 +60,8 @@ class AppCase: XCTestCase {
             a.launchEnvironment["E2E_COOKIE"] = cookie
         }
         if setup { a.launchEnvironment["E2E_SETUP"] = broker.setupToken }
-        // XCTest answers the notifications alert only when the app evaluates the queries (`readPagesInTheRunner`).
-        if UserDefaults.standard.bool(forKey: "XCTDisableRemoteQueryEvaluation") { a.launchEnvironment["E2E_NO_NOTIFICATIONS"] = "1" }
+        // The notifications alert comes up in the middle of a run's first tests, and answering it can jam the test runner.
+        a.launchEnvironment["E2E_NO_NOTIFICATIONS"] = "1"
         a.launch()
         app = a
         if state == nil { try await settle() }

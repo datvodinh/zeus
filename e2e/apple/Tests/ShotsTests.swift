@@ -57,13 +57,6 @@ class ShotCase: AppCase {
         #endif
     }
 
-    func allowNotifications() {
-        #if os(iOS)
-            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-            if allow.waitForExistence(timeout: 4) { allow.tap() }
-        #endif
-    }
-
     func seed() async throws {
         _ = try await broker.project("Billing web")
         _ = try await broker.project("Docs site")
@@ -255,7 +248,6 @@ final class OnboardingShotsTests: ShotCase {
         see(el("recovery-codes"))
         tap("codes-continue")
         see(el("connect"))
-        allowNotifications()
         shot("ConnectAI")
         see(el("connected"))
         shot("Connect")
