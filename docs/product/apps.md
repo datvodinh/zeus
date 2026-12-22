@@ -442,7 +442,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   with the same `AccessCell`; a change is saved at once and says so in a toast. A node's page reads "All projects".
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
-  System (operating system, architecture, daemon version, the fingerprint it paired with, last seen), Description (free text, saved with Save) and
+  System (operating system, architecture, daemon version, the fingerprint it paired with, last seen), Name (one
+  line, saved with Save or Return, never empty), Description (free text, saved with Save) and
   Labels (`key=value`, added with Return and removed with the ×). The page asks the broker again every 15 seconds
   for the load. Add Worker has a line for the description; it is set on the worker once you approve it
   ([infrastructure/workers.md](infrastructure/workers.md#what-it-reports)).

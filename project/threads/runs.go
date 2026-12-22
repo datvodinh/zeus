@@ -38,7 +38,7 @@ func (s *Hub) RunAccepted(ctx context.Context, d *computers.Machine, a *pb.RunAc
 	if err != nil {
 		return err
 	}
-	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name)}}})
+	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name())}}})
 	s.sendHeld(ctx, d, r.ID)
 	return nil
 }
@@ -392,7 +392,7 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 	if err != nil {
 		return err
 	}
-	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name)}}})
+	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name())}}})
 	for _, o := range f.Outputs {
 		if o.Id == "" {
 			o.Id = ids.New("out")

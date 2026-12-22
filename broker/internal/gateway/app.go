@@ -82,6 +82,7 @@ type Host interface {
 	EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen, trees []*pb.EditorTree) (*pb.EditorSession, error)
 	// DescribeMachine sets what you wrote about a computer: nil leaves the description, or the labels, as they are.
 	DescribeMachine(ctx context.Context, who auth.Identity, id string, description *string, labels *pb.MachineLabels) error
+	RenameMachine(ctx context.Context, who auth.Identity, id, name string) error
 	RepoList(ctx context.Context) (*pb.Repos, error)
 	RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error
 	Settings(ctx context.Context) *pb.Settings

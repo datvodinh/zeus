@@ -148,7 +148,7 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, r *pb.Models
 		return bad("models report without a harness")
 	}
 	s.probeDone(nu.Harness)
-	nu.MachineName, nu.Refreshing = d.Name, false
+	nu.MachineName, nu.Refreshing = d.Name(), false
 	old := s.catalog(ctx, nu.Harness)
 	if nu.Error != "" && old != nil && len(old.Models) > 0 {
 		old.Error, old.Refreshing = nu.Error, false

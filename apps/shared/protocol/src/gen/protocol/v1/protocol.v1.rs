@@ -1451,7 +1451,7 @@ pub struct SetupCodeCreate {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineList {
 }
-/// MachineDecide approves or revokes a machine.
+/// MachineDecide approves, updates or revokes a machine.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineDecide {
     #[prost(string, tag="1")]
@@ -1485,6 +1485,9 @@ pub struct MachineDecide {
     /// update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
     #[prost(bool, optional, tag="11")]
     pub remote_desktop: ::core::option::Option<bool>,
+    /// update: its name, trimmed: one line of at most 64 characters, not empty. Unset keeps it.
+    #[prost(string, optional, tag="12")]
+    pub name: ::core::option::Option<::prost::alloc::string::String>,
 }
 /// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -219,7 +219,7 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 	got := &pb.Lease{Env: env}
 	var leased []string
 	for _, c := range creds {
-		if !slices.Contains(secrets, c.Name) || (len(c.Machines) > 0 && !slices.Contains(c.Machines, d.Name)) {
+		if !slices.Contains(secrets, c.Name) || (len(c.Machines) > 0 && !slices.Contains(c.Machines, d.Name())) {
 			continue
 		}
 		ok, err := s.leaseConnection(ctx, c, r, got)

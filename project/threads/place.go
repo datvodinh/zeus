@@ -237,7 +237,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumeP
 		return
 	}
 	ra := &pb.RunAssigned{
-		Run: RunPB(run, d.Name), Thread: PB(t), Prompt: prompt, ResumeSession: resume,
+		Run: RunPB(run, d.Name()), Thread: PB(t), Prompt: prompt, ResumeSession: resume,
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
 	}
 	// A thread in the project's own repository starts from its integration branch.

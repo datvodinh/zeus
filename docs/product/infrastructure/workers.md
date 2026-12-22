@@ -16,8 +16,13 @@ A `code` or `computer` machine can run coordinators too: any approved machine bu
 project's coordinator machine ([hosts.md](hosts.md#the-coordinator-machine)). In the apps the
 `coordinator` role is the "Runs Threads" switch turned off, in Add a Machine and on the machine's page.
 
-The role and name come from the setup code you created. You can change which agents may run there and the role
-later (Machines > the machine, `machine.decide update`).
+The role and name come from the setup code you created (no name there: the computer's hostname). You can change
+its name, which agents may run there and the role later (Machines > the machine, `machine.decide update`).
+A name is one line of at most 64 characters, trimmed, never empty, and two computers may share one. An agent's
+"Runs on" list and a connection's computers name computers by name, so a rename rewrites them in the same
+transaction; while another computer still has the old name they keep it and add the new one. A daemon that is
+connected takes the new name at once (on the broker and on the computers that hold projects), so the runs it
+starts from then on carry it; its next hello keeps the name, as it keeps the description and labels.
 `machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role
 never changes. A machine that stops running threads keeps the coordinators it hosts and its runs move to your other
 machines; turned on again it takes threads at the next placement. Its tile on Machines shows the projects it hosts
@@ -136,7 +141,7 @@ ended), which the iPhone shows as "Idle · 2h". The latest load is kept in memor
 `machine.list` returns it while the computer is online, and no event is sent when it changes, so a page that shows it
 asks again (the web asks every 15 seconds).
 
-Two things about a computer are yours, not the daemon's: a **description** of what it is for (at most 500 characters;
+Its name is yours (above), and two more things about a computer are yours, not the daemon's: a **description** of what it is for (at most 500 characters;
 `SetupCodeCreate.description` sets it when the computer joins) and **labels**, free `key=value` text (at most 20, of
 64 characters each). `machine.decide` with `update` sets either and leaves the one it does not carry; a daemon's next
 hello keeps both. They are shown on the computer's page and given to the coordinator by its `fleet` tool, with the
