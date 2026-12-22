@@ -1103,6 +1103,23 @@ pub struct MachineScreen {
     /// Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
     #[prost(message, optional, tag="5")]
     pub remote: ::core::option::Option<RemoteDesktop>,
+    /// Pictures of its own screen for the Machines page, apart from the remote desktop and the agents.
+    #[prost(message, optional, tag="6")]
+    pub snapshots: ::core::option::Option<ScreenSnapshots>,
+}
+/// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+/// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScreenSnapshots {
+    /// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    /// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+    /// When the newest picture was taken (unix ms); 0 when there is none.
+    #[prost(int64, tag="3")]
+    pub still_ms: i64,
 }
 /// RemoteDesktop is where a computer's remote desktop stands.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1485,6 +1502,10 @@ pub struct MachineDecide {
     /// update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
     #[prost(bool, optional, tag="11")]
     pub remote_desktop: ::core::option::Option<bool>,
+    /// update: keep the newest picture of its own screen for the Machines page (on needs your passkey; off drops the
+    /// picture everywhere at once). It never turns on video, control or agents on the screen. Unset keeps it.
+    #[prost(bool, optional, tag="12")]
+    pub screen_snapshots: ::core::option::Option<bool>,
 }
 /// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3139,6 +3160,21 @@ pub struct RemoteReport {
     #[prost(string, repeated, tag="3")]
     pub codecs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
+/// SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
+/// (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SnapshotSwitch {
+    #[prost(bool, tag="1")]
+    pub on: bool,
+}
+/// SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SnapshotReport {
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+}
 /// RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
 /// (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
 /// process takes it only from the driver the broker named.
@@ -4292,7 +4328,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -4540,6 +4576,9 @@ pub mod request {
         /// daemon: where its remote desktop stands
         #[prost(message, tag="185")]
         RemoteReport(super::RemoteReport),
+        /// daemon: where the pictures of its own screen stand
+        #[prost(message, tag="186")]
+        SnapshotReport(super::SnapshotReport),
     }
 }
 /// Response answers the Request with the same id.
@@ -4675,7 +4714,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38, 39")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38, 39, 40")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -4730,6 +4769,8 @@ pub mod event {
         ProjectForget(super::ProjectForget),
         #[prost(message, tag="39")]
         RemoteSwitch(super::RemoteSwitch),
+        #[prost(message, tag="40")]
+        SnapshotSwitch(super::SnapshotSwitch),
     }
 }
 /// ErrorInfo describes a failed request.

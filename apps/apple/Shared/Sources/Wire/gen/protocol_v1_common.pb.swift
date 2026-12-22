@@ -757,11 +757,43 @@ public nonisolated struct Protocol_V1_MachineScreen: Sendable {
   /// Clears the value of `remote`. Subsequent reads from it will return its default value.
   public mutating func clearRemote() {self._remote = nil}
 
+  /// Pictures of its own screen for the Machines page, apart from the remote desktop and the agents.
+  public var snapshots: Protocol_V1_ScreenSnapshots {
+    get {_snapshots ?? Protocol_V1_ScreenSnapshots()}
+    set {_snapshots = newValue}
+  }
+  /// Returns true if `snapshots` has been explicitly set.
+  public var hasSnapshots: Bool {self._snapshots != nil}
+  /// Clears the value of `snapshots`. Subsequent reads from it will return its default value.
+  public mutating func clearSnapshots() {self._snapshots = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _remote: Protocol_V1_RemoteDesktop? = nil
+  fileprivate var _snapshots: Protocol_V1_ScreenSnapshots? = nil
+}
+
+/// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+/// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+public nonisolated struct Protocol_V1_ScreenSnapshots: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+  public var state: String = String()
+
+  /// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+  public var reason: String = String()
+
+  /// When the newest picture was taken (unix ms); 0 when there is none.
+  public var stillMs: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// RemoteDesktop is where a computer's remote desktop stands.
@@ -2408,7 +2440,7 @@ nonisolated extension Protocol_V1_MachineLoad: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_MachineScreen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineScreen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}sandbox\0\u{1}host\0\u{3}host_on\0\u{3}agents_on_host\0\u{1}remote\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}sandbox\0\u{1}host\0\u{3}host_on\0\u{3}agents_on_host\0\u{1}remote\0\u{1}snapshots\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2421,6 +2453,7 @@ nonisolated extension Protocol_V1_MachineScreen: SwiftProtobuf.Message, SwiftPro
       case 3: try { try decoder.decodeSingularBoolField(value: &self.hostOn) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.agentsOnHost) }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._remote) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._snapshots) }()
       default: break
       }
     }
@@ -2446,6 +2479,9 @@ nonisolated extension Protocol_V1_MachineScreen: SwiftProtobuf.Message, SwiftPro
     try { if let v = self._remote {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     } }()
+    try { if let v = self._snapshots {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2455,6 +2491,47 @@ nonisolated extension Protocol_V1_MachineScreen: SwiftProtobuf.Message, SwiftPro
     if lhs.hostOn != rhs.hostOn {return false}
     if lhs.agentsOnHost != rhs.agentsOnHost {return false}
     if lhs._remote != rhs._remote {return false}
+    if lhs._snapshots != rhs._snapshots {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ScreenSnapshots: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ScreenSnapshots"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}reason\0\u{3}still_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.state) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.reason) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.stillMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.state.isEmpty {
+      try visitor.visitSingularStringField(value: self.state, fieldNumber: 1)
+    }
+    if !self.reason.isEmpty {
+      try visitor.visitSingularStringField(value: self.reason, fieldNumber: 2)
+    }
+    if self.stillMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.stillMs, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ScreenSnapshots, rhs: Protocol_V1_ScreenSnapshots) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs.reason != rhs.reason {return false}
+    if lhs.stillMs != rhs.stillMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

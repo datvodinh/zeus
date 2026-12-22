@@ -136,6 +136,17 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   /// Clears the value of `remoteDesktop`. Subsequent reads from it will return its default value.
   public mutating func clearRemoteDesktop() {self._remoteDesktop = nil}
 
+  /// update: keep the newest picture of its own screen for the Machines page (on needs your passkey; off drops the
+  /// picture everywhere at once). It never turns on video, control or agents on the screen. Unset keeps it.
+  public var screenSnapshots: Bool {
+    get {_screenSnapshots ?? false}
+    set {_screenSnapshots = newValue}
+  }
+  /// Returns true if `screenSnapshots` has been explicitly set.
+  public var hasScreenSnapshots: Bool {self._screenSnapshots != nil}
+  /// Clears the value of `screenSnapshots`. Subsequent reads from it will return its default value.
+  public mutating func clearScreenSnapshots() {self._screenSnapshots = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -146,6 +157,7 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   fileprivate var _description_p: String? = nil
   fileprivate var _labels: Protocol_V1_MachineLabels? = nil
   fileprivate var _remoteDesktop: Bool? = nil
+  fileprivate var _screenSnapshots: Bool? = nil
 }
 
 /// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
@@ -1065,7 +1077,7 @@ nonisolated extension Protocol_V1_MachineList: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineDecide"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{2}\u{2}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0\u{1}role\0\u{1}description\0\u{1}labels\0\u{3}remote_desktop\0\u{b}env\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{2}\u{2}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0\u{1}role\0\u{1}description\0\u{1}labels\0\u{3}remote_desktop\0\u{3}screen_snapshots\0\u{b}env\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1083,6 +1095,7 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
       case 9: try { try decoder.decodeSingularStringField(value: &self._description_p) }()
       case 10: try { try decoder.decodeSingularMessageField(value: &self._labels) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self._remoteDesktop) }()
+      case 12: try { try decoder.decodeSingularBoolField(value: &self._screenSnapshots) }()
       default: break
       }
     }
@@ -1123,6 +1136,9 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     try { if let v = self._remoteDesktop {
       try visitor.visitSingularBoolField(value: v, fieldNumber: 11)
     } }()
+    try { if let v = self._screenSnapshots {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 12)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1137,6 +1153,7 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     if lhs._description_p != rhs._description_p {return false}
     if lhs._labels != rhs._labels {return false}
     if lhs._remoteDesktop != rhs._remoteDesktop {return false}
+    if lhs._screenSnapshots != rhs._screenSnapshots {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

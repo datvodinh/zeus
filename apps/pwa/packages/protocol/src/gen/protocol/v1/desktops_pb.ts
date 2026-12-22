@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/desktops.proto.
  */
 export const file_protocol_v1_desktops: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9kZXNrdG9wcy5wcm90bxILcHJvdG9jb2wudjEisgEKC1NjcmVlbldhdGNoEgsKA3J1bhgBIAEoCRIKCgJvbhgCIAEoCBIOCgZmcmFtZXMYAyABKAgSDwoHZGVza3RvcBgGIAEoCRINCgV0aHVtYhgHIAEoCBIPCgdzZXNzaW9uGAggASgJEhIKCm1lZGlhX2FkZHIYCSABKAkSDQoFY29kZWMYCiABKAlKBAgEEAVKBAgFEAZSC2xpdmVraXRfdXJsUg1saXZla2l0X3Rva2VuIq8BCgpTY3JlZW5MaXZlEg8KA3VybBgBIAEoCUICGAESEQoFdG9rZW4YAiABKAlCAhgBEhAKBHJvb20YAyABKAlCAhgBEg8KB3Nlc3Npb24YBCABKAkSDwoHbWFjaGluZRgFIAEoCRINCgVvZmZlchgGIAEoCRIrCgtpY2Vfc2VydmVycxgHIAMoCzIWLnByb3RvY29sLnYxLkljZVNlcnZlchINCgVjb2RlYxgIIAEoCSI/CglJY2VTZXJ2ZXISDAoEdXJscxgBIAMoCRIQCgh1c2VybmFtZRgCIAEoCRISCgpjcmVkZW50aWFsGAMgASgJIjoKC1JlbW90ZVdhdGNoEg8KB21hY2hpbmUYASABKAkSCgoCb24YAiABKAgSDgoGY29kZWNzGAMgAygJIiwKDFJlbW90ZUFuc3dlchIPCgdzZXNzaW9uGAEgASgJEgsKA3NkcBgCIAEoCSIaCgxSZW1vdGVTd2l0Y2gSCgoCb24YASABKAgiPQoMUmVtb3RlUmVwb3J0Eg0KBXN0YXRlGAEgASgJEg4KBnJlYXNvbhgCIAEoCRIOCgZjb2RlY3MYAyADKAkicgoLUmVtb3RlSW5wdXQSCgoCb3AYASABKAkSCQoBeBgCIAEoDRIJCgF5GAMgASgNEg4KBmJ1dHRvbhgEIAEoCRILCgNrZXkYBSABKA0SCgoCZHgYBiABKAUSCgoCZHkYByABKAUSDAoEdGV4dBgIIAEoCSJUCg1TY3JlZW5Db250cm9sEgsKA3J1bhgBIAEoCRIRCgl0YWtlX292ZXIYAiABKAgSDwoHZGVza3RvcBgDIAEoCRISCgpiYWNrZ3JvdW5kGAQgASgIIqUBCgtTY3JlZW5JbnB1dBILCgNydW4YASABKAkSDgoGYWN0aW9uGAIgASgJEgkKAXgYAyABKAUSCQoBeRgEIAEoBRIMCgR0ZXh0GAUgASgJEgoKAmR5GAYgASgFEg8KB2Rlc2t0b3AYByABKAkSDgoGYnV0dG9uGAggASgJEgwKBG1vZHMYCSADKAkSDAoEdG9feBgKIAEoBRIMCgR0b195GAsgASgFIh4KC0Rlc2t0b3BMaXN0Eg8KB21hY2hpbmUYASABKAkiMgoIRGVza3RvcHMSJgoIZGVza3RvcHMYASADKAsyFC5wcm90b2NvbC52MS5EZXNrdG9wIj0KC0Rlc2t0b3BPcGVuEg8KB21hY2hpbmUYASABKAkSDAoEa2luZBgCIAEoCRIPCgdkZXNrdG9wGAMgASgJIh8KDERlc2t0b3BDbG9zZRIPCgdkZXNrdG9wGAEgASgJIjYKDURlc2t0b3BSZXBvcnQSJQoHZGVza3RvcBgBIAEoCzIULnByb3RvY29sLnYxLkRlc2t0b3AihQEKC1NjcmVlbkZyYW1lEgsKA3J1bhgBIAEoCRIMCgRqcGVnGAIgASgMEg0KBXdpZHRoGAMgASgFEg4KBmhlaWdodBgEIAEoBRINCgVmcmFtZRgFIAEoBBINCgVjb3ZlchgGIAEoCBIPCgdkZXNrdG9wGAcgASgJEg0KBXRodW1iGAggASgIQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
+  fileDesc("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", [file_protocol_v1_common]);
 
 /**
  * ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
@@ -277,6 +277,50 @@ export const RemoteReportSchema: GenMessage<RemoteReport> = /*@__PURE__*/
   messageDesc(file_protocol_v1_desktops, 6);
 
 /**
+ * SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
+ * (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
+ *
+ * @generated from message protocol.v1.SnapshotSwitch
+ */
+export type SnapshotSwitch = Message<"protocol.v1.SnapshotSwitch"> & {
+  /**
+   * @generated from field: bool on = 1;
+   */
+  on: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.SnapshotSwitch.
+ * Use `create(SnapshotSwitchSchema)` to create a new message.
+ */
+export const SnapshotSwitchSchema: GenMessage<SnapshotSwitch> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 7);
+
+/**
+ * SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
+ *
+ * @generated from message protocol.v1.SnapshotReport
+ */
+export type SnapshotReport = Message<"protocol.v1.SnapshotReport"> & {
+  /**
+   * @generated from field: string state = 1;
+   */
+  state: string;
+
+  /**
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message protocol.v1.SnapshotReport.
+ * Use `create(SnapshotReportSchema)` to create a new message.
+ */
+export const SnapshotReportSchema: GenMessage<SnapshotReport> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 8);
+
+/**
  * RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
  * (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
  * process takes it only from the driver the broker named.
@@ -342,7 +386,7 @@ export type RemoteInput = Message<"protocol.v1.RemoteInput"> & {
  * Use `create(RemoteInputSchema)` to create a new message.
  */
 export const RemoteInputSchema: GenMessage<RemoteInput> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 7);
+  messageDesc(file_protocol_v1_desktops, 9);
 
 /**
  * ScreenControl takes over or hands back a computer's real screen, or its remote desktop (desktop
@@ -380,7 +424,7 @@ export type ScreenControl = Message<"protocol.v1.ScreenControl"> & {
  * Use `create(ScreenControlSchema)` to create a new message.
  */
 export const ScreenControlSchema: GenMessage<ScreenControl> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 8);
+  messageDesc(file_protocol_v1_desktops, 10);
 
 /**
  * ScreenInput is your mouse or keyboard input while you drive.
@@ -460,7 +504,7 @@ export type ScreenInput = Message<"protocol.v1.ScreenInput"> & {
  * Use `create(ScreenInputSchema)` to create a new message.
  */
 export const ScreenInputSchema: GenMessage<ScreenInput> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 9);
+  messageDesc(file_protocol_v1_desktops, 11);
 
 /**
  * DesktopList lists the desktops of one computer, or of every computer.
@@ -479,7 +523,7 @@ export type DesktopList = Message<"protocol.v1.DesktopList"> & {
  * Use `create(DesktopListSchema)` to create a new message.
  */
 export const DesktopListSchema: GenMessage<DesktopList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 10);
+  messageDesc(file_protocol_v1_desktops, 12);
 
 /**
  * @generated from message protocol.v1.Desktops
@@ -496,7 +540,7 @@ export type Desktops = Message<"protocol.v1.Desktops"> & {
  * Use `create(DesktopsSchema)` to create a new message.
  */
 export const DesktopsSchema: GenMessage<Desktops> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 11);
+  messageDesc(file_protocol_v1_desktops, 13);
 
 /**
  * DesktopOpen shows a computer's real screen (kind host) once you turned it on, and answers with it. There is no
@@ -526,7 +570,7 @@ export type DesktopOpen = Message<"protocol.v1.DesktopOpen"> & {
  * Use `create(DesktopOpenSchema)` to create a new message.
  */
 export const DesktopOpenSchema: GenMessage<DesktopOpen> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 12);
+  messageDesc(file_protocol_v1_desktops, 14);
 
 /**
  * DesktopClose stops a desktop now.
@@ -545,7 +589,7 @@ export type DesktopClose = Message<"protocol.v1.DesktopClose"> & {
  * Use `create(DesktopCloseSchema)` to create a new message.
  */
 export const DesktopCloseSchema: GenMessage<DesktopClose> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 13);
+  messageDesc(file_protocol_v1_desktops, 15);
 
 /**
  * DesktopReport is the daemon telling the broker where a desktop stands.
@@ -564,7 +608,7 @@ export type DesktopReport = Message<"protocol.v1.DesktopReport"> & {
  * Use `create(DesktopReportSchema)` to create a new message.
  */
 export const DesktopReportSchema: GenMessage<DesktopReport> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 14);
+  messageDesc(file_protocol_v1_desktops, 16);
 
 /**
  * ScreenFrame is one JPEG frame of a run's screen. Not stored in the log.
@@ -623,5 +667,5 @@ export type ScreenFrame = Message<"protocol.v1.ScreenFrame"> & {
  * Use `create(ScreenFrameSchema)` to create a new message.
  */
 export const ScreenFrameSchema: GenMessage<ScreenFrame> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_desktops, 15);
+  messageDesc(file_protocol_v1_desktops, 17);
 

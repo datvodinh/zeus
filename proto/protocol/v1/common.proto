@@ -272,6 +272,19 @@ message MachineScreen {
   bool agents_on_host = 4;
   // Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
   RemoteDesktop remote = 5;
+  // Pictures of its own screen for the Machines page, apart from the remote desktop and the agents.
+  ScreenSnapshots snapshots = 6;
+}
+
+// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+message ScreenSnapshots {
+  // off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+  string state = 1;
+  // Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+  string reason = 2;
+  // When the newest picture was taken (unix ms); 0 when there is none.
+  int64 still_ms = 3;
 }
 
 // RemoteDesktop is where a computer's remote desktop stands.
