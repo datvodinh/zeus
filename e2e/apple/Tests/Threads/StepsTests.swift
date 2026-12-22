@@ -13,7 +13,7 @@ final class StepsTests: AppCase {
         openThread(el("thread-chip"))
         see(el("live-screen"), 150)
 
-        let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "Ran 2 steps")).firstMatch
+        let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "Ran 3 steps")).firstMatch
         see(line, 60)
         press(line)
         see(el("steps-card"))
