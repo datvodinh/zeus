@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import SwiftUI
@@ -13,6 +14,10 @@ struct FeedEntry: Identifiable {
     var mark: Int64?
     /// What a jump scrolls to: a question's "q:<id>", else the row's own id.
     var anchor: String
+    /// The rows of the messages sent on that its "Sent to" row holds (`SentTo`), drawn under it.
+    var sent: [Int] = []
+    /// It is a message sent on that stands for its turn's "Sent to" row, which takes its place.
+    var alone = false
 }
 
 /// What an entry needs to know to leave out a row that draws nothing.
@@ -26,19 +31,37 @@ struct FeedSight {
 }
 
 extension FeedEntry {
-    /// The entries of a feed: a row that draws nothing is left out, so no entry leaves an empty gap in the stack.
-    static func list(_ rows: [FeedRow], layout: FeedLayout, sight: FeedSight) -> [FeedEntry] {
+    /// The entries of a feed: a row that draws nothing is left out, so no entry leaves an empty gap in the stack, and
+    /// so is a message sent on that joined its turn's "Sent to" row.
+    static func list(_ rows: [FeedRow], layout: FeedLayout, sight: FeedSight, sent: [Int: [Int]] = [:]) -> [FeedEntry] {
+        let joined = Set(sent.values.joined())
         var out: [FeedEntry] = []
         out.reserveCapacity(rows.count)
         for (i, r) in rows.enumerated() {
             let id = r.id
             let mark = layout.timeMarks[id]
+            let carried = sent[i] ?? []
+            if joined.contains(i), carried.isEmpty { continue }
             guard mark != nil || draws(r, sight) else { continue }
             var anchor = id
             if case .item(.question(_, _, let q)) = r { anchor = "q:\(q.id)" }
-            out.append(FeedEntry(id: id, index: i, mark: mark, anchor: anchor))
+            out.append(FeedEntry(id: id, index: i, mark: mark, anchor: anchor, sent: carried, alone: carried.first == i))
         }
         return out
+    }
+
+    /// What each row is to the chat's "Sent to" rows: your message and a turn's end start a turn, the coordinator's
+    /// words are an answer.
+    static func sentKind(_ r: FeedRow) -> SentTo.Kind {
+        guard case .item(let it) = r else { return .other }
+        switch it {
+        case .message(_, _, let author, _, let text, _, _, _, _, _, _, _, _):
+            if author == "human" { return .edge }
+            return author == "coordinator" && !text.isEmpty ? .answer : .other
+        case .turnEnd: return .edge
+        case .relay: return .relay
+        default: return .other
+        }
     }
 
     /// False only for a row `FeedRowView` draws nothing for. Keep the two in step: a row wrongly kept leaves a gap,

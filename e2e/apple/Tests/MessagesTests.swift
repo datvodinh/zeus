@@ -3,9 +3,9 @@ import XCTest
 /// iPhone: hold a message for its menu (contract 19, design system 44 to 48): react, reply, edit, forward, and delete
 /// with five seconds of Undo. Each step is a design-review board.
 final class MessagesTests: ShotCase {
-    func testHoldReactReplyEditForwardAndDelete() async throws {
+    func testHoldReactReplyAndEdit() async throws {
         try XCTSkipIf(wide)
-        // Eleven boards and seven holds take three to four minutes: past the default allowance on a loaded runner.
+        // Its boards and holds take three to four minutes on a loaded runner: past the default allowance.
         executionTimeAllowance = 300
         try await seed()
         try await launch()
@@ -48,6 +48,22 @@ final class MessagesTests: ShotCase {
         see(el("message-marks"))
         hideKeyboard()
         shot("Edited")
+    }
+
+    func testHoldForwardDeleteAndOpenAThread() async throws {
+        try XCTSkipIf(wide)
+        // Its boards and holds take three to four minutes on a loaded runner: past the default allowance.
+        executionTimeAllowance = 300
+        try await seed()
+        try await launch()
+        openChat("Billing web")
+        send("start: fix the double submit")
+        see(text("On it."), 60)
+        send("Keep the old handler for Edge")
+        see(message("Keep the old handler for Edge"), 20)
+        send("Also check Firefox")
+        see(message("Also check Firefox"), 20)
+        hideKeyboard()
 
         hold(message("Keep the old handler for Edge"))
         tap("message-forward")
@@ -57,18 +73,23 @@ final class MessagesTests: ShotCase {
         see(target, 20)
         target.tap()
         gone(el("forward-sheet"))
-        see(el("forwarded-to"), 20)
+        // Alone on its line, the mark is read as the whole marks row.
+        let forwarded = app.descendants(matching: .any).matching(
+            NSPredicate(format: "(identifier == 'forwarded-to' OR identifier == 'message-marks') AND label BEGINSWITH 'Forwarded to'")
+        ).firstMatch
+        see(forwarded, 20)
         shot("Forwarded")
 
         hold(message("Also check Firefox"))
         tap("message-delete")
         see(el("deleted-message"))
-        shot("Deleted")
+        // Undo lasts five seconds: the board waits for the second delete, which is kept.
         tap("undo-delete")
         see(message("Also check Firefox"))
         hold(message("Also check Firefox"))
         tap("message-delete")
         see(el("deleted-message"))
+        shot("Deleted")
         gone(el("deleted-message"), 20)
         XCTAssertFalse(message("Also check Firefox").exists)
 

@@ -38,7 +38,7 @@ struct FeedRowView: View {
     // swiftlint:disable:next cyclomatic_complexity
     private func item(_ it: Item) -> some View {
         switch it {
-        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, let artifacts, let thread, let threadTitle, let mk):
+        case .message(let id, _, let author, let authorName, let text, _, _, let outputs, let files, let artifacts, _, let threadTitle, let mk):
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author != "human")
             } else if author == "human" {
@@ -54,26 +54,10 @@ struct FeedRowView: View {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: false, author: name, project: project)
                 VStack(alignment: .leading, spacing: 8) {
                     if !text.isEmpty {
-                        // Anything someone says is a gray bubble that says who on top: the coordinator, a thread or
-                        // a peer.
-                        GrayBubble {
-                            if author == "peer" {
-                                Who(name: "from \(authorName) (peer)", ts: ts)
-                            } else if author == "thread", !inThread, !continued {
-                                postLabel(thread, title: threadTitle, ts: ts)
-                            } else if author == "coordinator", !continued {
-                                CoordinatorLabel(project: project)
-                            }
-                        } content: {
-                            if author == "coordinator", marks.streaming, marks.streamingId == id {
-                                StreamingText(text: text, streaming: true, hug: true)
-                            } else {
-                                ProseText(text: text, project: project, hug: true)
-                            }
-                        }
-                        .messageMenu(ref, marks: mk)
-                        .swipeReply(ref)
-                        .hoverActions(ref, marks: mk)
+                        said(it)
+                            .messageMenu(ref, marks: mk)
+                            .swipeReply(ref)
+                            .hoverActions(ref, marks: mk)
                     }
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
@@ -88,12 +72,20 @@ struct FeedRowView: View {
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author == "coordinator")
             } else if author == "coordinator" {
-                // The coordinator's note to this thread, where it arrived (design system 67): a long one folds as
-                // the brief does.
-                GrayBubble {
-                    CoordinatorLabel(project: project)
-                } content: {
-                    BriefText(id: id, text: text, project: project, more: "note-more")
+                // The coordinator's note to this thread, where it arrived, in its voice (design system 67 and 73):
+                // a long one folds as the brief does.
+                Group {
+                    if Voices.on {
+                        CoordinatorVoice(project: project, head: !continued) {
+                            BriefText(id: id, text: text, project: project, more: "note-more")
+                        }
+                    } else {
+                        GrayBubble {
+                            CoordinatorLabel(project: project)
+                        } content: {
+                            BriefText(id: id, text: text, project: project, more: "note-more")
+                        }
+                    }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("coordinator-note")
@@ -187,7 +179,11 @@ struct FeedRowView: View {
         case .output(_, _, let o):
             OutputChips(outputs: [o], project: project, inThread: inThread)
         case .relay(let id, _, let thread, let title, let text):
-            RelayRow(id: id, thread: thread, title: title, text: text, project: project)
+            if !Voices.on {
+                RelayRow(id: id, thread: thread, title: title, text: text, project: project)
+            } else if let r = RelayNote(row) {
+                if inThread { RelayLine(relay: r, project: project) } else { SentRow(row: r.id, relays: [r], project: project) }
+            }
         case .artifact(_, _, let a):
             if inThread { ArtifactCard(project: project, ref: ArtifactRefVm(name: a.name, version: a.version, title: a.title, kind: a.kind)) }
         case .turnEnd(_, let ts, let reason):
@@ -203,6 +199,39 @@ struct FeedRowView: View {
 }
 
 extension FeedRowView {
+    /// What someone says to you: the coordinator in its own voice on the page (design system 73, iPhone and iPad),
+    /// anyone else in a gray bubble that says who on top.
+    @ViewBuilder
+    func said(_ it: Item) -> some View {
+        if case .message(let id, let ts, let author, let authorName, let text, _, _, _, _, _, let thread, let threadTitle, _) = it {
+            if author == "coordinator", Voices.on {
+                CoordinatorVoice(project: project, head: !continued) {
+                    if marks.streaming, marks.streamingId == id {
+                        StreamingText(text: text, streaming: true)
+                    } else {
+                        ProseText(text: text, project: project)
+                    }
+                }
+            } else {
+                GrayBubble {
+                    if author == "peer" {
+                        Who(name: "from \(authorName) (peer)", ts: ts)
+                    } else if author == "thread", !inThread, !continued {
+                        postLabel(thread, title: threadTitle, ts: ts)
+                    } else if author == "coordinator", !continued {
+                        CoordinatorLabel(project: project)
+                    }
+                } content: {
+                    if author == "coordinator", marks.streaming, marks.streamingId == id {
+                        StreamingText(text: text, streaming: true, hug: true)
+                    } else {
+                        ProseText(text: text, project: project, hug: true)
+                    }
+                }
+            }
+        }
+    }
+
     /// The label on top of a thread's post: its icon, its name, and "step 2 of 5" while the thread works through a
     /// plan, else the time of the post.
     func postLabel(_ thread: String, title: String, ts: Int64) -> ThreadLabel {
@@ -269,7 +298,7 @@ struct YouBubble: View {
                             Text("\(Text(name).fontWeight(.semibold)) \(Text(m.replyExcerpt))")
                         }
                     }
-                    .font(.scaled(size: 16))
+                    .font(.scaled(size: TextScale.shared.scale == .phone ? 13 : 16))
                     .foregroundStyle(Theme.onAccent.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -285,7 +314,7 @@ struct YouBubble: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
-            .frame(minHeight: 51)
+            .frame(minHeight: TextScale.shared.scale == .phone ? 44 : 51)
             .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.accent))
             .messageMenu(ref, marks: marks)
             .swipeReply(ref)

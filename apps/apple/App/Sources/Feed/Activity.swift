@@ -201,6 +201,7 @@ struct StreamingText: View {
     /// Inside a bubble: the words take their own width, so the bubble grows with them.
     var hug = false
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.voice) private var voice
 
     var body: some View {
         // A text still streaming changes with every word, so only a finished one is worth keeping parsed.
@@ -218,7 +219,7 @@ struct StreamingText: View {
                 NamedText(text: text, project: project)
             }
         }
-        .font(Theme.F.chat)
+        .font(.prose(Theme.chatSize, voice: voice))
         .lineSpacing(Theme.mac ? 4 : 2)
         .foregroundStyle(Theme.text)
         #if os(macOS)

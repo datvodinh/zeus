@@ -46,4 +46,10 @@ public enum FeedLaying {
     public static func far(fromEnd: Double, room: Double) -> Bool {
         fromEnd > max(240, room * 0.6)
     }
+
+    /// Whether the arrow's jump to the end is animated: only from rest. A flick's glide keeps its own motion over an
+    /// animated jump, and the tap seemed to do nothing, so while the feed still moves the jump is instant.
+    public static func jumpAnimated(moving: Bool) -> Bool {
+        !moving
+    }
 }

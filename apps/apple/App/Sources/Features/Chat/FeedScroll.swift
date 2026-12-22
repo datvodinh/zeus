@@ -159,6 +159,12 @@ extension FeedScroll {
     /// One tap all the way down. The feed lays its rows out lazily, so the animated jump aims at an estimated end and
     /// can stop short; once it lands, the rows near the end are real and a second, instant jump finishes on them.
     func toBottom(_ proxy: ScrollViewProxy) {
+        // An instant jump stops a flick's glide, and a second one on the next turn lands on the real rows.
+        guard FeedLaying.jumpAnimated(moving: !idle) else {
+            proxy.scrollTo("bottom", anchor: .bottom)
+            Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+            return
+        }
         withAnimation(.move) {
             proxy.scrollTo("bottom", anchor: .bottom)
         } completion: {

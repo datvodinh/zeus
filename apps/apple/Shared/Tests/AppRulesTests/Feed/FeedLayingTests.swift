@@ -77,4 +77,9 @@ struct FeedLayingTests {
         #expect(FeedLaying.far(fromEnd: 241, room: 200))
         #expect(!FeedLaying.far(fromEnd: 240, room: 0))
     }
+
+    @Test func theArrowJumpsAtOnceWhileAFlickStillGlides() {
+        #expect(FeedLaying.jumpAnimated(moving: false))
+        #expect(!FeedLaying.jumpAnimated(moving: true))
+    }
 }

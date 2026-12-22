@@ -708,7 +708,10 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   ("● 1 working · ■ 1 needs you", or "Offline · …" with the wifi.slash glyph while the connection is down; with
   nothing to say it is gone and the chat has the row). The feed runs up under the capsules and the buttons with only
   the system's soft edge over it,
-  coordinator prose at 21 pt in its gray bubble (`GrayBubble`, design system 67), where
+  the coordinator's answers at the one chat size (17 on iPhone, `Theme.chatSize`) with no bubble, on the page in SF Pro Rounded medium on iPhone and iPad
+  (`CoordinatorVoice`, design system 73; the Mac keeps its gray bubble, `GrayBubble`, design system 67, until Dat has
+  tried the new look on his phone), and what it sent threads as one "Sent to" row of capsules under the turn's
+  answer (`SentRow` in `Feed/Relay.swift`, placed by `SentTo` in the shared rules, design system 62), where
   `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a white capsule with a hairline behind
   the tag's runs, the message icon in the text's color; a tag never breaks across lines, a name longer than the line is cut at its end; a tap opens the thread). A thread's own post is a gray bubble with the thread's
   label on top (`ThreadLabel`), and a thread the coordinator started without naming it shows as a pill of its own (`ThreadPill`, design system 68); a thread that asks
@@ -938,10 +941,12 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   in the strip's place (`StepLookCard`: the picture, the step's label, why and time, and the Live capsule back), and a
   picture that is gone leaves its words. The conversation fades in under the nav row and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
-  where its mark line goes until the agent takes it. A note the coordinator sends a thread later is a gray bubble
-  labelled Coordinator where it arrived (`GrayBubble`), six lines of a long one and then Show more (`BriefText`, as
-  the brief); the coordinator's bubbles, here and in the chat, carry the project's Mochi and "Coordinator" on top
-  (`CoordinatorLabel`, design system 70); a finished thought folds into "Thought for 1s ›". The iPhone conversation has no
+  where its mark line goes until the agent takes it. A note the coordinator sends a thread later is in the
+  coordinator's voice where it arrived, on iPhone and iPad with no bubble (`CoordinatorVoice`; a gray bubble on the
+  Mac), six lines of a long one and then Show more (`BriefText`, as the brief), and the thread's own message to the
+  coordinator is a capsule and its first words that open it (`RelayLine`, design system 62); the coordinator's
+  messages, here and in the chat, carry the project's Mochi and "Coordinator" where a run of them starts
+  (`CoordinatorLabel`, design system 70, the run read by `Runs` in the shared rules); a finished thought folds into "Thought for 1s ›". The iPhone conversation has no
   "Done in" line: the status line and the strip already say it. While the agent thinks it ends on the presence bubble
   (design system 63): three dots in a soft capsule, never a spinner or the word "Thinking". A failed thread ends on the
   reason card, which starts with the reason (no "Failed" header: the capsule and status line say it), then Open Log and

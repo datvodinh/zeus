@@ -24,6 +24,19 @@ enum Prose {
 extension EnvironmentValues {
     /// How wide the feed's column is, so a thread's pill in a sentence knows how long a name fits on one line.
     @Entry var feedWidth = CGFloat.zero
+    /// The color of a message's plain words: the text color, or the second tone for a message that is quoted.
+    @Entry var proseInk = Theme.text
+    /// The coordinator is talking to you: its words are in its own voice (`Font.prose`).
+    @Entry var voice = false
+}
+
+extension Font {
+    /// The words of a message at `size`. In the coordinator's voice (design system 73) they are SF Pro Rounded, a
+    /// step heavier: medium for plain words, bold for a heading. Pills and code in a line keep their own fonts.
+    static func prose(_ size: CGFloat, weight: Font.Weight = .regular, voice: Bool) -> Font {
+        guard voice else { return .scaled(size: size, weight: weight) }
+        return .scaled(size: size, weight: weight == .semibold ? .bold : .medium, design: .rounded)
+    }
 }
 
 /// Inline markdown, parsed once per text. A row parses its text every time it is drawn or scrolls back on screen,
@@ -62,8 +75,8 @@ enum InlineMarkdown {
     }
 }
 
-/// Coordinator prose (21/27: lines sit close, like a message, not like a page) with the names in it drawn as chips.
-/// A post is always whole: nothing folds it.
+/// Coordinator prose (21/27: lines sit close, like a message, not like a page) with the names in it drawn as chips,
+/// in the coordinator's voice where it talks to you. A post is always whole: nothing folds it.
 struct ProseText: View {
     let text: String
     let project: String
@@ -71,6 +84,7 @@ struct ProseText: View {
     /// Inside a bubble: plain words take their own width, so a short message makes a short bubble.
     var hug = false
     @Environment(\.proseInk) private var ink
+    @Environment(\.voice) private var voice
 
     var body: some View {
         if MarkdownBlocks.has(text) {
@@ -86,7 +100,7 @@ struct ProseText: View {
 
     private var plain: some View {
         NamedText(text: text, project: project, size: size)
-            .font(.scaled(size: size))
+            .font(.prose(size, voice: voice))
             .lineSpacing(Theme.mac ? 4 : 2)
             .foregroundStyle(ink)
             .tint(ink)
@@ -115,7 +129,7 @@ struct NamedText: View {
             let looks =
                 text.contains("](thread:")
                 ? Dictionary(client.threads(project).map { ($0.id, $0.look) }, uniquingKeysWith: { a, _ in a }) : [:]
-            let letters = ThreadLook.letters(width: width, size: TextScale.shared.font(Theme.mac ? 15 : 17))
+            let letters = ThreadLook.letters(width: width, size: TextScale.shared.font(Theme.pillSize))
             Self.build(text, looks: looks, pulls: place.pulls, size: size, letters: letters)
                 .textRenderer(TagRenderer())
                 .environment(\.openURL, OpenURLAction { open($0) })
@@ -166,14 +180,14 @@ struct NamedText: View {
         link.link = URL(string: "thread:\(id)")
         // The whole pill sits 2 up; the icon 1 more, so its middle is the name's.
         let glyph = Text(Image(systemName: ThreadIcon.glyph))
-            .font(.scaled(size: Theme.mac ? 13 : 14, weight: .semibold))
+            .font(.scaled(size: Theme.pillSize - 3, weight: .semibold))
             .foregroundStyle(Theme.text)
             .accessibilityLabel(look.word)
             .baselineOffset(3)
             .customAttribute(style)
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
         let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 9)).customAttribute(style)
-        let body = Text(link).font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold)).foregroundStyle(Theme.text).customAttribute(style)
+        let body = Text(link).font(.scaled(size: Theme.pillSize, weight: .semibold)).foregroundStyle(Theme.text).customAttribute(style)
         let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 15)).customAttribute(style)
         return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
     }
@@ -185,9 +199,9 @@ struct NamedText: View {
         link.link = URL(string: url)
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
         // The whole chip sits 2 up; the mark 1 more, so its middle is the number's.
-        let glyph = mark.font(.scaled(size: 14, weight: .semibold)).baselineOffset(3).customAttribute(style)
+        let glyph = mark.font(.scaled(size: Theme.pillSize - 3, weight: .semibold)).baselineOffset(3).customAttribute(style)
         let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 9)).customAttribute(style)
-        let body = Text(link).font(Theme.mono(17, .medium)).customAttribute(style)
+        let body = Text(link).font(Theme.mono(Theme.pillSize, .medium)).customAttribute(style)
         let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 14)).customAttribute(style)
         return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
     }
@@ -204,6 +218,8 @@ struct TagStyle: TextAttribute {
 /// so it stands out on the page and inside a gray bubble alike, then
 /// the text. Code in a line gets its chip the same way (`codeChips`, design system 61).
 struct TagRenderer: TextRenderer {
+    private var pill: CGFloat { TextScale.shared.scale == .phone ? 22 : 26 }
+
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         for line in layout {
             Self.codeChips(line, in: &ctx)
@@ -214,7 +230,7 @@ struct TagRenderer: TextRenderer {
                 boxes[t.n] = boxes[t.n].map { $0.union(b) } ?? b
             }
             for (_, b) in boxes {
-                let r = CGRect(x: b.minX, y: b.midY - 13, width: b.width, height: 26)
+                let r = CGRect(x: b.minX, y: b.midY - pill / 2, width: b.width, height: pill)
                 let pill = Capsule().path(in: r.insetBy(dx: 0.5, dy: 0.5))
                 ctx.fill(pill, with: .color(Theme.bg))
                 ctx.stroke(pill, with: .color(Theme.sep), lineWidth: 1)
