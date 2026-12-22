@@ -679,7 +679,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   every approval but a capability node's call, which opens the app.
 - **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
-- **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. An iPhone always
+- **Moving between screens (iPhone):** four tabs in the system tab bar, drawn as icons alone (Dat, 2026-12-21: "remove
+  all the text in the bottom bar"); each `Tab` keeps its name as its accessibility label, which VoiceOver reads and the
+  UI tests tap. One `NavigationStack` each. An iPhone always
   gets this layout, also a large one on its side, where the width reads as regular (`SignedIn.compact`). The tab bar hides
   while a page that owns the screen (chat, Overview, thread, New thread, control, approval) is anywhere in
   the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
@@ -750,8 +752,28 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Notifications, whose page holds quiet hours and whose subtitle shows them.
+- **Machines, Agents and Account (iPhone, Dat 2026-12-21, approved from the canvas "Machines, Agents and Account
+  redesign"):** the Machines tab has no title. Its bar (`Features/Machines/MachinesBar.swift`) holds the coordinator's
+  five-hour session as a still ring with its percent (a tap shows Agents), Machines and Agents on one glass capsule
+  (`MachinesSwitch`, `open-machines` and `open-agents`), the plus and your Mochi, which opens Account. Machines
+  (`MachinesScreen`) is the machine with the most threads running, else the first worker online: its screen the width
+  of the page, 268 tall on the terminal's ground, a Live tag while a thread works there (a live picture carries its
+  own), and a glass caption with its name, "2 threads running · CPU 38%", the running agents' logos and the expand
+  glyph (`MachineHero.swift`); under it a chip for each of those threads, which opens it. Then every machine as a
+  row of 236-wide cards to swipe through, ending with Add, or two across after See All (`MachineShelf.swift`), and
+  Connections as one card with their names and count. Agents (`Features/Agents/AgentCards.swift`, also the page a
+  machine's Agents row pushes; the desk keeps its grouped list) is the coordinator's card (its agent's logo and name
+  big, the session ring with its reset time, then its model as a chip that opens the model list and its backup), a
+  card for each agent signed in on a worker (usage of the session and the week, and the workers as chips, a dot on
+  the ones running it), then the rest two across, each with Sign in. Agents' logos are plain template images in
+  `Assets.xcassets/Agents`, drawn in the words' color. Account (`Features/Settings/AccountPage.swift`, the iPhone's
+  and the iPad's sheet; the Mac keeps `PhoneSettings`) is your Mochi (any of the twelve looks, kept on this device,
+  `AccountMochi.swift`; it is also the avatar on Projects and Machines), your name, "github · 3 machines · 8
+  projects", Change Mochi and Accounts; then the Look card (`AccountLook.swift`: System, Light and Dark as three small
+  phones drawn in that mode, the accents and Text size), a card of Notifications, Network, Backup, General and
+  Advanced, each with a plain glyph, and Sign Out on its own card.
 - **Agent sign-ins and models (iPhone, iPad, Mac, design system 35 to 38):** Machines › Agents lists a row per
-  harness with where it is signed in, from the workers' sign-in rows (`Features/SignIn/Harnesses.swift`,
+  harness (on the iPhone a card, above) with where it is signed in, from the workers' sign-in rows (`Features/SignIn/Harnesses.swift`,
   `SignedInOn.swift`: the web's words, "Signed in on linux-02, linux-03"), then the Coordinator; the list is fixed,
   so there is no Add button. Agents and a harness's page are grouped lists like Machines (component 13). A harness's
   page has a "Signed in" group with that line and the plan's Used meter with its reset time, then Model. There is no

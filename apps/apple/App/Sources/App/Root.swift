@@ -117,7 +117,8 @@ struct Haptics: ViewModifier {
     }
 }
 
-/// iPhone: four tabs (Projects, Inbox, Schedules, Machines) in the floating glass tab bar. The account, a project's
+/// iPhone: four tabs (Projects, Inbox, Schedules, Machines) in the floating glass tab bar, drawn as icons alone (their
+/// names are for VoiceOver and the tests). The account, a project's
 /// panel, approvals and new schedules open as sheets over whatever you were on.
 struct PhoneRoot: View {
     @Environment(Nav.self) private var nav
@@ -128,7 +129,7 @@ struct PhoneRoot: View {
         @Bindable var nav = nav
         let inbox = client.inbox()
         TabView(selection: $nav.tab) {
-            Tab("Projects", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.projects) {
+            Tab(value: PhoneTab.projects) {
                 NavigationStack(path: $nav.projectsPath) {
                     ProjectsScreen()
                         .modifier(TabBarShown())
@@ -136,32 +137,44 @@ struct PhoneRoot: View {
                 }
                 .environment(\.phoneTab, .projects)
                 .environment(\.coverZoom, zoom)
+            } label: {
+                Image(systemName: "bubble.left.and.bubble.right")
             }
-            Tab("Inbox", systemImage: "tray", value: PhoneTab.inbox) {
+            .accessibilityLabel("Projects")
+            Tab(value: PhoneTab.inbox) {
                 NavigationStack(path: $nav.inboxPath) {
                     InboxScreen()
                         .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
                 .environment(\.phoneTab, .inbox)
+            } label: {
+                Image(systemName: "tray")
             }
+            .accessibilityLabel("Inbox")
             .badge(inbox.needsYou)
-            Tab("Schedules", systemImage: "calendar", value: PhoneTab.schedules) {
+            Tab(value: PhoneTab.schedules) {
                 NavigationStack(path: $nav.schedulesPath) {
                     SchedulesHome()
                         .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
                 .environment(\.phoneTab, .schedules)
+            } label: {
+                Image(systemName: "calendar")
             }
-            Tab("Machines", systemImage: "desktopcomputer", value: PhoneTab.machines) {
+            .accessibilityLabel("Schedules")
+            Tab(value: PhoneTab.machines) {
                 NavigationStack(path: $nav.machinesPath) {
                     MachinesScreen()
                         .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
                 .environment(\.phoneTab, .machines)
+            } label: {
+                Image(systemName: "desktopcomputer")
             }
+            .accessibilityLabel("Machines")
         }
         .tint(Theme.text)
         .modifier(WarmTabs())

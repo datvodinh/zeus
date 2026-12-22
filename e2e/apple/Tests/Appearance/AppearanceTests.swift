@@ -107,7 +107,7 @@ final class AppearanceTests: ShotCase {
         let before = frames(sheet)
         XCTAssertTrue(el("accent-default").isSelected, "Default is the accent until another is chosen")
 
-        segment("Light")
+        tap("appearance-light")
         try await eventually("the app is light, brightness \(self.brightness()) after \(dark)", 10) { self.brightness() > 0.7 }
         guard brightness() > 0.7 else { return }
         XCTAssertEqual(frames(sheet), before, "choosing Light moved something in the Account sheet")
@@ -136,7 +136,7 @@ final class AppearanceTests: ShotCase {
         see(el("accent-mint"))
         XCTAssertTrue(el("accent-mint").isSelected, "the accent was not kept")
 
-        segment("Dark")
+        tap("appearance-dark")
         try await eventually("the app is dark", 10) { self.brightness() < 0.3 }
     }
 

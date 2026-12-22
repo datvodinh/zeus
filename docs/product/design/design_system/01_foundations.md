@@ -8,7 +8,9 @@ in light, on every platform.
 
 ## Principles
 
-1. **Flat gray.** Grounds are grays, never pure black, and in dark never pure white. No gradients.
+1. **Flat gray.** Grounds are grays, and in dark never pure white. On the iPhone and the iPad the dark page is pure
+   black, with cards lifted off it in grays (Dat, 2026-12-21); the Mac and the web keep a gray page for now. No
+   gradients.
 2. **Monochrome.** Color is not decoration. Red means failed or destructive, the Git marks mean a pull request's
    state, and a project's icon may carry one of seven colors. Nothing else is colored
    ([colors](02_colors_and_typography.md#color-that-means-something)).
@@ -27,7 +29,7 @@ in light, on every platform.
 
 | Surface | Code | Layout |
 | --- | --- | --- |
-| iPhone | `apps/apple` | Four tabs in the floating glass tab bar, one stack each |
+| iPhone | `apps/apple` | Four tabs in the floating glass tab bar, drawn as icons alone, one stack each |
 | iPad, Mac | `apps/apple` | The desk: sidebar, main column and a pane beside the chat. The Mac draws it at the pointer's sizes, an iPad in a regular width at touch sizes ([Scale](#scale)). An iPad in a compact width is the iPhone |
 | Web app, desktop shell | `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/desktop` | The Mac's desk at 700 px and wider, the iPhone layout below |
 | Widgets, Live Activity | `apps/apple/Widgets` | Take the accent; follow the system's mode |

@@ -342,8 +342,9 @@ setup step is denied. Haptic `.impact(.light)` on the iPhone.
 
 ## Icons
 
-- Icons appear only on tabs, toolbar buttons, disclosure chevrons and status marks. A row or a button with a label
-  has no icon.
+- Icons appear only on tabs, toolbar buttons, disclosure chevrons, status marks, the rows of the iPhone's Account
+  card (a plain glyph before each name), a chip that opens a thread, and an agent's logo beside its name. Any other
+  row or button with a label has no icon.
 - An icon is drawn plain: the glyph alone, in the color of the words beside it. Never on a filled tile, square, disc
   or circle, and never inside a bordered or outlined shape (Dat, 2026-12-21: "ban the use of icon with outer
   background border", "Icon should be used plainly"). An agent's logo follows the same rule. The system's own glass

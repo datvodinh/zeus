@@ -84,9 +84,7 @@ struct ProjectsScreen: View {
                 Button {
                     nav.account = true
                 } label: {
-                    Text(String((model.authState?.name ?? "").trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-                        .font(.scaled(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.text)
+                    AccountMochi(size: 32)
                 }
                 .accessibilityLabel("Account")
                 .accessibilityIdentifier("open-account")

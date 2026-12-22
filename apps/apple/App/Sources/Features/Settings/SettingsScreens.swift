@@ -2,9 +2,9 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-private let quietOptions = ["", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
+let quietOptions = ["", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
 
-private func quietLabel(_ v: String) -> String {
+func quietLabel(_ v: String) -> String {
     v.isEmpty ? "Off" : v.split(separator: "-").joined(separator: "\u{2013}")
 }
 
@@ -35,7 +35,7 @@ struct SettingsScreen: View {
         #if os(macOS)
             NavigationStack { PhoneSettings() }.region("settings")
         #else
-            PhoneSettings()
+            AccountPage()
         #endif
     }
 }
@@ -90,7 +90,6 @@ struct PhoneSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @Environment(\.openURL) private var openURL
     @State private var backupOn = false
     #if os(macOS)
         @AppStorage("menuBar") private var menuBar = true
@@ -153,30 +152,7 @@ struct PhoneSettings: View {
                 #endif
                 Group2(head: Self.updates) {
                     NavigationLink {
-                        ScrollView {
-                            Group2 {
-                                #if os(iOS)
-                                    Cell(
-                                        "Notification Settings",
-                                        action: {
-                                            if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
-                                        })
-                                    Sep()
-                                #endif
-                                PickCell(
-                                    label: "Quiet Hours",
-                                    selection: Binding(
-                                        get: { model.settings?.quietHours ?? "" },
-                                        set: { v in
-                                            if let cur = model.settings { saveSetting(model, cur) { $0.quietHours = v } }
-                                        }), options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
-                            }
-                            .padding(.top, 4)
-                            .padding(.horizontal, Theme.S.edge)
-                        }
-                        .screen()
-                        .navigationTitle("Notifications")
-                        .inlineTitle()
+                        NotificationsPage()
                     } label: {
                         Cell("Notifications", sub: s.quietHours.isEmpty ? "" : "Quiet \(quietLabel(s.quietHours))", chevron: true) { EmptyView() }
                     }

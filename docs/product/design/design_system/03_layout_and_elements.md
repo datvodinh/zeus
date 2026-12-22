@@ -5,7 +5,7 @@
 | Platform | Structure |
 | --- | --- |
 | The web under 700 px | The iPhone's, copied (`app/PhoneTabs.tsx`): a floating glass tab bar with Projects, Inbox (with its count), Schedules (the agenda) and Machines, and no Search button. Search is the Projects page's field under its title (`/search` opens it focused). A project opens to its chat, and the chat's threads button pushes its Overview (Back, "Overview", the plus that follows the tab, Threads, Files and Schedules), whose Files tab holds the Library. Machines opens with Agents and Connections rows over the machines. Settings opens from the avatar and has no Machines, Agents or Connections rows |
-| iPhone | A floating glass tab bar with four tabs: Projects, Inbox, Schedules, Machines. One stack per tab. A project opens to its chat, and the chat's top-right button pushes its Overview (Threads, Files, Schedules). Machines holds Machines, Agents and Connections. Settings opens from the avatar. Add flows open as bottom sheets |
+| iPhone | A floating glass tab bar with four tabs: Projects, Inbox, Schedules, Machines. One stack per tab. A project opens to its chat, and the chat's top-right button pushes its Overview (Threads, Files, Schedules). The tab bar draws its four tabs as icons alone, with their names for VoiceOver. Machines has no title: its bar holds the coordinator's session ring, Machines and Agents on one glass capsule, the plus and your Mochi, which opens Account. Settings opens from the avatar. Add flows open as bottom sheets |
 | Mac and iPad | The desk. A sidebar: New Project, search, Inbox (with its count), Schedules and Machines, then the projects as a chat list, and the account with Settings at the bottom (the Settings window on the Mac, the Account sheet on the iPad). The main column is the open project's chat, or Inbox, Schedules or Machines; a pane beside the chat holds the project's Overview or the page pushed onto it (a thread, a pull request). The Mac draws it for a pointer and the iPad for a finger ([The desk](#the-desk)). An iPad in a compact width (Slide Over, a narrow split) is the iPhone. See [apps.md](../../apps.md#the-mac-window) |
 | The web at 700 px and wider | The Mac's window, copied: the same sidebar, main column and pane. See [apps.md](../../apps.md#web-app) |
 
@@ -14,7 +14,8 @@
   toolbar line instead ([Toolbar](#toolbar)).
 - No tabs inside a screen. Page sections are grouped rows that push their pages. A segmented control appears as a
   form field, and in two places as a page's sections: a project's Overview (Threads, Files, Schedules), the pane the
-  Mac, the iPad and the web keep beside the chat; and Machines (Machines, Agents, Connections). The Overview's tabs
+  Mac, the iPad and the web keep beside the chat; and Machines (Machines, Agents, Connections; on the iPhone, Machines
+  and Agents on a glass capsule in the bar, with Connections as a card under the machines). The Overview's tabs
   sit over scrolling content, so on the iPhone, the iPad and the phone-sized web they are opaque (`PageSegments`,
   `.pseg .seg`): a bg2 track with the chosen tab in `Theme.segmentOn` (white 28% in dark, black 14% in light), its
   words in text and the others in text2, on a band of the page's color. Mac and iPad filters

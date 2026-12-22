@@ -19,7 +19,7 @@ let harnessList = ["claude-code", "codex", "opencode", "computer-use", "gemini-c
     h.noLogin ? "No worker is signed in to \(Fmt.harness(h.harness))" : Fmt.model(h.model)
 }
 
-/// The coordinator's hosts and every agent, one page; a row pushes its detail.
+/// The coordinator's hosts and every agent, one page; a row pushes its detail. The iPhone draws the agents' cards.
 struct AgentsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -30,33 +30,14 @@ struct AgentsScreen: View {
     var body: some View {
         Loading(ready: loaded, failed: client.loadFailure("agents", loaded: loaded, model: model)) {
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.S.section) {
-                    HarnessRows()
-                    Group2(head: "Coordinator") {
-                        let hosts = model.settings?.coordinatorHosts ?? []
-                        Button {
-                            nav.open(.agent("coordinator"))
-                        } label: {
-                            HStack(spacing: 14) {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(hosts.isEmpty ? "Not set up" : hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
-                                        .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
-                                }
-                                .padding(.vertical, 10)
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
-                            }
-                            .padding(.horizontal, Theme.S.cell)
-                            .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("coordinator-row")
-                    }
+                if !nav.desk {
+                    AgentCards()
+                        .padding(.top, 8)
+                        .padding(.horizontal, Theme.S.edge)
+                        .padding(.bottom, 120)
+                } else {
+                    deskList
                 }
-                .padding(.top, 4)
-                .padding(.horizontal, Theme.S.edge)
-                .padding(.bottom, 120)
             }
             .screen()
             .refreshable { agents = await loadAgents(client) }
@@ -70,6 +51,36 @@ struct AgentsScreen: View {
             agents = await loadAgents(client)
             loaded = true
         }
+    }
+
+    private var deskList: some View {
+        VStack(alignment: .leading, spacing: Theme.S.section) {
+            HarnessRows()
+            Group2(head: "Coordinator") {
+                let hosts = model.settings?.coordinatorHosts ?? []
+                Button {
+                    nav.open(.agent("coordinator"))
+                } label: {
+                    HStack(spacing: 14) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(hosts.isEmpty ? "Not set up" : hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
+                                .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
+                        }
+                        .padding(.vertical, 10)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, Theme.S.cell)
+                    .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("coordinator-row")
+            }
+        }
+        .padding(.top, 4)
+        .padding(.horizontal, Theme.S.edge)
+        .padding(.bottom, 120)
     }
 }
 
