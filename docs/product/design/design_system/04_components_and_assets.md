@@ -184,8 +184,9 @@ computer, the chat's count line) keeps the glyphs above.
   started. A centered line, 13 pt medium in `text-3`: "Started from the project chat · 11:58", "Started by you ·
   14:20" or "Scheduled · daily 8 AM" (a schedule's own words already say when). Under it your own messages, word
   for word in your accent bubble, each with the pictures and files you attached above it (a tap opens them), oldest
-  first when several led to the thread. Then the brief the agent got, in a gray bubble labelled "Coordinator's
-  brief" ("The schedule's task" for a schedule). A brief runs much longer than your message, so a long one is
+  first when several led to the thread. Then the brief the agent got: on the iPhone and iPad a bubble on the right in
+  `bg-4` with "Coordinator" under it, as everything a thread is told is (Coordinator voice, above); on the Mac and
+  the web a gray bubble labelled "Coordinator's brief". A schedule's says "The schedule's task". A brief runs much longer than your message, so a long one is
   folded (Dat, 2026-12-17: "the brief from the coordinator to the thread should be able to truncate"): six lines of
   it, the last fading into the bubble, and under them "Show more" in `text-2` (15 pt medium, 13 on the Mac and the
   web), which opens the whole brief in place and turns into "Show less". A brief that fits in six lines, or runs
@@ -206,7 +207,7 @@ computer, the chat's count line) keeps the glyphs above.
   message"; he picked the avatar and name over a tinted or an outlined bubble). The coordinator's bubble has the
   project's Mochi at 20 on the page color (`bg`, so the circle shows on the gray) and "Coordinator" in 13 pt
   semibold `text`, 6 above the words; bubbles that follow each other from the coordinator carry it once. In a
-  thread the same label is on its note ("Coordinator") and on the start ("Coordinator's brief"); a schedule's task
+  thread on the Mac and the web the same label is on its note ("Coordinator") and on the start ("Coordinator's brief"); a schedule's task
   keeps a plain label. A thread's post has the thread's
   label on top, inside the bubble: its icon at 16, its name in 13 pt semibold `text-2`, the time of the post (or
   "step 2 of 5" while it works through a plan) in `text-3` and a chevron at the far end; the label opens the thread,
@@ -222,7 +223,8 @@ computer, the chat's count line) keeps the glyphs above.
   tall that never breaks across lines; a name longer than the line is cut at its end (`ThreadLook.letters` on the
   Apple apps, an ellipsis on the web). A thread the coordinator started or moved is a row of its own, 44 tall (38 on
   the Mac): the icon, the name in semibold, the state in words at the far end ("Step 2 of 5", "Needs you" in
-  semibold, "Failed", "Done · 12:10") and a chevron. A thread whose question is open has no row: the label over its
+  semibold, "Failed", "Done · 12:10") and a chevron. On the iPhone and iPad that row is a small line like "Sent to",
+  "**Check the receipts** · Failed ›" in 14 pt, with no box and no icon (`Voices.on`). A thread whose question is open has no row: the label over its
   question, its name and "asks", stands for it. Swift: `NamedText` and `TagRenderer` in
   `Feed/Prose.swift`, `Feed/Threads/ThreadPill.swift`, `GitChips.swift`, `Chip(opens:)`; web: `.ttag`, `.tpill` and
   `.chip.opens` in `thread-links.css`, `.gchip` in `git.css`.
