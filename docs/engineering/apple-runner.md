@@ -41,16 +41,17 @@ The classes go six to a part, in at most four parts. A change that can reach any
 design system) should also get a dispatch with `full`. A new feature whose tests carry another name gets a line in
 the script's `also` list.
 
-A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures
-are a slow simulator, and the other way to try again is the whole job, with its build and its boot. xcodebuild repeats
+A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures are
+a slow simulator, and the other way to try again is the whole job, with its build and its boot. xcodebuild repeats
 only a test that threw. A failed `XCTFail`, or a query that failed inside XCTest, stops an `async` test without ever
 ending it: it sits there until its time (four minutes) is out, the runner starts again, and the test gets no second
-try. So the step reads the log (`tools/affected/apple-again.sh`) and runs those tests once more by name; the part passes
-only when each of them passes then. A test that failed twice, or more than three such tests, fails the part at once.
-The second try's log and results are `test-phone-again.log` and `phone-again.xcresult`. A test that takes over three
-minutes is still worth splitting. In
-a helper every test calls, wait with a `guard ... else { break }` inside the loop: `for ... where` goes on asking to
-the end of its range, and each query takes half a second there.
+try. So the step reads the log (`tools/affected/apple-again.sh`) and runs those tests once more by name; the part
+passes only when each of them passes then. A test that failed twice, or more than three such tests, fails the part at
+once. On a Mac the test brokers wait ten seconds, not two, before they call a silent computer offline
+(`e2e/go/webstack`), since a stall of the runner would close a screen under a test. The second try's log and results
+are `test-phone-again.log` and `phone-again.xcresult`. A test that takes over three minutes is still worth splitting.
+In a helper every test calls, wait with a `guard ... else { break }` inside the loop: `for ... where` goes on asking
+to the end of its range, and each query takes half a second there.
 
 ## What a run does
 

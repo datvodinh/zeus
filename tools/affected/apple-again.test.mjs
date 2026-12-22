@@ -25,8 +25,20 @@ test("a test that hung, or whose runner died, gets the try it never had", () => 
   const b = "ChatLinesTests testReport";
   const c = "InboxTests testAsk";
   assert.deepEqual(
-    again(start(a), hang(a), start(b), fail(b), start(c), start("ChatTests testSend"), pass("ChatTests testSend")),
-    ["AppUITests/DesktopTests/testControl", "AppUITests/ChatLinesTests/testReport", "AppUITests/InboxTests/testAsk"],
+    again(
+      start(a),
+      hang(a),
+      start(b),
+      fail(b),
+      start(c),
+      start("ChatTests testSend"),
+      pass("ChatTests testSend"),
+    ),
+    [
+      "AppUITests/DesktopTests/testControl",
+      "AppUITests/ChatLinesTests/testReport",
+      "AppUITests/InboxTests/testAsk",
+    ],
   );
 });
 
