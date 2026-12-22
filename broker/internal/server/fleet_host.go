@@ -61,6 +61,7 @@ func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
 func (h machinesHost) ComputerRemoved(ctx context.Context, machine string) {
 	go h.s.standby.ComputerRemoved(context.WithoutCancel(ctx))
 	go h.s.bucket.Revoke(context.WithoutCancel(ctx), machine)
+	h.s.snapshots.Forget(context.WithoutCancel(ctx), machine)
 }
 
 func (h machinesHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
@@ -92,6 +93,10 @@ func (h machinesHost) Changed(ctx context.Context, machine string) {
 
 func (h machinesHost) RemoteDesktop(machine string, f computers.Facts, online bool) *pb.RemoteDesktop {
 	return h.s.remote.View(machine, f, online)
+}
+
+func (h machinesHost) ScreenSnapshots(machine string, f computers.Facts, online bool) *pb.ScreenSnapshots {
+	return h.s.snapshots.View(machine, f, online)
 }
 
 // cardsHost is what the pair cards need from the rest of the broker.

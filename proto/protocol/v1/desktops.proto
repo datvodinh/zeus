@@ -78,18 +78,6 @@ message RemoteReport {
   repeated string codecs = 3;
 }
 
-// SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
-// (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
-message SnapshotSwitch {
-  bool on = 1;
-}
-
-// SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
-message SnapshotReport {
-  string state = 1;
-  string reason = 2;
-}
-
 // RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
 // (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
 // process takes it only from the driver the broker named.

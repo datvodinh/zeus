@@ -6,7 +6,7 @@ Go module `example.com/app/broker`: the broker binary (`cmd/broker`) and the med
 workspaces, relay, homes, editor, web, apicheck, deletes, content: the artifact pages' host), `internal/worker/` the background passes (standby, backup,
 late), `pkg/` the control side (auth, pairing, fleet, vault, lease, credentials, grants, logins, models, push, github,
 githubapp, pushgate: the push gate, bucket, s3relay: workers reach the bucket through the broker, userservice,
-certmanager: its own HTTPS, remotedesktop: a computer's remote desktop and its media sessions). Imports `shared` and `project`,
+certmanager: its own HTTPS, remotedesktop: a computer's remote desktop and its media sessions, snapshots: the pictures of its own screen, in memory). Imports `shared` and `project`,
 never `worker/daemon`. `mise run //broker:check` (golangci-lint with gofumpt and depguard, compile, property tests).
 
 New code: a control-side feature (sign-in, computers, secrets) goes in its own package under `pkg/<feature>/`, a

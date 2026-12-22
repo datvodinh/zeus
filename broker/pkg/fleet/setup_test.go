@@ -24,6 +24,8 @@ func (viewHost) RemoteDesktop(string, computers.Facts, bool) *pb.RemoteDesktop {
 	return nil
 }
 
+func (viewHost) ScreenSnapshots(string, computers.Facts, bool) *pb.ScreenSnapshots { return nil }
+
 // The list a computer sent rides on its Machine while it is online, with the service command this broker's
 // address makes; a computer that is offline shows none, and the list kept on its session is not changed.
 func TestMachineViewCarriesItsSetupList(t *testing.T) {

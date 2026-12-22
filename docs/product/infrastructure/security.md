@@ -228,8 +228,27 @@ broker learns nothing from it.
 | An agent pushes over the integration branch, the default branch or another thread's work | Computers get git tokens that only read. A push goes to the broker's gate, which takes it only when the permit the project's computer asked for names every ref it updates: the thread's own `thread/<id>` branch of its task's repository, for 5 minutes; the gate pushes with the App's write key, which never leaves the broker ([secrets.md](secrets.md#the-push-gate)) | A remote over SSH, or a credential the person keeps on that computer, is not the App's and is not gated |
 | A paired computer writes a project's repository it does not hold | The broker runs a repository change (a commit, a branch, a pull request, a merge) and gives a permit to push only for the computer that holds the project, and a repository belongs to one project across every workspace | The computer that holds the project commits its `.zeus/` and merges its pull requests: taken over, it can do that |
 | An agent or a computer writes a project's assets in the bucket | Computers mount the assets read only, and a computer's own keys write only its staging folder. The broker copies a staged file in only for the computer that holds the project, once its proposal is accepted, and only while it hashes to what the proposal named ([storage.md](storage.md#one-writer)) | A server with no IAM API (R2) shares one key among the computers, which the broker cannot scope ([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)); the computer that holds the project has the broker write its assets: taken over, it can do that |
+| Someone sees a picture of your screen | Off by default; on needs your passkey or device key; only your workspace's signed-in apps read it; one picture a computer, in the broker's memory only; none while the screen is idle or locked; off, removing the computer and a restart drop it ([Pictures of a computer's own screen](#pictures-of-a-computers-own-screen)) | Whoever acts as you with a stepped-up session, and the broker's memory, see the newest picture; it can show what is on screen at that moment; Wayland and a Linux lock the desktop does not tell logind about ([gaps.md](../../engineering/gaps.md#pictures-of-a-computers-own-screen-2026-12-22)) |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback; the broker offers only a release it checked | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |
+
+## Pictures of a computer's own screen
+
+A picture of someone's screen shows whatever is on it: mail, chats, passwords being typed into a page. It is the most
+sensitive thing the Machines page can hold, so it is built to be the smallest it can be ([desktops.md](desktops.md#pictures-of-a-computers-own-screen)).
+
+- **Off by default, behind step-up.** Turning it on needs the passkey or the session's device key, as the remote
+  desktop does; turning it off does not. It never comes with another switch.
+- **Only while someone uses the screen.** The daemon takes a picture every 30 seconds with input in the last 2
+  minutes, never while the screen is locked, and none when it cannot tell. It stops when told off.
+- **Who gets it.** The workspace's signed-in apps and nobody else: each workspace has its own server, and a daemon
+  can send only for its own id. Apps get it as one thumbnail; it is the same JPEG, scaled to 1280 pixels.
+- **Where it lives.** The newest picture of each computer, in the broker's memory. Never on disk, in the database, the
+  bucket, backups or logs, and the broker does not log its bytes. A restart forgets it.
+- **How it is deleted.** Turning the switch off, removing the computer and restarting the broker drop it at once; a
+  picture sent after the switch went off is dropped. The apps are told by the row (`off`, `still_ms` 0) and delete
+  theirs.
+- **Audit.** Each change is `machine.screen_snapshots` with the computer and `on`.
 
 ## Reporting and audit
 

@@ -50,6 +50,17 @@ func (s *Daemons) setup(ctx context.Context, d *computers.Machine, said *pb.Mach
 }
 
 // checkedCodecs keeps the codecs a daemon names that the media process sends.
+// snapshotsWhy is why a daemon says it cannot take pictures of its screen, empty when it can or does not say.
+func snapshotsWhy(s *pb.ScreenSnapshots) string {
+	if s.GetState() != "unavailable" {
+		return ""
+	}
+	if r := s.GetReason(); slices.Contains([]string{"platform", "display", "wayland", "permission"}, r) {
+		return r
+	}
+	return "platform"
+}
+
 func checkedCodecs(cs []string) []string {
 	var out []string
 	for _, c := range cs {

@@ -6,6 +6,7 @@ import (
 
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/remotedesktop"
+	"example.com/app/broker/pkg/snapshots"
 	"example.com/app/project/desktops"
 	"example.com/app/project/side"
 	"example.com/app/project/threads"
@@ -26,6 +27,12 @@ func (o own) Request(ctx context.Context, who auth.Identity, viewer desktops.Vie
 	if w := req.GetScreenWatch(); w != nil {
 		if machine, ok := remotedesktop.Machine(w.Desktop); ok {
 			o.s.remote.Watch(ctx, viewer, machine, w.On)
+			return nil, true, nil
+		}
+	}
+	if w := req.GetScreenWatch(); w != nil {
+		if machine, ok := snapshots.Machine(w.Desktop); ok {
+			o.s.snapshots.Watch(ctx, viewer, machine, w.On)
 			return nil, true, nil
 		}
 	}
@@ -57,7 +64,16 @@ func (o own) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Requ
 			return nil, true, nil
 		}
 	}
+	if f := req.GetScreenFrame(); f != nil {
+		if _, ok := snapshots.Machine(f.Desktop); ok {
+			o.s.snapshots.Still(ctx, d.ID, f)
+			return nil, true, nil
+		}
+	}
 	switch p := req.Params.(type) {
+	case *pb.Request_SnapshotReport:
+		o.s.snapshots.Report(ctx, d.ID, p.SnapshotReport)
+		return nil, true, nil
 	case *pb.Request_RemoteReport:
 		o.s.remote.Report(ctx, d.ID, p.RemoteReport)
 		return nil, true, nil
@@ -75,11 +91,15 @@ func (o own) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Requ
 
 // MachineOnline, MachineGone and MachineLost: of a computer's comings and goings only the screens it showed are the
 // broker's; its runs are in the records of the computers that hold their projects.
-func (o own) MachineOnline(ctx context.Context, d *computers.Machine) { o.s.remote.Online(ctx, d) }
+func (o own) MachineOnline(ctx context.Context, d *computers.Machine) {
+	o.s.remote.Online(ctx, d)
+	o.s.snapshots.Online(ctx, d)
+}
 
 func (o own) MachineGone(ctx context.Context, machine string) {
 	o.s.Desktops.MachineGone(ctx, machine)
 	o.s.remote.Gone(ctx, machine)
+	o.s.snapshots.Gone(ctx, machine)
 }
 
 func (o own) MachineLost(context.Context, string, string) {}
@@ -87,6 +107,7 @@ func (o own) MachineLost(context.Context, string, string) {}
 func (o own) ViewerGone(viewer desktops.Viewer) {
 	o.s.Side.ViewerGone(viewer)
 	o.s.remote.ViewerGone(viewer)
+	o.s.snapshots.ViewerGone(viewer)
 }
 
 // usages are the usage meters, with none of the runs against each: each computer that holds projects adds its own.

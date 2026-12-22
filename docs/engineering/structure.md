@@ -111,7 +111,7 @@ broker/                the broker
       standby/  backup/  late/
   pkg/                   the control side: who you are, your computers, your secrets
     auth/  pairing/  fleet/  vault/  lease/  credentials/  grants/  logins/  models/  push/  github/  githubapp/
-    pushgate/  bucket/  s3relay/  userservice/  media/  certmanager/  remotedesktop/
+    pushgate/  bucket/  s3relay/  userservice/  media/  certmanager/  remotedesktop/  snapshots/
 project/               the project side: the work and its records
   threads/     threads, steps, checkpoints
   sessions/    agent sessions: list, send, spawn, wait
@@ -138,7 +138,7 @@ worker/
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
     link/          the broker connection every part shares: Call, HTTPClient, Life
     runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
-    pushgate/  bucket/  remote/  capture/  setup/  artifacts/
+    pushgate/  bucket/  remote/  capture/  snapshots/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
     utils/         hardware/  keystore/  spool/

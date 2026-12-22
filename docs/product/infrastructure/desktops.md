@@ -78,6 +78,40 @@ stateDiagram-v2
   control again, with `desktop.changed` reason `timeout`. See [apps.md](../apps.md#live-screens).
 - The sidecar holds no keys. Its tests use a drawn stand-in desktop (`python -m sandbox fake`).
 
+### Pictures of a computer's own screen
+
+The Machines page shows each computer's screen as one picture, apart from the remote desktop (video) and from the
+agents' desktops. Every daemon says in its hello whether it can take them (`screen.snapshots` on its row: `off`, or
+`unavailable` with a reason `platform`, `display`, `wayland` or `permission`); an older daemon says nothing and its
+row has none. It is off for every computer until you turn it on: `machine.decide {screen_snapshots: true}` needs your
+passkey (step-up, else `forbidden`, reason `passkey`), refuses a computer that cannot with `unavailable` and its
+reason, and turning it off needs nothing. It turns on nothing else: not the remote desktop, not the real screen, not
+agents on it, and turning those on does not turn it on. The broker keeps the switch in the computer's facts
+(`snapshots`, `snapshotsWhy`, `snapshotsOn`), audits each change (`machine.screen_snapshots`) and tells the daemon
+(`SnapshotSwitch`) now or when it comes back.
+
+With it on, the daemon takes a picture every 30 seconds, only while the screen is in use (keyboard or pointer input in
+the last 2 minutes, `snapshots.Default`) and never while it is locked; a computer that is idle, locked, or whose use
+cannot be read sends none, and its last picture simply grows older. It sends the JPEG as a `ScreenFrame` of
+`snapshot:<machine>` (not a cover) and says `snapshot.report` (`on`, or `unavailable` with a reason). The broker takes
+the machine from the connection, never from the desktop string, so a computer can only send a picture of itself.
+How it reads use and lock:
+
+| OS | Picture | Input and lock |
+| --- | --- | --- |
+| macOS | CoreGraphics display copy, needs Screen Recording (the daemon asks once per run, else says `permission`) | seconds since the last event of the session; `CGSSessionScreenIsLocked` |
+| Windows | GDI screen copy | `GetLastInputInfo`; the input desktop is not the person's (lock screen) |
+| Linux | the X11 root window over the wire protocol (no helper, no flags) | the X server's screen saver extension (idle time, saver on) and systemd-logind's `LockedHint` |
+| Wayland, no `DISPLAY`, other | none: `wayland`, `display` or `platform` | none |
+
+The picture is held in the broker's memory only: never in the database, the bucket, a backup or a log. The newest
+stays on the row while the computer is idle or offline (`still_ms` is when it was taken, so its age grows; an offline
+computer with the switch on says `unavailable`, reason `away`). It is dropped when the switch goes off (the row
+changes to `off`, `still_ms` 0, which is how every app deletes its copy; a picture still on its way is refused), when
+the computer is removed, and when the broker restarts. `screen.watch {desktop: snapshot:<machine>, on, thumb}` sends an
+app the newest at once and each one after; only the workspace's own signed-in apps are viewers, and a workspace
+never reaches another's computers.
+
 ### The remote desktop
 
 A person sees, hears and drives a computer's own screen as video, apart from the agents' desktops

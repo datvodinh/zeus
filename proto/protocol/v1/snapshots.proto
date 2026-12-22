@@ -1,0 +1,30 @@
+// Pictures of a computer's own screen, for the Machines page.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
+
+// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+message ScreenSnapshots {
+  // off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+  string state = 1;
+  // Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+  string reason = 2;
+  // When the newest picture was taken (unix ms); 0 when there is none.
+  int64 still_ms = 3;
+}
+
+// SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
+// (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
+message SnapshotSwitch {
+  bool on = 1;
+}
+
+// SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
+message SnapshotReport {
+  string state = 1;
+  string reason = 2;
+}

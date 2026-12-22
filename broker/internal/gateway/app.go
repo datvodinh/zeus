@@ -69,6 +69,7 @@ type Host interface {
 	Machines(ctx context.Context) ([]*pb.Machine, error)
 	SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error
 	SetRemoteDesktop(ctx context.Context, who auth.Identity, id string, on bool) error
+	SetScreenSnapshots(ctx context.Context, who auth.Identity, id string, on bool) error
 	// RemoteWatch opens a computer's remote desktop for an app (ScreenLive) or leaves it (nil); RemoteAnswer
 	// passes the app's answer.
 	RemoteWatch(ctx context.Context, v desktops.Viewer, w *pb.RemoteWatch) (*pb.ScreenLive, error)

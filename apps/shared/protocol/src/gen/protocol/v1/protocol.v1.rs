@@ -722,6 +722,35 @@ pub struct Quote {
     #[prost(string, tag="5")]
     pub text: ::prost::alloc::string::String,
 }
+/// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+/// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScreenSnapshots {
+    /// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    /// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+    /// When the newest picture was taken (unix ms); 0 when there is none.
+    #[prost(int64, tag="3")]
+    pub still_ms: i64,
+}
+/// SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
+/// (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SnapshotSwitch {
+    #[prost(bool, tag="1")]
+    pub on: bool,
+}
+/// SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SnapshotReport {
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+}
 /// Needs is what a thread asks of a computer. Placement filters and ranks machines by it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Needs {
@@ -1103,23 +1132,8 @@ pub struct MachineScreen {
     /// Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
     #[prost(message, optional, tag="5")]
     pub remote: ::core::option::Option<RemoteDesktop>,
-    /// Pictures of its own screen for the Machines page, apart from the remote desktop and the agents.
     #[prost(message, optional, tag="6")]
     pub snapshots: ::core::option::Option<ScreenSnapshots>,
-}
-/// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
-/// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ScreenSnapshots {
-    /// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
-    #[prost(string, tag="1")]
-    pub state: ::prost::alloc::string::String,
-    /// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
-    #[prost(string, tag="2")]
-    pub reason: ::prost::alloc::string::String,
-    /// When the newest picture was taken (unix ms); 0 when there is none.
-    #[prost(int64, tag="3")]
-    pub still_ms: i64,
 }
 /// RemoteDesktop is where a computer's remote desktop stands.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3159,21 +3173,6 @@ pub struct RemoteReport {
     pub reason: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="3")]
     pub codecs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-/// SnapshotSwitch is the broker telling a computer to take pictures of its own screen (on) or stop and forget them
-/// (off). The picture comes as a ScreenFrame with desktop snapshot:<machine>.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SnapshotSwitch {
-    #[prost(bool, tag="1")]
-    pub on: bool,
-}
-/// SnapshotReport is the daemon telling the broker where its pictures stand (ScreenSnapshots state and reason).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SnapshotReport {
-    #[prost(string, tag="1")]
-    pub state: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub reason: ::prost::alloc::string::String,
 }
 /// RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
 /// (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
