@@ -28,7 +28,7 @@ func TestStoppingARunTwiceKeepsTheFirstReason(t *testing.T) {
 	t.Parallel()
 	d := alone()
 	r := d.take(assigned("r1", "codex"))
-	waits := r.untilStopped(t.Context())
+	waits := r.told
 	if waits.Err() != nil {
 		t.Fatal("a run that goes on was told to halt")
 	}
@@ -37,7 +37,7 @@ func TestStoppingARunTwiceKeepsTheFirstReason(t *testing.T) {
 	if r.stopped != "cancelled" {
 		t.Fatalf("stopped = %q", r.stopped)
 	}
-	if waits.Err() == nil || r.untilStopped(t.Context()).Err() == nil {
+	if waits.Err() == nil {
 		t.Fatal("a stopped run was not told to halt")
 	}
 }

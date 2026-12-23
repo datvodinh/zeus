@@ -26,15 +26,18 @@ type run struct {
 	session  string
 	accepted bool
 	stopped  string // why we ended the process ourselves
-	halt     context.CancelFunc
-	turn     bool // a turn is running: from a message until its turn end
+	turn     bool   // a turn is running: from a message until its turn end
 	idle     *time.Timer
 	ended    chan struct{}
 	early    []string // messages that arrived before the harness started
+	// told ends when the run is told to stop, whatever it is at then.
+	told context.Context
+	halt context.CancelFunc
 }
 
 func newRun(d *Runner, a *pb.RunAssigned) *run {
 	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{})}
+	r.told, r.halt = context.WithCancel(context.Background())
 	r.place = d.places.Open(a, workplace.Stream{Tell: r.tell, Settle: func() { r.spool.Drain(2 * time.Second) }})
 	return r
 }
@@ -77,15 +80,8 @@ func (r *run) pump(ctx context.Context) {
 		}
 	}
 	err := p.Wait()
-	r.mu.Lock()
-	stopped := r.stopped
-	r.mu.Unlock()
-	state, msg := "finished", ""
-	if err != nil && stopped == "" {
-		state, msg = "failed", err.Error()
-	}
 	r.drain(ctx)
-	r.finish(ctx, state, msg)
+	r.finish(ctx, err)
 }
 
 // tell adds an event to what the thread keeps, without the values of the run's connections.
@@ -103,12 +99,13 @@ func (r *run) drain(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(100 * time.Millisecond):
+		case <-time.After(10 * time.Millisecond):
 		}
 	}
 }
 
-func (r *run) finish(ctx context.Context, state, msg string) {
+// finish: err is what ended the run. One that was told to stop has not failed, however it ended.
+func (r *run) finish(ctx context.Context, err error) {
 	select {
 	case <-r.ended:
 		return
@@ -120,8 +117,14 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 		r.doors.Close()
 	}
 	r.mu.Lock()
-	sess := r.session
+	sess, stopped := r.session, r.stopped != ""
 	r.mu.Unlock()
+	state, msg := "finished", ""
+	if err != nil && !stopped {
+		r.d.log.Error("run failed", "run", r.id, "err", err)
+		state, msg = "failed", err.Error()
+	}
+	r.halt()
 	r.place.Close()
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
@@ -225,23 +228,10 @@ func (r *run) stop(reason string) {
 	if r.stopped == "" {
 		r.stopped = reason
 	}
-	if r.halt != nil {
-		r.halt()
-	}
 	p := r.proc
 	r.mu.Unlock()
+	r.halt()
 	if p != nil {
 		p.Kill()
 	}
-}
-
-// untilStopped is for what waits for a person while the run starts.
-func (r *run) untilStopped(ctx context.Context) context.Context {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	ctx, r.halt = context.WithCancel(ctx)
-	if r.stopped != "" {
-		r.halt()
-	}
-	return ctx
 }

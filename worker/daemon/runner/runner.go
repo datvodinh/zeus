@@ -60,8 +60,7 @@ func (d *Runner) Start(ctx context.Context, a *pb.RunAssigned) {
 	r.setTurn(true)
 	go func() {
 		if err := r.start(ctx); err != nil {
-			d.log.Error("run failed to start", "run", a.Run.Id, "err", err)
-			r.finish(ctx, "failed", fmt.Sprintf("could not start %s: %v", a.Run.Harness, err))
+			r.finish(ctx, fmt.Errorf("could not start %s: %w", a.Run.Harness, err))
 		}
 	}()
 }
