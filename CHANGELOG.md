@@ -5,6 +5,14 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.10 (2026-12-23)
+
+### Daemon
+
+- A connection's value that is renewed while an agent works stays hidden in the thread's steps, the former one too.
+- On Windows, a connection that you allow while its thread works reaches the agent. The file with its values could be
+  written only once, before the agent began.
+
 ## 1.24.9 (2026-12-23)
 
 ### Daemon
