@@ -171,8 +171,9 @@ func TestMemoryCommitmentsAndUpkeep(t *testing.T) {
 		}
 	}
 
-	// Make it 3 AM in your time zone: the nightly pass runs.
-	off := (3 - time.Now().UTC().Hour() + 24) % 24
+	// Make it 3 AM in your time zone: the nightly pass runs. Within half a minute, as the hour may be about to end and the
+	// pass looks every 15 seconds.
+	off := (3 - time.Now().Add(30*time.Second).UTC().Hour() + 24) % 24
 	if off > 14 {
 		off -= 24
 	}
