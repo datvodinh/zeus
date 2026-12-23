@@ -504,6 +504,7 @@ type Run struct {
 	StartedAt     pgtype.Timestamptz
 	EndedAt       pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
+	Prompt        string
 }
 
 type Schedule struct {

@@ -39,8 +39,8 @@ func TestAThreadInARepositoryThisComputerHasNoCheckoutOfWorksInItsOwnClone(t *te
 	a.Thread.Needs = &pb.Needs{Repo: "Acme/Web"}
 	r := newRun(d, a)
 	dir, err := r.workdir(t.Context())
-	if err != nil || dir != filepath.Join(d.cfg.WorkDir, "th_r1") || !r.fresh {
-		t.Fatalf("workdir = %q, %v, fresh %v", dir, err, r.fresh)
+	if err != nil || dir != filepath.Join(d.cfg.WorkDir, "th_r1") || r.making == nil {
+		t.Fatalf("workdir = %q, %v, new %v", dir, err, r.making != nil)
 	}
 	if want := filepath.Join(d.cfg.WorkDir, "repos", "acme", "web"); r.src != want {
 		t.Fatalf("the worktree came from %q, want this computer's clone %q", r.src, want)
@@ -98,7 +98,7 @@ func TestAThreadWhoseRepositoryCannotBeClonedSaysWhy(t *testing.T) {
 		a.Thread.Needs = &pb.Needs{Repo: "acme/web"}
 		r := newRun(newRunner(t, remoteAt(""), Config{}), a)
 		dir, err := r.workdir(t.Context())
-		if err != nil || r.src != "" || r.fresh || dir != filepath.Join(r.d.cfg.WorkDir, "th_r1") {
+		if err != nil || r.src != "" || r.making != nil || dir != filepath.Join(r.d.cfg.WorkDir, "th_r1") {
 			t.Fatalf("workdir = %q, %v, src %q", dir, err, r.src)
 		}
 	})

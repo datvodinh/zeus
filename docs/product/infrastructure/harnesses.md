@@ -180,8 +180,8 @@ Details; the coordinator's `set_thread_model` changes the model only):
   agent and a schedule's script are placed, never picked) with a model that agent lists, or none. One CLI cannot open
   another CLI's session, so the run on the old agent ends with its summary kept (`Hub.setAgent`,
   `threads/moves.go`) and the thread's harness, provider and model change. If a turn was running, or the thread was
-  waiting on the old agent's limit, a run starts at once on the new agent with "Continue where you stopped" and the
-  summary; otherwise your next message starts it with "Earlier in this thread: …". A resolved thread, a script and
+  waiting on the old agent's limit, a run starts at once on the new agent with "Continue where you stopped", the
+  summary and the checklist; otherwise your next message starts it with "Earlier in this thread: …". A resolved thread, a script and
   a computer-use thread refuse the change.
 
 ```mermaid

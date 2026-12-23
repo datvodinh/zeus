@@ -1,9 +1,11 @@
 package threads
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -222,6 +224,77 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 	}
 	if br := strings.TrimSpace(kit.GitOut(t, dir, "rev-parse", "--abbrev-ref", "HEAD")); br != "thread/"+th.Id {
 		t.Fatalf("gamma's branch %q", br)
+	}
+}
+
+const folderWorker = `{"rules":[
+ {"match":["You are continuing on another computer"],"steps":[
+   {"tool":"Bash","input":{"command":"ls *.txt | wc -l; git status --porcelain; cat feature.md","description":"Look at the work"}},
+   {"text":"Picked up on the new computer."}]},
+ {"match":["wait here"],"steps":[{"text":"Waiting."},{"sleep_ms":60000},{"text":"never"}]},
+ {"match":["start: build"],"steps":[
+   {"tool":"Bash","input":{"command":"ls *.txt | wc -l; git status --porcelain; echo 'new feature' > feature.md","description":"Write the feature"}},
+   {"text":"Feature written."}]}
+]}`
+
+// A computer that loses its power while git makes a thread's folder leaves some of the files, and git's locks. The thread
+// goes on in a whole folder once the computer is back: a new one, and one that gets the work of another computer.
+func TestAFolderThatWasNotFinishedIsMadeAgain(t *testing.T) {
+	bare, co := kit.Origin(t, "more", "a", "b")
+	for i := range 40 {
+		if err := os.WriteFile(filepath.Join(co["more"], fmt.Sprintf("f%02d.txt", i)), []byte("a line\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(co["more"], ".gitattributes"), []byte("*.txt filter=slow\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	kit.GitRun(t, co["more"], "add", ".")
+	kit.GitRun(t, co["more"], "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "Forty files")
+	kit.GitRun(t, co["more"], "push", "-q", bare, "main")
+	// Each checkout writes f20.txt only when the file stop beside it is gone, so a folder stays half made for as long.
+	for _, c := range []string{"a", "b"} {
+		kit.GitRun(t, co[c], "pull", "-q")
+		kit.GitRun(t, co[c], "config", "filter.slow.clean", "cat")
+		kit.GitRun(t, co[c], "config", "filter.slow.smudge", "case %f in *f20.txt) while [ -e '"+co[c]+".stop' ]; do sleep 0.05; done;; esac; cat")
+		if err := os.WriteFile(co[c]+".stop", nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
+	_, app := b.Owner()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}).GetProject().GetProject()
+	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
+	b.StartCoordinator(kit.CoordRepo)
+	alpha := b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: folderWorker, Repos: map[string]string{"acme/web": co["a"]}})
+	th := kit.StartThread(t, app, pr.Id, "start: build")
+	cutPower := func(m *stack.Machine, checkout string) {
+		t.Helper()
+		dir := filepath.Join(m.State, "work", th.Id)
+		stack.Eventually(t, 60*time.Second, "half a folder on "+m.Name, func() bool { _, err := os.Stat(filepath.Join(dir, "f19.txt")); return err == nil })
+		m.Proc.PowerCut()
+		if _, err := os.Stat(filepath.Join(dir, "f21.txt")); err == nil {
+			t.Fatal("the folder was whole already")
+		}
+		_ = os.Remove(checkout + ".stop")
+		m.Run()
+	}
+
+	cutPower(alpha, co["a"])
+	stack.Eventually(t, 90*time.Second, "the feature", func() bool { return strings.HasPrefix(lastToolOutput(app, th.Id), "4") })
+	if out := lastToolOutput(app, th.Id); strings.TrimSpace(out) != "40" {
+		t.Fatalf("alpha's folder: %q, want 40 files and no change", out)
+	}
+	kit.WaitIdle(t, app, pr.Id, th.Id)
+
+	beta := b.Pair(app, stack.MachineOpts{Name: "beta", Role: "code", Scenario: folderWorker, Repos: map[string]string{"acme/web": co["b"]}})
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "wait here"}})
+	stack.Eventually(t, 30*time.Second, "the next turn", func() bool { return slices.Contains(app.Text("thread:"+th.Id), "Waiting.") })
+	alpha.Proc.PowerCut()
+	cutPower(beta, co["b"])
+	stack.Eventually(t, 90*time.Second, "picked up on beta", func() bool { return slices.Contains(app.Text("thread:"+th.Id), "Picked up on the new computer.") })
+	if out := lastToolOutput(app, th.Id); strings.Join(strings.Fields(out), " ") != "40 ?? feature.md new feature" {
+		t.Fatalf("beta's folder: %q, want 40 files and the feature", out)
 	}
 }
 

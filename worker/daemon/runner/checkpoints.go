@@ -28,18 +28,15 @@ func (r *run) repoSrc() (string, string) {
 	return repo, r.src
 }
 
-// restore brings the thread's work from the computer it was on into dir. It returns why it could not, if it could not.
-func (r *run) restore(dir string) string {
+// restore brings the thread's work from the computer it was on into dir. It returns why it could not, if it could not,
+// and then dir is a new folder; an error is that there is none either.
+func (r *run) restore(dir string) (string, error) {
 	repo, src := r.repoSrc()
-	fail := func(why string) string {
+	fail := func(why string) (string, error) {
 		if src != "" {
-			if err := checkpoint.Fresh(dir, src, r.a.Thread.Id); err != nil {
-				r.d.log.Warn("fresh worktree", "run", r.id, "err", err)
-			}
-		} else {
-			_ = os.MkdirAll(dir, 0o700)
+			return why, checkpoint.Fresh(dir, src, r.a.Thread.Id)
 		}
-		return why
+		return why, os.MkdirAll(dir, 0o700)
 	}
 	c, base, err := r.d.httpClient()
 	if err != nil {
@@ -54,11 +51,11 @@ func (r *run) restore(dir string) string {
 		b, _ := io.ReadAll(io.LimitReader(res.Body, 512))
 		return fail(fmt.Sprintf("the saved work could not be fetched (%s)", strings.TrimSpace(string(b))))
 	}
-	if _, err := checkpoint.Restore(res.Body, dir, src, r.a.Thread.Id); err != nil {
+	if _, err := checkpoint.Restore(res.Body, dir, src, r.a.Thread.Id, r.a.Checkpoint.Id); err != nil {
 		r.d.log.Warn("restore", "run", r.id, "repo", repo, "err", err)
 		return fail("the saved work could not be unpacked: " + err.Error())
 	}
-	return ""
+	return "", nil
 }
 
 // saveCheckpoint uploads the work folder at a turn end. One at a time per run; a turn that ends meanwhile is saved

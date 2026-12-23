@@ -51,7 +51,8 @@ stateDiagram-v2
   card says why and how to fix it, e.g. "Pair a Mac to run Safari tests"). A thread that waits for a usage limit to
   reset, or for an agent sign-in with room, is paused as `no_computer` too, with that reason on the card
   ([harnesses.md](../infrastructure/harnesses.md#usage-meters)).
-- `failed` can be retried (`ThreadAct retry`: placed again with "Continue where you stopped" and the last summary).
+- `failed` can be retried (`ThreadAct retry`: placed again with "Continue where you stopped", the last summary and the
+  checklist, or with the words the last run was started with when its agent never began).
 - `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
   turns.
 

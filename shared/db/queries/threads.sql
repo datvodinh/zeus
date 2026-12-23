@@ -31,7 +31,7 @@ UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1;
 UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING *;
 
 -- name: CreateRun :one
-INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;
+INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *;
 
 -- name: GetRun :one
 SELECT * FROM runs WHERE id = $1;
@@ -79,11 +79,14 @@ WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING *;
 UPDATE runs SET native_session = $2 WHERE id = $1;
 
 -- name: SetRunSummary :exec
+-- A run with a summary has begun, so the words it was started with go (AdvanceRunDseq).
 UPDATE runs SET summary = CASE WHEN sqlc.arg(summary)::text = '' THEN summary ELSE sqlc.arg(summary) END,
+  prompt = CASE WHEN sqlc.arg(summary)::text = '' THEN prompt ELSE '' END,
   native_session = CASE WHEN sqlc.arg(native)::text = '' THEN native_session ELSE sqlc.arg(native) END WHERE id = sqlc.arg(id);
 
 -- name: AdvanceRunDseq :execrows
-UPDATE runs SET last_dseq = $2 WHERE id = $1 AND last_dseq < $2;
+-- The agent has begun: it has the words it was started with.
+UPDATE runs SET last_dseq = $2, prompt = '' WHERE id = $1 AND last_dseq < $2;
 
 -- name: SetRunModel :exec
 UPDATE runs SET model = $2 WHERE id = $1;

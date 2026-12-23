@@ -423,12 +423,8 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 	delete(s.release, r.ID)
 	s.mu.Unlock()
 	if again && t.State == "working" {
-		prompt := "Continue where you stopped. The goal: " + t.Goal
-		if f.Summary != "" {
-			prompt += "\n\nWhere you were: " + f.Summary
-		}
 		s.placeMu.Lock()
-		s.Place(context.WithoutCancel(ctx), t, nil, prompt)
+		s.Place(context.WithoutCancel(ctx), t, nil, s.goOn(ctx, t))
 		s.placeMu.Unlock()
 		return nil
 	}
