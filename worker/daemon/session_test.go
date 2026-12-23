@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -176,6 +177,37 @@ func TestADaemonWhoseHelloIsRefusedConnectsAgain(t *testing.T) {
 		if r.GetHeartbeat() != nil {
 			t.Fatal("a daemon whose hello was refused sent a heartbeat")
 		}
+	}
+}
+
+// The app that asked still waits when the connection its question came on ends: its answer goes out on the next one.
+func TestAnAnswerToAnAppGoesOutOnTheNextConnection(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits a second between connections")
+	}
+	alone(t)
+	a := newAuthority(t)
+	st := pairedState(t, a)
+	var once sync.Once
+	b := newTLSBroker(t, a, "/v1/daemon", func(c *wire.Conn) { challenge(c, "nonce-1") }, func(c *wire.Conn, req *pb.Request) (*pb.Response, error) {
+		if req.GetDaemonHello() != nil {
+			return &pb.Response{Ok: true, Result: &pb.Response_Hello{Hello: &pb.HelloResult{HeartbeatS: 1}}}, nil
+		}
+		if req.GetRelayReply() != nil {
+			once.Do(c.Drop)
+		}
+		return nil, nil
+	})
+	running(t, st, b)
+	b.await(t, "the first heartbeat", 1, isHeartbeat)
+	call := hostInfoCall(t, "prj_1")
+	ask := &pb.RelayRequest{Id: "rl_1", Token: token(t, a.key, "tok_1", call, nil), Call: call}
+	if err := b.connections()[0].Push(t.Context(), &pb.Event{Kind: &pb.Event_RelayRequest{RelayRequest: ask}}); err != nil {
+		t.Fatal(err)
+	}
+	again := b.await(t, "the answer on the next connection", 2, func(r *pb.Request) bool { return r.GetRelayReply() != nil }).GetRelayReply()
+	if again.Id != "rl_1" || again.GetResult().GetHostInfo().GetMachine() != "mac_test" {
+		t.Fatalf("the answer = %v", again)
 	}
 }
 

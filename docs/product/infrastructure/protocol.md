@@ -81,7 +81,7 @@ From a daemon:
 
 | Method | What it does |
 | --- | --- |
-| `pair.join`, `pair.prove`, `daemon.hello`, `heartbeat` | Redeem a setup code; answer the challenge; open an approved computer's session; every 15 s, two missed and it is offline |
+| `pair.join`, `pair.prove`, `daemon.hello`, `heartbeat` | Redeem a setup code; answer the challenge; open an approved computer's session; every 15 s, two missed and it is offline, with the runs and coordinator turns it has |
 | `run.accept`, `run.events`, `run.finish` | A run started; its mapped events, ordered per run (the broker drops repeats and numbers the stream); its end |
 | `approval.ask`, `lease.get`, `git.credential_get` | Wait for policy or you to decide a step; the run's secrets, short-lived; a credential for one git remote |
 | `bucket.access_get` | This worker's own keys to the broker's bucket, which read the workspace's assets (it mounts them read only) and write only its own staging folder; each ask makes new keys and ends the ones before |
@@ -90,7 +90,7 @@ From a daemon:
 | `screen.frame`, `desktop.report`, `editor.report`, `diff.report`, `capability.result` | A JPEG frame (not stored); where a desktop stands; whether an editor is up; a thread's work against its base; a capability node's answer, capped and redacted |
 | `snapshot.report` | Where the pictures of the computer's own screen stand (`on`, or `unavailable` with a reason); the picture itself is a `screen.frame` of `snapshot:<machine>` |
 | `remote.report` | Where the computer's remote desktop stands (`ready` with its first still, `off`, `unavailable` with a reason) |
-| `wake.done`, `coord.tool`, `coord.events` | A coordinator turn on this computer: its end, its tool calls, its live output for the chat |
+| `wake.done`, `coord.tool`, `coord.events` | A coordinator turn on this computer: its end, its tool calls, its live output for the chat, each with the turn's hand-out and its own number |
 | `relay.call`, `relay.reply` | An app's request passed to the computer that holds its project (the broker sends it; an app that does is refused); that computer's answer |
 | `host.frame` | Everything else between the broker and a computer that holds projects' records, in either direction ([hosts](hosts.md#a-project-on-its-computer)) |
 
@@ -194,7 +194,10 @@ sequenceDiagram
 ```
 
 - Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](../../engineering/formal/README.md).
-- Requests carry no idempotency key (`Request.idem` was removed in contract v1.67: nothing read it). A daemon sends a
+- A coordinator's turn: its events and its tool calls are numbered from 1, and the daemon sends again what had no answer
+  when its connection ended. The project side keeps each event once and carries each call out once
+  ([coordinator.md](../agents/coordinator.md#when-the-connection-ends-during-a-turn)).
+- Other requests carry no idempotency key (`Request.idem` was removed in contract v1.67: nothing read it). A daemon sends a
   request again when its connection ended before the answer, numbered anew by the next connection, except an agent's
   tool call, which it never sends twice ([workers.md](workers.md#connection)). A retried app
   request can repeat a side effect, so the iPhone's Outbox looks for its message in the chat before it sends again.

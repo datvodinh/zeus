@@ -51,7 +51,7 @@ func TestMessageProjectRefusals(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			h := &fakeHost{}
-			_, err := unitCoordinator(h).messageProject(context.Background(), "wk_1", "p1", c.to, c.text)
+			_, err := unitCoordinator(h).messageProject(context.Background(), nil, "p1", c.to, c.text)
 			if codeOf(err) != "bad_request" || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("got %v, want bad_request with %q", err, c.want)
 			}
@@ -65,7 +65,7 @@ func TestMessageProjectRefusals(t *testing.T) {
 func TestMessageProjectPassesOnTheControlSideError(t *testing.T) {
 	t.Parallel()
 	boom := errors.New("that project's place is away")
-	_, err := unitCoordinator(&fakeHost{sendErr: boom}).messageProject(context.Background(), "", "p1", "p2", "hello")
+	_, err := unitCoordinator(&fakeHost{sendErr: boom}).messageProject(context.Background(), nil, "p1", "p2", "hello")
 	if !errors.Is(err, boom) {
 		t.Fatalf("got %v, want %v", err, boom)
 	}

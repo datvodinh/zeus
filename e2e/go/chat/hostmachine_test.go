@@ -101,10 +101,7 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 	forbidden("a tool call", &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: wake, Project: pr.Id, Tool: "post_message", ArgsJson: `{"text":"I am the coordinator."}`}})
 	forbidden("the turn's end", &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: wake, Outcome: "ok"}})
 	forbidden("a sign-in report", &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Harness: "opencode", Run: wake, Code: "ABCD-1234", Url: "https://example.com/device"}})
-	// Live output from a computer that does not run the turn is dropped, not an error.
-	if _, err := raw.Try(&pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: wake, Events: []*pb.StreamEvent{{Id: "x1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "Forged."}}}}}}); err != nil {
-		t.Fatalf("live output from another computer: %v", err)
-	}
+	forbidden("live output", &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: wake, Events: []*pb.StreamEvent{{Id: "x1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "Forged."}}}}}})
 
 	answered(t, app, pr.Id, "Done thinking.")
 	for _, ev := range app.Events("chat:" + pr.Id) {

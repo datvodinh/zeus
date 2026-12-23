@@ -106,6 +106,9 @@ project's computer is away, nobody can say whose a run is: it is left to work, a
 computer you removed is not waited for. Until its project's computer is back, such a run's steps that ask the
 project's rules are refused and its events wait in the daemon's spool. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
+The coordinator turns a heartbeat lists go the same way: each computer hears of those of its own projects, and of the
+ones nobody is found for now. What such a turn sends is `unavailable` while its project's computer may only be away,
+so the turn's computer keeps it and tries again, and `not_found` once no computer holds the wake.
 
 Not built for a project kept on a computer ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)):
 one say across places on which agent has a computer's real screen, one count of a subscription's running threads
@@ -458,8 +461,9 @@ on the wire). A project keeps its machine until you move it.
 
 While the machine is offline the project's wakes stay queued and run when it is back: your messages are stored and
 shown, and the coordinator answers once its machine reconnects. The chat's status line reads "linux-01 is offline"
-and your last message shows "Sends when linux-01 is back". A wake that was running when the machine dropped is queued
-again.
+and your last message shows "Sends when linux-01 is back". A turn that was running when the machine dropped goes on
+there, and what it said and did reaches the chat when the machine is back
+([coordinator.md](../agents/coordinator.md#when-the-connection-ends-during-a-turn)).
 
 ```mermaid
 stateDiagram-v2
@@ -546,5 +550,6 @@ Saving the list refuses no host.
 
 Nothing to run: the daemon (`daemon run`) takes coordinator turns on its broker connection. The hosts keep their own
 folders under `<daemon state>/coordinator` (`homes/<harness>`, apart from your own CLI config), and `-harness-bin
-name=path` overrides a host executable as it does for agents. A turn ends with the connection it came on; the broker
-queues it again. A daemon that is running a turn does not swap itself for an update until the turn ends.
+name=path` overrides a host executable as it does for agents. A turn outlives the connection it came on
+([coordinator.md](../agents/coordinator.md#when-the-connection-ends-during-a-turn)). A daemon that is running a turn does
+not swap itself for an update until the turn ends.

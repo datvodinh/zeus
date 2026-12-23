@@ -15,8 +15,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// coordTool executes one coordinator MCP tool for the wake's project.
-func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (string, error) {
+// coordTool executes one coordinator MCP tool for the wake's project, as part of turn t.
+func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.CoordToolCall) (string, error) {
 	project := call.Project
 	if w, err := s.q.GetWake(ctx, call.Wake); err == nil {
 		project = w.ProjectID
@@ -29,7 +29,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 	}
 	str := func(k string) string { v, _ := args[k].(string); return v }
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
-	if err := s.budget(call.Wake, call.Tool); err != nil {
+	if err := t.budget(call); err != nil {
 		return "", err
 	}
 	if call.Tool == "files_write" && len(str("text")) > noteMax {
@@ -66,8 +66,8 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			}
 			cm.Artifacts = append(cm.Artifacts, ref)
 		}
-		if call.Wake != "" && postIsReply(pointsAtThreads, len(cm.Files)+len(cm.Artifacts)) {
-			s.replied.LoadOrStore(call.Wake, &wakeReply{})
+		if t != nil && postIsReply(pointsAtThreads, len(cm.Files)+len(cm.Artifacts)) {
+			t.replied()
 		}
 		ev := s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})
 		return out(map[string]string{"message": ev.Id})
@@ -109,7 +109,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 	case "list_projects":
 		return s.listProjects(ctx, project)
 	case "message_project":
-		return s.messageProject(ctx, call.Wake, project, str("project"), str("text"))
+		return s.messageProject(ctx, t, project, str("project"), str("text"))
 	case "list_threads":
 		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project, Column2: str("state")})
 		if err != nil {

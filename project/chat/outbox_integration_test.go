@@ -33,9 +33,9 @@ func outboxWorld(t testing.TB) (*pgxpool.Pool, *fakeHost) {
 
 // dbCoordinator is a coordinator over pool; made again, it is a restarted project side.
 func dbCoordinator(pool *pgxpool.Pool, h *fakeHost) *Coordinator {
-	q := store.New(pool)
+	q, log := store.New(pool), eventlog.New(pool)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return NewCoordinator(q, eventlog.New(pool), computers.NewOnline(), logger, Parts{Messages: NewMessages(q, nil, nil, nil, h), Logins: &fakeLogins{}}, h)
+	return NewCoordinator(q, log, computers.NewOnline(), logger, Parts{Messages: NewMessages(q, log, nil, nil, h), Logins: &fakeLogins{}}, h)
 }
 
 func (h *fakeHost) setAway(project string, away bool) {
@@ -82,18 +82,18 @@ func TestTheOutboxExpiresAndCounts(t *testing.T) {
 	ctx := context.Background()
 	pool, h := outboxWorld(t)
 	s := dbCoordinator(pool, h)
-	s.wakes.Store("wk_auto", &wakeTurn{kind: "thread.message", start: time.Now()})
+	auto := &wakeTurn{kind: "thread.message", start: time.Now()}
 	h.setAway("p2", true)
 	for i := range acrossRounds {
-		out, err := s.messageProject(ctx, "wk_auto", "p1", "p2", "held "+string(rune('1'+i)))
+		out, err := s.messageProject(ctx, auto, "p1", "p2", "held "+string(rune('1'+i)))
 		if err != nil || out != `{"ok":true,"held":true}` {
 			t.Fatalf("message %d to an away project: %q, %v", i+1, out, err)
 		}
 	}
-	if _, err := s.messageProject(ctx, "wk_auto", "p1", "p2", "one more"); codeOf(err) != "rate_limited" {
+	if _, err := s.messageProject(ctx, auto, "p1", "p2", "one more"); codeOf(err) != "rate_limited" {
 		t.Fatalf("a sixth message after five held ones: %v, want rate_limited", err)
 	}
-	if out, err := s.messageProject(ctx, "wk_auto", "p1", "p3", "straight"); err != nil || out != `{"ok":true}` {
+	if out, err := s.messageProject(ctx, auto, "p1", "p3", "straight"); err != nil || out != `{"ok":true}` {
 		t.Fatalf("a message to a project that is there: %q, %v", out, err)
 	}
 	if n := waiting(t, pool); n != acrossRounds {
@@ -106,8 +106,8 @@ func TestTheOutboxExpiresAndCounts(t *testing.T) {
 	}
 	h.setAway("p2", false)
 	s = dbCoordinator(pool, h)
-	s.wakes.Store("wk_person", &wakeTurn{kind: "chat.message", start: time.Now()})
-	if out, err := s.messageProject(ctx, "wk_person", "p1", "p2", "after"); err != nil || out != `{"ok":true,"held":true}` {
+	person := &wakeTurn{kind: "chat.message", start: time.Now()}
+	if out, err := s.messageProject(ctx, person, "p1", "p2", "after"); err != nil || out != `{"ok":true,"held":true}` {
 		t.Fatalf("a message behind waiting ones: %q, %v, want it to wait in line", out, err)
 	}
 	s.SendOutbox(ctx, time.Now())
@@ -120,7 +120,7 @@ func TestTheOutboxExpiresAndCounts(t *testing.T) {
 	}
 
 	h.setAway("p2", true)
-	if _, err := s.messageProject(ctx, "wk_person", "p1", "p2", "too late"); err != nil {
+	if _, err := s.messageProject(ctx, person, "p1", "p2", "too late"); err != nil {
 		t.Fatal(err)
 	}
 	s.SendOutbox(ctx, time.Now().Add(outboxKeep-time.Minute))
@@ -135,7 +135,7 @@ func TestTheOutboxExpiresAndCounts(t *testing.T) {
 		t.Fatalf("the sender's chat says %q", lines)
 	}
 
-	if _, err := s.messageProject(ctx, "wk_person", "p1", "p2", "refused"); err != nil {
+	if _, err := s.messageProject(ctx, person, "p1", "p2", "refused"); err != nil {
 		t.Fatal(err)
 	}
 	h.setAway("p2", false)

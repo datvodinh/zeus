@@ -86,17 +86,18 @@ func TestEveryTextBeforeAToolCallReachesTheBrokerFirst(t *testing.T) {
 		}
 		sendDelay := delay("send")
 
-		l := newLiveOut(1024, quiet())
+		l := newLiveOut(quiet())
 		l.bound = 3 * time.Second
 		var mu sync.Mutex
 		var seen []string // what the broker received: event ids and "call:<ToolCall id>"
-		go l.run(func(batch []*pb.StreamEvent) {
+		go l.run(func(_ int64, batch []*pb.StreamEvent) error {
 			time.Sleep(sendDelay)
 			mu.Lock()
+			defer mu.Unlock()
 			for _, ev := range batch {
 				seen = append(seen, ev.Id)
 			}
-			mu.Unlock()
+			return nil
 		})
 		pipe := make(chan hostStep, len(steps))
 		read := make(chan struct{})

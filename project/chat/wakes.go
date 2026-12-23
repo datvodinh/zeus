@@ -2,7 +2,12 @@ package chat
 
 import (
 	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
@@ -11,55 +16,177 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// handleCoord answers a coordinator method from the computer that runs the wake (FromMachine checked that).
-func (s *Coordinator) handleCoord(ctx context.Context, machine string, req *pb.Request) (*pb.Response, error) {
-	switch p := req.Params.(type) {
-	case *pb.Request_WakeDone:
-		s.wakeDone(ctx, p.WakeDone)
-		return nil, nil
-	case *pb.Request_LoginReport:
-		s.Logins.CoordinatorReport(ctx, p.LoginReport)
-		if p.LoginReport.Done && p.LoginReport.Ok {
-			s.backOnPrimary(ctx)
-		}
-		return nil, nil
-	case *pb.Request_CoordTool:
-		res, err := s.coordTool(ctx, p.CoordTool)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: res}}}, nil
-	case *pb.Request_CoordEvents:
-		s.coordEvents(ctx, machine, p.CoordEvents)
-		return nil, nil
+// wakeTurn is one hand-out of a wake: the computer that runs it and which hand-out it is. A wake given out again is
+// a new turn, and what the one before it still sends is refused.
+type wakeTurn struct {
+	machine string
+	attempt int32
+	kind    string
+	start   time.Time
+	reads   atomic.Int32
+	// unheard counts the heartbeats in a row in which its computer left the turn out. Coordinator.mu guards it.
+	unheard int
+
+	mu    sync.Mutex
+	reply *wakeReply // set once the turn posted its reply with post_message
+	calls map[int64]*wakeCall
+
+	// storing lets one batch of live output in at a time; stored is the number of the last event kept.
+	storing sync.Mutex
+	stored  int64
+}
+
+// wakeCall is one numbered tool call of a turn. Its answer stands once done is closed.
+type wakeCall struct {
+	done chan struct{}
+	res  string
+	err  error
+}
+
+// turn is the turn a wake has now, or nil.
+func (s *Coordinator) turn(wake string) *wakeTurn {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.turns[wake]
+}
+
+// turnOf is the turn a computer speaks for, or nil when it does not run it (any more). An older daemon does not
+// say which hand-out it runs.
+func (s *Coordinator) turnOf(machine, wake string, attempt int32) *wakeTurn {
+	t := s.turn(wake)
+	if t == nil || t.machine != machine || attempt > 0 && attempt != t.attempt {
+		return nil
 	}
-	return nil, wire.Errf("forbidden", "%s is not a coordinator method", req.Method)
+	return t
+}
+
+// ended forgets a turn, and says whether the wake still had it: a turn ends once.
+func (s *Coordinator) ended(wake string, t *wakeTurn) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.turns[wake] != t {
+		return false
+	}
+	delete(s.turns, wake)
+	return true
+}
+
+// once carries a numbered call out one time. A computer whose connection ended before the answer sends the call
+// again, and gets the answer of the first. An older daemon numbers none, and sends none twice.
+func (t *wakeTurn) once(ctx context.Context, call int64, do func() (string, error)) (string, error) {
+	if call <= 0 {
+		return do()
+	}
+	t.mu.Lock()
+	c, again := t.calls[call]
+	if !again {
+		if t.calls == nil {
+			t.calls = map[int64]*wakeCall{}
+		}
+		c = &wakeCall{done: make(chan struct{})}
+		t.calls[call] = c
+	}
+	t.mu.Unlock()
+	if !again {
+		defer close(c.done)
+		c.res, c.err = do()
+		return c.res, c.err
+	}
+	select {
+	case <-c.done:
+		return c.res, c.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+// keep hands store what of a batch is not kept yet: one sent again after a lost connection may have been.
+func (t *wakeTurn) keep(b *pb.CoordEvents, store func([]*pb.StreamEvent) error) error {
+	t.storing.Lock()
+	defer t.storing.Unlock()
+	if b.First <= 0 {
+		return store(b.Events)
+	}
+	n := int64(len(b.Events))
+	if err := store(b.Events[min(max(0, t.stored+1-b.First), n):]); err != nil {
+		return err
+	}
+	t.stored = max(t.stored, b.First-1+n)
+	return nil
+}
+
+// replied notes that the turn's reply went out through post_message.
+func (t *wakeTurn) replied() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.reply == nil {
+		t.reply = &wakeReply{}
+	}
+}
+
+func (t *wakeTurn) itsReply() *wakeReply {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.reply
+}
+
+// budget refuses a read past the turn's budget, and any call once its time is up. A computer that numbers its calls
+// keeps the time itself, and stops the clock while it has no connection.
+func (t *wakeTurn) budget(call *pb.CoordToolCall) error {
+	if t == nil {
+		return nil
+	}
+	if call.Call <= 0 && time.Since(t.start) > turnLimit(t.kind)+30*time.Second {
+		return wire.Errf("budget", "this turn is over")
+	}
+	if !readTools[call.Tool] {
+		return nil
+	}
+	if n := t.reads.Add(1); t.kind == "chat.message" && n > readBudget {
+		t.reads.Add(-1)
+		return wire.Errf("budget", "reply with what you have, or start a thread")
+	}
+	return nil
+}
+
+// errNoWake tells a computer that nobody waits for what it sends about a wake; errStore, that it can try again.
+var (
+	errNoWake = wire.Errf("forbidden", "this computer does not run that wake")
+	errStore  = wire.Errf("unavailable", "the records do not answer")
+)
+
+// wakeRow is a wake's row, or why it could not be read, for the computer that asked.
+func (s *Coordinator) wakeRow(ctx context.Context, id string) (store.Wake, error) {
+	w, err := s.q.GetWake(ctx, id)
+	switch {
+	case err == nil:
+		return w, nil
+	case errors.Is(err, pgx.ErrNoRows):
+		return w, errNoWake
+	}
+	return w, errStore
 }
 
 // coordEvents puts the host's live output into the project chat while the wake runs: thinking, tool calls, and its
 // text as the coordinator's message, streamed by append. post_message calls show as the message they post. Once
 // post_message has posted the reply (no thread_refs), later text in the wake is the host narrating what it did, not a
 // message for the person, and is left out.
-func (s *Coordinator) coordEvents(ctx context.Context, machine string, b *pb.CoordEvents) {
-	if !s.runs(machine, b.Wake) {
-		return
-	}
-	w, err := s.q.GetWake(ctx, b.Wake)
+func (s *Coordinator) coordEvents(ctx context.Context, t *wakeTurn, b *pb.CoordEvents) error {
+	w, err := s.wakeRow(ctx, b.Wake)
 	if err != nil {
-		return
+		return err
 	}
-	out := liveChat(w.ID, b.Events, func() *wakeReply {
-		if r, ok := s.replied.Load(w.ID); ok {
-			return r.(*wakeReply)
+	return t.keep(b, func(events []*pb.StreamEvent) error {
+		out := liveChat(w.ID, events, t.itsReply)
+		if len(out) == 0 {
+			return nil
+		}
+		if _, err := s.log.AppendMany(ctx, eventlog.ChatStream(w.ProjectID), out); err != nil {
+			s.logger.Error("coordinator live events", "err", err)
+			return errStore
 		}
 		return nil
 	})
-	if len(out) == 0 {
-		return
-	}
-	if _, err := s.log.AppendMany(ctx, eventlog.ChatStream(w.ProjectID), out); err != nil {
-		s.logger.Error("coordinator live events", "err", err)
-	}
 }
 
 // coordWorking marks the project chat while a wake runs (the app's Thinking line before any output), one id per wake.
@@ -72,15 +199,13 @@ func (s *Coordinator) coordWorking(ctx context.Context, project, wake string, on
 }
 
 // wakeDone records the host session, or fails over to the next host on a limit or repeated error.
-func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
-	s.mu.Lock()
-	delete(s.inflight, d.Wake)
-	s.mu.Unlock()
-	s.replied.Delete(d.Wake)
-	turn, _ := s.wakes.LoadAndDelete(d.Wake)
-	w, err := s.q.GetWake(ctx, d.Wake)
-	if err != nil {
-		return
+func (s *Coordinator) wakeDone(ctx context.Context, t *wakeTurn, d *pb.WakeDone) error {
+	w, err := s.wakeRow(ctx, d.Wake)
+	if errors.Is(err, errStore) {
+		return err
+	}
+	if !s.ended(d.Wake, t) || err != nil {
+		return errNoWake
 	}
 	s.Messages.SettleTags(ctx, w.ProjectID, w.ID)
 	s.coordWorking(ctx, w.ProjectID, w.ID, false)
@@ -92,11 +217,9 @@ func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
 	case "ok":
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "done"})
 		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: cs.HostIndex, HostSession: d.HostSession, SwitchedUntil: cs.SwitchedUntil})
-		if t, ok := turn.(*wakeTurn); ok {
-			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Id: "turn:" + w.ID, Turn: w.ID, Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{
-				Reason: "completed", DurationMs: time.Since(t.start).Milliseconds(), Reads: t.reads.Load(),
-			}}})
-		}
+		s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Id: "turn:" + w.ID, Turn: w.ID, Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{
+			Reason: "completed", DurationMs: time.Since(t.start).Milliseconds(), Reads: t.reads.Load(),
+		}}})
 	case "timed_out":
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
 		if w.Kind == "chat.message" {
@@ -132,6 +255,7 @@ func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
 	}
 	s.kickWakes()
+	return nil
 }
 
 // noHostLeft is the chat's line when the last host in the order could not take a wake either.

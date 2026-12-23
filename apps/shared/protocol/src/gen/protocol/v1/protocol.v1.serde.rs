@@ -9737,12 +9737,26 @@ impl serde::Serialize for CoordEvents {
         if !self.events.is_empty() {
             len += 1;
         }
+        if self.attempt != 0 {
+            len += 1;
+        }
+        if self.first != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.CoordEvents", len)?;
         if !self.wake.is_empty() {
             struct_ser.serialize_field("wake", &self.wake)?;
         }
         if !self.events.is_empty() {
             struct_ser.serialize_field("events", &self.events)?;
+        }
+        if self.attempt != 0 {
+            struct_ser.serialize_field("attempt", &self.attempt)?;
+        }
+        if self.first != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("first", ToString::to_string(&self.first).as_str())?;
         }
         struct_ser.end()
     }
@@ -9756,12 +9770,16 @@ impl<'de> serde::Deserialize<'de> for CoordEvents {
         const FIELDS: &[&str] = &[
             "wake",
             "events",
+            "attempt",
+            "first",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Wake,
             Events,
+            Attempt,
+            First,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -9785,6 +9803,8 @@ impl<'de> serde::Deserialize<'de> for CoordEvents {
                         match value {
                             "wake" => Ok(GeneratedField::Wake),
                             "events" => Ok(GeneratedField::Events),
+                            "attempt" => Ok(GeneratedField::Attempt),
+                            "first" => Ok(GeneratedField::First),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -9806,6 +9826,8 @@ impl<'de> serde::Deserialize<'de> for CoordEvents {
             {
                 let mut wake__ = None;
                 let mut events__ = None;
+                let mut attempt__ = None;
+                let mut first__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Wake => {
@@ -9820,11 +9842,29 @@ impl<'de> serde::Deserialize<'de> for CoordEvents {
                             }
                             events__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Attempt => {
+                            if attempt__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("attempt"));
+                            }
+                            attempt__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::First => {
+                            if first__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("first"));
+                            }
+                            first__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(CoordEvents {
                     wake: wake__.unwrap_or_default(),
                     events: events__.unwrap_or_default(),
+                    attempt: attempt__.unwrap_or_default(),
+                    first: first__.unwrap_or_default(),
                 })
             }
         }
@@ -9851,6 +9891,12 @@ impl serde::Serialize for CoordToolCall {
         if !self.args_json.is_empty() {
             len += 1;
         }
+        if self.attempt != 0 {
+            len += 1;
+        }
+        if self.call != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.CoordToolCall", len)?;
         if !self.wake.is_empty() {
             struct_ser.serialize_field("wake", &self.wake)?;
@@ -9863,6 +9909,14 @@ impl serde::Serialize for CoordToolCall {
         }
         if !self.args_json.is_empty() {
             struct_ser.serialize_field("argsJson", &self.args_json)?;
+        }
+        if self.attempt != 0 {
+            struct_ser.serialize_field("attempt", &self.attempt)?;
+        }
+        if self.call != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("call", ToString::to_string(&self.call).as_str())?;
         }
         struct_ser.end()
     }
@@ -9879,6 +9933,8 @@ impl<'de> serde::Deserialize<'de> for CoordToolCall {
             "tool",
             "args_json",
             "argsJson",
+            "attempt",
+            "call",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -9887,6 +9943,8 @@ impl<'de> serde::Deserialize<'de> for CoordToolCall {
             Project,
             Tool,
             ArgsJson,
+            Attempt,
+            Call,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -9912,6 +9970,8 @@ impl<'de> serde::Deserialize<'de> for CoordToolCall {
                             "project" => Ok(GeneratedField::Project),
                             "tool" => Ok(GeneratedField::Tool),
                             "argsJson" | "args_json" => Ok(GeneratedField::ArgsJson),
+                            "attempt" => Ok(GeneratedField::Attempt),
+                            "call" => Ok(GeneratedField::Call),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -9935,6 +9995,8 @@ impl<'de> serde::Deserialize<'de> for CoordToolCall {
                 let mut project__ = None;
                 let mut tool__ = None;
                 let mut args_json__ = None;
+                let mut attempt__ = None;
+                let mut call__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Wake => {
@@ -9961,6 +10023,22 @@ impl<'de> serde::Deserialize<'de> for CoordToolCall {
                             }
                             args_json__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Attempt => {
+                            if attempt__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("attempt"));
+                            }
+                            attempt__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Call => {
+                            if call__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("call"));
+                            }
+                            call__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(CoordToolCall {
@@ -9968,6 +10046,8 @@ impl<'de> serde::Deserialize<'de> for CoordToolCall {
                     project: project__.unwrap_or_default(),
                     tool: tool__.unwrap_or_default(),
                     args_json: args_json__.unwrap_or_default(),
+                    attempt: attempt__.unwrap_or_default(),
+                    call: call__.unwrap_or_default(),
                 })
             }
         }
@@ -18122,6 +18202,9 @@ impl serde::Serialize for Heartbeat {
         if self.setup.is_some() {
             len += 1;
         }
+        if self.wakes.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Heartbeat", len)?;
         if !self.runs.is_empty() {
             struct_ser.serialize_field("runs", &self.runs)?;
@@ -18134,6 +18217,9 @@ impl serde::Serialize for Heartbeat {
         }
         if let Some(v) = self.setup.as_ref() {
             struct_ser.serialize_field("setup", v)?;
+        }
+        if let Some(v) = self.wakes.as_ref() {
+            struct_ser.serialize_field("wakes", v)?;
         }
         struct_ser.end()
     }
@@ -18150,6 +18236,7 @@ impl<'de> serde::Deserialize<'de> for Heartbeat {
             "sign_ins",
             "signIns",
             "setup",
+            "wakes",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -18158,6 +18245,7 @@ impl<'de> serde::Deserialize<'de> for Heartbeat {
             Load,
             SignIns,
             Setup,
+            Wakes,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -18183,6 +18271,7 @@ impl<'de> serde::Deserialize<'de> for Heartbeat {
                             "load" => Ok(GeneratedField::Load),
                             "signIns" | "sign_ins" => Ok(GeneratedField::SignIns),
                             "setup" => Ok(GeneratedField::Setup),
+                            "wakes" => Ok(GeneratedField::Wakes),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -18206,6 +18295,7 @@ impl<'de> serde::Deserialize<'de> for Heartbeat {
                 let mut load__ = None;
                 let mut sign_ins__ = None;
                 let mut setup__ = None;
+                let mut wakes__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Runs => {
@@ -18232,6 +18322,12 @@ impl<'de> serde::Deserialize<'de> for Heartbeat {
                             }
                             setup__ = map_.next_value()?;
                         }
+                        GeneratedField::Wakes => {
+                            if wakes__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("wakes"));
+                            }
+                            wakes__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(Heartbeat {
@@ -18239,6 +18335,7 @@ impl<'de> serde::Deserialize<'de> for Heartbeat {
                     load: load__,
                     sign_ins: sign_ins__,
                     setup: setup__,
+                    wakes: wakes__,
                 })
             }
         }
@@ -22461,6 +22558,97 @@ impl<'de> serde::Deserialize<'de> for MachineSignIns {
             }
         }
         deserializer.deserialize_struct("protocol.v1.MachineSignIns", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for MachineWakes {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.wakes.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.MachineWakes", len)?;
+        if !self.wakes.is_empty() {
+            struct_ser.serialize_field("wakes", &self.wakes)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for MachineWakes {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "wakes",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Wakes,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "wakes" => Ok(GeneratedField::Wakes),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = MachineWakes;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.MachineWakes")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<MachineWakes, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut wakes__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Wakes => {
+                            if wakes__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("wakes"));
+                            }
+                            wakes__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(MachineWakes {
+                    wakes: wakes__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.MachineWakes", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for Machines {
@@ -38120,6 +38308,116 @@ impl<'de> serde::Deserialize<'de> for RunSetModel {
         deserializer.deserialize_struct("protocol.v1.RunSetModel", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for RunningWake {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.wake.is_empty() {
+            len += 1;
+        }
+        if self.attempt != 0 {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.RunningWake", len)?;
+        if !self.wake.is_empty() {
+            struct_ser.serialize_field("wake", &self.wake)?;
+        }
+        if self.attempt != 0 {
+            struct_ser.serialize_field("attempt", &self.attempt)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for RunningWake {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "wake",
+            "attempt",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Wake,
+            Attempt,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "wake" => Ok(GeneratedField::Wake),
+                            "attempt" => Ok(GeneratedField::Attempt),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = RunningWake;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.RunningWake")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<RunningWake, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut wake__ = None;
+                let mut attempt__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Wake => {
+                            if wake__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("wake"));
+                            }
+                            wake__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Attempt => {
+                            if attempt__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("attempt"));
+                            }
+                            attempt__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                    }
+                }
+                Ok(RunningWake {
+                    wake: wake__.unwrap_or_default(),
+                    attempt: attempt__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.RunningWake", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for Schedule {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -47721,6 +48019,9 @@ impl serde::Serialize for Wake {
         if self.timeout_ms != 0 {
             len += 1;
         }
+        if self.attempt != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Wake", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -47748,6 +48049,9 @@ impl serde::Serialize for Wake {
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("timeoutMs", ToString::to_string(&self.timeout_ms).as_str())?;
         }
+        if self.attempt != 0 {
+            struct_ser.serialize_field("attempt", &self.attempt)?;
+        }
         struct_ser.end()
     }
 }
@@ -47769,6 +48073,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
             "host",
             "timeout_ms",
             "timeoutMs",
+            "attempt",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -47781,6 +48086,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
             ResumeSession,
             Host,
             TimeoutMs,
+            Attempt,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -47810,6 +48116,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
                             "resumeSession" | "resume_session" => Ok(GeneratedField::ResumeSession),
                             "host" => Ok(GeneratedField::Host),
                             "timeoutMs" | "timeout_ms" => Ok(GeneratedField::TimeoutMs),
+                            "attempt" => Ok(GeneratedField::Attempt),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -47837,6 +48144,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
                 let mut resume_session__ = None;
                 let mut host__ = None;
                 let mut timeout_ms__ = None;
+                let mut attempt__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -47889,6 +48197,14 @@ impl<'de> serde::Deserialize<'de> for Wake {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Attempt => {
+                            if attempt__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("attempt"));
+                            }
+                            attempt__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(Wake {
@@ -47900,6 +48216,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
                     resume_session: resume_session__.unwrap_or_default(),
                     host: host__,
                     timeout_ms: timeout_ms__.unwrap_or_default(),
+                    attempt: attempt__.unwrap_or_default(),
                 })
             }
         }
@@ -47929,6 +48246,9 @@ impl serde::Serialize for WakeDone {
         if self.usage.is_some() {
             len += 1;
         }
+        if self.attempt != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.WakeDone", len)?;
         if !self.wake.is_empty() {
             struct_ser.serialize_field("wake", &self.wake)?;
@@ -47944,6 +48264,9 @@ impl serde::Serialize for WakeDone {
         }
         if let Some(v) = self.usage.as_ref() {
             struct_ser.serialize_field("usage", v)?;
+        }
+        if self.attempt != 0 {
+            struct_ser.serialize_field("attempt", &self.attempt)?;
         }
         struct_ser.end()
     }
@@ -47961,6 +48284,7 @@ impl<'de> serde::Deserialize<'de> for WakeDone {
             "outcome",
             "error",
             "usage",
+            "attempt",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -47970,6 +48294,7 @@ impl<'de> serde::Deserialize<'de> for WakeDone {
             Outcome,
             Error,
             Usage,
+            Attempt,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -47996,6 +48321,7 @@ impl<'de> serde::Deserialize<'de> for WakeDone {
                             "outcome" => Ok(GeneratedField::Outcome),
                             "error" => Ok(GeneratedField::Error),
                             "usage" => Ok(GeneratedField::Usage),
+                            "attempt" => Ok(GeneratedField::Attempt),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -48020,6 +48346,7 @@ impl<'de> serde::Deserialize<'de> for WakeDone {
                 let mut outcome__ = None;
                 let mut error__ = None;
                 let mut usage__ = None;
+                let mut attempt__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Wake => {
@@ -48052,6 +48379,14 @@ impl<'de> serde::Deserialize<'de> for WakeDone {
                             }
                             usage__ = map_.next_value()?;
                         }
+                        GeneratedField::Attempt => {
+                            if attempt__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("attempt"));
+                            }
+                            attempt__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(WakeDone {
@@ -48060,6 +48395,7 @@ impl<'de> serde::Deserialize<'de> for WakeDone {
                     outcome: outcome__.unwrap_or_default(),
                     error: error__.unwrap_or_default(),
                     usage: usage__,
+                    attempt: attempt__.unwrap_or_default(),
                 })
             }
         }
