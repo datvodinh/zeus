@@ -19,14 +19,14 @@ struct MachinePicturesTests {
     @Test func liveWhileFreshAndOnline() {
         #expect(PictureRules.tag(takenMs: now - 20_000, now: now, online: true) == "Live")
         #expect(PictureRules.tag(takenMs: now - 70_000, now: now, online: true) == "Live")
-        #expect(PictureRules.tag(takenMs: now - 2 * minute, now: now, online: true) == "2m ago")
-        #expect(PictureRules.tag(takenMs: now - 2 * 60 * minute, now: now, online: true) == "2h ago")
-        #expect(PictureRules.tag(takenMs: now - 3 * 24 * 60 * minute, now: now, online: true) == "3d ago")
+        #expect(PictureRules.tag(takenMs: now - 2 * minute, now: now, online: true) == "2 min ago")
+        #expect(PictureRules.tag(takenMs: now - 2 * 60 * minute, now: now, online: true) == "2 h ago")
+        #expect(PictureRules.tag(takenMs: now - 3 * 24 * 60 * minute, now: now, online: true) == "3 d ago")
     }
 
     @Test func anOfflineMachineIsNeverLive() {
         #expect(PictureRules.tag(takenMs: now - 10_000, now: now, online: false) == "Just now")
-        #expect(PictureRules.tag(takenMs: now - 5 * minute, now: now, online: false) == "5m ago")
+        #expect(PictureRules.tag(takenMs: now - 5 * minute, now: now, online: false) == "5 min ago")
     }
 
     @Test func noPictureNoCapsule() {

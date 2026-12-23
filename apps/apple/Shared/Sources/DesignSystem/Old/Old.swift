@@ -170,3 +170,7 @@ extension EnvironmentValues {
         set { ground = newValue ? .sheet : .page }
     }
 }
+
+extension Fmt {
+    public static func since(_ ms: Int64) -> String { when(ms) }
+}

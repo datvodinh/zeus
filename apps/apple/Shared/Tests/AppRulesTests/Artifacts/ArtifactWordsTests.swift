@@ -5,10 +5,9 @@ import Testing
 /// An artifact's words, its addresses, and the pictures a doc may show: its own files, never another site's.
 struct ArtifactWordsTests {
     @Test func aCardsLineIsTheKindTheVersionAndWhen() throws {
-        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 18)))
-        let at = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 9, minute: 5)))
-        let ms = Int64(at.timeIntervalSince1970 * 1000)
-        #expect(ArtifactWords.line(kind: "doc", version: 3, ms: ms, now: now) == "Doc \u{00B7} v3 \u{00B7} \(Fmt.clock(ms))")
+        let day = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16)))
+        let ms = Int64(day.timeIntervalSince1970 * 1000) + 9 * 3_600_000 + 5 * 60_000
+        #expect(ArtifactWords.line(kind: "doc", version: 3, ms: ms, now: ms + 3_600_000) == "Doc \u{00B7} v3 \u{00B7} 9:05")
         #expect(ArtifactWords.line(kind: "html", version: 1) == "Page \u{00B7} v1")
     }
 

@@ -30,7 +30,7 @@ public enum ArtifactWords {
     }
 
     /// The line under an artifact's title: "Doc · v3 · 15:18", without the time when there is none.
-    public static func line(kind: String, version: Int32, ms: Int64 = 0, now: Date = Date()) -> String {
+    public static func line(kind: String, version: Int32, ms: Int64 = 0, now: Int64 = Fmt.nowMs()) -> String {
         [Self.kind(kind), "v\(version)", Fmt.mark(ms, now: now)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
     }
 
