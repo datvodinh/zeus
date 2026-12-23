@@ -5,6 +5,16 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.5 (2026-12-23)
+
+### Broker
+
+- A broker that hangs starts itself again. It looks at itself every 10 seconds, and after a minute with something
+  every request needs missing it writes what it was stuck on to its log and starts over; apps and computers connect
+  again by themselves. The new setting `BROKER_STUCK_AFTER` changes the minute, and `0` turns it off.
+- The container's health check ends a broker that takes connections and answers none for a minute, so Docker starts it
+  again. A broker run by systemd can use its watchdog for the same (Run a broker, A stuck broker).
+
 ## 1.24.4 (2026-12-23)
 
 ### Everywhere
