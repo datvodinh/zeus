@@ -5,6 +5,13 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.11 (2026-12-23)
+
+### Daemon
+
+- A thread you paused, resolved or moved while its agent was still starting left that agent working on its computer, where
+  nobody saw it. It ends at once now.
+
 ## 1.24.10 (2026-12-23)
 
 ### Daemon
