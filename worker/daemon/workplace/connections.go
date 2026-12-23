@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"example.com/app/shared/common/modelkeys"
+	"example.com/app/shared/common/text"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/pushgate"
@@ -49,7 +50,7 @@ func (p *Place) knows(values ...string) {
 
 // tell adds to the thread what was done here, without the values that the agent's connections gave it.
 func (p *Place) tell(ev *pb.StreamEvent) {
-	doors.Texts(ev.ProtoReflect(), p.hidden)
+	text.InMessage(ev.ProtoReflect(), p.hidden)
 	p.stream.Tell(ev)
 }
 
