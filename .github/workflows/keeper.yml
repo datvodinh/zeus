@@ -47,6 +47,22 @@ jobs:
           key: go-mod-${{ runner.os }}-${{ hashFiles('shared/go.sum', 'worker/daemon/go.sum') }}
       - run: go test -count=1 -timeout 10m ./common/toolsock ./common/mcpstdio
         working-directory: shared
+      - name: temporary, what takes the memory
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $script = @'
+          while ($true) {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $ps = Get-Process
+            $t = @($ps | Where-Object { $_.ProcessName -like '*.test' })
+            $top = $ps | Group-Object ProcessName | ForEach-Object { [pscustomobject]@{ n = $_.Name; c = $_.Count; mb = [int](($_.Group | Measure-Object PagedMemorySize64 -Sum).Sum / 1MB) } } | Sort-Object mb -Descending | Select-Object -First 6
+            "$(Get-Date -Format HH:mm:ss) free commit $([int]($os.FreeVirtualMemory/1024)) of $([int]($os.TotalVirtualMemorySize/1024)) MB, tests $($t.Count): " + (($top | ForEach-Object { "$($_.n) x$($_.c) $($_.mb)" }) -join ', ')
+            Start-Sleep 5
+          }
+          '@
+          Set-Content D:\watch.ps1 $script
+          Start-Process pwsh -ArgumentList '-File','D:\watch.ps1' -RedirectStandardOutput D:\watch.log -WindowStyle Hidden
       # The rest too when something failed: a system that nobody has at hand says all that is wrong with it at once.
       - run: go test -count=1 -timeout 15m ./keeper/... ./doors ./runenv ./harness/procgroup
         if: ${{ !cancelled() }}
@@ -54,6 +70,12 @@ jobs:
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
+      - name: temporary, what is left and what took the memory
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_Process | Where-Object { $_.Name -like '*.test.exe' } | ForEach-Object { "$($_.ProcessId) of $($_.ParentProcessId) since $($_.CreationDate): $($_.CommandLine)" }
+          Get-Content D:\watch.log
       - name: temporary, how many looks it takes on macOS
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         continue-on-error: true
