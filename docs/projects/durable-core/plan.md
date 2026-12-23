@@ -47,7 +47,7 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 | Part | Work | Done when |
 | --- | --- | --- |
 | P1 | **The core.** Lines, items, `Read`, `Next`, the note to the next program and the loop around them, with made-up stories as property tests | Tests T.1 to T.6 and T.42 to T.47 pass; each rule's test fails when the rule is taken out |
-| P2 | **The keeper.** `daemon keep`: hosts a harness adapter, its tool socket, its way out and its SSH agent; numbered records, orders with ids; a control group on Linux, a session on macOS, a group of its own on Windows | T.7 to T.13 pass on Linux, macOS and Windows |
+| P2 | **The keeper.** `daemon keep`: hosts a harness adapter, its tool socket, its way out and its SSH agent; numbered records, orders with ids; a control group on Linux, a session on macOS, a job on Windows | T.7 to T.13 pass on Linux, macOS and Windows |
 | P3 | **What a stay has on its computer** comes out of `runner`: folder, lease, env file, project files, way out, sign-in, desktops, briefs, tools, checkpoints, used by both cores | The daemon's tests and the end-to-end suite pass, unchanged |
 | P4 | **Threads on the new core.** The journal in SQLite, the loop, the mailbox (`agent_mail`), the copy of the lines (`agent_lines`), the wire, the switch per project | The whole Go and web end-to-end suite passes with the new core on; T.14 to T.24 pass |
 | P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry | T.25 to T.29 pass |
@@ -74,6 +74,9 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
   orders, calls and answers that follow from them go out. After a restart each of those is given again under its id.
 - **An agent that met an error is thrown away.** The daemon reads the journal again and goes on, the same as after a
   crash, so there is one way back and it is used often.
+- **A text is told to a program once.** One that was handed over in the middle of a turn is in the next one that the
+  program begins by itself. When it does not begin one within ten seconds, the program is ended and the next one gets
+  the text: told again it could be done twice, since a slow program still goes on with the first.
 - **Three clocks.** The time of day is for people. How long an agent has waited is added up while its computer is
   awake. When something happened in a box is counted from when the box was made, since that says what a session holds.
 - **The stories** (T.1): computers with daemons, keepers, harnesses and their session files, a project side and a
@@ -97,6 +100,7 @@ Found by the stories. Each is a rule of the part that is named.
 | Adapters | A program does nothing before its first text, also when it goes on with a session. It says when it has read a text (Claude Code: `command_lifecycle` "started", for a message sent with a `uuid`); one that cannot is not given texts in the middle of a turn |
 | Adapters | A program waits for an answer of ours longer than we do ourselves (`harness.ToolWait`). Gemini CLI does not: after ten minutes its call has failed, and the answer finds nobody |
 | Daemon | A box is heard to its last record before the agent is told that it is lost, and before it is told that it was found again |
+| Daemon | When it starts it ends and removes every box but the last one of the journal. A box that cannot be opened is over: it is ended, heard to its end, lost, and removed. What is open is told to the agent (`Found`) only for a box that another daemon made |
 | Daemon | An older stay on the same computer ends first, its box heard to the end, and only then the next one begins; again and again while the disk is full |
 | Daemon | A folder goes back to what the journal says when a stay begins `Fresh`: another computer went on, so what was done here since is not the agent's |
 | Daemon | The project's files are written out before a turn is given, staged when it ended, and a checkpoint follows |
@@ -112,43 +116,68 @@ Found by the stories. Each is a rule of the part that is named.
 
 ### P2: the keeper
 
-`worker/daemon/keeper/`. The daemon talks to it over a unix socket, one JSON object a line, as `toolsock` does.
+`worker/daemon/keeper/`, which the daemon runs as `daemon keep --dir <box>`. A box is for one stay: a folder in the state
+folder with whose it is, its socket and the boot it is from (`box.json`), the records, what has to be ended when the
+keeper cannot do that itself (`keeper.json`), and a lock that the keeper holds for as long as it lives. Nothing in it
+is secret. The daemon talks to the keeper over the socket, one JSON object a line. Fields are only ever added: a keeper
+lives longer than the daemon that made it.
 
 | Order | Does |
 | --- | --- |
-| `from <n>` | Sends every record after `n`, then what waits and what was not read, then each new record. The newest connection is the one that counts |
-| `start` | Starts a program, with an id: harness, model and session, and beside them its opening, which is the rest of the adapter's `Spec`, the daemon's own environment and the program's keys |
+| `from <n>` | Sends every record after `n`, then what is open, then each new record |
+| `start` | Starts a program, with an id: harness, model and session, and beside them its opening, which is the rest of the adapter's `Spec`, the daemon's own environment and what its connections give. The program before it ends first |
 | `send`, `interrupt` | What `harness.Process` has, each with an id and done once. A `send` changes to its model first |
 | `reply` | Answers a call or a question; what it says is in no record |
-| `let` | The values of the agent's connections from now on: the file a command reads them from, the keys, what to hide |
+| `let` | What the agent's connections give from now on: the file a command reads the values from, the keys, what to hide. A value that was given before stays hidden |
 | `have <n>` | The journal has the records up to `n`, so they can go |
 | `kill`, `shut` | Ends the program; ends the box |
-| `ping` | Answered at once. A keeper that does not is taken for hung and ended |
+| `ping` | Answered at once |
 
 Records: a program's items (as `harness.Item`), a text it has read, a call or a question, one that nobody waits for any
 more, an order that was carried out, a program's end. Each has its number and the milliseconds since the box was made.
 
-- **Calls and questions.** A call of one of our tools is a record with its arguments, and the core has it answered. A
-  question (may this step happen, may this host be reached, which credential is for this repository) is a record
-  without them: what it asks goes to the daemon beside the record, again to each daemon that comes, and the daemon
-  answers with the broker's word.
+- **Daemons come and go.** They count in the order in which they came: one that is gone by now can be heard late, and
+  does not push out the one after it. A daemon hears every record after the last that it has, and then once what is
+  open: the calls and questions that wait, what each question asks, and the texts that the program has not read.
+- **Calls and questions.** A call of one of our tools is a record with its arguments, a value of a connection in them as
+  a mark that only this call can turn back, and the core has it answered. A question (may this step happen, may this
+  host be reached, which credential is for this repository) is a record without what it asks: that goes to the daemon
+  beside the record, and the daemon answers with the broker's word. Both end with the turn they were asked in. A program
+  that is being ended hears nothing any more, since it would go on with a "nobody answered" for as long as it lives.
 - **A program that does not read** holds whoever writes to it. Each program's orders are carried out one after another
   on their own, and `kill` and `shut` wait for none of them.
 - **The file of records** is what the keeper sends from: JSON lines, in pieces of 1 MB, and a piece goes once the
-  journal has all of it. While no daemon listens it is synced every second. A box whose keeper is gone is read from
-  it to its last whole line.
-- **Its own control group.** On Linux with a user's systemd the daemon starts it with `systemd-run --user --scope`,
-  which needs no change to a unit that is already installed; ending it is `cgroup.kill`, and each program has a group
-  of its own in it. Without systemd it is a session of its own, and what it left behind is found by a variable in its
-  environment. macOS: a session of its own, which launchd leaves alone when a job ends. Windows: outside the job, with
-  a job object of its own.
-- **What a program talks to** moves with it: the tool socket (`hook`, `mcp`, `git-credential`), the egress proxy,
-  whose question for a new host is a question of the program's, the SSH agent, the file with the values of its
-  connections. It is one package, `worker/daemon/doors`, taken out of `runner` and used by both cores. A push goes
-  through the daemon as today: the keeper passes its bytes on and has no credential to do it with.
-- **A box folder** in the state folder says what a daemon needs to go on: the stay, the program, the socket, the boot
-  it is from. It is written before the program starts, and nothing secret is in it.
-- **Nobody comes.** A keeper that had no daemon and nothing new to write down for an hour ends itself.
+  journal has all of it. What the journal does not have is synced every second. What a full disk does not take stays in
+  memory, and the program waits until there is room. A box whose keeper is gone is read to its last whole line; a
+  record that is missing before it is an error.
+- **What ends with a program.** In the middle of a turn, in a jail, or when its start failed: all that it has started,
+  since the next program does the turn again. Between two turns only the harness itself: a server that an agent has
+  left running for its person stays, as it does today. After a keeper that was killed or that hangs, the daemon ends
+  all of the box.
+- **Apart from the daemon** (`keeper/apart`). On Linux with systemd the keeper is started in a scope of its own
+  (`systemd-run --scope`, of the user, or of the computer for root), which needs no change to a unit that is already
+  installed. Each program has a control group of its own in it, ended with `cgroup.kill`. On macOS, and on Linux where
+  that does not work, it is a session of its own. What comes from the program is then found in the process table, five
+  times a second, and written into `keeper.json`. A process whose parent came and went between two looks is missed. On
+  Windows it is outside the daemon's job, with a job object of its own that ends everything together with the keeper.
+- **To end what the process table has.** Whoever is found is killed, again and again until two looks in a row find
+  nobody. macOS says who started a process also when that one is gone, by ids that it never gives twice, so who starts
+  another before it is killed is no way out. Linux does not, so there all of it is stopped before any of it is killed.
+- **Nothing else is ever ended.** Only the control group with this box's name, or a process that a look has seen with the
+  id that was written down (macOS counts them, on Linux it is the number with the time of the start), and only in the
+  boot it was written down in. Everybody comes from the computer's first process, so that counts for nobody, whatever a
+  file says. A look that fails says nothing: nobody is taken for gone.
+- **Who gives orders.** The socket is the person's own, and a process of the box is not heard there: it could answer its
+  own questions. Without control groups, one that has got rid of its parents is taken for somebody else; the wall
+  (stage 2) is what holds that.
+- **Hung.** The daemon asks every 3 seconds. After 20 questions without an answer it ends the box and hears the rest
+  from the file. Questions are counted and not time, so that a computer that slept takes nobody for hung.
+- **Nobody comes.** A keeper that had no daemon and nothing new to write down for an hour ends itself; one that no
+  daemon ever came to does after a minute, and one whose box was removed at once.
+- **What a program talks to** moves with it: the tool socket (`hook`, `mcp`, `git-credential`), the egress proxy, whose
+  question for a new host is a question of the program's, the SSH agent, the file with the values of its connections.
+  It is one package, `worker/daemon/doors`, taken out of `runner` and used by both cores. A push goes through the daemon
+  as today: the keeper passes its bytes on and has no credential to do it with, and waits a minute for a daemon.
 
 ### P4: threads on the new core
 
@@ -220,7 +249,8 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.10 | P2 | Nothing of a box is left when it was ended, whatever its program started | `TestNothingIsLeftOfABox` |
 | T.11 | P2 | A keeper that hangs is found and ended | `TestAKeeperThatHangsIsEnded` |
 | T.12 | P2 | A leased value is in no record and in no file of the box | `TestNoValueIsWrittenDown` |
-| T.13 | P2 | It outlives a restart of the service it was started from | `TestItOutlivesTheService` (systemd, launchd) |
+| T.13 | P2 | It outlives a restart of the service it was started from | `TestItOutlivesTheService` (systemd, launchd, Windows' task scheduler) |
+| T.48 | P2 | The core on a real keeper: every message is answered while daemons, programs and keepers end at any moment | `TestAnAgentAndItsKeeper` |
 | T.14 | P4 | A daemon is stopped, killed or updated in the middle of a command: the command ends once, the thread's stream has no gap, nothing twice and no line about it | `TestARestartInTheMiddleOfACommand` in `e2e/go/threads` |
 | T.15 | P4 | The harness is killed in the middle of a turn: the thread goes on by itself | `TestAHarnessThatDies` |
 | T.16 | P4 | Keeper and harness are gone after a power cut: the thread goes on from its journal | `TestAPowerCut` |

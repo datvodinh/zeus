@@ -140,7 +140,8 @@ func (a *Agent) did(l *Line, r *Record) {
 		a.v.Broken = r.Err
 	case strings.HasPrefix(r.Did, "item:"):
 		// It does not read in the middle of a turn after all.
-		a.v.Reads, a.v.Handed = false, nil
+		a.v.Reads = false
+		delete(a.v.Handed, strings.TrimPrefix(r.Did, "item:"))
 	}
 }
 

@@ -140,7 +140,7 @@ func (a *Agent) Found(box string, waits, unread []string) error {
 	a.box, a.looking, a.v.Box, a.v.Reads = box, false, true, a.opt.Reads(s.Harness)
 	a.v.Handed = map[string]bool{}
 	for _, order := range unread {
-		if id, is := strings.CutPrefix(order, "item:"); is && !has(s.Open, id) {
+		if id, is := strings.CutPrefix(order, "item:"); is {
 			a.v.Handed[id] = true
 		}
 	}

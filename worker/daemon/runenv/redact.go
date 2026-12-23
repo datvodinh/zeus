@@ -13,35 +13,56 @@ const MinRedacted = 4
 
 // Redactor replaces every value of a run's file in text with the name of its variable.
 type Redactor struct {
-	vals    []string
-	marks   []string
+	all     []secret
+	in      string
 	longest int
 }
 
+type secret struct{ name, value string }
+
 // NewRedactor redacts values by the variable each is under. Longer values are replaced first, so a value that
 // holds another is hidden whole.
-func NewRedactor(values map[string]string) *Redactor {
-	type kv struct{ k, v string }
-	var all []kv
-	for k, v := range values {
+func NewRedactor(values map[string]string) *Redactor { return (&Redactor{}).And(values) }
+
+// And redacts these values too. One that has a new value now is as secret as it was: a program may still have it.
+func (r *Redactor) And(values map[string]string) *Redactor {
+	out := &Redactor{}
+	for name, v := range values {
 		if len(v) >= MinRedacted {
-			all = append(all, kv{k, v})
+			out.all = append(out.all, secret{name, v})
 		}
 	}
-	slices.SortFunc(all, func(a, b kv) int {
-		return cmp.Or(cmp.Compare(len(b.v), len(a.v)), cmp.Compare(a.k, b.k))
-	})
-	r := &Redactor{}
-	for _, e := range all {
-		r.vals = append(r.vals, e.v)
-		r.marks = append(r.marks, "[redacted "+e.k+"]")
-		r.longest = max(r.longest, len(e.v))
+	for _, s := range r.secrets() {
+		if !slices.ContainsFunc(out.all, func(o secret) bool { return o.value == s.value }) {
+			out.all = append(out.all, s)
+		}
 	}
-	return r
+	slices.SortFunc(out.all, func(a, b secret) int {
+		return cmp.Or(cmp.Compare(len(b.value), len(a.value)), cmp.Compare(a.name, b.name))
+	})
+	if len(out.all) > 0 {
+		out.longest = len(out.all[0].value)
+	}
+	return out
+}
+
+func (r *Redactor) secrets() []secret {
+	if r == nil {
+		return nil
+	}
+	return r.all
+}
+
+// In is the same redactor with marks that also say where the value was.
+func (r *Redactor) In(where string) *Redactor {
+	if r.Empty() {
+		return r
+	}
+	return &Redactor{all: r.secrets(), in: " in " + where, longest: r.longest}
 }
 
 // Empty says there is nothing to redact.
-func (r *Redactor) Empty() bool { return r == nil || len(r.vals) == 0 }
+func (r *Redactor) Empty() bool { return len(r.secrets()) == 0 }
 
 // String redacts s.
 func (r *Redactor) String(s string) string {
@@ -57,8 +78,8 @@ func (r *Redactor) cut(s string, final bool) (done, rest string) {
 	var b strings.Builder
 	for {
 		at, which := -1, -1
-		for i, v := range r.vals {
-			if j := strings.Index(s, v); j >= 0 && (at < 0 || j < at) {
+		for i := range r.all {
+			if j := strings.Index(s, r.all[i].value); j >= 0 && (at < 0 || j < at) {
 				at, which = j, i
 			}
 		}
@@ -66,8 +87,8 @@ func (r *Redactor) cut(s string, final bool) (done, rest string) {
 			break
 		}
 		b.WriteString(s[:at])
-		b.WriteString(r.marks[which])
-		s = s[at+len(r.vals[which]):]
+		b.WriteString("[redacted " + r.all[which].name + r.in + "]")
+		s = s[at+len(r.all[which].value):]
 	}
 	if final {
 		b.WriteString(s)

@@ -9,24 +9,29 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Property: whatever the values and however a command's output is cut into reads, no value of the run's file
-// reaches what the model reads, and output that holds none passes unchanged.
+// Bug: a value was not hidden any more once it was renewed. Property: whatever values were ever given, and however a
+// command's output is cut into reads, none reaches what the model reads, and output that holds none passes unchanged.
 func TestNoValueSurvivesTheStream(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		alpha := rapid.StringMatching(`[a-c\n]{4,12}`)
-		vals := map[string]string{}
-		for i, v := range rapid.SliceOfN(alpha, 1, 4).Draw(t, "values") {
-			vals[string(rune('A'+i))] = v
+		var vals []string
+		r := NewRedactor(nil)
+		for range rapid.IntRange(1, 3).Draw(t, "leases") {
+			lease := map[string]string{}
+			for i, v := range rapid.SliceOfN(alpha, 1, 4).Draw(t, "values") {
+				lease[string(rune('A'+i))] = v
+				vals = append(vals, v)
+			}
+			r = r.And(lease)
 		}
 		var in strings.Builder
 		for range rapid.IntRange(0, 12).Draw(t, "parts") {
 			if rapid.Bool().Draw(t, "value") {
-				in.WriteString(rapid.SampledFrom(sortedVals(vals)).Draw(t, "v"))
+				in.WriteString(rapid.SampledFrom(vals).Draw(t, "v"))
 			} else {
 				in.WriteString(rapid.StringMatching(`[a-dx \n]{0,8}`).Draw(t, "text"))
 			}
 		}
-		r := NewRedactor(vals)
 		var out bytes.Buffer
 		src := strings.NewReader(in.String())
 		if err := r.Stream(&out, iotest.OneByteReader(src)); err != nil {
@@ -41,14 +46,4 @@ func TestNoValueSurvivesTheStream(t *testing.T) {
 			t.Fatalf("output with no value changed: %q to %q", in.String(), out.String())
 		}
 	})
-}
-
-func sortedVals(m map[string]string) []string {
-	var out []string
-	for _, k := range []string{"A", "B", "C", "D"} {
-		if v, ok := m[k]; ok {
-			out = append(out, v)
-		}
-	}
-	return out
 }

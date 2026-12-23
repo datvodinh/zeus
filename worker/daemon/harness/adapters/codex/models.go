@@ -15,7 +15,7 @@ var _ harness.Lister = Adapter{}
 // API key the daemon read from its environment. The list is the account's, so a signed-out home lists only what the CLI ships with.
 func (a Adapter) Models(ctx context.Context, s harness.Spec) ([]*pb.ModelInfo, string, error) {
 	var ua string
-	srv, err := launch(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, nil, nil)
+	srv, err := launch(ctx, &s, nil, nil)
 	if err != nil {
 		return nil, "", err
 	}

@@ -6,3 +6,6 @@ paths:
   .github/workflows/apple.yml:
     ignore:
       - 'unexpected key "queue" for "concurrency" section'
+  .github/workflows/keeper.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

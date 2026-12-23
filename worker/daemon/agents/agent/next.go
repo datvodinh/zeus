@@ -112,6 +112,9 @@ func Next(s *State, v *Env) Action {
 		return during(s, v)
 	case p.Open && len(v.Handed) > 0 && v.Quiet < v.Limits.Hand:
 		return Action{Do: Wait, Why: "it goes on by itself with what it was handed", In: v.Limits.Hand - v.Quiet}
+	case p.Open && len(v.Handed) > 0:
+		// Given once more, it could be done twice: a program that is slow may still go on with it.
+		return Action{Do: Close, Why: "it did not go on with what it was handed", Failed: true}
 	}
 	work, some := s.work()
 	switch {

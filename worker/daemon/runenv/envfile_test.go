@@ -3,7 +3,9 @@ package runenv
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
+	"time"
 )
 
 func TestARunsFileReadsBackAndOnlyItsUserMayReadIt(t *testing.T) {
@@ -12,8 +14,12 @@ func TestARunsFileReadsBackAndOnlyItsUserMayReadIt(t *testing.T) {
 	if err := WriteFile(path, want); err != nil {
 		t.Fatal(err)
 	}
+	mode := os.FileMode(0o400)
+	if runtime.GOOS == "windows" {
+		mode = 0o444 // it knows only whether a file may be written to
+	}
 	st, err := os.Stat(path)
-	if err != nil || st.Mode().Perm() != 0o400 {
+	if err != nil || st.Mode().Perm() != mode {
 		t.Fatalf("mode %v, %v", st.Mode().Perm(), err)
 	}
 	got, err := ReadFile(path)
@@ -25,7 +31,12 @@ func TestARunsFileReadsBackAndOnlyItsUserMayReadIt(t *testing.T) {
 			t.Fatalf("%s = %q, want %q", k, got[k], v)
 		}
 	}
-	// Written again, whole, over a file nobody may write.
+	// Written again, whole, over a file that nobody may write to and that a command reads right now.
+	reads, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(50*time.Millisecond, func() { _ = reads.Close() })
 	if err := WriteFile(path, map[string]string{"ONE": "1"}); err != nil {
 		t.Fatal(err)
 	}

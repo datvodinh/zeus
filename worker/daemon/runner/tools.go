@@ -28,6 +28,8 @@ import (
 
 // Tool runs one of the agent's own tools: here, or at the broker.
 func (r *run) Tool(ctx context.Context, name string, args json.RawMessage) toolsock.Response {
+	// What was begun is done, also when the program that asked is gone.
+	ctx = context.WithoutCancel(ctx)
 	if t, ok := strings.CutPrefix(name, "computer_"); ok {
 		return r.computerTool(ctx, t, args)
 	}

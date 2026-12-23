@@ -29,7 +29,7 @@ type Response struct {
 	Hook  json.RawMessage `json:"hook,omitempty"`
 }
 
-// Handler answers requests.
+// Handler answers requests. Its context ends when the one that asks is gone.
 type Handler func(ctx context.Context, r Request) Response
 
 // Server listens on one socket path.
@@ -73,7 +73,18 @@ func serve(ctx context.Context, c net.Conn, h Handler) {
 			_ = enc.Encode(Response{Error: "bad request"})
 			continue
 		}
-		_ = enc.Encode(h(ctx, req))
+		// Nothing comes before the answer, unless the connection closes.
+		asked, gone := context.WithCancel(ctx)
+		looked := make(chan struct{})
+		go func() {
+			defer close(looked)
+			if _, err := r.Peek(1); err != nil {
+				gone()
+			}
+		}()
+		_ = enc.Encode(h(asked, req))
+		<-looked
+		gone()
 	}
 }
 
@@ -86,13 +97,15 @@ func (s *Server) Close() {
 	_ = os.Remove(s.path)
 }
 
-// Call sends one request and waits up to timeout (approvals can wait on you for a long time).
-func Call(path string, req Request, timeout time.Duration) (Response, error) {
-	c, err := net.DialTimeout("unix", path, 5*time.Second)
+// Call sends one request and waits up to timeout (approvals can wait on you for a long time), or until ctx ends.
+func Call(ctx context.Context, path string, req Request, timeout time.Duration) (Response, error) {
+	c, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", path)
 	if err != nil {
 		return Response{}, err
 	}
 	defer func() { _ = c.Close() }()
+	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
+	defer stop()
 	_ = c.SetDeadline(time.Now().Add(timeout))
 	if err := json.NewEncoder(c).Encode(req); err != nil {
 		return Response{}, err

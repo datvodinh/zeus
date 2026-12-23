@@ -16,8 +16,8 @@ import (
 // Given is what an agent's connections give it: values by the variable each is under, private keys among them, until a
 // time (none, when it is zero).
 type Given struct {
-	Values map[string]string
-	Until  time.Time
+	Values map[string]string `json:"values,omitempty"`
+	Until  time.Time         `json:"until,omitzero"`
 }
 
 // Names are the variables of its values, and those of its private keys: a program has a key through an SSH agent of its
@@ -61,7 +61,8 @@ func (d *Doors) give() error {
 	return d.write(values, d.c.Given.Until)
 }
 
-// Let is what its connections give from now on. A command that reads the file has it at once.
+// Let is what its connections give from now on. A command that reads the file has it at once. What they gave before
+// stays hidden.
 func (d *Doors) Let(g Given) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -69,7 +70,7 @@ func (d *Doors) Let(g Given) error {
 		return nil
 	}
 	values, keys := g.split()
-	d.hide = runenv.NewRedactor(values)
+	d.hide = d.hide.And(values)
 	var err error
 	if len(keys) > 0 {
 		if err = d.serve(keys); err == nil {
@@ -112,7 +113,7 @@ func (d *Doors) write(values map[string]string, until time.Time) error {
 // Hide replaces every value of its connections in m by the name of its variable.
 func (d *Doors) Hide(m proto.Message) {
 	if red := d.redactor(); !red.Empty() {
-		hide(red, m.ProtoReflect())
+		Texts(m.ProtoReflect(), red.String)
 	}
 }
 
@@ -125,7 +126,8 @@ func (d *Doors) redactor() *runenv.Redactor {
 	return d.hide
 }
 
-func hide(red *runenv.Redactor, m protoreflect.Message) {
+// Texts replaces every text in m, however deep it is, by what do makes of it.
+func Texts(m protoreflect.Message, do func(string) string) {
 	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
 		switch {
 		case fd.IsList():
@@ -133,9 +135,9 @@ func hide(red *runenv.Redactor, m protoreflect.Message) {
 			for i := range l.Len() {
 				switch fd.Kind() {
 				case protoreflect.StringKind:
-					l.Set(i, protoreflect.ValueOfString(red.String(l.Get(i).String())))
+					l.Set(i, protoreflect.ValueOfString(do(l.Get(i).String())))
 				case protoreflect.MessageKind, protoreflect.GroupKind:
-					hide(red, l.Get(i).Message())
+					Texts(l.Get(i).Message(), do)
 				default:
 				}
 			}
@@ -144,17 +146,17 @@ func hide(red *runenv.Redactor, m protoreflect.Message) {
 			mp.Range(func(k protoreflect.MapKey, mv protoreflect.Value) bool {
 				switch fd.MapValue().Kind() {
 				case protoreflect.StringKind:
-					mp.Set(k, protoreflect.ValueOfString(red.String(mv.String())))
+					mp.Set(k, protoreflect.ValueOfString(do(mv.String())))
 				case protoreflect.MessageKind, protoreflect.GroupKind:
-					hide(red, mv.Message())
+					Texts(mv.Message(), do)
 				default:
 				}
 				return true
 			})
 		case fd.Kind() == protoreflect.StringKind:
-			m.Set(fd, protoreflect.ValueOfString(red.String(v.String())))
+			m.Set(fd, protoreflect.ValueOfString(do(v.String())))
 		case fd.Kind() == protoreflect.MessageKind || fd.Kind() == protoreflect.GroupKind:
-			hide(red, v.Message())
+			Texts(v.Message(), do)
 		default:
 		}
 		return true

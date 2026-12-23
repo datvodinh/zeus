@@ -239,6 +239,11 @@ func (p *program) gone() {
 
 // hear is a text. One that comes in the middle of a turn waits for a moment to read it, or for the next turn.
 func (p *program) hear(o *Order) {
+	for _, mark := range marksIn(o.Text) {
+		if slices.ContainsFunc(p.unread, func(u *Order) bool { return slices.Contains(marksIn(u.Text), mark) }) {
+			p.w.fail("%s is told %s again and has not read it yet", p.id, mark)
+		}
+	}
 	p.unread = append(p.unread, o)
 	if !p.inTurn {
 		p.act++
@@ -302,7 +307,12 @@ func (p *program) end(reason string, tokens int64) {
 func (p *program) idle() {
 	switch {
 	case len(p.unread) > 0:
-		p.later(p.w.some(1, 300), p.begin)
+		wait := p.w.some(1, 300)
+		if c := p.b.c; c.late {
+			c.late = false
+			wait = p.w.some(1, minute)
+		}
+		p.later(wait, p.begin)
 	case p.harness == "claude-code" && p.turns > 0 && !p.w.calm && p.w.r.IntN(8) == 0:
 		p.later(p.w.some(1, 60_000), p.begin)
 	}
