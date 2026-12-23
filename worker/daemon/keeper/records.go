@@ -174,6 +174,9 @@ func (l *records) tick() {
 			_ = f.Close()
 		}
 	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.drop()
 }
 
 // have says that the journal has the records up to n. Files that nobody needs any more go.
@@ -181,8 +184,12 @@ func (l *records) have(n uint64) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.had = n
-	for len(l.firsts) > 1 && l.firsts[1] <= n+1 {
-		_ = os.Remove(filepath.Join(l.dir, name(l.firsts[0])))
+	l.drop()
+}
+
+// drop deletes them, and leaves for later what cannot be deleted now: on Windows a file that somebody reads.
+func (l *records) drop() {
+	for len(l.firsts) > 1 && l.firsts[1] <= l.had+1 && os.Remove(filepath.Join(l.dir, name(l.firsts[0]))) == nil {
 		l.firsts = l.firsts[1:]
 	}
 }

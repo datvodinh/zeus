@@ -6,8 +6,10 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"time"
 )
 
 // WriteFile writes a run's values as a file a shell sources (`set -a; . path; set +a`), one `KEY='value'` a line,
@@ -37,7 +39,14 @@ func WriteFile(path string, values map[string]string) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	err = os.Rename(tmp.Name(), path)
+	for n := 0; err != nil && runtime.GOOS == "windows" && n < 50; n++ {
+		// There a file is not replaced while nobody may write to it, or somebody reads it.
+		_ = os.Chmod(path, 0o600)
+		time.Sleep(10 * time.Millisecond)
+		err = os.Rename(tmp.Name(), path)
+	}
+	return err
 }
 
 // ReadFile reads the values WriteFile wrote. A file that is gone has none.

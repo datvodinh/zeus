@@ -190,6 +190,24 @@ func TestALineIsReadOnceItIsWhole(t *testing.T) {
 	}
 }
 
+// A file that cannot be deleted right now goes later, on Windows one that somebody reads.
+func TestWhatNobodyNeedsGoesInTheEnd(t *testing.T) {
+	t.Parallel()
+	l := newRecords(t.TempDir())
+	l.piece = 1
+	defer l.close()
+	for range 3 {
+		l.add(&agent.Record{Program: "p"})
+	}
+	full(t, l.dir)
+	l.have(3)
+	room(t, l.dir)
+	l.tick()
+	if firsts, err := pieces(l.dir); err != nil || len(firsts) != 1 {
+		t.Fatalf("%v, %v", firsts, err)
+	}
+}
+
 // A disk that is full holds the program up, and nothing is lost when there is room again.
 func TestAProgramWaitsForRoomOnTheDisk(t *testing.T) {
 	t.Parallel()

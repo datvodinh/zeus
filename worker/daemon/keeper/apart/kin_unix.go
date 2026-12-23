@@ -109,6 +109,9 @@ func (k *kin) end() {
 // outside says that a process is there and does not come from this one. One that does and whose parent has ended is not
 // told from others.
 func outside(pid int) bool {
+	if pid <= 0 {
+		return false // nobody knows who that was; on macOS the kernel itself has the number 0
+	}
 	t := table()
 	for range len(t) {
 		e, ok := t[pid]

@@ -3,6 +3,7 @@
 package keeper
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"os/exec"
@@ -62,6 +63,10 @@ func TestSomebodyWhoIsGoneGivesNoOrders(t *testing.T) {
 	if err := syscall.Kill(keeper, syscall.SIGCONT); err != nil {
 		t.Fatal(err)
 	}
+	soon(t, "a look at who that was", func() bool {
+		log, _ := os.ReadFile(b.path(logFile))
+		return bytes.Contains(log, []byte("wanted to give orders"))
+	})
 	d = connect(t, b, 0)
 	d.start(b.Stay+".p1", nil)
 	d.did("start:" + b.Stay + ".p1")

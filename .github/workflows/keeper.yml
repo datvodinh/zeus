@@ -7,6 +7,7 @@ on:
     paths: &keeper
       - "worker/daemon/keeper/**"
       - "worker/daemon/doors/**"
+      - "worker/daemon/runenv/**"
       - "worker/daemon/harness/procgroup/**"
       - "shared/common/toolsock/**"
       - ".github/workflows/keeper.yml"
@@ -47,7 +48,7 @@ jobs:
       - run: go test -count=1 -timeout 10m ./common/toolsock ./common/mcpstdio
         working-directory: shared
       # The rest too when something failed: a system that nobody has at hand says all that is wrong with it at once.
-      - run: go test -count=1 -timeout 15m ./keeper/... ./doors ./harness/procgroup
+      - run: go test -count=1 -timeout 15m ./keeper/... ./doors ./runenv ./harness/procgroup
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon

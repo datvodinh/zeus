@@ -54,10 +54,11 @@ func Make(ctx context.Context, root, owner, stay string, argv ...string) (*Box, 
 	if err != nil {
 		return nil, errors.Join(err, b.Remove())
 	}
-	defer func() { _ = out.Close() }()
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	if err = apart.Start(ctx, b.ID, append(slices.Clip(argv), b.dir), out, b.answers); err != nil {
+	err = apart.Start(ctx, b.ID, append(slices.Clip(argv), b.dir), out, b.answers)
+	_ = out.Close() // Windows deletes no file that is open
+	if err != nil {
 		said, _ := os.ReadFile(b.path(logFile))
 		b.End()
 		_ = b.Remove()

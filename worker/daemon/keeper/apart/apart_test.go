@@ -243,6 +243,10 @@ func TestNothingIsLeftOfWhatWasStartedApart(t *testing.T) {
 			}
 			until(t, "its end", func() bool { return !alive(m.PID) })
 			m.End(id)
+			if runtime.GOOS == "windows" {
+				// The system itself ends what is left there, a moment after the process that had it.
+				until(t, "the end of the third program", func() bool { return len(living(third)) == 0 })
+			}
 			if some := living(third); len(some) > 0 {
 				t.Fatalf("left of the third program: %v", some)
 			}
