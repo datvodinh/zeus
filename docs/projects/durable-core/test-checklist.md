@@ -5,14 +5,21 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P1: the core
 
-`cd shared && go test ./agent`
+`cd worker/daemon && go test ./agents/agent`
 
-- [ ] T.1 Every message is answered once and in order. Result:
-- [ ] T.2 A journal says the same however it is read. Result:
-- [ ] T.3 Nobody waits forever. Result:
-- [ ] T.4 A program that does not work is not forever. Result:
-- [ ] T.5 The note tells what the session does not know, and nobody else can write its mark. Result:
-- [ ] T.6 What was open stays open. Result:
+- [x] T.1 Every message is answered once and in order. Result: 2026-12-23, 1,800,000 stories; 100 on every run.
+- [x] T.2 A journal says the same however it is read. Result: 2026-12-23, passes.
+- [x] T.3 Nobody waits forever. Result: 2026-12-23, passes.
+- [x] T.4 A program that does not work is not forever. Result: 2026-12-23, passes.
+- [x] T.5 The note tells what the session does not know, and nobody else can write its mark. Result: 2026-12-23, passes.
+- [x] T.6 What was open stays open. Result: 2026-12-23, passes.
+- [x] T.42 The project side gets every line. Result: 2026-12-23, passes.
+- [x] T.43 The next daemon goes on. Result: 2026-12-23, passes.
+- [x] T.44 A stay begins with one journal. Result: 2026-12-23, passes.
+- [x] T.45 What a program does by itself. Result: 2026-12-23, passes.
+- [x] T.46 The apps hear of every end. Result: 2026-12-23, passes.
+- [x] T.47 What a stop ends. Result: 2026-12-23, passes.
+- [x] Each rule taken out once: 141 rules, each noticed by one of these at the size of every run. 2026-12-23.
 
 ## P2: the keeper
 

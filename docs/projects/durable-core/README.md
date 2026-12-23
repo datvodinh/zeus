@@ -90,13 +90,15 @@ flowchart LR
 | open | There is work and no program. The new program learns what it does not know: nothing, what others said since, or the whole talk |
 | give | The program is between turns, and something waits |
 | hand over | A turn runs, and the harness reads messages in the middle of one |
-| cut | You wrote "now", and the harness has to be interrupted to read it |
-| close | Another harness or model was chosen, the agent went to another computer, it was paused, or it went quiet: 5 minutes without a word, 45 while a command runs |
-| wait | The harness is at its limit, or does not start here. The journal says why and until when |
-| fail | Twice in a row a turn failed, or one turn was cut six times. The thread shows what it shows today, with Retry |
+| cut | You stopped the turn, or wrote "now" |
+| close | The program is not wanted any more: another harness was chosen, the agent went to another computer, it was paused, or it had nothing to do for ten minutes. Or it does not work: 5 minutes and it did not start, 30 without a word, 3 hours in one step. While it waits for an answer of ours it may be quiet for as long as it takes |
+| wait | A program was lost and the next one waits a little: the first is replaced at once, the later ones after half a second to half a minute |
+| leave | The stay is over: its reason came, there is nothing to do, or it failed |
 
-A turn ends in one of four ways: done, stopped, at the limit, failed. A turn without a word and without a step is
-failed.
+A turn ends in one of four ways: done, stopped, at the limit, failed. A turn without a word and without a step is given
+once more, and has failed when that comes to nothing too. An error of the harness at the end of a turn fails the thread
+at once, as today. So do three programs in a row that end before a word, and six that are lost in one turn. The thread
+then shows what it shows today, with Retry, and any word to it starts the counts again.
 
 ### The keeper
 
@@ -138,7 +140,7 @@ sequenceDiagram
   participant D as Daemon
   participant K as Keeper
   participant H as Harness
-  P->>D: RunAssigned, a stay
+  P->>D: RunAssigned, a stay, with what waits
   D->>P: JournalGet, if it has less of the journal
   D->>K: open the program
   K->>H: start
@@ -166,14 +168,20 @@ Whoever goes on is told by one function, from the journal, whatever the reason i
 | Has the session, and others spoke since | What was said and done since |
 | Has no session: another harness, another computer, a session that is lost | The whole talk up to 200,000 characters, else a package of 32,000: the goal, the checklist, the newest first |
 
-What was open when the last program ended is told as it is: done and its result, still running, waiting for you, or
-never begun. Only when the whole computer was lost nobody knows, and then the agent is told to look first.
+A session is trusted up to a minute before its program ended, and the last minute is told again: a harness writes its
+session a little late, and a power cut takes more of it. Where the end was not our choice, or came in the middle of
+something, the program is also told its last words that reached the app, so that it says again what nobody read.
+
+What was open when the last program ended is told as it is. A call of one of our tools: done, with its result; under way,
+and its result comes as a message; or never made. A step of the harness's own may be done or not, so the agent is told to
+look first (part 8 gives those commands to the keeper, which knows).
 
 ### Calls are carried out once
 
-Every call of an agent to one of our tools has an id, from the keeper. The project side keeps the answer beside the
-run. A call sent again after a connection dropped or a daemon was replaced gets the same answer and is not carried out
-again.
+Every call of an agent to one of our tools has an id, from the keeper. The project side keeps the answer until a line
+shows that the agent has it, or until the end of a turn no longer lists the call. A call sent again after a connection
+dropped or a daemon was replaced gets the same answer and is not carried out again. An agent that has left its computer
+when an answer comes gets one again.
 
 ### The coordinator
 
