@@ -119,7 +119,7 @@ struct ProjectsScreen: View {
     }
 
     private func settle() {
-        withAnimation(.move) { shown = model.projects.map(\.id) }
+        withAnimation(.settle) { shown = model.projects.map(\.id) }
     }
 
     private func row(_ p: Project) -> some View {

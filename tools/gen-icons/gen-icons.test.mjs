@@ -7,7 +7,7 @@ import { repo } from "../testkit/fixture.mjs";
 const LOOKS_TS = "apps/pwa/packages/ui/src/looks.gen.ts";
 const PLACES_TS = "apps/pwa/app/src/components/glass/places.gen.ts";
 const LOOKS_SWIFT = "apps/apple/Shared/Sources/Components/Look.gen.swift";
-const PLACES_SWIFT = "apps/apple/Shared/Sources/Glass/Places.gen.swift";
+const PLACES_SWIFT = "apps/apple/Shared/Sources/Mochi/Places.gen.swift";
 const GO = "project/projects/icons.gen.go";
 const ICONS = { icons: ["table", "database"], colors: ["amber", "blue"] };
 const both = { dark: "#ff0a00", light: "#0a0a0b" };

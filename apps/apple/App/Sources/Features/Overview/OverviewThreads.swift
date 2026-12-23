@@ -61,7 +61,7 @@ struct OverviewThreads: View {
                             }
                         }
                     }
-                    .animation(.move, value: ts.map { "\($0.id):\($0.state)" })
+                    .animation(.settle, value: ts.map { "\($0.id):\($0.state)" })
                     .padding(.horizontal, 16)
                     .padding(.bottom, 32)
                 }

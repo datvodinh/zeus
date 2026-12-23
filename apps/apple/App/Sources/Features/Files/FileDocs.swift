@@ -249,7 +249,7 @@ struct ZoomImage: View {
                             .onEnded { _ in last = offset }
                     )
                     .onTapGesture(count: 2) {
-                        withAnimation(.move) {
+                        withAnimation(.settle) {
                             fill.toggle()
                             scale = 1
                             base = 1

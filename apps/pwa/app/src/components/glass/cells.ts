@@ -11,20 +11,7 @@ export interface Cells {
   drop: number;
 }
 
-const GRID = 48;
-const MID = GRID / 2;
 const seen = new Map<string, Cells>();
-let sheet: CanvasRenderingContext2D | null = null;
-
-function paper(): CanvasRenderingContext2D | null {
-  if (!sheet) {
-    const canvas = document.createElement("canvas");
-    canvas.width = GRID;
-    canvas.height = GRID;
-    sheet = canvas.getContext("2d", { willReadFrequently: true });
-  }
-  return sheet;
-}
 
 export function trace(c: CanvasRenderingContext2D, points: readonly Point[]) {
   for (const [i, [x, z]] of points.entries()) {
@@ -33,37 +20,49 @@ export function trace(c: CanvasRenderingContext2D, points: readonly Point[]) {
   }
 }
 
-function gather(ink: Uint8ClampedArray): Run[] {
-  const on = (x: number, y: number) => (ink[(y * GRID + x) * 4 + 3] ?? 0) > 127;
+function inside(shape: Shape, x: number, z: number): boolean {
+  let turns = 0;
+  for (const [i, [ax, az]] of shape.points.entries()) {
+    const [bx, bz] = shape.points[(i + 1) % shape.points.length] as Point;
+    const [dx, dz] = [bx - ax, bz - az];
+    const long = dx * dx + dz * dz;
+    const k = long > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / long)) : 0;
+    if ((x - ax - k * dx) ** 2 + (z - az - k * dz) ** 2 <= shape.stroke ** 2) return true;
+    const side = dx * (z - az) - (x - ax) * dz;
+    if (az <= z && bz > z && side > 0) turns++;
+    if (az > z && bz <= z && side < 0) turns--;
+  }
+  return turns !== 0;
+}
+
+function gather(on: (x: number, y: number) => boolean, wide: number, top: number, bottom: number): Run[] {
   const runs: Run[] = [];
-  for (let y = 0; y < GRID; y++)
-    for (let x = 0; x < GRID; x++) {
+  for (let y = top; y < bottom; y++)
+    for (let x = 0; x < wide; x++) {
       if (!on(x, y)) continue;
       let end = x;
-      while (end + 1 < GRID && on(end + 1, y)) end++;
-      runs.push([x - MID, y - MID, end - x + 1, 1]);
+      while (end + 1 < wide && on(end + 1, y)) end++;
+      runs.push([x, y, end - x + 1, 1]);
       x = end;
     }
-  for (let x = 0; x < GRID; x++)
-    for (let y = 0; y < GRID; y++) {
+  for (let x = 0; x < wide; x++)
+    for (let y = top; y < bottom; y++) {
       if (!on(x, y)) continue;
       let end = y;
-      while (end + 1 < GRID && on(x, end + 1)) end++;
-      if (end > y) runs.push([x - MID, y - MID, 1, end - y + 1]);
+      while (end + 1 < bottom && on(x, end + 1)) end++;
+      if (end > y) runs.push([x, y, 1, end - y + 1]);
       y = end;
     }
   return runs;
 }
 
-export function cellsOf(shape: Shape, open: number, cell: number): Cells | null {
+export function cellsOf(shape: Shape, open: number, cell: number): Cells {
   const tall = Math.max(0.05, open);
   const key = `${cell.toFixed(4)},${shape.stroke.toFixed(3)},${tall.toFixed(2)}:${shape.points
     .map((p) => `${Math.round(p[0] * 150)},${Math.round(p[1] * 150)}`)
     .join()}`;
   const known = seen.get(key);
   if (known) return known;
-  const c = paper();
-  if (!c) return null;
   const xs = shape.points.map((p) => p[0]);
   const zs = shape.points.map((p) => p[1]);
   const x0 = Math.min(...xs) - shape.stroke;
@@ -76,19 +75,13 @@ export function cellsOf(shape: Shape, open: number, cell: number): Cells | null 
   const sz = high / (z1 - z0);
   const top = -z1 * sz;
   const drop = Math.round(top) - top;
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, GRID, GRID);
-  c.translate(MID - x0 * sx, MID + drop);
-  c.scale(sx, sz * tall);
-  c.lineJoin = "round";
-  c.lineCap = "round";
-  c.beginPath();
-  trace(c, shape.points);
-  c.closePath();
-  c.lineWidth = shape.stroke * 2;
-  c.fill();
-  c.stroke();
-  const runs = gather(c.getImageData(0, 0, GRID, GRID).data);
+  const at = Math.round(top);
+  const runs = gather(
+    (x, y) => inside(shape, (x + 0.5) / sx + x0, (drop - y - 0.5) / (sz * tall)),
+    wide,
+    at,
+    at + high,
+  );
   const cells: Cells = {
     runs: runs.length ? runs : [[0, 0, wide, 1]],
     wide,

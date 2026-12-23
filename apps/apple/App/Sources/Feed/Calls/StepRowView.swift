@@ -24,7 +24,7 @@ struct StepRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.move) { focus.row = open ? nil : key }
+                withAnimation(.settle) { focus.row = open ? nil : key }
             } label: {
                 header
             }

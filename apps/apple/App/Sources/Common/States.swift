@@ -334,7 +334,7 @@ struct CardPressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .brightness(configuration.isPressed ? 0.03 : 0)
-            .animation(configuration.isPressed ? .fade : .move, value: configuration.isPressed)
+            .animation(configuration.isPressed ? .fade : .settle, value: configuration.isPressed)
     }
 }
 

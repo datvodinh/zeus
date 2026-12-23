@@ -196,7 +196,7 @@ const out = [
   ["apps/pwa/packages/ui/src/looks.gen.ts", looksTs],
   ["apps/pwa/app/src/components/glass/places.gen.ts", placesTs],
   ["apps/apple/Shared/Sources/Components/Look.gen.swift", looksSwift],
-  ["apps/apple/Shared/Sources/Glass/Places.gen.swift", placesSwift],
+  ["apps/apple/Shared/Sources/Mochi/Places.gen.swift", placesSwift],
   ["project/projects/icons.gen.go", go],
 ];
 for (const [path, text] of out) {

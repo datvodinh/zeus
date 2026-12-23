@@ -1,5 +1,6 @@
 import ClientKit
 import DesignSystem
+import Mochi
 import SwiftUI
 
 private var product: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "" }
@@ -17,7 +18,7 @@ struct WelcomeScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer()
-            Mochi(state: .hello, size: CGFloat(200).grown, entrance: true)
+            Face(mood: .hello, size: CGFloat(200).grown, seat: .large)
             Text("Welcome to \(product)")
                 .font(.scaled(size: 30, weight: .semibold))
                 .foregroundStyle(Theme.text)
@@ -79,7 +80,7 @@ struct NoOwnerScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer()
-            Mochi(state: .hello, size: CGFloat(160).grown, entrance: true)
+            Face(mood: .hello, size: CGFloat(160).grown, seat: .large)
             Text("This Broker Has No Owner Yet")
                 .font(.scaled(size: 26, weight: .semibold))
                 .foregroundStyle(Theme.text)

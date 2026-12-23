@@ -3,7 +3,8 @@
     import ClientKit
     import CoreFFI
     import DesignSystem
-    import SwiftUI
+    import Mochi
+import SwiftUI
 
     /// In the menu bar (mac-spec, Menu bar and Dock): what needs you, answerable right there, then what is working with
     /// its x/y and current step, and the way back to the window. This is the Mac's Follow on Lock Screen.
@@ -21,7 +22,7 @@
             VStack(alignment: .leading, spacing: 0) {
                 if questions.isEmpty, working.isEmpty {
                     VStack(spacing: 11) {
-                        Mochi(state: .idle, size: 126)
+                        Face(mood: .ready, size: 126, seat: .large)
                         Text("Nothing needs you").font(.mac(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
                     }
                     .frame(maxWidth: .infinity)

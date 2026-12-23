@@ -1,6 +1,7 @@
 import ClientKit
 import CoreFFI
 import DesignSystem
+import Mochi
 import SwiftUI
 
 /// Backup (component 56): a sealed copy of every project, kept by the broker and opened only by the recovery
@@ -37,7 +38,7 @@ struct BackupPage: View {
     private var off: some View {
         VStack(spacing: 12) {
             Spacer()
-            Mochi(state: .idle, size: 150)
+            Face(mood: .ready, size: 150, seat: .large)
             Text("A sealed copy\nof every project")
                 .font(.scaled(size: 19))
                 .foregroundStyle(Theme.text2)

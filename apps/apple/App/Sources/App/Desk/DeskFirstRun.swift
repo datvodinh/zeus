@@ -1,4 +1,5 @@
 import DesignSystem
+import Mochi
 import SwiftUI
 
 /// First run (mac-spec, First run): Mochi says hello in the main column, "Welcome to" the app, one tinted glass
@@ -24,7 +25,7 @@ struct DeskFirstRun: View {
 
     private var welcome: some View {
         VStack(spacing: 18) {
-            Mochi(state: .hello, size: CGFloat(300).grown, entrance: true)
+            Face(mood: .hello, size: CGFloat(300).grown, seat: .large)
             Text("Welcome to \(Self.product)")
                 .font(.mac(size: 27, weight: .semibold))
                 .foregroundStyle(Theme.text)

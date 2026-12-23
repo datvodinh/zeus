@@ -90,8 +90,9 @@ const files = execFileSync(
 const allowed = [
   /\.gen\.(swift|ts|css)$/,
   /\/gen\//,
-  /DesignSystem\/Theme\.swift$/,
+  /DesignSystem\/(Theme\/Theme|Old\/Old)\.swift$/,
   /Tokens\/Palette\.swift$/,
+  /Mochi\/Painter\.swift$/,
   /styles\/theme\.css$/,
   // Tests feed and assert color values; nothing they hold is drawn.
   /\.test\.tsx?$/,

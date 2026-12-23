@@ -251,8 +251,8 @@ struct ChatStatusLine: View {
             .padding(.horizontal, 14)
             .frame(height: CGFloat(32).kit)
             .glassEffect(Theme.glassOverContent, in: .capsule)
-            .animation(.move, value: working)
-            .animation(.move, value: needs)
+            .animation(.settle, value: working)
+            .animation(.settle, value: needs)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("chat-status")
     }

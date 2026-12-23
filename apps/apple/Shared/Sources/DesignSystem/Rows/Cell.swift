@@ -1,0 +1,85 @@
+import SwiftUI
+
+public struct Cell<Right: View>: View {
+    private let label: String
+    private let sub: String
+    private let mono: Bool
+    private let bold: Bool
+    private let chevron: Bool
+    private let danger: Bool
+    private let action: (() -> Void)?
+    private let right: Right
+
+    public init(
+        _ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, chevron: Bool = false, danger: Bool = false,
+        action: (() -> Void)? = nil, @ViewBuilder right: () -> Right
+    ) {
+        self.label = label
+        self.sub = sub
+        self.mono = mono
+        self.bold = bold
+        self.chevron = chevron
+        self.danger = danger
+        self.action = action
+        self.right = right()
+    }
+
+    public var body: some View {
+        if let action {
+            Button(action: action) { row }.buttonStyle(.row)
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
+        HStack(spacing: Kit.pick(12, pad: 12, mac: 10)) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(label)
+                    .words(mono ? .code : bold ? .strong : .body)
+                    .foregroundStyle(danger ? Theme.danger : Theme.text)
+                    .lineLimit(1)
+                if !sub.isEmpty {
+                    Text(sub).words(.sub).foregroundStyle(Theme.text2).lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            right
+                .font(.role(.body))
+                .foregroundStyle(Theme.text2)
+                .lineLimit(1)
+                .layoutPriority(0.5)
+            if chevron { Chevron() }
+        }
+        .row()
+    }
+}
+
+public struct Chevron: View {
+    public init() {}
+
+    public var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: CGFloat(Kit.pick(13, pad: 12, mac: 10)).grown, weight: .semibold))
+            .foregroundStyle(Theme.text3)
+            .accessibilityHidden(true)
+    }
+}
+
+extension Cell where Right == Text {
+    public init(
+        _ label: String, sub: String = "", value: String, mono: Bool = false, chevron: Bool = false, danger: Bool = false,
+        action: (() -> Void)? = nil
+    ) {
+        self.init(label, sub: sub, mono: mono, chevron: chevron, danger: danger, action: action) { Text(value) }
+    }
+}
+
+extension Cell where Right == EmptyView {
+    public init(
+        _ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, chevron: Bool = false, danger: Bool = false,
+        action: (() -> Void)? = nil
+    ) {
+        self.init(label, sub: sub, mono: mono, bold: bold, chevron: chevron, danger: danger, action: action) { EmptyView() }
+    }
+}

@@ -128,7 +128,6 @@ function eyes(c: Pen, head: Head, k: number) {
     const dots = Math.max(head.canvas.width / head.wide, Math.round(CELL * EYE_TALL * size * k));
     const cell = dots / k;
     const cells = cellsOf(e, head.open[i as 0 | 1], cell / (EYE_TALL * size));
-    if (!cells) continue;
     const looks = e.looks ? 1 : 0;
     const x = Math.round(((e.x - side * 0.315 + 0.13 * e.gaze[0] * looks) * EYE_WIDE) / cell);
     const y = Math.round(((e.z - 1.02 + 0.09 * e.gaze[1] * looks) * 125) / cell);

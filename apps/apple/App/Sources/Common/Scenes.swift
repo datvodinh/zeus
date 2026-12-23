@@ -41,7 +41,7 @@ struct StateScene: View {
             OnVisit {
                 start = Date()
                 visible = true
-                withAnimation(.move) { shown = true }
+                withAnimation(.settle) { shown = true }
             }
         )
         .onDisappear { visible = false }

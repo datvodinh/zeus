@@ -51,7 +51,7 @@ struct RevealScroll: ViewModifier {
             proxy.scrollTo(id, anchor: .center)
             try? await Task.sleep(for: .milliseconds(150))
             guard !Task.isCancelled else { return }
-            withAnimation(.move) { proxy.scrollTo(id, anchor: .center) }
+            withAnimation(.settle) { proxy.scrollTo(id, anchor: .center) }
             done(id)
         }
     }

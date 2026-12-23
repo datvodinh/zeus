@@ -21,6 +21,7 @@ const MEDIA =
   /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
 const MEDIA_HOMES = [
   /^apps\/apple\/[^/]+\/Resources\//, // the Apple apps' bundles
+  /^apps\/apple\/Shared\/Sources\/Mochi\/Pictures\//, // the mascot, for the apps and the widgets
   /^apps\/pwa\/app\/src\/assets\//, // the web app's bundle
   /^apps\/pwa\/app\/public\//,
   /^apps\/landing\/public\//, // the landing page's screens and films

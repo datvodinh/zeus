@@ -1,6 +1,7 @@
 import ClientKit
 import Components
 import DesignSystem
+import Mochi
 import SwiftUI
 
 struct Root: View {
@@ -250,7 +251,7 @@ struct SheetKey: Identifiable, Hashable {
 private struct ConnectingView: View {
     var body: some View {
         VStack(spacing: 0) {
-            Mochi(state: .working, size: CGFloat(200).grown)
+            Face(mood: .work, size: CGFloat(200).grown, seat: .large)
             Text("Connecting to your machines")
                 .font(.scaled(size: 24, weight: .semibold))
                 .foregroundStyle(Theme.text)

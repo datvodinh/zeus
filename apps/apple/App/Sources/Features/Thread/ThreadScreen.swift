@@ -187,12 +187,12 @@ struct ThreadScreen: View {
     private var frameOpen: Bool { nav.frame == id }
 
     private func openFrame() {
-        withAnimation(.panelIn) { nav.frame = id }
+        withAnimation(.travel) { nav.frame = id }
     }
 
     private func closeFrame() {
         guard frameOpen else { return }
-        withAnimation(.panelOut) { nav.frame = nil }
+        withAnimation(.settle) { nav.frame = nil }
     }
 
     private func act(_ action: String, undo: Bool = true) async {

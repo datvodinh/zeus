@@ -72,7 +72,7 @@ struct DeskRoot: View {
             width = $0
         }
         .onChange(of: cols.sidebarHidden(paneOpen: pane, width: Double(width)), initial: true) { _, hide in
-            withAnimation(.move) { columns = hide ? .detailOnly : .all }
+            withAnimation(.settle) { columns = hide ? .detailOnly : .all }
         }
         .onAppear {
             // Only on launch: an iPad that comes back from its compact width carries its own pane (`Nav.lay`).
@@ -161,7 +161,7 @@ struct DeskPaneColumn: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .animation(.move, value: nav.projectsPath)
+        .animation(.settle, value: nav.projectsPath)
         .clipped()
         .id(project)
         .background(Theme.bg.ignoresSafeArea())

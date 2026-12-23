@@ -24,7 +24,7 @@ struct CallsLine: View {
             let open = focus?.group == id
             VStack(alignment: .leading, spacing: 8) {
                 Button {
-                    withAnimation(.move) { if open { focus?.close() } else { focus?.open(id, shown) } }
+                    withAnimation(.settle) { if open { focus?.close() } else { focus?.open(id, shown) } }
                 } label: {
                     words(line, open: open)
                         #if !os(iOS)

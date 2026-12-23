@@ -85,7 +85,7 @@ struct FeedScroll<Content: View, Top: View>: View {
             .overlay(alignment: .bottom) {
                 if let jump {
                     Button {
-                        withAnimation(.move) { proxy.scrollTo(jump.id, anchor: .center) }
+                        withAnimation(.settle) { proxy.scrollTo(jump.id, anchor: .center) }
                     } label: {
                         HStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.onAccent).frame(width: 9, height: 9)
@@ -165,7 +165,7 @@ extension FeedScroll {
             Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
             return
         }
-        withAnimation(.move) {
+        withAnimation(.settle) {
             proxy.scrollTo("bottom", anchor: .bottom)
         } completion: {
             proxy.scrollTo("bottom", anchor: .bottom)

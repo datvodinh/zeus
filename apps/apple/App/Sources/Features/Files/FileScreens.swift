@@ -342,7 +342,7 @@ struct FilesScreen: View {
         let before = Set(recent.map { "\($0.path)@\($0.version)" })
         let new = loaded ? rec.filter { !before.contains("\($0.path)@\($0.version)") }.map(\.path) : []
         held = nil
-        withAnimation(.move) {
+        withAnimation(.settle) {
             entries = got
             recent = rec
         }

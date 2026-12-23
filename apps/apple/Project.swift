@@ -58,7 +58,7 @@ let appInfo: [String: Plist.Value] = [
     "NSMicrophoneUsageDescription": "The microphone is on only while you dictate a message.",
     "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into the message you send.",
     // Confirming a sensitive step (a real screen, a production approval) signs with a key in the Secure Enclave.
-    "NSFaceIDUsageDescription": "Face ID confirms it\u{2019}s you before a sensitive step, such as showing a computer\u{2019}s real screen.",
+    "NSFaceIDUsageDescription": "Face ID confirms it\u{2019}s you before a sensitive step, such as showing a machine\u{2019}s real screen.",
 ]
 
 let sources: SourceFilesList = ["App/Sources/**"]
@@ -79,8 +79,8 @@ let project = Project(
             deploymentTargets: .iOS("26.0"),
             infoPlist: info(appInfo.merging([
                 "UILaunchScreen": ["UIColorName": "LaunchBackground"],
-                // Geist Mono for times, amounts, counts and commands (SIL Open Font License, App/Resources/Fonts).
-                "UIAppFonts": ["GeistMono-Regular.ttf", "GeistMono-Medium.ttf", "GeistMono-SemiBold.ttf"],
+                // Commands and code (SIL Open Font License, App/Resources/Fonts).
+                "UIAppFonts": ["JetBrainsMonoNL-Medium.ttf", "JetBrainsMonoNL-Bold.ttf"],
                 "PasskeyHosts": .array(brokerHosts.map { .string($0) }),
                 "NSSupportsLiveActivities": true,
             ]) { _, new in new }),
@@ -110,7 +110,7 @@ let project = Project(
             infoPlist: info(appInfo.merging([
                 "PasskeyHosts": .array([]),
                 "LSApplicationCategoryType": "public.app-category.developer-tools",
-                // Geist Mono on the Mac: the fonts sit at the top of the bundle's Resources.
+                // On the Mac the fonts sit at the top of the bundle's Resources.
                 "ATSApplicationFontsPath": ".",
             ]) { _, new in new }),
             sources: sources,
@@ -133,10 +133,11 @@ let project = Project(
             infoPlist: info([
                 "CFBundleDisplayName": .string(displayName),
                 "AppGroup": .string(appGroup),
+                "UIAppFonts": ["JetBrainsMonoNL-Medium.ttf"],
                 "NSExtension": ["NSExtensionPointIdentifier": "com.apple.widgetkit-extension"],
             ]),
             sources: ["Widgets/Sources/**"],
-            resources: ["Widgets/Resources/**"],
+            resources: ["Widgets/Resources/**", "App/Resources/Fonts/JetBrainsMonoNL-Medium.ttf"],
             entitlements: .dictionary([
                 "com.apple.security.application-groups": [.string(appGroup)],
             ]),

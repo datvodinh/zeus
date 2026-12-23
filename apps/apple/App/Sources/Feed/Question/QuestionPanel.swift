@@ -40,7 +40,7 @@ struct QuestionPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             if folded {
                 FoldedQuestion(q: q, from: from, shown: shown, undo: heldUndo) {
-                    withAnimation(.move) { peek = true }
+                    withAnimation(.settle) { peek = true }
                 }
                 .transition(.opacity)
             } else if answered || closed {
@@ -61,7 +61,7 @@ struct QuestionPanel: View {
         }
         .padding(card ? 8 : 0)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(card ? Theme.bg2 : .clear))
-        .animation(.move, value: folded)
+        .animation(.settle, value: folded)
         .onAppear { if picked.count != q.items.count { picked = q.items.map { _ in AnswerVm(chosen: [], text: "") } } }
         .onChange(of: q.state) { _, s in
             if s != "open" {
@@ -118,7 +118,7 @@ struct QuestionPanel: View {
         }
         .overlay(alignment: .topTrailing) {
             Button {
-                withAnimation(.move) { peek = false }
+                withAnimation(.settle) { peek = false }
             } label: {
                 Image(systemName: "chevron.up")
                     .font(.scaled(size: 14, weight: .semibold))

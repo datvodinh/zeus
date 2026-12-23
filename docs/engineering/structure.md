@@ -304,10 +304,11 @@ version of a binary file for good, so one screenshot pass costs megabytes that n
 
 | What | Where |
 | --- | --- |
-| Apple app and widget resources (Mochi loops and posters, app icon, avatars, fonts) | `apps/apple/*/Resources/` |
+| Apple app and widget resources (app icon, menu bar icons, agents' marks, fonts) | `apps/apple/*/Resources/` |
+| The mascot's pictures for the Apple apps and widgets | `apps/apple/Shared/Sources/Mochi/Pictures/` |
 | Web app assets | `apps/pwa/app/src/assets/`, `apps/pwa/app/public/` |
 | Landing page screens and films | `apps/landing/public/` (the business page's own set in `public/business/`) |
-| Desktop app icons | `apps/pwa/desktop/src-tauri/icons/` |
+| Desktop app icons, and its own start page | `apps/pwa/desktop/src-tauri/icons/`, `apps/pwa/desktop/src-tauri/server/` |
 | Pictures the README shows | `docs/readme/` |
 
 The check fails on any `.png .jpg .gif .webp .svg .ico .icns .mov .mp4 .webm .pdf .zip .ttf .otf .woff` (and

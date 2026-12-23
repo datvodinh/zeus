@@ -400,7 +400,7 @@ struct ArtifactScreen: View {
 
     private func fillButton(_ a: ArtifactVm) -> some View {
         Button {
-            withAnimation(.move) { nav.fill = filled == nil ? held ?? a : nil }
+            withAnimation(.settle) { nav.fill = filled == nil ? held ?? a : nil }
         } label: {
             Image(systemName: filled == nil ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
                 .font(.scaled(size: 16, weight: .semibold))

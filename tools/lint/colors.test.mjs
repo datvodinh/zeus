@@ -229,7 +229,7 @@ test("the theme files, generated files and files outside the apps may write colo
     "apps/pwa/app/src/styles/theme.css": ":root { --bg: #000000; }\n",
     "apps/pwa/packages/ui/src/tokens.gen.css": ":root { --bg: #000; }\n",
     "apps/pwa/packages/ui/src/gen/x.ts": 'export const c = "#fff";\n',
-    "apps/apple/App/Sources/DesignSystem/Theme.swift": "let bg = Color(hex: 0x000000)\n",
+    "apps/apple/Shared/Sources/DesignSystem/Theme/Theme.swift": "let bg = Color(hex: 0x000000)\n",
     "apps/apple/Shared/Sources/Tokens/Palette.swift": "let bg = Color(red: 0, green: 0, blue: 0)\n",
     "apps/apple/Shared/Sources/Palette.gen.swift": "let bg = Color.black\n",
     "apps/landing/src/a.css": ".a { color: #fff; }\n",

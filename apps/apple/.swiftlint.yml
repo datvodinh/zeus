@@ -122,8 +122,9 @@ custom_rules:
     name: "Colors come from Theme"
     regex: '(?<!weight: )(?<![\w\)\]])(Color)?\.(white|black)\b|\b(Color|UIColor|NSColor)\((red|white|hue|hex|\.sRGB|srgbRed|calibratedRed|displayP3Red):'
     excluded:
-      - ".*/DesignSystem/Theme\\.swift"
+      - ".*/DesignSystem/Theme/Theme\\.swift"
       - ".*/Tokens/Palette\\.swift"
+      - ".*/Mochi/Painter\\.swift"
     excluded_match_kinds:
       - comment
       - doccomment

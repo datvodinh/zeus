@@ -57,7 +57,7 @@ struct BriefText: View {
                 }
             if folds {
                 Button {
-                    withAnimation(.move) { BriefFolds.shared.toggle(id) }
+                    withAnimation(.settle) { BriefFolds.shared.toggle(id) }
                 } label: {
                     Text(open ? "Show less" : "Show more")
                         .font(.scaled(size: Theme.mac ? 13 : 15, weight: .medium))

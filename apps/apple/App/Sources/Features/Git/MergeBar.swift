@@ -55,7 +55,7 @@ struct MergeBar: ViewModifier {
                     .padding(.bottom, nav.desk ? 20 : 4)
                 }
             }
-            .animation(.move, value: asking)
+            .animation(.settle, value: asking)
             .onChange(of: p?.state) { _, _ in asking = false }
     }
 }

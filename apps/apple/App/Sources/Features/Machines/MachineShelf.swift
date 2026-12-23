@@ -16,7 +16,7 @@ struct MachineShelf: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Header(text: "Machines", action: list.count > 2 ? (all ? "Show Less" : "See All") : nil) {
-                withAnimation(.move) { all.toggle() }
+                withAnimation(.settle) { all.toggle() }
             }
             if all {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.S.cardGap), GridItem(.flexible())], spacing: Theme.S.cardGap) {

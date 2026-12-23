@@ -15,7 +15,7 @@ final class PlanShown {
     /// Opens as a panel and closes quicker than it came.
     func set(_ open: Bool) {
         guard open != self.open else { return }
-        withAnimation(.panel(opening: open)) { self.open = open }
+        withAnimation(open ? .travel : .settle) { self.open = open }
     }
 }
 

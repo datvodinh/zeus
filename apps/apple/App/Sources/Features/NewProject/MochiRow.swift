@@ -34,7 +34,7 @@
                                 .contentShape(Rectangle())
                                 .onTapGesture {
                                     moving = true
-                                    withAnimation(.move) { show(i) }
+                                    withAnimation(.settle) { show(i) }
                                 }
                         }
                     }

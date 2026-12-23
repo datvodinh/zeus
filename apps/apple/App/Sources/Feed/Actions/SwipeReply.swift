@@ -35,7 +35,7 @@ struct SwipeReply: ViewModifier {
                                 MessageActions.shared.reply(ref)
                                 nav.focusComposer += 1
                             }
-                            withAnimation(.move) { dx = 0 }
+                            withAnimation(.settle) { dx = 0 }
                         }
                     )
                     .sensoryFeedback(.impact(weight: .light), trigger: dx >= Self.reach) { was, now in !was && now }

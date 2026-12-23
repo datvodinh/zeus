@@ -47,7 +47,7 @@ final class MessageActions {
     func delete(_ m: MessageRef, model: AppModel) {
         if editing?.id == m.id { editing = nil }
         if replying?.id == m.id { replying = nil }
-        withAnimation(.move) { _ = deleting.insert(m.id) }
+        withAnimation(.settle) { _ = deleting.insert(m.id) }
         timers[m.id]?.cancel()
         timers[m.id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.undoSeconds))
@@ -78,7 +78,7 @@ final class MessageActions {
     func undo(_ id: String) {
         timers[id]?.cancel()
         timers[id] = nil
-        _ = withAnimation(.move) { deleting.remove(id) }
+        _ = withAnimation(.settle) { deleting.remove(id) }
     }
 
     func edit(_ m: MessageRef) {

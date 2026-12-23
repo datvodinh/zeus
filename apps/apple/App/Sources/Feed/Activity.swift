@@ -165,7 +165,7 @@ struct ThoughtRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Button {
-                withAnimation(.move) { open.toggle() }
+                withAnimation(.settle) { open.toggle() }
             } label: {
                 HStack(spacing: Theme.mac ? 4 : 6) {
                     Text("Thought for \(Act.span(ms))").foregroundStyle(Theme.mac ? Theme.text3 : Theme.text2)

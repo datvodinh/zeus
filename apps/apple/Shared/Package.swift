@@ -18,9 +18,9 @@ let package = Package(
     name: "Shared",
     platforms: [.iOS("26.0"), .macOS("26.0")],
     products: (core
-        ? [.library(name: "Shared", targets: ["AppRules", "ClientKit", "CoreFFI", "Wire", "Tokens", "Components", "DesignSystem", "Glance"])]
+        ? [.library(name: "Shared", targets: ["AppRules", "ClientKit", "CoreFFI", "Wire", "Tokens", "Components", "Mochi", "DesignSystem", "Glance"])]
         : []) + [
-            .library(name: "Glance", targets: ["Glance", "Tokens"]),
+            .library(name: "Glance", targets: ["Glance", "Tokens", "Components", "Mochi"]),
         ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-protobuf.git", exact: "1.39.0"),
@@ -31,8 +31,10 @@ let package = Package(
         .testTarget(name: "AppRulesTests", dependencies: ["AppRules"]),
         .target(name: "Tokens"),
         .target(name: "Components", dependencies: ["Tokens"]),
-        // Theme, cells, controls, chips, Mochi and text size. Depends on Tokens and AppRules only, so it cannot reach the client.
-        .target(name: "DesignSystem", dependencies: ["AppRules", "Tokens"]),
+        // Glass, the mascot: its moods, eyes, springs and pictures.
+        .target(name: "Mochi", dependencies: ["Components"], resources: [.copy("Pictures")]),
+        // Theme, type, rows, buttons and sheets. It cannot reach the client.
+        .target(name: "DesignSystem", dependencies: ["AppRules", "Tokens", "Components", "Mochi"]),
         .target(name: "Wire", dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]),
         .target(name: "Glance"),
     ] + (core ? client : [])

@@ -110,7 +110,7 @@ struct MachineAskPage: View {
         let all = picked + [choice]
         error = ""
         guard all.count >= q.machines.count else {
-            withAnimation(.move) { picked = all }
+            withAnimation(.settle) { picked = all }
             return
         }
         let answers = all.map { AnswerVm(chosen: [Int32($0)], text: "") }

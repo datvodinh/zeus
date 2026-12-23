@@ -50,7 +50,7 @@ struct NewScheduleSheet: View {
                     .accessibilityIdentifier("schedule-what")
                 WrapChips {
                     ForEach(Self.repeats, id: \.0) { k, label in
-                        Chip(title: label, primary: when == k) { withAnimation(.move) { when = k } }
+                        Chip(title: label, primary: when == k) { withAnimation(.settle) { when = k } }
                             .accessibilityIdentifier("repeat-\(k)")
                     }
                 }

@@ -53,7 +53,7 @@ struct MachinesSwitch: View {
             ForEach(MachinesPage.allCases, id: \.self) { p in
                 let on = page == p
                 Button {
-                    withAnimation(.move) { page = p }
+                    withAnimation(.settle) { page = p }
                 } label: {
                     Text(p.rawValue)
                         .font(.scaled(size: 15, weight: .semibold))
