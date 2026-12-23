@@ -12,10 +12,12 @@ import (
 	"time"
 )
 
-// Proc is a process. Its number is given to another one some time after it ended, when it started is not.
+// Proc is a process. Its number is given to another one some time after it ended, its id is not while the computer runs.
 type Proc struct {
-	PID   int   `json:"pid"`
-	Start int64 `json:"start"`
+	PID int   `json:"pid"`
+	ID  int64 `json:"id"`
+	// Program is another one for each program that the process ran, on macOS.
+	Program int64 `json:"program,omitempty"`
 }
 
 // Mark is what has to be written down to end a process later, with all that it started.

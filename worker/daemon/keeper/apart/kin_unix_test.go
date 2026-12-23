@@ -3,8 +3,10 @@
 package apart
 
 import (
+	"errors"
 	"os"
 	"slices"
+	"syscall"
 	"testing"
 	"time"
 
@@ -12,7 +14,11 @@ import (
 )
 
 func alive(pid int) bool {
-	e, ok := table()[pid]
+	t, err := table()
+	if err != nil {
+		panic(err)
+	}
+	e, ok := t[pid]
 	return ok && !e.dead
 }
 
@@ -22,27 +28,24 @@ func leads(pid int) bool {
 	return err == nil && sid == pid
 }
 
-// One that goes on starting others is held before anything is ended, or there could always be one more.
+// One that goes on starting others does so while it is ended, and there could always be one more.
 func TestOneThatGoesOnStartingOthers(t *testing.T) {
 	t.Parallel()
 	for range 8 {
-		t.Run("", func(t *testing.T) {
-			t.Parallel()
-			dir := t.TempDir()
-			cmd := as("starts", dir)
-			if err := cmd.Start(); err != nil {
-				t.Fatal(err)
-			}
-			k := family(nobody, self(cmd.Process.Pid))
-			t.Cleanup(func() { k.end(); _ = cmd.Wait() })
-			until(t, "some others", func() bool { return len(noted(dir)) > 10 })
-			k.end()
-			// One that was missed says so by then.
-			time.Sleep(300 * time.Millisecond)
-			if some := living(append(noted(dir), cmd.Process.Pid)); len(some) > 0 {
-				t.Fatalf("left: %v", some)
-			}
-		})
+		dir := t.TempDir()
+		cmd := as("starts", dir)
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		k := family(self(cmd.Process.Pid))
+		t.Cleanup(func() { k.end(); _ = cmd.Wait() })
+		until(t, "some others", func() bool { return len(noted(dir)) > 10 })
+		k.end()
+		// One that was missed says so by then.
+		time.Sleep(300 * time.Millisecond)
+		if some := living(append(noted(dir), cmd.Process.Pid)); len(some) > 0 {
+			t.Fatalf("left: %v", some)
+		}
 	}
 }
 
@@ -55,10 +58,10 @@ func TestOneLookFindsAll(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := self(cmd.Process.Pid)
-	t.Cleanup(func() { family(nobody, first).end(); _ = cmd.Wait() })
+	t.Cleanup(func() { family(first).end(); _ = cmd.Wait() })
 	until(t, "a chain", func() bool { return len(noted(dir)) == 5 })
 	for range 20 {
-		k := family(nobody, first)
+		k := family(first)
 		if news := k.look(); !news || len(k.list()) != 5 {
 			t.Fatalf("it finds %v (%v)", k.list(), news)
 		}
@@ -71,13 +74,8 @@ func TestOneLookFindsAll(t *testing.T) {
 // One that has ended and that nobody asked yet how is not there any more.
 func TestTheDeadAreNoKin(t *testing.T) {
 	t.Parallel()
-	cmd := as("leaf", t.TempDir())
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	pid := cmd.Process.Pid
-	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
-	before, after := family(os.Getpid()), family(os.Getpid())
+	pid := leaf(t)
+	before, after := children(), children()
 	is := func(k *kin) bool {
 		k.look()
 		return slices.ContainsFunc(k.list(), func(p Proc) bool { return p.PID == pid })
@@ -85,7 +83,7 @@ func TestTheDeadAreNoKin(t *testing.T) {
 	if !is(before) {
 		t.Fatal("a child is kin")
 	}
-	_ = cmd.Process.Kill()
+	_ = syscall.Kill(pid, syscall.SIGKILL)
 	until(t, "its end", func() bool { return !alive(pid) })
 	if is(before) || is(after) {
 		t.Fatal("it is dead")
@@ -94,14 +92,65 @@ func TestTheDeadAreNoKin(t *testing.T) {
 
 func TestSomeProcessesAreNeverOurs(t *testing.T) {
 	t.Parallel()
-	for pid, want := range map[int]bool{-1: false, 0: false, 1: false, os.Getpid(): false, os.Getppid(): true} {
-		if got := len(family(nobody, self(pid)).list()) == 1; got != want {
-			t.Errorf("%d: %v", pid, got)
+	parent := self(os.Getppid())
+	is := func(k *kin, p Proc) bool { k.look(); return slices.Contains(k.list(), p) }
+	if k := family(parent); !is(k, parent) || is(k, self(os.Getpid())) {
+		t.Error("whose parent is ended, that one alone is")
+	}
+	for _, p := range []Proc{{PID: parent.PID}, self(-1), self(0), self(1), self(os.Getpid())} {
+		if is(family(p), p) {
+			t.Errorf("%+v", p)
 		}
 	}
-	k := family(nobody, self(os.Getppid()))
-	k.look()
-	if slices.Contains(k.list(), self(os.Getpid())) {
-		t.Error("this process, that comes from one that is ended")
+}
+
+var errLook = errors.New("too many open files")
+
+// Nothing is over when a look fails, or when it finds nobody: it may have come too early. And nobody is ended for a
+// number that somebody else had.
+func TestTheLastOneIsFoundLate(t *testing.T) {
+	t.Parallel()
+	for _, fails := range []int{0, 50} {
+		t.Run("", func(t *testing.T) {
+			t.Parallel()
+			late, other := []int{leaf(t), leaf(t)}, leaf(t)
+			next, looks, gone := -1, 0, Proc{PID: other, ID: 7}
+			k := family(gone)
+			k.table = func() (map[int]entry, error) {
+				if looks++; looks <= fails {
+					return nil, errLook
+				}
+				t, err := table()
+				if next >= 0 && next < len(late) {
+					if e := t[late[next]]; e.PID > 0 && !e.dead {
+						e.by = gone
+						t[e.PID] = e
+						return t, err
+					}
+				}
+				// This one finds nobody, and the look after it does.
+				next++
+				return t, err
+			}
+			k.end()
+			if some := living(late); len(some) > 0 || !alive(other) || looks > fails+100 {
+				t.Fatalf("after %d looks %v live, and the other one: %v", looks, some, alive(other))
+			}
+		})
 	}
+}
+
+// Who was there at the last look is ended, whether or not there is ever another look.
+func TestLooksThatFailForGood(t *testing.T) {
+	t.Parallel()
+	pid, looks := leaf(t), 0
+	k := family(self(pid))
+	k.table = func() (map[int]entry, error) {
+		if looks++; looks > 1 {
+			return nil, errLook
+		}
+		return table()
+	}
+	k.end()
+	until(t, "its end", func() bool { return !alive(pid) })
 }

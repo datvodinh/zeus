@@ -3,6 +3,7 @@ package apart
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net"
@@ -113,7 +114,7 @@ type Group struct {
 // Group makes one.
 func (d *Den) Group(name string) (*Group, error) {
 	if d.dir == "" {
-		return &Group{kin: family(os.Getpid())}, nil
+		return &Group{kin: children()}, nil
 	}
 	g := &Group{dir: filepath.Join(d.dir, name)}
 	err := os.Mkdir(g.dir, 0o700)
@@ -200,25 +201,62 @@ func each(dir string, do func(pid int)) {
 	})
 }
 
-func table() map[int]entry {
-	t := map[int]entry{}
-	es, _ := os.ReadDir("/proc")
+func table() (map[int]entry, error) {
+	es, err := os.ReadDir("/proc")
+	if err != nil {
+		return nil, err
+	}
+	t := make(map[int]entry, len(es))
 	for _, e := range es {
 		pid, err := strconv.Atoi(e.Name())
 		if err != nil {
 			continue
 		}
 		b, err := os.ReadFile("/proc/" + e.Name() + "/stat")
+		switch {
+		case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ESRCH), errors.Is(err, fs.ErrPermission):
+			continue // it ended in between, or it is none of our business
+		case err != nil:
+			return nil, err
+		}
 		// The name, in brackets, may have anything in it.
 		f := strings.Fields(string(b[bytes.LastIndexByte(b, ')')+1:]))
-		if err != nil || len(f) < 20 {
+		if len(f) < 20 {
 			continue
 		}
 		parent, _ := strconv.Atoi(f[1])
 		start, _ := strconv.ParseInt(f[19], 10, 64)
-		t[pid] = entry{parent: parent, start: start, dead: f[0] == "Z" || f[0] == "X"}
+		// A number has 22 bits at most, and it is not given to another one within the same hundredth of a second.
+		t[pid] = entry{
+			PID: pid, ID: start<<22 | int64(pid), by: Proc{PID: parent}, dead: f[0] == "Z" || f[0] == "X",
+		}
 	}
-	return t
+	for pid, e := range t {
+		e.by.ID = t[e.by.PID].ID
+		t[pid] = e
+	}
+	return t, nil
+}
+
+// hold stops those that it has not stopped yet: one that runs could start another while they are ended, and nobody says
+// who started one that is alone. What it asked the system for before that still comes, and that can be one more process.
+// So it takes ten looks in a row that find nobody new.
+func (k *kin) hold() {
+	for calm, looks := 10, 0; looks < 200; looks++ {
+		for id, p := range k.known {
+			if !k.held[id] {
+				_ = syscall.Kill(p.PID, syscall.SIGSTOP)
+				k.held[id], calm = true, 0
+			}
+		}
+		if calm == 10 {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+		if _, err := k.scan(); err == nil {
+			calm++
+		}
+	}
 }
 
 // Boot is another one each time this computer was started.

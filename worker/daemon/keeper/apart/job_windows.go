@@ -69,7 +69,7 @@ func Here(string) (*Den, error) {
 
 // Mark is how this process is ended by another one, later.
 func (*Den) Mark() Mark {
-	return Mark{PID: os.Getpid(), Start: started(windows.CurrentProcess())}
+	return Mark{PID: os.Getpid(), ID: started(windows.CurrentProcess())}
 }
 
 func started(h windows.Handle) int64 {
@@ -157,7 +157,7 @@ func (m *Mark) End(string) {
 		return
 	}
 	defer func() { _ = windows.CloseHandle(h) }()
-	if started(h) == m.Start {
+	if started(h) == m.ID {
 		_ = windows.TerminateProcess(h, 1)
 		_, _ = windows.WaitForSingleObject(h, 5000)
 	}

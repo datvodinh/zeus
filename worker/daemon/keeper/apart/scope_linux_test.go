@@ -69,3 +69,26 @@ func TestAGroupOfAnOlderLinux(t *testing.T) {
 		t.Fatalf("of %v there are %v", all, some)
 	}
 }
+
+// What a process was starting when it was stopped may take a while to be there, and only as long as that process is there
+// does anybody know where it came from.
+func TestOneThatWasBeingStartedIsFound(t *testing.T) {
+	t.Parallel()
+	first, child, looks := leaf(t), leaf(t), 0
+	k := family(self(first))
+	k.table = func() (map[int]entry, error) {
+		if looks++; looks > 1 && looks < 15 {
+			return nil, errLook
+		}
+		t, err := table()
+		e := t[child]
+		if e.by = (Proc{PID: 1}); looks >= 20 && !t[first].dead {
+			e.by = t[first].Proc
+		}
+		t[child] = e
+		return t, err
+	}
+	if k.end(); alive(first) || alive(child) {
+		t.Fatalf("after %d looks: the first one %v, its child %v", looks, alive(first), alive(child))
+	}
+}
