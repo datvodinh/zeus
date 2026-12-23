@@ -6,13 +6,11 @@ import (
 	"sync"
 	"time"
 
-	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/desktops"
-	"example.com/app/worker/daemon/egress"
+	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/harness"
-	"example.com/app/worker/daemon/runenv"
 	"example.com/app/worker/daemon/utils/spool"
 )
 
@@ -31,24 +29,17 @@ type run struct {
 	// halt closes when the run is told to stop.
 	halt chan struct{}
 
-	mu     sync.Mutex
-	proc   harness.Process
-	sock   *toolsock.Server
-	egress *egress.Proxy
-	agent  *runenv.Agent // the run's SSH agent, holding the private keys it leased; nil when it has none
-	// envFile is the run's file of connector values (envPath), empty when it has none; redact hides its values.
-	envFile   string
-	redact    *runenv.Redactor
-	fileTimer *time.Timer
-	fileMu    sync.Mutex // one write of the file at a time
-	session   string
-	accepted  bool
-	login     string
-	stopped   string // why we ended the process ourselves
-	turn      bool   // a turn is running: from a message until its turn end
-	idle      *time.Timer
-	ended     chan struct{}
-	early     []string // messages that arrived before the harness started
+	mu       sync.Mutex
+	proc     harness.Process
+	doors    *doors.Doors // what the harness reaches outside its folder
+	session  string
+	accepted bool
+	login    string
+	stopped  string // why we ended the process ourselves
+	turn     bool   // a turn is running: from a message until its turn end
+	idle     *time.Timer
+	ended    chan struct{}
+	early    []string // messages that arrived before the harness started
 
 	// desk is the run's own sandbox desktop (nil where the computer runs none); a computer thread boots it at the
 	// start, any other agent at its first computer_* call. host: desk is the computer's real screen, lent to this run
@@ -134,8 +125,7 @@ func (r *run) pump(ctx context.Context) {
 				}
 				r.stageUp(ctx)
 			}
-			r.redactEvent(it.Event)
-			r.spool.Add(it.Event)
+			r.tell(it.Event)
 			r.toolStep(it.Event)
 			if it.Event.GetTurnEnd() != nil {
 				r.setTurn(false)
@@ -154,6 +144,21 @@ func (r *run) pump(ctx context.Context) {
 	}
 	r.drain(ctx)
 	r.finish(ctx, state, msg)
+}
+
+// tell adds an event to what the thread keeps, without the values of the run's connections.
+func (r *run) tell(ev *pb.StreamEvent) {
+	if r.doors != nil {
+		r.doors.Hide(ev)
+	}
+	r.spool.Add(ev)
+}
+
+func (r *run) hidden(s string) string {
+	if r.doors == nil {
+		return s
+	}
+	return r.doors.Hidden(s)
 }
 
 // drain waits for the broker to take the last events (bounded so a lost broker can't hold the run forever).
@@ -176,28 +181,12 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 		close(r.ended)
 	}
 	r.setTurn(false)
-	if r.egress != nil {
-		r.egress.Close()
+	if r.doors != nil {
+		r.doors.Close()
 	}
-	if r.fileTimer != nil {
-		r.fileTimer.Stop()
-	}
-	// A connection allowed while the run ends writes nothing after this (relet checks ended under fileMu).
-	r.fileMu.Lock()
-	r.dropFile()
-	r.mu.Lock()
-	a := r.agent
-	r.mu.Unlock()
-	if a != nil {
-		a.Close()
-	}
-	r.fileMu.Unlock()
 	r.mu.Lock()
 	sess := r.session
 	r.mu.Unlock()
-	if r.sock != nil {
-		r.sock.Close()
-	}
 	if r.host {
 		r.desk.Release(r.id)
 	} else if r.desk != nil {
@@ -312,6 +301,3 @@ func (r *run) stop(reason string) {
 		p.Kill()
 	}
 }
-
-// networkWait is how long a connection is held while policy decides (only "ask every step" holds it on a card).
-const networkWait = 2 * time.Minute

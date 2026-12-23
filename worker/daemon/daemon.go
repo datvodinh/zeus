@@ -26,6 +26,7 @@ import (
 	"example.com/app/worker/daemon/bucket"
 	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/desktops"
+	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/editor"
 	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/host"
@@ -177,7 +178,7 @@ func (d *Daemon) Facts() *pb.Machine {
 func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
 	m := &pb.Machine{
-		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: runner.SandboxBin() != "",
+		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
 		Hardware: hardware.Info(), Editor: editor.Offered(cfg.EditorCmd),
 	}

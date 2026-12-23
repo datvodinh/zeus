@@ -1,4 +1,4 @@
-package runner
+package doors
 
 import (
 	"os"
@@ -19,12 +19,11 @@ func after(args []string, flag string, n int) [][]string {
 	return out
 }
 
-func TestSandboxPrefixHidesTheHomeAndStateAndLeavesOnlyTheBridgeAsNetwork(t *testing.T) {
+func TestAFilesJailHidesTheHomeAndStateAndLeavesOnlyTheBridgeAsNetwork(t *testing.T) {
 	t.Parallel()
 	state := filepath.Join(t.TempDir(), "state")
-	d := &Runner{runs: map[string]*run{}, cfg: Config{Dir: state, Self: "/opt/daemon/daemon", Repos: map[string]string{"web": "/src/web", "api": "/src/api"}}}
-	r := newRun(d, assigned("r1", "script"))
-	args := r.sandboxPrefix("/work/th_r1", "/tmp/ae-r1.sock")
+	j := Jail{Kind: Files, Hide: []string{state}, Show: []string{"/src/web", "/src/api", "/src/web"}}
+	args := j.prefix("/opt/daemon/daemon", "/work/th_r1", "/tmp/ae-r1.sock")
 	for _, flag := range []string{"--die-with-parent", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--new-session"} {
 		if !slices.Contains(args, flag) {
 			t.Errorf("the sandbox runs without %s", flag)
@@ -48,10 +47,10 @@ func TestSandboxPrefixHidesTheHomeAndStateAndLeavesOnlyTheBridgeAsNetwork(t *tes
 	}
 	binds := after(args, "--bind", 2)
 	if len(binds) != 2 || !slices.Equal(binds[0], []string{"/work/th_r1", "/work/th_r1"}) || !slices.Equal(binds[1], []string{"/tmp/ae-r1.sock", sockInside}) {
-		t.Errorf("writable binds = %v, want the run's folder and the proxy socket only", binds)
+		t.Errorf("writable binds = %v, want the program's folder and the proxy socket only", binds)
 	}
 	if got := after(args, "--ro-bind-try", 2); len(got) != 2 || got[0][0] != "/src/api" || got[1][0] != "/src/web" {
-		t.Errorf("checkouts = %v, want both, read-only, in order", got)
+		t.Errorf("checkouts = %v, want both once, read-only, in order", got)
 	}
 	if got := after(args, "--chdir", 1); len(got) != 1 || got[0][0] != "/work/th_r1" {
 		t.Errorf("--chdir = %v", got)
@@ -61,17 +60,15 @@ func TestSandboxPrefixHidesTheHomeAndStateAndLeavesOnlyTheBridgeAsNetwork(t *tes
 		t.Errorf("the sandboxed command starts %q", tail)
 	}
 	if slices.Index(args, "--tmpfs") > slices.Index(args, "--bind") {
-		t.Error("the run's folder is bound before the folders over it are hidden, which would hide it")
+		t.Error("the program's folder is bound before the folders over it are hidden, which would hide it")
 	}
 }
 
-func TestNetPrefixKeepsTheFileSystemAndTakesTheNetworkAway(t *testing.T) {
+func TestANetJailKeepsTheFileSystemAndTakesTheNetworkAway(t *testing.T) {
 	t.Parallel()
-	d := &Runner{runs: map[string]*run{}, cfg: Config{Self: "/opt/daemon/daemon"}}
-	r := newRun(d, assigned("r1", "codex"))
-	got := strings.Join(r.netPrefix("/tmp/ae-r1.sock")[1:], " ")
+	got := strings.Join(Jail{Kind: Net}.prefix("/opt/daemon/daemon", "/work/th_r1", "/tmp/ae-r1.sock")[1:], " ")
 	want := "--die-with-parent --unshare-net --dev-bind / / -- /opt/daemon/daemon egress-bridge --listen 127.0.0.1:3128 --to /tmp/ae-r1.sock --"
 	if got != want {
-		t.Fatalf("netPrefix = %q, want %q", got, want)
+		t.Fatalf("prefix = %q, want %q", got, want)
 	}
 }

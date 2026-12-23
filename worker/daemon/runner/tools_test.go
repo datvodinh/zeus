@@ -1,14 +1,12 @@
 package runner
 
 import (
-	"context"
 	"encoding/json"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"example.com/app/shared/common/toolsock"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -105,70 +103,38 @@ func TestAFinishedToolCallBecomesOneStep(t *testing.T) {
 	}
 }
 
-func hookDecision(t *testing.T, res toolsock.Response) (decision, reason string) {
-	t.Helper()
-	var out struct {
-		H struct {
-			Decision string `json:"permissionDecision"`
-			Reason   string `json:"permissionDecisionReason"`
-		} `json:"hookSpecificOutput"`
-	}
-	if err := json.Unmarshal(res.Hook, &out); err != nil {
-		t.Fatalf("hook answer %q: %v", res.Hook, err)
-	}
-	return out.H.Decision, out.H.Reason
-}
-
-func TestAHookCallIsDecidedByTheBrokerExceptForTheAgentsOwnTools(t *testing.T) {
+func TestOnlyAnAllowFromTheBrokerIsAYes(t *testing.T) {
 	t.Parallel()
 	b := &broker{answer: func(req *pb.Request) (*pb.Response, error) {
-		ap := req.GetApprovalAsk().GetApproval()
-		switch {
-		case ap.GetDetail() == "ls":
-			return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: "allow"}}}, nil
-		case ap.GetAction() == "push":
-			return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: "deny", Reason: "not on Fridays"}}}, nil
-		case ap.GetDetail() == "odd":
-			return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: "maybe"}}}, nil
+		d := req.GetApprovalAsk().GetApproval().GetDetail()
+		if d == "down" {
+			return nil, wire.Errf("unavailable", "the inbox is down")
 		}
-		return nil, wire.Errf("unavailable", "the inbox is down")
+		return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: d, Reason: "because"}}}, nil
 	}}
-	d := newRunner(t, b, Config{})
-	r := newRun(d, assigned("r1", "claude-code"))
-	hook := func(body string) (string, string) {
-		return hookDecision(t, r.handleSock(t.Context(), toolsock.Request{Op: "hook", Hook: json.RawMessage(body)}))
-	}
-	cases := []struct {
-		name, body, decision, reason string
+	r := newRun(newRunner(t, b, Config{}), assigned("r1", "claude-code"))
+	for _, c := range []struct {
+		says string
+		ok   bool
+		why  string
 	}{
-		{"the agent's own tool", `{"tool_name":"mcp__agent__post_progress"}`, "allow", ""},
-		{"a command the broker allows", `{"tool_name":"Bash","tool_input":{"command":"ls"}}`, "allow", ""},
-		{"a push the broker denies", `{"tool_name":"Bash","tool_input":{"command":"git push"}}`, "deny", "not on Fridays"},
-		{"a decision that is not allow", `{"tool_name":"Bash","tool_input":{"command":"odd"}}`, "deny", ""},
-		{"the broker fails", `{"tool_name":"Bash","tool_input":{"command":"rm"}}`, "deny", "Could not reach the approval service: unavailable: the inbox is down"},
-		{"input that is not JSON", `{"tool_name":`, "deny", "unreadable hook input"},
-		{"no input", ``, "deny", "unreadable hook input"},
-	}
-	for _, c := range cases {
-		if dec, why := hook(c.body); dec != c.decision || why != c.reason {
-			t.Errorf("%s: %s %q, want %s %q", c.name, dec, why, c.decision, c.reason)
+		{"allow", true, "because"},
+		{"deny", false, "because"},
+		{"maybe", false, "because"},
+		{"down", false, "Could not reach the approval service: unavailable: the inbox is down"},
+	} {
+		if ok, why := r.Allow(t.Context(), &pb.Approval{Action: "shell", Detail: c.says}); ok != c.ok || why != c.why {
+			t.Errorf("%s: %v %q, want %v %q", c.says, ok, why, c.ok, c.why)
 		}
 	}
-	asked := 0
 	for _, req := range b.all() {
-		if a := req.GetApprovalAsk(); a != nil {
-			asked++
-			if a.GetRun() != "r1" || a.GetApproval().GetHarness() != "claude-code" {
-				t.Errorf("the broker was asked %v", a)
-			}
+		if run := req.GetApprovalAsk().GetRun(); run != "r1" {
+			t.Errorf("the broker was asked for run %q", run)
 		}
-	}
-	if asked != 4 {
-		t.Errorf("the broker was asked %d times, want 4: its own tools and unreadable input never reach it", asked)
 	}
 }
 
-func TestToolCallsOnTheSocketGoToTheBrokerUnderTheRun(t *testing.T) {
+func TestToolsAndCredentialsAreAskedForUnderTheRun(t *testing.T) {
 	t.Parallel()
 	b := &broker{answer: func(req *pb.Request) (*pb.Response, error) {
 		if g := req.GetGitCredentialGet(); g != nil {
@@ -184,28 +150,17 @@ func TestToolCallsOnTheSocketGoToTheBrokerUnderTheRun(t *testing.T) {
 		return &pb.Response{Ok: true, Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: at.GetRun() + " " + at.GetTool() + " " + at.GetArgsJson()}}}, nil
 	}}
 	r := newRun(newRunner(t, b, Config{}), assigned("r7", "claude-code"))
-	res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: "post_progress", Args: json.RawMessage(`{"checklist":[]}`)})
-	if res.Error != "" || res.Text != `r7 post_progress {"checklist":[]}` {
+	if res := r.Tool(t.Context(), "post_progress", json.RawMessage(`{"checklist":[]}`)); res.Error != "" || res.Text != `r7 post_progress {"checklist":[]}` {
 		t.Errorf("a tool call answered %+v", res)
 	}
-	if res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: "broken"}); res.Error != "invalid: no such tool" {
+	if res := r.Tool(t.Context(), "broken", nil); res.Error != "invalid: no such tool" {
 		t.Errorf("a refused tool call answered %+v", res)
 	}
-	res = r.handleSock(t.Context(), toolsock.Request{Op: "git_credential", Args: json.RawMessage(`{"host":"github.com","run":"someone-else"}`)})
-	var cred pb.GitCredential
-	if err := json.Unmarshal([]byte(res.Text), &cred); err != nil || cred.Password != "tok-r7-github.com" {
-		t.Errorf("git credential answered %+v: the run is this one, whatever the helper says", res)
+	if c, err := r.Credential(t.Context(), &pb.GitCredentialGet{Host: "github.com", Run: "someone-else"}); err != nil || c.Password != "tok-r7-github.com" {
+		t.Errorf("git credential answered %v, %v: the run is this one, whatever the helper says", c, err)
 	}
-	if res := r.handleSock(t.Context(), toolsock.Request{Op: "git_credential", Args: json.RawMessage(`{"host":"down.example"}`)}); res.Error == "" || res.Text != "" {
-		t.Errorf("a refused credential answered %+v", res)
-	}
-	if res := r.handleSock(t.Context(), toolsock.Request{Op: "git_credential", Args: json.RawMessage(`not json`)}); res.Error != "" || !strings.Contains(res.Text, "tok-r7-") {
-		t.Errorf("an unreadable credential request answered %+v", res)
-	}
-	for _, op := range []string{"", "exec", "HOOK"} {
-		if res := r.handleSock(t.Context(), toolsock.Request{Op: op}); res.Error != "unknown op" {
-			t.Errorf("op %q answered %+v", op, res)
-		}
+	if c, err := r.Credential(t.Context(), &pb.GitCredentialGet{Host: "down.example"}); err == nil || c != nil {
+		t.Errorf("a refused credential answered %v, %v", c, err)
 	}
 }
 
@@ -214,7 +169,7 @@ func TestComputerToolsFailWithoutADesktop(t *testing.T) {
 	b := &broker{}
 	r := newRun(newRunner(t, b, Config{}), assigned("r1", "claude-code"))
 	for _, tool := range []string{"computer_screenshot", "computer_click"} {
-		if res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: tool, Args: json.RawMessage(`{"x":1,"intent":"look"}`)}); res.Error != "this computer has no desktops" {
+		if res := r.Tool(t.Context(), tool, json.RawMessage(`{"x":1,"intent":"look"}`)); res.Error != "this computer has no desktops" {
 			t.Errorf("%s answered %+v", tool, res)
 		}
 	}
@@ -241,33 +196,6 @@ func TestCallToolReturnsAnAgentToolsTextOrItsError(t *testing.T) {
 	}
 	if _, err := r.callTool(t.Context(), "bad", nil); err == nil || err.Error() != "invalid: nope" {
 		t.Errorf("callTool of a refused tool = %v", err)
-	}
-}
-
-func TestDecideHostAsksTheBrokerAboutTheHost(t *testing.T) {
-	t.Parallel()
-	b := &broker{answer: func(req *pb.Request) (*pb.Response, error) {
-		d := &pb.ApprovalDecision{Decision: "deny", Reason: "blocked in Settings"}
-		if req.GetApprovalAsk().GetApproval().GetDetail() == "api.example.com" {
-			d = &pb.ApprovalDecision{Decision: "allow"}
-		}
-		return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: d}}, nil
-	}}
-	r := newRun(newRunner(t, b, Config{}), assigned("r1", "codex"))
-	if ok, _ := r.decideHost(t.Context(), "api.example.com"); !ok {
-		t.Error("an allowed host was refused")
-	}
-	if ok, why := r.decideHost(t.Context(), "evil.example"); ok || why != "blocked in Settings" {
-		t.Errorf("a blocked host: %v %q", ok, why)
-	}
-	ap := b.all()[0].GetApprovalAsk().GetApproval()
-	if ap.GetAction() != "network" || ap.GetWhy() != "Connect to api.example.com" {
-		t.Errorf("the broker was asked %v", ap)
-	}
-	gone, cancel := context.WithCancel(context.Background())
-	cancel()
-	if ok, why := r.decideHost(gone, "slow.example"); ok || why != "no answer in the Inbox yet; allow slow.example there and try again" {
-		t.Errorf("a host with no answer: %v %q", ok, why)
 	}
 }
 
