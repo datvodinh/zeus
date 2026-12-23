@@ -47,6 +47,8 @@ type fakeHost struct {
 	dead    []string
 	// notStepped is a session that has not confirmed with its passkey lately.
 	notStepped bool
+	// onEmit runs after each event that went out.
+	onEmit func(ev *pb.StreamEvent)
 }
 
 func newHost() *fakeHost {
@@ -95,8 +97,12 @@ func (h *fakeHost) live(ctx context.Context, name string) {
 func (h *fakeHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
 	h.live(ctx, "emit "+stream)
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	h.events = append(h.events, emitted{stream, ev})
+	then := h.onEmit
+	h.mu.Unlock()
+	if then != nil {
+		then(ev)
+	}
 	return ev
 }
 
