@@ -1,5 +1,5 @@
-// Command daemon runs on every machine: pair, run (agent runs and the turns of the coordinators it hosts), and the
-// hook and mcp helpers each harness session starts.
+// Command daemon runs on every machine: pair, run (agent runs and the turns of the coordinators it hosts), keep (an
+// agent's program, while daemons come and go), and the hook and mcp helpers each harness session starts.
 package main
 
 import (
@@ -27,7 +27,9 @@ import (
 	"example.com/app/worker/daemon/editor"
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/harness"
+	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/hook"
+	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/mcp"
 	"example.com/app/worker/daemon/runenv"
 	"example.com/app/worker/daemon/setup"
@@ -167,6 +169,11 @@ func main() {
 		if !errors.Is(err, daemon.ErrUpdated) {
 			check(err)
 		}
+	case "keep":
+		// Has an agent's program, apart from the daemon that started it.
+		box := fs.String("dir", "", "the keeper's box")
+		_ = fs.Parse(args)
+		check(keeper.Keep(ctx, *box, adapters.Get, log))
 	case "hook":
 		_ = fs.Parse(args)
 		in, _ := io.ReadAll(os.Stdin)
