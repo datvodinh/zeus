@@ -100,7 +100,7 @@ func askOnSocket(sock, what string, n int) string {
 	case "git":
 		req = toolsock.Request{Op: "git_credential", Args: json.RawMessage(fmt.Sprintf(`{"host":"%d"}`, n))}
 	}
-	res, err := toolsock.Call(sock, req, 30*time.Second)
+	res, err := toolsock.Call(context.Background(), sock, req, 30*time.Second)
 	if err != nil {
 		return err.Error()
 	}

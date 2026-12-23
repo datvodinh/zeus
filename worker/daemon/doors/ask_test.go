@@ -54,7 +54,7 @@ func open(t *testing.T, c Config) *Doors {
 
 func (d *Doors) call(t *testing.T, req toolsock.Request) toolsock.Response {
 	t.Helper()
-	res, err := toolsock.Call(d.Env()["DAEMON_SOCK"], req, 10*time.Second)
+	res, err := toolsock.Call(t.Context(), d.Env()["DAEMON_SOCK"], req, 10*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

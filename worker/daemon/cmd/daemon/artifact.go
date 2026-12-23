@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -30,7 +31,7 @@ func artifactCLI(sock string, args []string, out, errOut io.Writer) int {
 		return 2
 	}
 	b, _ := json.Marshal(in)
-	res, err := toolsock.Call(sock, toolsock.Request{Op: "tool", Tool: tool, Args: b}, 5*time.Minute)
+	res, err := toolsock.Call(context.Background(), sock, toolsock.Request{Op: "tool", Tool: tool, Args: b}, 5*time.Minute)
 	if err == nil && res.Error != "" {
 		err = fmt.Errorf("%s", res.Error)
 	}

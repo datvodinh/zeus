@@ -170,7 +170,7 @@ func main() {
 	case "hook":
 		_ = fs.Parse(args)
 		in, _ := io.ReadAll(os.Stdin)
-		res, err := toolsock.Call(*sock, toolsock.Request{Op: "hook", Hook: in}, harness.HookWait)
+		res, err := toolsock.Call(ctx, *sock, toolsock.Request{Op: "hook", Hook: in}, harness.HookWait)
 		if err != nil {
 			_, _ = os.Stdout.Write(hook.Output(false, "The approval service is unreachable: "+err.Error()))
 			return
@@ -198,7 +198,7 @@ func main() {
 			}
 		}
 		q, _ := json.Marshal(&pb.GitCredentialGet{Protocol: in["protocol"], Host: in["host"], Path: in["path"]})
-		res, err := toolsock.Call(*sock, toolsock.Request{Op: "git_credential", Args: q}, time.Minute)
+		res, err := toolsock.Call(ctx, *sock, toolsock.Request{Op: "git_credential", Args: q}, time.Minute)
 		if err != nil || res.Error != "" {
 			return
 		}
