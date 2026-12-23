@@ -37,6 +37,22 @@ func TestOpenCodeSetupFailsWhenTheKeyFolderCannotBeMade(t *testing.T) {
 	}
 }
 
+func TestOpenCodeWaitsForOurToolsAsLongAsTheyTake(t *testing.T) {
+	t.Parallel()
+	env, err := OpenCode.Setup("", "", false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Experimental struct {
+			Timeout int64 `json:"mcp_timeout"`
+		} `json:"experimental"`
+	}
+	if err := json.Unmarshal([]byte(env["OPENCODE_CONFIG_CONTENT"]), &cfg); err != nil || cfg.Experimental.Timeout != 36*60*1000 {
+		t.Errorf("OpenCode waits %d ms for a tool (%v)", cfg.Experimental.Timeout, err)
+	}
+}
+
 func geminiSettings(t *testing.T, home string) map[string]any {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(home, ".gemini", "settings.json"))

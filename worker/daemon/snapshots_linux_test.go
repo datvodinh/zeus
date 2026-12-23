@@ -1,9 +1,10 @@
 package daemon
 
 import (
-	"fmt"
+	"bufio"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,22 +65,26 @@ func TestSnapshotsFromAnXServer(t *testing.T) {
 	if err != nil {
 		t.Skip("no Xvfb")
 	}
-	display := fmt.Sprintf(":%d", 290+time.Now().UnixNano()%100)
-	cmd := exec.CommandContext(t.Context(), path, display, "-screen", "0", "800x600x24", "-nolisten", "tcp", "-noreset")
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), path, "-displayfd", "3", "-screen", "0", "800x600x24", "-nolisten", "tcp", "-noreset")
+	cmd.ExtraFiles = []*os.File{w}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = cmd.Wait() })
-	t.Setenv("DISPLAY", display)
+	_ = w.Close()
+	// It takes a number that is free, and says it once it takes connections.
+	display, err := bufio.NewReader(r).ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("DISPLAY", ":"+strings.TrimSpace(display))
 	t.Setenv("WAYLAND_DISPLAY", "")
 	t.Setenv("XDG_SESSION_TYPE", "x11")
 	t.Setenv("XDG_SESSION_ID", "")
-	socket := "/tmp/.X11-unix/X" + display[1:]
-	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
-		if _, err := os.Stat(socket); err == nil {
-			break
-		}
-	}
 	hello, b, push := snapshotBroker(t)
 	if s := hello.GetFacts().GetScreen().GetSnapshots(); s.GetState() != "off" {
 		t.Fatalf("the hello's pictures = %v", s)

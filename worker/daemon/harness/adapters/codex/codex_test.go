@@ -22,15 +22,15 @@ func TestConfigNamesOnlyOurMCPServer(t *testing.T) {
 		{
 			"http with headers",
 			harness.Spec{MCP: &harness.MCPServer{Name: "agent", URL: "http://127.0.0.1:1/mcp", Headers: map[string]string{"Authorization": "Bearer t"}, Command: "/shim"}},
-			`{"mcp_servers":{"agent":{"http_headers":{"Authorization":"Bearer t"},"url":"http://127.0.0.1:1/mcp"}}}`,
+			`{"mcp_servers":{"agent":{"http_headers":{"Authorization":"Bearer t"},"tool_timeout_sec":2160,"url":"http://127.0.0.1:1/mcp"}}}`,
 		},
-		{"http without headers", harness.Spec{MCP: &harness.MCPServer{Name: "agent", URL: "http://h/"}}, `{"mcp_servers":{"agent":{"url":"http://h/"}}}`},
+		{"http without headers", harness.Spec{MCP: &harness.MCPServer{Name: "agent", URL: "http://h/"}}, `{"mcp_servers":{"agent":{"tool_timeout_sec":2160,"url":"http://h/"}}}`},
 		{
 			"stdio",
 			harness.Spec{MCP: &harness.MCPServer{Name: "coordinator", Command: "/bin/shim", Args: []string{"a", "b"}, Env: map[string]string{"K": "v"}}},
-			`{"mcp_servers":{"coordinator":{"args":["a","b"],"command":"/bin/shim","env":{"K":"v"}}}}`,
+			`{"mcp_servers":{"coordinator":{"args":["a","b"],"command":"/bin/shim","env":{"K":"v"},"tool_timeout_sec":2160}}}`,
 		},
-		{"stdio without args or env", harness.Spec{MCP: &harness.MCPServer{Name: "agent", Command: "/bin/shim"}}, `{"mcp_servers":{"agent":{"args":[],"command":"/bin/shim"}}}`},
+		{"stdio without args or env", harness.Spec{MCP: &harness.MCPServer{Name: "agent", Command: "/bin/shim"}}, `{"mcp_servers":{"agent":{"args":[],"command":"/bin/shim","tool_timeout_sec":2160}}}`},
 		{"only mcp tools turns web search off", harness.Spec{AllowedTools: []string{"mcp__agent__react"}}, `{"mcp_servers":{},"tools":{"web_search":false}}`},
 		{"no tools turns web search off", harness.Spec{AllowedTools: []string{""}}, `{"mcp_servers":{},"tools":{"web_search":false}}`},
 		{"a builtin tool keeps web search", harness.Spec{AllowedTools: []string{"shell"}}, `{"mcp_servers":{}}`},
@@ -103,6 +103,29 @@ func TestStartRunsTurnsAgainstTheAppServerAndEndsWhenItExits(t *testing.T) {
 	}
 	if err := waitExit(t, p); err != nil {
 		t.Fatalf("Wait after a clean exit = %v", err)
+	}
+}
+
+func TestASessionWithoutAPromptWaitsForItsFirstMessage(t *testing.T) {
+	t.Parallel()
+	spec, _ := fakeSpec(t, "signed-in")
+	spec.Prompt = ""
+	p, err := Adapter{}.Start(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Kill()
+	if it := next(t, p); it.Session != "thread-new" {
+		t.Fatalf("first item = %v, want the thread id", it)
+	}
+	if err := p.Send(context.Background(), "hello"); err != nil {
+		t.Fatal(err)
+	}
+	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "running" || ev.GetTurn() != "1" {
+		t.Fatalf("want running in turn 1, got %v", ev)
+	}
+	if text, _ := turnText(t, p); text != "echo: hello" {
+		t.Fatalf("the first turn said %q", text)
 	}
 }
 

@@ -101,7 +101,9 @@ func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 		}})
 	}
 	p.tools = append(p.tools, toolset())
-	p.inbox <- s.Prompt
+	if s.Prompt != "" {
+		p.inbox <- s.Prompt
+	}
 	go p.run()
 	return p, nil
 }

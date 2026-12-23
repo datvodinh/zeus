@@ -2,6 +2,7 @@ package acp
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -72,12 +73,28 @@ func TestInterruptWithNoTurnRunningSendsNothing(t *testing.T) {
 	}
 }
 
+func TestAnInterruptRightBehindAMessageStopsItsTurn(t *testing.T) {
+	t.Parallel()
+	a, s, _ := newFake(t)
+	p := start(t, a, s)
+	for range 20 {
+		if err := p.Send(context.Background(), "hang"); err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Interrupt(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if got := reasons(turns(t, p, 1)); got != "interrupted" {
+			t.Fatalf("the turn ended %q", got)
+		}
+	}
+}
+
 func TestMessagesSentDuringATurnRunAsTheNextTurnsInOrder(t *testing.T) {
 	t.Parallel()
 	a, s, r := newFake(t)
 	s.Prompt, s.SystemPrompt = "hang", "Be brief."
 	p := start(t, a, s)
-	r.awaitSent(t, "session/prompt", 1)
 	for _, text := range []string{"second", "third"} {
 		if err := p.Send(context.Background(), text); err != nil {
 			t.Fatal(err)
@@ -104,6 +121,43 @@ func TestMessagesSentDuringATurnRunAsTheNextTurnsInOrder(t *testing.T) {
 	}
 	if strings.Join(turnsSeen, ",") != "turn:1@1,turn:2@2,turn:3@3" {
 		t.Errorf("turn ends = %v", turnsSeen)
+	}
+}
+
+func TestTheInstructionsLeadTheFirstMessageOfANewSession(t *testing.T) {
+	t.Parallel()
+	const lead = "Instructions for this session:\nBe brief.\n\n"
+	for _, c := range []struct{ name, prompt, resume, first string }{
+		{"with a prompt", "one", "", lead + "one"},
+		{"without a prompt", "", "", lead + "two"},
+		{"without a prompt, in a session that has them", "", "s0", "two"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			a, s, r := newFake(t)
+			s.Prompt, s.SystemPrompt, s.Resume = c.prompt, "Be brief.", c.resume
+			p := start(t, a, s)
+			if c.prompt != "" {
+				turns(t, p, 1)
+			}
+			for _, text := range []string{"two", "three"} {
+				if err := p.Send(context.Background(), text); err != nil {
+					t.Fatal(err)
+				}
+				turns(t, p, 1)
+			}
+			var got []string
+			for k := range r.sent(t, "session/prompt") {
+				got = append(got, r.promptText(t, k))
+			}
+			want := []string{c.first, "two", "three"}
+			if c.prompt == "" {
+				want = []string{c.first, "three"}
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("the agent was sent %q, want %q", got, want)
+			}
+		})
 	}
 }
 
