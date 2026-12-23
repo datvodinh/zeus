@@ -5,6 +5,12 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.12 (2026-12-23)
+
+### Daemon
+
+- A command that prints a NUL, as `find -print0` does, no longer leaves its thread working for ever.
+
 ## 1.24.11 (2026-12-23)
 
 ### Daemon
