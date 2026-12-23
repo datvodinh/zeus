@@ -1,33 +1,17 @@
-import { Composer, Icon, type IconName } from "@app/ui";
+import { Composer } from "@app/ui";
 import { type ComponentProps, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useClient } from "../../hooks/useClient.ts";
 import { draftOf, keepDraft } from "../../lib/drafts.ts";
 import { toast } from "../../lib/toast.ts";
 import { actions, firstLine, useActions } from "./actions.ts";
+import { BoxLine } from "./BoxLine.tsx";
 
-/** In the input box, over your words: what you reply to or edit, with an × (design system 06, swipe right). */
-export function BoxCard({ icon, text, onCancel }: { icon: IconName; text: string; onCancel: () => void }) {
-  return (
-    <div className="boxcard" data-testid={icon === "reply" ? "reply-chip" : "editing-chip"}>
-      <span className="bi" aria-label={icon === "reply" ? "Replying to" : "Editing"}>
-        <Icon name={icon} size="s" />
-      </span>
-      <span className="bt">{text}</span>
-      <button type="button" aria-label="Cancel" onClick={onCancel}>
-        <Icon name="x" size="xs" />
-      </button>
-    </div>
-  );
-}
-
-/** A chat's or thread's input box: its draft, the reply or edit card, and where Send goes. A reply sends with the
- * message's id; an edit saves the new words instead of sending. */
 export function useMessageBox(stream: string, send: (text: string, replyTo: string) => Promise<void>) {
   const c = useClient();
   const a = useActions();
   const editing = a.editing?.stream === stream ? a.editing : null;
   const replying = a.replying?.stream === stream ? a.replying : null;
-  const [text, setText] = useState(() => draftOf(stream));
+  const [text, setText] = useState(() => editing?.text ?? draftOf(stream));
   const editId = editing?.id;
   useEffect(() => {
     if (editing) setText(editing.text);
@@ -63,25 +47,34 @@ export function useMessageBox(stream: string, send: (text: string, replyTo: stri
     if (replying) actions.cancel();
   };
   let above: ReactNode = null;
-  if (editing) above = <BoxCard icon="pencil" text="Editing" onCancel={stopEdit} />;
+  if (editing)
+    above = (
+      <BoxLine onCancel={stopEdit} testId="editing-chip">
+        Editing
+      </BoxLine>
+    );
   else if (replying)
-    above = <BoxCard icon="reply" text={firstLine(replying.text)} onCancel={() => actions.cancel()} />;
+    above = (
+      <BoxLine onCancel={() => actions.cancel()} testId="reply-chip">
+        {firstLine(replying.text)}
+      </BoxLine>
+    );
   return {
     text,
     onText,
     onSend,
     above,
     focusKey: a.focus,
+    autoFocus: !!(editing ?? replying),
     onEscape: editing ? stopEdit : replying ? () => actions.cancel() : undefined,
   };
 }
 
 type Rest = Omit<
   ComponentProps<typeof Composer>,
-  "onSend" | "text" | "onText" | "focusKey" | "onEscape" | "above"
+  "onSend" | "text" | "onText" | "focusKey" | "onEscape" | "above" | "autoFocus"
 >;
 
-/** The input box holding its own words, so a letter typed redraws the box and not the screen around it. */
 export function MessageBox({
   stream,
   send,
@@ -91,9 +84,7 @@ export function MessageBox({
 }: Rest & {
   stream: string;
   send: (text: string, replyTo: string) => Promise<void>;
-  /** Over the words, before the reply or edit card (a thread's quote). */
   lead?: ReactNode;
-  /** Filled with the way to put words back in the box (a message that could not go). */
   giveBackRef?: RefObject<(text: string) => void>;
 }) {
   const box = useMessageBox(stream, send);
@@ -107,6 +98,7 @@ export function MessageBox({
       text={box.text}
       onText={box.onText}
       focusKey={box.focusKey}
+      autoFocus={box.autoFocus}
       onEscape={box.onEscape}
       above={
         (lead ?? box.above) && (

@@ -1,59 +1,83 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test, vi } from "vitest";
-import { toast } from "../../lib/toast.ts";
+import { afterEach, expect, test } from "vitest";
+import { seedThread } from "../../lib/threadSeed.ts";
+import { hideToast, useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
+import { fleetView, machineVm } from "../../test/vm.ts";
 import { NewThreadPage } from "./NewThreadPage.tsx";
 
-vi.mock("../../lib/toast.ts", () => ({ toast: vi.fn() }));
-
 afterEach(() => {
-  vi.mocked(toast).mockClear();
+  hideToast();
   history.replaceState(null, "", "/");
 });
 
-function show(client = new FakeClient(), wide = false) {
-  client.on("modelsList", () => ({
-    case: "models",
-    value: {
-      models: [
-        { id: "opus", name: "Opus", isDefault: true },
-        { id: "sonnet", name: "Sonnet" },
-      ],
-    },
-  }));
-  history.replaceState(null, "", "/p/p1/threads/new");
-  renderScreen(<NewThreadPage project="p1" />, { client, wide, place: wide ? "pane" : "main" });
-  return { client, user: userEvent.setup() };
+const models = [
+  { id: "opus", name: "Opus", isDefault: true },
+  { id: "sonnet", name: "Sonnet" },
+];
+
+function Said() {
+  return <output data-testid="said">{useToast()?.text}</output>;
 }
 
-const box = () => screen.getByRole("textbox", { name: "Message thread" });
+function show(wide = false) {
+  const client = new FakeClient()
+    .on("modelsList", () => ({ case: "models", value: { models } }))
+    .on("threadSpawn", () => ({ case: "threadDetail", value: { thread: { id: "t9" } } }));
+  client.fleet = fleetView({
+    machines: [
+      machineVm({ id: "m1", name: "Studio", role: "computer" }),
+      machineVm({ id: "m2", name: "Builder", role: "code" }),
+      machineVm({ id: "m3", name: "Laptop", role: "computer", status: "pending" }),
+    ],
+  });
+  history.replaceState(null, "", "/p/p1/threads/new");
+  renderScreen(
+    <>
+      <NewThreadPage project="p1" />
+      <Said />
+    </>,
+    { client, wide, place: wide ? "pane" : "main" },
+  );
+  return client;
+}
 
-test("the model capsule picks the agent and model the thread starts on", async () => {
-  const c = new FakeClient().on("threadSpawn", () => ({
-    case: "threadDetail",
-    value: { thread: { id: "t9" } },
-  }));
-  const { client, user } = show(c);
-  await user.click(screen.getByTestId("model-capsule"));
-  await user.selectOptions(screen.getByLabelText("Agent"), "codex");
-  await user.click(await screen.findByRole("button", { name: /Sonnet/ }));
-  await user.type(box(), "Go{Enter}");
-  await waitFor(() => expect(client.sentOf("threadSpawn")).toHaveLength(1));
-  expect(client.sentOf("threadSpawn")[0]).toMatchObject({ harness: "codex", model: "sonnet" });
+const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "What should it do?" });
+
+test("the pills say where it runs and on which model; the first message starts it there", async () => {
+  const client = show();
+  await userEvent.click(screen.getByTestId("machine-pill"));
+  expect(screen.getAllByRole("menuitemradio").map((m) => m.textContent)).toEqual(["Any machine", "Studio"]);
+  await userEvent.click(screen.getByRole("menuitemradio", { name: "Studio" }));
+  await userEvent.click(screen.getByTestId("model-capsule"));
+  await userEvent.selectOptions(screen.getByTestId("model-agent"), "codex");
+  await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
+  await userEvent.type(box(), "Go{Enter}");
+  await waitFor(() => expect(location.pathname).toBe("/t/t9"));
+  expect(client.sentOf("threadSpawn")).toEqual([
+    { project: "p1", goal: "Go", harness: "codex", model: "sonnet", needs: { prefer: ["Studio"] } },
+  ]);
 });
 
-test("a refused start shows the broker's words and keeps what was written", async () => {
-  const c = new FakeClient().fail("threadSpawn", "bad_request", "No computer can take it.");
-  const { user } = show(c);
-  await user.type(box(), "Go{Enter}");
-  await waitFor(() => expect(toast).toHaveBeenCalledWith("No computer can take it."));
-  expect(location.pathname).toBe("/p/p1/threads/new");
-  expect(box()).toHaveProperty("value", "Go");
+test("left as it is, it runs anywhere on the project's own model", async () => {
+  const client = show();
+  await userEvent.type(box(), "Go{Enter}");
+  await waitFor(() =>
+    expect(client.sentOf("threadSpawn")).toEqual([{ project: "p1", goal: "Go", harness: "", model: "" }]),
+  );
 });
 
-test("in the Mac's pane the threads button sits on the toolbar line", () => {
-  show(new FakeClient(), true);
-  expect(screen.getByTestId("open-threads")).toBeTruthy();
+test("a refused start says why and keeps what was written", async () => {
+  show().fail("threadSpawn", "bad_request", "No machine can take it.");
+  await userEvent.type(box(), "Go{Enter}");
+  await waitFor(() => expect(screen.getByTestId("said").textContent).toBe("No machine can take it."));
+  expect([location.pathname, box().value]).toEqual(["/p/p1/threads/new", "Go"]);
+});
+
+test("words handed over from elsewhere are in the box, once", () => {
+  act(() => seedThread("Look at the checks"));
+  show();
+  expect(box().value).toBe("Look at the checks");
 });

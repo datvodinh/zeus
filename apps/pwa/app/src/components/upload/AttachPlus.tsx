@@ -1,11 +1,11 @@
 import { Icon } from "@app/ui";
 import { useRef, useState } from "react";
+import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { toast } from "../../lib/toast.ts";
-import { openMenu } from "../menu/menu.ts";
+import { type MenuItem, openMenu, toggles } from "../menu/menu.ts";
 import { PickSheet } from "./PickSheet.tsx";
 import { type Uploads, uploads } from "./uploads.ts";
 
-/** Adds files to the tray, telling any the broker cannot take. */
 export function addFiles(project: string, files: Iterable<File>, u: Uploads = uploads) {
   for (const f of files) {
     const why = u.upload(project, f);
@@ -13,43 +13,40 @@ export function addFiles(project: string, files: Iterable<File>, u: Uploads = up
   }
 }
 
-/** The composer's plus (Composer.swift, plus): a menu with Upload File and Project Files. */
-export function AttachPlus({ project, u = uploads }: { project: string; u?: Uploads }) {
+export function AttachPlus({
+  project,
+  more,
+  u = uploads,
+}: {
+  project: string;
+  more?: MenuItem[];
+  u?: Uploads;
+}) {
+  const wide = useWideWindow();
   const input = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
   return (
     <>
       <button
         type="button"
-        className="cplus"
-        aria-label="Add"
+        className="round press"
+        aria-label="Attach"
         onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
+          const from = e.currentTarget;
+          if (!toggles(from)) return;
           openMenu({
-            x: r.left,
-            y: r.top,
-            anchor: r,
-            touch: false,
+            from,
             testId: "attach-menu",
             items: [
-              {
-                label: "Upload File",
-                icon: "up",
-                onSelect: () => input.current?.click(),
-                testId: "attach-upload",
-              },
-              {
-                label: "Project Files",
-                icon: "folder",
-                onSelect: () => setPicking(true),
-                testId: "attach-project-files",
-              },
+              { label: "Upload a File", onSelect: () => input.current?.click(), testId: "attach-upload" },
+              { label: "Project Files", onSelect: () => setPicking(true), testId: "attach-project-files" },
+              ...(more ?? []),
             ],
           });
         }}
         data-testid="composer-plus"
       >
-        <Icon name="plus" size="s" />
+        <Icon name="plus" size={wide ? 17 : 21} weight={2.2} />
       </button>
       <input
         ref={input}

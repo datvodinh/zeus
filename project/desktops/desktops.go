@@ -27,7 +27,7 @@ func HostID(machine string) string { return "host:" + machine }
 
 // agentDesktop refuses a person's control of a screen that is an agent's sandbox, not a real screen.
 func agentDesktop() error {
-	return &wire.Error{Code: "forbidden", Message: "an agent's desktop is only watched; take control of a computer's real screen instead", Reason: "agent_desktop"}
+	return &wire.Error{Code: "forbidden", Message: "an agent's desktop is only watched; take control of a machine's real screen instead", Reason: "agent_desktop"}
 }
 
 // physKey is the desktop a key really is: the run lent the real screen watches and drives host:<machine>.
@@ -54,7 +54,7 @@ func (s *Service) hostReady(ctx context.Context, key string) error {
 	}
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil {
-		return wire.Errf("not_found", "no such computer")
+		return wire.Errf("not_found", "no such machine")
 	}
 	if !s.host.Facts(m).HostOn {
 		return &wire.Error{Code: "forbidden", Message: "turn on the real screen for " + m.Name + " in Machines first", Reason: "host_off"}
@@ -117,7 +117,7 @@ func (s *Service) deskWhere(ctx context.Context, key string) (machine, run strin
 		return pgval.Text(r.MachineID), r.ID, nil
 	case "host":
 		if _, err := s.q.GetMachine(ctx, id); err != nil {
-			return "", "", wire.Errf("not_found", "no such computer")
+			return "", "", wire.Errf("not_found", "no such machine")
 		}
 		s.mu.Lock()
 		if d := s.desks[key]; d != nil {
@@ -220,7 +220,7 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 	}
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil || m.Status != "approved" {
-		return nil, wire.Errf("not_found", "no such computer")
+		return nil, wire.Errf("not_found", "no such machine")
 	}
 	if !s.host.Facts(m).HostScreen {
 		return nil, wire.Errf("unavailable", "%s cannot show its real screen: its daemon runs without -host-screen", m.Name)
@@ -231,7 +231,7 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 	}
 	d := s.online.Get(m.ID)
 	if d == nil {
-		return nil, wire.Errf("unavailable", "the computer is offline")
+		return nil, wire.Errf("unavailable", "the machine is offline")
 	}
 	s.mu.Lock()
 	was := s.desks[id]
@@ -247,7 +247,7 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 	s.mu.Unlock()
 	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopOpen{DesktopOpen: &pb.DesktopOpen{Machine: m.ID, Kind: kind, Desktop: id}}}); err != nil {
 		s.unbook(id, cur, was)
-		return nil, wire.Errf("unavailable", "the computer is offline")
+		return nil, wire.Errf("unavailable", "the machine is offline")
 	}
 	s.host.Audit(ctx, who.UserID, "desktop.open", map[string]string{"desktop": id, "machine": m.Name})
 	return s.desktopChanged(ctx, cur, "opened"), nil
@@ -275,7 +275,7 @@ func (s *Service) Close(ctx context.Context, who who.Identity, id string) error 
 	}
 	d := s.online.Get(machine)
 	if d == nil {
-		return wire.Errf("unavailable", "the computer is offline")
+		return wire.Errf("unavailable", "the machine is offline")
 	}
 	s.host.Audit(ctx, who.UserID, "desktop.close", map[string]string{"desktop": id})
 	return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopClose{DesktopClose: &pb.DesktopClose{Desktop: id}}})

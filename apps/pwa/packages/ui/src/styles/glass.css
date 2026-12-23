@@ -1,50 +1,186 @@
-/* Liquid Glass */
 .glass {
+  position: relative;
   background: var(--glass);
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.08);
-  backdrop-filter: blur(22px) saturate(190%) brightness(1.08);
-  box-shadow:
-    inset 0 0.5px 0 rgb(var(--hi) / 32%),
-    inset 0 -0.5px 0 rgb(var(--hi) / 8%),
-    inset 0 0 0 0.5px rgb(var(--ov) / calc(10% * var(--ovk))),
-    0 8px 28px -6px rgb(var(--shade) / calc(55% * var(--shk)));
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: var(--glass-shadow);
+  border-radius: 999px;
 }
-.gbtn {
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
-  display: grid;
-  place-items: center;
-  color: var(--l1);
-  flex: none;
+.glass::before,
+.rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--rim);
+  -webkit-mask:
+    linear-gradient(var(--screen) 0 0) content-box,
+    linear-gradient(var(--screen) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--screen) 0 0) content-box exclude,
+    linear-gradient(var(--screen) 0 0);
+  pointer-events: none;
 }
-.gcap {
-  height: 44px;
-  border-radius: 22px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 4px;
-  gap: 0;
+.rim::after {
+  z-index: 30;
 }
-.gcap > * {
-  width: 40px;
-  height: 44px;
-  display: grid;
-  place-items: center;
+.card {
+  background: var(--card);
+  border-radius: var(--r-card);
+  box-shadow: var(--lit);
 }
-.gtext {
-  height: 44px;
-  border-radius: 22px;
-  padding: 0 18px;
-  display: inline-flex;
-  align-items: center;
-  font-weight: 500;
-  font-size: 17px;
+.panel {
+  background: var(--panel);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--r-card);
 }
-.prom {
-  background: var(--tint);
-  color: var(--tint-on);
-  box-shadow:
-    inset 0 0.5px 0 rgb(var(--hi) / 60%),
-    0 6px 20px -6px rgb(var(--shade) / calc(60% * var(--shk)));
+
+.press {
+  transition:
+    transform var(--snap),
+    background-color var(--fade),
+    opacity var(--fade),
+    filter var(--fade),
+    color var(--fade);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.965);
+  transition-duration: 90ms;
+}
+.rowpress {
+  transition: background-color 0.3s;
+}
+.rowpress:active {
+  background: var(--down);
+  transition-duration: 50ms;
+}
+.press:disabled,
+.rowpress:disabled {
+  opacity: 0.45;
+}
+@media (hover: hover) {
+  [data-desk] .rowpress {
+    transition: background-color 0.12s;
+  }
+  [data-desk] .rowpress:hover {
+    background: var(--hover);
+  }
+  [data-desk] .rowpress:active {
+    background: var(--down);
+  }
+}
+
+.edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.edge.top {
+  top: -2px;
+  height: calc(var(--navt) + 68px);
+  background: linear-gradient(
+    180deg,
+    var(--ground, var(--page)) 45%,
+    color-mix(in srgb, var(--ground, var(--page)) 90%, transparent) 57%,
+    color-mix(in srgb, var(--ground, var(--page)) 70%, transparent) 70%,
+    color-mix(in srgb, var(--ground, var(--page)) 38%, transparent) 84%,
+    color-mix(in srgb, var(--ground, var(--page)) 12%, transparent) 94%,
+    transparent
+  );
+}
+.edge.bottom {
+  bottom: -2px;
+  height: calc(var(--low) + 86px);
+  background: linear-gradient(
+    0deg,
+    var(--ground, var(--page)) 14%,
+    color-mix(in srgb, var(--ground, var(--page)) 84%, transparent) 40%,
+    color-mix(in srgb, var(--ground, var(--page)) 48%, transparent) 66%,
+    color-mix(in srgb, var(--ground, var(--page)) 14%, transparent) 88%,
+    transparent
+  );
+}
+.edge.bottom.foots {
+  height: calc(var(--low) + 142px);
+  background: linear-gradient(
+    0deg,
+    var(--ground, var(--page)) 51%,
+    color-mix(in srgb, var(--ground, var(--page)) 88%, transparent) 62%,
+    color-mix(in srgb, var(--ground, var(--page)) 55%, transparent) 77%,
+    color-mix(in srgb, var(--ground, var(--page)) 18%, transparent) 91%,
+    transparent
+  );
+}
+[data-desk] .edge.top {
+  height: 70px;
+  background: linear-gradient(
+    180deg,
+    var(--ground, var(--page)) 70%,
+    color-mix(in srgb, var(--ground, var(--page)) 82%, transparent) 79%,
+    color-mix(in srgb, var(--ground, var(--page)) 40%, transparent) 90%,
+    transparent
+  );
+}
+[data-desk] .edge.bottom {
+  height: 120px;
+  background: linear-gradient(
+    0deg,
+    var(--ground, var(--page)) 24%,
+    color-mix(in srgb, var(--ground, var(--page)) 88%, transparent) 50%,
+    color-mix(in srgb, var(--ground, var(--page)) 45%, transparent) 76%,
+    transparent
+  );
+}
+[data-desk] .panel .edge.top {
+  height: 64px;
+  background: linear-gradient(
+    180deg,
+    var(--ground) 76%,
+    color-mix(in srgb, var(--ground) 80%, transparent) 83%,
+    color-mix(in srgb, var(--ground) 35%, transparent) 93%,
+    transparent
+  );
+}
+.edge.top::before,
+.edge.top::after {
+  content: "";
+  position: absolute;
+  inset: var(--from, var(--navt)) 0 0;
+  visibility: hidden;
+}
+.edge.top::before {
+  -webkit-backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(2.5px);
+  -webkit-mask: linear-gradient(transparent, var(--screen) 10px 72%, transparent);
+  mask: linear-gradient(transparent, var(--screen) 10px 72%, transparent);
+}
+.edge.top::after {
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  -webkit-mask: linear-gradient(transparent, var(--screen) 10px 48%, transparent 84%);
+  mask: linear-gradient(transparent, var(--screen) 10px 48%, transparent 84%);
+}
+.edge.top.on::before,
+.edge.top.on::after {
+  visibility: visible;
+}
+[data-desk] .edge.top {
+  --from: 34px;
+}
+.edge.top.calm {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.edge.top.calm.on {
+  opacity: 1;
+}
+.panel .edge.top {
+  --ground: var(--panel-a);
+}
+.panel .edge.bottom {
+  --ground: var(--panel-b);
 }

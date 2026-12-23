@@ -1,57 +1,43 @@
-import { Icon, Toggle } from "@app/ui";
-import type { Approve } from "../../hooks/useApprove.ts";
+import { Row, Toggle } from "@app/ui";
+import type { ReactNode } from "react";
+import type { Approve } from "../../hooks/machines/useApprove.ts";
 import { systemName } from "../../lib/names.ts";
-import { Grp } from "../form/Grp.tsx";
-import { MCell } from "../form/MCell.tsx";
 import { ApproveAgents } from "./ApproveAgents.tsx";
-import { ApproveCount } from "./ApproveCount.tsx";
 
-/** A computer that asks to join: its name and system, and one row that opens its agents. */
-export function ApproveGroups({ approve }: { approve: Approve }) {
+export function countWord(on: number, of: number): string {
+  if (on === 0) return "None";
+  return on === of ? "All" : `${on} of ${of}`;
+}
+
+export function ApproveGroups({ approve, children }: { approve: Approve; children?: ReactNode }) {
   const m = approve.machine;
   if (!m) return null;
   if (approve.agents) return <ApproveAgents approve={approve} />;
-  // A computer that runs coordinators only has no agents to choose.
-  const dim = approve.threads ? undefined : ({ opacity: 0.4, pointerEvents: "none" } as const);
+  const on = approve.offered.filter((h) => approve.on.includes(h)).length;
   return (
-    <div className="col" style={{ gap: 22 }} data-testid="approve-machine">
-      <div className="mgrp">
-        <div className="askcell">
-          <b>{m.name}</b>
-          <span>{[systemName(m.os), m.arch].filter(Boolean).join(" · ")}</span>
-          {m.fingerprint && (
-            <>
-              <span className="mono" data-testid="machine-fingerprint">
-                Fingerprint {m.fingerprint}
-              </span>
-              <span data-testid="machine-fingerprint-hint">
-                Approve only if the computer you set up prints the same
-              </span>
-            </>
-          )}
+    <div className="joins" data-testid="approve-machine">
+      <p className="q">{m.fingerprint ? "Does it show this code?" : `Add ${m.name}?`}</p>
+      {m.fingerprint && (
+        <div className="code-big" data-testid="machine-fingerprint">
+          {m.fingerprint}
         </div>
-        <MCell
-          label="Runs Threads"
-          right={<Toggle on={approve.threads} label="Runs Threads" onChange={approve.setThreads} />}
+      )}
+      <div className="rows">
+        <Row label="System" value={[systemName(m.os), m.arch].filter(Boolean).join(", ")} />
+        <Row
+          label="Runs threads"
+          right={<Toggle on={approve.threads} label="Runs threads" onChange={approve.setThreads} />}
         />
-      </div>
-      <div style={dim}>
-        <Grp>
-          <MCell
+        {approve.threads && (
+          <Row
             label="Agents"
+            value={<span className="num">{countWord(on, approve.offered.length)}</span>}
+            go
             onClick={() => approve.setAgents(true)}
             testId="approve-agents"
-            right={
-              <span className="v row" style={{ gap: 8 }}>
-                <ApproveCount
-                  on={approve.offered.filter((h) => approve.on.includes(h)).length}
-                  of={approve.offered.length}
-                />
-                <Icon name="chevR" size="s" />
-              </span>
-            }
           />
-        </Grp>
+        )}
+        {children}
       </div>
     </div>
   );

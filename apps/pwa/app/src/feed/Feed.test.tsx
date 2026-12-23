@@ -1,317 +1,270 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
 import { describe, expect, test } from "vitest";
-import { useToast } from "../lib/toast.ts";
 import { FakeClient } from "../test/fakeClient.ts";
+import { inThread, showFeed as show } from "../test/feed.tsx";
 import { agentItem, item, messageItem, outputVm, toolItem, youItem } from "../test/feedItems.ts";
-import { wrapper } from "../test/render.tsx";
-import { approvalVm, artifactVm, pullVm, questionVm, threadVm } from "../test/vm.ts";
-import { Feed } from "./Feed.tsx";
+import { approvalVm, artifactVm, pullVm, questionVm, stepRow, stepsView, threadVm } from "../test/vm.ts";
 
-type Props = ComponentProps<typeof Feed>;
-
-function Toasts() {
-  return <output data-testid="toast">{useToast()?.text}</output>;
-}
-
-function show(items: Props["items"], over: Partial<Props> = {}, client = new FakeClient()) {
-  const { Wrap } = wrapper({ client });
-  render(
-    <>
-      <Feed items={items} stream="chat:p1" project="p1" {...over} />
-      <Toasts />
-    </>,
-    { wrapper: Wrap },
-  );
-  return client;
-}
-const inThread = (over: Partial<Props> = {}): Partial<Props> => ({ stream: "thread:t1", ...over });
+const ids = (id: string) => screen.queryAllByTestId(id);
+const words = (id: string) => ids(id).map((e) => e.textContent);
+const post = (thread: string, text: string) =>
+  messageItem({ author: "thread", thread, threadTitle: thread === "t7" ? "Fix currency" : "", text });
 
 describe("messages", () => {
-  test("your message is your bubble; the coordinator's is Markdown in a gray bubble under its Mochi and name, once a run", () => {
-    show([
-      messageItem({ author: "human", text: "do **it**" }),
-      messageItem({ text: "on **it**" }),
-      messageItem({ text: "done" }),
-    ]);
-    expect(screen.getByTestId("you-message").textContent).toBe("do **it**");
-    const [post, next] = screen.getAllByTestId("coordinator-message") as [HTMLElement, HTMLElement];
-    expect(post.querySelector(".cbub strong")?.textContent).toBe("it");
-    const label = within(post).getByTestId("coordinator-label");
-    expect(label.textContent).toBe("Coordinator");
-    expect(label.querySelector(".avatar img")).not.toBeNull();
-    expect(within(next).queryByTestId("coordinator-label")).toBeNull();
+  test("yours stands as you wrote it, the coordinator's is Markdown and carries no name", () => {
+    show([messageItem({ author: "human", text: "do **it**" }), messageItem({ text: "on **it**" })]);
+    expect(words("you-message")).toEqual(["do **it**"]);
+    const said = screen.getByTestId("coordinator-message");
+    expect(said.querySelector("strong")?.textContent).toBe("it");
+    expect(said.textContent).toBe("on it");
   });
 
-  test("a peer's message is a gray bubble that says who it is from", () => {
+  test("a message from someone else says who it is from", () => {
     show([messageItem({ author: "peer", authorName: "Sam", text: "hello" })]);
-    expect(screen.getByTestId("coordinator-message").querySelector(".cbub .who")?.textContent).toContain(
-      "from Sam (peer)",
-    );
+    expect(words("coordinator-message")).toEqual(["From Samhello"]);
   });
 
-  test("a thread's post is a gray bubble with the thread's label on top, and the label opens the thread", async () => {
-    const t = threadVm({ id: "t7", title: "Fix currency", state: "failed" });
-    show(
-      [messageItem({ author: "thread", thread: "t7", threadTitle: "Fix currency", text: "It **broke**" })],
-      {
-        threads: [t],
-      },
-    );
-    const bubble = screen.getByTestId("thread-post").querySelector(".cbub");
-    expect(bubble?.querySelector("strong")?.textContent).toBe("broke");
-    const label = within(bubble as HTMLElement).getByTestId("connector");
-    expect(label.querySelector("b")?.textContent).toBe("Fix currency");
-    expect(label.querySelector(".tic")?.getAttribute("data-look")).toBe("failed");
-    await userEvent.click(label);
+  test("a thread's words carry its name once in a row, and the name opens it", async () => {
+    show([post("t7", "It **broke**"), post("t7", "Again"), post("t8", "Me too")]);
+    expect(words("thread-post")).toEqual(["Fix currencyIt broke", "Again", "ThreadMe too"]);
+    await userEvent.click(ids("connector")[0] as HTMLElement);
     expect(location.pathname).toBe("/t/t7");
   });
 
-  test("a second post right after one from the same thread has no label; another thread's has", () => {
-    show([
-      messageItem({ author: "thread", thread: "t7", text: "one" }),
-      messageItem({ author: "thread", thread: "t7", text: "two" }),
-      messageItem({ author: "thread", thread: "t8", text: "three" }),
-    ]);
-    const posts = screen.getAllByTestId("thread-post");
-    expect(posts.map((p) => within(p).queryAllByTestId("connector").length)).toEqual([1, 0, 1]);
-    expect(
-      within(posts[0] as HTMLElement)
-        .getByTestId("connector")
-        .querySelector("b")?.textContent,
-    ).toBe("Thread");
-  });
-
-  test("a message without words shows only its outputs", () => {
+  test("a message without words shows only what it made", () => {
     show([messageItem({ outputs: [outputVm()] })]);
-    expect(screen.getByTestId("coordinator-message").querySelector(".ctext")).toBeNull();
-    expect(screen.getByTestId("output-chip").textContent).toBe("report.pdf");
+    expect(ids("coordinator-message")).toEqual([]);
+    expect(words("output-chip")).toEqual(["report.pdfexample.com"]);
   });
 
   test("your message in a thread shows the lines it is about", () => {
     const quote = { path: "src/app/main.ts", startLine: 3, endLine: 9, side: "new" };
     show([youItem({ text: "why?", quote })], inThread());
-    expect(screen.getByTestId("quote-chip").textContent).toBe("main.ts3–9");
-    expect(screen.getByTestId("you-message").textContent).toBe("why?");
+    expect(screen.getByTestId("quote-chip").textContent).toContain("main.ts");
+    expect(words("you-message")).toEqual(["why?"]);
   });
 
-  test("the coordinator's note to a thread is a gray bubble labelled Coordinator, whole when it is short", () => {
+  test("the coordinator's note to a thread is a brief of its own, not a message of yours", () => {
     show([youItem({ author: "coordinator", text: "**Rebase** on main\n\nThen run the tests." })], inThread());
     const note = screen.getByTestId("coordinator-note");
-    expect(note.classList.contains("cbub")).toBe(true);
-    expect(note.querySelector(".cbub-label")?.textContent).toBe("Coordinator");
     expect(note.querySelector("strong")?.textContent).toBe("Rebase");
     expect(note.textContent).toContain("Then run the tests.");
-    expect(within(note).queryByTestId("note-more")).toBeNull();
-    expect(screen.queryByTestId("you-message")).toBeNull();
-  });
-
-  test("agent text is Markdown; thoughts are never shown", () => {
-    show([agentItem("# Plan"), item("thought", { text: "secret reasoning" })], inThread());
-    expect(within(screen.getByTestId("agent-text")).getByRole("heading", { name: "Plan" })).toBeTruthy();
-    expect(screen.getByTestId("feed").textContent).not.toContain("secret reasoning");
+    expect(ids("note-more")).toEqual([]);
+    expect(ids("you-message")).toEqual([]);
   });
 });
 
-const lines = () => screen.getAllByTestId("calls-line").map((l) => l.querySelector(".w")?.textContent);
-
-describe("calls", () => {
-  test("in a thread, calls in a row are one line and words between them start another", () => {
+describe("steps", () => {
+  test("a thread says how many steps it ran, and words between them start another line", () => {
     show(
       [
         toolItem({ category: "read", title: "Read a.ts" }),
         toolItem({ category: "read", title: "Read b.ts" }),
         agentItem("words"),
-        toolItem({ native: "Bash", title: "Run the tests" }),
+        toolItem({ native: "Bash", title: "Run the tests", exitCode: 1 }),
       ],
       inThread(),
     );
-    expect(lines()).toEqual(["Read 2 files", "Ran the tests"]);
+    expect(words("calls-line")).toEqual(["Ran 2 steps", "Ran the tests, failed"]);
   });
 
-  test("a running call names itself with the dots while the thread works; failures are counted in red", () => {
-    const t = threadVm({ id: "t1", state: "working", active: true });
-    show(
-      [
-        toolItem({ native: "Bash", title: "Run the tests", exitCode: 1 }),
-        toolItem({ native: "Bash", title: "Run them again", status: "in_progress" }),
-      ],
-      inThread({ thread: t }),
-    );
-    const line = screen.getByTestId("calls-line");
-    expect(line.querySelector(".w")?.textContent).toBe("Running them again");
-    expect(line.querySelector(".fl")?.textContent).toContain("1 failed");
-    expect(within(line).getByRole("img", { name: "Working" })).toBeTruthy();
+  test("the chat says what the coordinator did in words, without the steps it draws itself", () => {
+    show([
+      toolItem({ category: "read", title: "Read a.ts" }),
+      toolItem({ category: "read", title: "Read b.ts" }),
+      toolItem({ native: "Bash", title: "Run the tests" }),
+      toolItem({ native: "mcp__coordinator__start_thread", title: "Start a thread" }),
+    ]);
+    expect(words("calls-line")).toEqual(["Read 2 files, ran 1 command"]);
   });
 
-  test("the project chat shows no calls", () => {
-    show([toolItem({ title: "A" })]);
-    expect(screen.queryByTestId("calls-line")).toBeNull();
+  test("the last line opens the steps in hand", async () => {
+    const running = toolItem({ native: "Bash", title: "Run the tests", status: "in_progress" });
+    show([toolItem({ category: "read", title: "Read a.ts" }), running], {
+      ...inThread(),
+      live: { inTurn: true, blocked: false },
+      now: { mood: "work", item: "laptop", words: "Running the tests", live: true },
+    });
+    expect(screen.getByTestId("tail").getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(screen.getByTestId("tail"));
+    expect(screen.getByTestId("tail").getAttribute("aria-expanded")).toBe("true");
+    expect(ids("call-row").map((r) => r.querySelector(".one")?.textContent)).toEqual([
+      "Read a.ts",
+      "Running the tests",
+    ]);
+  });
+
+  test("a computer step shows the screen as it was, with why it was done; a lost picture leaves", async () => {
+    const client = new FakeClient();
+    client.steps.set("t1", stepsView({ rows: [stepRow({ index: 3, call: "c1", why: "Focus the field" })] }));
+    const click = toolItem({
+      id: "c1",
+      native: "mcp__agent__computer_click",
+      category: "computer",
+      title: "Click Save",
+    });
+    show([click], inThread({ client }));
+    await userEvent.click(screen.getByTestId("calls-line"));
+    const picture = screen.getByTestId("step-picture");
+    expect(picture.getAttribute("src")).toBe("/v1/threads/t1/steps/3");
+    expect(screen.getByTestId("call-page").textContent).toBe("Focus the field");
+    picture.dispatchEvent(new Event("error"));
+    await waitFor(() => expect(ids("step-picture")).toEqual([]));
+  });
+
+  test("a step's page has its command, what it printed and the hosts it reached; a long print opens whole", async () => {
+    const lines = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`);
+    const run = toolItem({
+      native: "Bash",
+      category: "execute",
+      title: "Install it",
+      input: '{"command":"pnpm i"}',
+      output: lines.join("\n"),
+    });
+    const host = {
+      ...item("quiet", { text: "Reached registry.npmjs.org" }),
+      id: "host:t1:registry.npmjs.org",
+    };
+    show([run, host], inThread());
+    await userEvent.click(screen.getByTestId("calls-line"));
+    expect(screen.getByTestId("call-command").textContent).toContain("pnpm i");
+    expect(words("call-host")).toEqual(["Reached registry.npmjs.org"]);
+    const printed = screen.getByTestId("call-output");
+    expect(printed.textContent).not.toContain("line 1line 2");
+    expect(printed.textContent).toContain("line 40");
+    await userEvent.click(screen.getByTestId("call-all"));
+    expect(printed.querySelectorAll(".ol")).toHaveLength(40);
+  });
+
+  test("a read's page keeps the numbers of the lines it read", async () => {
+    const read = toolItem({
+      category: "read",
+      title: "Read orders.ts",
+      input: '{"file_path":"src/api/orders.ts"}',
+      output: "    28→const ORDERS = 1\n    29→\n    30→export {}",
+    });
+    show([read], inThread());
+    await userEvent.click(screen.getByTestId("calls-line"));
+    const page = screen.getByTestId("call-file").textContent;
+    expect(page).toContain("src/api/orders.ts");
+    expect(page).toMatch(/28.*const ORDERS = 1.*29.*30.*export \{\}/);
   });
 });
 
 describe("threads in the chat", () => {
-  test("a thread waiting on a sign-in offers to open it in the Inbox", async () => {
-    show([item("thread", { thread: threadVm({ state: "needs_you", signIn: "login 1" }) })]);
-    await userEvent.click(screen.getByTestId("open-sign-in"));
-    expect(location.pathname).toBe("/inbox/login%201");
-  });
-
-  test("a thread that needs you for another reason has no sign-in button", () => {
-    show([item("thread", { thread: threadVm({ state: "needs_you" }) })]);
-    expect(screen.queryByTestId("open-sign-in")).toBeNull();
-  });
-
-  test("a thread whose open question is in the feed gets no second line", () => {
+  test("each says its name and state, and its question is asked in the box and not again here", () => {
     show([
-      item("thread", { thread: threadVm({ id: "t1", title: "Asker" }) }),
-      item("thread", { thread: threadVm({ id: "t2", title: "Other" }) }),
+      item("thread", { thread: threadVm({ id: "t1", title: "Asker", latest: "Read the rates" }) }),
+      item("thread", {
+        thread: threadVm({ id: "t2", title: "Other", latest: "Ran the tests", active: true }),
+      }),
       item("question", { question: questionVm({ thread: "t1", threadTitle: "Asker" }) }),
     ]);
-    const chips = screen.getAllByTestId("thread-chip");
-    expect(chips.map((c) => c.querySelector("b")?.textContent)).toEqual(["Other", "Asker asks"]);
+    const rows = ids("thread-chip");
+    expect(rows.map((r) => [r.querySelector(".t-strong")?.textContent, r.dataset.state])).toEqual([
+      ["Asker", "asks"],
+      ["Other", "busy"],
+    ]);
+    expect(ids("question")).toEqual([]);
   });
 });
 
-describe("questions and approvals", () => {
-  test("an open question with several items says how many", () => {
-    const q = questionVm();
-    show([item("question", { question: { ...q, items: [...q.items, ...q.items] } })]);
-    expect(screen.getByTestId("thread-chip").querySelector("span:not(.tic)")?.textContent).toBe(
-      "2 questions",
-    );
-  });
-
-  test("a pending approval only points at the Inbox; a decided one shows nothing", () => {
+describe("what waits for you", () => {
+  test("a pending approval is one line that opens it in the Inbox", async () => {
     show([
-      item("approval", { approval: approvalVm() }),
-      item("approval", { approval: approvalVm({ action: "peer_message" }) }),
-      item("approval", { approval: approvalVm({ status: "approved" }) }),
+      item("approval", { approval: approvalVm({ id: "a 1" }) }),
+      item("approval", { approval: approvalVm({ id: "a2", action: "peer_message" }) }),
     ]);
-    expect(screen.getAllByTestId("quiet-line").map((l) => l.textContent)).toEqual([
-      "Waiting in the Inbox",
+    expect(words("waits-in-inbox")).toEqual([
+      "Waits for you in the Inbox",
       "A message waits for you in the Inbox",
     ]);
+    await userEvent.click(ids("waits-in-inbox")[0] as HTMLElement);
+    expect(location.pathname).toBe("/inbox/a%201");
   });
 
-  test("choosing a decision sends its index for this stream", async () => {
+  test("a decision is answered here, and a refused answer is said", async () => {
     const d = item("decision", { question: "Ship it?", options: ["Yes", "No"], recommended: 0, chosen: -1 });
     const client = show([d]);
-    expect(screen.getByRole("button", { name: "Yes" }).className).toContain("pri");
+    expect(screen.getByRole("button", { name: "Yes" }).className).toContain("main");
     await userEvent.click(screen.getByRole("button", { name: "No" }));
     expect(client.sentOf("decisionAnswer")).toEqual([{ stream: "chat:p1", id: d.id, chosen: 1 }]);
-  });
-
-  test("an answered decision is locked on what was chosen", () => {
-    show([item("decision", { question: "Ship it?", options: ["Yes", "No"], recommended: 0, chosen: 1 })]);
-    const yes = screen.getByRole<HTMLButtonElement>("button", { name: "Yes" });
-    const no = screen.getByRole<HTMLButtonElement>("button", { name: "No" });
-    expect([yes.disabled, no.disabled]).toEqual([true, true]);
-    expect(no.className).toContain("pri");
-    expect(yes.className).not.toContain("pri");
-  });
-
-  test("a refused decision answer is toasted", async () => {
-    const client = new FakeClient().fail("decisionAnswer", "gone", "Already answered");
-    show([item("decision", { question: "Q", options: ["Yes"], recommended: -1, chosen: -1 })], {}, client);
+    client.fail("decisionAnswer", "gone", "Already answered");
     await userEvent.click(screen.getByRole("button", { name: "Yes" }));
-    await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Already answered"));
+    await waitFor(() => expect(screen.getByTestId("said").textContent).toBe("Already answered"));
+  });
+
+  test("an answered decision is the question and your answer, with nothing to press", () => {
+    show([item("decision", { question: "Ship it?", options: ["Yes", "No"], recommended: 0, chosen: 1 })]);
+    expect(screen.getByTestId("decision").textContent).toBe("Ship it?No");
+    expect(within(screen.getByTestId("decision")).queryByRole("button")).toBeNull();
   });
 });
 
-describe("endings", () => {
-  test("a finished thread's summary shows in the chat, and in the thread only when it failed", () => {
-    const done = item("finished", { summary: "All **good**", failed: false, outputs: [] });
-    show([done]);
-    expect(screen.getByTestId("finished").querySelector("strong")?.textContent).toBe("good");
-  });
-
-  test.each([
-    ["completed", 0],
-    ["end_turn", 0],
-    ["", 0],
-    ["max_tokens", 1],
-    ["cancelled", 1],
-  ])("a turn that ended with %j shows %d quiet lines", (reason, n) => {
-    show([item("turnEnd", { reason })], inThread());
-    expect(screen.queryAllByTestId("quiet-line")).toHaveLength(n);
-  });
-});
-
-describe("outputs", () => {
-  test("a file opens in a new tab; a schedule run goes to its page inside the app", async () => {
+describe("what was made", () => {
+  test("a file opens in a new tab, a schedule's run inside the app, one with no address is no link", async () => {
     show([
       item("output", { output: outputVm() }),
       item("output", { output: outputVm({ id: "o2", name: "Nightly", url: "schedule:s1:r:2" }) }),
+      item("output", { output: outputVm({ id: "o3", name: "notes", url: "" }) }),
     ]);
-    const [file, run] = screen.getAllByTestId("output-chip");
-    expect(file?.getAttribute("href")).toBe("https://example.com/report.pdf");
-    expect(file?.getAttribute("target")).toBe("_blank");
-    expect(run?.getAttribute("href")).toBe("/p/p1/schedules/s1/runs/r:2");
+    const [file, run, plain] = ids("output-chip");
+    expect([file?.getAttribute("href"), file?.getAttribute("target")]).toEqual([
+      "https://example.com/report.pdf",
+      "_blank",
+    ]);
     expect(run?.getAttribute("target")).toBeNull();
+    expect(plain?.tagName).toBe("DIV");
     await userEvent.click(run as HTMLElement);
     expect(location.pathname).toBe("/p/p1/schedules/s1/runs/r:2");
   });
 
-  test("an output without an address is a plain chip, not a link", () => {
-    show([item("output", { output: outputVm({ url: "" }) })]);
-    expect(screen.getByTestId("output-chip").tagName).toBe("SPAN");
-  });
-
-  test("a pull request output the project knows is its pull chip, matched by address whatever the host's case", () => {
+  test("a pull request the project knows is its own row, whatever case the host was written in", async () => {
     const pulls = [pullVm({ thread: "" })];
     show([item("output", { output: outputVm({ kind: "pr", url: "https://GitHub.com/Acme/Site/pull/7" }) })], {
       pulls,
     });
-    expect(screen.getByRole("button", { name: "Pull request 7, open" })).toBeTruthy();
-    expect(screen.queryByTestId("output-chip")).toBeNull();
+    expect(ids("output-chip")).toEqual([]);
+    await userEvent.click(screen.getByTestId("pull-row"));
+    expect(location.pathname).toBe("/p/p1/pr/acme/site/7");
   });
-});
 
-describe("artifacts", () => {
-  const ref = { name: "q4-plan", version: 2, title: "Q4 plan", kind: "doc" };
-
-  test("the coordinator's message carries a card for each artifact it reports, at the version it names", async () => {
+  test("an artifact stands where it was reported, at the version it names, and opens", async () => {
+    const ref = { name: "q4-plan", version: 2, title: "Q4 plan", kind: "doc" };
     show([messageItem({ text: "Here it is", artifacts: [ref] })]);
-    const card = within(screen.getByTestId("coordinator-message")).getByTestId("artifact-card");
-    expect(card.textContent).toBe("Q4 planDoc · v2");
+    const card = screen.getByTestId("artifact-card");
+    expect(card.textContent).toContain("Q4 plan");
     await userEvent.click(card);
     expect(location.pathname).toBe("/p/p1/artifacts/q4-plan");
   });
 
-  test("a thread's page shows a card where it published, and the chat never draws that mark", () => {
-    const published = item("artifact", { artifact: artifactVm({ version: 3 }) });
-    show([published]);
-    expect(screen.queryByTestId("artifact-card")).toBeNull();
-    show([published], inThread());
-    expect(screen.getByTestId("artifact-card").textContent).toBe("Q4 planDoc · v3");
+  test("a finished thread's words are the thread's own in the chat", () => {
+    show([item("finished", { summary: "All **good**", failed: false, outputs: [] })]);
+    expect(screen.getByTestId("finished").querySelector("strong")?.textContent).toBe("good");
   });
 });
 
-describe("the thread's git row", () => {
+describe("a thread's changes", () => {
   const t = threadVm({ id: "t1", changes: { files: 2, additions: 5, deletions: 1, asOfMs: 0 } });
-  const pulls = [pullVm({ thread: "t1" }), pullVm({ number: 8, thread: "t2" })];
 
-  test("with no agent message yet it sits at the end", () => {
+  test("stand at its end until a pull request takes their place", async () => {
+    show([youItem({ text: "go" })], inThread({ thread: t }));
+    await userEvent.click(screen.getByTestId("changes-chip"));
+    expect(location.pathname).toBe("/t/t1/changes");
+  });
+
+  test("only its own pull request shows, and the chat shows neither", () => {
+    const pulls = [pullVm({ thread: "t1" }), pullVm({ number: 8, thread: "t2" })];
     show([youItem({ text: "go" })], inThread({ thread: t, pulls }));
-    expect(screen.getByTestId("git-row")).toBeTruthy();
-  });
-
-  test("the project chat has no git row", () => {
+    expect(ids("pull-row")).toHaveLength(1);
+    expect(ids("changes-chip")).toEqual([]);
     show([agentItem("x")], { pulls });
-    expect(screen.queryByTestId("git-row")).toBeNull();
-  });
-});
-
-describe("presence at the end", () => {
-  test("the chat shows the bubble while the coordinator works", () => {
-    show([messageItem({ author: "human", text: "hi" })], { working: true });
-    expect(screen.getByTestId("presence").dataset.mode).toBe("think");
+    expect(ids("git-row")).toHaveLength(1);
   });
 
-  test("a thread's bubble follows the thread, not the chat's working flag", () => {
-    show([], inThread({ thread: threadVm({ state: "done" }), working: true }));
-    expect(screen.queryByTestId("presence")).toBeNull();
+  test("an artifact it published shows in the thread", () => {
+    show([item("artifact", { artifact: artifactVm({ version: 3 }) })], inThread());
+    expect(screen.getByTestId("artifact-card").textContent).toContain("Q4 plan");
   });
 });

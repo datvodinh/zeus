@@ -1,37 +1,32 @@
 import type { DesktopVm } from "@app/client";
-import { Dots, Icon, LiveScreen } from "@app/ui";
-import type { ComponentProps, CSSProperties } from "react";
-import { useDesktop } from "./useDesktop.ts";
+import { Icon, LiveScreen } from "@app/ui";
+import type { ComponentProps } from "react";
+import { useDesktop } from "../../hooks/machines/useDesktop.ts";
 
-/** A desktop's full picture at its own shape: an agent's live screen by its run, the real screen's frames, or a mark
- * while it is off, booting or locked. With onInput you drive the real screen. */
 export function DesktopPicture({
   d,
-  locked,
+  shut,
   onInput,
-  style,
 }: {
   d: DesktopVm;
-  locked?: boolean;
+  shut?: boolean;
   onInput?: ComponentProps<typeof LiveScreen>["onInput"];
-  style?: CSSProperties;
 }) {
-  const fr = useDesktop(d, false, !locked);
+  const frame = useDesktop(d, false, !shut);
   const rest =
-    locked || d.state === "off" ? (
-      <Icon name={locked ? "lock" : "monitor"} size="l" />
+    shut || d.state === "off" ? (
+      <Icon name={shut ? "lock" : "monitor"} size={34} weight={1.8} />
     ) : (
-      <Dots testId="desktop-wait" />
+      <span className="t-sub" data-testid="desktop-wait">
+        Starting the screen
+      </span>
     );
-  const shape = d.width > 0 && d.height > 0 ? `${d.width} / ${d.height}` : undefined;
   return (
     <LiveScreen
-      src={fr?.url || null}
-      live={!!fr && d.state === "ready"}
+      src={shut || d.state !== "ready" ? undefined : frame?.url}
       driving={!!onInput}
       placeholder={rest}
       onInput={onInput}
-      style={{ aspectRatio: shape, borderRadius: 14, ...style }}
     />
   );
 }

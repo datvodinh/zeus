@@ -1,44 +1,36 @@
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { cx } from "../../lib/cx.ts";
+
+export interface ScreenInput {
+  action: "click" | "key" | "type" | "scroll";
+  x?: number;
+  y?: number;
+  text?: string;
+  dy?: number;
+  button?: "right";
+}
 
 export function LiveScreen({
   src,
   video,
-  live,
-  caption,
+  frozen,
   driving,
   placeholder,
-  frozen,
   onClick,
   onInput,
   className,
-  style,
 }: {
   src?: string | null;
-  /** Between turns: the last frame held still (video paused, image kept). */
-  frozen?: boolean;
-  /** The screen as WebRTC video; shown instead of src. */
   video?: MediaStream | null;
-  live: boolean;
-  caption?: string;
+  frozen?: boolean;
   driving?: boolean;
   placeholder?: ReactNode;
   onClick?: () => void;
-  /** While you drive: clicks and keys in the screen's own pixels. */
-  onInput?: (e: {
-    action: "click" | "key" | "type" | "scroll";
-    x?: number;
-    y?: number;
-    text?: string;
-    dy?: number;
-    button?: "right";
-  }) => void;
+  onInput?: (e: ScreenInput) => void;
   className?: string;
-  style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
-  // The last picture before the screen froze; kept in state so a frozen screen never reads a ref while rendering.
   const [held, setHeld] = useState(src);
   if ((!frozen || !held) && held !== src) setHeld(src);
   const shown = frozen ? held || src : src;
@@ -72,11 +64,17 @@ export function LiveScreen({
     if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) onInput({ action: "type", text: e.key });
     else onInput({ action: "key", text: e.key });
   };
+  const seen = video ? (
+    <video ref={vid} autoPlay muted playsInline data-testid="live-video" />
+  ) : shown ? (
+    <img src={shown} alt="" draggable={false} />
+  ) : (
+    placeholder && <div className="over">{placeholder}</div>
+  );
   return (
     <div
       ref={ref}
-      className={cx("scr", driving && "drive", className)}
-      style={style}
+      className={cx("screen", driving && "drive", className)}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- takes key input while you drive
       tabIndex={onInput ? 0 : undefined}
       data-testid="live-screen"
@@ -101,33 +99,7 @@ export function LiveScreen({
       }
       onKeyDown={key}
     >
-      {video ? (
-        <video
-          ref={vid}
-          autoPlay
-          muted
-          playsInline
-          data-testid="live-video"
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
-        />
-      ) : shown ? (
-        <img
-          src={shown}
-          alt=""
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
-          draggable={false}
-        />
-      ) : (
-        <div className="over" style={{ background: "transparent", color: "var(--l3)" }}>
-          {placeholder}
-        </div>
-      )}
-      {live && (
-        <span className="live">
-          <span className="dot" style={{ width: 6, height: 6 }} /> LIVE
-        </span>
-      )}
-      {caption && <span className="cap">{caption}</span>}
+      {seen}
     </div>
   );
 }

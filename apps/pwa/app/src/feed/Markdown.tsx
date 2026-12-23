@@ -1,6 +1,6 @@
 import type { PullVm, ThreadVm } from "@app/client";
 import { Fragment, type ReactNode } from "react";
-import { CopyButton } from "./CopyButton.tsx";
+import { CopyButton } from "../components/form/CopyButton.tsx";
 import { type Block, blocks } from "./markdownBlocks.ts";
 import { tagged } from "./tagged.tsx";
 

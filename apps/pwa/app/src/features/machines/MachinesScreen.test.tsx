@@ -1,125 +1,204 @@
-import { screen, within } from "@testing-library/react";
+import type { MachineVm } from "@app/client";
+import type { Machine } from "@app/protocol";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { afterEach, expect, test } from "vitest";
+import { clearLater } from "../../lib/later.ts";
+import { takeToastAction } from "../../lib/toast.ts";
+import { machine } from "../../test/controlKit.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
-import { renderScreen } from "../../test/render.tsx";
-import { chatView, fleetView, machineVm, threadView, threadVm } from "../../test/vm.ts";
+import { project, renderScreen, type Shell } from "../../test/render.tsx";
+import { chatView, desktopVm, fleetView, machineVm, threadView, threadVm } from "../../test/vm.ts";
+import { MachineScreen } from "./MachineScreen.tsx";
 import { MachinesScreen } from "./MachinesScreen.tsx";
 
-function client(machines = [machineVm()]): FakeClient {
+afterEach(() => {
+  clearLater();
+  history.replaceState(null, "", "/");
+});
+
+function client(machines: MachineVm[] = [machineVm()], infos: Machine[] = [machine()]): FakeClient {
   const c = new FakeClient()
-    .on("machineList", () => ({ case: "machines", value: { machines: [] } }))
-    .on("credentialList", () => ({ case: "credentials", value: { credentials: [] } }))
-    .on("nodeCalls", () => ({ case: "nodeCalls", value: { calls: [] } }))
-    .on("setupCodeCreate", () => ({
-      case: "setupCode",
-      value: { code: "tiger#1", command: "curl x | sh -s tiger#1", expiresMs: BigInt(Date.now() + 600_000) },
-    }));
+    .on("machineList", () => ({ case: "machines", value: { machines: infos } }))
+    .on("credentialList", () => ({ case: "credentials", value: { credentials: [] } }));
   c.fleet = fleetView({ machines });
   return c;
 }
 
-const cards = () => screen.getAllByTestId("machine-card").map((c) => c.textContent);
-const items = () => [...screen.getByTestId("machine-menu").querySelectorAll("[role=menuitem]")];
+const tiles = () => screen.getAllByTestId("machine-card");
+const menu = () => within(screen.getByTestId("machine-menu")).getAllByRole("menuitem");
+const kept = (state: string) => machine({ screen: { snapshots: { state } } });
 
-test("a node shows its command count and a coordinator its projects", () => {
-  renderScreen(<MachinesScreen />, {
-    client: client([
-      machineVm({
-        id: "n1",
-        name: "DB",
-        role: "capability",
-        commands: [{ name: "q", signature: "q(sql)", write: false }],
-      }),
-      machineVm({ id: "n2", name: "DB2", role: "capability", online: false }),
-      machineVm({ id: "c1", name: "Host", role: "coordinator", hostedProjects: ["p1"] }),
-      machineVm({ id: "c2", name: "Host2", role: "coordinator", hostedProjects: ["p1", "p2"] }),
-      machineVm({ id: "c3", name: "Host3", role: "coordinator", online: false }),
-    ]),
-  });
-  expect(cards()).toEqual([
-    "1 commandNodeDBIdle",
-    "0 commandsNodeDB2Asleep",
-    "1 projectCoordinatorHost1 project",
-    "2 projectsCoordinatorHost22 projects",
-    "0 projectsCoordinatorHost3Asleep",
-  ]);
-});
+const run = {
+  id: "r",
+  machine: "m1",
+  machineName: "",
+  state: "",
+  harness: "",
+  model: "",
+  startedMs: 0,
+  endedMs: 0,
+};
 
-test("a computer with a working thread shows that thread's screen, or the art for a code thread with no terminal yet", () => {
-  const c = client([machineVm({ id: "m1", name: "Studio" }), machineVm({ id: "m2", name: "Mini" })]);
-  c.chats.set("p1", chatView({ threads: [threadVm({ id: "t1" }), threadVm({ id: "t2" })] }));
-  const run = { id: "r", machineName: "", state: "", harness: "", model: "", startedMs: 0, endedMs: 0 };
+test("a machine at work shows that thread's screen, any other the picture it keeps", () => {
+  const c = client(
+    [machineVm(), machineVm({ id: "m2", name: "Mini" })],
+    [kept("on"), machine({ id: "m2", screen: { snapshots: { state: "on" } } })],
+  );
+  c.chats.set("p1", chatView({ threads: [threadVm({ title: "Fix the button", active: true })] }));
   c.threads.set(
     "t1",
-    threadView({
-      runs: [{ ...run, machine: "m1" }],
-      screen: { run: "r", live: true, driving: "agent", caption: "Editing" },
-    }),
+    threadView({ runs: [run], screen: { run: "r", live: true, driving: "agent", caption: "" } }),
   );
-  c.threads.set("t2", threadView({ runs: [{ ...run, machine: "m2" }] }));
   renderScreen(<MachinesScreen />, { client: c });
-  const [studio, mini] = screen.getAllByTestId("machine-card");
-  expect(within(studio as HTMLElement).getByTestId("live-screen").textContent).toBe("Editing");
-  expect(mini?.textContent).toBe("MiniWorking");
-  expect(within(mini as HTMLElement).getByTestId("cover-art")).toBeTruthy();
+  expect(tiles().map((t) => within(t).getByTestId("machine-line").textContent)).toEqual([
+    "Fix the button",
+    "Free",
+  ]);
   expect(c.screens()).toEqual(["r"]);
+  act(() => c.pushFrame({ run: "r", url: "data:image/jpeg;base64,AA", width: 1280, height: 800, frame: 1 }));
+  expect(within(tiles()[0] as HTMLElement).getByTestId("live-screen")).toBeTruthy();
+  expect(within(tiles()[0] as HTMLElement).getByTestId("glass").dataset.mood).toBe("think");
 });
 
-test("on the phone the page is a tab: a centered title, no Back, and a plus that opens the sheet", async () => {
-  const user = userEvent.setup();
-  history.replaceState(null, "", "/machines");
-  const c = renderScreen(<MachinesScreen />, { client: client() });
-  expect(screen.getByTestId("title").className).toBe("t-hl");
-  expect(screen.queryByLabelText("Search")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
-  await user.click(screen.getByTestId("add-machine"));
-  expect((await screen.findByTestId("command")).textContent).toBe("curl x | sh -s tiger#1");
-  expect(c.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer" }]);
-  await user.click(screen.getByTestId("sheet-close"));
+test("a machine's tile opens it, its screen and its editor, and turns its picture off", async () => {
+  const info = machine({ editor: true, screen: { snapshots: { state: "on" } } });
+  const c = client([machineVm({ hostOn: true })], [info]);
+  c.fleet.desktops = [desktopVm({ kind: "host" })];
+  renderScreen(<MachinesScreen />, { client: c, wide: true });
+  await waitFor(() => {
+    fireEvent.contextMenu(tiles()[0] as HTMLElement);
+    expect(menu().map((i) => i.textContent)).toEqual([
+      "Open",
+      "Open Screen",
+      "Open in Editor",
+      "Turn Off Screen Picture",
+    ]);
+  });
+  await userEvent.click(screen.getByTestId("machine-pictures"));
+  expect(c.sentOf("machineDecide")).toEqual([
+    { machine: "m1", decision: "update", harnesses: [], screenSnapshots: false },
+  ]);
+  fireEvent.contextMenu(tiles()[0] as HTMLElement);
+  await userEvent.click(screen.getByTestId("hold-open-screen"));
+  expect(location.pathname).toBe("/machines/m1/desktops/d1");
+});
+
+test("a coordinator or a machine that is off offers no editor", () => {
+  const info = [machine({ editor: true }), machine({ id: "m2", editor: true })];
+  const c = client([machineVm({ role: "coordinator" }), machineVm({ id: "m2", online: false })], info);
+  renderScreen(<MachinesScreen />, { client: c });
+  for (const t of tiles()) {
+    fireEvent.contextMenu(t);
+    expect(menu().map((i) => i.textContent)).toEqual(["Open"]);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  }
+});
+
+test("without a machine the page offers to add one", async () => {
+  renderScreen(<MachinesScreen />, { client: client([], []) });
+  await userEvent.click(screen.getByTestId("add-machine-zero"));
+  expect(await screen.findByTestId("add-machine-sheet")).toBeTruthy();
+  await userEvent.click(screen.getByTestId("sheet-close"));
   expect(screen.queryByTestId("add-machine-sheet")).toBeNull();
+});
+
+function open(m: MachineVm, over: Shell & { part?: string; info?: Machine } = {}) {
+  const { part, info = machine(), ...shell } = over;
+  return renderScreen(<MachineScreen id={m.id} part={part} />, {
+    client: client([m], [info]).on("nodeCalls", () => ({ case: "nodeCalls", value: { calls: [] } })),
+    ...shell,
+  });
+}
+
+test.each([
+  [machineVm(), "machine-detail"],
+  [machineVm({ role: "coordinator" }), "machine-detail"],
+  [machineVm({ role: "capability" }), "node-detail"],
+  [machineVm({ status: "pending" }), "machine-waiting"],
+])("the page of %o is its %s", (m, body) => {
+  open(m);
+  expect(screen.getByTestId(body)).toBeTruthy();
+});
+
+test("a machine that was removed has no page", () => {
+  open(machineVm({ status: "revoked" }));
+  expect(screen.queryByTestId("machine-detail")).toBeNull();
+  expect(screen.getByTestId("gone").textContent).toContain("Machine");
+});
+
+async function remove() {
+  await userEvent.click(screen.getByTestId("machine-more"));
+  await userEvent.click(screen.getByTestId("remove"));
+  await userEvent.click(screen.getByTestId("remove-confirm"));
+}
+
+test("removing asks once, leaves the page, and is sent only when its Undo is over", async () => {
+  localStorage.setItem("e2eUndoSeconds", "0.01");
+  history.replaceState(null, "", "/machines/m1");
+  const c = client();
+  const both = (
+    <>
+      <MachinesScreen />
+      <MachineScreen id="m1" />
+    </>
+  );
+  renderScreen(both, { client: c });
+  localStorage.setItem("e2eUndoSeconds", "60");
+  await remove();
   expect(location.pathname).toBe("/machines");
+  expect(screen.queryByTestId("machine-card")).toBeNull();
+  act(() => void takeToastAction());
+  expect(screen.getByTestId("machine-card")).toBeTruthy();
+  localStorage.setItem("e2eUndoSeconds", "0.01");
+  await remove();
+  await waitFor(() =>
+    expect(c.sentOf("machineDecide")).toEqual([{ machine: "m1", decision: "revoke", harnesses: [] }]),
+  );
+  localStorage.removeItem("e2eUndoSeconds");
+});
+
+test("Runs threads turns a machine into one that only runs projects, and back", async () => {
+  const c = open(machineVm({ desktops: true, harnesses: ["codex"] }));
+  await userEvent.click(screen.getByTestId("runs-threads"));
+  expect(c.sentOf("machineDecide")[0]).toMatchObject({ role: "coordinator", harnesses: ["codex"] });
 });
 
 test.each([
-  [machineVm({ activity: "work" }), "Working", "machine-detail"],
-  [machineVm(), "Idle", "machine-detail"],
-  [machineVm({ online: false }), "Asleep", "machine-detail"],
-  [machineVm({ role: "capability" }), "Node · Idle", "node-detail"],
-  [machineVm({ role: "coordinator", hostedProjects: ["p1"] }), "Coordinator · 1 project", "machine-detail"],
-  [machineVm({ role: "coordinator", online: false }), "Coordinator · Asleep", "machine-detail"],
-  [machineVm({ role: "capability", status: "pending" }), "Node · Waiting for approval", "approve-machine"],
-  [machineVm({ status: "pending" }), "Waiting for approval", "approve-machine"],
-])("the page of %o is headed %s and shows its %s", (m, sub, body) => {
-  renderScreen(<MachinesScreen id={m.id} />, { client: client([m]), wide: true });
-  expect(screen.getByTestId("title").textContent).toBe("Studio");
-  expect(screen.getByTestId("title").parentElement?.querySelector("small")?.textContent).toBe(sub);
-  expect(screen.getByTestId(body)).toBeTruthy();
-  expect(screen.queryByTestId("machines-grid")).toBeNull();
+  [[], [], "Ask"],
+  [["m1"], [], "1 of 2"],
+  [["m1"], ["m1"], "All"],
+])("projects that may always use it (%j, %j) read %s", (a, b, want) => {
+  const projects = [project({ id: "p1", machines: a }), project({ id: "p2", machines: b })];
+  open(machineVm(), { projects });
+  expect(screen.getByTestId("machine-reach").textContent).toBe(`Projects${want}`);
 });
 
-test("a right-click on a machine's tile opens its menu: Open, and its editor for a computer that runs threads", async () => {
-  const { ContextMenuHost } = await import("../../components/menu/ContextMenu.tsx");
-  const { fireEvent } = await import("@testing-library/react");
-  renderScreen(
-    <>
-      <MachinesScreen />
-      <ContextMenuHost />
-    </>,
-    {
-      wide: true,
-      client: client([
-        machineVm({ id: "w1", name: "Studio" }),
-        machineVm({ id: "c1", name: "Host", role: "coordinator" }),
-      ]),
-    },
-  );
-  const [worker, host] = screen.getAllByTestId("machine-card");
-  fireEvent.contextMenu(host as HTMLElement);
-  expect(items().map((i) => i.textContent)).toEqual(["Open"]);
-  fireEvent.contextMenu(worker as HTMLElement);
-  expect(items().map((i) => i.textContent)).toEqual(["Open", "Open in Editor"]);
-  await userEvent.click(screen.getByTestId("hold-edit-machine"));
-  expect(location.pathname).toBe("/machines/w1/editor");
+test("a project that runs on the machine keeps its access; any other can be given or taken", async () => {
+  const projects = [
+    project({ id: "p1", name: "Site", coordinatorMachine: "m1" }),
+    project({ id: "p2", name: "Api", machines: ["m1"] }),
+  ];
+  const c = open(machineVm(), { projects, part: "projects" });
+  expect(screen.getByTestId("access-p1").textContent).toContain("Runs hereAlways");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Api access" }), "ask");
+  expect(c.sentOf("projectUpdate")).toEqual([
+    expect.objectContaining({ id: "p2", allowMachines: [], revokeMachines: ["m1"] }),
+  ]);
+});
+
+test("a label needs a key and a value, and one the broker refuses goes back", async () => {
+  const info = machine({ labels: ["gpu=yes"] });
+  const c = open(machineVm(), { part: "details", info });
+  await screen.findByTestId("machine-label");
+  const add = screen.getByTestId("machine-label-add");
+  await userEvent.type(add, "fast{Enter}");
+  expect(c.sentOf("machineDecide")).toEqual([]);
+  c.fail("machineDecide", "invalid", "Too many labels.");
+  await userEvent.clear(add);
+  await userEvent.type(add, "os=mac{Enter}");
+  expect(c.sentOf("machineDecide")).toEqual([
+    { machine: "m1", decision: "update", labels: { labels: ["gpu=yes", "os=mac"] } },
+  ]);
+  await waitFor(() => expect(screen.getAllByTestId("machine-label")).toHaveLength(1));
 });

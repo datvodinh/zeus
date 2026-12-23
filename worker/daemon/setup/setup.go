@@ -37,13 +37,13 @@ func List(e Env) []*pb.SetupItem {
 		}
 		out = append(out, &pb.SetupItem{
 			Key: "service", Title: "It won't come back after a reboot",
-			Text: "Run this once on this computer to " + how + ":", Command: ServiceCommand(e.OS, e.InstallURL),
+			Text: "Run this once on this machine to " + how + ":", Command: ServiceCommand(e.OS, e.InstallURL),
 		})
 	}
 	if e.OS == "linux" && e.Linger != nil {
 		if on, known := e.Linger(); known && !on {
 			out = append(out, &pb.SetupItem{
-				Key: "linger", Title: "It stops when you log out", Text: "Run this once on this computer; it needs sudo:",
+				Key: "linger", Title: "It stops when you log out", Text: "Run this once on this machine; it needs sudo:",
 				Command: "sudo loginctl enable-linger " + e.User,
 			})
 		}

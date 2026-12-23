@@ -169,7 +169,7 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
 		time.Sleep(s.cfg.MoveAfter)
 		if away, ok := s.online.AwayFor(d.ID); ok && away >= s.cfg.MoveAfter {
-			s.Project.MachineLost(context.Background(), d.ID, "the computer went offline")
+			s.Project.MachineLost(context.Background(), d.ID, "the machine went offline")
 		}
 	}()
 }

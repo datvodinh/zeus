@@ -1,32 +1,47 @@
-// Whether the pane beside the chat was open, kept for this window as the Mac keeps it per window.
-const key = "pane";
+import { lastKey } from "../../lib/window/inspector.ts";
 
-export const paneOpen = (): boolean => sessionStorage.getItem(key) === "1";
+export type PaneKind = "chat" | "agenda" | "machines";
 
-export function setPaneOpen(on: boolean) {
-  sessionStorage.setItem(key, on ? "1" : "0");
+export const kindOf = (home: string): PaneKind =>
+  home.startsWith("/p/") ? "chat" : home.startsWith("/schedules") ? "agenda" : "machines";
+
+const openKey = (kind: PaneKind) => (kind === "chat" ? "pane" : `pane:${kind}`);
+
+export const paneOpen = (kind: PaneKind = "chat"): boolean => sessionStorage.getItem(openKey(kind)) === "1";
+
+export function setPaneOpen(on: boolean, kind: PaneKind = "chat") {
+  sessionStorage.setItem(openKey(kind), on ? "1" : "0");
 }
 
-/** The project whose chat was open last: the main column falls back to it under Inbox's palette and Settings. */
+export function setLastPane(home: string, path: string) {
+  sessionStorage.setItem(lastKey(home), path);
+}
+
+export function paneOf(home: string, first?: string): string | undefined {
+  return sessionStorage.getItem(lastKey(home)) ?? (kindOf(home) === "chat" ? `${home}/threads` : first);
+}
+
+export const addressOf = (home: string): string => (paneOpen(kindOf(home)) && paneOf(home)) || home;
+
 export const lastProject = (): string => localStorage.getItem("lastProject") ?? "";
 
 export function setLastProject(id: string) {
   if (id) localStorage.setItem("lastProject", id);
 }
 
-/** The pane's width (design system 03, The pane): 400 until you drag its edge, never under 320, the main column never under 400. */
-export const PANE = { base: 400, min: 320, main: 400 };
+export const PANE = { base: 400, wide: 560, min: 320, main: 400 };
 
-export function paneWidth(): number {
-  const n = Number(localStorage.getItem("paneWidth"));
-  return n > 0 ? Math.round(n) : PANE.base;
+const widthKey = (wide: boolean) => (wide ? "paneWideWidth" : "paneWidth");
+
+export function paneWidth(wide = false): number {
+  const n = Number(localStorage.getItem(widthKey(wide)));
+  return n > 0 ? Math.round(n) : wide ? PANE.wide : PANE.base;
 }
 
-export function setPaneWidth(width: number) {
-  localStorage.setItem("paneWidth", String(Math.round(width)));
+export function setPaneWidth(width: number, wide = false) {
+  localStorage.setItem(widthKey(wide), String(Math.round(width)));
 }
 
-/** The width the pane takes in a window this wide, beside a sidebar this wide (0 when it is tucked away). */
 export function clampPane(width: number, win: number, side: number): number {
   const max = Math.max(PANE.min, win - side - PANE.main);
   return Math.round(Math.min(Math.max(width, PANE.min), max));

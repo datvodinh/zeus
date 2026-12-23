@@ -1,0 +1,342 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--btn);
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: var(--body);
+  font-weight: 600;
+  background: var(--raised);
+  color: var(--t1);
+  white-space: nowrap;
+  text-align: center;
+  flex: none;
+}
+.btn.main {
+  background: var(--you);
+  color: var(--on-you);
+}
+.btn.wide {
+  width: 100%;
+}
+.btn.clear {
+  background: none;
+}
+.btn.red {
+  color: var(--red);
+}
+.btn.s {
+  height: 36px;
+  padding: 0 16px;
+  font-size: var(--sub);
+}
+.sheet .btn:not(.main, .clear),
+.menu-card .btn:not(.main, .clear),
+.panel .btn:not(.main, .clear),
+.card .btn:not(.main, .clear),
+.rows .btn:not(.main, .clear) {
+  background: var(--fill);
+}
+[data-desk] .btn {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0 16px;
+}
+[data-desk] .btn.main {
+  font-weight: 600;
+}
+[data-desk] .btn.s {
+  height: 24px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+[data-desk] .btn.big {
+  height: 40px;
+  width: 264px;
+}
+@media (hover: hover) {
+  [data-desk] .btn:hover:not(:disabled) {
+    filter: brightness(var(--brighter));
+  }
+  [data-desk] .btn.main:hover:not(:disabled) {
+    filter: brightness(var(--dimmer));
+  }
+}
+
+.ib {
+  width: var(--press);
+  height: var(--press);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex: none;
+}
+[data-desk] .ib {
+  color: var(--t2);
+  transition:
+    background-color 0.12s,
+    color 0.12s,
+    filter 0.12s;
+}
+[data-desk] .ib.glass {
+  width: 40px;
+  height: 40px;
+  color: var(--t1);
+}
+[data-desk] .ib.on {
+  color: var(--t1);
+}
+@media (hover: hover) {
+  [data-desk] .ib:not(.glass):hover:not(:disabled) {
+    background: var(--lens);
+    color: var(--t1);
+  }
+  [data-desk] .ib:not(.glass):active:not(:disabled) {
+    background: var(--down);
+  }
+  [data-desk] .ib.glass:hover:not(:disabled) {
+    filter: brightness(var(--brighter));
+  }
+}
+.ib:disabled {
+  opacity: 0.4;
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--you);
+  color: var(--on-you);
+  font-size: 12px;
+  line-height: 19px;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+[data-desk] .badge {
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.toggle {
+  position: relative;
+  display: block;
+  flex: none;
+  margin-left: auto;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--off);
+  transition: background-color 0.24s;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: var(--knob-shadow);
+  transition:
+    left var(--snap),
+    background-color 0.24s;
+}
+.toggle.on {
+  background: var(--you);
+}
+.toggle.on::after {
+  left: 22.5px;
+  background: var(--on-you);
+}
+.toggle:disabled {
+  opacity: 0.5;
+}
+[data-desk] .toggle {
+  width: 32px;
+  height: 19px;
+  border-radius: 10px;
+}
+[data-desk] .toggle::after {
+  width: 15px;
+  height: 15px;
+  top: 2px;
+  left: 2px;
+}
+[data-desk] .toggle.on::after {
+  left: 15px;
+}
+
+.seg {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  height: 44px;
+  padding: 4px;
+}
+.seg button {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t2);
+  text-align: center;
+  white-space: nowrap;
+  transition: color var(--fade);
+}
+.seg button[aria-selected="true"] {
+  color: var(--t1);
+}
+.seg .lens {
+  position: absolute;
+  z-index: 0;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / var(--n, 2));
+  transform: translateX(calc(var(--at, 0) * 100%));
+  border-radius: 999px;
+  background: var(--lens);
+  transition: transform var(--travel);
+}
+.seg.low {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: var(--low);
+  max-width: 480px;
+  margin: 0 auto;
+  height: 54px;
+  z-index: 30;
+  display: grid;
+}
+.seg.low button {
+  padding: 0;
+}
+.seg.wide {
+  position: relative;
+  display: grid;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--well);
+}
+[data-desk] .seg {
+  height: 32px;
+  padding: 3px;
+}
+[data-desk] .seg button {
+  font-size: 13px;
+}
+[data-desk] .seg .lens {
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: calc((100% - 6px) / var(--n, 2));
+}
+
+.seg.tabs {
+  display: inline-flex;
+  flex: none;
+  height: 40px;
+  padding: 4px;
+}
+.seg.tabs button {
+  height: 32px;
+  padding: 0 15px;
+  font-size: var(--body);
+  color: var(--t3);
+}
+.seg.tabs button[aria-selected="true"] {
+  color: var(--t1);
+}
+.seg.tabs .lens {
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: var(--wide, 0);
+  transform: translateX(var(--x, 0));
+  transition:
+    transform var(--travel),
+    width var(--travel);
+}
+@media (hover: hover) {
+  .seg.tabs button:hover {
+    color: var(--t1);
+  }
+}
+
+.field {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 15px 18px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--lit);
+  font-size: 17px;
+  line-height: 23px;
+  resize: none;
+}
+.sheet .field,
+.pop .field {
+  background: var(--fill-card);
+  box-shadow: none;
+}
+.panel .field {
+  background: var(--fill-pane);
+  box-shadow: none;
+}
+[data-desk] .field {
+  min-height: 34px;
+  padding: 8px 14px;
+  border-radius: 17px;
+  font-size: 13px;
+  line-height: 19px;
+}
+[data-desk] textarea.field {
+  border-radius: var(--r-card);
+}
+[data-desk] .sheet .field {
+  background: var(--well);
+}
+[data-theme="light"][data-desk] .sheet .field {
+  background: var(--fill-card);
+}
+
+.bone {
+  border-radius: 8px;
+  background: var(--card);
+}
+.panel .bone {
+  background: var(--fill-pane);
+}
+
+.meter-line {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--off);
+  overflow: hidden;
+}
+.meter-line > b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--t1);
+}
+[data-desk] .meter-line {
+  height: 4px;
+}

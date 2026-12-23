@@ -1,17 +1,22 @@
 import type { ChatView, ThreadVm } from "@app/client";
 import type { FileSearchResult, Project } from "@app/protocol";
+import type { IconName } from "@app/ui";
 import type { FileOpen } from "../../lib/fileOpen.ts";
-import { dayTime } from "../../lib/format.ts";
+import { when } from "../../lib/format.ts";
+import { lastAt, lastWords, moodOf as moodOfProject } from "../../lib/project.ts";
 import { base, isDir, line, size, trail } from "../files/words.ts";
-import { stateLine } from "../thread/stateLine.ts";
+import type { Mood } from "../glass/index.ts";
 import { preview } from "./preview.ts";
 
 export interface Hit {
   id: string;
-  kind: "project" | "thread" | "message" | "file";
+  kind: "project" | "place" | "thread" | "message" | "file" | "new";
   title: string;
   sub: string;
-  /** A page to open, or a file for the viewer. */
+  mark?: string;
+  project?: string;
+  mood?: Mood;
+  icon?: IconName;
   to?: string;
   file?: FileOpen;
 }
@@ -24,17 +29,29 @@ export interface Sources {
   now?: number;
 }
 
-/** What search lists for a query, as MacPaletteHits.swift: Projects (4), Threads (6, by title or goal, newest
- * first), Messages (6, from the chats the client holds, newest first) and Files (6, names then lines). */
+const moodOf = (t: ThreadVm): Mood | undefined =>
+  t.state === "needs_you" ? "ask" : t.active ? "work" : undefined;
+
+export const projectHit = (p: Project): Hit => ({
+  id: `p:${p.id}`,
+  kind: "project",
+  title: p.name,
+  sub: lastWords(p),
+  mark: when(lastAt(p)),
+  project: p.id,
+  mood: moodOfProject(p),
+  to: `/p/${p.id}`,
+});
+
 export function searchHits(q: string, s: Sources): [string, Hit[]][] {
   const k = q.trim().toLowerCase();
   if (!k) return [];
   const has = (t: string) => t.toLowerCase().includes(k);
   const name = (id: string) => s.projects.find((p) => p.id === id)?.name ?? "";
-  const projects: Hit[] = s.projects
+  const projects = s.projects
     .filter((p) => has(p.name))
     .slice(0, 4)
-    .map((p) => ({ id: `p:${p.id}`, kind: "project", title: p.name, sub: "Project", to: `/p/${p.id}` }));
+    .map(projectHit);
   const threads: Hit[] = s.threads
     .filter((t) => has(t.title) || has(t.goal))
     .toSorted((a, b) => b.updatedMs - a.updatedMs)
@@ -43,14 +60,17 @@ export function searchHits(q: string, s: Sources): [string, Hit[]][] {
       id: `t:${t.id}`,
       kind: "thread",
       title: t.title,
-      sub: line([name(t.project), stateLine(t)]),
+      sub: name(t.project),
+      mark: when(t.updatedMs, s.now),
+      project: t.project,
+      mood: moodOf(t),
       to: `/t/${t.id}`,
     }));
   const messages: Hit[] = s.chats
     .flatMap((c) =>
       c.items.flatMap((it) =>
         it.type === "message" && has(it.text)
-          ? [{ id: it.id, project: c.project, text: it.text, ts: it.tsMs }]
+          ? [{ id: it.id, project: c.project, text: it.text, ts: it.tsMs, mine: it.author === "human" }]
           : [],
       ),
     )
@@ -60,7 +80,9 @@ export function searchHits(q: string, s: Sources): [string, Hit[]][] {
       id: `m:${m.id}`,
       kind: "message",
       title: preview(m.text),
-      sub: line([name(m.project), dayTime(m.ts, s.now)]),
+      sub: m.mine && name(m.project) ? `You, in ${name(m.project)}` : name(m.project),
+      mark: when(m.ts, s.now),
+      project: m.project,
       to: `/p/${m.project}`,
     }));
   const named: Hit[] = (s.files?.names ?? []).slice(0, 6).map((e) => ({
@@ -68,13 +90,17 @@ export function searchHits(q: string, s: Sources): [string, Hit[]][] {
     kind: "file",
     title: e.name || base(e.path),
     sub: line([name(e.project), isDir(e) ? trail(e.path) : size(Number(e.size))]),
+    mark: when(Number(e.modifiedMs), s.now),
+    project: e.project,
     file: { project: e.project, path: e.path, entry: e },
   }));
   const inside: Hit[] = (s.files?.lines ?? []).slice(0, Math.max(0, 6 - named.length)).map((l) => ({
     id: `l:${l.project}:${l.path}:${l.line}`,
     kind: "file",
     title: base(l.path),
-    sub: line([name(l.project), `line ${l.line}`, l.snippet.trim()]),
+    sub: l.snippet.trim(),
+    mark: `Line ${l.line}`,
+    project: l.project,
     file: { project: l.project, path: l.path, line: l.line },
   }));
   const groups: [string, Hit[]][] = [
@@ -84,4 +110,53 @@ export function searchHits(q: string, s: Sources): [string, Hit[]][] {
     ["Files", [...named, ...inside]],
   ];
   return groups.filter(([, hits]) => hits.length > 0);
+}
+
+const places: [string, IconName, string][] = [
+  ["Inbox", "inbox", "/inbox"],
+  ["Agenda", "calendar", "/schedules"],
+  ["Machines", "monitor", "/machines"],
+  ["Agents", "monitor", "/machines/agents"],
+  ["Connections", "key", "/machines/connections"],
+  ["Settings", "gear", "/settings"],
+];
+
+const placeHits = (k: string): Hit[] =>
+  places
+    .filter(([title]) => title.toLowerCase().startsWith(k))
+    .map(([title, icon, to]) => ({ id: `g:${to}`, kind: "place", title, sub: "", icon, to }));
+
+const bare = (h: Hit): Hit => ({ ...h, sub: "", mark: undefined });
+const atWork = (h: Hit): Hit => (h.mood === "work" ? { ...h, mark: "At work" } : h);
+const asFile = (h: Hit): Hit => ({ ...h, mark: h.file?.line ? h.mark : "File" });
+
+export function paletteHits(
+  q: string,
+  groups: [string, Hit[]][],
+  projects: Project[],
+  project?: string,
+): Hit[] {
+  const words = q.trim();
+  if (!words) return [...projects.map(projectHit).map(bare), ...placeHits("").slice(0, 3)].slice(0, 9);
+  const of = (head: string) => groups.find(([h]) => h === head)?.[1] ?? [];
+  const hits = [
+    ...of("Projects").map(bare),
+    ...placeHits(words.toLowerCase()),
+    ...of("Threads").map(atWork),
+    ...of("Messages"),
+    ...of("Files").map(asFile),
+  ];
+  const into = project ?? projects[0]?.id;
+  if (!into) return hits;
+  return [
+    ...hits,
+    {
+      id: "new",
+      kind: "new",
+      title: "New thread",
+      sub: `“${words}”`,
+      icon: "plus",
+      to: `/p/${into}/threads/new`,
+    },
+  ];
 }

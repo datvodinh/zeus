@@ -4,7 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
-import { ModelCapsule } from "./ModelCapsule.tsx";
+import { ModelCapsule } from "./ModelChoice.tsx";
 import { ModelList } from "./ModelList.tsx";
 import { ModelPopup } from "./ModelPopup.tsx";
 
@@ -23,55 +23,56 @@ const claude: Listed[] = [
   { id: "old", name: "Old", hidden: true },
 ];
 
-function lists(by: Record<string, Listed[]>): FakeClient {
-  return new FakeClient().on("modelsList", (q: { harness: string }) => ({
+const lists = (by: Record<string, Listed[]>) =>
+  new FakeClient().on("modelsList", (q: { harness: string }) => ({
     case: "models",
     value: { models: by[q.harness] ?? [] },
   }));
-}
-const options = () =>
-  screen
-    .getAllByTestId("model-option")
-    .map((o) => [o.dataset.model, o.querySelector("b")?.textContent, o.querySelector("small")?.textContent]);
 
+const answers = (client: FakeClient) =>
+  client.on("modelsList", () => ({ case: "models", value: { models: [{ id: "gpt", name: "GPT" }] } }));
+
+const options = () => screen.getAllByTestId("model-option").map((o) => o.textContent);
 const option = (id: string) =>
   screen.getAllByTestId("model-option").find((o) => o.dataset.model === id) as HTMLElement;
 
-function Toasts() {
-  return <output data-testid="toast">{useToast()?.text}</output>;
+function Said() {
+  return <output data-testid="said">{useToast()?.text}</output>;
 }
 
-describe("ModelList", () => {
-  test("OpenCode's models carry their provider", async () => {
-    const client = lists({
-      opencode: [
-        { id: "a/x", name: "X", provider: "Anthropic" },
-        { id: "y", name: "Y" },
-      ],
-    });
-    renderScreen(<ModelList harness="opencode" selected="" onPick={vi.fn()} />, { client });
-    await screen.findByTestId("model-list");
-    expect(options().map((o) => o[1])).toEqual(["Default", "Anthropic · X", "Y"]);
-  });
-
-  test("picking reports the model id, and Default reports none", async () => {
+describe("the list of models", () => {
+  test("starts with Default and what it stands for, and leaves hidden ones out", async () => {
     const onPick = vi.fn();
-    renderScreen(<ModelList harness="claude-code" selected="" onPick={onPick} />, {
+    renderScreen(<ModelList harness="claude-code" selected="sonnet" onPick={onPick} />, {
       client: lists({ "claude-code": claude }),
     });
     await screen.findByTestId("model-list");
-    await userEvent.click(option("sonnet"));
+    expect(options()).toEqual(["DefaultOpus", "OpusMost capable", "Sonnet"]);
+    expect(option("sonnet").getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(option("opus"));
     await userEvent.click(option("default"));
-    expect(onPick.mock.calls).toEqual([["sonnet"], [""]]);
+    expect(onPick.mock.calls).toEqual([["opus"], [""]]);
   });
 
-  test("with no computer online it says so, and Retry asks again with a fresh probe", async () => {
+  test("OpenCode's models carry their provider", async () => {
+    const opencode = [
+      { id: "a/x", name: "X", provider: "Anthropic" },
+      { id: "y", name: "Y" },
+    ];
+    renderScreen(<ModelList harness="opencode" selected="" onPick={vi.fn()} />, {
+      client: lists({ opencode }),
+    });
+    await screen.findByTestId("model-list");
+    expect(options()).toEqual(["Default", "Anthropic · X", "Y"]);
+  });
+
+  test("with no machine online it says so, and Retry asks the agent itself", async () => {
     const client = new FakeClient().fail("modelsList", "offline", "offline");
     renderScreen(<ModelList harness="codex" selected="" onPick={vi.fn()} />, { client });
     expect((await screen.findByTestId("models-error")).textContent).toContain(
-      "No computer is online to ask Codex",
+      "No machine is online to ask Codex",
     );
-    client.on("modelsList", () => ({ case: "models", value: { models: [{ id: "gpt", name: "GPT" }] } }));
+    answers(client);
     await userEvent.click(screen.getByTestId("models-retry"));
     expect(await screen.findByTestId("model-list")).toBeTruthy();
     expect(client.sentOf("modelsList").at(-1)).toMatchObject({ harness: "codex", refresh: true });
@@ -84,46 +85,53 @@ describe("ModelList", () => {
   });
 });
 
-describe("ModelPopup", () => {
-  test("without Default, a thread with a model is offered only listed ones; one with none still gets Default", async () => {
+const values = (id: string) => [...screen.getByTestId<HTMLSelectElement>(id).options].map((o) => o.value);
+
+describe("the popup of models", () => {
+  test("without Default only what was picked is offered, unless nothing was", async () => {
     const client = lists({ "claude-code": claude });
     renderScreen(
-      <ModelPopup harness="claude-code" value="opus" onChange={vi.fn()} withDefault={false} testId="a" />,
-      { client },
-    );
-    await screen.findByTestId("a");
-    expect([...screen.getByTestId<HTMLSelectElement>("a").options].map((o) => o.value)).toEqual([
-      "opus",
-      "sonnet",
-    ]);
-    renderScreen(
-      <ModelPopup harness="claude-code" value="" onChange={vi.fn()} withDefault={false} testId="b" />,
+      <>
+        <ModelPopup harness="claude-code" value="opus" onChange={vi.fn()} withDefault={false} testId="a" />
+        <ModelPopup harness="claude-code" value="" onChange={vi.fn()} withDefault={false} testId="b" />
+      </>,
       { client },
     );
     await screen.findByTestId("b");
-    expect([...screen.getByTestId<HTMLSelectElement>("b").options].map((o) => o.value)).toEqual([
-      "",
-      "opus",
-      "sonnet",
-    ]);
+    expect(values("a")).toEqual(["opus", "sonnet"]);
+    expect(values("b")).toEqual(["", "opus", "sonnet"]);
   });
 
-  test("with no computer online it says so and offers Retry", async () => {
+  test("a model that is no longer listed, or hidden, stays when it is the one in use", async () => {
+    const client = lists({ "claude-code": claude });
+    renderScreen(
+      <>
+        <ModelPopup harness="claude-code" value="gone-1" onChange={vi.fn()} testId="a" />
+        <ModelPopup harness="claude-code" value="old" onChange={vi.fn()} testId="b" />
+      </>,
+      { client },
+    );
+    await screen.findByTestId("b");
+    expect(values("a")).toEqual(["", "opus", "sonnet", "gone-1"]);
+    expect(values("b")).toEqual(["", "opus", "sonnet", "old"]);
+  });
+
+  test("with no machine online it says so and offers Retry", async () => {
     const client = new FakeClient().fail("modelsList", "offline", "offline");
     renderScreen(<ModelPopup harness="codex" value="" onChange={vi.fn()} />, { client });
     expect((await screen.findByTestId("models-error")).textContent).toContain(
-      "No computer online to list models",
+      "No machine online to list models",
     );
-    client.on("modelsList", () => ({ case: "models", value: { models: [{ id: "gpt", name: "GPT" }] } }));
+    answers(client);
     await userEvent.click(screen.getByTestId("models-retry"));
     expect(await screen.findByLabelText("Model")).toBeTruthy();
   });
 });
 
-function showCapsule(
-  over: { harness?: string; model?: string; onPick?: (h: string, m: string) => Promise<unknown> } = {},
+function capsuleOf(
+  over: { harness?: string; model?: string; onPick?: () => Promise<unknown>; wide?: boolean } = {},
 ) {
-  const onPick = vi.fn(over.onPick ?? (() => Promise.resolve()));
+  const onPick = vi.fn<(h: string, m: string) => Promise<unknown>>(over.onPick ?? (() => Promise.resolve()));
   const client = lists({ "claude-code": claude, codex: [{ id: "gpt", name: "GPT", isDefault: true }] });
   renderScreen(
     <>
@@ -133,44 +141,40 @@ function showCapsule(
         agents={["claude-code", "codex"]}
         onPick={onPick}
       />
-      <button type="button">outside</button>
-      <Toasts />
+      <Said />
     </>,
-    { client },
+    { client, wide: over.wide },
   );
-  return { onPick, client };
+  return onPick;
 }
 const capsule = () => screen.getByTestId("model-capsule");
 
-describe("ModelCapsule", () => {
-  test("another agent's models are listed with nothing checked, and nothing is saved until one is picked", async () => {
-    const { onPick } = showCapsule({ model: "sonnet" });
+describe("the model in the message box", () => {
+  test.each([
+    ["claude-code", "sonnet", "Sonnet"],
+    ["claude-code", "", "Opus"],
+    ["claude-code", "unlisted", "unlisted"],
+    ["", "", "Automatic"],
+  ])("with %s and model %j it reads %s", async (harness, model, want) => {
+    capsuleOf({ harness, model });
+    await waitFor(() => expect(capsule().textContent).toBe(want));
+  });
+
+  test("another agent's models are listed with nothing checked, and nothing is sent before a pick", async () => {
+    const onPick = capsuleOf({ model: "sonnet", wide: true });
     await userEvent.click(capsule());
     await userEvent.selectOptions(screen.getByTestId("model-agent"), "codex");
     await waitFor(() => expect(option("gpt")).toBeTruthy());
-    expect(screen.queryByRole("button", { pressed: true })).toBeNull();
+    expect(screen.queryByRole("radio", { checked: true })).toBeNull();
     expect(onPick).not.toHaveBeenCalled();
     await userEvent.click(option("default"));
     expect(onPick).toHaveBeenCalledWith("codex", "");
   });
 
-  test("Escape and a press outside close it without saving; reopening starts from the agent in use", async () => {
-    const { onPick } = showCapsule();
+  test("a pick the broker refuses is said", async () => {
+    capsuleOf({ onPick: () => Promise.reject(new Error("That model is not allowed")) });
     await userEvent.click(capsule());
-    await userEvent.selectOptions(screen.getByTestId("model-agent"), "codex");
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByTestId("model-popover")).toBeNull();
-    await userEvent.click(capsule());
-    expect(screen.getByTestId<HTMLSelectElement>("model-agent").value).toBe("claude-code");
-    await userEvent.click(screen.getByRole("button", { name: "outside" }));
-    expect(screen.queryByTestId("model-popover")).toBeNull();
-    expect(onPick).not.toHaveBeenCalled();
-  });
-
-  test("a pick the broker refuses is said in a toast", async () => {
-    showCapsule({ onPick: () => Promise.reject(new Error("That model is not allowed")) });
-    await userEvent.click(capsule());
-    await userEvent.click(await screen.findByRole("button", { name: /Sonnet/ }));
-    await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("That model is not allowed"));
+    await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
+    await waitFor(() => expect(screen.getByTestId("said").textContent).toBe("That model is not allowed"));
   });
 });

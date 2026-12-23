@@ -27,9 +27,9 @@ export function itemsOf(f: Facts): Item[] {
   return [
     { key: "claim", label: "Claim the broker", done: true, waits: false },
     { key: "passkey", label: "Add a passkey", done: f.passkeys > 0, waits: false },
-    { key: "computer", label: "Pair a computer", done: f.computers > 0, waits: false },
+    { key: "computer", label: "Add a machine", done: f.computers > 0, waits: false },
     { key: "github", label: "Add the GitHub App", done: github, waits: false },
-    { key: "project", label: "Create a project", done: f.projects > 0, waits: !ready },
+    { key: "project", label: "Start a project", done: f.projects > 0, waits: !ready },
   ];
 }
 

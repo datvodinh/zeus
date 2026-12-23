@@ -1,10 +1,7 @@
-// What the app shell may use from this feature. Everything else in the folder is private to it.
 export { AddPasskeyStep } from "./AddPasskeyStep.tsx";
-export { ConnectScreen } from "./ConnectScreen.tsx";
-export { NewProjectSheet } from "./NewProjectSheet.tsx";
+export { FirstAgent } from "./FirstAgent.tsx";
+export { FirstMachine } from "./FirstMachine.tsx";
 export { NoOwnerScreen } from "./NoOwnerScreen.tsx";
-export { OnbStep } from "./Onb.tsx";
-export { PairScreen } from "./PairScreen.tsx";
 export { PasskeyStep } from "./PasskeyStep.tsx";
 export { RecoverScreen } from "./RecoverScreen.tsx";
 export { RecoveryCodes } from "./RecoveryCodes.tsx";

@@ -95,7 +95,7 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, c Claim, token, 
 		}
 	}
 	if !s.homes.Settled(r.Context(), "project", c.Project) {
-		http.Error(w, "the project is moving to its computer", http.StatusServiceUnavailable)
+		http.Error(w, "the project is moving to its machine", http.StatusServiceUnavailable)
 		return
 	}
 	home := s.homes.Owner(r.Context(), "project", c.Project)

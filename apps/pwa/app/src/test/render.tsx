@@ -3,8 +3,9 @@ import { type Project, ProjectSchema } from "@app/protocol";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
+import { ContextMenuHost } from "../components/menu/ContextMenu.tsx";
+import { type Place, PlaceContext } from "../hooks/page/usePlace.ts";
 import { ClientContext } from "../hooks/useClient.ts";
-import { type Place, PlaceContext } from "../hooks/usePlace.ts";
 import { ProjectsContext, type ProjectsCtx } from "../hooks/useProjects.ts";
 import { FakeClient } from "./fakeClient.ts";
 import { setWindowWidth } from "./window.ts";
@@ -43,7 +44,10 @@ export function wrapper(shell: Shell = {}): {
   const Wrap = ({ children }: { children: ReactNode }) => (
     <ClientContext.Provider value={client}>
       <ProjectsContext.Provider value={projects}>
-        <PlaceContext.Provider value={place}>{children}</PlaceContext.Provider>
+        <PlaceContext.Provider value={place}>
+          {children}
+          <ContextMenuHost />
+        </PlaceContext.Provider>
       </ProjectsContext.Provider>
     </ClientContext.Provider>
   );

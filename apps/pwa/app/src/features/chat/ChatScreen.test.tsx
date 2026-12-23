@@ -1,10 +1,10 @@
 import type { Item } from "@app/client";
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, renderScreen } from "../../test/render.tsx";
-import { chatView, fleetView, machineVm } from "../../test/vm.ts";
+import { chatView, fleetView, machineVm, threadVm } from "../../test/vm.ts";
 import { ChatScreen } from "./ChatScreen.tsx";
 
 const site = (over: Parameters<typeof project>[0] = {}) =>
@@ -51,16 +51,25 @@ function client(): FakeClient {
   return c;
 }
 
-test("while the coordinator's computer is off the status says so and a waiting message says when it sends", () => {
-  const c = client();
-  c.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "Studio", online: false })] });
-  c.chats.set("p1", chatView({ items: [human("Are you there?")] }));
-  renderScreen(<ChatScreen project="p1" />, { client: c, projects: [site()] });
-  expect(screen.getByTestId("coordinator-away").textContent).toBe("Studio is offline");
-  expect(screen.getByTestId("chat-waits").textContent).toBe("Sends when Studio is back");
-});
+const show = (c: FakeClient, over: Parameters<typeof site>[0] = {}, wide = true) =>
+  renderScreen(<ChatScreen project="p1" />, { client: c, projects: [site(over)], wide });
 
-test("a restore names the computer it restores on, in the status and under the waiting message", () => {
+test.each([true, false])(
+  "while the coordinator's machine is off the chat says so, and a waiting message when it sends (wide %s)",
+  (wide) => {
+    const c = client();
+    c.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "Studio", online: false })] });
+    c.chats.set("p1", chatView({ items: [human("Are you there?")] }));
+    show(c, {}, wide);
+    expect(within(screen.getByTestId("chat-feed")).getByText("Studio is offline")).toBeTruthy();
+    expect(screen.queryByTestId("coordinator-away")?.textContent).toBe(
+      wide ? "Studio is offline" : undefined,
+    );
+    expect(screen.getByTestId("chat-waits").textContent).toBe("Sends when Studio is back");
+  },
+);
+
+test("a restore names the machine it restores on, in the status and under the waiting message", () => {
   const c = client();
   c.fleet = fleetView({
     machines: [
@@ -69,36 +78,45 @@ test("a restore names the computer it restores on, in the status and under the w
     ],
   });
   c.chats.set("p1", chatView({ items: [human("Are you there?")] }));
-  renderScreen(<ChatScreen project="p1" />, {
-    client: c,
-    projects: [site({ coordinatorState: "restoring", restoringOn: "m2" })],
-  });
+  show(c, { coordinatorState: "restoring", restoringOn: "m2" });
   expect(screen.getByTestId("coordinator-restoring").textContent).toBe("Restoring on Laptop");
   expect(screen.getByTestId("chat-waits").textContent).toBe("Sends after the restore");
 });
 
-test("a move names the computer it goes to in the status", () => {
+test("a move names the machine it goes to in the status", () => {
   const c = client();
   c.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "mac-studio" })] });
-  renderScreen(<ChatScreen project="p1" />, { client: c, projects: [site({ coordinatorState: "moving" })] });
+  show(c, { coordinatorState: "moving" });
   expect(screen.getByTestId("coordinator-moving").textContent).toBe("Moving to mac-studio");
 });
 
-test("a coordinator on its standby says where it runs until its home is back", () => {
+test("the status counts the threads at work, then says where a standby runs, else names the repository", () => {
   const c = client();
   c.fleet = fleetView({
     machines: [machineVm({ id: "m1", name: "Laptop" }), machineVm({ id: "m2", name: "Studio" })],
   });
-  renderScreen(<ChatScreen project="p1" />, { client: c, projects: [site({ standbyFor: "m2" })] });
+  show(c);
+  expect(screen.getByTestId("chat-status").textContent).toBe("acme/site");
+  cleanup();
+  show(c, { standbyFor: "m2" });
   expect(screen.getByTestId("coordinator-standby-line").textContent).toBe("On Laptop until Studio is back");
+  cleanup();
+  c.chats.set(
+    "p1",
+    chatView({ threads: [threadVm({ active: true }), threadVm({ id: "t2", state: "done" })] }),
+  );
+  show(c, { standbyFor: "m2" });
+  expect(screen.getByTestId("status-working").textContent).toBe("1 thread at work");
 });
 
-test("a project lost with its removed computer is read only: the reason and Archive replace the composer", async () => {
+test("a project lost with its removed machine is read only: the reason and Archive replace the message box", async () => {
   const c = client();
   const reloadProjects = vi.fn();
+  history.replaceState(null, "", "/p/p1");
   renderScreen(<ChatScreen project="p1" />, {
     client: c,
     reloadProjects,
+    wide: true,
     projects: [
       site({
         name: "Storefront",
@@ -108,32 +126,45 @@ test("a project lost with its removed computer is read only: the reason and Arch
       }),
     ],
   });
-  expect(screen.getByTestId("coordinator-lost").textContent).toBe("Its computer was removed");
-  expect(screen.getByTestId("chat-lost").textContent).toContain(
-    "linux-02 was removed and kept no copy of Storefront. What is here is all that is left; nothing can run in it.",
-  );
+  expect(screen.getByTestId("coordinator-lost").textContent).toBe("Its machine was removed");
+  expect(screen.getByTestId("chat-lost").textContent).toContain("linux-02 was removed");
   expect(screen.queryByRole("textbox")).toBeNull();
-  await userEvent.click(screen.getByTestId("chat-lost-archive"));
-  expect(screen.getByTestId("chat-lost-archive").textContent).toBe("Archive Storefront");
+  await userEvent.click(screen.getByRole("button", { name: "Archive Storefront" }));
   await waitFor(() => expect(c.sentOf("projectFlags")).toEqual([{ id: "p1", archived: true }]));
   await waitFor(() => expect(reloadProjects).toHaveBeenCalled());
+  expect(location.pathname).toBe("/");
 });
 
-test("a project without its repository shows the banner over the chat", () => {
-  renderScreen(<ChatScreen project="p1" />, { client: client(), projects: [site({ repository: "" })] });
+test("a chat with nothing in it offers first messages, and one press sends it", async () => {
+  const c = client();
+  c.chats.set("p1", chatView({ loaded: true }));
+  show(c);
+  expect(screen.getByTestId("new-chat-line").textContent).toBe("Site");
+  expect(screen.queryByTestId("choose-repository")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Run the tests" }));
+  await waitFor(() => expect(c.sentOf("chatSend")).toMatchObject([{ project: "p1", text: "Run the tests" }]));
+});
+
+test("a project from before repositories is asked for one, with messages in its chat and without", () => {
+  const c = client();
+  c.chats.set("p1", chatView({ loaded: true }));
+  show(c, { repository: "" });
+  expect(screen.getByTestId("choose-repository")).toBeTruthy();
+  expect(screen.queryByTestId("first-message")).toBeNull();
+  cleanup();
+  c.chats.set("p1", chatView({ loaded: true, items: [human("Hi")] }));
+  show(c, { repository: "" });
   expect(screen.getByTestId("choose-repository")).toBeTruthy();
 });
 
-test("the model capsule names the coordinator's model and a pick puts that agent first in its order", async () => {
+test("the model by the box names the coordinator's, and a pick puts that agent first in its order", async () => {
   const user = userEvent.setup();
   const c = client();
-  renderScreen(<ChatScreen project="p1" />, { client: c, projects: [site()] });
-  const capsule = await screen.findByRole("button", { name: "Model: Opus" });
-  await user.click(capsule);
+  show(c);
+  await user.click(await screen.findByRole("button", { name: "Model: Opus" }));
   const pop = screen.getByRole("dialog", { name: "Model" });
   await user.selectOptions(within(pop).getByLabelText("Agent"), "codex");
-  await waitFor(() => expect(within(pop).getByText("Sonnet. Codex chooses.")).toBeTruthy());
-  await user.click(within(pop).getByRole("button", { name: "Sonnet" }));
+  await user.click(await within(pop).findByRole("radio", { name: "Sonnet" }));
   await waitFor(() => expect(c.sentOf("settingsSet")).toHaveLength(1));
   const sent = c.sentOf("settingsSet")[0];
   expect(sent.coordinatorHosts.map((h: { harness: string; model: string }) => [h.harness, h.model])).toEqual([
@@ -141,6 +172,13 @@ test("the model capsule names the coordinator's model and a pick puts that agent
     ["claude-code", "opus"],
   ]);
   expect(sent.timeZone).toBe("UTC");
-  await waitFor(() => expect(c.sentOf("settingsGet")).toHaveLength(2));
   expect(screen.queryByRole("dialog", { name: "Model" })).toBeNull();
+});
+
+test("on a phone the plus holds the model", async () => {
+  show(client(), {}, false);
+  await waitFor(() => expect(screen.queryByTestId("model-capsule")).toBeNull());
+  await userEvent.click(screen.getByTestId("composer-plus"));
+  await userEvent.click(screen.getByTestId("attach-model"));
+  expect(await screen.findByRole("radio", { name: "Opus", checked: true })).toBeTruthy();
 });

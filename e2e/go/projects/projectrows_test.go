@@ -90,10 +90,10 @@ func TestProjectsAreAChatList(t *testing.T) {
 	app.Do(&pb.Request_ProjectRead{ProjectRead: &pb.ProjectRead{Project: billing.Id, Seq: evs[len(evs)-1].Seq}})
 	waitRow(t, app, billing.Id, "read", func(p *pb.Project) bool { return p.Unread == 0 && p.LastMessage != nil })
 
-	// A question counts on the row and is its preview.
+	// A question counts on the row; its words stand in the Inbox and the chat, and the row keeps the last message.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: docs.Id, Text: "pick one"}})
 	q := waitRow(t, app, docs.Id, "the question on the row", func(p *pb.Project) bool { return p.OpenQuestions == 1 })
-	if q.LastMessage.GetText() != "Which plan for March?" || q.LastMessage.From != "coordinator" {
+	if q.LastMessage.GetText() != "pick one" || q.LastMessage.From != "user" {
 		t.Fatalf("question row %+v", q.LastMessage)
 	}
 

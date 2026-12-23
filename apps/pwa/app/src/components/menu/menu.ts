@@ -1,45 +1,57 @@
-import type { IconName } from "@app/ui";
 import { type ReactNode, useSyncExternalStore } from "react";
 
 export interface MenuItem {
   label: string;
-  icon?: IconName;
   onSelect: () => void;
+  value?: string;
+  keys?: string;
+  on?: boolean;
   danger?: boolean;
-  /** A line above this item. */
+  disabled?: boolean;
   divider?: boolean;
   testId?: string;
 }
 
-/** What a hold or a right-click opens: the five reactions on top for a message, an optional peek, then the items. */
 export interface MenuContent {
   items: MenuItem[];
   reactions?: { given: (emoji: string) => boolean; pick: (emoji: string) => void };
   peek?: ReactNode;
   testId?: string;
+  label?: string;
 }
 
 export interface MenuSpec extends MenuContent {
-  /** Where the pointer was: a right-click opens the menu there. */
   x: number;
   y: number;
-  /** What was held: on touch it stays clear of the dim and the menu opens beside it. */
   anchor: DOMRect;
   touch: boolean;
+  round?: string;
+  lit?: HTMLElement;
+  from?: HTMLElement;
 }
 
 let current: MenuSpec | null = null;
 const listeners = new Set<() => void>();
 
-export function openMenu(spec: MenuSpec) {
+function show(spec: MenuSpec | null) {
   current = spec;
   for (const f of listeners) f();
 }
 
+export function openMenu(spec: MenuSpec | (MenuContent & { from: HTMLElement })) {
+  if ("anchor" in spec) return show(spec);
+  const anchor = spec.from.getBoundingClientRect();
+  show({ ...spec, anchor, x: anchor.left, y: anchor.bottom, touch: false });
+}
+
 export function closeMenu() {
-  if (!current) return;
-  current = null;
-  for (const f of listeners) f();
+  if (current) show(null);
+}
+
+export function toggles(from: Element): boolean {
+  if (current?.from !== from) return true;
+  closeMenu();
+  return false;
 }
 
 export function useMenu(): MenuSpec | null {

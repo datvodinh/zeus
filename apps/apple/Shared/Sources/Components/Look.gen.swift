@@ -68,11 +68,20 @@ public struct Look: Hashable, Sendable {
             self.init(hat: parts[0], color: parts[1], item: parts.count == 3 ? parts[2] : "")
             return
         }
-        let h = ProjectLook.hash(id)
+        let h = Self.hash(id)
         self.init(
             hat: Self.autoHats[Int(h % UInt32(Self.autoHats.count))],
             color: Self.colors[Int((h >> 8) % UInt32(Self.colors.count))].key
         )
+    }
+
+    private static func hash(_ id: String) -> UInt32 {
+        var h: UInt32 = 0x811c9dc5
+        for b in id.utf8 {
+            h ^= UInt32(b)
+            h = h &* 0x01000193
+        }
+        return h
     }
 
     public var key: String { item.isEmpty ? "\(hat).\(color)" : "\(hat).\(color).\(item)" }

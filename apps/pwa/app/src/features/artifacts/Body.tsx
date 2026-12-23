@@ -1,25 +1,22 @@
 import type { ArtifactVm } from "@app/client";
+import { Button } from "@app/ui";
 import { useRef } from "react";
 import { useBridge, usePage } from "../../components/artifacts/index.ts";
+import { Nothing } from "../../components/chrome/Nothing.tsx";
 
-/** A version that could not be read, with the way to try again. */
 export function Failed({ title, err, retry }: { title: string; err: string; retry?: () => void }) {
   return (
-    <div className="fempty" data-testid="artifact-failed">
-      <b>Couldn’t open {title}</b>
-      <span>{err}</span>
+    <Nothing words={`Couldn’t open ${title}`} mood="error" size={128} testId="artifact-failed">
+      <p className="t-sub t2">{err}</p>
       {retry && (
-        <button type="button" className="mbtn" onClick={retry} data-testid="try-again">
+        <Button onClick={retry} testId="try-again">
           Try Again
-        </button>
+        </Button>
       )}
-    </div>
+    </Nothing>
   );
 }
 
-/** A page, on the content host in a sandbox with an origin of its own: no cookie, no storage of the app's and no
- * request to its server reach it, and the host's headers keep it off the internet. Its rows come through the
- * bridge, which the app answers with its own session; rowsMs is when they last changed. */
 export function PageView({ a, rowsMs }: { a: ArtifactVm; rowsMs: number }) {
   const page = usePage(a.project, a.name, a.version);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -29,7 +26,6 @@ export function PageView({ a, rowsMs }: { a: ArtifactVm; rowsMs: number }) {
   return (
     <iframe
       ref={frame}
-      className="aframe"
       src={page.url}
       title={a.title}
       sandbox="allow-scripts allow-forms"

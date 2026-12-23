@@ -61,5 +61,52 @@
     "flower": "flower.rose.mug",
     "goggles": "goggles.honey.balloon",
     "scarf": "scarf.sky"
+  },
+  "glass": {
+    "$comment": "How a head is drawn, in a square of 448. view is the part of it a picture shows, body where the glass stands, floor the line it stands on, head how wide it is. pools is the light a color leaves on the floor, shade the shadow of an item, ink the eyes. worn hats move with the glass: dy, wide and high are [awake, what lying flat adds], at the line they are squeezed around. spots says where an item stands or floats, hold the point of its picture that sits there, for the work it is made for. spins is a propeller's turns a second.",
+    "view": { "x": 4, "y": 8, "size": 440 },
+    "body": { "x": 56, "y": 108, "size": 336 },
+    "floor": 417.6,
+    "head": 246,
+    "ink": { "dark": "#ffffff", "light": "#0a0a0b" },
+    "shade": {
+      "dark": { "color": "#000000", "strength": [0.5, 0.3] },
+      "light": { "color": "#282834", "strength": [0.34, 0.2] }
+    },
+    "pools": {
+      "clear": { "dark": "#bec0c8", "light": "#464654" },
+      "honey": { "dark": "#ffa200", "light": "#d96200" },
+      "coral": { "dark": "#ff4a22", "light": "#c9200a" },
+      "rose": { "dark": "#ff2f9a", "light": "#bb0d6e" },
+      "grape": { "dark": "#8f46ff", "light": "#5216cc" },
+      "sky": { "dark": "#0f8bff", "light": "#0a45cf" },
+      "mint": { "dark": "#00d596", "light": "#00866e" }
+    },
+    "worn": {
+      "glasses": { "dy": [-3, 58], "wide": [1.15, 0], "high": [1.2, -0.12], "at": 311 },
+      "shades": { "dy": [-93, 86], "wide": [1, -0.03], "high": [1, -0.1], "at": 311 },
+      "goggles": { "dy": [-13, 88], "wide": [1, 0], "high": [1, -0.1], "at": 229 },
+      "headphones": { "dy": [0, 88], "wide": [1, 0.24], "high": [1, -0.34], "at": 256 },
+      "scarf": { "dy": [2, 20], "wide": [1, 0.27], "high": [1, -0.3], "at": 390 }
+    },
+    "spots": {
+      "mug": { "x": 378, "y": 427, "scale": 0.84, "hold": [0.52, 0.919] },
+      "laptop": { "x": 224, "y": 433, "scale": 0.7, "hold": [0.5, 0.898] },
+      "gamepad": { "x": 224, "y": 433, "scale": 0.68, "hold": [0.52, 0.933] },
+      "books": { "x": 380, "y": 428, "scale": 0.8, "hold": [0.49, 0.944] },
+      "duck": { "x": 380, "y": 427, "scale": 0.84, "hold": [0.49, 0.89] },
+      "plant": { "x": 382, "y": 427, "scale": 0.92, "hold": [0.49, 0.906] },
+      "gift": { "x": 380, "y": 429, "scale": 0.8, "hold": [0.5, 0.952] },
+      "camera": { "x": 380, "y": 427, "scale": 0.8, "hold": [0.5, 0.904] },
+      "magnifier": { "x": 384, "y": 318, "scale": 0.92, "hold": [0.43, 0.45], "floats": true, "for": "search" },
+      "pencil": { "x": 384, "y": 322, "scale": 0.98, "hold": [0.52, 0.455], "floats": true, "for": "write" },
+      "wrench": { "x": 384, "y": 320, "scale": 0.94, "hold": [0.48, 0.48], "floats": true, "for": "work" },
+      "brush": { "x": 384, "y": 320, "scale": 0.98, "hold": [0.5, 0.474], "floats": true, "for": "write" },
+      "balloon": { "x": 392, "y": 236, "scale": 1.18, "hold": [0.5, 0.49], "floats": true },
+      "bulb": { "x": 388, "y": 196, "scale": 0.72, "hold": [0.5, 0.44], "floats": true }
+    },
+    "spins": {
+      "work": 17, "ship": 21, "done": 11, "write": 9, "search": 7, "think": 6, "sleep": 1.2, "offline": 0, "error": 1
+    }
   }
 }

@@ -1,163 +1,116 @@
-import { addPasskey, oauthURL, signOut } from "@app/client";
+import { addPasskey, oauthURL } from "@app/client";
+import { Button, Row, Rows } from "@app/ui";
 import { useState } from "react";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
+import { CodesSheet } from "../../components/backup/CodesSheet.tsx";
+import { Face } from "../../components/glass/index.ts";
+import { Confirm } from "../../components/overlays/Confirm.tsx";
+import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
-import { useClient, useLoad } from "../../hooks/useClient.ts";
+import { useClient } from "../../hooks/useClient.ts";
+import { credentials } from "../../hooks/useConnections.ts";
+import { later, useLater } from "../../lib/later.ts";
 import { toast } from "../../lib/toast.ts";
+import { SignOut } from "./SignOut.tsx";
 
-// The GitHub sign-in, and the repository access it gave: the token git uses, which is not a connection (D23).
-function GitHubRow() {
-  const { auth } = useAuth();
-  const cl = useClient();
-  const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), []);
-  const [asking, setAsking] = useState(false);
-  const token = (creds.data?.credentials ?? []).some((c) => c.kind === "github_token");
-  const remove = async () => {
-    try {
-      await cl.request("credentialRevoke", { kind: "github_token", name: "github", delete: true });
-      toast("Repository access removed");
-    } catch (e) {
-      toast((e as Error).message);
-    }
-    setAsking(false);
-    creds.reload();
-  };
-  const label = token ? (
-    <span className="col">
-      <span>GitHub</span>
-      <small className="l2" data-testid="github-access">
-        {auth.github || "GitHub"} · Repository access
-      </small>
-    </span>
-  ) : (
-    "GitHub"
+const token = "github-access";
+
+function Connect({ to, name }: { to: "github" | "apple"; name: string }) {
+  return (
+    <a
+      className="btn s press"
+      href={oauthURL(to)}
+      aria-label={`Connect ${name}`}
+      data-testid={`connect-${to}`}
+    >
+      Connect
+    </a>
   );
+}
+
+function GitHubAccess() {
+  const c = useClient();
+  const out = useLater();
+  const has = credentials.useNow()?.some((x) => x.kind === "github_token");
+  const [asks, setAsks] = useState(false);
+  if (!has || out(token)) return null;
+  const remove = () => {
+    setAsks(false);
+    later(token, "Removed", async () => {
+      await c.request("credentialRevoke", { kind: "github_token", name: "github", delete: true });
+      await credentials.read(c);
+    });
+  };
   return (
     <>
-      <MCell
-        label={label}
+      <Row
+        label="Repository access"
         right={
-          token ? (
-            <button
-              type="button"
-              className="mbtn dest"
-              style={{ marginLeft: "auto" }}
-              onClick={() => setAsking(true)}
-              data-testid="github-remove-access"
-            >
-              Remove Access
-            </button>
-          ) : auth.github ? (
-            <span className="v">{auth.github}</span>
-          ) : auth.providers.github ? (
-            <a className="mbtn" style={{ marginLeft: "auto" }} href={oauthURL("github")}>
-              Connect
-            </a>
-          ) : (
-            <span className="v">—</span>
-          )
+          <Button small onClick={() => setAsks(true)} testId="github-remove-access">
+            Remove
+          </Button>
         }
+        testId="github-access"
       />
-      {asking && (
-        <div className="col" style={{ gap: 8, padding: "10px 14px" }} data-testid="confirm-github">
-          <b>Remove repository access?</b>
-          <p className="l2" style={{ margin: 0 }}>
-            Agents can no longer push with your GitHub token until you sign in with GitHub again.
-          </p>
-          <div className="row" style={{ gap: 8 }}>
-            <button
-              type="button"
-              className="mbtn dest"
-              onClick={() => void remove()}
-              data-testid="confirm-github-yes"
-            >
-              Remove Access
-            </button>
-            <button type="button" className="mbtn" onClick={() => setAsking(false)}>
-              Cancel
-            </button>
-          </div>
-        </div>
+      {asks && (
+        <Confirm
+          ask="Remove repository access?"
+          words="Agents can’t push with your GitHub token until you sign in with GitHub again."
+          act="Remove"
+          onAct={remove}
+          onClose={() => setAsks(false)}
+          testId="confirm-github"
+          actId="confirm-github-yes"
+        />
       )}
     </>
   );
 }
 
 export function Accounts() {
+  const wide = useWideWindow();
   const { auth, refresh } = useAuth();
   const [codes, setCodes] = useState<string[]>([]);
+  const add = async () => {
+    try {
+      const made = await addPasskey(undefined, navigator.platform);
+      setCodes(made.recoveryCodes ?? []);
+      await refresh();
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
   return (
     <>
-      <Grp head="Sign in">
-        <MCell label="Email" value={auth.email || "—"} />
-        <GitHubRow />
-        {auth.providers.apple && (
-          <MCell
-            label="Apple"
-            right={
-              auth.apple ? (
-                <span className="v">Connected</span>
-              ) : (
-                <a className="mbtn" style={{ marginLeft: "auto" }} href={oauthURL("apple")}>
-                  Connect
-                </a>
-              )
-            }
-          />
-        )}
-      </Grp>
-      <Grp head="Passkeys">
-        <MCell
-          label={auth.passkeys ? `${auth.passkeys} passkey${auth.passkeys === 1 ? "" : "s"}` : "No passkey"}
-          right={
-            <button
-              type="button"
-              className="mbtn"
-              style={{ marginLeft: "auto" }}
-              data-testid="add-passkey"
-              onClick={async () => {
-                try {
-                  const r = await addPasskey(undefined, navigator.platform);
-                  setCodes(r.recoveryCodes ?? []);
-                  toast("Passkey added");
-                  await refresh();
-                } catch (e) {
-                  toast((e as Error).message);
-                }
-              }}
-            >
-              Add Passkey
-            </button>
-          }
-        />
-      </Grp>
-      {codes.length > 0 && (
-        <Grp head="Recovery codes">
-          <div
-            className="cmdbox"
-            style={{ borderRadius: 0, flexDirection: "column", alignItems: "flex-start" }}
-            data-testid="recovery-codes"
-          >
-            {codes.map((c) => (
-              <span key={c}>{c}</span>
-            ))}
-          </div>
-        </Grp>
+      {wide && (
+        <div className="who">
+          <Face size={64} />
+          <h1 className="t-name">{auth.name || auth.email}</h1>
+        </div>
       )}
-      <div>
-        <button
-          type="button"
-          className="mbtn dest"
-          onClick={async () => {
-            await signOut();
-            location.href = "/";
-          }}
-          data-testid="sign-out"
-        >
-          Sign Out
-        </button>
-      </div>
+      <Rows>
+        {auth.email && <Row label="Email" value={auth.email} />}
+        {auth.github ? (
+          <Row label="GitHub" value={auth.github} />
+        ) : (
+          auth.providers.github && <Row label="GitHub" right={<Connect to="github" name="GitHub" />} />
+        )}
+        <GitHubAccess />
+        {auth.providers.apple &&
+          (auth.apple ? (
+            <Row label="Apple" value="Connected" />
+          ) : (
+            <Row label="Apple" right={<Connect to="apple" name="Apple" />} />
+          ))}
+      </Rows>
+      <Rows>
+        <Row label="Passkeys" value={auth.passkeys ?? 0} testId="passkeys" />
+        <Row label="Add Passkey" onClick={() => void add()} className="lone" testId="add-passkey" />
+      </Rows>
+      <Rows>
+        <Row label="Broker" value={location.host} />
+      </Rows>
+      {wide && <SignOut />}
+      {codes.length > 0 && <CodesSheet codes={codes} onSaved={() => setCodes([])} />}
     </>
   );
 }

@@ -84,7 +84,7 @@ func TestPrintEndsTheInstallScript(t *testing.T) {
 	Print(&b, List(Env{OS: "linux", Service: "systemd", User: "deploy", Linger: is(false, true)}))
 	want := `
 Finish setup:
-  - It stops when you log out. Run this once on this computer; it
+  - It stops when you log out. Run this once on this machine; it
     needs sudo:
       sudo loginctl enable-linger deploy
   - It can't run a coordinator yet. Install Claude Code, Codex or

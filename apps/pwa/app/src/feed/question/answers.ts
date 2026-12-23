@@ -1,53 +1,48 @@
-import type { AnswerVm, QuestionVm } from "@app/client";
+import type { AnswerVm, QuestionItemVm, QuestionVm } from "@app/client";
+import { nice } from "../../lib/format.ts";
 
-/** The options of every item of a machine ask, in the order the broker sends them. */
 export const ALLOW_ONCE = 0;
 export const ALWAYS_ALLOW = 1;
 export const DONT_ALLOW = 2;
 
-/** A project asks to use machines: one machine an item, each with the three fixed answers. */
+export type From = "chat" | "inbox" | "thread";
+
 export function isMachineAsk(q: QuestionVm): boolean {
   return q.action === "machine" && q.machines.length > 0 && q.machines.length === q.items.length;
 }
+
+export const isConfirm = (q: QuestionVm) =>
+  q.from === "policy" && !isMachineAsk(q) && q.items.length === 1 && q.items[0]?.options.length === 2;
 
 export function systemName(os: string): string {
   return { macos: "macOS", darwin: "macOS", linux: "Linux", windows: "Windows" }[os.toLowerCase()] ?? os;
 }
 
-/** What an answered question folds to: the question in small, the answer, and whether the answer was a no. */
-export interface Folded {
-  small: string;
-  said: string;
-  no: boolean;
+export const mainOf = (q: QuestionVm, it: QuestionItemVm): number =>
+  isMachineAsk(q) ? ALLOW_ONCE : it.recommended;
+
+export const blank = (q: QuestionVm): AnswerVm[] => q.items.map(() => ({ chosen: [], text: "" }));
+
+export function pick(answers: AnswerVm[], k: number, i: number, multi: boolean): AnswerVm[] {
+  return answers.map((a, at) => {
+    if (at !== k) return a;
+    if (!multi) return { chosen: [i], text: "" };
+    return { ...a, chosen: a.chosen.includes(i) ? a.chosen.filter((x) => x !== i) : [...a.chosen, i] };
+  });
 }
 
-/** What an answer to a machine ask reads as once given. */
-export function machineSaid(choice: number): string {
-  return ["Allowed once", "Always allowed", "Not allowed"][choice] ?? "";
+export function saidOf(q: QuestionVm, k: number, a: AnswerVm | undefined): string {
+  const labels = (a?.chosen ?? []).map((i) => nice(q.items[k]?.options[i]?.label ?? "")).filter(Boolean);
+  return [labels.join(", "), a?.text ?? ""].filter(Boolean).join("\n");
 }
 
-export function folded(q: QuestionVm, k: number, a: AnswerVm | undefined): Folded {
-  const it = q.items[k];
-  const pick = a?.chosen[0] ?? -1;
-  const m = isMachineAsk(q) ? q.machines[k] : undefined;
-  if (m) {
-    const os = systemName(m.os);
-    return { small: os ? `${m.name} · ${os}` : m.name, said: machineSaid(pick), no: pick === DONT_ALLOW };
-  }
-  const words = (a?.chosen ?? []).map((i) => it?.options[i]?.label ?? "").filter(Boolean);
-  if (q.from === "policy" && a?.chosen.length === 1) {
-    // A confirmation reads as what happened, not as the button's label.
-    words.splice(0, 1, pick === 0 ? "Allowed" : "Not allowed");
-  }
-  if (a?.text) words.push(a.text);
-  return {
-    small: (q.from === "policy" && q.detail) || it?.header || it?.prompt || "",
-    said: words.join(", "),
-    no: q.from === "policy" && pick > 0,
-  };
+export function outcome(q: QuestionVm, answers: AnswerVm[]): string {
+  const at = answers[0]?.chosen[0];
+  if (answers.length > 1 || at === undefined) return "Answered";
+  if (isMachineAsk(q)) return ["Allowed once", "Always allowed", "Not allowed"][at] ?? "Answered";
+  return isConfirm(q) ? (at === 0 ? "Allowed" : "Not allowed") : "Answered";
 }
 
-/** What a question closed without an answer says: deleted by you, and where, or closed with its thread. */
 export function closedWords(q: QuestionVm, from: string): string {
   if (!q.answeredFrom) return "Closed";
   if (q.answeredFrom === from) return "Deleted";

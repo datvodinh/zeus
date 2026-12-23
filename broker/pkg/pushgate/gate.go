@@ -116,7 +116,7 @@ func (s *Service) admit(w http.ResponseWriter, r *http.Request) (Permit, bool) {
 	p, ok := s.permit(token, machine, repo)
 	if !ok {
 		s.audit(r.Context(), machine, "git.push_refused", map[string]any{"repo": repo, "why": "no permit"})
-		http.Error(w, "no permit to push to "+repo+" from this computer", http.StatusForbidden)
+		http.Error(w, "no permit to push to "+repo+" from this machine", http.StatusForbidden)
 		return Permit{}, false
 	}
 	return p, true

@@ -1,14 +1,10 @@
 import type { MachineVm } from "@app/client";
-import { Toggle } from "@app/ui";
+import { Row, Rows, Toggle } from "@app/ui";
 import { useState } from "react";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { toast } from "../../lib/toast.ts";
 import { type Ask, RealScreenSheet } from "./RealScreenSheet.tsx";
 
-/** The computer's real screen: off until you turn it on with your passkey; computer threads use it only once you
- * also let agents use it. Turning either off needs no passkey. */
 export function RealScreenGroup({ m }: { m: MachineVm }) {
   const c = useClient();
   const [asking, setAsking] = useState<Ask | null>(null);
@@ -23,31 +19,31 @@ export function RealScreenGroup({ m }: { m: MachineVm }) {
       .catch((e: Error) => toast(e.message));
   return (
     <>
-      <Grp head="Real screen" testId="real-screen">
-        <MCell
-          label="Show Real Screen"
+      <Rows testId="real-screen">
+        <Row
+          label="Control its screen"
           testId="host-screen"
           right={
             <Toggle
               on={m.hostOn}
-              label="Show Real Screen"
+              label="Control its screen"
               onChange={(on) => (on ? setAsking("screen") : void off("screen"))}
             />
           }
         />
-        <MCell
-          label="Let Agents Use It"
+        <Row
+          label="Agents use it too"
           testId="agents-on-host"
           right={
             <Toggle
               on={m.agentsOnHost}
-              label="Let Agents Use It"
+              label="Agents use it too"
               disabled={!m.hostOn}
               onChange={(on) => (on ? setAsking("agents") : void off("agents"))}
             />
           }
         />
-      </Grp>
+      </Rows>
       {asking && <RealScreenSheet m={m} ask={asking} onClose={() => setAsking(null)} />}
     </>
   );

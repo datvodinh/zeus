@@ -1,0 +1,92 @@
+.menu {
+  z-index: 90;
+}
+.menu:focus-visible {
+  outline: none;
+}
+.glass.react {
+  z-index: 91;
+  animation: menu-in var(--snap);
+}
+.react.leaving {
+  opacity: 0;
+  transition: opacity 0.14s ease-out;
+}
+.dim.over-all,
+.hole {
+  z-index: 89;
+}
+.hole {
+  position: fixed;
+  border-radius: var(--r-card);
+  box-shadow: 0 0 0 200vmax var(--dim);
+  pointer-events: none;
+  animation: dim-in var(--fade);
+}
+.hole.leaving {
+  opacity: 0;
+  transition: opacity var(--fade);
+}
+.held {
+  position: fixed;
+  z-index: 90;
+  left: 8px;
+  right: 8px;
+  max-width: 520px;
+  max-height: 52vh;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--over);
+  animation: menu-in var(--travel);
+}
+.menu .note {
+  padding: 8px 16px;
+}
+[data-desk] .menu .note {
+  padding: 5px 11px;
+}
+
+.hrow {
+  position: relative;
+}
+.hrow > :first-child {
+  position: relative;
+  z-index: 2;
+}
+.hrow:has(> .peek) .say {
+  display: none;
+}
+:root:not([data-desk]) :is(.thread, .slot, .frow)[data-lit] {
+  background: var(--card);
+}
+.peek {
+  position: relative;
+  height: 246px;
+  margin-top: -6px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(transparent, var(--screen) 34px);
+  mask: linear-gradient(transparent, var(--screen) 34px);
+}
+.peek > .feed {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 8px 12px;
+}
+.peek .card {
+  background: var(--raised);
+  box-shadow: none;
+}
+.menu.ticks [role^="menuitem"] {
+  min-width: 200px;
+}
+[data-desk] .menu.ticks [role^="menuitem"] {
+  min-width: 0;
+}
+.menu .tick {
+  flex: none;
+  margin-right: -4px;
+}

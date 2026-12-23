@@ -139,7 +139,7 @@ func (c *Client) CertMachine(r *http.Request) (machine string, code int, why str
 	if m, _ := r.Context().Value(asMachine{}).(string); m != "" {
 		return m, 0, ""
 	}
-	return "", http.StatusServiceUnavailable, "this computer takes no requests from other computers"
+	return "", http.StatusServiceUnavailable, "this machine takes no requests from other machines"
 }
 
 func (c *Client) App() (web, host string, ok bool) {

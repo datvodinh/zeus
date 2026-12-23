@@ -52,7 +52,7 @@ func (c *Cards) Request(ctx context.Context, m store.Machine) {
 	now := time.Now()
 	ap := &pb.Approval{
 		Id: ids.New("ap"), Machine: m.ID, Action: "pair", Detail: m.Name + " (" + m.Os + ", " + m.Role + ")",
-		Risk: "medium", Why: "A new computer asked to join with a setup code", Status: "pending", Count: 1,
+		Risk: "medium", Why: "A new machine asked to join with a setup code", Status: "pending", Count: 1,
 		CreatedMs: now.UnixMilli(), ExpiresMs: now.Add(15 * time.Minute).UnixMilli(),
 		Fingerprint: common.MachineFingerprint(m.PublicKey),
 	}
@@ -101,7 +101,7 @@ func (c *Cards) Resolve(ctx context.Context, id who.Identity, res *pb.ApprovalRe
 	}
 	// Checked before the card is decided, so a refused approval stays pending and the apps can step up and send again.
 	if status == "allowed" && !c.host.SteppedUp(ctx, id) {
-		return true, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new computer", Reason: "passkey"}
+		return true, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new machine", Reason: "passkey"}
 	}
 	ap := &pb.Approval{}
 	_ = cardIn.Unmarshal(body, ap)

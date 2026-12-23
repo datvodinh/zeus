@@ -1,0 +1,316 @@
+.popup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 62%;
+}
+.popup .ud {
+  display: none;
+  color: var(--t3);
+}
+.popup select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.popup:has(select:disabled) {
+  opacity: 0.5;
+}
+.rows > :has(> .popup > select:focus-visible) {
+  outline: 2px solid var(--t1);
+  outline-offset: -2px;
+  border-radius: var(--r-in);
+}
+.rows > .k-in > span {
+  flex: none;
+}
+.rows > .k-in > input {
+  text-align: right;
+}
+.rows > .k-in > input:focus {
+  color: var(--t1);
+}
+.rows > .k-in > input::placeholder {
+  color: var(--t3);
+}
+.rows > .k-in > .wheel {
+  display: none;
+}
+@media (pointer: coarse) {
+  .rows > .k-in > .wheel {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+}
+.rows .k-pick > .i {
+  flex: none;
+  margin-left: auto;
+}
+.rows > .meter {
+  flex-wrap: wrap;
+  gap: 7px 12px;
+  padding-top: 11px;
+  padding-bottom: 12px;
+}
+.rows > .meter > .meter-line {
+  flex: none;
+  width: 100%;
+}
+.rows > .words1 {
+  display: block;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+[data-desk] .rows > .words1 {
+  padding-top: 9px;
+  padding-bottom: 10px;
+}
+.link {
+  font-weight: 600;
+  color: var(--t1);
+  text-decoration: underline;
+  text-decoration-color: var(--t3);
+  text-underline-offset: 3px;
+}
+.cmd.copies {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-right: 10px;
+}
+.cmd.copies > .btn {
+  margin: -5px 0 -5px auto;
+}
+[data-desk] .cmd.copies > .btn {
+  margin: -3px -4px -3px auto;
+}
+.hunt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--lit);
+  color: var(--t1);
+}
+.hunt > .i {
+  color: var(--t3);
+}
+.hunt > input {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+}
+.panel .hunt,
+.sheet .hunt,
+.pop .hunt {
+  background: var(--fill-pane);
+  box-shadow: none;
+}
+[data-desk] .hunt {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+}
+[data-desk] .hunt > input {
+  font-size: 13px;
+}
+[data-desk] .tbar > .hunt {
+  width: 200px;
+}
+
+[data-desk] .form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+[data-desk] .form > * {
+  flex: none;
+}
+[data-desk] .form :is(.rows, .card) {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-desk] .form .rows > * {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 14px;
+  min-height: 28px;
+  padding: 2px 40px 2px 0;
+}
+[data-desk] .form .rows > * + *::before {
+  display: none;
+}
+[data-desk] .form .rows > button:is(:hover, :active) {
+  background: none;
+}
+[data-desk] .form .rows > * > .grow:first-child,
+[data-desk] .form .rows > .k-in > span {
+  text-align: right;
+  color: var(--t2);
+}
+[data-desk] .form .rows > * > .grow:first-child .t-sub {
+  font-size: 11px;
+  line-height: 14px;
+}
+[data-desk] .form .rows .val {
+  margin: 0;
+  max-width: 100%;
+  text-align: left;
+  justify-self: start;
+  color: var(--t1);
+}
+[data-desk] .form .rows > .k-in > input {
+  width: 100%;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--fill);
+}
+[data-desk] .form .rows :is(.toggle, .btn) {
+  margin: 0;
+  justify-self: start;
+}
+[data-desk] .form .rows .chev {
+  display: none;
+}
+[data-desk] .form .popup {
+  position: relative;
+  height: 26px;
+  padding: 0 10px 0 13px;
+  border-radius: 13px;
+  background: var(--fill);
+}
+[data-desk] .form .popup .ud {
+  display: block;
+}
+[data-desk] .form .rowset > .sec {
+  width: 216px;
+  margin: 0 0 -35px;
+  padding: 0;
+  text-align: right;
+  font-size: 13px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--t2);
+}
+[data-desk] .form .sec + .rows > *,
+[data-desk] .form .rows > .lone {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 230px;
+}
+[data-desk] .form .sec + .rows > * > .grow:first-child,
+[data-desk] .form .rows > .lone > .grow:first-child {
+  text-align: left;
+  color: var(--t1);
+}
+[data-desk] .form .note {
+  padding: 0 40px 0 230px;
+}
+[data-desk] .form .rows > .lone > .grow:first-child {
+  justify-self: start;
+  width: auto;
+  height: 26px;
+  line-height: 26px;
+  padding: 0 14px;
+  border-radius: 13px;
+  background: var(--fill);
+}
+[data-desk] .form .rows > .lone.red > .grow:first-child {
+  color: var(--red);
+}
+[data-desk] .form .rows > .k-pick {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 9px;
+}
+[data-desk] .form .rows > .k-pick > .grow {
+  flex: none;
+}
+[data-desk] .form .rows > .k-pick::after {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--t3);
+}
+[data-desk] .form .rows > .k-pick.k-on::after {
+  box-shadow: inset 0 0 0 4.5px var(--you);
+}
+[data-desk] .form .rows > .k-pick > .i {
+  display: none;
+}
+[data-desk] .form .rows > :is(.k-word, .k-add) {
+  display: flex;
+  gap: 10px;
+}
+[data-desk] .form .rows > .k-word > .grow {
+  flex: 0 1 auto;
+}
+[data-desk] .form .rows > .k-add > input {
+  max-width: 240px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
+  background: var(--fill);
+}
+[data-desk] .form .none {
+  padding: 8px 24px 12px;
+}
+[data-desk] .form .none .btn {
+  margin: 14px auto 0;
+}
+
+.rows > .k-word > .ib {
+  margin: -8px -14px -8px 0;
+  color: var(--t3);
+}
+.rows > .k-add > input {
+  width: 100%;
+}
+.field.grows {
+  min-height: 84px;
+}
+[data-desk] .field.grows {
+  min-height: 54px;
+}
+[data-desk] .field.k-words {
+  min-height: 76px;
+}
+.title-in {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+.lead {
+  padding: 0 6px 4px;
+  text-align: center;
+  text-wrap: balance;
+}
+.joins > .lead {
+  text-align: left;
+  text-wrap: pretty;
+}
+[data-desk] .lead {
+  padding: 0 0 2px;
+  text-align: left;
+  text-wrap: pretty;
+}

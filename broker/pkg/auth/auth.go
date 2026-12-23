@@ -341,9 +341,11 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, err)
 		return
 	}
-	if err := a.startSession(w, r, u.id, "passkey"); err != nil {
-		httpErr(w, err)
-		return
+	if id, in := a.Check(r); !in || id.UserID != u.id {
+		if err := a.startSession(w, r, u.id, "passkey"); err != nil {
+			httpErr(w, err)
+			return
+		}
 	}
 	writeJSON(w, map[string]any{"ok": true, "recoveryCodes": codes})
 }

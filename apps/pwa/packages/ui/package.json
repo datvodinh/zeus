@@ -12,8 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@app/tokens": "workspace:*",
-    "lucide-react": "catalog:"
+    "@app/tokens": "workspace:*"
   },
   "peerDependencies": {
     "react": "catalog:"

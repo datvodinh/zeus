@@ -1,79 +1,74 @@
 import type { MarksVm } from "@app/client";
+import { cx } from "@app/ui";
 import { useContext } from "react";
 import { reactions } from "../../components/menu/ContextMenu.tsx";
 import { ClientContext } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 import { actions, chips, type MessageRef } from "./actions.ts";
 
-/** A message's reactions (design system 44): the emoji, a count above one, a lighter fill when it is yours. */
-export function ReactionRow({ marks, m, hang = false }: { marks?: MarksVm; m: MessageRef; hang?: boolean }) {
+export function Reactions({ marks, m }: { marks?: MarksVm; m: MessageRef }) {
   const c = useContext(ClientContext);
-  const shown = chips(marks, reactions);
-  if (!shown.length) return null;
   return (
-    <div className={hang ? "reacts hang" : "reacts"} data-testid="reactions">
-      {shown.map((r) => (
+    <span className="rx" data-testid="reactions">
+      {chips(marks, reactions).map((r) => (
         <button
           key={r.emoji}
           type="button"
-          className={r.mine ? "react mine" : "react"}
           aria-label={r.mine ? `${r.emoji}, yours` : r.emoji}
-          onClick={() => c && r.mine && actions.react(c, m, r.emoji, false)}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (c && r.mine) actions.react(c, m, r.emoji, false);
+          }}
           data-testid="reaction"
         >
           {r.emoji}
-          {r.count > 1 && <span>{r.count}</span>}
+          {r.count > 1 && ` ${r.count}`}
         </button>
       ))}
-    </div>
+    </span>
   );
 }
 
-export const hasLine = (m?: MarksVm) => !!m && (m.editedMs > 0 || !!m.forwardedTo || !!m.forwardedFrom);
-
-/** The line under a message (design system 46): "Edited", "Forwarded to …" that opens it, or "Forwarded from …". */
-export function MarkLine({ marks, mine = false }: { marks?: MarksVm; mine?: boolean }) {
-  if (!marks || !hasLine(marks)) return null;
+export function MarkLine({ marks, theirs }: { marks?: MarksVm; theirs?: boolean }) {
+  if (!marks) return null;
+  const { editedMs, forwardedTo, forwardedToTitle, forwardedFrom, forwardedFromTitle } = marks;
+  if (!editedMs && !forwardedTo && !forwardedFrom) return null;
   return (
-    <div className={mine ? "markline mine" : "markline"} data-testid="message-marks">
-      {marks.editedMs > 0 && <span>Edited</span>}
-      {marks.editedMs > 0 && (marks.forwardedTo || marks.forwardedFrom) && <span>·</span>}
-      {marks.forwardedTo ? (
-        <button type="button" onClick={() => navigate(`/t/${marks.forwardedTo}`)} data-testid="forwarded-to">
-          Forwarded to <b>{marks.forwardedToTitle || "a thread"}</b>
+    <p className={cx("under", theirs && "theirs")} data-testid="message-marks">
+      {editedMs > 0 && <span>{forwardedTo || forwardedFrom ? "Edited, " : "Edited"}</span>}
+      {forwardedTo ? (
+        <button type="button" onClick={() => navigate(`/t/${forwardedTo}`)} data-testid="forwarded-to">
+          {editedMs > 0 ? "forwarded" : "Forwarded"} to <b>{forwardedToTitle || "a thread"}</b>
         </button>
       ) : (
-        marks.forwardedFrom && (
+        forwardedFrom && (
           <span data-testid="forwarded-from">
-            Forwarded from <b>{marks.forwardedFromTitle || "project chat"}</b>
+            {editedMs > 0 ? "forwarded" : "Forwarded"} from{" "}
+            <b>{forwardedFromTitle || "the project’s chat"}</b>
           </span>
         )
       )}
-    </div>
+    </p>
   );
 }
 
-/** The message a reply answers, one line over your words: who wrote it, then its start. */
 export function ReplyQuote({ marks }: { marks?: MarksVm }) {
   if (!marks?.replyMessage) return null;
   const name = marks.replyAuthor === "coordinator" ? "" : marks.replyName;
   return (
-    <div className="rquote" data-testid="quoted-reply">
-      {name && <b>{name} </b>}
-      {marks.replyExcerpt}
-    </div>
+    <span className="requote one" data-testid="quoted-reply">
+      {[name, marks.replyExcerpt].filter(Boolean).join(": ")}
+    </span>
   );
 }
 
-/** A message you deleted, for five seconds: "Deleted · Undo" in its place. */
-export function DeletedLine({ id, leading }: { id: string; leading: boolean }) {
+export function DeletedLine({ id, theirs }: { id: string; theirs: boolean }) {
   return (
-    <div className={leading ? "deleted" : "deleted mine"} data-testid="deleted-message">
-      <span>Deleted</span>
-      <span>·</span>
+    <p className={cx("under", theirs && "theirs")} data-testid="deleted-message">
+      Deleted{" "}
       <button type="button" onClick={() => actions.undo(id)} data-testid="undo-delete">
-        Undo
+        <b>Undo</b>
       </button>
-    </div>
+    </p>
   );
 }

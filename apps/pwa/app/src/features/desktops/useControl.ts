@@ -1,52 +1,50 @@
 import { stepped } from "@app/client";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useClient } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import type { Input } from "./control.ts";
 
-/** A control session on one desktop: take it on open (the real screen asks for your passkey first), hand it back on
- * leaving, start the broker's two-minute hand-back while the tab is hidden, and leave when someone else drives. */
 export function useControl({
   desktop,
-  host,
   driver,
   leave,
 }: {
   desktop: string;
-  host: boolean;
   driver: string | undefined;
   leave: string;
 }) {
   const c = useClient();
-  const [took, setTook] = useState(false);
+  const took = useRef(false);
   const leaving = useRef(false);
   const away = useRef(false);
-  const now = useRef({ took, host, driver, leave });
+  const now = useRef({ driver, leave });
   useLayoutEffect(() => {
-    now.current = { took, host, driver, leave };
+    now.current = { driver, leave };
   });
   const go = useCallback(() => {
     leaving.current = true;
-    navigate(now.current.leave);
+    navigate(now.current.leave, true);
   }, []);
 
   const take = useCallback(async () => {
     if (!desktop) return;
     try {
       await stepped(() => c.request("screenControl", { desktop, takeOver: true }));
-      setTook(true);
+      took.current = true;
     } catch (e) {
       toast((e as Error).message);
-      if (!now.current.took && now.current.host && !leaving.current) go();
+      if (!took.current && !leaving.current) go();
     }
   }, [c, desktop, go]);
 
   useEffect(() => {
+    if (!desktop) return;
+    leaving.current = false;
+    took.current = false;
     void take();
     return () => {
-      if (desktop && !leaving.current)
-        void c.request("screenControl", { desktop, takeOver: false }).catch(() => {});
+      if (!leaving.current) void c.request("screenControl", { desktop, takeOver: false }).catch(() => {});
     };
   }, [c, desktop, take]);
 
@@ -73,17 +71,17 @@ export function useControl({
   useEffect(() => {
     const before = was.current;
     was.current = driver;
-    if (before === "you" && driver !== "you" && !away.current && !leaving.current) go();
-  }, [driver, go]);
+    if (desktop && before === "you" && driver !== "you" && !away.current && !leaving.current) go();
+  }, [desktop, driver, go]);
 
-  const handBack = async () => {
-    if (leaving.current) return;
-    leaving.current = true;
-    if (desktop) await c.request("screenControl", { desktop, takeOver: false }).catch(() => {});
-    navigate(now.current.leave);
+  const handBack = () => {
+    if (leaving.current || !desktop) return;
+    void c.request("screenControl", { desktop, takeOver: false }).catch(() => {});
+    go();
   };
 
-  const send = (e: Input) =>
+  const send = (e: Input) => {
+    if (!desktop) return;
     void c
       .request("screenInput", {
         desktop,
@@ -98,6 +96,7 @@ export function useControl({
         mods: e.mods ?? [],
       })
       .catch(() => {});
+  };
 
-  return { took, take, handBack, send };
+  return { take, handBack, send };
 }

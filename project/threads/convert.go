@@ -1,6 +1,7 @@
 package threads
 
 import (
+	"encoding/json"
 	"strings"
 
 	"google.golang.org/protobuf/encoding/protojson"
@@ -65,7 +66,36 @@ func UsagePB(u store.UsageMeter, running, maxParallel int32, capUSD float64) *pb
 	return &pb.Usage{
 		Login: u.Login, Provider: u.Provider, Utilization: u.Utilization, Window: u.WindowName, ResetsMs: pgval.Ms(u.ResetsAt),
 		Status: u.Status, Running: running, MaxParallel: maxParallel, SpendTodayUsd: u.SpendTodayUsd, SpendCapUsd: capUSD,
+		Windows: windowsPB(u.Windows),
 	}
+}
+
+type usageWindow struct {
+	Utilization float64 `json:"utilization"`
+	ResetsMs    int64   `json:"resetsMs"`
+}
+
+var usageWindows = []string{"session", "week"}
+
+func WindowsJSON(u *pb.Usage) []byte {
+	all := map[string]usageWindow{}
+	for _, w := range u.Windows {
+		all[w.Name] = usageWindow{Utilization: w.Utilization, ResetsMs: w.ResetsMs}
+	}
+	b, _ := json.Marshal(all)
+	return b
+}
+
+func windowsPB(b []byte) []*pb.UsageWindow {
+	all := map[string]usageWindow{}
+	_ = json.Unmarshal(b, &all)
+	var out []*pb.UsageWindow
+	for _, name := range usageWindows {
+		if w, ok := all[name]; ok {
+			out = append(out, &pb.UsageWindow{Name: name, Utilization: w.Utilization, ResetsMs: w.ResetsMs})
+		}
+	}
+	return out
 }
 
 // ProviderOf maps a harness (and model) to its provider. A thread's provider is fixed at start.

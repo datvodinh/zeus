@@ -1,0 +1,189 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(var(--low) + var(--keys, 0px) + 10px);
+  background: var(--page);
+  animation: intro-in var(--settle);
+}
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+.intro-back {
+  position: absolute;
+  left: 16px;
+  top: var(--navt);
+  z-index: 5;
+}
+.intro-mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+.intro-mid > .face {
+  --s: 270px;
+}
+.intro-mid > .t-title {
+  margin-top: 34px;
+  text-wrap: balance;
+}
+.intro-mid > .t-body {
+  max-width: 300px;
+  margin-top: 10px;
+  text-wrap: balance;
+}
+.intro-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+}
+.intro-foot > .red {
+  padding: 0 12px;
+  text-align: center;
+  text-wrap: balance;
+}
+.intro.lists > .intro-mid {
+  justify-content: flex-start;
+  padding-top: 82px;
+}
+.intro.lists .t-title {
+  margin: 0;
+}
+.intro.lists .rows {
+  width: 100%;
+  margin-top: 28px;
+}
+.intro-foot > .cmd {
+  background: var(--card);
+}
+.code-in {
+  text-align: center;
+  font-family: var(--code-font);
+  font-size: 22px;
+  letter-spacing: 0.2em;
+}
+.code-in::placeholder {
+  font-family: var(--app);
+  font-size: var(--body);
+  letter-spacing: normal;
+}
+[data-desk] .intro {
+  justify-content: center;
+  padding: 40px 24px;
+}
+[data-desk] .intro-back {
+  left: 16px;
+  top: 16px;
+}
+[data-desk] .intro-mid {
+  flex: none;
+}
+[data-desk] .intro-mid > .face {
+  --s: 250px;
+}
+[data-desk] .intro-mid > .t-title {
+  margin-top: 14px;
+}
+[data-desk] .intro-mid > .t-body {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 22px;
+}
+[data-desk] .intro-foot {
+  align-items: center;
+  gap: 6px;
+  margin-top: 24px;
+}
+[data-desk] .intro-foot.empty {
+  display: none;
+}
+[data-desk] .intro-foot > .btn {
+  width: 264px;
+  height: 40px;
+}
+[data-desk] .intro-foot > .cmd {
+  width: 320px;
+}
+[data-desk] .intro.lists > .intro-mid {
+  padding: 0;
+}
+[data-desk] .intro.lists .rows {
+  margin-top: 20px;
+  text-align: left;
+}
+[data-desk] .code-in.field {
+  font-size: 17px;
+}
+
+.firstrun > .scroll.stack {
+  min-height: 100%;
+}
+[data-desk] .firstrun > .scroll.stack {
+  gap: 0;
+}
+.firstrun .none {
+  padding-top: 60px;
+}
+.begins-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 6px;
+}
+.begins-head > .sec {
+  padding-bottom: 0;
+}
+.begins-head > .ib {
+  color: var(--t3);
+}
+.scroll.list > .begins {
+  padding: 8px 16px 16px;
+}
+
+.repos,
+.repo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.repo-list .rows > .at {
+  background: var(--hover);
+}
+.repo-list .rows > :disabled {
+  opacity: 0.45;
+}
+.bones {
+  display: grid;
+  gap: 26px;
+  padding: 22px 18px;
+}
+.bones > .bone {
+  height: 14px;
+  background: var(--fill);
+}
+[data-desk] .repos,
+[data-desk] .repo-list {
+  gap: 10px;
+}
+[data-desk] .bones {
+  gap: 20px;
+  padding: 14px;
+}
+[data-desk] .bones > .bone {
+  height: 11px;
+}

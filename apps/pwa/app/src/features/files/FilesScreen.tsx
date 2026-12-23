@@ -1,79 +1,98 @@
-// Project > Files: the project's files (Recent, folders, Recently Deleted, search), and Open in Editor when a worker
-// offers VS Code: the editor page opens the agents' own trees there.
-import { Icon } from "@app/ui";
-import { useState } from "react";
-import { Back } from "../../components/chrome/Back.tsx";
-import { Tbar } from "../../components/chrome/Tbar.tsx";
-import { folder, parent } from "../../components/files/words.ts";
-import { useLoad } from "../../hooks/useClient.ts";
-import { useProjects } from "../../hooks/useProjects.ts";
-import { useWide } from "../../hooks/useWide.ts";
+import type { ArtifactVm } from "@app/client";
+import type { FileEntry } from "@app/protocol";
+import { Button } from "@app/ui";
+import { useEffect, useRef, useState } from "react";
+import { ArtifactMade } from "../../components/artifacts/index.ts";
+import { Nothing } from "../../components/chrome/Nothing.tsx";
+import { isDir, readOnly } from "../../components/files/words.ts";
+import { useWideWindow } from "../../hooks/page/useWide.ts";
+import { useView } from "../../hooks/useClient.ts";
+import { useLook } from "../../hooks/useLook.ts";
 import { navigate } from "../../lib/router.ts";
-import { FileSearch } from "./FileSearch.tsx";
-import { FolderList } from "./FolderList.tsx";
-import { Trash } from "./Trash.tsx";
+import { Entry } from "./list/Entry.tsx";
+import { listFiles, useLiveFiles } from "./useFiles.ts";
+
+const ASKED = 60;
+const SHOWN = 24;
+
+type Made = { at: number; key: string } & (
+  | { a: ArtifactVm; e?: undefined }
+  | { e: FileEntry; a?: undefined }
+);
+
+export function newest(artifacts: ArtifactVm[], files: FileEntry[]): Made[] {
+  return [
+    ...artifacts.map((a): Made => ({ key: `a:${a.name}`, at: a.updatedMs, a })),
+    ...files
+      .filter((e) => !isDir(e) && !readOnly(e))
+      .map((e): Made => ({ key: `f:${e.path}`, at: Number(e.modifiedMs), e })),
+  ]
+    .toSorted((x, y) => y.at - x.at)
+    .slice(0, SHOWN);
+}
+
+function useFresh(files: FileEntry[] | undefined): ReadonlySet<string> {
+  const seen = useRef<Set<string> | null>(null);
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (!files) return;
+    const before = seen.current;
+    seen.current = new Set(files.map((e) => `${e.path}@${e.version}`));
+    if (!before) return;
+    const lit = files.filter((e) => !before.has(`${e.path}@${e.version}`)).map((e) => e.path);
+    if (!lit.length) return;
+    setFresh(new Set(lit));
+    const t = setTimeout(() => setFresh(new Set()), 2000);
+    return () => clearTimeout(t);
+  }, [files]);
+  return fresh;
+}
 
 export function FilesScreen({ project }: { project: string }) {
-  const wide = useWide();
-  const { projects } = useProjects();
-  const p = projects.find((x) => x.id === project);
-  // The folder shown: "" is the root, ".trash" Recently Deleted, otherwise its path.
-  const [dir, setDir] = useState("");
-  const [searching, setSearching] = useState(false);
-  // A worker can show an editor now: its daemon has one and it is on.
-  const machines = useLoad((c) => c.call("machineList", {}, "machines"), []);
-  const editor = (machines.data?.machines ?? []).some((m) => m.editor && m.online && m.status === "approved");
-  const up = dir.includes("/") ? parent(dir) : "";
+  const wide = useWideWindow();
+  const look = useLook(project);
+  const artifacts = useView([`chat:${project}`], (c) => c.core.artifacts(project));
+  const files = useLiveFiles(
+    project,
+    (c) => listFiles(c, project, { recursive: true, order: "modified_desc", limit: ASKED }),
+    [],
+  );
+  const fresh = useFresh(files.data);
+  const made = newest(artifacts, files.data ?? []);
+  const as = wide ? "line" : "card";
+  const all = (
+    <div className="allbtn">
+      <Button wide={!wide} onClick={() => navigate(`/p/${project}/files/all`)} testId="all-files">
+        All Files
+      </Button>
+    </div>
+  );
+  if (!made.length && files.error)
+    return (
+      <Nothing look={look} mood="error" words="Couldn’t load Files" testId="files-failed">
+        <p className="t-sub t2">{files.error}</p>
+      </Nothing>
+    );
+  if (!made.length)
+    return (
+      files.data && (
+        <Nothing look={look} item="books" words="No files yet" testId="files-empty">
+          {files.data.length > 0 && all}
+        </Nothing>
+      )
+    );
   return (
-    <div>
-      <Tbar
-        title={wide ? (p?.name ?? "") : "Files"}
-        sub={wide ? "Files" : undefined}
-        left={!wide && <Back to={`/p/${project}`} />}
-      />
-      {editor && (
-        <div className="row edwhere" data-testid="files-where">
-          <button type="button" onClick={() => navigate(`/p/${project}/editor`)} data-testid="files-editor">
-            Open in Editor
-          </button>
-        </div>
-      )}
-      <div className="col vs fpage" data-testid="files-list">
-        {searching ? (
-          <FileSearch project={project} onClose={() => setSearching(false)} />
-        ) : (
-          <>
-            <div className="row fhead" data-testid="files-path">
-              {dir && (
-                <button type="button" className="fback" aria-label="Up" onClick={() => setDir(up)}>
-                  <Icon name="chevL" size="s" />
-                </button>
-              )}
-              <button type="button" className="fcrumb" onClick={() => setDir("")}>
-                {p?.name ?? "Project"}
-              </button>
-              {dir && <span className="fcrumb l2">/ {folder(dir)}</span>}
-              <span className="sp" />
-              {!dir && (
-                <button
-                  type="button"
-                  className="gbtn glass"
-                  aria-label="Search Files"
-                  onClick={() => setSearching(true)}
-                  data-testid="files-search"
-                >
-                  <Icon name="search" size="s" />
-                </button>
-              )}
-            </div>
-            {dir === ".trash" ? (
-              <Trash project={project} />
-            ) : (
-              <FolderList key={dir} project={project} dir={dir} onDir={setDir} />
-            )}
-          </>
+    <div data-testid="files-list">
+      <div className={wide ? "flines" : "files"}>
+        {made.map((m) =>
+          m.a ? (
+            <ArtifactMade key={m.key} a={m.a} as={as} />
+          ) : (
+            <Entry key={m.key} project={project} e={m.e} as={as} fresh={fresh.has(m.e.path)} />
+          ),
         )}
       </div>
+      {files.data && all}
     </div>
   );
 }

@@ -1,70 +1,65 @@
 import type { PullVm } from "@app/client";
-import { useEffect, useState } from "react";
+import { Button } from "@app/ui";
+import { useEffect } from "react";
 import { useClient } from "../../hooks/useClient.ts";
-import { toast } from "../../lib/toast.ts";
+import { pullKey } from "../../lib/git.ts";
+import { later, undo, useStage } from "../../lib/later.ts";
+import { isLive } from "./words.ts";
 
-/** Merge, asked once. Gone when the pull request is merged or closed; waits while a check fails or runs. */
+export type MergeStage = "none" | "ready" | "waits" | "sent" | "merged";
+
+export function useMerge(pull: PullVm | undefined, onMerged: () => void) {
+  const c = useClient();
+  const id = pull ? `merge:${pullKey(pull)}` : "";
+  const clock = useStage(id);
+  const live = !!pull && isLive(pull.state);
+  const late = !!pull && !live && clock === "waits";
+  useEffect(() => {
+    if (late) undo(id);
+  }, [late, id]);
+  const stage: MergeStage = live ? clock || "ready" : clock === "sent" ? "merged" : "none";
+  return {
+    stage,
+    onPress: () => {
+      if (!pull) return;
+      if (stage === "waits") return undo(id);
+      const { project, repo, number, headSha } = pull;
+      later(id, "", async () => {
+        await c.request("prMerge", { project, repo, number, headSha });
+        onMerged();
+      });
+    },
+  };
+}
+
+const words: Record<MergeStage, string> = {
+  none: "",
+  ready: "Merge",
+  waits: "Undo",
+  sent: "Merging",
+  merged: "Merged",
+};
+
 export function MergeButton({
   pull,
-  small,
-  onMerged,
+  stage,
+  onPress,
 }: {
   pull: PullVm;
-  small?: boolean;
-  onMerged?: () => void;
+  stage: MergeStage;
+  onPress: () => void;
 }) {
-  const c = useClient();
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!asking) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && setAsking(false);
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [asking]);
-  if (pull.state !== "open" && pull.state !== "draft") return null;
-  const off = busy || pull.state === "draft" || pull.checks === "failed" || pull.checks === "running";
-  const merge = async () => {
-    setAsking(false);
-    setBusy(true);
-    try {
-      await c.request("prMerge", {
-        project: pull.project,
-        repo: pull.repo,
-        number: pull.number,
-        headSha: pull.headSha,
-      });
-      onMerged?.();
-    } catch (e) {
-      toast((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const held = pull.state === "draft" || pull.checks === "failed" || pull.checks === "running";
   return (
-    <div className={small ? "gmerge small" : "gmerge"}>
-      {asking && (
-        <>
-          <div className="gdim" onClick={() => setAsking(false)} onKeyDown={() => {}} />
-          <button
-            type="button"
-            className="gconfirm glass"
-            onClick={() => void merge()}
-            data-testid="merge-confirm"
-          >
-            Merge into <span className="mono">{pull.base}</span>
-          </button>
-        </>
-      )}
-      <button
-        type="button"
-        className="gmbtn glass"
-        disabled={off || asking}
-        onClick={() => setAsking(true)}
-        data-testid="merge"
-      >
-        Merge
-      </button>
-    </div>
+    <Button
+      wide
+      main={stage !== "waits"}
+      disabled={stage === "ready" ? held : stage !== "waits"}
+      onClick={onPress}
+      className={stage === "merged" ? "went" : undefined}
+      testId="merge"
+    >
+      {words[stage]}
+    </Button>
   );
 }

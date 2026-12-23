@@ -36,7 +36,9 @@ describe("GithubAppAction", () => {
     await userEvent.click(await screen.findByTestId("create-github-app"));
     expect((await screen.findByTestId("github-app-error")).textContent).toBe("another link is waiting");
     expect(assign).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Create GitHub App" }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "Create the GitHub App" }).hasAttribute("disabled")).toBe(
+      false,
+    );
   });
 
   test("with an App and nothing installed the owner gets GitHub's install page", async () => {

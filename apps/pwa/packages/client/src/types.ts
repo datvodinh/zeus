@@ -258,6 +258,13 @@ export interface UsageVm {
   maxParallel: number;
   spendTodayUsd: number;
   spendCapUsd: number;
+  windows: UsageWindowVm[];
+}
+
+export interface UsageWindowVm {
+  name: "session" | "week";
+  utilization: number;
+  resetsMs: number;
 }
 
 export interface StepVm {

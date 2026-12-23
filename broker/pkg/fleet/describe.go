@@ -48,7 +48,7 @@ func checkedLabels(in []string) ([]string, error) {
 		out = append(out, l)
 	}
 	if len(out) > maxLabels {
-		return nil, wire.Errf("bad_request", "a computer has at most %d labels", maxLabels)
+		return nil, wire.Errf("bad_request", "a machine has at most %d labels", maxLabels)
 	}
 	return out, nil
 }

@@ -1,0 +1,152 @@
+.waits {
+  display: flex;
+  flex-direction: column;
+}
+.open-card {
+  padding: 0 16px 10px;
+}
+.open-card > .askcard {
+  background: var(--card);
+}
+.wait-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+}
+.wait-row > .grow {
+  padding-top: 1px;
+}
+.wait-row > .num {
+  align-self: flex-start;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+.also {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.also > .btn {
+  height: 40px;
+  font-size: var(--sub);
+  color: var(--t2);
+}
+.pair.one {
+  grid-template-columns: 1fr;
+  overflow: visible;
+}
+
+.inbox-page {
+  position: absolute;
+  inset: 0;
+  container: inbox / inline-size;
+}
+[data-desk] .page.ilist {
+  right: auto;
+  width: 304px;
+  z-index: 16;
+}
+[data-desk] .ilist > .tbar {
+  padding-right: 12px;
+}
+[data-desk] .ilist > .scroll.list {
+  padding: calc(var(--bar) + 4px) 8px 12px;
+}
+.irows {
+  display: flex;
+  flex-direction: column;
+}
+.irows .swd {
+  border-radius: var(--r-row);
+}
+.irow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px 10px;
+  border-radius: var(--r-row);
+  text-align: left;
+  transition: background-color 0.12s;
+}
+.irow > .face {
+  --s: 28px;
+  margin-top: 1px;
+}
+.irow .row {
+  gap: 8px;
+}
+.irow .t-strong {
+  line-height: 18px;
+  margin-top: 1px;
+}
+@media (hover: hover) {
+  .irow:hover {
+    background: var(--hover);
+  }
+}
+.irow:active {
+  background: var(--down);
+}
+.irow.on {
+  background: var(--lens);
+}
+.iopen {
+  position: absolute;
+  left: 304px;
+  right: 8px;
+  top: 8px;
+  bottom: 8px;
+  z-index: 17;
+  border-radius: 18px;
+  overflow: hidden;
+  animation: come-y var(--settle);
+}
+.iopen .phead {
+  padding-right: 10px;
+}
+.iopen .to-list {
+  display: none;
+}
+[data-desk] .iopen .feed {
+  max-width: 776px;
+  padding: 62px 24px calc(var(--dock, 78px) + 34px);
+}
+[data-desk] .iopen .dockwrap {
+  left: 24px;
+  right: 24px;
+  bottom: 12px;
+}
+[data-desk] .iopen .says {
+  max-width: calc(100% - 118px);
+}
+[data-desk] .iopen .hero-pic {
+  width: 480px;
+  max-width: 100%;
+  border-radius: var(--r-in);
+}
+.center.alone > .askcard {
+  width: 100%;
+  max-width: 480px;
+  text-align: left;
+}
+@container inbox (max-width: 620px) {
+  [data-desk] .page.ilist {
+    width: auto;
+    right: 0;
+  }
+  .iopen {
+    display: none;
+    left: 8px;
+  }
+  .picked > .iopen {
+    display: block;
+  }
+  [data-desk] .iopen .to-list {
+    display: grid;
+  }
+}

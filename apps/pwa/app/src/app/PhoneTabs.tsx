@@ -1,47 +1,51 @@
-import { Icon, type IconName } from "@app/ui";
+import { Badge, cx, Icon, IconButton, type IconName } from "@app/ui";
+import type { CSSProperties } from "react";
 import { useInboxCount } from "../features/inbox/index.ts";
 import { navigate, tabPaths } from "../lib/router.ts";
 
-/** The phone's floating glass tab bar, the iPhone's four tabs (`App/Root.swift`, `PhoneRoot`), on the top-level
- * pages only. Search is the Projects page's field and the Library is the Overview's Files tab. */
-export function PhoneTabs({ path }: { path: string }) {
-  const badge = useInboxCount();
-  if (!tabPaths.has(path)) return null;
-  const on = path === "/search" ? "/" : path;
-  return (
-    <div className="tabsbar" data-testid="tab-bar">
-      <div className="tabs glass">
-        <Tab to="/" icon="chats" label="Projects" on={on === "/"} />
-        <Tab to="/inbox" icon="inbox" label="Inbox" on={on === "/inbox"} badge={badge} />
-        <Tab to="/schedules" icon="calendar" label="Schedules" on={on === "/schedules"} />
-        <Tab to="/machines" icon="monitor" label="Machines" on={on === "/machines"} />
-      </div>
-    </div>
-  );
-}
+const tabs: [string, IconName, string][] = [
+  ["/", "chats", "Projects"],
+  ["/inbox", "inbox", "Inbox"],
+  ["/schedules", "calendar", "Agenda"],
+  ["/machines", "monitor", "Machines"],
+];
 
-function Tab({
-  to,
-  icon,
-  label,
-  on,
-  badge,
-}: {
-  to: string;
-  icon: IconName;
-  label: string;
-  on: boolean;
-  badge?: number;
-}) {
+export function PhoneTabs({ path }: { path: string }) {
+  const count = useInboxCount();
+  if (!tabPaths.has(path) || path === "/search") return null;
+  const at = tabs.findIndex(([to]) => to === path || (to !== "/" && path.startsWith(`${to}/`)));
   return (
-    <button type="button" className={`tab ${on ? "on" : ""}`} onClick={() => navigate(to)} aria-label={label}>
-      <Icon name={icon} />
-      {label}
-      {badge ? (
-        <span className="badge" data-testid={`${icon}-badge`}>
-          {badge}
-        </span>
-      ) : null}
-    </button>
+    <div className="bar" data-testid="tab-bar">
+      <nav
+        className="glass tabs"
+        aria-label="Pages"
+        style={{ "--n": tabs.length, "--at": Math.max(0, at) } as CSSProperties}
+      >
+        <span className="lens" />
+        {tabs.map(([to, icon, label], i) => (
+          <button
+            key={to}
+            type="button"
+            className={cx("tab", i === at && "on")}
+            aria-label={icon === "inbox" && count ? `${label}, ${count} waiting` : label}
+            aria-current={i === at ? "page" : undefined}
+            onClick={() => navigate(to)}
+          >
+            <Icon name={icon} size={25} />
+            {icon === "inbox" && <Badge count={count} testId="inbox-badge" />}
+          </button>
+        ))}
+      </nav>
+      <IconButton
+        icon="search"
+        label="Search"
+        size={24}
+        weight={2.2}
+        glass
+        className="find"
+        onClick={() => navigate("/search")}
+        testId="open-search"
+      />
+    </div>
   );
 }

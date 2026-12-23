@@ -229,7 +229,7 @@ func (s *Coordinator) FromMachine(ctx context.Context, d *computers.Machine, req
 			return nil, wire.Errf("forbidden", "no such wake")
 		}
 		if pr, err := s.q.GetProject(ctx, w.ProjectID); err != nil || pr.CoordinatorMachine != d.ID {
-			return nil, wire.Errf("forbidden", "this computer does not run that project's coordinator")
+			return nil, wire.Errf("forbidden", "this machine does not run that project's coordinator")
 		}
 		s.Logins.CoordinatorReport(ctx, p.LoginReport)
 		if p.LoginReport.Done && p.LoginReport.Ok {

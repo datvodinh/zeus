@@ -20,14 +20,6 @@ export interface UpItem {
   preview: string;
 }
 
-/** A message waiting for its uploads: shown as Sending in the chat. */
-export interface Pending {
-  id: string;
-  project: string;
-  text: string;
-  files: string[];
-}
-
 export interface Uploaded {
   upload_id: string;
   path: string;
@@ -52,7 +44,6 @@ const newId = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`;
 
 export class Uploads {
   items: UpItem[] = [];
-  pending: Pending[] = [];
   private held = new Set<string>();
   private bodies = new Map<string, File>();
   private listeners = new Set<() => void>();
@@ -184,18 +175,6 @@ export class Uploads {
     });
   }
 
-  addPending(project: string, text: string, files: string[]): Pending {
-    const p = { id: newId("m"), project, text, files };
-    this.pending = [...this.pending, p];
-    this.tell();
-    return p;
-  }
-
-  dropPending(id: string) {
-    this.pending = this.pending.filter((p) => p.id !== id);
-    this.tell();
-  }
-
   /** Puts a file straight into the project's uploads/ (the Overview's Add File), without the tray. */
   async put(project: string, file: File): Promise<Uploaded> {
     if (file.size > maxBytes) throw new Error(tooBig);
@@ -238,12 +217,8 @@ export const xhrTransport: Transport = (project, body, name, mime, progress) =>
 
 export const uploads = new Uploads(xhrTransport);
 
-/** The project's tray and its messages waiting to send, live. */
-export function useUploads(project: string, u: Uploads = uploads): { tray: UpItem[]; pending: Pending[] } {
+export function useUploads(project: string, u: Uploads = uploads): UpItem[] {
   const items = useSyncExternalStore(u.subscribe, () => u.items);
-  const pending = useSyncExternalStore(u.subscribe, () => u.pending);
-  return {
-    tray: items.filter((it) => it.project === project && u.tray(project).includes(it)),
-    pending: pending.filter((p) => p.project === project),
-  };
+  const tray = u.tray(project);
+  return items.filter((it) => tray.includes(it));
 }

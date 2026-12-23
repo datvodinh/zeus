@@ -16,12 +16,12 @@ const wakeWait = 20 * time.Second
 
 // NoHost is the refusal of a new project when no computer can run its coordinator.
 func NoHost() error {
-	return &wire.Error{Code: "unavailable", Message: "Pair a computer that can run a coordinator first", Reason: "no_host"}
+	return &wire.Error{Code: "unavailable", Message: "Pair a machine that can run a coordinator first", Reason: "no_host"}
 }
 
 // Away is the refusal of a new project whose computer cannot be woken.
 func Away(name string) error {
-	return &wire.Error{Code: "unavailable", Message: name + " is offline: choose another computer or wait for it", Reason: "away"}
+	return &wire.Error{Code: "unavailable", Message: name + " is offline: choose another machine or wait for it", Reason: "away"}
 }
 
 // newProject makes a project on the computer that will hold its records: the one you named, or the one its

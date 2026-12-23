@@ -169,7 +169,7 @@ func (h gatewayHost) Backups(ctx context.Context) (*pb.Backups, error) { return 
 func (h gatewayHost) BoxKey(machine string) (*pb.BoxKey, error) {
 	m := h.s.online.Get(machine)
 	if m == nil || m.Box == nil {
-		return nil, wire.Errf("failed_precondition", "that computer is not connected")
+		return nil, wire.Errf("failed_precondition", "that machine is not connected")
 	}
 	return m.Box, nil
 }

@@ -1,0 +1,64 @@
+.in-editor > .edge {
+  display: none;
+}
+.edits,
+.in-editor > :is(.edit-frame, .edit-note) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--navt) + 52px);
+  bottom: 0;
+}
+.in-editor > .edit-frame {
+  width: 100%;
+  height: calc(100% - var(--navt) - 52px);
+}
+[data-desk] .edits,
+[data-desk] .in-editor > :is(.edit-frame, .edit-note) {
+  top: var(--bar);
+}
+[data-desk] .in-editor > .edit-frame {
+  height: calc(100% - var(--bar));
+}
+.edits {
+  display: flex;
+  gap: 8px;
+}
+.edit-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.edit-frame {
+  display: block;
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: var(--card);
+}
+.edit-state {
+  flex: none;
+  padding: 0 24px 8px;
+}
+.edit-note {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+.edit-side {
+  position: relative;
+  flex: none;
+  width: 340px;
+  margin: 0 8px 8px 0;
+  overflow: hidden;
+}
+[data-desk] .edit-side > .scroll.stack {
+  padding: 12px 10px;
+}

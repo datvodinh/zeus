@@ -1,77 +1,69 @@
-import { stepUp } from "@app/client";
-import { screen, waitFor } from "@testing-library/react";
+import type { PullVm } from "@app/client";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { clearLater } from "../../lib/later.ts";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
-import { project, renderScreen } from "../../test/render.tsx";
+import { renderScreen } from "../../test/render.tsx";
 import { pullVm } from "../../test/vm.ts";
-import { MergeButton } from "./MergeButton.tsx";
+import { MergeButton, useMerge } from "./MergeButton.tsx";
 
-vi.mock("@app/client", async (orig) => ({
-  ...(await orig<typeof import("@app/client")>()),
-  stepUp: vi.fn(() => Promise.resolve()),
-}));
+beforeEach(() => localStorage.setItem("e2eUndoSeconds", "0.01"));
+afterEach(() => clearLater());
 
-function Toasts() {
-  return <output data-testid="toast">{useToast()?.text}</output>;
+function Merge({ pull, onMerged }: { pull: PullVm; onMerged: () => void }) {
+  const merge = useMerge(pull, onMerged);
+  return (
+    <>
+      {merge.stage !== "none" && <MergeButton pull={pull} {...merge} />}
+      <output data-testid="toast">{useToast()?.text}</output>
+    </>
+  );
 }
 
 function show(pull = pullVm(), client = new FakeClient()) {
   const onMerged = vi.fn();
-  renderScreen(
-    <>
-      <Toasts />
-      <MergeButton pull={pull} onMerged={onMerged} />
-    </>,
-    { client, projects: [project()] },
-  );
+  renderScreen(<Merge pull={pull} onMerged={onMerged} />, { client });
   return { client, onMerged };
 }
-const mergeButton = () => screen.getByTestId<HTMLButtonElement>("merge");
+const merge = () => screen.queryByTestId<HTMLButtonElement>("merge");
 
 test.each(["merged", "closed"])("a %s pull request has no merge button", (state) => {
   show(pullVm({ state }));
-  expect(screen.queryByTestId("merge")).toBeNull();
+  expect(merge()).toBeNull();
 });
 
 test.each([
-  ["a draft", { state: "draft" }],
-  ["failing checks", { checks: "failed" }],
-  ["running checks", { checks: "running" }],
-])("merge waits on %s", (_, over) => {
+  ["a draft", { state: "draft" }, true],
+  ["failing checks", { checks: "failed" }, true],
+  ["running checks", { checks: "running" }, true],
+  ["passed checks", { checks: "passed" }, false],
+  ["no checks", { checks: "none" }, false],
+  ["checks nobody may read", { checks: "unknown" }, false],
+])("with %s it waits: %s", (_, over, waits) => {
   show(pullVm(over));
-  expect(mergeButton().disabled).toBe(true);
+  expect(merge()?.disabled).toBe(waits);
 });
 
-test.each(["passed", "none", "unknown"])("merge is offered when checks are %s", (checks) => {
-  show(pullVm({ checks }));
-  expect(mergeButton().disabled).toBe(false);
-});
-
-test("merge asks once, naming the base, and then sends the head it showed", async () => {
-  const { client, onMerged } = show();
-  await userEvent.click(mergeButton());
-  expect(client.sentOf("prMerge")).toEqual([]);
-  expect(mergeButton().disabled).toBe(true);
-  const confirm = screen.getByTestId("merge-confirm");
-  expect(confirm.textContent).toBe("Merge into main");
-  await userEvent.click(confirm);
-  await waitFor(() => expect(onMerged).toHaveBeenCalledTimes(1));
-  expect(client.sentOf("prMerge")).toEqual([
-    { project: "p1", repo: "acme/site", number: 7, headSha: "abc1234" },
-  ]);
-  expect(stepUp).not.toHaveBeenCalled();
-  expect(screen.queryByTestId("merge-confirm")).toBeNull();
-  expect(mergeButton().disabled).toBe(false);
-});
-
-test("a refused merge shows the broker's words and offers merge again", async () => {
+test("a refused merge says the broker's words and offers merge again", async () => {
   const client = new FakeClient().fail("prMerge", "failed_precondition", "The branch moved");
   const { onMerged } = show(pullVm(), client);
-  await userEvent.click(mergeButton());
-  await userEvent.click(screen.getByTestId("merge-confirm"));
+  await userEvent.click(merge() as HTMLElement);
   await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("The branch moved"));
   expect(onMerged).not.toHaveBeenCalled();
-  expect(mergeButton().disabled).toBe(false);
+  expect(merge()?.textContent).toBe("Merge");
+  expect(merge()?.disabled).toBe(false);
+});
+
+test("a pull request merged on GitHub while Undo still shows is not merged again", async () => {
+  localStorage.setItem("e2eUndoSeconds", "60");
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const { client } = show();
+  await user.click(merge() as HTMLElement);
+  const { client: other } = show(pullVm({ state: "merged" }));
+  await act(() => vi.advanceTimersByTimeAsync(61_000));
+  expect([...client.sentOf("prMerge"), ...other.sentOf("prMerge")]).toEqual([]);
+  vi.useRealTimers();
 });

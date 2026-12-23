@@ -1,5 +1,6 @@
 import type { Client, MarksVm } from "@app/client";
 import { useSyncExternalStore } from "react";
+import { undoSeconds } from "../../lib/later.ts";
 import { toast } from "../../lib/toast.ts";
 
 /** A message you can act on: its stream and id, its words, whether you wrote it, and who wrote it. */
@@ -48,15 +49,6 @@ export function useActions(): State {
     },
     () => state,
   );
-}
-
-/** Five seconds of Undo; end-to-end tests stretch it (localStorage e2eUndoSeconds), as the iPhone's do. */
-export function undoSeconds(): number {
-  try {
-    return Number(localStorage.getItem("e2eUndoSeconds")) || 5;
-  } catch {
-    return 5;
-  }
 }
 
 export const actions = {

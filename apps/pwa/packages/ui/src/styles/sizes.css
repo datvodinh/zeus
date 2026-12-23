@@ -1,0 +1,72 @@
+:root {
+  --k: 1;
+  --app: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter V", system-ui, sans-serif;
+  --round: ui-rounded, "Open Runde", system-ui, sans-serif;
+  --code-font: "JetBrains Mono V", ui-monospace, "SF Mono", Menlo, monospace;
+  --w: 500;
+  --title: var(--native-phone-title);
+  --title-l: var(--native-phone-title-line);
+  --name: var(--native-phone-name);
+  --name-l: var(--native-phone-name-line);
+  --body: var(--native-phone-body);
+  --body-l: var(--native-phone-body-line);
+  --sub: var(--native-phone-sub);
+  --sub-l: var(--native-phone-sub-line);
+  --small: var(--native-phone-small);
+  --small-l: var(--native-phone-small-line);
+  --voice: var(--native-phone-chat);
+  --voice-l: var(--native-phone-chat-line);
+  --mono: var(--native-phone-code);
+  --mono-l: var(--native-phone-code-line);
+  --ask: var(--native-phone-ask);
+  --ask-l: var(--native-phone-ask-line);
+  --r-row: var(--native-phone-radius-row);
+  --r-in: var(--native-phone-radius-in);
+  --r-card: var(--native-phone-radius-card);
+  --r-ask: var(--native-phone-radius-ask);
+  --r-sheet: var(--native-phone-radius-sheet);
+  --edge: var(--native-phone-edge);
+  --press: var(--native-phone-press);
+  --btn: var(--native-phone-button);
+  --row: var(--native-phone-row);
+  --navt: calc(env(safe-area-inset-top, 0px) + 8px);
+  --low: max(14px, calc(env(safe-area-inset-bottom, 0px) - 10px));
+  --under: calc(var(--navt) + 58px);
+  --over-bar: calc(var(--low) + 86px);
+}
+:root[data-keys] {
+  --low: 12px;
+}
+:root.apple {
+  --k: 0;
+  --round: ui-rounded, "SF Pro Rounded", "Open Runde", -apple-system, sans-serif;
+}
+:root[data-desk] {
+  --w: 400;
+  --title: var(--native-mac-title);
+  --title-l: var(--native-mac-title-line);
+  --name: var(--native-mac-name);
+  --name-l: var(--native-mac-name-line);
+  --body: var(--native-mac-body);
+  --body-l: var(--native-mac-body-line);
+  --sub: var(--native-mac-sub);
+  --sub-l: var(--native-mac-sub-line);
+  --small: var(--native-mac-small);
+  --small-l: var(--native-mac-small-line);
+  --voice: var(--native-mac-chat);
+  --voice-l: var(--native-mac-chat-line);
+  --mono: var(--native-mac-code);
+  --mono-l: var(--native-mac-code-line);
+  --ask: var(--native-mac-ask);
+  --ask-l: var(--native-mac-ask-line);
+  --r-row: var(--native-mac-radius-row);
+  --r-in: var(--native-mac-radius-in);
+  --r-card: var(--native-mac-radius-card);
+  --r-ask: var(--native-mac-radius-ask);
+  --r-sheet: var(--native-mac-radius-sheet);
+  --btn: var(--native-mac-button);
+  --press: var(--native-mac-control);
+  --row: 34px;
+  --bar: var(--native-mac-bar);
+  --side-row: var(--native-mac-row);
+}

@@ -1,0 +1,356 @@
+.dockwrap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--low) + var(--keys, 0px));
+  z-index: 30;
+}
+.dock {
+  width: 100%;
+  border-radius: 27px;
+  container-type: inline-size;
+}
+.dock .line {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 54px;
+  padding: 5px;
+}
+.dock .in,
+.line .in {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 159px;
+  padding: 9.5px 6px;
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overflow-wrap: anywhere;
+  font-size: var(--voice);
+  line-height: var(--voice-l);
+  color: var(--t1);
+}
+.round {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.round.send {
+  background: var(--you);
+  color: var(--on-you);
+}
+.round.stop {
+  background: var(--fill);
+}
+.pill {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  max-width: 100%;
+  padding: 0 14px;
+  margin-left: 2px;
+  border-radius: 18px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.quoted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 8px 8px 0 20px;
+  color: var(--t2);
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+}
+.quoted button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.round.wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.wave i {
+  width: 3px;
+  height: 7px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: wave 0.9s ease-in-out infinite alternate;
+}
+.wave i:nth-child(2) {
+  height: 14px;
+  animation-delay: -0.3s;
+}
+.wave i:nth-child(3) {
+  height: 18px;
+  animation-delay: -0.6s;
+}
+.wave i:nth-child(4) {
+  height: 11px;
+  animation-delay: -0.15s;
+}
+.wave i:nth-child(5) {
+  height: 6px;
+  animation-delay: -0.45s;
+}
+@keyframes wave {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+.down {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 29;
+  margin: 0 auto;
+  border-radius: 22px;
+  opacity: 0;
+  transform: translateY(10px) scale(0.86);
+  pointer-events: none;
+  transition:
+    transform var(--settle),
+    opacity var(--fade);
+}
+.down.on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.down.fresh {
+  width: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-right: 5px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dock.morph {
+  overflow: clip;
+  animation: dock-high var(--settle);
+}
+.dock.morph > * {
+  animation: dock-words var(--settle) both;
+}
+@keyframes dock-high {
+  from {
+    height: var(--from);
+  }
+  to {
+    height: var(--to);
+  }
+}
+@keyframes dock-words {
+  from,
+  20% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock.morph {
+    animation-name: none;
+  }
+}
+.dock.asks {
+  border-radius: var(--r-ask);
+  padding: 10px;
+  background: var(--glass-ask);
+}
+.dock.asks .line,
+.askcard .line {
+  display: flex;
+  align-items: flex-end;
+  margin-top: 8px;
+  min-height: 48px;
+  padding: 2px;
+  border-radius: 24px;
+  background: var(--well);
+}
+.askcard .in,
+.dock.asks .in {
+  padding: 10.5px 6px 8.5px 14px;
+}
+.dock.asks .btn:not(.main) {
+  background: var(--fill);
+}
+
+[data-desk] .dockwrap {
+  left: 28px;
+  right: 28px;
+  bottom: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+[data-desk] .dock {
+  border-radius: var(--r-ask);
+}
+[data-desk] .dock > .line {
+  display: grid;
+  grid-template-columns: 28px auto minmax(0, 1fr) auto;
+  grid-template-areas: "in in in in" "plus model . right";
+  gap: 6px;
+  align-items: center;
+  min-height: 0;
+  padding: 12px 12px 10px;
+}
+[data-desk] .dock > .line > .in {
+  grid-area: in;
+}
+[data-desk] .dock > .line > .plus {
+  grid-area: plus;
+}
+[data-desk] .dock > .line > .pill {
+  grid-area: model;
+  justify-self: start;
+}
+[data-desk] .dock > .line > .ends {
+  grid-area: right;
+}
+.ends {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+[data-desk] .dock .in {
+  font-size: 15px;
+  line-height: 22px;
+  min-height: 22px;
+  max-height: 220px;
+  padding: 0 6px;
+}
+[data-desk] .round {
+  width: 28px;
+  height: 28px;
+  color: var(--t2);
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+[data-desk] .round.send {
+  color: var(--on-you);
+}
+[data-desk] .round.stop {
+  color: var(--t1);
+}
+[data-desk] .pill {
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--t2);
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+@media (hover: hover) {
+  [data-desk] .round:not(.send):hover:not(:disabled),
+  [data-desk] .pill:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--t1);
+  }
+  [data-desk] .round.stop:hover:not(:disabled) {
+    background: var(--lens);
+  }
+}
+[data-desk] .quoted {
+  height: 34px;
+  padding: 8px 8px 0 18px;
+}
+[data-desk] .quoted button {
+  width: 24px;
+  height: 24px;
+}
+[data-desk] .wave {
+  gap: 2px;
+}
+[data-desk] .wave i {
+  width: 2px;
+  zoom: 0.72;
+}
+[data-desk] .down {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+}
+[data-desk] .down.fresh {
+  width: 74px;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-desk] .dock.asks {
+  padding: 12px;
+}
+[data-desk] .fieldlet.fieldlet {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 2px 0 0;
+  border-radius: 14px;
+  background: var(--well);
+}
+[data-desk] .fieldlet .in {
+  flex: 1;
+  font-size: 13px;
+  line-height: 18px;
+  min-height: 28px;
+  padding: 5px 4px 5px 14px;
+}
+[data-desk] .fieldlet .round {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 2px;
+}
+[data-desk] .panel .dockwrap {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+}
+[data-desk] .panel .dock:not(.asks) {
+  border-radius: 18px;
+}
+.in,
+textarea.field {
+  field-sizing: content;
+}
+.dock .line.bare .in {
+  padding-left: 15px;
+}
+[data-desk] .dock > .line.bare {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "in in in" "model . right";
+}
+[data-desk] .dock > .line.bare .in {
+  padding-left: 6px;
+}
+:root:not([data-desk]) .ends:has(.send:not(.wave)) > .dictate:not(.wave) {
+  display: none;
+}

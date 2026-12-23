@@ -54,7 +54,7 @@ export const keepsakes: Record<string, string> = {
   "balloon": "Balloon",
 };
 
-const autoHats = ["flower", "shades", "glasses", "headphones", "hard-hat", "beanie", "cap", "chef", "goggles", "party-hat", "scarf", "crown", "top-hat", "non-la", "cowboy", "wizard", "propeller", "graduate", "halo", "fried-egg"];
+export const autoHats = ["flower", "shades", "glasses", "headphones", "hard-hat", "beanie", "cap", "chef", "goggles", "party-hat", "scarf", "crown", "top-hat", "non-la", "cowboy", "wizard", "propeller", "graduate", "halo", "fried-egg"];
 
 function hash(id: string): number {
   let h = 0x811c9dc5;

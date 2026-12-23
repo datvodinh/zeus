@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { openURL } from "./words.ts";
 
 const failed = (status: number) =>
-  new Error(status === 404 ? "It’s no longer there." : "Couldn’t reach the project’s computer.");
+  new Error(status === 404 ? "It’s no longer there." : "Couldn’t reach the project’s machine.");
 
 const pages = new Map<string, { url: string; at: number }>();
 

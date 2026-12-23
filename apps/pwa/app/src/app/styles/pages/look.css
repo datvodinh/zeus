@@ -1,0 +1,251 @@
+.look {
+  display: flex;
+  flex-direction: column;
+}
+.fit {
+  display: grid;
+  place-items: center;
+  margin: -8px 0 20px;
+}
+.fit > .face {
+  --s: 148px;
+}
+.tints {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 22px;
+  padding: 0 16px;
+}
+.tints > button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.tints > .on {
+  outline: 2.5px solid var(--t1);
+  outline-offset: 3px;
+}
+.rack {
+  position: relative;
+  height: 268px;
+  margin: 0 -18px -18px;
+  overflow: hidden;
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+}
+.rack > .faces {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px 0;
+  justify-items: center;
+  align-content: start;
+  padding: 26px 14px 40px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    transparent 4px,
+    var(--screen) 24px,
+    var(--screen) calc(100% - 44px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    transparent 4px,
+    var(--screen) 24px,
+    var(--screen) calc(100% - 44px),
+    transparent
+  );
+  transition:
+    transform var(--travel),
+    opacity var(--fade),
+    visibility 0s;
+}
+.rack > .faces:not(.on) {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    transform var(--travel),
+    opacity var(--fade),
+    visibility 0s 0.2s;
+}
+.rack > .faces:first-child:not(.on) {
+  transform: translateX(-64px);
+}
+.rack > .faces:last-child:not(.on) {
+  transform: translateX(64px);
+}
+.faces > button {
+  position: relative;
+}
+.faces .face {
+  --s: 58px;
+}
+.faces .picked::before {
+  content: "";
+  position: absolute;
+  inset: -9px -5px -5px;
+  border-radius: 20px;
+  background: var(--lens);
+}
+.pict {
+  position: relative;
+  display: block;
+  width: 58px;
+  height: 58px;
+  background: var(--d) center / contain no-repeat;
+}
+[data-theme="light"] .pict {
+  background-image: var(--l);
+}
+.sheet > .sbody:has(.rack) {
+  margin-bottom: -18px;
+  overflow: hidden;
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+}
+.sheet > .sbody .rack {
+  margin-bottom: 0;
+}
+[data-desk] .fit {
+  margin: 6px 0 18px;
+}
+[data-desk] .fit > .face {
+  --s: 128px;
+}
+[data-desk] .tints {
+  justify-content: center;
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 0;
+}
+[data-desk] .tints > button {
+  width: 22px;
+  height: 22px;
+}
+[data-desk] .rack {
+  height: 244px;
+  margin: 0 -20px;
+  border-radius: 0;
+}
+[data-desk] .rack > .faces {
+  gap: 16px 0;
+  padding: 22px 16px 34px;
+}
+[data-desk] .faces .face {
+  --s: 54px;
+}
+[data-desk] .pict {
+  width: 54px;
+  height: 54px;
+}
+[data-desk] .sheet > .sbody:has(.rack) {
+  margin-bottom: 0;
+}
+[data-desk] .sheet:has(.rack) > .sfoot {
+  margin-top: 6px;
+}
+[data-desk] .pbody .fit {
+  margin: -4px 0 12px;
+}
+[data-desk] .pbody .rack {
+  height: 226px;
+  margin: 0 -12px -12px;
+  border-radius: 0 0 26px 26px;
+}
+[data-desk] .pbody .rack > .faces {
+  padding: 20px 8px 30px;
+}
+[data-desk] .pbody .faces .face {
+  --s: 48px;
+}
+[data-desk] .pbody .pict {
+  width: 48px;
+  height: 48px;
+}
+
+.pop {
+  transition: height var(--travel);
+}
+.pop-part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pop-part.moved {
+  animation: part-moved var(--settle);
+}
+@keyframes part-moved {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--way, 1) * 24px));
+  }
+}
+.pback {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px 0 0 -2px;
+}
+
+.born {
+  display: grid;
+  justify-items: center;
+}
+.born > input {
+  width: 100%;
+  margin-top: 16px;
+  text-align: center;
+  font-size: var(--title);
+  line-height: var(--title-l);
+  font-weight: 700;
+  letter-spacing: calc(var(--k) * -0.025em);
+}
+[data-desk] .born {
+  gap: 12px;
+  padding: 0 0 6px;
+}
+[data-desk] .born > input {
+  height: 34px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 17px;
+  background: var(--well);
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: left;
+}
+[data-theme="light"][data-desk] .born > input {
+  background: var(--fill-card);
+}
+.rising {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  overflow: hidden;
+  background: var(--page);
+  animation: rise-in var(--travel);
+}
+@keyframes rise-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.rising.leaving {
+  transform: translateY(100%);
+  transition: transform var(--settle);
+}
+.rising > .page > .born {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: calc(var(--navt) + 54px);
+}
+.rising > .page > .foot {
+  bottom: calc(var(--low) + var(--keys, 0px) + 10px);
+}
+.rising > .page > .edge.bottom {
+  display: none;
+}

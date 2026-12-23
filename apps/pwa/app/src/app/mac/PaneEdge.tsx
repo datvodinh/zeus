@@ -1,30 +1,31 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
+import { rootZoom } from "../../lib/window/textSize.ts";
 import { PANE } from "./pane.ts";
 import { SIDE } from "./side.ts";
 
 const edges = {
-  pane: { cls: "pedge", label: "Resize the pane", testId: "pane-edge", grows: -1, ...PANE },
-  side: { cls: "sedge", label: "Resize the sidebar", testId: "side-edge", grows: 1, ...SIDE },
+  pane: { cls: "grip pane1", label: "Resize the pane", testId: "pane-edge", grows: -1, min: PANE.min },
+  side: { cls: "grip side1", label: "Resize the sidebar", testId: "side-edge", grows: 1, min: SIDE.min },
 };
 
-/** A column's edge: a drag or the arrow keys resize the column, a double click sets it back to its own width.
- * `onDrag` moves the column as you go; `onDone` keeps where you left it. The pane grows leftward, the sidebar
- * rightward. */
 export function PaneEdge({
   width,
+  base,
   onDrag,
   onDone,
   of = "pane",
 }: {
   width: number;
+  base?: number;
   onDrag: (width: number) => void;
   onDone: (width: number) => void;
   of?: keyof typeof edges;
 }) {
   const edge = edges[of];
+  const own = base ?? (of === "side" ? SIDE.base : PANE.base);
   const from = useRef<{ x: number; width: number } | null>(null);
   const at = (e: PointerEvent) =>
-    from.current ? from.current.width + (e.clientX - from.current.x) * edge.grows : width;
+    from.current ? from.current.width + ((e.clientX - from.current.x) / rootZoom()) * edge.grows : width;
   const end = (e: PointerEvent) => {
     if (!from.current) return;
     onDone(at(e));
@@ -55,7 +56,7 @@ export function PaneEdge({
       onPointerMove={(e) => from.current && onDrag(at(e))}
       onPointerUp={end}
       onPointerCancel={end}
-      onDoubleClick={() => onDone(edge.base)}
+      onDoubleClick={() => onDone(own)}
       onKeyDown={key}
       data-testid={edge.testId}
     />

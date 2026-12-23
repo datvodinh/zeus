@@ -1,99 +1,157 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { toast } from "../../lib/toast.ts";
+import { clearLater } from "../../lib/later.ts";
+import { match, usePath } from "../../lib/router.ts";
+import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
 import { at, schedule, scheduleRun } from "../../test/controlKit.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { SchedulesScreen } from "./SchedulesScreen.tsx";
 
-vi.mock("../../lib/toast.ts", () => ({ toast: vi.fn() }));
-
 beforeEach(() => {
-  vi.mocked(toast).mockClear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at(2026, 3, 10, 12));
 });
 
 afterEach(() => {
+  clearLater();
+  hideToast();
   vi.useRealTimers();
 });
 
-function client(
-  list = [
-    schedule({
-      id: "s1",
-      name: "Nightly build",
-      nextRunMs: BigInt(at(2026, 3, 11, 8)),
-      lastState: "succeeded",
-    }),
-    schedule({ id: "s2", name: "Weekly report", state: "paused", label: "Mondays at 09:00", kind: "agent" }),
-  ],
-): FakeClient {
-  return new FakeClient()
-    .on("scheduleList", () => ({ case: "schedules", value: { schedules: list } }))
-    .on("scheduleRuns", () => ({ case: "scheduleHistory", value: { runs: [] } }));
+const nightly = schedule({ name: "Nightly", nextRunMs: BigInt(at(2026, 3, 11, 8)) });
+const weekly = schedule({ id: "s2", name: "Report", state: "paused", cron: "0 9 * * 1", kind: "agent" });
+
+function Schedules() {
+  const path = usePath();
+  const at1 = match("/p/:p/schedules/:id/runs/:run", path) ?? match("/p/:p/schedules/:id", path);
+  return (
+    <>
+      <SchedulesScreen project="p1" id={at1?.id} run={at1?.run} />
+      <output data-testid="said">{useToast()?.text}</output>
+    </>
+  );
 }
 
-const rows = () => screen.findAllByTestId("schedule-row");
+function show(
+  path = "",
+  { list = [nightly, weekly], runs = [scheduleRun()], client = new FakeClient() } = {},
+) {
+  history.replaceState(null, "", `/p/p1/schedules${path}`);
+  client
+    .on("scheduleList", () => ({ case: "schedules", value: { schedules: list } }))
+    .on("scheduleRuns", () => ({ case: "scheduleHistory", value: { runs } }));
+  return renderScreen(<Schedules />, { client });
+}
 
-test("a project without schedules shows the empty scene only after the list loaded", async () => {
-  renderScreen(<SchedulesScreen project="p1" />, { client: client([]) });
-  expect(screen.queryByTestId("schedules-empty")).toBeNull();
-  expect((await screen.findByTestId("schedules-empty")).textContent).toBe("No schedules yet");
+const said = () => screen.getByTestId("said").textContent;
+
+test("a project's schedules, the next first; the paused say so", async () => {
+  show();
+  const rows = await screen.findAllByTestId("schedule-row");
+  expect(rows.map((r) => r.textContent)).toEqual(["8:00NightlyEvery day", "9:00ReportPaused"]);
+  await userEvent.click(rows[1] as HTMLElement);
+  expect(location.pathname).toBe("/p/p1/schedules/s2");
 });
 
-test("a refused action is told in a toast and the list is not reloaded", async () => {
-  const user = userEvent.setup();
-  const c = renderScreen(<SchedulesScreen project="p1" />, {
-    client: client().fail("scheduleAct", "denied", "Only the owner can pause this"),
+test("the empty page waits until the list is there", async () => {
+  show("", { list: [] });
+  expect(screen.queryByTestId("schedules-empty")).toBeNull();
+  expect(await screen.findByTestId("schedules-empty")).toBeTruthy();
+});
+
+test("a new time is saved once, when you leave it; the next run follows from it", async () => {
+  const c = show("/s1");
+  const time = await screen.findByRole("textbox", { name: "At" });
+  await userEvent.type(time, "7:30");
+  expect(c.sentOf("scheduleSet")).toEqual([]);
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(c.sentOf("scheduleSet")).toHaveLength(1));
+  expect(c.sentOf("scheduleSet")[0].schedule).toMatchObject({ id: "s1", cron: "30 7 * * *", every: "" });
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Tell me" }), "always");
+  expect(c.sentOf("scheduleSet")[1].schedule).toMatchObject({ notify: "always" });
+});
+
+test("Run Now asks for a run and reads the history again; a paused one resumes instead", async () => {
+  const c = show("/s1");
+  await userEvent.click(await screen.findByTestId("run-now"));
+  expect(c.sentOf("scheduleAct")).toEqual([{ id: "s1", action: "run_now" }]);
+  await waitFor(() => expect(c.sentOf("scheduleRuns")).toHaveLength(2));
+  act(() => {
+    history.replaceState(null, "", "/p/p1/schedules/s2");
+    window.dispatchEvent(new PopStateEvent("popstate"));
   });
-  await rows();
-  await user.click(screen.getByRole("switch", { name: "Nightly build on" }));
-  await waitFor(() => expect(toast).toHaveBeenCalledWith("Only the owner can pause this"));
+  await userEvent.click(await screen.findByTestId("resume"));
+  expect(c.sentOf("scheduleAct")[1]).toEqual({ id: "s2", action: "resume" });
+});
+
+test("a refused action says why and reads nothing again", async () => {
+  const c = show("/s1", { client: new FakeClient().fail("scheduleAct", "denied", "The machine is offline") });
+  await userEvent.click(await screen.findByTestId("run-now"));
+  await waitFor(() => expect(said()).toBe("The machine is offline"));
   expect(c.sentOf("scheduleList")).toHaveLength(1);
 });
 
-test("the wide window selects the first schedule and filters the list by name", async () => {
-  const user = userEvent.setup();
-  renderScreen(<SchedulesScreen project="p1" />, { client: client(), wide: true });
-  expect((await screen.findByTestId("schedule-detail")).textContent).toContain("Nightly build");
-  expect(screen.getByTestId("title").textContent).toBe("Schedules");
-  await user.type(screen.getByLabelText("Search"), "WEEK");
-  expect((await rows()).map((r) => within(r).getByText(/./, { selector: "b" }).textContent)).toEqual([
-    "Weekly report",
-  ]);
-  expect(screen.getByTestId("schedule-detail").textContent).toContain("Weekly report");
+test("a deleted schedule goes at once and comes back by Undo; it is sent when Undo is over", async () => {
+  localStorage.setItem("e2eUndoSeconds", "60");
+  const c = show("/s1");
+  await userEvent.click(await screen.findByTestId("schedule-more"));
+  await userEvent.click(screen.getByTestId("delete"));
+  expect(location.pathname).toBe("/p/p1/schedules");
+  expect(screen.getAllByTestId("schedule-row")).toHaveLength(1);
+  act(() => void takeToastAction());
+  expect(screen.getAllByTestId("schedule-row")).toHaveLength(2);
+  expect(c.sentOf("scheduleAct")).toEqual([]);
+  localStorage.setItem("e2eUndoSeconds", "0.01");
+  await userEvent.click(screen.getAllByTestId("schedule-row")[0] as HTMLElement);
+  await userEvent.click(screen.getByTestId("schedule-more"));
+  await userEvent.click(screen.getByTestId("delete"));
+  await waitFor(() => expect(c.sentOf("scheduleAct")).toEqual([{ id: "s1", action: "delete" }]));
+  localStorage.removeItem("e2eUndoSeconds");
 });
 
-test("a run's page shows its log; Run Again sends run_now and returns to the schedule", async () => {
-  const user = userEvent.setup();
-  const c = client().on("scheduleRuns", () => ({
-    case: "scheduleHistory",
-    value: {
-      runs: [scheduleRun({ id: "r7", state: "failed", exitCode: 3, log: "step one\nboom", forMs: 1n })],
-    },
-  }));
-  renderScreen(<SchedulesScreen project="p1" id="s1" run="r7" />, { client: c });
-  const log = await screen.findByTestId("run-log");
-  expect(log.textContent).toContain("Failed · exit 3");
-  expect(log.querySelector("pre")?.textContent).toBe("step one\nboom");
-  expect(screen.queryByTestId("schedule-detail")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Run Again" }));
+const runs = [
+  scheduleRun({
+    id: "r1",
+    forMs: BigInt(at(2026, 3, 9, 8)),
+    startedMs: 1000n,
+    endedMs: 31_000n,
+    log: "one\ntwo\n",
+  }),
+  scheduleRun({ id: "r2", forMs: BigInt(at(2026, 3, 10, 8)), state: "failed", exitCode: 3, thread: "t8" }),
+];
+
+test("runs are listed newest first, each with its day and how it went", async () => {
+  show("/s1", { runs });
+  const rows = await screen.findAllByTestId("run-row");
+  expect(rows.map((r) => r.textContent)).toEqual(["Today 8:00Failed, exit 3", "Yesterday 8:0030 s"]);
+});
+
+test.each([
+  ["script", "/p/p1/schedules/s1/runs/r2"],
+  ["agent", "/t/t8"],
+])("the run of %s opens %s", async (kind, path) => {
+  show("/s1", { runs, list: [schedule({ kind })] });
+  await userEvent.click((await screen.findAllByTestId("run-row"))[0] as HTMLElement);
+  expect(location.pathname).toBe(path);
+});
+
+test("a run's page shows what it printed, and Run Again returns to its schedule", async () => {
+  const c = show("/s1/runs/r1", { runs });
+  const page = await screen.findByTestId("run-log");
+  expect(page.querySelector("pre")?.textContent).toBe("one\ntwo");
+  expect(page.textContent).toContain("Done in 30 s");
+  await userEvent.click(screen.getByTestId("run-again"));
   expect(c.sentOf("scheduleAct")).toEqual([{ id: "s1", action: "run_now" }]);
-  expect(location.pathname).toBe("/p/p1/schedules/s1");
+  await waitFor(() => expect(location.pathname).toBe("/p/p1/schedules/s1"));
 });
 
-test("New Schedule opens the sheet; saving closes it, reloads the list and opens the new schedule", async () => {
-  const user = userEvent.setup();
-  const c = client().on("scheduleSet", () => ({ case: "schedule", value: schedule({ id: "s9" }) }));
-  renderScreen(<SchedulesScreen project="p1" />, { client: c, wide: true });
-  await rows();
-  await user.click(screen.getByTestId("new-schedule"));
-  await user.type(screen.getByLabelText("Name"), "Fresh");
-  await user.type(screen.getByLabelText("Script"), "ls");
-  await user.click(screen.getByTestId("sheet-primary"));
-  await waitFor(() => expect(screen.queryByTestId("new-schedule-sheet")).toBeNull());
-  expect(location.pathname).toBe("/p/p1/schedules/s9");
-  await waitFor(() => expect(c.sentOf("scheduleList")).toHaveLength(2));
+test("a schedule that waits for you leads to the Inbox and can only be deleted", async () => {
+  show("/s1", { list: [schedule({ state: "pending_approval" })], runs: [] });
+  await userEvent.click(await screen.findByTestId("schedule-more"));
+  expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Delete"]);
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(screen.getByRole("button", { name: "Open Inbox" }));
+  expect(location.pathname).toBe("/inbox");
 });

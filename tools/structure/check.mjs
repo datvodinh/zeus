@@ -24,7 +24,7 @@ const MEDIA_HOMES = [
   /^apps\/pwa\/app\/src\/assets\//, // the web app's bundle
   /^apps\/pwa\/app\/public\//,
   /^apps\/landing\/public\//, // the landing page's screens and films
-  /^apps\/pwa\/desktop\/src-tauri\/icons\//,
+  /^apps\/pwa\/desktop\/src-tauri\/(icons|server)\//, // the shell's icons and its own start page
   /^docs\/readme\//, // pictures the README shows
 ];
 // The folders a repo root may hold. A new one is a line in docs/engineering/structure.md too, not a drive-by.

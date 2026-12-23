@@ -69,10 +69,12 @@ test("a step-up cancelled keeps the sheet with the browser's words and the switc
   expect(toggle("host-screen").getAttribute("aria-checked")).toBe("false");
 });
 
-test("Let Agents Use It asks in its own words and sends agents on host", async () => {
+test("letting agents use it asks in its own words and sends agents on host", async () => {
   const { client, user } = show({ hostOn: true });
   await user.click(toggle("agents-on-host"));
-  screen.getByRole("dialog", { name: "Let agents use the real screen of Studio?" });
+  expect(screen.getByRole("dialog", { name: "Studio" }).textContent).toContain(
+    "Let agents use its own screen?",
+  );
   await user.click(screen.getByTestId("host-continue"));
   await waitFor(() => expect(decides(client)).toHaveLength(1));
   expect(decides(client)[0]).toEqual({

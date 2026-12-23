@@ -22,7 +22,7 @@ const maxName = 64
 func checkedName(s string) (string, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return "", wire.Errf("bad_request", "a computer needs a name")
+		return "", wire.Errf("bad_request", "a machine needs a name")
 	}
 	if utf8.RuneCountInString(s) > maxName {
 		return "", wire.Errf("bad_request", "a name is at most %d characters", maxName)

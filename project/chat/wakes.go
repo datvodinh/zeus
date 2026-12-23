@@ -151,7 +151,7 @@ func (t *wakeTurn) budget(call *pb.CoordToolCall) error {
 
 // errNoWake tells a computer that nobody waits for what it sends about a wake; errStore, that it can try again.
 var (
-	errNoWake = wire.Errf("forbidden", "this computer does not run that wake")
+	errNoWake = wire.Errf("forbidden", "this machine does not run that wake")
 	errStore  = wire.Errf("unavailable", "the records do not answer")
 )
 

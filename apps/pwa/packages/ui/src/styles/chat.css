@@ -1,0 +1,332 @@
+.feed {
+  padding: var(--under) 16px calc(var(--low) + var(--dock, 54px) + 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.feed.end {
+  min-height: 100%;
+  justify-content: flex-end;
+}
+.feed > * {
+  flex: none;
+}
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+.turn:empty {
+  display: none;
+}
+.me,
+.brief {
+  align-self: flex-end;
+  padding: 9.5px 16px;
+  border-radius: var(--r-card);
+  font-size: var(--voice);
+  line-height: var(--voice-l);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.me {
+  max-width: min(312px, 88%);
+  background: var(--you);
+  color: var(--on-you);
+}
+.brief {
+  max-width: min(330px, 92%);
+  background: var(--bubble);
+}
+.me.wait {
+  opacity: var(--wait);
+}
+.brief.mine {
+  max-width: min(312px, 88%);
+  background: var(--you);
+  color: var(--on-you);
+}
+.brief .clip {
+  display: block;
+  max-height: calc(6 * var(--voice-l));
+  overflow: hidden;
+  -webkit-mask: linear-gradient(var(--screen) calc(100% - 44px), transparent);
+  mask: linear-gradient(var(--screen) calc(100% - 44px), transparent);
+}
+.brief .fold {
+  display: block;
+  width: 100%;
+  padding: 7px 0 4px;
+  color: var(--t2);
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+}
+.brief.mine .fold {
+  color: inherit;
+  opacity: 0.7;
+}
+.under {
+  align-self: flex-end;
+  margin-top: -6px;
+  padding-right: 4px;
+  color: var(--t2);
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 500;
+}
+button.under {
+  font-weight: 600;
+}
+.says {
+  align-self: stretch;
+  padding: 14px 18px 15px;
+  font-size: var(--voice);
+  line-height: var(--voice-l);
+  overflow-wrap: anywhere;
+}
+.plainsay {
+  padding: 0 2px;
+  font-size: var(--voice);
+  line-height: var(--voice-l);
+  overflow-wrap: anywhere;
+}
+.when {
+  align-self: center;
+  padding: 6px 0 2px;
+  color: var(--t3);
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.feed > * + .when {
+  margin-top: 24px;
+}
+.quiet {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 0 2px 18px;
+  color: var(--t2);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: calc(var(--k) * -0.015em);
+}
+.quiet.flush {
+  padding-left: 2px;
+}
+.made {
+  align-self: flex-start;
+  width: 232px;
+}
+.hero-pic {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background: var(--card);
+}
+.hero-pic.seat {
+  display: grid;
+  place-items: center;
+}
+.starts {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: var(--over-bar);
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ghost {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--lit);
+  font-size: 17px;
+  max-width: 100%;
+}
+
+[data-desk] .feed {
+  max-width: 776px;
+  margin: 0 auto;
+  padding: 68px 28px calc(var(--dock, 78px) + 38px);
+  gap: 14px;
+}
+[data-desk] .feed > * + .when {
+  margin-top: 18px;
+}
+[data-desk] .me,
+[data-desk] .brief {
+  max-width: 72%;
+  padding: 8px 14px;
+}
+[data-desk] .brief {
+  max-width: 84%;
+}
+[data-desk] .brief .fold {
+  padding: 5px 0 2px;
+}
+[data-desk] .says {
+  align-self: flex-start;
+  max-width: calc(100% - 118px);
+  padding: 8px 14px;
+  text-wrap: pretty;
+}
+[data-desk] .plainsay {
+  align-self: flex-start;
+  max-width: 100%;
+  text-wrap: pretty;
+}
+[data-desk] .turn > .group {
+  align-self: flex-start;
+  width: calc(100% - 118px);
+}
+[data-desk] .quiet {
+  padding: 0 2px 0 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-desk] .quiet.flush {
+  padding-left: 2px;
+}
+[data-desk] .made {
+  width: 216px;
+}
+[data-desk] .starts {
+  left: 28px;
+  right: 28px;
+  bottom: 112px;
+  flex-flow: row wrap;
+  justify-content: center;
+}
+[data-desk] .ghost {
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+@media (hover: hover) {
+  [data-desk] .ghost:hover {
+    background: var(--raised);
+  }
+}
+[data-desk] .panel .feed {
+  max-width: none;
+  padding: 62px 16px calc(var(--dock, 78px) + 34px);
+}
+[data-desk] .panel .plainsay,
+[data-desk] .panel .brief,
+[data-desk] .panel .me,
+[data-desk] .panel .says {
+  font-size: 14px;
+  line-height: 21px;
+}
+[data-desk] .panel .says {
+  max-width: 100%;
+}
+[data-desk] .panel .turn > .group {
+  width: 100%;
+}
+[data-desk] .panel .hero-pic {
+  border-radius: 10px;
+}
+.quietline {
+  align-self: center;
+  max-width: 100%;
+  padding: 2px 12px;
+  color: var(--t3);
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 500;
+  text-align: center;
+  text-wrap: balance;
+}
+.me,
+.says,
+.plainsay {
+  position: relative;
+}
+.hangs {
+  margin-bottom: 14px;
+}
+.under.theirs {
+  align-self: flex-start;
+  padding: 0 0 0 18px;
+}
+.under b {
+  font-weight: 600;
+}
+.rx {
+  position: absolute;
+  left: -10px;
+  bottom: -13px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 13px;
+  background: var(--raised);
+  color: var(--t1);
+  box-shadow: 0 0 0 3px var(--page);
+  font-size: 14px;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.says > .rx {
+  left: auto;
+  right: 10px;
+}
+.plainsay > .rx {
+  left: 0;
+}
+.panel .rx {
+  box-shadow: 0 0 0 3px var(--panel-a);
+}
+[data-desk] .rx {
+  left: -8px;
+  bottom: -10px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 20px;
+  box-shadow: 0 0 0 2px var(--page);
+}
+[data-desk] .says > .rx {
+  left: auto;
+  right: -8px;
+}
+[data-desk] .plainsay > .rx {
+  left: 0;
+}
+.tag {
+  display: inline;
+  padding: 1px 6px 2px;
+  border-radius: 7px;
+  background: var(--faint);
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+@media (hover: hover) {
+  .tag:hover {
+    background: var(--lens);
+  }
+}

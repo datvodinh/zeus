@@ -143,7 +143,7 @@ func (s *Service) Start(ctx context.Context, st *pb.EditorStart) {
 
 func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorReport) error {
 	if !s.Available() {
-		return errors.New("this computer has no editor")
+		return errors.New("this machine has no editor")
 	}
 	if !safeID.MatchString(st.Session) {
 		return errors.New("bad session")

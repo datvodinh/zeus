@@ -1,20 +1,19 @@
+import { Button, Sheet } from "@app/ui";
 import { useEffect, useState } from "react";
-import { StepSheet } from "../../components/form/StepSheet.tsx";
+import { InputRow } from "../../components/form/InputRow.tsx";
 import { ApproveButtons } from "../../components/machines/ApproveButtons.tsx";
 import { ApproveGroups } from "../../components/machines/ApproveGroups.tsx";
 import { CopyCommand } from "../../components/machines/CopyCommand.tsx";
-import { PairFailed, PairProgress, PairWaiting } from "../../components/machines/PairCard.tsx";
+import { isGoing, PairFailed, PairProgress, PairWaiting } from "../../components/machines/PairCard.tsx";
 import { PairStatus } from "../../components/machines/PairStatus.tsx";
 import { failureCopy } from "../../components/machines/pairStage.ts";
-import { useApprove } from "../../hooks/useApprove.ts";
+import { useApprove } from "../../hooks/machines/useApprove.ts";
+import { usePairing } from "../../hooks/machines/usePairing.ts";
 import { useClient } from "../../hooks/useClient.ts";
-import { usePairing } from "../../hooks/usePairing.ts";
 
-/** Add a Machine: the command, then each step of the computer's pairing as the broker reports it, in one sheet. */
 export function AddMachineSheet({ onClose }: { onClose: () => void }) {
-  const { pair, stage, progress, machine, fingerprint } = usePairing();
   const c = useClient();
-  // What the worker is for: kept while it joins, and set on it once it is approved, here or from the Inbox.
+  const { pair, stage, progress, machine } = usePairing();
   const [about, setAbout] = useState("");
   const describe = (id: string | undefined) => {
     const description = about.trim();
@@ -23,70 +22,46 @@ export function AddMachineSheet({ onClose }: { onClose: () => void }) {
   };
   const legacy = !pair.id;
   const approve = useApprove(machine, () => {
-    if (legacy) {
-      describe(machine?.id);
-      onClose();
-    }
+    if (!legacy) return;
+    describe(machine?.id);
+    onClose();
   });
   const approved = stage === "approved" || stage === "online" ? (progress?.machine ?? "") : "";
   useEffect(() => {
     if (approved) describe(approved);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when the worker is approved
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when the machine is approved
   }, [approved]);
   const asking = stage === "approve" && !!machine;
-  const done = (
-    <button
-      type="button"
-      className="mbtn pri lg"
-      style={{ width: "100%" }}
-      onClick={onClose}
-      data-testid="pair-done"
-    >
-      Done
-    </button>
-  );
+  const agents = asking && approve.agents;
   const failed =
     stage === "failed" && progress ? failureCopy(progress.failure, progress.machineName) : undefined;
+  const going = progress && isGoing(stage) ? stage : undefined;
   return (
-    <StepSheet
-      title={asking && approve.agents ? "Agents" : "Add a Machine"}
+    <Sheet
+      title={agents ? "Agents" : asking ? machine.name : "Add a Machine"}
       onClose={onClose}
-      onBack={asking && approve.agents ? () => approve.setAgents(false) : undefined}
+      onBack={agents ? () => approve.setAgents(false) : undefined}
+      noClose={going === "online"}
+      answers={asking}
+      width={asking ? 380 : 460}
       testId="add-machine-sheet"
       foot={
         asking ? (
           <>
-            <PairStatus error={approve.err} />
+            {approve.err && <PairStatus error={approve.err} />}
             <ApproveButtons approve={approve} />
           </>
         ) : failed ? (
-          <div className="pinrow">
-            {failed.done && (
-              <button type="button" className="mbtn lg" onClick={onClose} data-testid="pair-done">
-                Done
-              </button>
-            )}
-            <button
-              type="button"
-              className="mbtn pri lg"
-              style={{ flex: 1 }}
-              onClick={pair.renew}
-              data-testid="new-command"
-            >
-              New Command
-            </button>
-          </div>
-        ) : stage === "online" ? (
-          done
-        ) : stage === "approved" || stage === "joining" ? (
-          <>
-            <PairStatus />
-            {done}
-          </>
+          <Button main wide onClick={pair.renew} testId="new-command">
+            New Command
+          </Button>
+        ) : going ? (
+          <Button main={going === "online"} wide onClick={onClose} testId="pair-done">
+            Done
+          </Button>
         ) : (
           <>
             <PairStatus
-              waiting
               error={pair.error}
               text={stage === "nocontact" ? "Nothing has reached the broker yet" : undefined}
             />
@@ -97,27 +72,23 @@ export function AddMachineSheet({ onClose }: { onClose: () => void }) {
     >
       <div key={stage} className="stepin">
         {asking ? (
-          <ApproveGroups approve={approve} />
+          <ApproveGroups approve={approve}>
+            <InputRow
+              label="For"
+              value={about}
+              onChange={(v) => setAbout(v.slice(0, 500))}
+              placeholder="What it does for you"
+              testId="add-machine-description"
+            />
+          </ApproveGroups>
         ) : failed && progress ? (
           <PairFailed p={progress} />
-        ) : progress && (stage === "joining" || stage === "approved" || stage === "online") ? (
-          <PairProgress p={progress} stage={stage} fingerprint={fingerprint} />
+        ) : going && progress ? (
+          <PairProgress p={progress} stage={going} />
         ) : (
           <PairWaiting pair={pair} stage={stage} />
         )}
       </div>
-      {(stage === "waiting" || stage === "nocontact" || (asking && !approve.agents)) && (
-        <input
-          className="field-in"
-          style={{ flex: "none", marginTop: 12 }}
-          aria-label="Description"
-          placeholder="What this worker is for (optional)"
-          maxLength={500}
-          value={about}
-          onChange={(e) => setAbout(e.target.value)}
-          data-testid="add-machine-description"
-        />
-      )}
-    </StepSheet>
+    </Sheet>
   );
 }

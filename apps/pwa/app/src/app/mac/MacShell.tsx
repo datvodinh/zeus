@@ -1,60 +1,85 @@
-import { Icon } from "@app/ui";
+import { Badge, cx, Icon, IconButton } from "@app/ui";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { GettingStarted } from "../../features/getting-started/index.ts";
-import { useConnection } from "../../hooks/useClient.ts";
-import { PlaceContext } from "../../hooks/usePlace.ts";
+import { useInboxCount } from "../../features/inbox/index.ts";
+import { PlaceContext } from "../../hooks/page/usePlace.ts";
+import { useWay } from "../../hooks/page/useWay.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
-import { paneArrowKeys } from "../../lib/arrowKeys.ts";
 import { navigate } from "../../lib/router.ts";
+import { paneArrowKeys } from "../../lib/window/arrowKeys.ts";
+import { useFirst } from "../../lib/window/inspector.ts";
+import { rootZoom } from "../../lib/window/textSize.ts";
 import { FirstRun } from "./FirstRun.tsx";
 import { useDeskKeys } from "./keys.ts";
 import { MacSidebar } from "./MacSidebar.tsx";
 import { Palette } from "./Palette.tsx";
 import { PaneEdge } from "./PaneEdge.tsx";
-import { clampPane, lastProject, paneWidth, setLastProject, setPaneOpen, setPaneWidth } from "./pane.ts";
+import {
+  clampPane,
+  kindOf,
+  lastProject,
+  PANE,
+  paneOf,
+  paneWidth,
+  setLastPane,
+  setLastProject,
+  setPaneOpen,
+  setPaneWidth,
+} from "./pane.ts";
 import { usePaneMove } from "./paneMove.ts";
-import { useMacRoute } from "./routes.tsx";
+import { type MacPlace, useMacRoute } from "./routes.tsx";
 import { clampSide, setSideHidden, setSideWidth, sideHidden, sideWidth } from "./side.ts";
 import { useWindowTitle } from "./title.ts";
 
-/** The wide window as the Mac app's (design system 03, The Mac's window): the sidebar, the main column, and the pane
- * for what the iPhone pushes over the chat. Under 1000 wide with the pane open the sidebar tucks away. */
-export function MacShell({ path, onNewProject }: { path: string; onNewProject: () => void }) {
-  const { projects } = useProjects();
-  const conn = useConnection();
-  const [searching, setSearching] = useState(false);
-  const [sideShown, setSideShown] = useState(false);
-  const [paneW, setPaneW] = useState(paneWidth);
-  const [sideW, setSideW] = useState(sideWidth);
-  const [hidden, setHidden] = useState(sideHidden);
-  const [dragging, setDragging] = useState<"pane" | "side">();
-  const [winW, setWinW] = useState(() => window.innerWidth);
+function useWindowWidth(): number {
+  const [w, setW] = useState(() => window.innerWidth);
   useEffect(() => {
-    const resized = () => setWinW(window.innerWidth);
+    const resized = () => setW(window.innerWidth);
     window.addEventListener("resize", resized);
     return () => window.removeEventListener("resize", resized);
   }, []);
+  return w / rootZoom();
+}
+
+const places = ["/inbox", "/schedules", "/machines"];
+
+export function MacShell({ path, onNewProject }: { path: string; onNewProject: () => void }) {
+  const { projects } = useProjects();
+  const [searching, setSearching] = useState(false);
+  const [slid, setSlid] = useState(false);
+  const [paneW, setPaneW] = useState(() => ({ base: paneWidth(), wide: paneWidth(true) }));
+  const [sideW, setSideW] = useState(sideWidth);
+  const [hidden, setHidden] = useState(sideHidden);
+  const [dragging, setDragging] = useState<"pane" | "side">();
+  const winW = useWindowWidth();
+  const count = useInboxCount();
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
   const start = <GettingStarted onNewProject={onNewProject} />;
-  const r = useMacRoute(path, fallback, start);
+  const r = useMacRoute(path, fallback);
   useWindowTitle(r.chat ? projects.find((p) => p.id === r.project)?.name : undefined);
   useEffect(() => {
     if (r.project) setLastProject(r.project);
   }, [r.project]);
   useEffect(() => {
-    if (r.project && r.chat) setPaneOpen(!!r.pane);
-  }, [r.project, r.chat, r.pane]);
+    if (!r.home || r.over) return;
+    setPaneOpen(!!r.pane, kindOf(r.home));
+    if (r.pane) setLastPane(r.home, path);
+  }, [r.home, r.pane, r.over, path]);
   useEffect(() => {
     if (path === "/search") setSearching(true);
   }, [path]);
+  useEffect(() => setSlid(false), [path]);
   const { moving, from } = usePaneMove(path, !!r.pane);
-  const left = useMacRoute(from ?? path, fallback, start);
+  const left = useMacRoute(from ?? path, fallback);
   const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
-  // Under 1000 wide with the pane open the sidebar is tucked away, and its button slides it over the chat.
-  const tucked = winW < 1000 && !!pane;
+  const wide = r.pane ? !!r.wide : !!left.wide;
+  const tucked = (winW < 1000 && !!r.pane) || !!r.focus;
   const fit = (w: number) => clampPane(w, winW, tucked || hidden ? 0 : sideW);
+  const width = fit(wide ? paneW.wide : paneW.base);
+  const place = places.findIndex((x) => path.startsWith(x));
+  const way = useWay(place >= 0 ? place : places.length + projects.findIndex((p) => p.id === r.project));
   const toggleSide = () => {
-    if (tucked) return setSideShown((s) => !s);
+    if (tucked) return setSlid((s) => !s);
     setSideHidden(!hidden);
     setHidden(!hidden);
   };
@@ -64,23 +89,28 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     onSearch: () => setSearching((s) => !s),
     onSidebar: toggleSide,
   });
-  const side = tucked ? (sideShown ? "shown" : undefined) : hidden ? "hidden" : undefined;
+  const side = tucked ? (slid ? "over" : "tucked") : hidden ? "hidden" : undefined;
   const main: ReactNode =
     r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} start={start} /> : null);
+  const resize = (w: number, done: boolean) => {
+    setDragging(done ? undefined : "pane");
+    setPaneW((was) => ({ ...was, [wide ? "wide" : "base"]: fit(w) }));
+    if (done) setPaneWidth(fit(w), wide);
+  };
+  const resizeSide = (w: number, done: boolean) => {
+    setDragging(done ? undefined : "side");
+    setSideW(clampSide(w));
+    if (done) setSideWidth(w);
+  };
   return (
     <div
-      className="mac"
-      data-pane={pane ? "open" : undefined}
+      className="window"
+      data-pane={r.pane ? "open" : undefined}
       data-moving={moving}
       data-side={side}
-      data-focus={r.focus ? "" : undefined}
+      data-tools={r.home ? "" : undefined}
       data-resizing={dragging}
-      style={
-        {
-          "--pane-w": `${fit(paneW)}px`,
-          ...(side !== "hidden" && { "--side-w": `${sideW}px` }),
-        } as CSSProperties
-      }
+      style={{ "--pane-w": `${width}px`, "--side-w": `${sideW}px`, "--way": way } as CSSProperties}
       data-testid="mac-window"
     >
       <MacSidebar
@@ -93,57 +123,46 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       <PaneEdge
         of="side"
         width={sideW}
-        onDrag={(w) => {
-          setDragging("side");
-          setSideW(clampSide(w));
-        }}
-        onDone={(w) => {
-          setDragging(undefined);
-          setSideW(clampSide(w));
-          setSideWidth(w);
-        }}
+        onDrag={(w) => resizeSide(w, false)}
+        onDone={(w) => resizeSide(w, true)}
       />
-      <main className="mmain" data-testid="main">
-        <button
-          type="button"
-          className="gbtn plain show-side"
-          aria-label="Show Sidebar"
-          title="Show Sidebar (⌃⌘S)"
-          onClick={toggleSide}
-          data-testid="show-sidebar"
-        >
-          <Icon name="sidebar" size="s" />
-        </button>
-        {conn === "offline" && (
-          <p className="offline-line" data-testid="offline">
-            Reconnecting…
-          </p>
-        )}
+      {slid && tucked && <div className="outside" aria-hidden="true" onPointerDown={() => setSlid(false)} />}
+      <main className="stage" data-testid="main">
         <PlaceContext.Provider value="main">{main}</PlaceContext.Provider>
+        {side && (
+          <IconButton
+            icon="sidebar"
+            label="Show Sidebar"
+            size={18}
+            weight={2}
+            glass
+            onClick={toggleSide}
+            testId="show-sidebar"
+            className="openside"
+          >
+            <Badge count={count} />
+          </IconButton>
+        )}
       </main>
       {pane && (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
-        <aside className="mpane" data-testid="pane" inert={!r.pane} onKeyDown={paneArrowKeys}>
+        <aside className="pane panel rim" data-testid="pane" inert={!r.pane} onKeyDown={paneArrowKeys}>
           <PlaceContext.Provider value="pane">{pane}</PlaceContext.Provider>
         </aside>
       )}
       {r.pane && (
         <PaneEdge
-          width={fit(paneW)}
-          onDrag={(w) => {
-            setDragging("pane");
-            setPaneW(fit(w));
-          }}
-          onDone={(w) => {
-            setDragging(undefined);
-            setPaneW(fit(w));
-            setPaneWidth(fit(w));
-          }}
+          width={width}
+          base={wide ? PANE.wide : PANE.base}
+          onDrag={(w) => resize(w, false)}
+          onDone={(w) => resize(w, true)}
         />
       )}
+      <Inspector place={r} />
       {r.over && <PlaceContext.Provider value="main">{r.over}</PlaceContext.Provider>}
       {searching && (
         <Palette
+          project={r.project}
           onClose={() => {
             setSearching(false);
             if (path === "/search") navigate(r.project ? `/p/${r.project}` : "/", true);
@@ -151,5 +170,28 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         />
       )}
     </div>
+  );
+}
+
+function Inspector({ place }: { place: MacPlace }) {
+  const { home, chat } = place;
+  const first = useFirst(home);
+  if (!home) return null;
+  const open = !!place.pane;
+  const to = open ? home : paneOf(home, first);
+  if (!to) return null;
+  const label = `${open ? "Hide" : "Show"} ${chat ? "Threads" : "Details"}`;
+  return (
+    <button
+      type="button"
+      className={cx("ib itog", open && "on")}
+      aria-label={label}
+      aria-pressed={open}
+      title={label}
+      onClick={() => navigate(to)}
+      data-testid="open-threads"
+    >
+      <Icon name="panel" size={18} />
+    </button>
   );
 }

@@ -1,0 +1,191 @@
+@property --side-in {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --room {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --pane-in {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.phone,
+.window {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--page);
+}
+.phone > main {
+  position: absolute;
+  inset: 0;
+}
+.window {
+  --side-in: 1;
+  --room: 1;
+  --pane-in: 0;
+  --clear: calc((1 - var(--room)) * 48px);
+  transition:
+    --side-in var(--travel),
+    --room var(--travel),
+    --pane-in var(--travel);
+}
+.window[data-pane] {
+  --pane-in: 1;
+}
+.window:is([data-side="hidden"], [data-side="tucked"]) {
+  --side-in: 0;
+  --room: 0;
+}
+.window[data-side="over"] {
+  --room: 0;
+}
+.window[data-tools] {
+  --tools: calc((1 - var(--pane-in)) * 48px);
+}
+.stage {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--side-w) * var(--room));
+  right: calc(var(--pane-w) * var(--pane-in));
+  background: var(--page);
+}
+.pane {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  bottom: 8px;
+  z-index: 25;
+  width: calc(var(--pane-w) - 8px);
+  overflow: hidden;
+  transform: translateX(calc((1 - var(--pane-in)) * (100% + 24px)));
+}
+
+.grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 42;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.grip.side1 {
+  left: calc(var(--side-w) - 5px);
+}
+.grip.pane1 {
+  right: calc(var(--pane-w) - 5px);
+}
+.grip::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 26px;
+  bottom: 26px;
+  width: 1px;
+  border-radius: 1px;
+  background: var(--t3);
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+.grip:focus-visible {
+  outline: none;
+}
+.grip:is(:hover, :focus-visible, :active)::after {
+  opacity: 0.6;
+}
+.window:not([data-side]) .grip.side1 {
+  display: block;
+}
+.window[data-side] .grip.side1 {
+  display: none;
+}
+.window[data-resizing],
+.window[data-resizing] * {
+  cursor: col-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.itog,
+.openside {
+  position: absolute;
+  top: 8px;
+  width: 40px;
+  height: 40px;
+}
+[data-desk] .itog {
+  right: 12px;
+  z-index: 40;
+  color: var(--t1);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1),
+    color 0.12s;
+}
+.itog::before,
+.itog::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.itog::before {
+  z-index: -1;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+.itog::after {
+  padding: 1px;
+  background: var(--rim);
+  -webkit-mask:
+    linear-gradient(var(--screen) 0 0) content-box,
+    linear-gradient(var(--screen) 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(var(--screen) 0 0) content-box exclude,
+    linear-gradient(var(--screen) 0 0);
+}
+.itog.on {
+  transform: translateY(4px);
+}
+.itog.on::before,
+.itog.on::after {
+  opacity: 0;
+}
+[data-desk] .itog:not(.on):hover {
+  background: none;
+  filter: brightness(var(--brighter));
+}
+.openside {
+  left: 12px;
+  z-index: 17;
+  animation: tool-in var(--travel);
+}
+.openside .badge {
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  box-shadow: 0 0 0 2px var(--page);
+}
+@keyframes tool-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.center-page {
+  position: fixed;
+  inset: 0;
+  background: var(--page);
+}

@@ -3,7 +3,6 @@ import type { FileEntry } from "@app/protocol";
 import { useEffect } from "react";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 
-/** A request over the project's files, loaded again whenever a file changes (`files:<project>`). */
 export function useLiveFiles(
   project: string,
   load: (c: Client) => Promise<FileEntry[]>,
@@ -16,7 +15,6 @@ export function useLiveFiles(
   const { reload } = r;
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
-    // A replay or a move arrives as a burst of events: one load for the lot.
     const off = c.onChange((s) => {
       if (s !== stream) return;
       clearTimeout(t);
@@ -30,9 +28,11 @@ export function useLiveFiles(
   return r;
 }
 
-/** One folder of the project, or every file under it. */
 export const listFiles = (
   c: Client,
   project: string,
   q: { prefix?: string; recursive?: boolean; order?: string; limit?: number },
 ) => c.call("filesList", { project, ...q }, "files").then((r) => r.files);
+
+export const inGit = (projects: { id: string; repository: string }[], project: string) =>
+  !!projects.find((p) => p.id === project)?.repository;

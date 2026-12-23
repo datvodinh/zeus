@@ -1,32 +1,31 @@
 import { Segmented } from "@app/ui";
-import type { PairCode } from "../../hooks/usePairCode.ts";
+import type { PairCode } from "../../hooks/machines/usePairCode.ts";
+import { Command } from "../form/Command.tsx";
 
-/** The one command (with its code) that pairs a computer, for Mac, Linux or Windows. */
+const systems = ["Mac", "Linux", "Windows"] as const;
+
 export function PairCommand({ pair }: { pair: PairCode }) {
-  const { command, code } = pair;
-  const word = code.split("#")[0] ?? "";
-  const i = code ? command.indexOf(code) : -1;
+  const left = pair.minutesLeft;
+  const once =
+    left > 0 ? `It works once, for ${left} ${left === 1 ? "minute" : "minutes"}.` : "It works once.";
   return (
-    <div className="col formseg" style={{ gap: 12 }} data-testid="pair-command">
+    <div className="joins" data-testid="pair-command">
       <Segmented
-        options={["Mac", "Linux", "Windows"]}
-        selected={pair.os}
-        onSelect={pair.setOs}
-        label="Operating system"
+        options={systems}
+        value={systems[pair.os] ?? "Mac"}
+        place="wide"
+        label="System"
+        onChange={(v) => pair.setOs(systems.indexOf(v))}
       />
-      <div className="cmdbox" data-testid="command">
-        <span>
-          {i >= 0 ? (
-            <>
-              {command.slice(0, i)}
-              <b>{word}</b>
-              {command.slice(i + word.length)}
-            </>
-          ) : (
-            command
-          )}
-        </span>
-      </div>
+      {pair.expired && (
+        <p className="lead t-sub" data-testid="pair-expired">
+          The command you copied before has expired. Use this one.
+        </p>
+      )}
+      <p className="lead t-sub t2" data-testid="pair-time">
+        Paste this in its terminal. {once}
+      </p>
+      <Command text={pair.command || "Getting a code"} testId="command" className="tall" />
     </div>
   );
 }

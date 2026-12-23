@@ -1,0 +1,36 @@
+import type { ThreadVm } from "@app/client";
+
+export type Is = "asks" | "busy" | "waits" | "paused" | "failed" | "done";
+
+export function stateOf(t: ThreadVm, asked = false): Is {
+  if (t.state === "failed") return "failed";
+  if (asked || t.state === "needs_you") return "asks";
+  if (t.rested || t.state === "done" || t.state === "review_ready") return "done";
+  if (t.state === "paused") return "paused";
+  return t.active ? "busy" : "waits";
+}
+
+export function lineOf(t: ThreadVm, is = stateOf(t)): string {
+  switch (is) {
+    case "failed":
+      return t.reason || "Failed";
+    case "asks":
+      return (t.signIn && t.reason) || t.latest || "Waits for you";
+    case "paused":
+      return t.reason || t.latest || "Paused";
+    case "done":
+      return t.scheduleLabel || t.latest || (t.state === "review_ready" ? "Ready for review" : "Done");
+    case "busy":
+    case "waits":
+      return (t.planTotal > 0 && t.planStep) || t.latest || (is === "busy" ? "Working" : "Starting");
+  }
+}
+
+export const said: Record<Is, string> = {
+  asks: "Needs you",
+  busy: "At work",
+  waits: "Waiting",
+  paused: "Paused",
+  failed: "Failed",
+  done: "Done",
+};

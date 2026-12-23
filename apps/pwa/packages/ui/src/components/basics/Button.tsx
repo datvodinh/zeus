@@ -2,40 +2,50 @@ import type { ReactNode } from "react";
 import { cx } from "../../lib/cx.ts";
 
 export function Button({
-  label,
-  variant = "secondary",
-  size = "regular",
+  children,
   onClick,
+  main,
+  clear,
+  danger,
+  wide,
+  small,
   disabled,
+  label,
+  testId,
   type = "button",
   className,
-  testId,
 }: {
-  label: ReactNode;
-  variant?: "primary" | "secondary" | "destructive";
-  size?: "regular" | "large";
+  children: ReactNode;
   onClick?: () => void;
+  main?: boolean;
+  clear?: boolean;
+  danger?: boolean;
+  wide?: boolean;
+  small?: boolean;
   disabled?: boolean;
+  label?: string;
+  testId?: string;
   type?: "button" | "submit";
   className?: string;
-  testId?: string;
 }) {
   return (
     <button
       type={type}
-      data-testid={testId}
       className={cx(
-        "mbtn",
-        variant === "primary" && "pri",
-        variant === "destructive" && "dest",
-        size === "large" && "lg",
+        "btn press",
+        main && "main",
+        clear && "clear",
+        danger && "red",
+        wide && "wide",
+        small && "s",
         className,
       )}
-      onClick={onClick}
+      aria-label={label}
       disabled={disabled}
-      style={disabled ? { opacity: 0.4 } : undefined}
+      onClick={onClick}
+      data-testid={testId}
     >
-      {label}
+      {children}
     </button>
   );
 }

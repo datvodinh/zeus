@@ -24,19 +24,19 @@ beforeEach(() => {
 
 test("freezing pauses the video and marks the screen; unfreezing plays again", () => {
   const s = stream("a");
-  const { rerender } = render(<LiveScreen live video={s} />);
+  const { rerender } = render(<LiveScreen video={s} />);
   expect(scr().hasAttribute("data-frozen")).toBe(false);
   play.mockClear();
-  rerender(<LiveScreen live video={s} frozen />);
+  rerender(<LiveScreen video={s} frozen />);
   expect(pause).toHaveBeenCalledTimes(1);
   expect(scr().getAttribute("data-frozen")).toBe("");
-  rerender(<LiveScreen live video={s} />);
+  rerender(<LiveScreen video={s} />);
   expect(play).toHaveBeenCalledTimes(1);
 });
 
 test("unfreezing shows the current frame again", () => {
-  const { rerender } = render(<LiveScreen live={false} src="data:one" />);
-  rerender(<LiveScreen live={false} src="data:two" frozen />);
-  rerender(<LiveScreen live={false} src="data:three" />);
+  const { rerender } = render(<LiveScreen src="data:one" />);
+  rerender(<LiveScreen src="data:two" frozen />);
+  rerender(<LiveScreen src="data:three" />);
   expect(img()?.getAttribute("src")).toBe("data:three");
 });

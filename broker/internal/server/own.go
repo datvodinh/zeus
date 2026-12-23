@@ -135,6 +135,7 @@ func (o own) usageReport(ctx context.Context, u *pb.UsageReport) {
 	}
 	m, err := o.s.q.UpsertUsage(ctx, store.UpsertUsageParams{
 		Login: u.Usage.Login, Provider: u.Usage.Provider, Utilization: u.Usage.Utilization, WindowName: u.Usage.Window, ResetsAt: resets, Status: u.Usage.Status,
+		Windows: threads.WindowsJSON(u.Usage),
 	})
 	if err != nil {
 		return

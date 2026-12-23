@@ -3,25 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Input } from "./control.ts";
-import { KeyBar } from "./KeyBar.tsx";
+import { KeyBar, type Mods } from "./KeyBar.tsx";
 
 afterEach(() => vi.unstubAllGlobals());
 
 function Bar({ send }: { send: (e: Input) => void }) {
-  const [held, setHeld] = useState(new Set<string>());
-  const [locked, setLocked] = useState(new Set<string>());
+  const [mods, setMods] = useState<Mods>({ held: new Set(), locked: new Set() });
   return (
     <>
-      <KeyBar
-        held={held}
-        locked={locked}
-        onMods={(h, l) => {
-          setHeld(h);
-          setLocked(l);
-        }}
-        send={send}
-      />
-      <output data-testid="mods">{`${[...held].join(",")}|${[...locked].join(",")}`}</output>
+      <KeyBar mods={mods} onMods={setMods} send={send} />
+      <output data-testid="mods">{`${[...mods.held].join(",")}|${[...mods.locked].join(",")}`}</output>
     </>
   );
 }

@@ -1,7 +1,8 @@
 -- name: UpsertUsage :one
-INSERT INTO usage_meters (login, provider, utilization, window_name, resets_at, status)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (login) DO UPDATE SET provider = $2, utilization = $3, window_name = $4, resets_at = $5, status = $6, updated_at = now()
+INSERT INTO usage_meters (login, provider, utilization, window_name, resets_at, status, windows)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (login) DO UPDATE SET provider = $2, utilization = $3, window_name = $4, resets_at = $5, status = $6,
+  windows = usage_meters.windows || $7, updated_at = now()
 RETURNING *;
 
 -- name: AddSpend :one

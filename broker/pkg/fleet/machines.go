@@ -162,7 +162,7 @@ func (s *Machines) Decide(ctx context.Context, who string, id, decision string) 
 		}
 		s.pairing.Denied(id)
 		// A removed machine does not come back: its runs move now.
-		s.host.MoveRunsOff(ctx, id, "the computer was removed")
+		s.host.MoveRunsOff(ctx, id, "the machine was removed")
 		s.host.ComputerRemoved(ctx, id)
 	}
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
@@ -179,11 +179,11 @@ func (s *Machines) approve(ctx context.Context, id string) (store.Machine, error
 		return cur, wire.Errf("not_found", "no such machine")
 	}
 	if !approvable(cur.Status) {
-		return cur, wire.Errf("conflict", "this computer is not waiting for approval; run a new setup command on it")
+		return cur, wire.Errf("conflict", "this machine is not waiting for approval; run a new setup command on it")
 	}
 	m, err := s.q.ApproveMachine(ctx, id)
 	if err != nil {
-		return m, wire.Errf("conflict", "this computer is not waiting for approval; run a new setup command on it")
+		return m, wire.Errf("conflict", "this machine is not waiting for approval; run a new setup command on it")
 	}
 	return m, nil
 }

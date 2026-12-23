@@ -2,7 +2,6 @@ import type { Item } from "@app/client";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
-import { ContextMenuHost } from "../../components/menu/ContextMenu.tsx";
 import { actions } from "../../feed/actions/actions.ts";
 import { keepDraft } from "../../lib/drafts.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -29,13 +28,7 @@ const msg = (id: string, author: string, text: string): Item => ({
 function open(items: Item[]) {
   const c = new FakeClient();
   c.chats.set("p1", chatView({ items }));
-  renderScreen(
-    <>
-      <ChatScreen project="p1" />
-      <ContextMenuHost />
-    </>,
-    { client: c, projects: [project()] },
-  );
+  renderScreen(<ChatScreen project="p1" />, { client: c, projects: [project()] });
   return { c };
 }
 

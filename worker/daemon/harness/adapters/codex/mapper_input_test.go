@@ -38,6 +38,29 @@ func TestRateLimitsBecomeAUsageSampleOfTheFullestWindow(t *testing.T) {
 	}
 }
 
+func TestRateLimitsNameTheSessionAndTheWeek(t *testing.T) {
+	t.Parallel()
+	cases := []struct{ name, params, want string }{
+		{"by place", `{"rateLimits":{"primary":{"usedPercent":50},"secondary":{"usedPercent":80}}}`, "session week"},
+		{"by length", `{"rateLimits":{"primary":{"usedPercent":50,"windowDurationMins":10080}}}`, "week"},
+		{"a short second window", `{"rateLimits":{"secondary":{"usedPercent":50,"windowDurationMins":300}}}`, "session"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			s := feed(t, noted{"account/rateLimits/updated", c.params})
+			var names []string
+			for _, w := range s.items[0].Usage.GetWindows() {
+				names = append(names, w.Name)
+			}
+			slices.Sort(names)
+			if got := strings.Join(names, " "); got != c.want {
+				t.Errorf("windows = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
 func TestMalformedAndTruncatedNotificationsDoNotPanicOrInventItems(t *testing.T) {
 	t.Parallel()
 	whole := `{"item":{"type":"commandExecution","id":"c1","command":"ls","changes":[{"path":"a"}],"result":{"content":[{"type":"text","text":"x"}]}}}`

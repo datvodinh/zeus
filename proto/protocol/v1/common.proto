@@ -359,6 +359,17 @@ message Usage {
   int32 max_parallel = 8;
   double spend_today_usd = 9;
   double spend_cap_usd = 10;
+  // Each limit the agent reports, as last heard.
+  repeated UsageWindow windows = 11;
+}
+
+// UsageWindow is how much of one limit of a subscription is used.
+message UsageWindow {
+  // session | week
+  string name = 1;
+  // 0..1
+  double utilization = 2;
+  int64 resets_ms = 3;
 }
 
 // ToolCall is one harness tool call, mapped to a category.

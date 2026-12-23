@@ -1,40 +1,40 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { FakeClient } from "../test/fakeClient.ts";
 import { renderScreen } from "../test/render.tsx";
 import { PhoneTabs } from "./PhoneTabs.tsx";
 
-const show = (path: string, client = new FakeClient()) => {
-  renderScreen(<PhoneTabs path={path} />, { client });
-  return client;
-};
+const show = (path: string) => renderScreen(<PhoneTabs path={path} />);
 
 test.each([
   ["/", "Projects"],
-  ["/search", "Projects"],
   ["/inbox", "Inbox"],
-  ["/schedules", "Schedules"],
+  ["/schedules", "Agenda"],
   ["/machines", "Machines"],
-])("on %s the %s tab is on", (path, on) => {
+  ["/machines/agents", "Machines"],
+])("on %s the %s tab is the one you are on", (path, on) => {
   show(path);
-  for (const b of within(screen.getByTestId("tab-bar")).getAllByRole("button"))
-    expect(b.className.includes("on")).toBe(b.getAttribute("aria-label") === on);
+  const tabs = within(screen.getByRole("navigation", { name: "Pages" })).getAllByRole("button");
+  expect(tabs.filter((b) => b.getAttribute("aria-current")).map((b) => b.getAttribute("aria-label"))).toEqual(
+    [on],
+  );
 });
 
 test.each([
-  ["Inbox", "/inbox"],
-  ["Schedules", "/schedules"],
-  ["Machines", "/machines"],
   ["Projects", "/"],
-])("the %s tab goes to %s", async (tab, path) => {
-  show(tab === "Projects" ? "/inbox" : "/");
-  await userEvent.click(screen.getByRole("button", { name: tab }));
+  ["Inbox", "/inbox"],
+  ["Agenda", "/schedules"],
+  ["Machines", "/machines"],
+  ["Search", "/search"],
+])("%s goes to %s", async (name, path) => {
+  history.replaceState(null, "", "/elsewhere");
+  show("/");
+  await userEvent.click(screen.getByRole("button", { name }));
   expect(location.pathname).toBe(path);
 });
 
-test.each(["/p/p1", "/p/p1/threads", "/settings", "/machines/agents", "/t/t1"])(
-  "a pushed page (%s) has no tab bar",
+test.each(["/p/p1", "/p/p1/threads", "/settings", "/search", "/machines/connections", "/t/t1"])(
+  "a page opened from a tab (%s) has no tab bar",
   (path) => {
     show(path);
     expect(screen.queryByTestId("tab-bar")).toBeNull();

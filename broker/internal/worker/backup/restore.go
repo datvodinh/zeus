@@ -33,7 +33,7 @@ type Hooks struct {
 // it comes back, as after a standby took over.
 func (s *Service) Restore(ctx context.Context, project, machine string, key []byte) (err error) {
 	if !projectID.MatchString(project) || machine == "" || len(key) == 0 {
-		return wire.Errf("bad_request", "a restore names a project, a computer and the sealed key")
+		return wire.Errf("bad_request", "a restore names a project, a machine and the sealed key")
 	}
 	select {
 	case s.going <- struct{}{}:
@@ -49,13 +49,13 @@ func (s *Service) Restore(ctx context.Context, project, machine string, key []by
 	}
 	switch {
 	case held == nil:
-		return wire.Errf("not_found", "that project is on none of your computers")
+		return wire.Errf("not_found", "that project is on none of your machines")
 	case held.Machine == machine:
-		return wire.Errf("failed_precondition", "the project is on that computer")
+		return wire.Errf("failed_precondition", "the project is on that machine")
 	case s.hooks.Online(held.Machine):
-		return wire.Errf("failed_precondition", "the project's computer is connected: move the project instead")
+		return wire.Errf("failed_precondition", "the project's machine is connected: move the project instead")
 	case !s.hooks.Online(machine):
-		return wire.Errf("failed_precondition", "that computer is not connected")
+		return wire.Errf("failed_precondition", "that machine is not connected")
 	}
 	var made time.Time
 	if err := s.pool.QueryRow(ctx, `SELECT made_at FROM project_backups WHERE project_id = $1`, project).Scan(&made); err != nil {
@@ -133,7 +133,7 @@ func (s *Service) opened(ctx context.Context, machine string) error {
 		select {
 		case <-wait.C:
 		case <-limit:
-			return wire.Errf("failed_precondition", "that computer cannot take a project now")
+			return wire.Errf("failed_precondition", "that machine cannot take a project now")
 		case <-ctx.Done():
 			return ctx.Err()
 		}

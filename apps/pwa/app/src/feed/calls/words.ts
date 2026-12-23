@@ -1,6 +1,6 @@
+import { took } from "../../lib/format.ts";
 import type { Entry, Tool } from "./group.ts";
 
-/** Whether a turn runs in this feed, and whether it waits on you (a call in flight is then held, not running). */
 export interface Live {
   inTurn: boolean;
   blocked: boolean;
@@ -8,8 +8,6 @@ export interface Live {
 
 export interface Line {
   words: string;
-  running: boolean;
-  /** "2 failed", or nothing. */
   failed: string;
 }
 
@@ -38,7 +36,6 @@ export const commandOf = (t: Tool) => text(inputOf(t).command);
 export const pathOf = (t: Tool) =>
   t.content.find((c) => c.path)?.path || text(inputOf(t).file_path) || text(inputOf(t).path);
 
-/** What a call acted on, as typed: its command, the file's path, the pattern it looked for or the address. */
 export function objectOf(t: Tool): string {
   const inp = inputOf(t);
   switch (kindOf(t)) {
@@ -85,9 +82,25 @@ const verbs: Record<string, [string, string]> = {
   Update: ["Updated", "Updating"],
   Add: ["Added", "Adding"],
   Remove: ["Removed", "Removing"],
+  Save: ["Saved", "Saving"],
+  Change: ["Changed", "Changing"],
+  Merge: ["Merged", "Merging"],
+  Review: ["Reviewed", "Reviewing"],
+  Resolve: ["Resolved", "Resolving"],
+  Reopen: ["Reopened", "Reopening"],
+  Pause: ["Paused", "Pausing"],
+  Resume: ["Resumed", "Resuming"],
+  Publish: ["Published", "Publishing"],
+  Propose: ["Proposed", "Proposing"],
+  Attach: ["Attached", "Attaching"],
+  Get: ["Got", "Getting"],
+  Message: ["Messaged", "Messaging"],
+  Forward: ["Forwarded", "Forwarding"],
+  Reply: ["Replied", "Replying"],
+  Ask: ["Asked", "Asking"],
+  Wait: ["Waited", "Waiting"],
 };
 
-/** A title written as an order ("Run the tests") in the past or as it happens; any other first word stays. */
 export function tense(title: string, now: boolean): string {
   const at = title.indexOf(" ");
   const first = at < 0 ? title : title.slice(0, at);
@@ -106,11 +119,10 @@ const fallback: Record<string, [string, string]> = {
   mcp: ["Used", "Using"],
 };
 
-/** A call's words: its own title in the right tense, else a verb and what it acted on. */
 export function titleOf(t: Tool, now: boolean): string {
   if (t.title) return tense(t.title, now);
-  const v = fallback[kindOf(t)];
   const kind = kindOf(t);
+  const v = fallback[kind];
   const what = kind === "read" || kind === "edit" ? base(objectOf(t)) : objectOf(t);
   return v && what ? `${v[now ? 1 : 0]} ${what}` : t.native;
 }
@@ -140,7 +152,6 @@ function countKey(t: Tool): string {
   return Object.hasOwn(counts, kind) ? kind : "other";
 }
 
-/** "Searched the code, read 2 files": what several calls did, counted by kind in the order each first appears. */
 export function summary(tools: Tool[]): string {
   const n = new Map<string, number>();
   for (const t of tools) n.set(countKey(t), (n.get(countKey(t)) ?? 0) + 1);
@@ -152,21 +163,6 @@ export function summary(tools: Tool[]): string {
   return all.charAt(0).toUpperCase() + all.slice(1);
 }
 
-/** "14s", "6m 12s", "1h 4m". */
-export function span(ms: number): string {
-  const s = Math.max(1, Math.floor(ms / 1000));
-  if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`;
-  return `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`;
-}
-
-/** How long a call took: "300 ms", "4.2 s", "1m 12s". */
-export function durationOf(ms: number): string {
-  if (ms < 1000) return `${Math.max(0, Math.round(ms))} ms`;
-  return ms < 60_000 ? `${(ms / 1000).toFixed(1)} s` : span(ms);
-}
-
-/** A running call's clock: "0:04". */
 export function clockOf(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -189,36 +185,30 @@ export const outputOf = (t: Tool) =>
     .map((c) => c.text)
     .join("\n");
 
-/** A finished call's result in a word: the lines an edit changed, the tests a command counted, its exit code. */
-export function resultOf(t: Tool): string {
-  const diff = t.content.find((c) => c.type === "diff");
-  if (diff) return diffStat(diff.diff);
-  if (kindOf(t) === "execute") {
-    const m = /(\d+) (failed|passed)/.exec(outputOf(t));
-    if (m) return `${m[1]} ${m[2]}`;
-    if (t.exitCode) return `exit ${t.exitCode}`;
-  }
-  return t.status === "failed" ? "failed" : "";
+export function failureOf(t: Tool): string {
+  if (!failed(t)) return "";
+  const n = kindOf(t) === "execute" ? /(\d+) failed/.exec(outputOf(t))?.[1] : undefined;
+  return n ? `${n} failed` : "Failed";
 }
 
-/** How long a thought took; one that never closed (its turn ended on it) counts as a second. */
+export const changedOf = (t: Tool): string =>
+  t.content.some((c) => c.type === "diff") ? diffStat(t.content.map((c) => c.diff).join("\n")) : "";
+
 export const thoughtMs = (e: Extract<Entry, { kind: "thought" }>) => e.ms ?? 1000;
 
-/** The entries a group shows: all of them but the thought still being thought. */
 export const shown = (entries: Entry[], live: Live): Entry[] =>
   entries.filter((e) => !(e.kind === "thought" && e.ms === null && live.inTurn));
 
-/** The words of a group's line; null when it has nothing to show yet. */
-export function lineWords(entries: Entry[], live: Live): Line | null {
-  const tools = entries.flatMap((e) => (e.kind === "call" ? [e.tool] : []));
-  const n = tools.filter(failed).length;
-  const fail = n ? `${n} failed` : "";
-  const run = live.inTurn ? tools.findLast(isRunning) : undefined;
-  if (run) return { words: titleOf(run, true), running: !live.blocked, failed: fail };
-  const [first] = tools;
+export function lineWords(entries: Entry[], live: Live, counted: boolean): Line | null {
+  const done = entries.flatMap((e) =>
+    e.kind === "call" && !(live.inTurn && isRunning(e.tool)) ? [e.tool] : [],
+  );
+  const [first] = done;
   if (!first) {
     const ms = shown(entries, live).reduce((sum, e) => sum + (e.kind === "thought" ? thoughtMs(e) : 0), 0);
-    return ms ? { words: `Thought for ${span(ms)}`, running: false, failed: "" } : null;
+    return ms ? { words: `Thought for ${took(ms)}`, failed: "" } : null;
   }
-  return { words: tools.length === 1 ? titleOf(first, false) : summary(tools), running: false, failed: fail };
+  const n = done.filter(failed).length;
+  if (done.length === 1) return { words: titleOf(first, false), failed: n ? "failed" : "" };
+  return { words: counted ? `Ran ${done.length} steps` : summary(done), failed: n ? `${n} failed` : "" };
 }

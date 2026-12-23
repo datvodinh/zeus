@@ -14,9 +14,9 @@ const reach: Reachable = {
   ],
   owners: ["acme", "labs"],
 };
-const find = (query: string, owner = "") =>
-  findRepositories(reach, query, { owner, makeIn: "acme", has: (r) => r === "labs/docs" });
-const names = (query: string, owner = "") => find(query, owner).free.map((r) => r.name);
+const here = (r: string) => r === "labs/docs";
+const find = (query: string, called?: string) => findRepositories(reach, query, here, called);
+const names = (query: string) => find(query).free.map((r) => r.name);
 
 describe("linkedRepository", () => {
   test.each([
@@ -31,48 +31,58 @@ describe("linkedRepository", () => {
 });
 
 describe("findRepositories", () => {
-  test("with nothing typed: what your computers have, the rest, then what other projects have", () => {
+  test("with nothing typed: what your machines have, the rest, then what other projects have", () => {
     expect(find("").groups.map((g) => [g.head, g.items.length])).toEqual([
-      ["On your computers", 1],
-      ["Other repositories", 4],
+      ["On your machines", 1],
+      ["Others", 4],
       ["Used by another project", 1],
     ]);
+  });
+
+  test("with none on a machine there is one list of yours", () => {
+    const all = findRepositories(reach, "", () => false).groups;
+    expect(all.map((g) => g.head)).toEqual(["Your repositories", "Used by another project"]);
   });
 
   test.each([
     [
       "the whole name first, then what starts with it",
       "billing",
-      "",
       ["acme/billing", "acme/billing-api", "acme/web-billing"],
     ],
-    ["every word, in any order", "api acme", "", ["acme/billing-api"]],
-    ["capitals do not matter", "DOCS", "", ["acme/Docs", "labs/docs"]],
-    ["one owner's", "docs", "labs", ["labs/docs"]],
-    ["an address finds only its own", "https://github.com/acme/billing", "", ["acme/billing"]],
-    ["an address of none it reaches", "https://github.com/acme/bill", "", []],
-  ])("%s", (_, query, owner, want) => expect(names(query, owner)).toEqual(want));
+    ["every word, in any order", "api acme", ["acme/billing-api"]],
+    ["capitals do not matter", "DOCS", ["acme/Docs", "labs/docs"]],
+    ["an address finds only its own", "https://github.com/acme/billing", ["acme/billing"]],
+    ["an address of none it reaches", "https://github.com/acme/bill", []],
+  ])("%s", (_, query, want) => expect(names(query)).toEqual(want));
 
   test("another project's shows and cannot be chosen", () => {
     expect(find("poc").groups).toEqual([{ head: "Used by another project", items: [reach.repositories[5]] }]);
     expect(names("poc")).toEqual([]);
   });
 
+  const site = { name: "site" };
   test.each([
-    ["the words, as a name", "Invoice Tool", "", { owner: "acme", name: "invoice-tool" }],
-    ["the owner typed", "labs/new", "", { owner: "labs", name: "new" }],
-    ["the owner chosen", "new", "labs", { owner: "labs", name: "new" }],
-    ["one that exists there", "docs", "", undefined],
-    ["an address", "https://github.com/acme/new", "", undefined],
-  ])("offers to make: %s", (_, query, owner, want) => expect(find(query, owner).make).toEqual(want));
+    [
+      "the project's name, for every owner",
+      "",
+      [
+        { owner: "acme", ...site },
+        { owner: "labs", ...site },
+      ],
+    ],
+    [
+      "the words, as a name",
+      "Invoice Tool",
+      ["acme", "labs"].map((owner) => ({ owner, name: "invoice-tool" })),
+    ],
+    ["only the owner typed", "labs/new", [{ owner: "labs", name: "new" }]],
+    ["none that exists there", "docs", []],
+    ["none for an address", "https://github.com/acme/new", []],
+  ])("offers to make: %s", (_, query, want) => expect(find(query, "site").make).toEqual(want));
 
-  test("offers none where the App may make none", () => {
-    const found = findRepositories({ ...reach, owners: [] }, "new", {
-      owner: "",
-      makeIn: "",
-      has: () => false,
-    });
-    expect(found.make).toBeUndefined();
+  test("offers none where only a choice is asked for", () => {
+    expect(find("new").make).toEqual([]);
   });
 });
 

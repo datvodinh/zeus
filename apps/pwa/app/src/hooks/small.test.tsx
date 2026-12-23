@@ -3,12 +3,12 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeClient } from "../test/fakeClient.ts";
 import { project, wrapper } from "../test/render.tsx";
 import { chatView, threadVm } from "../test/vm.ts";
+import { usePlace } from "./page/usePlace.ts";
+import { usePress } from "./page/usePress.ts";
+import { useWide } from "./page/useWide.ts";
 import { useBackups } from "./useBackups.ts";
 import { useNow } from "./useNow.ts";
-import { usePlace } from "./usePlace.ts";
-import { usePress } from "./usePress.ts";
 import { useAllThreads, useWorkingThreads } from "./useProjects.ts";
-import { useWide } from "./useWide.ts";
 
 afterEach(() => {
   vi.useRealTimers();

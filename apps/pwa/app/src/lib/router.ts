@@ -1,35 +1,48 @@
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { isDesk } from "./window/appearance.ts";
 
 const routeListeners = new Set<() => void>();
 
-/** The phone tab bar's own pages (`/search` is Projects with its field focused): moving between them has no motion,
- * as on the iPhone. */
-export const tabPaths: ReadonlySet<string> = new Set(["/", "/search", "/inbox", "/schedules", "/machines"]);
+export const tabPaths: ReadonlySet<string> = new Set([
+  "/",
+  "/inbox",
+  "/schedules",
+  "/machines",
+  "/machines/agents",
+]);
 
 function tell() {
   for (const f of routeListeners) f();
 }
 
-/** Shows the new page with the move's motion (motion.css): a push slides in, a pop slides back. A window that moves
- * its own layout for this change (the wide window's pane, `data-moving`) is left to it: the browser draws no move. */
 function swap(dir: "push" | "pop", from: string, to: string) {
-  if (!("startViewTransition" in document) || (tabPaths.has(from) && tabPaths.has(to))) return tell();
-  document.documentElement.dataset.nav = dir;
-  const move: { skipTransition(): void } | undefined = document.startViewTransition(() => {
-    flushSync(tell);
-    if (document.querySelector("[data-moving]")) queueMicrotask(() => move?.skipTransition());
-  });
+  const root = document.documentElement;
+  root.dataset.nav = dir;
+  root.style.setProperty("--deep", dir === "push" ? "1" : "-1");
+  const tabs = tabPaths.has(from) && tabPaths.has(to);
+  if (!("startViewTransition" in document) || isDesk() || tabs) return tell();
+  document.startViewTransition(() => flushSync(tell));
 }
 
 export const isSettingsPath = (p: string) => p === "/settings" || p.startsWith("/settings/");
 
 let shown = location.pathname;
 
-/** The page Settings opened over, kept in its history entry: it stays under the window and is where closing it
- * returns. "" when Settings was opened by its address. */
+interface Kept {
+  under?: string;
+  from?: string;
+}
+
+const kept = (): Kept => (history.state as Kept | null) ?? {};
+
 export const pageUnderSettings = (): string =>
-  isSettingsPath(location.pathname) ? ((history.state as { under?: string } | null)?.under ?? "") : "";
+  isSettingsPath(location.pathname) ? (kept().under ?? "") : "";
+
+export function backTo(home: string, plain = ""): () => void {
+  const { from } = kept();
+  return () => (from && from !== plain ? history.back() : navigate(home, !from, true));
+}
 
 window.addEventListener("popstate", () => {
   const from = shown;
@@ -37,17 +50,16 @@ window.addEventListener("popstate", () => {
   swap("pop", from, shown);
 });
 
-/** `back`: the move is the page's own Back, so it reads as going back wherever the address leads. */
 export function navigate(to: string, replace = false, back = false) {
   if (to === location.pathname + location.search) return;
   const from = location.pathname;
   const into = isSettingsPath(to.split("?")[0] as string);
-  const state = into ? { under: isSettingsPath(from) ? pageUnderSettings() : from } : null;
+  const state: Kept = { from: replace ? kept().from : from };
+  if (into) state.under = isSettingsPath(from) ? pageUnderSettings() : from;
   if (replace) history.replaceState(state, "", to);
   else history.pushState(state, "", to);
   shown = location.pathname;
   if (replace) return tell();
-  // Going up to a page above this one reads as going back.
   const up = back || from.startsWith(`${shown}/`) || (shown === "/" && from !== "/");
   swap(up ? "pop" : "push", from, shown);
 }
@@ -62,7 +74,6 @@ export function usePath(): string {
   );
 }
 
-/** Matches "/p/:project/threads" style patterns. */
 export function match(pattern: string, path: string): Record<string, string> | null {
   const a = pattern.split("/").filter(Boolean);
   const b = path.split("/").filter(Boolean);

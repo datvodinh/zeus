@@ -320,6 +320,7 @@ func usageOf(raw json.RawMessage) *pb.Usage {
 		if util >= 1 {
 			u.Status = "limited"
 		}
+		u.Windows = append(u.Windows, w.pb(name))
 	}
 	if len(n.R.Reached) > 0 && string(n.R.Reached) != "null" {
 		u.Status = "limited"
@@ -328,8 +329,22 @@ func usageOf(raw json.RawMessage) *pb.Usage {
 }
 
 type window struct {
-	Used   float64 `json:"usedPercent"`
-	Resets *int64  `json:"resetsAt"`
+	Used    float64 `json:"usedPercent"`
+	Resets  *int64  `json:"resetsAt"`
+	Minutes int64   `json:"windowDurationMins"`
+}
+
+const day = 24 * 60
+
+func (w *window) pb(place string) *pb.UsageWindow {
+	out := &pb.UsageWindow{Name: "session", Utilization: w.Used / 100}
+	if w.Minutes > day || (w.Minutes == 0 && place == "secondary") {
+		out.Name = "week"
+	}
+	if w.Resets != nil {
+		out.ResetsMs = *w.Resets * 1000
+	}
+	return out
 }
 
 func (m *mapper) item(it item, done bool) {

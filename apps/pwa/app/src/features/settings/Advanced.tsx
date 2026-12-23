@@ -1,37 +1,71 @@
-import type { Settings } from "@app/protocol";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
+import { Row, Rows } from "@app/ui";
+import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
-import type { Save } from "./General.tsx";
+import { useSettings } from "../../hooks/useSettings.ts";
+import { atOnce, keySpend } from "./options.ts";
 
-export function Advanced({ s, save }: { s: Settings; save: Save }) {
+const city = (zone: string) => (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
+
+function zonesWith(now: string) {
+  const all = new Set([now, ...Intl.supportedValuesOf("timeZone")].filter(Boolean));
+  return [...all]
+    .map((zone) => ({ value: zone, label: city(zone) }))
+    .toSorted((a, b) => a.label.localeCompare(b.label));
+}
+
+export function Advanced() {
+  const { s, save } = useSettings();
+  if (!s) return null;
   return (
-    <Grp>
-      <MCell
-        label="Threads at once per subscription"
+    <Rows>
+      <Row
+        label="Threads at once"
         right={
           <Popup
             label="Threads at once"
             value={String(s.maxParallelPerSubscription)}
-            onChange={(v) => void save({ maxParallelPerSubscription: Number(v) })}
-            options={["1", "2", "3", "4", "5", "8"].map((n) => ({ value: n, label: n }))}
+            onChange={(v) => save({ maxParallelPerSubscription: Number(v) })}
+            options={atOnce(s.maxParallelPerSubscription)}
+            testId="threads-at-once"
           />
         }
       />
-      <MCell
-        label="API key spend a day"
+      <Row
+        label="API keys, a day"
         right={
           <Popup
-            label="API key spend a day"
+            label="API keys, a day"
             value={String(s.dailySpendCapUsd)}
-            onChange={(v) => void save({ dailySpendCapUsd: Number(v) })}
-            options={["0", "5", "10", "20", "50", "100"].map((n) => ({
-              value: n,
-              label: n === "0" ? "No API key use" : `$${n}`,
-            }))}
+            onChange={(v) => save({ dailySpendCapUsd: Number(v) })}
+            options={keySpend(s.dailySpendCapUsd)}
+            testId="key-spend"
           />
         }
       />
-    </Grp>
+      <Row
+        label="New threads use"
+        right={
+          <ModelPopup
+            harness="claude-code"
+            label="New threads use"
+            value={s.defaultWorkerModel}
+            onChange={(v) => save({ defaultWorkerModel: v })}
+            testId="worker-model"
+          />
+        }
+      />
+      <Row
+        label="Time zone"
+        right={
+          <Popup
+            label="Time zone"
+            value={s.timeZone}
+            onChange={(v) => save({ timeZone: v })}
+            options={zonesWith(s.timeZone)}
+            testId="time-zone"
+          />
+        }
+      />
+    </Rows>
   );
 }

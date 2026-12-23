@@ -1,8 +1,8 @@
 import type { ThreadView } from "@app/client";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
-import { closePip, floatPip, pipNow } from "../../lib/pip.ts";
+import { closePip, floatPip, pipNow } from "../../lib/window/pip.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { wrapper } from "../../test/render.tsx";
 import { threadView, threadVm } from "../../test/vm.ts";
@@ -11,26 +11,32 @@ import { ThreadScreen } from "./ThreadScreen.tsx";
 afterEach(() => closePip());
 
 const live = { run: "run-pip", live: true, driving: "agent", caption: "Safari" } as ThreadView["screen"];
+const working = threadView({ screen: live, thread: threadVm({ state: "working" }) });
 
-function page(tv: Partial<ThreadView>) {
-  const c = new FakeClient().on("settingsGet", () => ({ case: "settings", value: {} }));
-  c.threads.set("t1", threadView({ thread: threadVm({ state: "working" }), ...tv }));
+function page() {
+  const c = new FakeClient();
+  c.threads.set("t1", working);
   const { Wrap } = wrapper({ client: c });
-  return render(<ThreadScreen id="t1" />, { wrapper: Wrap });
+  return { c, ...render(<ThreadScreen id="t1" />, { wrapper: Wrap }) };
 }
 
-test.each([
-  ["the screen closed", { screen: live }, false],
-  ["a finished thread", { screen: live, thread: threadVm({ state: "done" }) }, true],
-])("leaving with %s floats nothing", async (_, tv, open) => {
-  const { unmount } = page(tv);
-  if (open) await userEvent.click(screen.getByTestId("screen-open"));
+test("leaving a thread whose screen was not open floats nothing", () => {
+  page().unmount();
+  expect(pipNow().thread).toBe("");
+});
+
+test("leaving one that finished while you watched floats nothing", async () => {
+  const { c, unmount } = page();
+  await userEvent.click(screen.getByTestId("screen-open"));
+  c.threads.set("t1", { ...working, thread: threadVm({ state: "done" }) });
+  act(() => c.emit("thread:t1"));
+  await waitFor(() => expect(screen.getByTestId("tail").dataset.mood).toBe("ready"));
   unmount();
   expect(pipNow().thread).toBe("");
 });
 
 test("opening the thread again closes its tile", () => {
   floatPip("t1");
-  page({ screen: live });
+  page();
   expect(pipNow().thread).toBe("");
 });

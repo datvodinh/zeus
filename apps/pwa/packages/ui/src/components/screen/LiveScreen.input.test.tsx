@@ -20,7 +20,7 @@ function layout(
 }
 
 function driven(onInput = vi.fn()) {
-  render(<LiveScreen live src="data:x" onInput={onInput} onClick={() => expect.unreachable("driving")} />);
+  render(<LiveScreen src="data:x" onInput={onInput} onClick={() => expect.unreachable("driving")} />);
   return onInput;
 }
 
@@ -53,7 +53,7 @@ test("clicks on video use the video's own size", () => {
   const onInput = vi.fn();
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
   Object.defineProperty(HTMLMediaElement.prototype, "srcObject", { value: null, writable: true });
-  render(<LiveScreen live video={{} as MediaStream} onInput={onInput} />);
+  render(<LiveScreen video={{} as MediaStream} onInput={onInput} />);
   layout(screen.getByTestId("live-video"), [1920, 1080], { left: 0, top: 0, width: 960, height: 540 });
   fireEvent.click(scr(), { clientX: 480, clientY: 270 });
   expect(onInput).toHaveBeenCalledWith({ action: "click", x: 960, y: 540 });

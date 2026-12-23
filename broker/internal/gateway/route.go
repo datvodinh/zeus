@@ -236,7 +236,7 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 		return res, ok, err
 	}
 	if !r.Homes.Settled(ctx, kind, id) {
-		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its computer", Reason: "moving"}
+		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its machine", Reason: "moving"}
 	}
 	if res := r.flagLost(ctx, who, req); res != nil {
 		return res, true, nil
@@ -428,7 +428,7 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 func (r *Routed) nowhere(ctx context.Context, kind, id string) error {
 	if kind == "wake" {
 		if _, nobodys := r.Homes.Whose(ctx, kind, id); !nobodys {
-			return &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+			return &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 		}
 	}
 	return notFound(kind)

@@ -124,10 +124,9 @@ func projectPB(p store.Project, needsYou int32) *pb.Project {
 	return out
 }
 
-// lastMessage is the latest post in the project chat as a plain preview: a message (streamed pieces put back
-// together) or a question that was asked there.
+// lastMessage is the latest message in the project chat as a plain preview, its streamed pieces put back together.
 func (s *Service) lastMessage(ctx context.Context, project string) *pb.LastMessage {
-	evs, err := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message", "question.asked"}, 200)
+	evs, err := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 200)
 	if err != nil || len(evs) == 0 {
 		return nil
 	}
@@ -138,17 +137,6 @@ func (s *Service) lastMessage(ctx context.Context, project string) *pb.LastMessa
 		return nil
 	}
 	last := evs[len(evs)-1]
-	if q := last.GetQuestion(); q != nil {
-		from := "thread"
-		if q.From == "coordinator" {
-			from = "coordinator"
-		}
-		text := q.Text
-		if len(q.Items) > 0 {
-			text = q.Items[0].Prompt
-		}
-		return &pb.LastMessage{Text: preview(text, 0), From: from, Thread: q.Thread, ThreadTitle: q.ThreadTitle, AtMs: last.TsMs}
-	}
 	first := last.GetChatMessage()
 	if first == nil {
 		return nil

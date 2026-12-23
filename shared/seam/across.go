@@ -22,4 +22,4 @@ type ProjectMessage struct {
 
 // ErrAway is a message not handed over because the computer that holds the other project is away: it was not
 // delivered, so the sender may keep it and send it again later.
-var ErrAway = errors.New("the other project's computer is away")
+var ErrAway = errors.New("the other project's machine is away")

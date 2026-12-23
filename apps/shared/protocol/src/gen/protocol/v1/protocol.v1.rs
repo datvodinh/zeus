@@ -1231,6 +1231,21 @@ pub struct Usage {
     pub spend_today_usd: f64,
     #[prost(double, tag="10")]
     pub spend_cap_usd: f64,
+    /// Each limit the agent reports, as last heard.
+    #[prost(message, repeated, tag="11")]
+    pub windows: ::prost::alloc::vec::Vec<UsageWindow>,
+}
+/// UsageWindow is how much of one limit of a subscription is used.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct UsageWindow {
+    /// session | week
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    /// 0..1
+    #[prost(double, tag="2")]
+    pub utilization: f64,
+    #[prost(int64, tag="3")]
+    pub resets_ms: i64,
 }
 /// ToolCall is one harness tool call, mapped to a category.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
