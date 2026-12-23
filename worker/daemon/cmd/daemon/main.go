@@ -32,6 +32,7 @@ import (
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/mcp"
 	"example.com/app/worker/daemon/runenv"
+	"example.com/app/worker/daemon/settings"
 	"example.com/app/worker/daemon/setup"
 )
 
@@ -98,8 +99,9 @@ func main() {
 	hostScreen := fs.String("host-screen", os.Getenv("DAEMON_HOST_SCREEN"), "command that starts the sidecar on this computer's real screen, e.g. sandbox-sidecar host --display :0 (off unless set)")
 	remoteHelper := fs.String("remote-helper", os.Getenv("DAEMON_REMOTE_HELPER"), "the capture helper for the remote desktop (off unless set; macOS and Windows)")
 	remoteSunshine := fs.String("remote-sunshine", os.Getenv("DAEMON_REMOTE_SUNSHINE"), "the encoder the capture helper starts (the Sunshine fork)")
-	editorCmd := fs.String("editor", os.Getenv("DAEMON_EDITOR"), "command of an editor server you may open from the web app, e.g. \"code serve-web --accept-server-license-terms\", openvscode-server or code-server (off unless set: it is a terminal on this computer)")
-	idle := fs.Duration("idle", 10*time.Minute, "close a session's process this long after its last turn")
+	editorCmd := fs.String("editor", os.Getenv("DAEMON_EDITOR"), "command of an editor server you may open from the web app, e.g. \"code serve-web --accept-server-license-terms\", openvscode-server or code-server (unset: the one its owner chose on this computer's page)")
+	idle := fs.Duration("idle", settings.DefaultIdle, "close a session's process this long after its last turn (unset: the time chosen on this computer's page)")
+	lockSettings := fs.Bool("lock-settings", os.Getenv("DAEMON_LOCK_SETTINGS") == "1", "take no setting from this computer's page in the apps")
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
 	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
 	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
@@ -113,11 +115,16 @@ func main() {
 	rcloneDir := fs.String("rclone-dir", os.Getenv("DAEMON_RCLONE_DIR"), "folder the pinned rclone is downloaded to (default <state>/bin)")
 	cfg := func() daemon.Config {
 		c := daemon.Config{
-			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), RemoteHelper: *remoteHelper, RemoteSunshine: *remoteSunshine, IdleAfter: *idle, EditorCmd: strings.Fields(*editorCmd),
+			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), RemoteHelper: *remoteHelper, RemoteSunshine: *remoteSunshine,
+			Local:       settings.Local{Editor: strings.Fields(*editorCmd), EditorSet: *editorCmd != "", Idle: *idle, Lock: *lockSettings},
 			HealthAfter: *health, SignInLook: *signInLook, RecordsURL: *recordsURL, RecordsBin: *recordsBin,
 			Rclone: *rclone, RcloneDir: *rcloneDir,
 			Service: os.Getenv("DAEMON_SERVICE"),
 		}
+		fs.Visit(func(f *flag.Flag) {
+			c.Local.EditorSet = c.Local.EditorSet || f.Name == "editor"
+			c.Local.IdleSet = c.Local.IdleSet || f.Name == "idle"
+		})
 		if *commands != "" {
 			cmds, err := daemon.LoadCommands(*commands)
 			check(err)

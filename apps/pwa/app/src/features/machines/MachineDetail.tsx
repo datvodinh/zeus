@@ -6,7 +6,6 @@ import { MCell } from "../../components/form/MCell.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
-import { useWide } from "../../hooks/useWide.ts";
 import { minutesLeft } from "../../lib/format.ts";
 import { harnessName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
@@ -15,6 +14,7 @@ import { FaceOf } from "./FaceOf.tsx";
 import { MachineAbout } from "./MachineAbout.tsx";
 import { MachineProjects } from "./MachineProjects.tsx";
 import { MachineSetup } from "./MachineSetup.tsx";
+import { OutsideSandbox } from "./settings/OutsideSandbox.tsx";
 import { WaitingMachine } from "./WaitingMachine.tsx";
 
 export function MachineDetail({
@@ -30,7 +30,6 @@ export function MachineDetail({
   const c = useClient();
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [m.id]);
   const now = useNow(30000);
-  const wide = useWide();
   const { projects } = useProjects();
   const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? "";
   const leases = (creds.data?.credentials ?? []).flatMap((cr) =>
@@ -40,19 +39,6 @@ export function MachineDetail({
   );
   const [confirm, setConfirm] = useState(false);
   if (m.status === "pending") return <WaitingMachine machine={m} />;
-  const outside = wide ? "Run outside the sandbox" : "Run Outside the Sandbox";
-  const setHostScripts = async (on: boolean) => {
-    try {
-      await c.request("machineDecide", {
-        machine: m.id,
-        decision: "update",
-        harnesses: [],
-        hostScripts: on,
-      });
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
   const runsThreads = m.role !== "coordinator";
   // A computer that stops running threads keeps the coordinators it hosts and hands its runs to the others.
   const setRunsThreads = async (on: boolean) => {
@@ -133,10 +119,7 @@ export function MachineDetail({
             value={m.sandbox ? "Available" : "Not on this computer"}
             testId="machine-sandbox"
           />
-          <MCell
-            label={outside}
-            right={<Toggle on={m.hostScripts} label={outside} onChange={(v) => void setHostScripts(v)} />}
-          />
+          <OutsideSandbox m={m} />
         </Grp>
         <div className="row" style={{ gap: 8 }}>
           {confirm ? (

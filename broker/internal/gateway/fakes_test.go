@@ -91,6 +91,10 @@ func (h *fakeHost) SetHostScreen(_ context.Context, who auth.Identity, id string
 	return h.did("SetHostScreen", "%s %s screen=%v agents=%v", who.UserID, id, deref(screen), deref(agents))
 }
 
+func (h *fakeHost) SetMachineSettings(_ context.Context, who auth.Identity, id string, want *pb.MachineSettings) error {
+	return h.did("SetMachineSettings", "%s %s editor=%s", who.UserID, id, want.GetEditor())
+}
+
 func (h *fakeHost) SetScreenSnapshots(_ context.Context, who auth.Identity, id string, on bool) error {
 	return h.did("SetScreenSnapshots", "%s %s on=%v", who.UserID, id, on)
 }

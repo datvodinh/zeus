@@ -168,7 +168,7 @@ func (r *run) armIdle() {
 	if r.idle != nil {
 		r.idle.Stop()
 	}
-	r.idle = time.AfterFunc(r.d.cfg.IdleAfter, func() { r.stop("idle") })
+	r.idle = time.AfterFunc(r.d.cfg.IdleAfter(), func() { r.stop("idle") })
 }
 
 func (r *run) input(text, trust string, steer bool) {

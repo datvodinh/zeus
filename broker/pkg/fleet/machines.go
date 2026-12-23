@@ -131,6 +131,7 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 		}
 	}
 	v.Editor = v.Editor && s.host.EditorOn()
+	v.Settings = computers.SettingsView(m.Role, computers.FactsOf(m), s.host.EditorOn())
 	return v
 }
 
@@ -223,10 +224,8 @@ func (s *Machines) Scope(ctx context.Context, who string, id string, harnesses [
 		allowed = harnesses
 	}
 	if hostScripts != nil {
-		f := computers.FactsOf(m)
-		f.HostScripts = *hostScripts
-		b, _ := json.Marshal(f)
-		if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, id, b); err != nil {
+		patch, _ := json.Marshal(map[string]bool{"hostScripts": *hostScripts})
+		if _, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: id, Patch: patch}); err != nil {
 			return err
 		}
 		s.host.Audit(ctx, who, "machine.host_scripts", map[string]any{"machine": id, "on": *hostScripts})

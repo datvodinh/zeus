@@ -1,7 +1,8 @@
 # Worker settings
 
 > Status, 2026-12-23: In execution. The owner answered D1 to D16 and approved the spec, the prototype and the plan on
-> 2026-12-23 (G.1 to G.3). Nothing is built yet; S1 is next, then P1.
+> 2026-12-23 (G.1 to G.3). P1 is built (the wire, the broker, the daemon, the passkey on
+> Run Outside the Sandbox) and not released; P2, the page, is next.
 > Scope: `proto/`, `shared/computers`, `broker/` (gateway, fleet), `worker/daemon`, `apps/pwa`, `apps/apple`, `e2e/`;
 > contract change yes (one event, one report, fields on `MachineDecide` and `Machine`); migration none (a computer's
 > facts are JSON).

@@ -17,14 +17,17 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P1: the road, the editor and the idle time
 
-- [ ] P1.1 `proto/`: the messages of the plan's Wire table, `mise run gen`, the Swift types from a Mac.
-- [ ] P1.2 `shared/computers`: the chosen settings and the reported state in the facts, kept through a hello (H7).
-- [ ] P1.3 `broker/pkg/machinesettings`: check, passkey, keep, audit, send now and after a hello. Tests: T.3, T.5, T.7.
-- [ ] P1.4 `worker/daemon/settings`: find the tools, flags first, the lock, the copy in the state folder, the report.
+- [x] P1.1 `proto/`: the messages of the plan's Wire table, `mise run gen`, the Swift types from the pinned generator built in a
+      Swift container (it reproduces `main`'s files exactly).
+- [x] P1.2 `shared/computers`: the chosen settings and the reported state in the facts, kept through a hello (H7).
+- [x] P1.3 `broker/pkg/machinesettings`: check, passkey, keep, audit, send now and after a hello. Tests: T.3, T.5, T.7.
+- [x] P1.4 `worker/daemon/settings`: find the tools, flags first, the lock, the copy in the state folder, the report.
       Tests: T.4, T.8, T.9, T.10.
-- [ ] P1.5 The editor and the runner read their value from it; off closes open editors. Tests: T.1, T.2, T.6.
+- [x] P1.5 The editor and the runner read their value from it; off closes open editors. Tests: T.1, T.2, T.6.
 - [ ] P1.6 Run Outside the Sandbox asks for the passkey, in the broker, on the web and in the Apple apps. Tests: T.3, T.14.
-- [ ] P1.7 Docs of the phase and its `changes/` file.
+      2026-12-23: written in all three; the Swift is not compiled yet (this computer has no Xcode), so it waits for
+      `apple.yml`.
+- [x] P1.7 Docs of the phase and its `changes/` file.
 
 ## P2: the web page
 

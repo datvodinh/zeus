@@ -70,8 +70,7 @@ test("a refused change is told in a toast", async () => {
   const client = new FakeClient().fail("machineDecide", "denied", "Only the owner changes access");
   const { user } = show(machineVm(), { client });
   await user.click(screen.getByRole("switch", { name: "Runs Threads" }));
-  await user.click(screen.getByRole("switch", { name: "Run Outside the Sandbox" }));
-  await waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
   expect(toast).toHaveBeenCalledWith("Only the owner changes access");
 });
 

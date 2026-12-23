@@ -6,8 +6,8 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 ## Constraints
 
 - **One contract change**, in P1, on every platform: `proto/protocol/v1/machines.proto` and `frames.proto`,
-  `mise run gen`, the next free contract version. The Swift wire types cannot be generated on Linux: they come from a
-  Mac before the pull request is pushed.
+  `mise run gen`, the next free contract version. The Swift wire types are generated with the pinned generator in a Swift
+  container.
 - **The app sends names, never commands** (D1). The command of each editor is written in the daemon, and an unknown
   name is refused by the broker and again by the daemon.
 - **Nobody's setup changes by updating.** A computer with flags behaves as before (D2). The one intended change is
@@ -26,7 +26,7 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | --- | --- |
 | `MachineSettings` (new) | `optional string editor` (a name, or `off`), `optional bool desktops`, `optional int32 idle_minutes`, `repeated Checkout checkouts` in a message of its own so unset differs from none |
 | `MachineDecide.settings` | The ones to change; needs `update` |
-| `Machine.settings` (new `MachineSettingsState`) | `chosen` (what you chose), `applied` (what holds), `editors` (names found), `desktops_found`, `local` (settings a flag holds), `locked`, `errors` (setting to words). Unset: a daemon too old |
+| `Machine.settings` (new `MachineSettingsState`) | `chosen` (what you chose), `applied` (what holds), `editors` (names found), `desktops_found`, `local` (settings a flag holds), `locked`, `errors` (setting to words), `editor_address` (the broker can show one, D14). Unset: a daemon too old |
 | `Event.machine_settings` | Broker to daemon: all that was chosen, after each hello and at each change |
 | `Request.settings_report` | Daemon to broker: the state above, and the facts that follow from it |
 
@@ -58,15 +58,16 @@ Each phase is one pull request and can stay the last one shipped.
 | Task | Behavior | Test | Suite | Command |
 | --- | --- | --- | --- | --- |
 | P1 | A worker started with no editor flag offers none; you choose the one it found, and it opens | `TestAnEditorTurnedOnFromThePageOpens` in `e2e/go/editor` | e2e:go | `mise run e2e:go` |
-| P1 | Turning it off closes the open editor and the next open is refused | `TestTurningTheEditorOffClosesIt` in `e2e/go/editor` | e2e:go | same |
+| P1 | Turning it off closes the open editor and the next open is refused | the same test | e2e:go | same |
+| P1 | A hello built from facts read before a change keeps the change | `TestAHelloKeepsWhatWasChosenMeanwhile` in `broker/pkg/fleet` | integration | `mise run integration` |
 | P1 | Turning on the editor or Run Outside the Sandbox without a fresh passkey is refused with reason `passkey`; off is not | cases in `e2e/go/fleet/stepup_test.go` | e2e:go | same |
 | P1 | A flag wins, and the row says it is set here; a locked computer takes nothing | `TestAFlagWinsOverThePage` in `e2e/go/fleet` | e2e:go | same |
 | P1 | A change made while the worker is away holds when it is back; a daemon started with the broker away keeps its settings | `TestSettingsReachAWorkerThatWasAway` in `e2e/go/fleet` | e2e:go | same |
-| P1 | A shorter idle time closes the next idle session; one in a turn goes on | `TestTheIdleTimeChangesLive` in `e2e/go/fleet` | e2e:go | same |
+| P1 | A shorter idle time closes the next idle session; one idle already keeps its time | `TestTheIdleTimeIsReadWhenASessionGoesIdle` in `worker/daemon/runner` (the shortest time is 5 minutes, too long for a flow) | unit | `mise run //worker/daemon:check` |
 | P1 | An unknown editor name, an idle time off the list and a role that takes none are refused | a table in `broker/pkg/machinesettings` | unit | `mise run //broker:check` |
 | P1 | The daemon refuses a name it did not find, whatever the broker sends | a table in `worker/daemon/settings` | unit | `mise run //worker/daemon:check` |
 | P1 | Any order of changes, hellos and restarts ends with what was chosen last, or the flag | `settings_prop_test.go` in `worker/daemon/settings` | property | same |
-| P1 | A daemon from before settings connects and works, and its row carries none | a case in `e2e/go/fleet/update_test.go` | e2e:go | `mise run e2e:go` |
+| P1 | A daemon from before settings connects and works, and its row carries none | a case of `TestAFlagWinsOverThePage` | e2e:go | `mise run e2e:go` |
 | P2 | Off to code-server: the passkey sheet, the dots, then Open VS Code | `machines/settings.spec.ts` in `apps/pwa/e2e` | e2e:web | `mise run e2e:web` |
 | P2 | A cancelled passkey leaves the row as it was | same file | e2e:web | same |
 | P2 | Not installed, set here, locked, offline, failed, no address on the server, too old | a table in `features/machines/settings` | unit | `mise run //apps/pwa:check` |

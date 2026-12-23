@@ -37,8 +37,11 @@ type Facts struct {
 	SnapshotsOn  bool   `json:"snapshotsOn,omitempty"`
 
 	SnapshotsStillMs int64 `json:"snapshotsStillMs,omitempty"`
-	// Editor: the daemon was started with an editor's command (VS Code) you may open from the web app.
+	// Editor: the daemon offers an editor (VS Code) you may open from the web app.
 	Editor bool `json:"editor,omitempty"`
+	// Settings is what you chose on the computer's page, SettingsSaid what its daemon says holds; nil for one too old.
+	Settings     *pb.MachineSettings      `json:"settings,omitempty"`
+	SettingsSaid *pb.MachineSettingsState `json:"settingsSaid,omitempty"`
 	// Commands a capability node answers.
 	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
 	// Hardware is what the computer has, as its daemon read it.

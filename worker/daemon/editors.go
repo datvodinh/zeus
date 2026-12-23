@@ -14,10 +14,10 @@ import (
 	"example.com/app/worker/daemon/editor"
 )
 
-// newEditors is the editors this computer runs for its owner (off unless the daemon was given an editor's command).
+// newEditors is the editors this computer runs for its owner (none unless its owner turned one on).
 func (d *Daemon) newEditors() *editor.Service {
 	return editor.New(editor.Config{
-		Cmd: d.cfg.EditorCmd, WorkDir: d.cfg.WorkDir, Dial: d.editorDial, Log: d.log,
+		Cmd: d.settings.Editor, WorkDir: d.cfg.WorkDir, Dial: d.editorDial, Log: d.log,
 		DataDir: filepath.Join(d.st.Dir, "editor"), Self: d.cfg.Self, Call: d.Call, Busy: d.runner.Busy, Broker: d.HTTPClient,
 		Report: func(ctx context.Context, r *pb.EditorReport) {
 			_, _ = d.Call(ctx, &pb.Request{Params: &pb.Request_EditorReport{EditorReport: r}})

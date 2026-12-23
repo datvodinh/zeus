@@ -117,7 +117,18 @@ func (h gatewayHost) RemoteAnswer(ctx context.Context, v desktops.Viewer, a *pb.
 	return h.s.remote.Answer(ctx, v, a.Session, a.Sdp)
 }
 
+func (h gatewayHost) SetMachineSettings(ctx context.Context, who auth.Identity, id string, want *pb.MachineSettings) error {
+	return h.s.machineSettings.Set(ctx, who, id, want)
+}
+
+// ScopeMachine lets scripts run outside the sandbox only behind a passkey: what they reach is the computer itself.
+// One that already allows them may be sent so again.
 func (h gatewayHost) ScopeMachine(ctx context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error {
+	if hostScripts != nil && *hostScripts && !h.s.auth.SteppedUp(ctx, who) {
+		if m, err := h.s.q.GetMachine(ctx, id); err == nil && !factsOf(m).HostScripts {
+			return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to run scripts outside the sandbox on " + m.Name, Reason: "passkey"}
+		}
+	}
 	return h.mirrored(ctx, h.s.machines.Scope(ctx, who.UserID, id, harnesses, hostScripts))
 }
 

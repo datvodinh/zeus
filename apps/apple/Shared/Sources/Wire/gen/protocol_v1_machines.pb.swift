@@ -71,7 +71,7 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   /// Agents to install and allow on it (harness names); empty keeps what it has.
   public var harnesses: [String] = []
 
-  /// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
+  /// update: allow (needs your passkey, v1.94) or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
   public var hostScripts: Bool {
     get {_hostScripts ?? false}
     set {_hostScripts = newValue}
@@ -157,6 +157,16 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   /// Clears the value of `screenSnapshots`. Subsequent reads from it will return its default value.
   public mutating func clearScreenSnapshots() {self._screenSnapshots = nil}
 
+  /// update: its settings, each unset field kept (v1.94). Turning the editor on needs your passkey.
+  public var settings: Protocol_V1_MachineSettings {
+    get {_settings ?? Protocol_V1_MachineSettings()}
+    set {_settings = newValue}
+  }
+  /// Returns true if `settings` has been explicitly set.
+  public var hasSettings: Bool {self._settings != nil}
+  /// Clears the value of `settings`. Subsequent reads from it will return its default value.
+  public mutating func clearSettings() {self._settings = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -169,6 +179,7 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   fileprivate var _remoteDesktop: Bool? = nil
   fileprivate var _name: String? = nil
   fileprivate var _screenSnapshots: Bool? = nil
+  fileprivate var _settings: Protocol_V1_MachineSettings? = nil
 }
 
 /// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
@@ -1128,7 +1139,7 @@ nonisolated extension Protocol_V1_MachineList: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineDecide"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{2}\u{2}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0\u{1}role\0\u{1}description\0\u{1}labels\0\u{3}remote_desktop\0\u{1}name\0\u{3}screen_snapshots\0\u{b}env\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{2}\u{2}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0\u{1}role\0\u{1}description\0\u{1}labels\0\u{3}remote_desktop\0\u{1}name\0\u{3}screen_snapshots\0\u{1}settings\0\u{b}env\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1148,6 +1159,7 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
       case 11: try { try decoder.decodeSingularBoolField(value: &self._remoteDesktop) }()
       case 12: try { try decoder.decodeSingularStringField(value: &self._name) }()
       case 13: try { try decoder.decodeSingularBoolField(value: &self._screenSnapshots) }()
+      case 14: try { try decoder.decodeSingularMessageField(value: &self._settings) }()
       default: break
       }
     }
@@ -1194,6 +1206,9 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     try { if let v = self._screenSnapshots {
       try visitor.visitSingularBoolField(value: v, fieldNumber: 13)
     } }()
+    try { if let v = self._settings {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1210,6 +1225,7 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     if lhs._remoteDesktop != rhs._remoteDesktop {return false}
     if lhs._name != rhs._name {return false}
     if lhs._screenSnapshots != rhs._screenSnapshots {return false}
+    if lhs._settings != rhs._settings {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

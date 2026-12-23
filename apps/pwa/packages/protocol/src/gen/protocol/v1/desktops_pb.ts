@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/desktops.proto.
  */
 export const file_protocol_v1_desktops: GenFile = /*@__PURE__*/
-  fileDesc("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");
+  fileDesc("Chpwcm90b2NvbC92MS9kZXNrdG9wcy5wcm90bxILcHJvdG9jb2wudjEisgEKC1NjcmVlbldhdGNoEgsKA3J1bhgBIAEoCRIKCgJvbhgCIAEoCBIOCgZmcmFtZXMYAyABKAgSDwoHZGVza3RvcBgGIAEoCRINCgV0aHVtYhgHIAEoCBIPCgdzZXNzaW9uGAggASgJEhIKCm1lZGlhX2FkZHIYCSABKAkSDQoFY29kZWMYCiABKAlKBAgEEAVKBAgFEAZSC2xpdmVraXRfdXJsUg1saXZla2l0X3Rva2VuIq8BCgpTY3JlZW5MaXZlEg8KA3VybBgBIAEoCUICGAESEQoFdG9rZW4YAiABKAlCAhgBEhAKBHJvb20YAyABKAlCAhgBEg8KB3Nlc3Npb24YBCABKAkSDwoHbWFjaGluZRgFIAEoCRINCgVvZmZlchgGIAEoCRIrCgtpY2Vfc2VydmVycxgHIAMoCzIWLnByb3RvY29sLnYxLkljZVNlcnZlchINCgVjb2RlYxgIIAEoCSI/CglJY2VTZXJ2ZXISDAoEdXJscxgBIAMoCRIQCgh1c2VybmFtZRgCIAEoCRISCgpjcmVkZW50aWFsGAMgASgJIjoKC1JlbW90ZVdhdGNoEg8KB21hY2hpbmUYASABKAkSCgoCb24YAiABKAgSDgoGY29kZWNzGAMgAygJIiwKDFJlbW90ZUFuc3dlchIPCgdzZXNzaW9uGAEgASgJEgsKA3NkcBgCIAEoCSIaCgxSZW1vdGVTd2l0Y2gSCgoCb24YASABKAgiPQoMUmVtb3RlUmVwb3J0Eg0KBXN0YXRlGAEgASgJEg4KBnJlYXNvbhgCIAEoCRIOCgZjb2RlY3MYAyADKAkiHAoOU25hcHNob3RTd2l0Y2gSCgoCb24YASABKAgiLwoOU25hcHNob3RSZXBvcnQSDQoFc3RhdGUYASABKAkSDgoGcmVhc29uGAIgASgJInIKC1JlbW90ZUlucHV0EgoKAm9wGAEgASgJEgkKAXgYAiABKA0SCQoBeRgDIAEoDRIOCgZidXR0b24YBCABKAkSCwoDa2V5GAUgASgNEgoKAmR4GAYgASgFEgoKAmR5GAcgASgFEgwKBHRleHQYCCABKAkiVAoNU2NyZWVuQ29udHJvbBILCgNydW4YASABKAkSEQoJdGFrZV9vdmVyGAIgASgIEg8KB2Rlc2t0b3AYAyABKAkSEgoKYmFja2dyb3VuZBgEIAEoCCKlAQoLU2NyZWVuSW5wdXQSCwoDcnVuGAEgASgJEg4KBmFjdGlvbhgCIAEoCRIJCgF4GAMgASgFEgkKAXkYBCABKAUSDAoEdGV4dBgFIAEoCRIKCgJkeRgGIAEoBRIPCgdkZXNrdG9wGAcgASgJEg4KBmJ1dHRvbhgIIAEoCRIMCgRtb2RzGAkgAygJEgwKBHRvX3gYCiABKAUSDAoEdG9feRgLIAEoBSIeCgtEZXNrdG9wTGlzdBIPCgdtYWNoaW5lGAEgASgJIjIKCERlc2t0b3BzEiYKCGRlc2t0b3BzGAEgAygLMhQucHJvdG9jb2wudjEuRGVza3RvcCI9CgtEZXNrdG9wT3BlbhIPCgdtYWNoaW5lGAEgASgJEgwKBGtpbmQYAiABKAkSDwoHZGVza3RvcBgDIAEoCSIfCgxEZXNrdG9wQ2xvc2USDwoHZGVza3RvcBgBIAEoCSI2Cg1EZXNrdG9wUmVwb3J0EiUKB2Rlc2t0b3AYASABKAsyFC5wcm90b2NvbC52MS5EZXNrdG9wIoUBCgtTY3JlZW5GcmFtZRILCgNydW4YASABKAkSDAoEanBlZxgCIAEoDBINCgV3aWR0aBgDIAEoBRIOCgZoZWlnaHQYBCABKAUSDQoFZnJhbWUYBSABKAQSDQoFY292ZXIYBiABKAgSDwoHZGVza3RvcBgHIAEoCRINCgV0aHVtYhgIIAEoCCLeAQoHRGVza3RvcBIKCgJpZBgBIAEoCRIPCgdtYWNoaW5lGAIgASgJEgwKBGtpbmQYAyABKAkSEAoIc3RhbmRpbmcYBCABKAgSDQoFc3RhdGUYBSABKAkSDgoGZHJpdmVyGAYgASgJEg4KBnRocmVhZBgHIAEoCRIUCgx0aHJlYWRfdGl0bGUYCCABKAkSDQoFdGl0bGUYCSABKAkSFgoOZHJpdmVyX2hhcm5lc3MYCiABKAkSCwoDcnVuGAsgASgJEg0KBXdpZHRoGAwgASgFEg4KBmhlaWdodBgNIAEoBSK0AQoNTWFjaGluZVNjcmVlbhIPCgdzYW5kYm94GAEgASgIEgwKBGhvc3QYAiABKAgSDwoHaG9zdF9vbhgDIAEoCBIWCg5hZ2VudHNfb25faG9zdBgEIAEoCBIqCgZyZW1vdGUYBSABKAsyGi5wcm90b2NvbC52MS5SZW1vdGVEZXNrdG9wEi8KCXNuYXBzaG90cxgGIAEoCzIcLnByb3RvY29sLnYxLlNjcmVlblNuYXBzaG90cyJxCg1SZW1vdGVEZXNrdG9wEg0KBXN0YXRlGAEgASgJEg4KBnJlYXNvbhgCIAEoCRIOCgZkcml2ZXIYAyABKAkSDwoHdmlld2VycxgEIAEoBRIQCghzdGlsbF9tcxgFIAEoAxIOCgZjb2RlY3MYBiADKAkiQgoPU2NyZWVuU25hcHNob3RzEg0KBXN0YXRlGAEgASgJEg4KBnJlYXNvbhgCIAEoCRIQCghzdGlsbF9tcxgDIAEoA0IyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw");
 
 /**
  * ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
@@ -760,4 +760,149 @@ export type Desktop = Message<"protocol.v1.Desktop"> & {
  */
 export const DesktopSchema: GenMessage<Desktop> = /*@__PURE__*/
   messageDesc(file_protocol_v1_desktops, 18);
+
+/**
+ * MachineScreen is what Machines > computer > Screen offers.
+ *
+ * @generated from message protocol.v1.MachineScreen
+ */
+export type MachineScreen = Message<"protocol.v1.MachineScreen"> & {
+  /**
+   * It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
+   *
+   * @generated from field: bool sandbox = 1;
+   */
+  sandbox: boolean;
+
+  /**
+   * It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
+   *
+   * @generated from field: bool host = 2;
+   */
+  host: boolean;
+
+  /**
+   * @generated from field: bool host_on = 3;
+   */
+  hostOn: boolean;
+
+  /**
+   * Agents may drive the real screen too (a second switch, off by default).
+   *
+   * @generated from field: bool agents_on_host = 4;
+   */
+  agentsOnHost: boolean;
+
+  /**
+   * Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
+   *
+   * @generated from field: protocol.v1.RemoteDesktop remote = 5;
+   */
+  remote?: RemoteDesktop | undefined;
+
+  /**
+   * @generated from field: protocol.v1.ScreenSnapshots snapshots = 6;
+   */
+  snapshots?: ScreenSnapshots | undefined;
+};
+
+/**
+ * Describes the message protocol.v1.MachineScreen.
+ * Use `create(MachineScreenSchema)` to create a new message.
+ */
+export const MachineScreenSchema: GenMessage<MachineScreen> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 19);
+
+/**
+ * RemoteDesktop is where a computer's remote desktop stands.
+ *
+ * @generated from message protocol.v1.RemoteDesktop
+ */
+export type RemoteDesktop = Message<"protocol.v1.RemoteDesktop"> & {
+  /**
+   * off | allow | ready | unavailable. allow: on, waiting for the computer's own permission (Screen Recording
+   * and Accessibility on a Mac). ready: a still is kept and opening it starts video. unavailable: see reason.
+   *
+   * @generated from field: string state = 1;
+   */
+  state: string;
+
+  /**
+   * Why it cannot be reached or turned on: platform | version | media | quic | helper | away. Empty otherwise.
+   *
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+
+  /**
+   * none | you | agent. you while an agent uses the screen (mode 4) means you paused it.
+   *
+   * @generated from field: string driver = 3;
+   */
+  driver: string;
+
+  /**
+   * The apps watching it now.
+   *
+   * @generated from field: int32 viewers = 4;
+   */
+  viewers: number;
+
+  /**
+   * When the newest still was taken (unix ms); 0 when there is none (screen.watch remote:<machine>, thumb).
+   *
+   * @generated from field: int64 still_ms = 5;
+   */
+  stillMs: bigint;
+
+  /**
+   * The codecs its encoder gives: h264, hevc.
+   *
+   * @generated from field: repeated string codecs = 6;
+   */
+  codecs: string[];
+};
+
+/**
+ * Describes the message protocol.v1.RemoteDesktop.
+ * Use `create(RemoteDesktopSchema)` to create a new message.
+ */
+export const RemoteDesktopSchema: GenMessage<RemoteDesktop> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 20);
+
+/**
+ * ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+ * someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+ *
+ * @generated from message protocol.v1.ScreenSnapshots
+ */
+export type ScreenSnapshots = Message<"protocol.v1.ScreenSnapshots"> & {
+  /**
+   * off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+   *
+   * @generated from field: string state = 1;
+   */
+  state: string;
+
+  /**
+   * Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+   *
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+
+  /**
+   * When the newest picture was taken (unix ms); 0 when there is none.
+   *
+   * @generated from field: int64 still_ms = 3;
+   */
+  stillMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.ScreenSnapshots.
+ * Use `create(ScreenSnapshotsSchema)` to create a new message.
+ */
+export const ScreenSnapshotsSchema: GenMessage<ScreenSnapshots> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_desktops, 21);
 
