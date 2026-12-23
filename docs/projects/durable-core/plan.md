@@ -179,6 +179,26 @@ more, an order that was carried out, a program's end. Each has its number and th
   It is one package, `worker/daemon/doors`, taken out of `runner` and used by both cores. A push goes through the daemon
   as today: the keeper passes its bytes on and has no credential to do it with, and waits a minute for a daemon.
 
+### P3: what a stay has on its computer
+
+One package, `worker/daemon/workplace`, taken out of `runner`. `Places` is the computer's side of it (its folders, the
+clones, the sandboxes); `Places.Open` gives a `Place` for one stay. Today's runs use it from this part on, so the whole
+suite says whether it still does what it did.
+
+| A place gives | With |
+| --- | --- |
+| The folder, with the project's files and the saved work | `Folder`, `FromBase` |
+| What may be used and for how long | `Lease`, `Keep`, `File`, `Given` |
+| What a program is started with | `Doors`, `Program` (sign-in, home, brief, variables, tools), `Prompt` |
+| Our tools and the desktop | `Tool`, `Allow`, `Credential`, `Desk` |
+| What is kept of the work | `SyncDown`, `SyncUp`, `SaveCheckpoint`, `PushBranch` |
+| The words a thread shows of a step | `Steps` |
+
+Everything a place says goes to a `Stream` that it is given: a run sends it to the broker at once, and the new core
+writes it into the journal first. The values of the connections are hidden there, in one place for both. A place knows
+nothing of programs, turns and orders, and nothing in it outlives the daemon but its files: a daemon that comes back
+opens the place again.
+
 ### P4: threads on the new core
 
 The daemon's side, `worker/daemon/agents/`, around the core of P1: one file `agents.db` in the state folder (SQLite in

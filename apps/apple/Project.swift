@@ -23,7 +23,7 @@ let baseSettings: SettingsDictionary = [
     "DEVELOPMENT_TEAM": .string(teamId),
     "CODE_SIGN_STYLE": "Automatic",
     // CI overrides CURRENT_PROJECT_VERSION with the next TestFlight build number.
-    "MARKETING_VERSION": "1.24.10",
+    "MARKETING_VERSION": "1.24.11",
     "CURRENT_PROJECT_VERSION": "1",
 ]
 

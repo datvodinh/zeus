@@ -136,7 +136,8 @@ shared/                what every module uses
 worker/
   daemon/              the daemon: root package = Daemon (the facade), pairing, state, capability commands
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
-    link/          the broker connection every part shares: Call, HTTPClient, Life
+    link/          the broker connection every part shares: Call, HTTPClient, Life; linktest/ is a broker for the parts' tests
+    workplace/     what an agent has on this computer: its folder, the project's files, sign-in, connections, desktop, tools, brief and checkpoints
     runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
     doors/         what an agent's program reaches outside its folder: our tools and hooks, git's credentials, the network, its keys and values
     agents/agent/  the new core of an agent, its journal and what to do next; nothing runs it yet (projects/durable-core)
@@ -152,7 +153,7 @@ Every broker feature is its own package and `broker/internal/server` holds only 
 config, HTTP, housekeeping, phone pushes and the host adapters of the control side (`agents_host.go`: credentials and
 models; `fleet_host.go`: pairing and machines; `seam_host.go`: what the broker gives the project side). The host adapters
 of the project side are in `project/side`, one file per area (`threads.go`: threads, forge, the hub, sessions
-and chat; `projects.go`: projects and files). In the daemon, each part (`runner/`, `desktops/`, `logins/`, `update/`, …) is a package at the module root; the root
+and chat; `projects.go`: projects and files). In the daemon, each part (`runner/`, `workplace/`, `desktops/`, `logins/`, `update/`, …) is a package at the module root; the root
 package keeps pairing, state, the capability commands and the `Daemon` that joins the parts (development.md, Go design).
 
 How a feature package is cut out (`schedules` is the model):

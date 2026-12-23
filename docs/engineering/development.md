@@ -169,8 +169,8 @@ these rules throughout; the broker and the project side still reach the rest thr
   implementation is passed as its concrete type. The daemon's parts all take the same `*link.Link` (the broker
   connection: `Call`, `HTTPClient`, `Life`) rather than each declaring a `Host` interface the daemon fills with a
   small adapter struct.
-- **Composition, with one struct as the facade.** `Daemon` is built from its parts as fields (runner, desktops,
-  sign-ins, coordinator, records, editors, updater) and embeds the `*link.Link`, so `d.Call` is the link's. The
+- **Composition, with one struct as the facade.** `Daemon` is built from its parts as fields (runner, workplaces,
+  desktops, sign-ins, coordinator, records, editors, updater) and embeds the `*link.Link`, so `d.Call` is the link's. The
   outside world sees only `Daemon`'s methods: `onEvent` routes each broker event to the part that owns it, and parts
   never call each other except through what `New` handed them. A single value the daemon computes is passed as a
   function (the updater's `busy`), not as an interface with one method.

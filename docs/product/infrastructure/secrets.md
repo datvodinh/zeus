@@ -133,7 +133,7 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   It deletes the file when a lease runs out all the same, because the broker gave no other, and when the run ends
   (revoking a connection cancels the runs that leased it); a command that sources it then gets nothing, and one
   already running keeps what it read. A script schedule keeps its values in its environment: the script is the
-  command (`worker/daemon/doors`, `worker/daemon/runner/connections.go`, `worker/daemon/runenv`).
+  command (`worker/daemon/doors`, `worker/daemon/workplace/connections.go`, `worker/daemon/runenv`).
 - **Redaction.** While a run has a file, the daemon's PreToolUse hook rewrites each Bash command Claude Code runs so
   its output, stderr too, passes through `daemon redact --file <file>` before the model reads it, keeping the
   command's exit status: each value of 4 characters or more shows as `[redacted NAME]`. The daemon redacts every

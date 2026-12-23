@@ -33,7 +33,7 @@ setting.
 
 ## Worker sessions
 
-What the daemon gives every worker (`worker/daemon/runner/run.go`):
+What the daemon gives every worker (`worker/daemon/workplace`):
 
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
   folder there when the thread has no repo (a repo path without `.git` is used as is). The worktree comes from the
