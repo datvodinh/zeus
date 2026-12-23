@@ -281,6 +281,9 @@ func TestWhatEndsWithItsProgram(t *testing.T) {
 // The numbers of processes that somebody wrote down before the computer was restarted are those of others now.
 func TestAMarkIsForOneBoot(t *testing.T) {
 	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("here nothing outlives its keeper")
+	}
 	dir := traced(t)
 	b, d := boxed(t)
 	p := b.Stay + ".p1"
