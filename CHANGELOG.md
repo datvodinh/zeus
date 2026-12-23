@@ -5,6 +5,14 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.9 (2026-12-23)
+
+### Daemon
+
+- An agent that works for more than an hour keeps the connections you allowed it. Their values went away after the
+  first hour, and its commands failed.
+- When an agent types a connection's value on a desktop, the thread's steps show the name of its variable instead.
+
 ## 1.24.8 (2026-12-23)
 
 ### Daemon
