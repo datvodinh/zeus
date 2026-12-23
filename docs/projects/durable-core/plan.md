@@ -158,11 +158,15 @@ more, an order that was carried out, a program's end. Each has its number and th
   (`systemd-run --scope`, of the user, or of the computer for root), which needs no change to a unit that is already
   installed. Each program has a control group of its own in it, ended with `cgroup.kill`. On macOS, and on Linux where
   that does not work, it is a session of its own. What comes from the program is then found in the process table, five
-  times a second, and written into `keeper.json`; to end it all of it is held first and then ended. A process whose
-  parent came and went between two looks is missed. On Windows it is outside the daemon's job, with a job object of
-  its own that ends everything together with the keeper.
-- **Nothing else is ever ended.** Only the control group with this box's name, or a process that still has the start
-  time that was written down, and only in the boot it was written down in.
+  times a second, and written into `keeper.json`. A process whose parent came and went between two looks is missed. On
+  Windows it is outside the daemon's job, with a job object of its own that ends everything together with the keeper.
+- **To end what the process table has.** Whoever is found is killed, again and again until two looks in a row find
+  nobody. macOS says who started a process also when that one is gone, by ids that it never gives twice, so who starts
+  another before it is killed is no way out. Linux does not, so there all of it is stopped before any of it is killed.
+- **Nothing else is ever ended.** Only the control group with this box's name, or a process that a look has seen with the
+  id that was written down (macOS counts them, on Linux it is the number with the time of the start), and only in the
+  boot it was written down in. Everybody comes from the computer's first process, so that counts for nobody, whatever a
+  file says. A look that fails says nothing: nobody is taken for gone.
 - **Who gives orders.** The socket is the person's own, and a process of the box is not heard there: it could answer its
   own questions. Without control groups, one that has got rid of its parents is taken for somebody else; the wall
   (stage 2) is what holds that.

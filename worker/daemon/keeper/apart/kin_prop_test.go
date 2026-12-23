@@ -112,7 +112,8 @@ func looks(t *rapid.T, c *made) {
 	first := c.start(1, nil)
 	root := c.start(os.Getpid()+1, first)
 	root.mine = true
-	k := family(root.Proc)
+	// Everybody comes from the first one, and that says nothing.
+	k := family(root.Proc, first.Proc)
 	k.table = c.table
 
 	look := func() {

@@ -86,9 +86,6 @@ func (k *kin) scan() (news bool, err error) {
 	k.looks++
 	// Everybody comes from the computer's first process, so nobody is kin for that, whatever was written down.
 	for pid := range 2 {
-		if pid == os.Getpid() {
-			continue
-		}
 		for name := range t[pid].names {
 			delete(k.met, name)
 		}
