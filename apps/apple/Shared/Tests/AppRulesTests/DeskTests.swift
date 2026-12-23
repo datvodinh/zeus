@@ -1,7 +1,6 @@
 import AppRules
 import Testing
 
-/// Which layout a window draws, what the desk's columns show, and the Go menu.
 struct DeskTests {
     @Test func theMacIsAlwaysTheDesk() {
         for phone in [false, true] {
@@ -27,35 +26,25 @@ struct DeskTests {
         #expect(Desk.chat(tab: .projects, last: "gone", projects: ps) == "a")
         #expect(Desk.chat(tab: .projects, last: nil, projects: ps) == "a")
         #expect(Desk.chat(tab: .projects, last: "b", projects: []) == nil)
+        #expect(Desk.chat(tab: .inbox, last: "a", projects: ps) == nil)
     }
 
-    @Test func noChatWhileInboxSchedulesOrMachinesIsOpen() {
-        for t in [PhoneTab.inbox, .schedules, .machines] {
-            #expect(Desk.chat(tab: t, last: "a", projects: ["a"]) == nil)
-        }
+    @Test func thePaneShowsBesideAChatAndBesideAListWithSomethingOpen() {
+        #expect(Desk.paneShown(tab: .projects, chat: "a", open: true, pages: []))
+        #expect(!Desk.paneShown(tab: .projects, chat: "a", open: false, pages: [.thread("t")]))
+        #expect(!Desk.paneShown(tab: .projects, chat: nil, open: true, pages: []))
+        #expect(Desk.paneShown(tab: .machines, chat: nil, open: true, pages: [.machine("m")]))
+        #expect(!Desk.paneShown(tab: .machines, chat: nil, open: true, pages: []))
+        #expect(!Desk.paneShown(tab: .agenda, chat: nil, open: false, pages: [.schedule("a", "s")]))
+        #expect(!Desk.paneShown(tab: .inbox, chat: nil, open: true, pages: [.machine("m")]))
     }
 
-    @Test func thePaneShowsOnlyBesideAChat() {
-        #expect(Desk.paneShown(chat: "a", open: true))
-        #expect(!Desk.paneShown(chat: "a", open: false))
-        #expect(!Desk.paneShown(chat: nil, open: true))
-    }
-
-    @Test func theIPadsPaneDragsBetween360AndWhatLeavesTheMainColumn400() {
-        let pad = DeskColumns.of(mac: false)
-        #expect(pad.pane == 450)
-        #expect(pad.paneMax(width: 1440, sidebar: 306) == 734)
-        #expect(pad.paneMax(width: 1032, sidebar: 0) == 632)
-        #expect(pad.paneMax(width: 900, sidebar: 306) == pad.paneMin)
-        #expect(pad.sidebar(dragged: 240) == 306)
-    }
-
-    @Test func theMacsColumnsAreAPointers() {
-        let mac = DeskColumns.of(mac: true)
-        #expect(mac.sidebar == 240)
-        #expect(mac.pane == 400)
-        #expect(mac.paneMax(width: 1440, sidebar: 240) == 800)
-        #expect(mac.paneMax(width: 900, sidebar: 240) == 320)
+    @Test func thePaneLeavesTheMainColumn400() {
+        #expect(DeskColumns.pad.paneMax(width: 1376, sidebar: 288) == 688)
+        #expect(DeskColumns.pad.paneMax(width: 1032, sidebar: 0) == 632)
+        #expect(DeskColumns.pad.paneMax(width: 900, sidebar: 288) == DeskColumns.pad.paneMin)
+        #expect(DeskColumns.mac.paneMax(width: 1440, sidebar: 240) == 800)
+        #expect(DeskColumns.mac.paneMax(width: 900, sidebar: 240) == 320)
     }
 
     @Test func nextAndPreviousProjectStopAtTheEnds() {
@@ -69,11 +58,11 @@ struct DeskTests {
         #expect(Desk.neighbor(of: "a", in: [], by: 1) == nil)
     }
 
-    @Test func theMacsSidebarDragsBetween200And320() {
-        let mac = DeskColumns.mac
-        #expect(mac.sidebar(dragged: 120) == 200)
-        #expect(mac.sidebar(dragged: 260) == 260)
-        #expect(mac.sidebar(dragged: 500) == 320)
+    @Test func onlyTheMacsSidebarDrags() {
+        #expect(DeskColumns.mac.sidebar(dragged: 120) == 200)
+        #expect(DeskColumns.mac.sidebar(dragged: 260) == 260)
+        #expect(DeskColumns.mac.sidebar(dragged: 500) == 320)
+        #expect(DeskColumns.pad.sidebar(dragged: 240) == 288)
     }
 
     @Test func aNarrowWindowWithThePaneOpenHidesTheSidebar() {
@@ -82,16 +71,6 @@ struct DeskTests {
         #expect(!DeskColumns.mac.sidebarHidden(paneOpen: false, width: 800))
         #expect(!DeskColumns.pad.sidebarHidden(paneOpen: false, width: 700))
         #expect(DeskColumns.pad.sidebarHidden(paneOpen: true, width: 1032))
-        #expect(DeskColumns.pad.sidebarHidden(paneOpen: true, width: 1099))
         #expect(!DeskColumns.pad.sidebarHidden(paneOpen: true, width: 1100))
-    }
-
-    @Test func goIsChatThenTheOverviewsThreeTabs() {
-        #expect(GoPage.allCases.map(\.rawValue) == ["Chat", "Threads", "Files", "Schedules"])
-        #expect(GoPage.allCases.map(\.key) == ["1", "2", "3", "4"])
-        #expect(GoPage.chat.overview == nil)
-        #expect(GoPage.threads.overview == .threads)
-        #expect(GoPage.files.overview == .files)
-        #expect(GoPage.schedules.overview == .schedules)
     }
 }

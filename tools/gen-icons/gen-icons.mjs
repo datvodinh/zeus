@@ -81,7 +81,7 @@ ${avatars.colors.map((c) => `        ("${c.key}", "${c.name}"),`).join("\n")}
     public static let items: [(key: String, name: String)] = [
 ${avatars.items.map((i) => `        ("${i.key}", "${i.name}"),`).join("\n")}
     ]
-    static let autoHats = [${quoted(autoHats)}]
+    public static let autoHats = [${quoted(autoHats)}]
 
     public init(id: String, avatar: String) {
         let parts = avatar.split(separator: ".", omittingEmptySubsequences: false).map(String.init)

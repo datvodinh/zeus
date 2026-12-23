@@ -97,8 +97,10 @@ public struct SheetPage<Content: View, Foot: View>: View {
 
     private var box: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).words(.name).foregroundStyle(Theme.text).lineLimit(1).padding(.horizontal, 4).padding(.bottom, 14)
-                .accessibilityAddTraits(.isHeader)
+            if !title.isEmpty {
+                Text(title).words(.name).foregroundStyle(Theme.text).lineLimit(1).padding(.horizontal, 4).padding(.bottom, 14)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ScrollView {
                 VStack(spacing: Kit.now.gap) { content }
                     .frame(maxWidth: .infinity)

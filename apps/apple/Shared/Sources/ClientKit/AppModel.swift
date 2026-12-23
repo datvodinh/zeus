@@ -312,8 +312,9 @@ public final class AppModel {
     public func project(_ id: String) -> Project? { projects.first { $0.id == id } }
 
     /// Pin, mute or archive a project row; the row comes back as the broker has it.
-    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async {
-        guard let client else { return }
+    @discardableResult
+    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async -> Bool {
+        guard let client else { return false }
         var f = Protocol_V1_ProjectFlags()
         f.id = id
         if let pinned { f.pinned = pinned }
@@ -323,8 +324,10 @@ public final class AppModel {
             try await client.send(.projectFlags(f))
             if archived == true { projects.removeAll { $0.id == id } }
             await loadProjects()
+            return true
         } catch {
             show(error.localizedDescription)
+            return false
         }
     }
 

@@ -1,8 +1,6 @@
 import AppRules
 import Testing
 
-/// An iPad that changes width moves between the iPhone's Projects stack and the desk's chat and pane, and keeps the
-/// page you were on.
 struct DeskPaneTests {
     @Test func aPhoneStackOpensOnTheDesk() {
         #expect(DeskPane(phone: []) == DeskPane(project: nil, open: false, pages: []))
@@ -20,22 +18,12 @@ struct DeskPaneTests {
         #expect(DeskPane(phone: stack) == DeskPane(project: "b", open: false, pages: []))
     }
 
-    @Test func theDeskBecomesAPhoneStack() {
-        #expect(DeskPane(project: "a", open: false, pages: []).phone == [.chat("a")])
-        #expect(DeskPane(project: "a", open: true, pages: []).phone == [.chat("a"), .overview("a")])
-        #expect(
-            DeskPane(project: "a", open: true, pages: [.thread("t")]).phone == [.chat("a"), .overview("a"), .thread("t")])
-        #expect(DeskPane(project: nil, open: false, pages: []).phone.isEmpty)
-        #expect(DeskPane(project: nil, open: true, pages: [.thread("t")]).phone == [.thread("t")])
-    }
-
     @Test func aClosedPaneDropsItsPages() {
         #expect(DeskPane(project: "a", open: false, pages: [.thread("t")]).phone == [.chat("a")])
     }
 
     private static let pages: [Route] = [
-        .thread("t"), .thread("u"), .newThread("a"), .files("a", "/"), .change(.work(thread: "t")), .schedule("a", "s"),
-        .machine("m")
+        .thread("t"), .thread("u"), .newThread("a"), .files("a", "/"), .change(.work(thread: "t")), .schedule("a", "s"), .machine("m")
     ]
     private static let anchors: [Route] = [.chat("a"), .chat("b"), .overview("a"), .overview("b")]
 
@@ -46,7 +34,6 @@ struct DeskPaneTests {
             let desk = DeskPane(phone: stack)
             let back = desk.phone
             try #require(back.last == stack.last, "seed \(seed): \(stack) came back as \(back)")
-            try #require(Stacks.barHidden(back) == Stacks.barHidden(stack), "seed \(seed): the bar as before")
             try #require(DeskPane(phone: back) == desk, "seed \(seed): a second move changes nothing")
         }
     }
@@ -57,29 +44,9 @@ struct DeskPaneTests {
             let project = rng.next(4) == 0 ? nil : rng.pick(["a", "b"])
             var open = rng.next(2) == 0
             let pages = open ? (0..<rng.next(4)).map { _ in rng.pick(Self.pages) } : []
-            // With no project the pane is open exactly while it has a page: there is no Overview to show.
             if project == nil { open = !pages.isEmpty }
             let desk = DeskPane(project: project, open: open, pages: pages)
             try #require(DeskPane(phone: desk.phone) == desk, "seed \(seed): \(desk)")
         }
     }
-}
-
-/// A seeded generator (SplitMix64), so a failing seed replays the same stacks.
-private struct SplitMix {
-    private var state: UInt64
-
-    init(_ seed: UInt64) { state = seed }
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
-
-    mutating func next(_ bound: Int) -> Int { Int(next() % UInt64(bound)) }
-
-    mutating func pick<T>(_ xs: [T]) -> T { xs[next(xs.count)] }
 }

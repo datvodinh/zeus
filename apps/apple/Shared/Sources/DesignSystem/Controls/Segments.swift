@@ -45,6 +45,7 @@ public struct Segments<Value: Hashable>: View {
             if on { Capsule().fill(Theme.lens).matchedGeometryEffect(id: "lens", in: space) }
         }
         .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("\(id)-\(option.label.lowercased())")
     }
 
     private var font: Role { place == .tabs || place == .pane ? .body : Kit.pick(.sub, pad: .body, mac: .body) }

@@ -6,13 +6,15 @@ public struct PickCell<V: Hashable>: View {
     private let selection: Binding<V>
     private let options: [(V, String)]
     private let id: String
+    private let off: Set<V>
 
-    public init(_ label: String, sub: String = "", selection: Binding<V>, options: [(V, String)], id: String = "") {
+    public init(_ label: String, sub: String = "", selection: Binding<V>, options: [(V, String)], id: String = "", off: Set<V> = []) {
         self.label = label
         self.sub = sub
         self.selection = selection
         self.options = options
         self.id = id
+        self.off = off
     }
 
     private var value: String { options.first { $0.0 == selection.wrappedValue }?.1 ?? "" }
@@ -20,7 +22,7 @@ public struct PickCell<V: Hashable>: View {
     public var body: some View {
         Menu {
             Picker(label, selection: selection) {
-                ForEach(Array(options.enumerated()), id: \.offset) { _, option in Text(option.1).tag(option.0) }
+                ForEach(Array(options.enumerated()), id: \.offset) { _, option in Text(option.1).tag(option.0).selectionDisabled(off.contains(option.0)) }
             }
             .pickerStyle(.inline)
         } label: {

@@ -1,3 +1,4 @@
+import AppRules
 import CoreFFI
 import Foundation
 
@@ -47,11 +48,11 @@ enum BackupWords {
         #endif
     }
 
-    /// When a backup was made, as its row says it: "03:40" today, "Yesterday 15:00", else the day.
+    /// When a backup was made, as its row says it: "3:40" today, "Yesterday 15:00", else the day.
     static func time(_ ms: Int64, now: Date = .now) -> String {
         guard ms > 0 else { return "" }
         let d = Date(timeIntervalSince1970: Double(ms) / 1000)
-        let clock = d.formatted(date: .omitted, time: .shortened)
+        let clock = Fmt.clock(ms)
         let cal = Calendar.current
         if cal.isDate(d, inSameDayAs: now) { return clock }
         if let y = cal.date(byAdding: .day, value: -1, to: now), cal.isDate(d, inSameDayAs: y) { return "Yesterday \(clock)" }

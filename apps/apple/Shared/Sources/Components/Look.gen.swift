@@ -58,7 +58,7 @@ public struct Look: Hashable, Sendable {
         ("gift", "Gift"),
         ("balloon", "Balloon"),
     ]
-    static let autoHats = ["flower", "shades", "glasses", "headphones", "hard-hat", "beanie", "cap", "chef", "goggles", "party-hat", "scarf", "crown", "top-hat", "non-la", "cowboy", "wizard", "propeller", "graduate", "halo", "fried-egg"]
+    public static let autoHats = ["flower", "shades", "glasses", "headphones", "hard-hat", "beanie", "cap", "chef", "goggles", "party-hat", "scarf", "crown", "top-hat", "non-la", "cowboy", "wizard", "propeller", "graduate", "halo", "fried-egg"]
 
     public init(id: String, avatar: String) {
         let parts = avatar.split(separator: ".", omittingEmptySubsequences: false).map(String.init)

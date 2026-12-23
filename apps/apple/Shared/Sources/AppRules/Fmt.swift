@@ -75,6 +75,8 @@ public enum Fmt {
 
     public static func count(_ n: Int, _ one: String, _ many: String? = nil) -> String { "\(n) \(n == 1 ? one : many ?? one + "s")" }
 
+    public static func share(_ on: Int, of all: Int) -> String { on == 0 ? "None" : on == all ? "All" : "\(on) of \(all)" }
+
     public static func listed(_ names: [String]) -> String {
         guard names.count > 1, let last = names.last else { return names.first ?? "" }
         return "\(names.dropLast().joined(separator: ", ")) and \(last)"
