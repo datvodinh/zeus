@@ -214,6 +214,21 @@ func TestATurnCarriesOutTheModelsToolCallsUntilItAnswers(t *testing.T) {
 	}
 }
 
+func TestASessionWithoutAPromptWaitsForItsFirstMessage(t *testing.T) {
+	t.Parallel()
+	m := newModel(t, msg("end_turn", say("Done.")))
+	p := begin(t, m, &screen{}, func(s *harness.Spec) { s.Prompt = "" })
+	if err := p.Send(t.Context(), "open the settings"); err != nil {
+		t.Fatal(err)
+	}
+	if got := texts(turn(t, p)); len(got) != 1 || got[0] != "Done." {
+		t.Fatalf("messages = %q", got)
+	}
+	if sent := m.sent(); len(sent) != 1 || !strings.Contains(sent[0], "open the settings") {
+		t.Fatalf("the model was asked %q", sent)
+	}
+}
+
 func TestATurnEndsInErrorWhenTheModelCannotAnswer(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ name, reply, want string }{

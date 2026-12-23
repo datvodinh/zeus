@@ -72,10 +72,18 @@ func (c *Conn) write(m map[string]any) error {
 
 // Call sends a request and waits for its result, decoded into out.
 func (c *Conn) Call(ctx context.Context, method string, params any, out any) error {
+	return c.Ask(method, params)(ctx, out)
+}
+
+// Ask sends a request and returns once it is written; what it returns waits for the result, as Call does.
+func (c *Conn) Ask(method string, params any) (wait func(ctx context.Context, out any) error) {
+	failed := func(err error) func(context.Context, any) error {
+		return func(context.Context, any) error { return err }
+	}
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
-		return ErrClosed
+		return failed(ErrClosed)
 	}
 	c.next++
 	id := c.next
@@ -86,20 +94,22 @@ func (c *Conn) Call(ctx context.Context, method string, params any, out any) err
 	if err := c.write(map[string]any{"id": id, "method": method, "params": json.RawMessage(p)}); err != nil {
 		c.drop(id)
 		// A request that cannot be written reaches nobody: the other side is gone even if its output has not ended yet.
-		return fmt.Errorf("%w: %w", ErrClosed, err)
+		return failed(fmt.Errorf("%w: %w", ErrClosed, err))
 	}
-	select {
-	case r := <-ch:
-		if r.err != nil {
-			return fmt.Errorf("%s: %w", method, r.err)
+	return func(ctx context.Context, out any) error {
+		select {
+		case r := <-ch:
+			if r.err != nil {
+				return fmt.Errorf("%s: %w", method, r.err)
+			}
+			if out != nil {
+				return json.Unmarshal(r.result, out)
+			}
+			return nil
+		case <-ctx.Done():
+			c.drop(id)
+			return ctx.Err()
 		}
-		if out != nil {
-			return json.Unmarshal(r.result, out)
-		}
-		return nil
-	case <-ctx.Done():
-		c.drop(id)
-		return ctx.Err()
 	}
 }
 

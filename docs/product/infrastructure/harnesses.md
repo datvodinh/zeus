@@ -19,15 +19,23 @@ type Adapter interface {
     Start(ctx, Spec) (Process, error)
 }
 type Process interface {
-    Items() <-chan Item          // stream events, usage samples, the native session id
+    Items() <-chan Item          // stream events, usage samples, the native session id, the id of a message it has read
     Send(ctx, text) error        // a new turn, or steer the current one
     SetModel(ctx, model) error   // from the next turn
     Interrupt(ctx) error         // stop the turn, keep the session
     Kill(); Wait() error
 }
+type Reader interface {          // a Process that also reads in the middle of a turn, and says when it has read
+    Process
+    SendAs(ctx, id, text) error  // Send for a message with an id; one sent twice is read once
+}
 ```
 
-`Spec` carries the folder, model, first prompt, the native session to resume, an appended system prompt, leased env
+Claude Code is the one `Reader`: it takes a message's id as its `uuid` and answers with `command_lifecycle` lines, of
+which `started` says that the model reads the message with its next request.
+
+`Spec` carries the folder, model, first prompt (a session without one does nothing before its first `Send`, also when
+it goes on with an older one), the native session to resume, an appended system prompt, leased env
 (and a provider key the daemon read from its own environment), an isolated home folder, the `agent` (or
 `coordinator`) MCP server, the hook command, an `Ask` callback for in-protocol approvals, a tool allowlist, and the
 sandbox command prefix. Adapters never import broker or daemon
@@ -65,6 +73,12 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
   variable they inherit and pass the one the run uses on their own (OpenCode through a file), Codex drops
   `OPENAI_API_KEY` and signs in with it over its protocol, and Claude Code inherits the daemon's environment as it is,
   which is how a key or token set there reaches it;
+- gives the CLI 36 minutes for a tool of ours, one more than our MCP server waits itself (35), because a tool can wait
+  for a person: a question, or a step that asks first. Left alone OpenCode gives a tool one minute, Claude Code gives
+  one to a server over HTTP (the coordinator's) and Codex gives five, and an answer that came later reached nobody
+  (measured with Claude Code 2.1.336, Codex 0.179.0 and OpenCode 1.14.33 and 1.19.6 on 2026-12-23). Gemini CLI gives it
+  ten minutes, which ACP has no way to change
+  ([gaps.md](../../engineering/gaps.md#agents-on-their-own-questions-only-contract-16-2026-11-27-broker-built));
 - runs the process in its own process group (`worker/daemon/harness/procgroup`) so a stop kills its children.
 
 ## Sign-ins and limits

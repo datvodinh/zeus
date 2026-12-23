@@ -186,17 +186,3 @@ func said(t *testing.T, items []harness.Item) string {
 	}
 	return strings.Join(out, "|")
 }
-
-// awaitSent waits until the agent has received n messages of a method: a cancel sent before the prompt it cancels
-// reaches the agent is dropped by it.
-func (r *rec) awaitSent(t *testing.T, method string, n int) {
-	t.Helper()
-	deadline := time.Now().Add(30 * time.Second)
-	for time.Now().Before(deadline) {
-		if b, err := os.ReadFile(r.log); err == nil && strings.Count(string(b), `"method":"`+method+`"`) >= n {
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatalf("the agent did not receive %d %s", n, method)
-}

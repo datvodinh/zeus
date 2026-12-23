@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"os/exec"
 	"sort"
@@ -45,16 +44,15 @@ type caps struct {
 	} `json:"mcpCapabilities"`
 }
 
-// Start launches the agent, opens or loads the session and sends the first prompt. ACP has no system prompt, so the
-// instructions lead the first prompt of a new session.
+// Start launches the agent, opens or loads the session and sends the prompt, if there is one. ACP has no system
+// prompt, so the instructions lead the first message of a new session.
 func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
 	p, fresh, err := a.open(ctx, s)
 	if err != nil {
 		return nil, err
 	}
-	prompt := s.Prompt
 	if fresh && s.SystemPrompt != "" {
-		prompt = "Instructions for this session:\n" + s.SystemPrompt + "\n\n" + prompt
+		p.lead = "Instructions for this session:\n" + s.SystemPrompt + "\n\n"
 	}
 	if s.Model != "" {
 		sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -66,9 +64,8 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 		}
 	}
 	p.emit(harness.Item{Session: p.session})
-	if err := p.Send(ctx, prompt); err != nil {
-		p.Kill()
-		return nil, err
+	if s.Prompt != "" {
+		p.send(s.Prompt)
 	}
 	return p, nil
 }
@@ -253,6 +250,8 @@ type proc struct {
 	mu     sync.Mutex
 	active bool
 	queue  []string
+	// lead goes in front of the next message.
+	lead string
 
 	// emu orders every send on items before its close: a turn can still be ending when the agent exits.
 	emu    sync.Mutex
@@ -291,28 +290,39 @@ func (p *proc) why(err error) error {
 
 // Send starts a prompt turn, or queues the message as the next turn while one runs.
 func (p *proc) Send(_ context.Context, text string) error {
-	p.mu.Lock()
-	if p.active {
-		p.queue = append(p.queue, text)
-		p.mu.Unlock()
-		return nil
-	}
-	p.active = true
-	p.mu.Unlock()
-	go p.turn(text) //nolint:gosec // G118: a turn outlives the call that started it
+	p.send(text)
 	return nil
 }
 
-func (p *proc) turn(text string) {
-	for text != "" {
-		p.m.begin()
+func (p *proc) send(text string) {
+	p.mu.Lock()
+	text, p.lead = p.lead+text, ""
+	if p.active {
+		p.queue = append(p.queue, text)
+		p.mu.Unlock()
+		return
+	}
+	p.active = true
+	p.mu.Unlock()
+	go p.turns(p.prompt(text))
+}
+
+// prompt begins a turn. The agent drops a cancel that comes before the prompt, so that is written when this returns.
+func (p *proc) prompt(text string) (end func(ctx context.Context, out any) error) {
+	p.m.begin()
+	return p.c.Ask("session/prompt", map[string]any{
+		"sessionId": p.session,
+		"prompt":    []any{map[string]any{"type": "text", "text": text}},
+	})
+}
+
+// turns waits for a turn to end, and goes on with the messages that came meanwhile.
+func (p *proc) turns(end func(ctx context.Context, out any) error) {
+	for more := true; more; {
 		var res struct {
 			Stop string `json:"stopReason"`
 		}
-		err := p.c.Call(context.Background(), "session/prompt", map[string]any{
-			"sessionId": p.session,
-			"prompt":    []any{map[string]any{"type": "text", "text": text}},
-		}, &res)
+		err := end(context.Background(), &res)
 		reason := "completed"
 		switch {
 		case errors.Is(err, rpc.ErrClosed):
@@ -331,14 +341,16 @@ func (p *proc) turn(text string) {
 			p.emit(harness.Item{Usage: &pb.Usage{Provider: providers[p.harness], Window: "plan", Status: "limited", ResetsMs: resetOf(err.Error(), time.Now()).UnixMilli()}})
 		}
 		p.m.finish(reason)
+		var next string
 		p.mu.Lock()
-		text = ""
-		if len(p.queue) > 0 {
-			text, p.queue = p.queue[0], p.queue[1:]
-		} else {
-			p.active = false
+		if more = len(p.queue) > 0; more {
+			next, p.queue = p.queue[0], p.queue[1:]
 		}
+		p.active = more
 		p.mu.Unlock()
+		if more {
+			end = p.prompt(next)
+		}
 	}
 }
 
@@ -382,92 +394,6 @@ func (p *proc) note(method string, params json.RawMessage) {
 	if json.Unmarshal(params, &n) == nil {
 		p.m.update(n.Update)
 	}
-}
-
-// request answers permission requests through the Inbox's rules; files and terminals stay on our side, so those
-// requests are refused.
-func (p *proc) request(id json.RawMessage, method string, params json.RawMessage) {
-	if method != "session/request_permission" {
-		p.c.Refuse(id, method+" is not supported here")
-		return
-	}
-	var r struct {
-		Tool    toolCall `json:"toolCall"`
-		Options []struct {
-			ID   string `json:"optionId"`
-			Kind string `json:"kind"`
-		} `json:"options"`
-	}
-	_ = json.Unmarshal(params, &r)
-	pick := func(kinds ...string) map[string]any {
-		for _, k := range kinds {
-			for _, o := range r.Options {
-				if o.Kind == k {
-					return map[string]any{"outcome": map[string]any{"outcome": "selected", "optionId": o.ID}}
-				}
-			}
-		}
-		return map[string]any{"outcome": map[string]any{"outcome": "cancelled"}}
-	}
-	if p.noTools {
-		p.c.Respond(id, pick("reject_once", "reject_always"))
-		return
-	}
-	tc := p.m.merged(r.Tool)
-	if tool, ok := agentTool(tc.Title); ok && strings.HasPrefix(tool, "computer_") {
-		// The computer tools ask policy themselves when they act, with the label under the action read then.
-		p.c.Respond(id, pick("allow_once", "allow_always"))
-		return
-	}
-	allow := true
-	if p.ask != nil {
-		allow, _ = p.ask(context.Background(), approvalOf(tc))
-	}
-	if allow {
-		p.c.Respond(id, pick("allow_once", "allow_always"))
-	} else {
-		p.c.Respond(id, pick("reject_once", "reject_always"))
-	}
-}
-
-// approvalOf normalizes a tool call into an approval request.
-func approvalOf(tc toolCall) *pb.Approval {
-	in := map[string]any{}
-	_ = json.Unmarshal(tc.RawInput, &in)
-	str := func(keys ...string) string {
-		for _, k := range keys {
-			if v, ok := in[k].(string); ok && v != "" {
-				return v
-			}
-		}
-		return ""
-	}
-	a := &pb.Approval{Why: tc.Title}
-	switch tc.Kind {
-	case "execute":
-		a.Action, a.Detail = "shell", str("command", "cmd")
-		a.Why = str("description")
-		if a.Detail == "" {
-			a.Detail = tc.Title
-		}
-	case "edit", "delete", "move":
-		a.Action, a.Detail = "file_write", str("filePath", "file_path", "path")
-		if a.Detail == "" && len(tc.Locations) > 0 {
-			a.Detail = tc.Locations[0].Path
-		}
-	case "read", "search":
-		a.Action, a.Detail = "file_read", str("filePath", "file_path", "path", "pattern")
-	case "fetch":
-		a.Action = "network"
-		if u, err := url.Parse(str("url")); err == nil && u.Host != "" {
-			a.Detail = u.Host
-		} else {
-			a.Detail = str("query")
-		}
-	default:
-		a.Action, a.Detail = "capability", tc.Title+" "+string(tc.RawInput)
-	}
-	return a
 }
 
 func lastLines(s string, n int) string {

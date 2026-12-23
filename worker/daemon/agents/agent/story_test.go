@@ -142,8 +142,11 @@ func (w *world) rests() bool {
 		}
 	}
 	c := s.last
-	if c == nil {
+	switch {
+	case c == nil:
 		return true
+	case c.again:
+		return false
 	}
 	if a := c.a; s.stay == nil {
 		// The last stay may never have begun there.

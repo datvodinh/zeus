@@ -32,6 +32,10 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P2: the keeper
 
+- [x] P2.0 The adapters: a session opens without a message, Claude Code says which messages it has read
+      (`harness.Reader`), an interrupt right behind a message is not lost, and every CLI that can be told waits long
+      enough for our tools. Tests: the adapters' own. 2026-12-23. Checked against the real Claude Code, Codex and
+      OpenCode.
 - [ ] P2.1 The process: programs, records, orders. Tests: T.7, T.8.
 - [ ] P2.2 Calls that wait: tools, hooks, approvals, hosts, credentials. Tests: T.9.
 - [ ] P2.3 What a program talks to: tool socket, way out, SSH agent, the push gate's bytes. Tests: T.9, T.12.

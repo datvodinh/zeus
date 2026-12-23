@@ -83,6 +83,7 @@ func fakeClaude(mode string) int {
 		}
 		var in struct {
 			Type      string `json:"type"`
+			UUID      string `json:"uuid"`
 			RequestID string `json:"request_id"`
 			Request   struct {
 				Subtype string `json:"subtype"`
@@ -118,10 +119,18 @@ func fakeClaude(mode string) int {
 			}
 			turn++
 			id := fmt.Sprintf("msg%d", turn)
+			lifecycle := func(state string) {
+				if in.UUID != "" {
+					say(map[string]any{"type": "command_lifecycle", "command_uuid": in.UUID, "state": state})
+				}
+			}
+			lifecycle("queued")
+			lifecycle("started")
 			say(map[string]any{"type": "system", "subtype": "init", "session_id": "fake-session"})
 			_, _ = out.WriteString("this line is not JSON\n")
 			say(map[string]any{"type": "assistant", "message": map[string]any{"id": id, "content": []any{map[string]any{"type": "text", "text": "echo: " + text}}}})
 			say(map[string]any{"type": "result", "duration_ms": 5, "usage": map[string]any{"input_tokens": 3, "output_tokens": 4}})
+			lifecycle("completed")
 		}
 	}
 	return 0
