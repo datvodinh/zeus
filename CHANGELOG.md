@@ -5,6 +5,21 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.4 (2026-12-23)
+
+### Everywhere
+
+- What you write to a thread is no longer lost when its computer goes away before the agent has begun on it. The agent
+  gets your words when the computer is back, or on the computer the thread moves to. Until now it was given the
+  thread's goal again.
+- A thread that starts again after a restart, a pause, a failure or a change of agent is told its checklist too.
+
+### Daemon
+
+- A thread whose computer stopped while its folder was being made has every file when it goes on: the folder is made
+  again, with the work it brought from another computer. Until now it could go on with most files missing.
+- A checkout that a stopped git left locked is unlocked by the next thread that needs it.
+
 ## 1.24.3 (2026-12-23)
 
 ### Everywhere
