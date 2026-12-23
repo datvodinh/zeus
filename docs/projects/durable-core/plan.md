@@ -46,7 +46,7 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 
 | Part | Work | Done when |
 | --- | --- | --- |
-| P1 | **The core.** Lines, items, `Read`, `Next` and the note to the next program, as pure functions, with made-up stories as property tests | Tests T.1 to T.6 pass; each rule's test fails when the rule is taken out |
+| P1 | **The core.** Lines, items, `Read`, `Next`, the note to the next program and the loop around them, with made-up stories as property tests | Tests T.1 to T.6 and T.42 to T.47 pass; each rule's test fails when the rule is taken out |
 | P2 | **The keeper.** `daemon keep`: hosts a harness adapter, its tool socket, its way out and its SSH agent; numbered records, orders with ids; a control group on Linux, a session on macOS, a group of its own on Windows | T.7 to T.13 pass on Linux, macOS and Windows |
 | P3 | **What a stay has on its computer** comes out of `runner`: folder, lease, env file, project files, way out, sign-in, desktops, briefs, tools, checkpoints, used by both cores | The daemon's tests and the end-to-end suite pass, unchanged |
 | P4 | **Threads on the new core.** The journal in SQLite, the loop, the mailbox (`agent_mail`), the copy of the lines (`agent_lines`), the wire, the switch per project | The whole Go and web end-to-end suite passes with the new core on; T.14 to T.24 pass |
@@ -58,16 +58,53 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 
 ### P1: the core
 
-`shared/agent/`: used by the daemon, and by the project side for what a line means.
+`worker/daemon/agents/agent/`, used by the daemon only: the project side needs of a line what stands outside its body
+(below, P4). It does no work of its own: disk, box, connection and clock are given to it.
 
-- `line.go`: the kinds of line, as Go types over the wire messages of P4.
-- `read.go`: a journal as a state: what waits, what a turn took and did not finish, the sessions and how far each
-  knows, limits, failures, cuts, what the last program is and where in its records the journal is.
-- `next.go`: `Next`, and nothing else that decides.
-- `note.go`: what the next program is told.
-- `story_prop_test.go`: a computer, a keeper, harnesses that behave badly, a project side and a connection, all made
-  up, driven by random events. After every story: every message was answered once, in order; every step was done once;
-  nobody waits for something that will not come.
+| File | Holds |
+| --- | --- |
+| `line.go` | The kinds of line and of item, and how a turn ends |
+| `box.go` | What a keeper is told (`Order`) and what it says (`Record`) |
+| `read.go` | `State`: a journal read line by line. What waits, what a turn took and did not finish, the open calls, the sessions and how far each knows, what was lost in a row |
+| `next.go` | `Next`: the one thing to do now, and every limit. Nothing else decides |
+| `talk.go`, `note.go` | A journal as another program reads it, and what the next one is told of it |
+| `agent.go`, `act.go`, `hear.go`, `begin.go` | `Agent`, the loop: it writes a line, does what follows from it, and asks `Next` again. `Begin` starts a stay, `Load` goes on with one after a restart |
+
+- **Lines first.** What an agent hears is read into the state, the lines go on the disk together, and only then the
+  orders, calls and answers that follow from them go out. After a restart each of those is given again under its id.
+- **An agent that met an error is thrown away.** The daemon reads the journal again and goes on, the same as after a
+  crash, so there is one way back and it is used often.
+- **Three clocks.** The time of day is for people. How long an agent has waited is added up while its computer is
+  awake. When something happened in a box is counted from when the box was made, since that says what a session holds.
+- **The stories** (T.1): computers with daemons, keepers, harnesses and their session files, a project side and a
+  person, all made up, on one clock, driven by drawn events. The model in them does what a good one would, and only
+  from what it was told. At the end everything heals, and then: every message was answered once, in order; every step
+  and call was done once; every program that began a turn knew the whole journal; nobody waits.
+
+Run on 2026-12-23: 1,800,000 made-up stories, and 141 rules of the code taken out one at a time, each noticed by a test
+at the size that runs every time.
+
+### What the core asks of the parts around it
+
+Found by the stories. Each is a rule of the part that is named.
+
+| Part | Rule |
+| --- | --- |
+| Keeper | Each order is done once by its id, and `Did` is recorded for a start, a turn, a text and an interrupt. A start that fails is an end with its reason |
+| Keeper | An interrupt names the last record the daemon knew (`Order.Heard`). It is for the turn that ran then: when a turn has ended since, it is dropped. An interrupted turn ends as "interrupted", also where the harness says "error" |
+| Keeper | To a daemon that comes back it says which calls and questions wait, and which texts its program has not read |
+| Keeper | `Record.Ms` counts from when the box was made. Its file is on the disk within a second; on an orderly shutdown of the computer it ends its program, writes that down and syncs |
+| Adapters | A program does nothing before its first text, also when it goes on with a session. It says when it has read a text (Claude Code: `command_lifecycle` "started", for a message sent with a `uuid`); one that cannot is not given texts in the middle of a turn |
+| Daemon | A box is heard to its last record before the agent is told that it is lost, and before it is told that it was found again |
+| Daemon | An older stay on the same computer ends first, its box heard to the end, and only then the next one begins; again and again while the disk is full |
+| Daemon | A folder goes back to what the journal says when a stay begins `Fresh`: another computer went on, so what was done here since is not the agent's |
+| Daemon | The project's files are written out before a turn is given, staged when it ended, and a checkpoint follows |
+| Project side | A stay is assigned with everything that waits. A stay that only heard of it later could be over before it did, and the next one too |
+| Project side | Whenever something is said, everything that waits goes out, in order, in one message: one item alone could overtake an older one that was lost |
+| Project side | At every hello of a computer it says how far it has the journal. That can be less than before |
+| Project side | Lines of a stay that is not the latest are refused. A call is carried out once its line is there, for the latest stay, once for each id, and not at all when a turn has ended since whose end does not list it |
+| Project side | It keeps a call and its answer until a line has the answer (`Got`) or the end of a turn does not list it (`Waits`). When the thread is on no computer by then, or leaves the one it is on, it is given one again |
+| Project side | When a stay is over it forgets a waiting change of model, since the next begins with it, and a waiting stop of a thread that is idle. A turn that ends with `More`, or with something in the mailbox, leaves the thread working |
 
 ### P2: the keeper
 
@@ -75,17 +112,18 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 
 | Order | Does |
 | --- | --- |
-| `from <n>` | Sends every record after `n`, then each new one |
+| `from <n>` | Sends every record after `n`, then what waits and what was not read, then each new record |
 | `start` | Starts a program: the adapter's name and its `Spec`, with an id |
-| `send`, `interrupt`, `model` | What `harness.Process` has, each with an id and done once |
-| `answer` | Answers a call; what it says is in no record |
+| `send`, `interrupt` | What `harness.Process` has, each with an id and done once. A `send` changes to its model first |
+| `reply` | Answers a call; what it says is in no record |
 | `hide` | The values to hide from now on |
 | `have <n>` | The journal has the records up to `n`, so they can go |
-| `stop`, `end` | Ends the program; ends the box |
+| `kill`, `shut` | Ends the program; ends the box |
 | `ping` | Answered at once. A keeper that does not is taken for hung and ended |
 
-Records: a program's items (as `harness.Item`), a call (tool, hook, host, approval, credential), a call that nobody
-waits for any more, an order that was carried out, a program's end.
+Records: a program's items (as `harness.Item`), a text it has read, a call (tool, hook, host, approval, credential), a
+call that nobody waits for any more, an order that was carried out, a program's end. Each has its number and the
+milliseconds since the box was made.
 
 - **Its own control group.** On Linux with a user's systemd the daemon starts it with `systemd-run --user --scope`,
   which needs no change to a unit that is already installed; ending it is `cgroup.kill`. Without systemd it is a
@@ -99,8 +137,9 @@ waits for any more, an order that was carried out, a program's end.
 
 ### P4: threads on the new core
 
-The daemon's side, `worker/daemon/agents/`: one file `agents.db` in the state folder (SQLite in WAL mode, every write
-on the disk before it counts), one journal for each agent, one loop for each agent that is here.
+The daemon's side, `worker/daemon/agents/`, around the core of P1: one file `agents.db` in the state folder (SQLite in
+WAL mode, every write on the disk before it counts), one journal for each agent, one goroutine for each agent that is
+here.
 
 The project side:
 
@@ -109,21 +148,22 @@ The project side:
 | `projects.core` | 0 or 1: which core the project's agents use |
 | `agent_mail` | What was said to an agent and is in no line of its journal yet: id, agent, order, item |
 | `agent_lines` | The copy of each journal: agent, number, stay, line |
-| `agent_calls` | A stay's calls and their answers, so that one sent again is not carried out again; gone with the stay |
+| `agent_calls` | The calls that an agent still wants, with their answers, so that one sent again is not carried out again. They outlive a stay |
 
 The wire, additions to `runs.proto` and `frames.proto`:
 
 | Message | What for |
 | --- | --- |
 | `DaemonHello` fact `agents` | This daemon has the new core |
-| `RunAssigned.core`, `.lines` | Use the new core; how far the project side has the journal |
+| `RunAssigned.core`, `.lines`, `.items` | Use the new core; how far the project side has the journal; what waits for the agent |
 | `JournalGet` {run, after} | A computer asks for the lines it does not have |
-| `RunInput.id`, `.item` | The item, with its id. Sent again until its line is here |
-| `RunLines` {run, after, lines} | The journal's new lines. Answered with the last number stored. A line that has an event for the apps carries it |
+| `RunInput.items` | Everything that waits, each with its id. Sent again until its line is here |
+| `RunLines` {run, after, lines} | The journal's new lines. Answered with the last number stored |
 | `call` on `AgentToolCall`, `ApprovalAsk`, `LeaseGet`, `GitCredentialGet` | The call's id |
 
-A line is opaque to everything but the agent's computer, but for its number, its stay, the event it has for the apps
-and the ids of the messages it shows as received. That is what stage 3 seals.
+A line is opaque to everything but the agent's computer, but for its number, its stay, the event it has for the apps,
+the id of the item or answer it shows as received (`Got`), and at a turn's end whether another turn follows (`More`) and
+which results the agent still wants (`Waits`). The rest is what stage 3 seals.
 
 ### Later stages
 
@@ -151,8 +191,14 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.2 | P1 | A journal read twice, or in two pieces, says the same | `TestAJournalSaysTheSameHoweverItIsRead` |
 | T.3 | P1 | An agent never waits for something that will not come | `TestNobodyWaitsForever` |
 | T.4 | P1 | A program that hangs, dies or does nothing is started again, and after the limit the thread fails | `TestAProgramThatDoesNotWorkIsNotForever` |
-| T.5 | P1 | What a new program is told holds every word it does not know, and nobody can write the note's mark | `TestTheNoteTellsWhatTheSessionDoesNotKnow` |
+| T.5 | P1 | What a new program is told holds every word it does not know, and nobody can write the note's mark | `TestTheNoteTellsWhatTheSessionDoesNotKnow`, `TestNobodyElseCanWriteANote` |
 | T.6 | P1 | A limit, a pause and a switch keep what was open | `TestWhatWasOpenStaysOpen` |
+| T.42 | P1 | The project side gets every line in order, whatever becomes of the connection and of its own copy | `TestTheProjectSideGetsEveryLine` |
+| T.43 | P1 | A daemon that ends between any two things is followed by one that gives the last order again, and nothing else | `TestTheNextDaemonGoesOn` |
+| T.44 | P1 | A stay begins with one journal, whatever lines its computer and the project side have | `TestAStayBeginsWithOneJournal` |
+| T.45 | P1 | What a program reads late or begins by itself is taken for what it is | `TestWhatAProgramDoesByItself` |
+| T.46 | P1 | The apps hear of every end once, and of nothing they did not see begin | `TestTheAppsHearOfEveryEnd` |
+| T.47 | P1 | A stop is for everything the agent was about to do, a message that wants to be first only for the turn | `TestWhatAStopEnds` |
 | T.7 | P2 | A program goes on while its daemon is replaced, and the next daemon hears everything once | `TestAProgramOutlivesItsDaemon` |
 | T.8 | P2 | An order sent twice is carried out once | `TestAnOrderSentTwiceIsDoneOnce` |
 | T.9 | P2 | A call waits through any number of daemons and is answered once | `TestACallWaitsForTheNextDaemon` |

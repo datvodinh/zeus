@@ -138,6 +138,7 @@ worker/
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
     link/          the broker connection every part shares: Call, HTTPClient, Life
     runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    agents/agent/  the new core of an agent, its journal and what to do next; nothing runs it yet (projects/durable-core)
     pushgate/  bucket/  remote/  capture/  snapshots/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script

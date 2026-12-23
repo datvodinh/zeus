@@ -13,17 +13,22 @@ with its date and a note on what was done, or why its shape changed.
 
 - [x] P0.1 A coordinator's turn outlives its connection. 2026-12-23,
       [pull request 297](https://github.com/datvodinh/zeus/pull/297), contract v1.93.
-- [ ] P0.2 A broker that hangs starts itself again. [Pull request 298](https://github.com/datvodinh/zeus/pull/298).
-- [ ] P0.3 A thread's folder is whole or made again, and what you wrote waits for an agent.
-      [Pull request 299](https://github.com/datvodinh/zeus/pull/299).
+- [x] P0.2 A broker that hangs starts itself again. 2026-12-23,
+      [pull request 298](https://github.com/datvodinh/zeus/pull/298).
+- [x] P0.3 A thread's folder is whole or made again, and what you wrote waits for an agent. 2026-12-23,
+      [pull request 299](https://github.com/datvodinh/zeus/pull/299).
 
 ## P1: the core
 
-- [ ] P1.1 Lines, items and `Read`. Tests: T.2.
-- [ ] P1.2 `Next`. Tests: T.1, T.3, T.4, T.6.
-- [ ] P1.3 The note to the next program. Tests: T.5.
-- [ ] P1.4 The world of the made-up stories: computers, keepers, harnesses, a project side, connections. Tests: T.1 to
-      T.4.
+- [x] P1.1 Lines, items and `Read`. Tests: T.2. 2026-12-23. In `worker/daemon/agents/agent`, not in `shared/`: the
+      project side needs only what stands outside a line's body.
+- [x] P1.2 `Next`. Tests: T.1, T.3, T.4, T.6. 2026-12-23. The limits are 5 minutes to start, 30 without a word and 3
+      hours in a step; the first plan had 5 and 45, and a model can think for longer than 5.
+- [x] P1.3 The note to the next program. Tests: T.5. 2026-12-23.
+- [x] P1.4 The world of the made-up stories: computers, keepers, harnesses, a project side, connections. Tests: T.1.
+      2026-12-23.
+- [x] P1.5 The loop around `Next`, and how a stay begins. Tests: T.1, T.42 to T.47. 2026-12-23. Planned for P4, moved
+      here so that the stories run what the daemon will run.
 
 ## P2: the keeper
 
