@@ -30,11 +30,13 @@ test("the newest is first, each says who and for how long, and Restore puts one 
   await waitFor(() => expect(c.sentOf("fileRestore")).toEqual([{ project: "p1", path: ".trash/new.md" }]));
 });
 
-test("a held row can be deleted for good", async () => {
+test("a held row can be deleted for good: it goes at once and is sent when Undo has passed", async () => {
+  localStorage.setItem("e2eUndoSeconds", "0.05");
   const c = client();
   renderScreen(<Trash project="p1" />, { client: c });
   fireEvent.contextMenu((await screen.findAllByTestId("file-row"))[1] as HTMLElement);
   await userEvent.click(screen.getByTestId("hold-delete-now"));
+  expect(screen.getAllByTestId("file-row")).toHaveLength(1);
   await waitFor(() => expect(c.sentOf("fileDelete")).toEqual([{ project: "p1", path: ".trash/old.md" }]));
 });
 

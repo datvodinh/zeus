@@ -65,11 +65,11 @@ test("a machine is added with the agents you leave on, and with what it does for
   expect(screen.getByRole("dialog", { name: "Agents" })).toBeTruthy();
   await user.click(screen.getByRole("switch", { name: "Codex" }));
   await user.click(screen.getByTestId("sheet-back"));
-  expect(screen.getByTestId("approve-agents").textContent).toBe("AgentsAll");
+  expect(screen.getByTestId("approve-agents").textContent).toBe("Agents1 of 2");
   await user.click(screen.getByTestId("approve-add"));
   await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "new", decision: "approve", harnesses: ["claude-code", "codex"], role: "" },
+    { machine: "new", decision: "approve", harnesses: ["claude-code"], role: "" },
     { machine: "new", decision: "update", description: "Builds the site" },
   ]);
 });

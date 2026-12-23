@@ -1,7 +1,7 @@
 import type { MachineVm } from "@app/client";
 import type { Machine } from "@app/protocol";
 import { Row, Rows, Toggle } from "@app/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Page } from "../../../components/chrome/Page.tsx";
 import { SavedRow, SavedWords } from "../../../components/form/SavedField.tsx";
 import { WordRows } from "../../../components/form/WordRows.tsx";
@@ -35,9 +35,14 @@ export function DetailsPage({
   const hosted = projects.filter((p) => m.hostedProjects.includes(p.id));
   const h = info?.hardware;
   const seen = m.lastSeenMs ? age(m.lastSeenMs) : "Never";
+  const last = useRef<Promise<unknown>>(Promise.resolve());
   const save = async (change: Change) => {
+    const sent = last.current.then(() =>
+      c.request("machineDecide", { machine: m.id, decision: "update", ...change }),
+    );
+    last.current = sent.catch(() => {});
     try {
-      await c.request("machineDecide", { machine: m.id, decision: "update", ...change });
+      await sent;
       reload();
       return true;
     } catch (e) {

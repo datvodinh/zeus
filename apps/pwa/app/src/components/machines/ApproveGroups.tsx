@@ -13,7 +13,6 @@ export function ApproveGroups({ approve, children }: { approve: Approve; childre
   const m = approve.machine;
   if (!m) return null;
   if (approve.agents) return <ApproveAgents approve={approve} />;
-  const on = approve.offered.filter((h) => approve.on.includes(h)).length;
   return (
     <div className="joins" data-testid="approve-machine">
       <p className="q">{m.fingerprint ? "Does it show this code?" : `Add ${m.name}?`}</p>
@@ -31,7 +30,7 @@ export function ApproveGroups({ approve, children }: { approve: Approve; childre
         {approve.threads && (
           <Row
             label="Agents"
-            value={<span className="num">{countWord(on, approve.offered.length)}</span>}
+            value={<span className="num">{countWord(approve.on.length, approve.offered.length)}</span>}
             go
             onClick={() => approve.setAgents(true)}
             testId="approve-agents"

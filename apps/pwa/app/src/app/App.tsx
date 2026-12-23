@@ -17,7 +17,7 @@ import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useSettings } from "../hooks/useSettings.ts";
-import { navigate, tabPaths, usePath } from "../lib/router.ts";
+import { isTab, navigate, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
 import { FirstSteps } from "./FirstSteps.tsx";
 import { Hosts } from "./Hosts.tsx";
@@ -217,7 +217,7 @@ function Shell() {
   const [newProject, setNewProject] = useState(false);
   const { refresh } = useAuth();
   useDeletedProjects();
-  useEdgeBack(!wide && !tabPaths.has(path));
+  useEdgeBack(!wide && !isTab(path));
   useEffect(() => {
     if (conn === "signed_out") void refresh();
   }, [conn, refresh]);

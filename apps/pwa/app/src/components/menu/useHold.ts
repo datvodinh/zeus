@@ -3,6 +3,8 @@ import { type MenuContent, openMenu } from "./menu.ts";
 
 export const holdMs = 450;
 
+const taken = new WeakSet<Event>();
+
 function swallow(ev: Event) {
   if (ev.target instanceof Element && ev.target.closest("[role^=menu]")) return;
   ev.preventDefault();
@@ -71,8 +73,8 @@ export function useHold(content: (el: HTMLElement) => MenuContent | null): HoldP
     },
     onPointerDown: (e) => {
       touch.current = e.pointerType !== "mouse";
-      if (!touch.current) return;
-      e.stopPropagation();
+      if (!touch.current || taken.has(e.nativeEvent)) return;
+      taken.add(e.nativeEvent);
       const el = e.currentTarget;
       start.current = { x: e.clientX, y: e.clientY };
       clearTimeout(timer.current);

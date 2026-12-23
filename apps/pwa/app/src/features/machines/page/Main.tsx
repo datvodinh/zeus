@@ -141,8 +141,6 @@ function RunsThreads({ m }: { m: MachineVm }) {
       .request("machineDecide", {
         machine: m.id,
         decision: "update",
-        harnesses: m.harnesses,
-        hostScripts: m.hostScripts,
         role: on ? (m.desktops ? "computer" : "code") : "coordinator",
       })
       .catch((e: Error) => toast(e.message));

@@ -135,6 +135,17 @@ test("a project lost with its removed machine is read only: the reason and Archi
   expect(location.pathname).toBe("/");
 });
 
+test("a chat that can't be read while its machine is off says where its messages are, and offers no first one", () => {
+  const c = client();
+  c.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "Studio", online: false })] });
+  c.chats.set("p1", chatView({ loaded: true }));
+  show(c);
+  expect(screen.getByTestId("new-chat").textContent).toContain(
+    "Its messages are on Studio, which is offline.",
+  );
+  expect(screen.queryByTestId("first-messages")).toBeNull();
+});
+
 test("a chat with nothing in it offers first messages, and one press sends it", async () => {
   const c = client();
   c.chats.set("p1", chatView({ loaded: true }));

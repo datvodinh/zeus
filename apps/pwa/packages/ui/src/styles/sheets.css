@@ -19,7 +19,7 @@
   left: 8px;
   right: 8px;
   bottom: max(8px, var(--keys, 0px));
-  z-index: 71;
+  z-index: 70;
   max-width: 560px;
   max-height: calc(100% - 54px - env(safe-area-inset-top, 0px));
   margin: 0 auto;
@@ -299,9 +299,12 @@
   }
 }
 
+.dim.clear.pops {
+  z-index: 70;
+}
 .pop {
   position: fixed;
-  z-index: 81;
+  z-index: 70;
   width: 340px;
   max-height: calc(100% - 80px);
   border-radius: var(--r-ask);

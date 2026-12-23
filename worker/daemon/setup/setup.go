@@ -59,8 +59,8 @@ func List(e Env) []*pb.SetupItem {
 	}
 	if len(e.Harnesses) == 0 {
 		out = append(out, &pb.SetupItem{
-			Key: "harness", Title: "It can't run a coordinator yet",
-			Text: "Install Claude Code, Codex or another harness CLI for the account " + e.User + ".",
+			Key: "harness", Title: "It can't run projects yet",
+			Text: "Install Claude Code, Codex or another agent for the account " + e.User + ".",
 		})
 	}
 	return out

@@ -122,7 +122,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
     >
       <div className="feed end" data-testid="chat-feed">
         {blank ? (
-          <NewChat name={p?.name ?? ""} look={look} />
+          <NewChat name={p?.name ?? ""} look={look} away={host.away ? host.name : ""} />
         ) : (
           <Feed
             items={chat.items}

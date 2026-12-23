@@ -19,12 +19,17 @@ function offeredBy(m: WaitingMachine): string[] {
   );
 }
 
+const allowed = (offered: string[], on: string[]): string[] => {
+  if (on.length === offered.length) return [];
+  return on.length > 0 ? on : ["script"];
+};
+
 /** What you choose for a computer that asks to join: its agents, and whether Agents is open. */
 export function useApprove(machine: WaitingMachine | undefined, onApproved?: (name: string) => void) {
   const c = useClient();
   // An owner with no passkey passes step-up, so only an owner with one is asked for it.
   const passkey = (useAuth().auth.passkeys ?? 0) > 0;
-  const [on, setOn] = useState<string[]>([]);
+  const [off, setOff] = useState<string[]>([]);
   const [agents, setAgents] = useState(false);
   // Off: the computer runs coordinators only, so its agents don't apply.
   const [threads, setThreads] = useState(true);
@@ -34,10 +39,10 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
     setAgents(false);
     setThreads(true);
     setErr("");
-    setOn(machine ? offeredBy(machine).filter((h) => h !== "codex") : []);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- start over only when another computer asks
+    setOff([]);
   }, [id]);
   const offered = machine ? offeredBy(machine) : [];
+  const on = offered.filter((h) => !off.includes(h));
   const decide = async (decision: "approve" | "revoke") => {
     if (!machine) return;
     setErr("");
@@ -46,7 +51,7 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
         c.request("machineDecide", {
           machine: machine.id,
           decision,
-          harnesses: decision === "approve" ? offered.filter((h) => on.includes(h)) : [],
+          harnesses: decision === "approve" ? allowed(offered, on) : [],
           role: decision === "approve" && !threads ? "coordinator" : "",
         });
       // Approving trusts the computer with runs and secrets, so the broker asks for the passkey; removing never does.
@@ -60,7 +65,7 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
     machine,
     offered,
     on,
-    toggle: (h: string, x: boolean) => setOn((was) => (x ? [...was, h] : was.filter((y) => y !== h))),
+    toggle: (h: string, x: boolean) => setOff((was) => (x ? was.filter((y) => y !== h) : [...was, h])),
     agents,
     setAgents,
     threads,

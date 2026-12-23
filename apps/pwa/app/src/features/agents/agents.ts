@@ -1,5 +1,6 @@
 import type { MachineVm, UsageVm } from "@app/client";
-import type { Agent, CoordinatorHost, Machine, MachineSignIn } from "@app/protocol";
+import type { Agent, CoordinatorHost, Machine, MachineSignIn, Settings } from "@app/protocol";
+import { keptOff } from "../../components/agents/allow.ts";
 import { signsIn } from "../../components/agents/SignInSheet.tsx";
 import { signInOn } from "../../components/agents/signs.ts";
 import { clock } from "../../lib/format.ts";
@@ -29,9 +30,10 @@ export interface Found {
 export interface AgentVm {
   harness: string;
   name: string;
-  record: Agent | undefined;
+  record: Agent;
   host: number;
   on: Found[];
+  off: MachineVm[];
   limits: Limits;
   out: boolean;
   line: string;
@@ -39,6 +41,7 @@ export interface AgentVm {
 
 export interface Known {
   records: Agent[];
+  settings: Settings | undefined;
   hosts: CoordinatorHost[];
   fleet: MachineVm[];
   machines: Machine[];
@@ -74,10 +77,11 @@ export function busyWords(hosts: CoordinatorHost[], i: number, modelName: (id: s
   return `Steps in when ${same ? modelName(before.model) : shortName(before.harness)} is busy`;
 }
 
+const places = (on: { name: string }[]) => (on.length === 1 ? on[0]?.name : `${on.length} machines`);
+
 function placesOf(on: Found[]): string {
   const signed = on.filter((m) => m.sign?.state === "yes");
-  const some = signed.length > 0 ? signed : on;
-  return some.length === 1 ? `On ${some[0]?.name}` : `On ${some.length} machines`;
+  return `On ${places(signed.length > 0 ? signed : on)}`;
 }
 
 function lineOf(a: Omit<AgentVm, "line">, k: Known): string {
@@ -85,36 +89,54 @@ function lineOf(a: Omit<AgentVm, "line">, k: Known): string {
   if (a.host >= 0 && k.hosts[a.host]?.noLogin) return "No machine is signed in";
   if (a.host === 0) return "Runs your projects";
   if (a.host > 0) return busyWords(k.hosts, a.host, k.modelName);
-  if (a.on.length === 0) return "Not on a machine yet";
+  if (a.on.length === 0) return a.off.length > 0 ? `Found on ${places(a.off)}` : "Not on a machine yet";
   return a.out ? "Not signed in" : placesOf(a.on);
 }
 
 const rank = (a: AgentVm) => {
   if (a.host >= 0) return a.host;
-  if (a.on.length === 0) return 300;
+  if (a.on.length === 0) return a.off.length > 0 ? 250 : 300;
   return a.out ? 200 : 100;
 };
 
 export function agentsOf(k: Known): AgentVm[] {
   const all = order.map((harness) => agentOf(k, harness));
   return all
-    .filter((a) => !rare.has(a.harness) || a.record || a.on.length > 0)
+    .filter((a) => !rare.has(a.harness) || a.record.id || a.on.length + a.off.length > 0)
     .toSorted((a, b) => rank(a) - rank(b));
 }
 
+function fresh(harness: string, s: Settings | undefined): Agent {
+  const free = s?.agentMode !== "ask_every";
+  return {
+    $typeName: "protocol.v1.Agent",
+    id: "",
+    harness,
+    model: "",
+    machines: [],
+    maxParallel: s?.maxParallelPerSubscription || 3,
+    autoTests: free,
+    autoEdits: free,
+    autoPackages: false,
+  };
+}
+
 function agentOf(k: Known, harness: string): AgentVm {
-  const on = k.fleet
-    .filter((m) => m.status === "approved" && m.harnesses.includes(harness))
+  const infoOf = (m: MachineVm) => k.machines.find((x) => x.id === m.id);
+  const joined = k.fleet.filter((m) => m.status === "approved");
+  const on = joined
+    .filter((m) => m.harnesses.includes(harness))
     .map((m) => {
-      const info = k.machines.find((x) => x.id === m.id);
+      const info = infoOf(m);
       return { id: m.id, name: m.name, sign: info && signInOn(info, harness) };
     });
   const a = {
     harness,
     name: agentName(harness),
-    record: k.records.find((r) => r.harness === harness),
+    record: k.records.find((r) => r.harness === harness) ?? fresh(harness, k.settings),
     host: k.hosts.findIndex((h) => h.harness === harness),
     on,
+    off: joined.filter((m) => keptOff(m, infoOf(m)).includes(harness)),
     limits: limitsOf(k.usage, harness, k.now),
     out: on.length > 0 && signsIn(harness) && on.every((m) => m.sign?.state === "no"),
   };

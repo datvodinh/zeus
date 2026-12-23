@@ -1,7 +1,7 @@
 import { Badge, cx, Icon, IconButton, type IconName } from "@app/ui";
 import type { CSSProperties } from "react";
 import { useInboxCount } from "../features/inbox/index.ts";
-import { navigate, tabPaths } from "../lib/router.ts";
+import { isTab, navigate } from "../lib/router.ts";
 
 const tabs: [string, IconName, string][] = [
   ["/", "chats", "Projects"],
@@ -12,7 +12,7 @@ const tabs: [string, IconName, string][] = [
 
 export function PhoneTabs({ path }: { path: string }) {
   const count = useInboxCount();
-  if (!tabPaths.has(path) || path === "/search") return null;
+  if (!isTab(path)) return null;
   const at = tabs.findIndex(([to]) => to === path || (to !== "/" && path.startsWith(`${to}/`)));
   return (
     <div className="bar" data-testid="tab-bar">

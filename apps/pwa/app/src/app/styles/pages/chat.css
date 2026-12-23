@@ -26,6 +26,11 @@
 .center.first > .t-title {
   margin-top: 16px;
 }
+.center.first > .t-body {
+  margin-top: 6px;
+  text-align: center;
+  text-wrap: balance;
+}
 [data-desk] .center.first {
   bottom: 130px;
 }

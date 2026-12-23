@@ -10,4 +10,7 @@ export function planOf(s: MachineSignIn | undefined): string {
 export const signInOn = (m: Machine, harness: string): MachineSignIn | undefined =>
   m.signIns.find((s) => s.harness === harness);
 
-export const signedIn = (m: Machine, harness: string): boolean => signInOn(m, harness)?.state === "yes";
+export function readyOn(machines: Machine[], harness: string): Machine | undefined {
+  const state = (m: Machine) => signInOn(m, harness)?.state;
+  return machines.find((m) => state(m) === "yes") ?? machines.find((m) => state(m) !== "no");
+}

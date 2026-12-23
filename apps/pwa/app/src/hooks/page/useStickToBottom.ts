@@ -34,7 +34,7 @@ export function useStickToBottom(dep: unknown) {
     el.addEventListener("unfolds", unfolds);
     const sized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(follow);
     sized?.observe(el);
-    if (el.firstElementChild) sized?.observe(el.firstElementChild);
+    if (el.firstElementChild) sized?.observe(el.firstElementChild, { box: "border-box" });
     return () => {
       el.removeEventListener("scroll", scrolled);
       el.removeEventListener("unfolds", unfolds);

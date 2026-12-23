@@ -4,13 +4,7 @@ import { download, isDir, readOnly } from "../../../components/files/words.ts";
 import type { MenuContent } from "../../../components/menu/menu.ts";
 import { removeFile } from "../removing.ts";
 
-export function fileMenu(
-  c: Client,
-  project: string,
-  e: FileEntry,
-  open: () => void,
-  git: boolean,
-): MenuContent {
+export function fileMenu(c: Client, project: string, e: FileEntry, open: () => void): MenuContent {
   const first = { label: "Open", onSelect: open, testId: "hold-open-file" };
   if (isDir(e)) return { testId: "file-menu", items: [first] };
   return {
@@ -25,7 +19,7 @@ export function fileMenu(
               label: "Delete",
               danger: true,
               divider: true,
-              onSelect: () => void removeFile(c, project, e.path, git),
+              onSelect: () => removeFile(c, project, e),
               testId: "hold-delete-file",
             },
           ]),

@@ -1,11 +1,10 @@
 import type { Schedule } from "@app/protocol";
 import { useState } from "react";
+import { Empty } from "../../components/chrome/Empty.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
-import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { usePress } from "../../hooks/page/usePress.ts";
 import { useWideWindow } from "../../hooks/page/useWide.ts";
-import { useLook } from "../../hooks/useLook.ts";
 import { navigate } from "../../lib/router.ts";
 import { HeldSlot } from "./HeldSlot.tsx";
 import { NewScheduleSheet } from "./NewScheduleSheet.tsx";
@@ -29,7 +28,6 @@ export function SchedulesScreen({
   agenda?: boolean;
 }) {
   const wide = useWideWindow();
-  const look = useLook(project);
   const { list, loaded, reload, act, remove } = useSchedules([project], project);
   const [add, setAdd] = useState(false);
   usePress(adding, () => setAdd(true));
@@ -59,7 +57,7 @@ export function SchedulesScreen({
   return (
     <>
       {loaded && list.length === 0 ? (
-        <Nothing look={look} item="mug" words="No schedules yet" testId="schedules-empty" />
+        <Empty project={project} item="mug" words="No schedules yet" testId="schedules-empty" />
       ) : (
         <div data-testid="schedule-list">
           {list.toSorted(byNext).map((s) => (

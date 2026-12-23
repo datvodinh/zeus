@@ -7,7 +7,6 @@ import (
 	"unicode/utf8"
 
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -60,24 +59,25 @@ func (s *Machines) Describe(ctx context.Context, who, id string, description *st
 	if err != nil {
 		return wire.Errf("not_found", "no such machine")
 	}
-	f := computers.FactsOf(m)
+	wrote := map[string]any{}
 	if description != nil {
-		if f.Description, err = checkedDescription(*description); err != nil {
+		if wrote["description"], err = checkedDescription(*description); err != nil {
 			return err
 		}
 	}
 	if labels != nil {
-		if f.Labels, err = checkedLabels(labels.Labels); err != nil {
+		if wrote["labels"], err = checkedLabels(labels.Labels); err != nil {
 			return err
 		}
 	}
-	// Only what you wrote is written: a report from the computer at the same moment keeps its own keys.
-	patch, _ := json.Marshal(map[string]any{"description": f.Description, "labels": f.Labels})
+	// Only what you wrote is written: a report from the computer, or your other change, at the same moment stays.
+	patch, _ := json.Marshal(wrote)
 	b, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: id, Patch: patch})
 	if err != nil {
 		return err
 	}
-	s.host.Audit(ctx, who, "machine.describe", map[string]any{"machine": id, "description": f.Description, "labels": f.Labels})
+	wrote["machine"] = id
+	s.host.Audit(ctx, who, "machine.describe", wrote)
 	m.Facts = b
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
 	return nil

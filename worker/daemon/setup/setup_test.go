@@ -54,7 +54,7 @@ func TestEachItemSaysWhatToDo(t *testing.T) {
 	want := map[string][2]string{
 		"service": {"It won't come back after a reboot", "curl -fsSL https://b.example.com/v1/install.sh | sh -s -- --service"},
 		"linger":  {"It stops when you log out", "sudo loginctl enable-linger deploy"},
-		"harness": {"It can't run a coordinator yet", ""},
+		"harness": {"It can't run projects yet", ""},
 	}
 	for _, it := range items {
 		w, ok := want[it.Key]
@@ -87,8 +87,8 @@ Finish setup:
   - It stops when you log out. Run this once on this machine; it
     needs sudo:
       sudo loginctl enable-linger deploy
-  - It can't run a coordinator yet. Install Claude Code, Codex or
-    another harness CLI for the account deploy.
+  - It can't run projects yet. Install Claude Code, Codex or another
+    agent for the account deploy.
 `
 	if b.String() != want {
 		t.Fatalf("printed:\n%s\nwant:\n%s", b.String(), want)

@@ -261,7 +261,7 @@ func (s *Coordinator) wakeDone(ctx context.Context, t *wakeTurn, d *pb.WakeDone)
 // noHostLeft is the chat's line when the last host in the order could not take a wake either.
 func noHostLeft(outcome string) string {
 	if outcome == "no_login" {
-		return "The coordinator can't answer right now: no worker is signed in for its model"
+		return "The coordinator can't answer right now: no machine is signed in for its model"
 	}
 	if outcome == "error" {
 		return "The coordinator can't answer right now: its turn failed on every host. Ask again in a moment"

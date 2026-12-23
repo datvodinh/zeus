@@ -1,4 +1,4 @@
-import type { Agent, CoordinatorHost, Settings } from "@app/protocol";
+import type { Agent, CoordinatorHost } from "@app/protocol";
 import { kept } from "../../hooks/kept.ts";
 import { useMachines } from "../../hooks/machines/useMachines.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
@@ -18,18 +18,6 @@ export interface Agents {
   setHosts: (hosts: CoordinatorHost[]) => void;
 }
 
-const fresh = (harness: string, s: Settings | undefined): Agent => ({
-  $typeName: "protocol.v1.Agent",
-  id: "",
-  harness,
-  model: "",
-  machines: [],
-  maxParallel: s?.maxParallelPerSubscription || 2,
-  autoTests: false,
-  autoEdits: false,
-  autoPackages: false,
-});
-
 export function useAgents(): Agents {
   const c = useClient();
   const now = useNow(30_000);
@@ -40,19 +28,16 @@ export function useAgents(): Agents {
   const hosts = s?.coordinatorHosts ?? [];
   useModelNames([...(all ?? []), ...hosts].map((x) => x.harness));
   const save = (a: AgentVm, patch: Partial<Agent>) => {
-    const next = { ...(a.record ?? fresh(a.harness, s)), ...patch };
-    const rest = all ?? [];
-    const list = a.record ? rest.map((r) => (r.id === next.id ? next : r)) : [...rest, next];
+    const next = { ...a.record, ...patch };
+    const list = [...(all ?? []).filter((r) => r.harness !== a.harness), next];
     records
-      .change(c, list, async () => {
-        const r = await c.call("agentSet", { agent: next }, "agents");
-        records.put(c, r.agents);
-      })
+      .change(c, list, () => c.request("agentSet", { agent: next }))
       .catch((e: Error) => toast(e.message));
   };
   return {
     list: agentsOf({
       records: all ?? [],
+      settings: s,
       hosts,
       fleet: fleet.machines,
       machines,

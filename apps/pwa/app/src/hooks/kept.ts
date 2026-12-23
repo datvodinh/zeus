@@ -4,6 +4,7 @@ import { useClient } from "./useClient.ts";
 
 interface Entry<T> {
   now?: T;
+  sent: Promise<unknown>;
   listeners: Set<() => void>;
 }
 
@@ -18,7 +19,7 @@ export interface Kept<T> {
 export function kept<T>(load: (c: Client) => Promise<T>): Kept<T> {
   const all = new WeakMap<Client, Entry<T>>();
   const entryOf = (c: Client): Entry<T> => {
-    const e = all.get(c) ?? { listeners: new Set() };
+    const e = all.get(c) ?? { sent: Promise.resolve(), listeners: new Set() };
     all.set(c, e);
     return e;
   };
@@ -32,19 +33,34 @@ export function kept<T>(load: (c: Client) => Promise<T>): Kept<T> {
     put(c, now);
     return now;
   };
+  const again = (c: Client) => {
+    const e = entryOf(c);
+    const shown = e.now;
+    load(c).then(
+      (now) => e.now === shown && put(c, now),
+      () => {},
+    );
+  };
   return {
     now: (c) => entryOf(c).now,
     put,
     read,
     async change(c, next, send) {
-      const before = entryOf(c).now;
+      const e = entryOf(c);
+      const before = e.now;
       put(c, next);
+      const sent = e.sent.then(send);
+      e.sent = sent.catch(() => {});
       try {
-        await send();
-      } catch (e) {
-        if (before !== undefined) put(c, before);
-        throw e;
+        await sent;
+      } catch (err) {
+        if (e.now === next) {
+          if (before !== undefined) put(c, before);
+          again(c);
+        }
+        throw err;
       }
+      if (e.now === next) again(c);
     },
     useNow() {
       const c = useClient();

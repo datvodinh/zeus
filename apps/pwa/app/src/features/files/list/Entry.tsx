@@ -5,10 +5,8 @@ import { FileCard, FileLine, PlainRow } from "../../../components/files/FileCard
 import { count, folder, isDir, madeAt, madeBy } from "../../../components/files/words.ts";
 import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
-import { useProjects } from "../../../hooks/useProjects.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
 import { navigate } from "../../../lib/router.ts";
-import { inGit } from "../useFiles.ts";
 import { fileMenu } from "./menu.ts";
 
 export function Entry({
@@ -29,13 +27,12 @@ export function Entry({
   testId?: string;
 }) {
   const c = useClient();
-  const git = inGit(useProjects().projects, project);
   const dir = isDir(e);
   const open = () =>
     dir
       ? navigate(`/p/${project}/files/all/${encodeURIComponent(e.path)}`)
       : openFile({ project, path: e.path, entry: e });
-  const hold = useHold(() => (e.path === ".trash" ? null : fileMenu(c, project, e, open, git)));
+  const hold = useHold(() => (e.path === ".trash" ? null : fileMenu(c, project, e, open)));
   const Made = as === "card" ? FileCard : as === "line" ? FileLine : PlainRow;
   const file = { path: e.path, mime: e.mime, size: Number(e.size), version: e.version };
   return (

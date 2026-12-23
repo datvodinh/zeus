@@ -78,6 +78,15 @@ func TestSetAddsChangesAndDeleteRemovesAnAgent(t *testing.T) {
 		t.Fatalf("List = %v", list)
 	}
 
+	same, err := s.Set(ctx, you, &pb.Agent{Harness: "codex", Model: "gpt-last"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.waitReplaced(t)
+	if list := s.List(ctx); same.Id != a.Id || len(list) != 2 || list[0].Model != "gpt-last" {
+		t.Errorf("a harness set again without its id: %v, want its one agent changed", list)
+	}
+
 	_, err = s.Set(ctx, you, &pb.Agent{Id: "ag_gone", Harness: "codex"})
 	var we *wire.Error
 	if !errors.As(err, &we) || we.Code != "not_found" {
@@ -93,7 +102,7 @@ func TestSetAddsChangesAndDeleteRemovesAnAgent(t *testing.T) {
 	if list := s.List(ctx); len(list) != 1 || list[0].Id != b.Id {
 		t.Fatalf("after the delete, List = %v", list)
 	}
-	want := []string{"u1 agent.set", "u1 agent.set", "u1 agent.set", "u1 agent.delete", "u1 agent.delete"}
+	want := []string{"u1 agent.set", "u1 agent.set", "u1 agent.set", "u1 agent.set", "u1 agent.delete", "u1 agent.delete"}
 	if !slices.Equal(h.audits, want) {
 		t.Errorf("audits = %v, want %v", h.audits, want)
 	}

@@ -9,6 +9,7 @@ const show = (path: string) => renderScreen(<PhoneTabs path={path} />);
 test.each([
   ["/", "Projects"],
   ["/inbox", "Inbox"],
+  ["/inbox/ap_1", "Inbox"],
   ["/schedules", "Agenda"],
   ["/machines", "Machines"],
   ["/machines/agents", "Machines"],

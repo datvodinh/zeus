@@ -8,7 +8,19 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
+func endsWithTheSocket(req *pb.Request) bool {
+	switch req.Params.(type) {
+	case *pb.Request_Subscribe, *pb.Request_ScreenWatch, *pb.Request_ScreenControl, *pb.Request_ScreenInput,
+		*pb.Request_RemoteWatch, *pb.Request_RemoteAnswer:
+		return true
+	}
+	return false
+}
+
 func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	if !endsWithTheSocket(req) {
+		ctx = context.WithoutCancel(ctx)
+	}
 	s := a.s
 	switch p := req.Params.(type) {
 	case *pb.Request_Subscribe:

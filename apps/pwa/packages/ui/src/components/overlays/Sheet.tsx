@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../../lib/cx.ts";
+import { onTop } from "../../lib/onTop.ts";
 import { useDesk } from "../../lib/useDesk.ts";
 import { useLeave } from "../../lib/useLeave.ts";
 import { Button } from "../basics/Button.tsx";
@@ -42,7 +43,7 @@ export function Sheet({
   const drag = useDragDown(box, noClose || desk ? undefined : onClose);
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape" || noClose || e.defaultPrevented) return;
+      if (e.key !== "Escape" || noClose || e.defaultPrevented || !onTop(box.current)) return;
       e.preventDefault();
       onClose();
     };

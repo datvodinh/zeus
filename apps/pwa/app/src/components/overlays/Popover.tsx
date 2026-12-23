@@ -1,4 +1,4 @@
-import { useLeave } from "@app/ui";
+import { onTop, useLeave } from "@app/ui";
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useHeight } from "../../hooks/page/useHeight.ts";
@@ -48,7 +48,7 @@ export function Popover({
   }, [from, width]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || !onTop(box.current)) return;
       e.preventDefault();
       onClose();
       from.focus({ preventScroll: true });
@@ -58,7 +58,7 @@ export function Popover({
   }, [from, onClose]);
   return createPortal(
     <>
-      <div className="dim clear" aria-hidden="true" onPointerDown={onClose} data-testid="popover-dim" />
+      <div className="dim clear pops" aria-hidden="true" onPointerDown={onClose} data-testid="popover-dim" />
       <div
         ref={box}
         className="glass pop"

@@ -110,7 +110,7 @@ export function FilePage({ project, path }: { project: string; path: string }) {
                 label: "Delete",
                 danger: true,
                 divider: true,
-                onClick: () => void f.remove(),
+                onClick: f.remove,
                 testId: "file-delete",
               },
             ]),

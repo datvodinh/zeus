@@ -309,10 +309,11 @@ button.quietline {
   padding: 14px 18px 16px;
   border-radius: var(--r-card);
   background: var(--card);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .told > .voice {
   align-self: stretch;
-  overflow-wrap: anywhere;
 }
 .told > .btn {
   background: var(--fill);

@@ -161,7 +161,7 @@ test("removing asks once, leaves the page, and is sent only when its Undo is ove
 test("Runs threads turns a machine into one that only runs projects, and back", async () => {
   const c = open(machineVm({ desktops: true, harnesses: ["codex"] }));
   await userEvent.click(screen.getByTestId("runs-threads"));
-  expect(c.sentOf("machineDecide")[0]).toMatchObject({ role: "coordinator", harnesses: ["codex"] });
+  expect(c.sentOf("machineDecide")[0]).toEqual({ machine: "m1", decision: "update", role: "coordinator" });
 });
 
 test.each([

@@ -56,5 +56,23 @@ test("another computer asking starts the choices over", () => {
   rerender({ m: waiting({ id: "m2", harnesses: ["codex", "opencode"] }) });
   expect(result.current.a.agents).toBe(false);
   expect(result.current.a.threads).toBe(true);
-  expect(result.current.a.on).toEqual(["opencode"]);
+  expect(result.current.a.on).toEqual(["codex", "opencode"]);
+});
+
+test("agents the machine names a moment later start on, and one you turned off stays off", () => {
+  const { result, rerender } = setup(waiting({ harnesses: [] }));
+  act(() => result.current.a.toggle("codex", false));
+  rerender({ m: waiting() });
+  expect(result.current.a.on).toEqual(["claude-code", "opencode"]);
+});
+
+test.each([
+  ["all of them, also those it gets later", [], []],
+  ["those you left on", ["codex"], ["claude-code", "opencode"]],
+  ["none but its own scripts", ["claude-code", "codex", "opencode"], ["script"]],
+])("approving allows %s", async (_, off, sent) => {
+  const { result, client } = setup(waiting());
+  for (const h of off) act(() => result.current.a.toggle(h, false));
+  await act(() => result.current.a.decide("approve"));
+  expect(client.sentOf("machineDecide")[0]?.harnesses).toEqual(sent);
 });

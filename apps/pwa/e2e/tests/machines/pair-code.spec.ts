@@ -21,7 +21,7 @@ test("a code that runs out is replaced with the old command marked expired, unti
   );
   await expect(app.getByTestId("command")).toContainText("install.sh");
   await expect(app.getByTestId("command")).not.toHaveText(before);
-  await expect(app.getByTestId("pair-time")).toContainText("for 10 more minutes");
+  await expect(app.getByTestId("pair-time")).toContainText("for 10 minutes");
   await app.getByTestId("copy-command").click();
   await expect(app.getByTestId("pair-expired")).toHaveCount(0);
 });

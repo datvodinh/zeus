@@ -151,6 +151,7 @@
 }
 .talk .says {
   max-width: 100%;
+  white-space: pre-wrap;
 }
 .said-at {
   margin-top: -3px;

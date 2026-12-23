@@ -32,7 +32,7 @@ import { useThreadEditor } from "./useThreadEditor.ts";
 
 type Over = "plan" | "details" | "live" | "new" | null;
 
-export function ThreadScreen({ id, inbox }: { id: string; inbox?: InInbox }) {
+export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox; fixed?: boolean }) {
   const c = useClient();
   const wide = useWideWindow();
   const pane = usePlace() === "pane";
@@ -68,7 +68,13 @@ export function ThreadScreen({ id, inbox }: { id: string; inbox?: InInbox }) {
       <Page
         kind="feed"
         left={inbox?.left}
-        back={inbox || (wide && !project) ? undefined : wide ? list : backTo(project ? `/p/${project}` : "/")}
+        back={
+          inbox || fixed || (wide && !project)
+            ? undefined
+            : wide
+              ? list
+              : backTo(project ? `/p/${project}` : "/")
+        }
         backLabel={wide ? "Threads" : "Back"}
         title={t?.title ?? ""}
         face={wide && !inbox ? undefined : look}

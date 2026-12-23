@@ -54,7 +54,6 @@ function Body({ c }: { c: CredentialInfo }) {
         values,
       }),
     );
-    if (values.length > 0) await credentials.read(cl);
   };
   const put = (patch: Patch) => void save(patch).catch((e: Error) => toast(e.message));
   const remove = () => {

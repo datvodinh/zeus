@@ -243,8 +243,8 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 		if !ok {
 			k = [2]string{"a key for " + noKey, "its provider's key"}
 		}
-		d.Reason = "No worker has " + k[0]
-		d.Fix = "Set " + k[1] + " in a worker's daemon environment"
+		d.Reason = "No machine has " + k[0]
+		d.Fix = "Set " + k[1] + " where a machine's daemon runs"
 	case reasons["harness"] > 0 || reasons["nokey"] > 0:
 		d.Reason = "No agent login has room right now"
 		d.Fix = "It starts when a limit resets"

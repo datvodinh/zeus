@@ -7,7 +7,7 @@ import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
 import { toast } from "../../../lib/toast.ts";
-import { restoreFile } from "../removing.ts";
+import { removeFile, restoreFile } from "../removing.ts";
 import { listFiles, useLiveFiles } from "../useFiles.ts";
 import { daysLeft } from "./order.ts";
 
@@ -31,14 +31,6 @@ export function Trash({ project }: { project: string }) {
     toast(`${base(e.path)} is back`);
     list.reload();
   };
-  const drop = async (e: FileEntry) => {
-    try {
-      await c.request("fileDelete", { project, path: e.path });
-      list.reload();
-    } catch (err) {
-      toast((err as Error).message);
-    }
-  };
   if (!list.data) return null;
   const entries = list.data.toSorted((a, b) => Number(b.deletedMs - a.deletedMs));
   if (!entries.length) return <Nothing words="Nothing was deleted" size={128} testId="files-trash" />;
@@ -50,7 +42,7 @@ export function Trash({ project }: { project: string }) {
           project={project}
           e={e}
           restore={() => void restore(e)}
-          drop={() => void drop(e)}
+          drop={() => removeFile(c, project, e)}
         />
       ))}
     </div>

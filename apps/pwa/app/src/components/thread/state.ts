@@ -20,9 +20,10 @@ export function lineOf(t: ThreadVm, is = stateOf(t)): string {
       return t.reason || t.latest || "Paused";
     case "done":
       return t.scheduleLabel || t.latest || (t.state === "review_ready" ? "Ready for review" : "Done");
-    case "busy":
     case "waits":
-      return (t.planTotal > 0 && t.planStep) || t.latest || (is === "busy" ? "Working" : "Starting");
+      return t.reason || t.latest || "Starting";
+    case "busy":
+      return (t.planTotal > 0 && t.planStep) || t.latest || "Working";
   }
 }
 

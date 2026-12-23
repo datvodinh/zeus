@@ -1,13 +1,14 @@
 import type { Look } from "@app/ui";
 import { Face } from "../../components/glass/index.ts";
 
-export function NewChat({ name, look }: { name: string; look: Look }) {
+export function NewChat({ name, look, away }: { name: string; look: Look; away: string }) {
   return (
     <div className="center first" data-testid="new-chat">
-      <Face look={look} mood="hello" whole />
+      <Face look={look} mood={away ? "sleep" : "hello"} whole />
       <b className="t-title" data-testid="new-chat-line">
         {name}
       </b>
+      {away && <p className="t-body t2">Its messages are on {away}, which is offline.</p>}
     </div>
   );
 }

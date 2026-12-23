@@ -17,8 +17,7 @@ export function AgentsScreen({ on }: { on?: string }) {
   const [first] = list;
   useOfferFirst("/machines/agents", loaded && first ? pathOf(first) : undefined);
   if (!loaded) return null;
-  if (wide)
-    return <Table list={list} on={on} modelOf={(a) => hosts[a.host]?.model ?? a.record?.model ?? ""} />;
+  if (wide) return <Table list={list} on={on} modelOf={(a) => hosts[a.host]?.model ?? a.record.model} />;
   const row = (a: AgentVm) => (
     <AgentRow
       key={a.harness}
@@ -68,7 +67,7 @@ function Table({ list, on, modelOf }: { list: AgentVm[]; on?: string; modelOf: (
           <button
             key={a.harness}
             type="button"
-            className={cx(!!on && (a.harness === on || a.record?.id === on) && "on")}
+            className={cx(!!on && (a.harness === on || a.record.id === on) && "on")}
             onClick={() => navigate(pathOf(a))}
             data-testid="agent-row"
           >

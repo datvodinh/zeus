@@ -213,6 +213,10 @@
 }
 .cl[data-held] {
   background: var(--lens);
+  box-shadow: inset 3px 0 0 var(--t1);
+}
+.cl[data-held] > i {
+  color: var(--t1);
 }
 .hunk {
   padding: 7px 14px 3px 38px;

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { at, machine } from "../../test/controlKit.ts";
+import { settings } from "../../test/settingsKit.ts";
 import { machineVm, usageVm } from "../../test/vm.ts";
 import { agentsOf, hostOf, type Known, limitsOf, runBy } from "./agents.ts";
 
@@ -11,6 +12,7 @@ const signIns = (by: Record<string, string>) =>
 function known(over: Partial<Known> = {}): Known {
   return {
     records: [],
+    settings: undefined,
     hosts: [hostOf("claude-code")],
     fleet: [
       machineVm({ id: "m1", name: "Studio", harnesses: ["claude-code", "codex", "opencode"] }),
@@ -29,6 +31,11 @@ function known(over: Partial<Known> = {}): Known {
 }
 
 const lines = (k: Known) => agentsOf(k).map((a) => `${a.name}: ${a.line}`);
+
+const free = (agentMode: string) => {
+  const [a] = agentsOf(known({ settings: settings({ agentMode }) }));
+  return [a?.record.autoTests, a?.record.autoEdits, a?.record.autoPackages];
+};
 
 describe("the list", () => {
   test("who runs your projects comes first, then the signed in, the signed out and the absent", () => {
@@ -68,6 +75,27 @@ describe("the list", () => {
       machine({ id: "m2", signIns: signIns({ codex: "unknown" }) }),
     ];
     expect(lines(known({ machines }))[1]).toBe("Codex: On 2 machines");
+  });
+
+  test("one that is installed but not allowed anywhere is said to be there, and one allowed elsewhere too", () => {
+    const machines = [
+      machine({ id: "m2", signIns: signIns({ codex: "no", "gemini-cli": "yes", opencode: "yes" }) }),
+    ];
+    const found = agentsOf(known({ machines }));
+    expect(found.find((a) => a.harness === "gemini-cli")).toMatchObject({
+      line: "Found on Mini",
+      on: [],
+      off: [{ id: "m2" }],
+    });
+    expect(found.find((a) => a.harness === "opencode")).toMatchObject({
+      line: "On Studio",
+      off: [{ id: "m2" }],
+    });
+  });
+
+  test("one without a record may test and edit without asking, but nothing when every step asks", () => {
+    expect(free("auto")).toEqual([true, true, false]);
+    expect(free("ask_every")).toEqual([false, false, false]);
   });
 
   test("Computer Use is listed only once a machine or a record has it", () => {

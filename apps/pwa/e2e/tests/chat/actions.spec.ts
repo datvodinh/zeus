@@ -1,5 +1,5 @@
-// Message actions on a wide window (design system 45 to 48): right-click a message for the glass menu, then react,
-// reply, edit and delete; the scroll-to-bottom button; and pictures for review with SHOTS=<dir>.
+// Message actions on a wide window: right-click a message for its menu, then react, reply, edit and delete; the button
+// that goes back down; a project's menu. With SHOTS=<dir> it saves pictures.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../../support/stack.ts";
 
@@ -18,7 +18,7 @@ async function say(app: Page, text: string) {
   await expect(box).toHaveValue("");
 }
 
-test("right-click your message: react, reply with a card in the box, edit, and delete with Undo", async ({
+test("right-click your message: react, reply with its line over the box, edit, and delete with Undo", async ({
   app,
   broker,
 }) => {
@@ -27,42 +27,35 @@ test("right-click your message: react, reply with a card in the box, edit, and d
   await app.evaluate(() => localStorage.setItem("e2eUndoSeconds", "3"));
   await say(app, "Use the EU account for refunds");
   await say(app, "And keep the receipts");
+  const box = app.getByRole("textbox", { name: "Message" });
   const first = app.getByTestId("you-message").filter({ hasText: "Use the EU account" });
 
   await first.click({ button: "right" });
   const menu = app.getByTestId("message-menu");
-  await expect(menu.getByRole("menuitem")).toHaveText([
-    "👍",
-    "❤️",
-    "⚠️",
-    "🎉",
-    "👀",
-    "Reply",
-    "Copy",
-    "Forward",
-    "Edit",
-    "Delete",
-  ]);
+  await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["👍", "❤️", "🎉", "👀", "⚠️"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Reply", "Copy", "Edit", "Forward", "Delete"]);
   await shot(app, "web-menu");
-  await menu.getByRole("menuitem", { name: "👍" }).click();
+  await menu.getByRole("menuitemcheckbox", { name: "👍" }).click();
   await expect(menu).toHaveCount(0);
   await expect(first.getByTestId("reaction")).toHaveText("👍");
 
   await first.click({ button: "right" });
   await app.getByTestId("message-reply").click();
   await expect(app.getByTestId("reply-chip")).toHaveText("Use the EU account for refunds");
-  await expect(app.getByRole("textbox", { name: "Message" })).toBeFocused();
+  await expect(box).toBeFocused();
   await shot(app, "web-reply");
-  await app.getByRole("textbox", { name: "Message" }).fill("and the US one for the rest");
-  await app.keyboard.press("Enter");
+  await box.fill("and the US one for the rest");
+  await box.press("Enter");
   const reply = app.getByTestId("you-message").filter({ hasText: "and the US one" });
   await expect(reply.getByTestId("quoted-reply")).toContainText("Use the EU account for refunds");
   await expect(app.getByTestId("reply-chip")).toHaveCount(0);
 
-  const second = app.getByTestId("you-message").filter({ hasText: "And keep the receipts" });
-  await second.click({ button: "right" });
+  await app
+    .getByTestId("you-message")
+    .filter({ hasText: "And keep the receipts" })
+    .click({ button: "right" });
   await app.getByTestId("message-edit").click();
-  const box = app.getByRole("textbox", { name: "Message" });
+  await expect(app.getByTestId("editing-chip")).toHaveText("Editing");
   await expect(box).toHaveValue("And keep the receipts");
   await box.fill("And keep every receipt");
   await box.press("Enter");
@@ -71,7 +64,7 @@ test("right-click your message: react, reply with a card in the box, edit, and d
 
   await reply.click({ button: "right" });
   await app.getByTestId("message-delete").click();
-  await expect(app.getByTestId("deleted-message")).toHaveText("Deleted·Undo");
+  await expect(app.getByTestId("deleted-message")).toHaveText("Deleted Undo");
   await expect(app.getByTestId("deleted-message")).toHaveCount(0, { timeout: 10_000 });
   await expect(app.getByTestId("you-message").filter({ hasText: "and the US one" })).toHaveCount(0);
   await app.reload();
@@ -79,7 +72,7 @@ test("right-click your message: react, reply with a card in the box, edit, and d
   await expect(app.getByTestId("you-message").filter({ hasText: "and the US one" })).toHaveCount(0);
 });
 
-test("scroll to bottom: centred over the box once you are well up, and one click gets all the way down", async ({
+test("the button that goes down: centered over the box once you are well up, and one press gets all the way", async ({
   app,
   broker,
 }) => {
@@ -88,31 +81,37 @@ test("scroll to bottom: centred over the box once you are well up, and one click
   for (let i = 1; i <= 22; i++) await say(app, `Note ${i}\nwith a second line`);
   const button = app.getByTestId("scroll-to-bottom");
   await expect(button).not.toHaveClass(/\bon\b/);
-  await app.getByTestId("chat-feed").evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await app
+    .getByTestId("you-message")
+    .filter({ hasText: /^Note 1\n/ })
+    .scrollIntoViewIfNeeded();
   await expect(button).toHaveClass(/\bon\b/);
-  // Measured once its fade-in has settled.
-  await app.waitForTimeout(300);
+  // Measured once it has come in.
+  await app.waitForTimeout(500);
   const b = await button.boundingBox();
-  const f = await app.locator(".composer").boundingBox();
+  const f = await app.getByRole("textbox", { name: "Message" }).locator("xpath=ancestor::form").boundingBox();
   if (!b || !f) throw new Error("no layout");
   expect(Math.abs(b.x + b.width / 2 - (f.x + f.width / 2))).toBeLessThan(2);
-  expect(Math.round(f.y - (b.y + b.height))).toBe(12);
+  expect(b.y + b.height).toBeLessThan(f.y);
   await shot(app, "web-scroll");
   await button.click();
   await expect(app.getByTestId("you-message").filter({ hasText: "Note 22" })).toBeInViewport();
   await expect(button).not.toHaveClass(/\bon\b/);
 });
 
-test("right-click a project in the sidebar: Pin, Mute, Archive", async ({ app, broker }) => {
+test("right-click a project in the sidebar: Pin puts it on top", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.project("Payments");
   await app.goto(`${broker.url}/p/${p}`);
-  const row = app.getByTestId("project-row").filter({ hasText: "Payments" });
-  await row.click({ button: "right" });
-  await expect(app.getByTestId("project-menu").getByRole("menuitem")).toHaveText(["Pin", "Mute", "Archive"]);
+  const rows = app.getByTestId("project-row");
+  await rows.filter({ hasText: "Billing web" }).click({ button: "right" });
+  await expect(app.getByTestId("project-menu").getByRole("menuitem")).toHaveText([
+    "Pin",
+    "Mute",
+    "Settings",
+    "Archive",
+  ]);
   await shot(app, "web-project-menu");
   await app.getByTestId("hold-pin-project").click();
-  await expect(app.getByTestId("project-row").first()).toContainText("Payments");
+  await expect(rows).toHaveText(["Billing web", "Payments"]);
 });

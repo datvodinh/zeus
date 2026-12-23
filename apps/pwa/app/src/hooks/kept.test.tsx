@@ -37,6 +37,50 @@ test("a change shows before it is saved, and goes back when it is refused", asyn
   expect(result.current).toBe("old");
 });
 
+test("what the broker made of a change takes its place, unless something newer did", async () => {
+  const c = wrapper().client.asClient();
+  let said = Promise.resolve("first");
+  const store = kept(() => said);
+  said = Promise.resolve("*.tracker.io");
+  await store.change(c, "*.Tracker.io", () => Promise.resolve());
+  await waitFor(() => expect(store.now(c)).toBe("*.tracker.io"));
+
+  const late: { say?: (now: string) => void } = {};
+  said = new Promise((say) => {
+    late.say = say;
+  });
+  await store.change(c, "two", () => Promise.resolve());
+  store.put(c, "three");
+  late.say?.("2");
+  await said;
+  await Promise.resolve();
+  expect(store.now(c)).toBe("three");
+});
+
+test("changes go one after another, so the last one made is the last one kept", async () => {
+  const c = wrapper().client.asClient();
+  const at = { broker: "" };
+  const store = kept(() => Promise.resolve(at.broker));
+  const goes: (() => void)[] = [];
+  const send = (to: string) => () =>
+    new Promise<void>((done) => {
+      goes.push(() => {
+        at.broker = to;
+        done();
+      });
+    });
+  const first = store.change(c, "one", send("one"));
+  const second = store.change(c, "two", send("two"));
+  await waitFor(() => expect(goes).toHaveLength(1));
+  goes[0]?.();
+  await first;
+  expect(store.now(c)).toBe("two");
+  await waitFor(() => expect(goes).toHaveLength(2));
+  goes[1]?.();
+  await second;
+  expect([store.now(c), at.broker]).toEqual(["two", "two"]);
+});
+
 test("one client's value is not another's", () => {
   const a = wrapper().client.asClient();
   const b = wrapper().client.asClient();

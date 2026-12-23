@@ -52,7 +52,11 @@ export function useFile(project: string, path: string, seed: FileEntry | undefin
     resolve,
     moveTo: (to: string) => move(to ? `${to}/${base(path)}` : base(path), `Moved to ${to || "All Files"}`),
     rename: (name: string) => move(dir ? `${dir}/${name}` : name, "Renamed"),
-    remove: async () => (await removeFile(c, project, path, git)) && leave(),
+    remove: () => {
+      if (!entry) return;
+      removeFile(c, project, entry);
+      leave();
+    },
     restore: async () => (await restoreFile(c, project, path)) && leave(),
   };
 }

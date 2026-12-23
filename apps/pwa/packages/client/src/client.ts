@@ -43,6 +43,7 @@ export class Client {
   private queue: string[] = [];
   private wanted = new Map<string, number>();
   private listeners = new Set<(stream: string) => void>();
+  private revs = new Map<string, number>();
   private connListeners = new Set<(c: Connection) => void>();
   private modelListeners = new Set<(harness: string) => void>();
   private removedListeners = new Set<(project: string) => void>();
@@ -179,7 +180,12 @@ export class Client {
   }
 
   private emit(stream: string) {
+    this.revs.set(stream, this.rev(stream) + 1);
     for (const f of this.listeners) f(stream);
+  }
+
+  rev(stream: string): number {
+    return this.revs.get(stream) ?? 0;
   }
 
   /** Called with the harness whenever its model list changed (models.updated on the fleet stream). */

@@ -26,7 +26,14 @@ function Said() {
 
 function show(
   path: string,
-  opts: { records?: Kept[]; hosts?: Host[]; states?: string[]; wide?: boolean; refuse?: string } = {},
+  opts: {
+    records?: Kept[];
+    hosts?: Host[];
+    states?: string[];
+    allowed?: string[];
+    wide?: boolean;
+    refuse?: string;
+  } = {},
 ): FakeClient {
   let agents = opts.records ?? [{ id: "a1", harness: "claude-code", model: "sonnet", maxParallel: 2 }];
   const states = opts.states ?? ["yes", "yes", "no"];
@@ -47,7 +54,7 @@ function show(
     });
   if (opts.refuse) client.fail("agentSet", "denied", opts.refuse).fail("settingsSet", "denied", opts.refuse);
   client.fleet = fleetView({
-    machines: [machineVm({ harnesses: known })],
+    machines: [machineVm({ harnesses: opts.allowed ?? known })],
     usage: [
       usageVm({
         login: "claude-code:subscription",
@@ -112,12 +119,15 @@ describe("an agent's page", () => {
 
   test("an agent with no record yet gets one at the first change", async () => {
     const client = show("/machines/agents/codex");
-    await userEvent.click(await screen.findByRole("switch", { name: "Run tests" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Install packages" }));
     await waitFor(() =>
       expect(client.sentOf("agentSet")[0]?.agent).toMatchObject({
         id: "",
         harness: "codex",
+        maxParallel: 2,
         autoTests: true,
+        autoEdits: true,
+        autoPackages: true,
       }),
     );
   });
@@ -146,6 +156,15 @@ describe("an agent's page", () => {
       "Install Grok Build on a machine and it shows here within a minute.",
     );
     expect(screen.queryByTestId("agent-model")).toBeNull();
+  });
+
+  test("one that a machine has but may not run is allowed there with one press", async () => {
+    const client = show("/machines/agents/opencode", { allowed: ["claude-code"] });
+    expect(screen.queryByTestId("agent-nowhere")).toBeNull();
+    await userEvent.click(await screen.findByTestId("allow-on"));
+    expect(client.sentOf("machineDecide")).toEqual([
+      { machine: "m1", decision: "update", harnesses: ["claude-code", "opencode"] },
+    ]);
   });
 
   test("one that is signed in nowhere offers the sign-in on each machine instead of its settings", async () => {

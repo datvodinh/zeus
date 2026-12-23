@@ -3,7 +3,7 @@ import { Button, Icon, IconButton } from "@app/ui";
 import { useState } from "react";
 import { AgentRow } from "../../components/agents/AgentRow.tsx";
 import { SignInSheet, signsIn } from "../../components/agents/SignInSheet.tsx";
-import { signedIn } from "../../components/agents/signs.ts";
+import { readyOn } from "../../components/agents/signs.ts";
 import { useMachines } from "../../hooks/machines/useMachines.ts";
 import { harnessName, pickHarnesses } from "../../lib/names.ts";
 
@@ -18,7 +18,7 @@ function foundOn(machines: Machine[]): Found[] {
   return pickHarnesses
     .map((harness) => {
       const has = joined.filter((m) => m.harnesses.includes(harness));
-      return { harness, ready: has.find((m) => signedIn(m, harness)), on: has[0] };
+      return { harness, ready: readyOn(has, harness), on: has[0] };
     })
     .filter((f) => f.on)
     .toSorted((a, b) => Number(!!b.ready) - Number(!!a.ready));

@@ -11,6 +11,7 @@ import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { modelName } from "../../hooks/useModels.ts";
 import { mark, midway } from "../../lib/format.ts";
 import { hostHarnesses } from "../../lib/names.ts";
+import { AllowOn } from "./AllowOn.tsx";
 import { type AgentVm, hostOf, type Limit, runBy, shortName } from "./agents.ts";
 import { HostsSheet } from "./HostsSheet.tsx";
 import { SignedInOn } from "./SignedInOn.tsx";
@@ -28,7 +29,7 @@ const freely = [
 export function AgentScreen({ id }: { id: string }) {
   const wide = useWideWindow();
   const all = useAgents();
-  const a = all.list.find((x) => x.harness === id || x.record?.id === id);
+  const a = all.list.find((x) => x.harness === id || x.record.id === id);
   if (!a) return all.loaded ? <Gone what="Agent" home={HOME} /> : <Page title="" back={HOME} />;
   const signed = a.on.filter((m) => m.sign?.state === "yes").length;
   return (
@@ -54,9 +55,13 @@ function Body({ a, all }: { a: AgentVm; all: Agents }) {
     return (
       <>
         {hosts && <Projects a={a} all={all} />}
-        <p className="t-sub t2 center-text" data-testid="agent-nowhere">
-          Install {a.name} on a machine and it shows here within a minute.
-        </p>
+        {a.off.length > 0 ? (
+          <AllowOn a={a} />
+        ) : (
+          <p className="t-sub t2 center-text" data-testid="agent-nowhere">
+            Install {a.name} on a machine and it shows here within a minute.
+          </p>
+        )}
       </>
     );
   return (
@@ -72,11 +77,7 @@ function Body({ a, all }: { a: AgentVm; all: Agents }) {
                 key={key}
                 label={label}
                 right={
-                  <Toggle
-                    on={a.record?.[key] ?? false}
-                    label={label}
-                    onChange={(on) => all.save(a, { [key]: on })}
-                  />
+                  <Toggle on={a.record[key]} label={label} onChange={(on) => all.save(a, { [key]: on })} />
                 }
               />
             ))}
@@ -84,6 +85,7 @@ function Body({ a, all }: { a: AgentVm; all: Agents }) {
         </>
       )}
       <SignedInOn a={a} />
+      <AllowOn a={a} />
     </>
   );
 }
@@ -139,8 +141,8 @@ function Projects({ a, all }: { a: AgentVm; all: Agents }) {
 
 function Threads({ a, all, head }: { a: AgentVm; all: Agents; head?: ReactNode }) {
   const [sheet, setSheet] = useState(false);
-  const chosen = a.record?.machines ?? [];
-  const at = String(a.record?.maxParallel || 3);
+  const chosen = a.record.machines;
+  const at = String(a.record.maxParallel || 3);
   return (
     <Rows head={head}>
       <Row
@@ -148,7 +150,7 @@ function Threads({ a, all, head }: { a: AgentVm; all: Agents; head?: ReactNode }
         right={
           <ModelPopup
             harness={a.harness}
-            value={a.record?.model ?? ""}
+            value={a.record.model}
             onChange={(model) => all.save(a, { model })}
             testId="agent-model"
           />

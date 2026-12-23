@@ -64,7 +64,7 @@ The install script prints it last (`daemon setup`), and the apps show it on the 
 | `service` | `DAEMON_SERVICE` is unset: no service manager runs the daemon | It won't come back after a reboot; the `--service` command (the broker writes in its own address) |
 | `linger` | Linux booted with systemd, and `/var/lib/systemd/linger/<user>` is missing | It stops when you log out; `sudo loginctl enable-linger <user>` |
 | `autologin` | macOS with no `autoLoginUser` in `/Library/Preferences/com.apple.loginwindow`, or Windows with `AutoAdminLogon` not `1` | It waits for a login after a reboot; where to turn on automatic login (an administrator, once) |
-| `harness` | No agent CLI on the daemon's `PATH` and none given with `-harness-bin` | It can't run a coordinator yet; install Claude Code, Codex or another harness CLI for the account |
+| `harness` | No agent CLI on the daemon's `PATH` and none given with `-harness-bin` | It can't run projects yet; install Claude Code, Codex or another agent for the account. It goes within a minute of the install |
 
 A setting the daemon cannot read (linger without systemd, a command that cannot run) leaves its item out.
 

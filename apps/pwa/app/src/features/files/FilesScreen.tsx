@@ -3,8 +3,10 @@ import type { FileEntry } from "@app/protocol";
 import { Button } from "@app/ui";
 import { useEffect, useRef, useState } from "react";
 import { ArtifactMade } from "../../components/artifacts/index.ts";
+import { Empty } from "../../components/chrome/Empty.tsx";
 import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { isDir, readOnly } from "../../components/files/words.ts";
+import { useHostOff } from "../../hooks/machines/useOff.ts";
 import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
@@ -51,6 +53,7 @@ function useFresh(files: FileEntry[] | undefined): ReadonlySet<string> {
 export function FilesScreen({ project }: { project: string }) {
   const wide = useWideWindow();
   const look = useLook(project);
+  const off = useHostOff(project);
   const artifacts = useView([`chat:${project}`], (c) => c.core.artifacts(project));
   const files = useLiveFiles(
     project,
@@ -67,7 +70,7 @@ export function FilesScreen({ project }: { project: string }) {
       </Button>
     </div>
   );
-  if (!made.length && files.error)
+  if (!made.length && files.error && !off)
     return (
       <Nothing look={look} mood="error" words="Couldn’t load Files" testId="files-failed">
         <p className="t-sub t2">{files.error}</p>
@@ -75,10 +78,10 @@ export function FilesScreen({ project }: { project: string }) {
     );
   if (!made.length)
     return (
-      files.data && (
-        <Nothing look={look} item="books" words="No files yet" testId="files-empty">
-          {files.data.length > 0 && all}
-        </Nothing>
+      (files.data ?? off) && (
+        <Empty project={project} item="books" words="No files yet" testId="files-empty">
+          {!!files.data?.length && all}
+        </Empty>
       )
     );
   return (

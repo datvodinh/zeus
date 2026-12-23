@@ -3,6 +3,7 @@ import { useState } from "react";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
+import { areOffline, useHostsOff } from "../../hooks/machines/useOff.ts";
 import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -25,6 +26,7 @@ export function AgendaScreen({ on }: { on?: string }) {
   const [adding, setAdding] = useState(false);
   const [first] = list.toSorted(byNext);
   useOfferFirst("/schedules", first && schedulePath(first));
+  const off = useHostsOff();
   const nothing = loaded && list.length === 0;
   return (
     <Page
@@ -38,7 +40,12 @@ export function AgendaScreen({ on }: { on?: string }) {
       }
     >
       {nothing ? (
-        <Nothing words="Nothing is scheduled" item="mug" testId="agenda-empty">
+        <Nothing
+          words={off.length > 0 ? areOffline(off) : "Nothing is scheduled"}
+          item={off.length > 0 ? undefined : "mug"}
+          mood={off.length > 0 ? "sleep" : undefined}
+          testId="agenda-empty"
+        >
           <Button main onClick={() => setAdding(true)} testId="new-schedule-zero">
             New Schedule
           </Button>

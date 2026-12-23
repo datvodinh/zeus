@@ -110,6 +110,7 @@ test.each([
 });
 
 test("a held file offers Open, Download and Delete; what only the app writes and a folder are never deleted", async () => {
+  localStorage.setItem("e2eUndoSeconds", "0.05");
   const c = client().on("fileDelete", () => undefined);
   renderScreen(<AllFilesScreen project="p1" />, { client: c });
   const root = await screen.findByTestId("files-root");

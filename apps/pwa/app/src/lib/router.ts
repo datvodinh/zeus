@@ -4,13 +4,9 @@ import { isDesk } from "./window/appearance.ts";
 
 const routeListeners = new Set<() => void>();
 
-export const tabPaths: ReadonlySet<string> = new Set([
-  "/",
-  "/inbox",
-  "/schedules",
-  "/machines",
-  "/machines/agents",
-]);
+const tabPaths: ReadonlySet<string> = new Set(["/", "/inbox", "/schedules", "/machines", "/machines/agents"]);
+
+export const isTab = (path: string): boolean => tabPaths.has(path) || path.startsWith("/inbox/");
 
 function tell() {
   for (const f of routeListeners) f();
@@ -20,7 +16,7 @@ function swap(dir: "push" | "pop", from: string, to: string) {
   const root = document.documentElement;
   root.dataset.nav = dir;
   root.style.setProperty("--deep", dir === "push" ? "1" : "-1");
-  const tabs = tabPaths.has(from) && tabPaths.has(to);
+  const tabs = isTab(from) && isTab(to);
   if (!("startViewTransition" in document) || isDesk() || tabs) return tell();
   document.startViewTransition(() => flushSync(tell));
 }

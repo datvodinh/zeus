@@ -142,25 +142,23 @@ test("a new name or folder moves the file, the page follows it, and Undo brings 
   await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Moved to outputs"));
 });
 
-test("Delete leaves the page, with Undo", async () => {
+test("Delete leaves the page and waits for Undo, which keeps the file", async () => {
+  localStorage.setItem("e2eUndoSeconds", "0.1");
   const c = show("a.md", "a");
   await more();
   await userEvent.click(screen.getByTestId("file-delete"));
   await waitFor(() => expect(location.pathname).not.toBe("/p/p1/file/a.md"));
-  expect(c.sentOf("fileDelete")).toEqual([{ project: "p1", path: "a.md" }]);
-  act(() => void takeToastAction());
-  await waitFor(() => expect(c.sentOf("fileRestore")).toEqual([{ project: "p1", path: "a.md" }]));
+  expect(screen.getByTestId("toast").textContent).toBe("Deleted");
+  act(() => expect(takeToastAction()).toBe(true));
+  await new Promise((r) => setTimeout(r, 200));
+  expect(c.sentOf("fileDelete")).toEqual([]);
 });
 
-test("in a project with a repository git keeps the history: no versions, and a delete has no Undo", async () => {
+test("in a project with a repository git keeps the history, so there are no versions", async () => {
   const entry = file("notes/plan.md", { version: 2 });
-  const c = show("notes/plan.md", "# Plan", { entry, repository: "acme/site" });
+  show("notes/plan.md", "# Plan", { entry, repository: "acme/site" });
   await more();
   expect(screen.queryByTestId("file-versions")).toBeNull();
-  await userEvent.click(screen.getByTestId("file-delete"));
-  await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Deleted"));
-  expect(takeToastAction()).toBe(false);
-  expect(c.sentOf("fileDelete")).toHaveLength(1);
 });
 
 test("what only the app writes can be read and downloaded, nothing more", async () => {

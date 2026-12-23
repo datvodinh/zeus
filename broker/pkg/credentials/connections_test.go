@@ -141,8 +141,8 @@ func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 		set  *pb.CredentialSet
 		want string
 	}{
-		"a model provider's key":    {&pb.CredentialSet{Kind: "api_key", Name: "anthropic", Value: "sk"}, "set on the worker"},
-		"a Claude subscription":     {&pb.CredentialSet{Kind: "claude_token", Name: "claude", Value: "tok"}, "set on the worker"},
+		"a model provider's key":    {&pb.CredentialSet{Kind: "api_key", Name: "anthropic", Value: "sk"}, "set on the machine"},
+		"a Claude subscription":     {&pb.CredentialSet{Kind: "claude_token", Name: "claude", Value: "tok"}, "set on the machine"},
 		"an unknown kind":           {&pb.CredentialSet{Kind: "password", Name: "x", Value: "v"}, "unknown credential kind"},
 		"no kind":                   {&pb.CredentialSet{Name: "x", Value: "v"}, "unknown credential kind"},
 		"an env var":                {&pb.CredentialSet{Kind: "env_var", Name: "x", Value: "v"}, "Add it as a connection"},
