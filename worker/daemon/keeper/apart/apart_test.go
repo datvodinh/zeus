@@ -3,6 +3,7 @@ package apart
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -267,6 +268,10 @@ func TestNothingIsLeftOfWhatWasStartedApart(t *testing.T) {
 	}
 }
 
+// noID is the id of no process. A small one has somebody on macOS, where they are counted: 1 is that of the process that
+// started all others.
+const noID = math.MaxInt64
+
 // leaf is a process that does nothing.
 func leaf(t *testing.T) (pid int) {
 	t.Helper()
@@ -281,7 +286,7 @@ func leaf(t *testing.T) (pid int) {
 func TestAMarkIsForOneProcess(t *testing.T) {
 	t.Parallel()
 	pid := leaf(t)
-	another := Proc{PID: pid, ID: 1}
+	another := Proc{PID: pid, ID: noID}
 	for _, m := range []Mark{{Proc: another}, {Kin: []Proc{another}}} {
 		if m.End("one"); !alive(pid) {
 			t.Fatalf("%+v ended a process that only has the same number", m)

@@ -50,8 +50,8 @@ func (*Group) Leave() {}
 // End ends the process that was started with this id, and all that it started.
 func (m *Mark) End(string) { m.end() }
 
-// hold stops nobody here. One that is stopped while it goes over to another program (exec) keeps everybody waiting who
-// asks the system about processes, for good. There is no need either: the system tells who started one that is alone.
+// hold stops nobody here: the system tells who started one that is alone, so none can get away. One that is stopped
+// still gets what it has asked for, and that can be one more process.
 func (*kin) hold() {}
 
 // identity is struct proc_uniqidentifierinfo. No two processes ever have the same id, and each program that one runs has

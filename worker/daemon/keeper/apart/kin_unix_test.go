@@ -97,9 +97,14 @@ func TestSomeProcessesAreNeverOurs(t *testing.T) {
 	if k := family(parent); !is(k, parent) || is(k, self(os.Getpid())) {
 		t.Error("whose parent is ended, that one alone is")
 	}
-	for _, p := range []Proc{{PID: parent.PID}, self(-1), self(0), self(1), self(os.Getpid())} {
-		if is(family(p), p) {
-			t.Errorf("%+v", p)
+	if k := family(self(os.Getpid())); is(k, self(os.Getpid())) {
+		t.Error("this one is not")
+	}
+	// Everybody comes from the computer's first process, and nobody from one that is only a number.
+	for _, p := range []Proc{{PID: parent.PID}, self(-1), self(0), self(1)} {
+		k := family(p)
+		if k.look(); len(k.list()) > 0 {
+			t.Errorf("%+v has %d", p, len(k.list()))
 		}
 	}
 }
@@ -114,7 +119,7 @@ func TestTheLastOneIsFoundLate(t *testing.T) {
 		t.Run("", func(t *testing.T) {
 			t.Parallel()
 			late, other := []int{leaf(t), leaf(t)}, leaf(t)
-			next, looks, gone := -1, 0, Proc{PID: other, ID: 7}
+			next, looks, gone := -1, 0, Proc{PID: other, ID: noID}
 			k := family(gone)
 			k.table = func() (map[int]entry, error) {
 				if looks++; looks <= fails {
