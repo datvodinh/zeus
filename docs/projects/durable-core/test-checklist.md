@@ -43,8 +43,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P3: what a stay has on its computer
 
-- [ ] T.P3 `mise run //worker/daemon:check`, `cd e2e/go && go test ./threads ./files ./forge ./inbox ./desktops`,
-      unchanged. Result:
+- [x] T.P3 `mise run //worker/daemon:check`, `cd e2e/go && go test ./threads ./files ./forge ./inbox ./desktops ./logins
+      ./connections ./artifacts`, unchanged. Result: 2026-12-24, passes.
 
 ## P4: threads on the new core
 
