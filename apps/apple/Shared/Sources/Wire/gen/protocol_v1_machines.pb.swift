@@ -351,6 +351,17 @@ public nonisolated struct Protocol_V1_Heartbeat: Sendable {
   /// Clears the value of `setup`. Subsequent reads from it will return its default value.
   public mutating func clearSetup() {self._setup = nil}
 
+  /// The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
+  /// daemon.
+  public var wakes: Protocol_V1_MachineWakes {
+    get {_wakes ?? Protocol_V1_MachineWakes()}
+    set {_wakes = newValue}
+  }
+  /// Returns true if `wakes` has been explicitly set.
+  public var hasWakes: Bool {self._wakes != nil}
+  /// Clears the value of `wakes`. Subsequent reads from it will return its default value.
+  public mutating func clearWakes() {self._wakes = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -358,6 +369,35 @@ public nonisolated struct Protocol_V1_Heartbeat: Sendable {
   fileprivate var _load: Protocol_V1_MachineLoad? = nil
   fileprivate var _signIns: Protocol_V1_MachineSignIns? = nil
   fileprivate var _setup: Protocol_V1_MachineSetup? = nil
+  fileprivate var _wakes: Protocol_V1_MachineWakes? = nil
+}
+
+/// MachineWakes is a list of its own, so "none running" differs from "not sent".
+public nonisolated struct Protocol_V1_MachineWakes: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var wakes: [Protocol_V1_RunningWake] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
+public nonisolated struct Protocol_V1_RunningWake: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var wake: String = String()
+
+  public var attempt: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// MachineSetup is a list of its own, so "nothing left" differs from "not sent".
@@ -1454,7 +1494,7 @@ nonisolated extension Protocol_V1_HelloResult: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Heartbeat"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}runs\0\u{1}load\0\u{3}sign_ins\0\u{1}setup\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}runs\0\u{1}load\0\u{3}sign_ins\0\u{1}setup\0\u{1}wakes\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1466,6 +1506,7 @@ nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobu
       case 2: try { try decoder.decodeSingularMessageField(value: &self._load) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._signIns) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._setup) }()
+      case 5: try { try decoder.decodeSingularMessageField(value: &self._wakes) }()
       default: break
       }
     }
@@ -1488,6 +1529,9 @@ nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobu
     try { if let v = self._setup {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
+    try { if let v = self._wakes {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1496,6 +1540,72 @@ nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobu
     if lhs._load != rhs._load {return false}
     if lhs._signIns != rhs._signIns {return false}
     if lhs._setup != rhs._setup {return false}
+    if lhs._wakes != rhs._wakes {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_MachineWakes: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MachineWakes"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wakes\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.wakes) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.wakes.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.wakes, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_MachineWakes, rhs: Protocol_V1_MachineWakes) -> Bool {
+    if lhs.wakes != rhs.wakes {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_RunningWake: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RunningWake"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{1}attempt\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.wake) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.attempt) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.wake.isEmpty {
+      try visitor.visitSingularStringField(value: self.wake, fieldNumber: 1)
+    }
+    if self.attempt != 0 {
+      try visitor.visitSingularInt32Field(value: self.attempt, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_RunningWake, rhs: Protocol_V1_RunningWake) -> Bool {
+    if lhs.wake != rhs.wake {return false}
+    if lhs.attempt != rhs.attempt {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
