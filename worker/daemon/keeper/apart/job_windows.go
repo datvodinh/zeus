@@ -24,7 +24,7 @@ func detached(cmd *exec.Cmd) error {
 	err := cmd.Start()
 	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
 		again := exec.Command(cmd.Args[0], cmd.Args[1:]...)
-		again.Stdout, again.Stderr = cmd.Stdout, cmd.Stderr
+		again.Env, again.Dir, again.Stdin, again.Stdout, again.Stderr = cmd.Env, cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr
 		again.SysProcAttr = &syscall.SysProcAttr{CreationFlags: flags, HideWindow: true}
 		*cmd = *again
 		err = cmd.Start()

@@ -47,28 +47,6 @@ jobs:
           key: go-mod-${{ runner.os }}-${{ hashFiles('shared/go.sum', 'worker/daemon/go.sum') }}
       - run: go test -count=1 -timeout 10m ./common/toolsock ./common/mcpstdio
         working-directory: shared
-      - name: temporary, what takes the memory
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        continue-on-error: true
-        shell: pwsh
-        working-directory: worker/daemon
-        run: |
-          $job = Start-Job -ScriptBlock {
-            while ($true) {
-              $m = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
-              $ps = Get-Process
-              $t = @($ps | Where-Object { $_.ProcessName -like '*.test' })
-              $top = $ps | Group-Object ProcessName | ForEach-Object { [pscustomobject]@{ n = $_.Name; c = $_.Count; mb = [int](($_.Group | Measure-Object PagedMemorySize64 -Sum).Sum / 1MB) } } | Sort-Object mb -Descending | Select-Object -First 5
-              $big = $ps | Sort-Object PagedMemorySize64 -Descending | Select-Object -First 1
-              "$(Get-Date -Format HH:mm:ss) committed $([int]($m.CommittedBytes/1MB)) of $([int]($m.CommitLimit/1MB)) MB, pools $([int]($m.PoolPagedBytes/1MB)) $([int]($m.PoolNonpagedBytes/1MB)), tests $($t.Count): " + (($top | ForEach-Object { "$($_.n) x$($_.c) $($_.mb)" }) -join ', ') + "; biggest $([int]($big.PagedMemorySize64/1MB)) $($big.CommandLine)"
-              Start-Sleep -Milliseconds 700
-            }
-          }
-          foreach ($p in './keeper', './keeper/apart') {
-            go test -count=1 -timeout 5m -v $p 2>&1 | ForEach-Object { "$(Get-Date -Format HH:mm:ss) $_" } | Select-String -Pattern '(PASS|FAIL|CONT|paging|fatal|panic|^\S+ ok)' | Select-Object -First 400 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(200, $_.Line.Length)) }
-          }
-          Stop-Job $job
-          Receive-Job $job
       # The rest too when something failed: a system that nobody has at hand says all that is wrong with it at once.
       - run: go test -count=1 -timeout 15m ./keeper/... ./doors ./runenv ./harness/procgroup
         if: ${{ !cancelled() }}
@@ -76,11 +54,6 @@ jobs:
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
-      - name: temporary, what is left
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
-        shell: pwsh
-        run: |
-          Get-CimInstance Win32_Process | Where-Object { $_.Name -like '*.test.exe' } | ForEach-Object { "$($_.ProcessId) of $($_.ParentProcessId) since $($_.CreationDate): $($_.CommandLine)" }
       - name: temporary, how many looks it takes on macOS
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         continue-on-error: true
