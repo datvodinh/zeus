@@ -1,0 +1,91 @@
+import AppRules
+import ClientKit
+import CoreFFI
+import Foundation
+
+enum Turn: Identifiable, Equatable {
+    case item(Item)
+    case calls(id: String, entries: [CallEntry])
+    case threads(id: String, threads: [ThreadVm])
+    case time(id: String, at: Int64, first: Bool)
+    case post(Outbox.Item)
+
+    var id: String {
+        switch self {
+        case .item(let it): it.itemId
+        case .calls(let id, _), .threads(let id, _), .time(let id, _, _): id
+        case .post(let post): post.id
+        }
+    }
+
+    var isYours: Bool {
+        switch self {
+        case .post, .item(.you): true
+        case .item(.message(_, _, let author, _, _, _, _, _, _, _, _, _, _)): author == "human"
+        default: false
+        }
+    }
+
+    var isRunning: Bool {
+        if case .calls(_, let entries) = self { entries.contains { $0.call?.running == true } } else { false }
+    }
+
+    var isOpen: Bool {
+        guard case .calls(_, let entries) = self else { return false }
+        if case .thought(_, _, _, nil)? = entries.last { return true }
+        return isRunning
+    }
+
+    func follows(_ before: Turn?) -> Bool {
+        guard case .item(.message(_, _, "thread", _, _, _, _, _, _, _, let thread, _, _)) = self,
+            case .item(.message(_, _, "thread", _, _, _, _, _, _, _, let last, _, _))? = before
+        else { return false }
+        return thread == last
+    }
+}
+
+enum FeedRows {
+    private static let gap: Int64 = {
+        #if DEBUG
+            if let s = ProcessInfo.processInfo.environment["E2E_TIME_MARK_SECONDS"].flatMap(Int64.init) { return s * 1000 }
+        #endif
+        return 3_600_000
+    }()
+
+    static func list(_ items: [Item], inThread: Bool, held: (String) -> Bool) -> [Turn] {
+        var out: [Turn] = []
+        var at: Int64 = -1
+        for row in Feed.rows(items, inThread: inThread) where draws(row, inThread: inThread, held: held) {
+            if at < 0 ? !inThread : row.tsMs - at > gap { out.append(.time(id: "time:\(row.id)", at: row.tsMs, first: out.isEmpty)) }
+            at = max(at, row.tsMs)
+            switch row {
+            case .calls(let id, let entries): out.append(.calls(id: id, entries: entries))
+            case .item(.thread(let id, _, let thread)):
+                if case .threads(let first, let before)? = out.last {
+                    out[out.count - 1] = .threads(id: first, threads: before + [thread])
+                } else {
+                    out.append(.threads(id: id, threads: [thread]))
+                }
+            case .item(let it): out.append(.item(it))
+            }
+        }
+        return out
+    }
+
+    private static func draws(_ row: FeedRow, inThread: Bool, held: (String) -> Bool) -> Bool {
+        switch row {
+        case .calls(_, let entries): inThread || entries.contains { $0.call != nil }
+        case .item(let it):
+            switch it {
+            case .tool, .thought: false
+            case .started, .artifact: inThread
+            case .thread: !inThread
+            case .approval(_, _, let a): a.status == "pending"
+            case .question(_, _, let q): q.state != "open" || held(q.id)
+            case .turnEnd(_, _, let reason): !TurnEnds.words(reason).isEmpty
+            case .finished(_, _, let summary, let failed, let outputs): (!summary.isEmpty && (failed || !inThread)) || !outputs.isEmpty
+            default: true
+            }
+        }
+    }
+}

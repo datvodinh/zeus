@@ -1,5 +1,4 @@
 import ClientKit
-import CoreTransferable
 import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers

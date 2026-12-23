@@ -1,22 +1,16 @@
 import ClientKit
 import DesignSystem
+import Mochi
 import SwiftUI
 
-/// A project's chat before its first message (component 54): its Mochi, its name, its repositories and the
-/// coordinator's computer, and three first messages to send with a tap. The Mochi and the name keep their place
-/// whatever is under them.
 struct NewChat: View {
-    let project: Project
-    /// The coordinator's computer, by name.
-    let host: String
-    let away: Bool
-    let send: (String) -> Void
+    static let starts = ["Look around the code", "Run the tests", "What changed this week?"]
 
-    private var starts: [String] {
-        project.repos.isEmpty
-            ? ["What can you do?", "Help me plan something", "Look something up"]
-            : ["Look around the code", "Run the tests", "What changed this week?"]
-    }
+    let project: Project
+    let facts: ChatFacts
+    let send: (String, String) -> Void
+
+    private var away: Bool { facts.away && !facts.machine.isEmpty }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,43 +20,72 @@ struct NewChat: View {
                 Color.clear
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            #if os(macOS)
-                FirstCapsules(starts: away ? [] : starts, send: send)
-                    .frame(height: 40, alignment: .bottom)
-                    .padding(.bottom, 14)
-            #else
-                FirstMessages(starts: away ? [] : starts, send: send)
-                    .frame(minHeight: CGFloat(184).grown, alignment: .bottom)
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.bottom, 16)
-            #endif
+            Color.clear.frame(maxHeight: Kit.pick(86, pad: 96, mac: 96)).layoutPriority(-1)
+            below.frame(maxWidth: .infinity, minHeight: Kit.pick(148, pad: 44, mac: 32), alignment: .bottom)
         }
+        .padding(.horizontal, Kit.pick(16, pad: 28, mac: 28))
+        .padding(.bottom, Kit.pick(0, pad: 10, mac: 10))
+        .contentShape(Rectangle())
+        .modifier(TouchClosesKeyboard())
         .region("new-chat")
     }
 
     private func hello(face: Bool) -> some View {
         VStack(spacing: 0) {
-            if face { MochiAvatar(project: project, size: CGFloat(128).kit).padding(.bottom, 18) }
+            if face {
+                Face(project.look, mood: away ? .sleep : .hello, size: Kit.pick(140, pad: 136, mac: 128), seat: .whole)
+                    .padding(.bottom, Kit.pick(16, pad: 14, mac: 12))
+            }
             Text(project.name)
-                .font(.scaled(size: 24, weight: .semibold))
+                .words(.title)
                 .foregroundStyle(Theme.text)
-                .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .accessibilityIdentifier("new-chat-name")
-            HStack(spacing: 7) {
-                let repos = RepoName.line(project.repos)
-                if !repos.isEmpty { Text(repos).truncationMode(.middle) }
-                if !repos.isEmpty, !host.isEmpty { Text("\u{00B7}").foregroundStyle(Theme.text3) }
-                if !host.isEmpty { Text(host).layoutPriority(1) }
+            if away {
+                Text("Its messages are on \(facts.machine), which is offline.")
+                    .words(.body)
+                    .foregroundStyle(Theme.text2)
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("new-chat-line")
             }
-            .font(.scaled(size: 17))
-            .foregroundStyle(Theme.text2)
-            .lineLimit(1)
-            .padding(.top, 6)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("new-chat-line")
         }
-        .padding(.horizontal, Theme.S.edge)
+        .multilineTextAlignment(.center)
         .padding(.vertical, 8)
+    }
+
+    @ViewBuilder private var below: some View {
+        if !project.lostWith.isEmpty {
+            EmptyView()
+        } else if project.repository.isEmpty {
+            ChooseRepository(project: project)
+        } else if !facts.away {
+            starts.region("first-messages")
+        }
+    }
+
+    @ViewBuilder private var starts: some View {
+        if Kit.wide {
+            HStack(spacing: 8) { ForEach(Self.starts, id: \.self, content: start) }
+        } else {
+            VStack(alignment: .trailing, spacing: 8) { ForEach(Self.starts, id: \.self, content: start) }.frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+
+    private func start(_ words: String) -> some View {
+        let high: CGFloat = Kit.pick(44, pad: 44, mac: 32)
+        return Button {
+            send(words, "")
+        } label: {
+            Text(words)
+                .font(.role(.body, Kit.reading))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .padding(.horizontal, Kit.pick(18, pad: 18, mac: 15))
+                .frame(height: high.grown)
+                .card(high.grown / 2)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.press)
+        .accessibilityIdentifier("first-message")
     }
 }

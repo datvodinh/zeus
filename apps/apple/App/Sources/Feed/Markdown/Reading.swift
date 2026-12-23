@@ -2,15 +2,39 @@ import DesignSystem
 import SwiftUI
 
 struct Reading: Equatable {
+    struct Head: Equatable {
+        let scale: CGFloat
+        let line: CGFloat
+        let weight: Font.Weight
+    }
+
     var size: CGFloat
     var line: CGFloat
     var weight = Kit.reading
+    var heads = [Head(scale: 1.24, line: 1.28, weight: .bold), Head(scale: 1.1, line: 1.32, weight: .semibold)]
+    var fixed = false
+    var quiet = false
 
     static var chat: Self { Self(size: Kit.now.chat.size, line: Kit.now.chat.line) }
     static var pane: Self { Self(size: Kit.pick(18, pad: 16, mac: 14), line: Kit.pick(25, pad: 23, mac: 21)) }
 
-    var points: CGFloat { TextScale.shared.font(size) }
-    var high: CGFloat { (line * TextScale.shared.factor).rounded() }
+    static var paper: Self {
+        Self(size: 15, line: 22, heads: [Head(scale: 25 / 15, line: 1.24, weight: .bold)], fixed: true, quiet: true)
+    }
+
+    static var document: Self {
+        let body = Kit.pointer || Kit.wide ? Kit.now.chat : Kit.now.body
+        let name = Kit.now.name
+        return Self(
+            size: body.size, line: body.line,
+            heads: [
+                Head(scale: name.size * 1.16 / body.size, line: 1.3, weight: .bold),
+                Head(scale: name.size / body.size, line: name.line / name.size, weight: .semibold)
+            ], quiet: true)
+    }
+
+    var points: CGFloat { fixed ? size : TextScale.shared.font(size) }
+    var high: CGFloat { fixed ? line : (line * TextScale.shared.factor).rounded() }
 }
 
 extension EnvironmentValues {

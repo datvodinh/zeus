@@ -40,7 +40,7 @@ struct TimeLine: View {
             .words(.small)
             .monospacedDigit()
             .foregroundStyle(Theme.text3)
-            .padding(.top, first ? 6 : Kit.pick(24, pad: 20, mac: 18))
+            .padding(.top, first ? 6 : Kit.pick(30, pad: 24, mac: 24))
             .padding(.bottom, 2)
             .frame(maxWidth: .infinity)
             .accessibilityIdentifier("time-mark")

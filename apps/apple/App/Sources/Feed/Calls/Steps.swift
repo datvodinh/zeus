@@ -24,7 +24,6 @@ struct Steps: View {
     @Environment(Client.self) private var client
     @Environment(OpenSteps.self) private var opened
     @Environment(\.feedPlace) private var place
-    @Environment(\.ground) private var ground
     let id: String
     let entries: [CallEntry]
     let live: FeedLive
@@ -38,7 +37,7 @@ struct Steps: View {
                     .accessibilityIdentifier("calls-line")
             }
             Unfold(open: open, gap: line == nil ? 0 : Kit.pick(12, pad: 14, mac: 14)) {
-                Sided(.leading, less: Kit.wide && ground != .pane ? 118 : 0) {
+                Theirs {
                     StepsBody(entries: entries.filter { CallWords.shown($0.words, inTurn: live.inTurn) }, live: live, alone: line != nil)
                 }
             }

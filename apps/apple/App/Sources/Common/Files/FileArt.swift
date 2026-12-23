@@ -75,7 +75,7 @@ private struct PaperTable: View {
                 HStack(spacing: 12) {
                     let cells = line.split(separator: cut, omittingEmptySubsequences: false).prefix(3)
                     ForEach(Array(cells.enumerated()), id: \.offset) { n, cell in
-                        Text(verbatim: cell.replacing("\"", with: ""))
+                        Text(verbatim: String(cell.replacing("\"", with: "")))
                             .lineLimit(1)
                             .frame(width: n == 0 ? 114 : 81, alignment: n == 0 ? .leading : .trailing)
                     }

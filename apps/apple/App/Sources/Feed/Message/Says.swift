@@ -3,17 +3,17 @@ import DesignSystem
 import SwiftUI
 
 struct Says: View {
-    @Environment(\.ground) private var ground
     let m: MessageRef
     var marks: MarksVm?
     var plain = false
     var speaker: Speaker?
+    var id = ""
 
     var body: some View {
         if plain {
-            inside.padding(.horizontal, 2).modifier(Acts(m: m, marks: marks, at: .plain))
+            inside.padding(.horizontal, 2).modifier(Acts(m: m, marks: marks, at: .plain)).region(id)
         } else {
-            SaysCard { inside }.modifier(Acts(m: m, marks: marks, at: .card))
+            SaysCard { inside }.modifier(Acts(m: m, marks: marks, at: .card)).region(id)
         }
         if let marks, marks.hasLine { MarkLine(marks: marks, theirs: true) }
     }

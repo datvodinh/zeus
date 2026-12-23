@@ -97,9 +97,23 @@ public enum FeedRow: Identifiable, Sendable {
         case .calls(let id, _): return id
         }
     }
+
+    public var tsMs: Int64 {
+        switch self {
+        case .item(let it): return it.tsMs
+        case .calls(_, let entries): return entries.first?.tsMs ?? 0
+        }
+    }
 }
 
 extension Item {
+    public var call: ToolCall? {
+        guard case .tool(let id, let ts, let status, let category, let title, let native, let input, let output, let exit, let content) = self else { return nil }
+        return ToolCall(
+            id: id, tsMs: ts, status: status, category: category, title: title, native: native, input: input, output: output, exitCode: exit,
+            content: content)
+    }
+
     /// Reactions, edit, delete, reply and forward marks on a message (contract 19); nil for every other item.
     public var marks: MarksVm? {
         switch self {
@@ -158,13 +172,9 @@ public enum Feed {
         }
         for (i, it) in items.enumerated() {
             switch it {
-            case .tool(let id, let ts, let status, let category, let title, let native, let input, let output, let exit, let content):
-                if Housekeeping.hides(native, failed: status == "failed") { continue }
-                add(
-                    .call(
-                        ToolCall(
-                            id: id, tsMs: ts, status: status, category: category, title: title, native: native,
-                            input: input, output: output, exitCode: exit, content: content)))
+            case .tool:
+                guard let call = it.call, !Housekeeping.hides(call.native, failed: call.status == "failed") else { continue }
+                add(.call(call))
             case .thought(let id, let ts, let text):
                 guard inThread else { continue }
                 let ms: Int64? = i + 1 < items.count ? max(1000, items[i + 1].tsMs - ts) : nil

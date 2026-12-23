@@ -1,82 +1,122 @@
 import ClientKit
 import CoreFFI
 import DesignSystem
+import Mochi
 import SwiftUI
 
-/// iPhone: New thread from the Overview's plus (design system 51): an empty thread page with the keyboard up. The
-/// capsule reads "New thread" and the status row stays empty. The first message starts the thread in the project;
-/// its page then takes this one's place. Back with nothing typed leaves nothing behind.
 struct NewThreadPage: View {
     @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @Environment(\.dismiss) private var dismiss
     let project: String
-    /// What the model capsule chose before the first message; empty leaves the agent and the model to placement.
+    @State private var words = ""
+    @State private var machine = ""
     @State private var harness = ""
     @State private var picked = ""
+    @State private var busy = false
+    @State private var dictation = Dictation()
+    @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            VStack(spacing: 6) {
-                HStack(spacing: 8) {
-                    BackCircle { nav.desk ? nav.back() : dismiss() }
-                    Text("New thread").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                        .padding(.horizontal, 15)
-                        .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit, alignment: .leading)
-                        .glassEffect(Theme.glass, in: .capsule)
-                        .accessibilityIdentifier("thread-capsule")
-                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                }
-                Color.clear.frame(height: 24)
-            }
-            .padding(.horizontal, Theme.S.edge)
-            Spacer(minLength: 0)
+        ZStack {
+            Color.clear.contentShape(Rectangle()).modifier(TouchClosesKeyboard())
+            if Kit.wide { Face(model.look(project), mood: .hello, size: 96, seat: .whole).padding(.bottom, 60) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaBar(edge: .bottom) {
-            Composer(
-                placeholder: "Message thread", stream: "new-thread:\(project)",
-                modelPick: ModelPick(harness: harness, model: picked, agents: ModelPick.threadAgents) { h, m in
-                    harness = h
-                    picked = m
-                }
-            ) { text, _ in
-                let r = await model.run(
-                    .threadSpawn(
-                        .with {
-                            $0.project = project
-                            $0.goal = text
-                            $0.harness = harness
-                            $0.model = picked
-                        }))
-                guard case .threadDetail(let d)? = r?.result else { return false }
-                model.haptic(.send)
-                nav.replaceTop(with: .thread(d.thread.id))
-                return true
+        .safeAreaBar(edge: .bottom, spacing: 0) { Dock { box } }
+        .screen()
+        .bar(
+            BarName(name: Kit.wide ? "New Thread" : "New thread", look: Kit.wide ? nil : model.look(project), id: "thread-capsule"))
+        .region("new-thread-page")
+        .onAppear {
+            words = nav.threadWords
+            nav.threadWords = ""
+            focused = true
+        }
+        .onDisappear { if dictation.on { dictation.cancel() } }
+        .task(id: "fleet") { await client.watching([Streams.fleet]) }
+    }
+
+    private var box: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WordsField(
+                label: "What should it do?", text: dictation.on ? .constant(dictation.joined(words)) : $words, most: Kit.pick(7, pad: 9, mac: 10),
+                id: "new-thread-goal", send: start
+            )
+            .focused($focused)
+            .disabled(dictation.on)
+            .padding(.horizontal, Kit.pick(8, pad: 6, mac: 6))
+            .frame(maxWidth: .infinity, minHeight: Kit.wide ? 66 : 30, alignment: .topLeading)
+            HStack(spacing: 6) {
+                MachinePill(machine: $machine)
+                ModelPill(
+                    pick: ModelPick(harness: harness, model: picked, agents: ModelPick.threadAgents) { agent, model in
+                        harness = agent
+                        picked = model
+                    })
+                Spacer(minLength: 0)
+                Ends(dictation: dictation, full: !said.isEmpty || dictation.on, busy: busy, hear: hear, send: start)
             }
         }
-        .background(Theme.bg.ignoresSafeArea())
-        #if os(iOS)
-            .toolbar(nav.desk ? .automatic : .hidden, for: .navigationBar)
-        #endif
-        .onAppear { nav.focusComposer += 1 }
-        .region("new-thread-page")
+        .padding(.horizontal, Kit.pick(12, pad: 8, mac: 12))
+        .padding(.top, Kit.pick(12, pad: 14, mac: 12))
+        .padding(.bottom, Kit.pick(5, pad: 8, mac: 10))
+        .padding(.trailing, Kit.pick(-7, pad: 0, mac: 0))
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+    }
+
+    private var said: String { words.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func hear() {
+        if dictation.on { words = dictation.ends(words) } else { Task { await dictation.start() } }
+    }
+
+    private func start() {
+        if dictation.on { words = dictation.ends(words) }
+        guard !busy, !said.isEmpty else { return }
+        busy = true
+        Task {
+            let answer = await model.run(
+                .threadSpawn(
+                    .with {
+                        $0.project = project
+                        $0.goal = said
+                        $0.harness = harness
+                        $0.model = picked
+                        if !machine.isEmpty { $0.needs.prefer = [machine] }
+                    }))
+            busy = false
+            guard case .threadDetail(let made)? = answer?.result else { return }
+            model.haptic(.send)
+            nav.replaceTop(with: .thread(made.thread.id))
+        }
     }
 }
 
-struct ThreadSkeleton: View {
+private struct MachinePill: View {
+    @Environment(Client.self) private var client
+    @Binding var machine: String
+
     var body: some View {
-        SkeletonScreen {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach([250, 190, 280, 170], id: \.self) { w in
-                        SkeletonBar(width: CGFloat(w)).frame(height: 44)
-                    }
-                }
-                Spacer(minLength: 0)
+        Menu {
+            Picker("Runs on", selection: $machine) {
+                ForEach([""] + client.fleet().workers, id: \.self) { Text($0.isEmpty ? FleetView.anyMachine : $0).tag($0) }
             }
-            .padding(.horizontal, Theme.S.edge)
-            .padding(.top, 8)
+            .pickerStyle(.inline)
+        } label: {
+            Pill(words: machine.isEmpty ? FleetView.anyMachine : machine)
         }
+        .menuStyle(.button)
+        .buttonStyle(.press)
+        .menuIndicator(.hidden)
+        .accessibilityLabel("Runs on: \(machine.isEmpty ? FleetView.anyMachine : machine)")
+        .accessibilityIdentifier("machine-pill")
     }
+}
+
+extension FleetView {
+    static let anyMachine = "Any machine"
+
+    var workers: [String] { machines.filter { $0.status == "approved" && $0.role == "computer" }.map(\.name) }
 }

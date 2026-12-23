@@ -43,7 +43,7 @@ struct ThreadRow: View {
 
 struct ThreadLines<Aside: View>: View {
     let title: Text
-    let line: Text
+    let line: Text?
     var red = false
     var bare = true
     var centered = false
@@ -53,7 +53,7 @@ struct ThreadLines<Aside: View>: View {
         HStack(alignment: centered ? .center : .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 title.words(.strong).foregroundStyle(Theme.text).lineLimit(1)
-                line.words(.sub).foregroundStyle(red ? Theme.danger : Theme.text2).lineLimit(1)
+                line?.words(.sub).foregroundStyle(red ? Theme.danger : Theme.text2).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             aside.layoutPriority(1)

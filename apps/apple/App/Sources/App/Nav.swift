@@ -276,6 +276,8 @@ extension Nav {
         pane = true
     }
 
+    var paneGoesBack: Bool { tab == .projects ? !current.isEmpty : current.count > 1 }
+
     func offer(_ r: Route?, for home: String) { offers[home] = r }
 
     func togglePane() {

@@ -17,7 +17,7 @@ struct ProjectFilesSheet: View {
                 if files.isEmpty { Text("No files here yet").words(.sub).foregroundStyle(Theme.text2).padding(.top, 20) }
                 VStack(spacing: 0) {
                     ForEach(files, id: \.path) { f in
-                        FileLine(name: f.isDir ? FileWords.folder(f.path) : f.name, by: f.isDir ? FileWords.count(f.childCount) : f.madeBy, at: at(f)) {
+                        FileLine(name: f.isDir ? FileWords.folder(f.path) : f.name, by: f.isDir ? FileWords.count(Int(f.childCount)) : f.madeBy, at: at(f)) {
                             if f.isDir { folder = f.path } else { pick(f) }
                         } art: {
                             if f.isDir { FolderArt() } else { FileArt(project: project, path: f.path, mime: f.mime, size: f.size) }

@@ -1,5 +1,6 @@
 import AppRules
 import ClientKit
+import Components
 import CoreFFI
 import DesignSystem
 import Mochi
@@ -21,18 +22,20 @@ struct AskWords<Line: View>: View {
     private let question: String
     private let look: Look?
     private let who: String
+    private let reason: String
     private let step: String
     private let at: String
     private let tucks: Bool
     private let line: Line
 
     init(
-        question: String, look: Look? = nil, who: String = "", step: String = "", at: String = "", tucks: Bool = false,
+        question: String, look: Look? = nil, who: String = "", reason: String = "", step: String = "", at: String = "", tucks: Bool = false,
         @ViewBuilder line: () -> Line = { EmptyView() }
     ) {
         self.question = question
         self.look = look
         self.who = who
+        self.reason = reason
         self.step = step
         self.at = at
         self.tucks = tucks
@@ -41,7 +44,15 @@ struct AskWords<Line: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Kit.pick(7, pad: 6, mac: 5)) {
-            if look != nil || !who.isEmpty || !step.isEmpty || !at.isEmpty { from }
+            if !reason.isEmpty {
+                Text(verbatim: reason)
+                    .font(.drawn(Kit.pick(13, pad: 13, mac: 12), .semibold))
+                    .foregroundStyle(Theme.danger)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if look != nil || !who.isEmpty || !step.isEmpty || !at.isEmpty {
+                from
+            }
             Text(verbatim: question)
                 .words(question.count > 130 ? .chat : .ask, question.count > 130 ? .semibold : nil)
                 .foregroundStyle(Theme.text)
@@ -64,6 +75,26 @@ struct AskWords<Line: View>: View {
             if !at.isEmpty { Text(at).monospacedDigit().foregroundStyle(Theme.text3) }
         }
         .font(.drawn(Kit.pick(13, pad: 13, mac: 12), .semibold))
+    }
+}
+
+struct TuckButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        let side: CGFloat = Kit.pick(32, pad: 32, mac: 26)
+        Button(action: action) {
+            Image(systemName: "chevron.down")
+                .font(.drawn(Kit.pick(13, pad: 13, mac: 11), .bold))
+                .foregroundStyle(Theme.text2)
+                .frame(width: side, height: side)
+                .contentShape(Circle().inset(by: -6))
+        }
+        .buttonStyle(.press)
+        .padding(Kit.pick(14, pad: 12, mac: 12))
+        .help("Write a Message")
+        .accessibilityLabel("Write a Message")
+        .accessibilityIdentifier("question-fold")
     }
 }
 

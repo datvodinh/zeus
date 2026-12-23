@@ -1,4 +1,14 @@
+import DesignSystem
 import SwiftUI
+
+struct Theirs<Content: View>: View {
+    @Environment(\.ground) private var ground
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Sided(.leading, less: Kit.wide && ground != .pane ? 118 : 0) { content }
+    }
+}
 
 struct Sided: Layout {
     private let edge: HorizontalEdge

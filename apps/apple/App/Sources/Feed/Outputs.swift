@@ -1,0 +1,118 @@
+import AppRules
+import ClientKit
+import CoreFFI
+import DesignSystem
+import SwiftUI
+
+struct Outputs: View {
+    @Environment(\.feedPlace) private var place
+    let outputs: [OutputVm]
+
+    var body: some View {
+        let shown = place.inThread ? outputs.filter { place.pulls.named($0)?.thread.isEmpty ?? true } : outputs
+        if !shown.isEmpty {
+            Theirs {
+                Lined {
+                    ForEach(shown) { o in
+                        if let pull = place.pulls.named(o) { PullRow(pull: pull, stream: place.stream) } else { OutputRow(output: o) }
+                    }
+                }
+                .card()
+            }
+        }
+    }
+}
+
+private struct OutputRow: View {
+    @Environment(Nav.self) private var nav
+    @Environment(\.feedPlace) private var place
+    @Environment(\.openURL) private var openURL
+    let output: OutputVm
+
+    var body: some View {
+        if let run {
+            row("Schedule") { nav.open(.scheduleRun(place.project, run.0, run.1)) }
+        } else if let url = URL(string: output.url), url.scheme != nil {
+            row(url.host() ?? "") { openURL(url) }
+        } else {
+            words("").accessibilityElement(children: .combine).accessibilityIdentifier("output-chip")
+        }
+    }
+
+    private var run: (String, String)? {
+        let parts = output.url.split(separator: ":", maxSplits: 2).map(String.init)
+        return parts.count == 3 && parts[0] == "schedule" ? (parts[1], parts[2]) : nil
+    }
+
+    private func row(_ from: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { words(from) }
+            .buttonStyle(.row)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("output-chip")
+    }
+
+    private func words(_ from: String) -> some View {
+        ThreadLines(title: Text(verbatim: output.name), line: from.isEmpty ? nil : Text(verbatim: from), bare: false) { EmptyView() }
+    }
+}
+
+struct PullRow: View {
+    @Environment(Nav.self) private var nav
+    let pull: PullVm
+    let stream: String
+
+    var body: some View {
+        Button {
+            nav.open(.change(.pull(project: pull.project, repo: pull.repo, number: pull.number, stream: stream)))
+        } label: {
+            ThreadLines(
+                title: Text(verbatim: pull.title.isEmpty ? "Pull request #\(pull.number)" : pull.title), line: Text(verbatim: pull.said), bare: false,
+                centered: true
+            ) { ChangeCounts(words: pull.counts) }
+        }
+        .buttonStyle(.row)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(pull.state)
+        .accessibilityIdentifier("pull-row")
+    }
+}
+
+struct ChangeCounts: View {
+    let words: String
+
+    var body: some View {
+        if !words.isEmpty { Text(verbatim: words).words(.sub).monospacedDigit().foregroundStyle(Theme.text2) }
+    }
+}
+
+struct ChangeRows: View {
+    @Environment(Nav.self) private var nav
+    @Environment(\.feedPlace) private var place
+    let t: ThreadVm
+
+    var body: some View {
+        let opened = place.pulls.filter { $0.thread == t.id }
+        if !opened.isEmpty || t.changes.files > 0 {
+            Theirs {
+                Lined {
+                    if opened.isEmpty { changed } else { ForEach(opened, id: \.key) { PullRow(pull: $0, stream: place.stream) } }
+                }
+                .card()
+            }
+            .region("git-row")
+        }
+    }
+
+    private var changed: some View {
+        Button {
+            nav.open(.change(.work(thread: t.id)))
+        } label: {
+            ThreadLines(title: Text("What changed"), line: Text(GitWords.files(t.changes.files)), bare: false, centered: true) {
+                ChangeCounts(words: GitWords.counts(t.changes.additions, t.changes.deletions))
+            }
+        }
+        .buttonStyle(.row)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("changes-chip")
+    }
+}

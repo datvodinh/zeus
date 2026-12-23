@@ -115,7 +115,8 @@ enum SearchHits {
     }
 
     private static func inFiles(_ files: Protocol_V1_FileSearchResult?, _ name: (String) -> String) -> [Hit] {
-        let named: [Hit] = (files?.names ?? []).prefix(6).map { e in
+        let names = files?.names ?? []
+        let named: [Hit] = names[..<min(6, names.count)].map { e in
             Hit(
                 id: "f:\(e.project):\(e.path)", kind: .file, title: e.name.isEmpty ? FileWords.base(e.path) : e.name,
                 sub: FileWords.line([name(e.project), e.isDir ? FileWords.trail(e.path) : FileWords.size(e.size)]),

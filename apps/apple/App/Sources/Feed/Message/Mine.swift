@@ -27,6 +27,7 @@ struct Mine: View {
         }
         .modifier(Acts(m: m, marks: marks, post: post, at: .mine))
         .waiting(post != nil && post?.state != .failed)
+        .region(post == nil ? "you-message" : "pending-message")
         if let marks, marks.hasLine { MarkLine(marks: marks) }
     }
 }

@@ -128,7 +128,7 @@ enum InlineWords {
 }
 
 extension AttributedString.Runs.Run {
-    fileprivate var isCode: Bool { inlinePresentationIntent?.contains(.code) == true }
+    fileprivate var isCode: Bool { self[AttributeScopes.FoundationAttributes.InlinePresentationIntentAttribute.self]?.contains(.code) == true }
 }
 
 enum Plain {

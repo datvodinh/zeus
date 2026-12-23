@@ -117,6 +117,7 @@ private struct AnswerKeysHere: ViewModifier {
     }
 
     private enum Responder {
+        @MainActor
         static func current() -> UIResponder? {
             UIResponder.firstFound = nil
             UIApplication.shared.sendAction(#selector(UIResponder.reportFirst), to: nil, from: nil, for: nil)

@@ -4,7 +4,6 @@ import SwiftUI
 
 struct Relay: View {
     @Environment(Nav.self) private var nav
-    @Environment(\.ground) private var ground
     let id: String
     let ts: Int64
     let thread: String
@@ -17,7 +16,7 @@ struct Relay: View {
             FoldLine(words: "Told \(thread.isEmpty ? "the coordinator" : title.isEmpty ? "the thread" : title)", open: $open)
                 .accessibilityIdentifier("relay-sent")
             Unfold(open: open, gap: Kit.pick(12, pad: 14, mac: 14)) {
-                Sided(.leading, less: Kit.wide && ground != .pane ? 118 : 0) { told }
+                Theirs { told }
             }
         }
     }

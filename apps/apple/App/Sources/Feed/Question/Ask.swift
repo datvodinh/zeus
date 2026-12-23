@@ -1,5 +1,6 @@
 import AppRules
 import ClientKit
+import Components
 import CoreFFI
 import DesignSystem
 import Mochi
@@ -26,7 +27,7 @@ struct Ask: View {
         if q.items.indices.contains(now) {
             content(q.items[now], now)
                 .padding(Kit.pick(10, pad: 12, mac: 12))
-                .overlay(alignment: .topTrailing) { if let tuck { tuckButton(tuck) } }
+                .overlay(alignment: .topTrailing) { if let tuck { TuckButton(action: tuck) } }
                 .environment(\.ground, .card)
                 .onAppear { if picked.count != q.items.count { picked = q.blank } }
                 .answerKeys(OpenAsk(id: q.id, createdMs: q.createdMs, options: q.isConfirm ? 0 : q.items[now].options.count), on: takesKeys) { key in
@@ -99,22 +100,6 @@ struct Ask: View {
             words = ""
             next(picked)
         }
-    }
-
-    private func tuckButton(_ tuck: @escaping () -> Void) -> some View {
-        let gap: CGFloat = Kit.pick(14, pad: 12, mac: 12)
-        return Button(action: tuck) {
-            Image(systemName: "chevron.down")
-                .font(.drawn(Kit.pick(13, pad: 13, mac: 11), .bold))
-                .foregroundStyle(Theme.text2)
-                .frame(width: Kit.pick(32, pad: 32, mac: 26), height: Kit.pick(32, pad: 32, mac: 26))
-                .contentShape(Circle().inset(by: -6))
-        }
-        .buttonStyle(.press)
-        .padding(gap)
-        .help("Write a Message")
-        .accessibilityLabel("Write a Message")
-        .accessibilityIdentifier("question-fold")
     }
 
     private func choose(_ option: Int) {

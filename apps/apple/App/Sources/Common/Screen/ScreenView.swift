@@ -8,6 +8,7 @@ struct ScreenView: View {
     var on = true
     var frozen = false
     var radius: CGFloat = 0
+    var waits = ""
     var input: ((ScreenInputEvent) -> Void)?
     @State private var frame: ScreenFrame?
     @State private var image: PlatformImage?
@@ -23,6 +24,8 @@ struct ScreenView: View {
                     .brightness(frozen ? -0.3 : 0)
                     .accessibilityLabel("Screen")
                     .accessibilityIdentifier("live-frame")
+            } else if !waits.isEmpty {
+                Text(waits).words(.sub).foregroundStyle(Theme.text3)
             }
         }
         .aspectRatio(pixels.width / max(pixels.height, 1), contentMode: .fit)

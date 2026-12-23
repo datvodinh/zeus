@@ -68,15 +68,14 @@ struct BlockView: View {
         }
     }
 
-    @ViewBuilder private func heading(_ level: Int, _ text: String) -> some View {
-        Group {
-            switch level {
-            case 1: words(text, scale: 1.24).reads(.bold, scale: 1.24, line: 1.28)
-            case 2: words(text, scale: 1.1).reads(.semibold, scale: 1.1, line: 1.32)
-            default: words(text).reads(.semibold)
-            }
-        }
-        .accessibilityAddTraits(.isHeader)
+    private func heading(_ level: Int, _ text: String) -> some View {
+        let reading = given ?? .chat
+        let head = reading.heads.indices.contains(level - 1) ? reading.heads[level - 1] : nil
+        let scale = head?.scale ?? 1
+        return words(text, scale: scale)
+            .reads(head?.weight ?? .semibold, scale: scale, line: head?.line)
+            .environment(\.ink, reading.quiet ? Theme.text : ink)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func words(_ text: String, scale: CGFloat = 1) -> some View {

@@ -92,6 +92,8 @@ public final class Attachments {
         return ids
     }
 
+    func giveBack(_ ids: [String]) { held.subtract(ids) }
+
     func release(_ ids: [String]) {
         for id in ids { remove(id) }
     }

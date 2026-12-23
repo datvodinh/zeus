@@ -48,14 +48,13 @@ private struct AnsweredPair: View {
     let answer: AnswerVm?
     let plain: Bool
     let speaker: Speaker?
-    @Environment(\.ground) private var ground
     @State private var open = false
 
     var body: some View {
         if plain {
             asked.padding(.horizontal, 2)
         } else {
-            Sided(.leading, less: Kit.wide && ground != .pane ? 118 : 0) { SaysCard { asked } }
+            Theirs { SaysCard { asked } }
         }
         Sided(.trailing, most: Kit.wide ? .infinity : 312, part: Kit.wide ? 0.72 : 0.88) {
             MineBubble { InlineText(text: q.said(i, answer), typed: true).reads() }

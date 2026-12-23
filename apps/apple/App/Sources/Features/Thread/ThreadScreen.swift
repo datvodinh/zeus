@@ -2,259 +2,171 @@ import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
+import Mochi
 import SwiftUI
 
-/// A thread: the plan, its messages and calls, Pause, and Details. iPhone: a pushed full page (design system 51) with
-/// the header capsule and the plan under it (`ThreadHead`), the status line, the screen strip of a thread that
-/// drives a screen, and the conversation, each run of calls one line (41, 69, 22, 50, 18 and 66).
 struct ThreadScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.ground) private var ground
     let id: String
-    @State private var plan = PlanShown()
-    @State private var look: StepRowVm?
-    @State private var marked: FoundRow?
+    var inbox: InInbox?
+
+    private var details: Bool { nav.threadDetails == id && inbox == nil }
 
     var body: some View {
         let tv = client.thread(id)
-        let t = tv.thread
-        let project = t?.project ?? ""
-        let machine = tv.runs.last?.machineName ?? ""
-        let reveal = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
-        let live = ThreadLive(
-            thread: t, plan: tv.plan, machine: machine,
-            retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
-        VStack(spacing: 0) {
-            if let t {
-                ThreadHead(thread: t, tv: tv, machine: machine, plan: plan) { nav.desk ? nav.back() : dismiss() }
-                    .padding(.horizontal, Theme.S.edge)
-                    .contentShape(Rectangle())
-                    .modifier(TouchClosesKeyboard(alone: false))
-                    .zIndex(1)
+        Group {
+            if tv.loaded, tv.thread == nil {
+                Gone(what: .thread).bar(BarName(name: "Thread"))
             } else {
-                HStack {
-                    BackCircle { nav.desk ? nav.back() : dismiss() }
-                    Spacer()
-                }.padding(.horizontal, Theme.S.edge)
-            }
-            ZStack(alignment: .top) {
-                VStack(spacing: 0) {
-                    if let look, tv.loaded {
-                        StepLookCard(thread: id, step: look) { self.look = nil }
-                            .padding(.horizontal, Theme.S.edge)
-                            .padding(.top, 8)
-                    } else if tv.loaded, ScreenStrip.shows(tv) {
-                        ScreenStrip(tv: tv) { openFrame() }
-                            .padding(.horizontal, Theme.S.edge)
-                            .padding(.top, 8)
-                    }
-                    Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model), eager: true) {
-                        FeedScroll(
-                            last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
-                            fade: true,
-                            reveal: { if case .show(let m)? = reveal { m } else { nil } }(),
-                            revealed: {
-                                marked = FoundRow(id: $0)
-                                nav.target = nil
-                            }
-                        ) {
-                            FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
-                                .environment(\.lookBack, { look = $0 })
-                                .environment(\.lookingAt, look?.index)
-                        } header: { proxy in
-                            FindBar(stream: Streams.thread(id), items: tv.items, proxy: proxy)
-                        }
-                        .environment(\.foundRow, marked)
-                        .modifier(BottomFade(on: true))
-                        .region("thread-feed")
-                    } skeleton: {
-                        ThreadSkeleton()
+                ZStack {
+                    page(tv)
+                        .opacity(details && Kit.wide ? 0 : 1)
+                        .allowsHitTesting(!details || !Kit.wide)
+                        .accessibilityHidden(details && Kit.wide)
+                    if details, Kit.wide {
+                        Page { DetailRows(tv: tv) }.transition(.offset(x: 24).combined(with: .opacity)).region("details")
                     }
                 }
-                if frameOpen {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture { closeFrame() }
-                        .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in closeFrame() })
-                        .accessibilityHidden(true)
-                    LiveFrame(
-                        tv: tv, close: closeFrame,
-                        pip: {
-                            nav.pip = id
-                            nav.frame = nil
-                            #if os(iOS)
-                                // The iPad's desk has no second window: the thread leaves the pane, its screen floats.
-                                if nav.desk { nav.back() } else { dismiss() }
-                            #endif
-                        }
-                    )
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.top, 8)
-                    .shadow(color: Theme.shadow.opacity(0.55), radius: 22, y: 18)
-                    .transition(.scale(scale: 0.25, anchor: .topLeading).combined(with: .opacity))
+                .animation(.settle, value: details)
+                .bar(title(tv), action: { press(tv) }) {
+                    line(tv)
+                } buttons: {
+                    if let inbox { inbox.menu } else if tv.thread != nil, !details || !Kit.wide { ThreadMore(id: id) }
                 }
-            }
-            .overlay { PlanScrim(plan: plan) }
-            .safeAreaBar(edge: .bottom) {
-                VStack(spacing: 0) {
-                    ConnectionCapsule().padding(.bottom, nav.desk ? 0 : 8)
-                    if let t, t.state == "needs_you", !t.signIn.isEmpty {
-                        OpenSignIn(thread: t).padding(.top, 6)
-                    }
-                    Composer(
-                        placeholder: "Message thread",
-                        project: project.isEmpty ? nil : project, stream: Streams.thread(id),
-                        active: t?.inTurn ?? false,
-                        stop: {
-                            model.haptic(.stop)
-                            await act("stop", undo: false)
-                        },
-                        modelPick: modelPick(t)
-                    ) { text, reply in
-                        let ok =
-                            await model.run(
-                                .threadSend(
-                                    .with {
-                                        $0.thread = id
-                                        $0.text = text
-                                        $0.replyTo = reply
-                                        if let q = Quotes.shared.held[id] { $0.quote = q }
-                                    })) != nil
-                        if ok {
-                            model.haptic(.send)
-                            Quotes.shared.held[id] = nil
-                        }
-                        return ok
-                    }
+                .sheet(isPresented: Binding(get: { details && !Kit.wide }, set: { if !$0 { nav.threadDetails = nil } })) {
+                    SheetPage("Details") { DetailRows(tv: client.thread(id)) }.region("details")
                 }
             }
         }
-        .background(Theme.bg.ignoresSafeArea())
-        .holdHost(project: project)
-        .callsHost(thread: id)
-        .onChange(of: reveal == .drop, initial: true) { _, drop in if drop { nav.target = nil } }
-        .navigationTitle(t?.title ?? "")
-        .inlineTitle()
-        #if os(iOS)
-            // In the desk's pane the bar is the window's toolbar, with this thread's ··· and the threads button.
-            .toolbar(nav.desk ? .automatic : .hidden, for: .navigationBar)
-        #endif
-        .modifier(ThreadDetailsHost(id: id))
-        .onDisappear {
-            // Left with its frame open: the frame closes, and on the iPhone a working screen floats on.
-            guard nav.frame == id, !nav.current.contains(.thread(id)) else { return }
-            nav.frame = nil
-            if !nav.desk, client.thread(id).thread?.state == "working" { nav.pip = id }
+        .modifier(ForwardHost())
+        .modifier(ThreadTicks(id: id, state: tv.thread?.state, active: tv.thread?.active, loaded: tv.loaded))
+        .task(id: "\(id) \(tv.thread?.project ?? "")") {
+            let project = tv.thread?.project ?? ""
+            await client.watching([Streams.thread(id), Streams.fleet] + (project.isEmpty ? [] : [Streams.chat(project)]))
         }
         .task(id: id) { await StepPaging.shared.page(client, id, first: true) }
         #if DEBUG
-            .task(id: id) { if TestLaunch.threadDetails(ProcessInfo.processInfo.environment) { nav.inspector = true } }
+            .task(id: id) { if TestLaunch.threadDetails(ProcessInfo.processInfo.environment) { nav.threadDetails = id } }
         #endif
-        .onChange(of: tv.plan.isEmpty) { _, empty in if empty { plan.set(false) } }
-        .onChange(of: t?.state) { was, now in
-            guard was != nil, tv.loaded else { return }
-            if now == "needs_you" { model.haptic(.warning) } else if now == "failed" { model.haptic(.error) }
-        }
-        .onChange(of: t?.inTurn) { was, now in if was == true, now == false, t?.state != "failed" { model.haptic(.turnDone) } }
-        #if os(iOS)
-            .sensoryFeedback(.impact(weight: .light), trigger: frameOpen) { _, now in now }
-        #endif
-        .task(id: id) {
-            var streams = [Streams.thread(id), Streams.fleet]
-            if !project.isEmpty { streams.append(Streams.chat(project)) }
-            await client.watching(streams)
-        }
     }
 
-    /// The model capsule: this thread's agent and model. A script, a computer-only agent and a resolved thread have none.
-    private func modelPick(_ t: ThreadVm?) -> ModelPick? {
-        guard let t, ModelPick.threadAgents.contains(t.harness), t.state != "done" else { return nil }
-        return ModelPick(harness: t.harness, model: t.model, agents: ModelPick.threadAgents) { harness, m in
-            Task {
-                await model.run(
-                    .threadSetModel(
-                        .with {
-                            $0.thread = id
-                            $0.model = m
-                            if harness != t.harness { $0.harness = harness }
-                        }))
+    private func page(_ tv: ThreadView) -> some View {
+        let t = tv.thread
+        let questions = tv.items.openQuestions
+        let front = questions.first
+        let beside = Kit.wide && inbox == nil && ground == .pane && front != nil && Answers.shared.front[t?.project ?? ""] == front?.id
+        let asks = front != nil
+        let target = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
+        return Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
+            FeedScroll(
+                stream: Streams.thread(id), items: tv.items,
+                last: "\(tv.items.count) \(tv.items.last?.hashValue ?? 0) \(t?.state ?? "") \(t?.active ?? false)",
+                reveal: { if case .show(let row)? = target { row } else { nil } }(), revealed: { nav.target = nil }
+            ) {
+                if let t {
+                    FeedView(
+                        items: tv.items, stream: Streams.thread(id), project: t.project, look: model.look(t.project),
+                        now: .thread(tv, t, asks: asks, beside: beside), live: FeedLive(inTurn: t.active || asks, blocked: asks), loaded: tv.loaded,
+                        thread: t, threads: client.threads(t.project), pulls: tv.pulls
+                    ) {
+                        if t.phase(asked: asks) != .done { LiveHero(tv: tv) }
+                    } aside: {
+                        ThreadAside(t: t)
+                    }
+                }
+            }
+        } skeleton: {
+            ThreadBlocks()
+        }
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            if let inbox {
+                Dock(asks: true) { inbox.ask }
+            } else {
+                ThreadDock(id: id, tv: tv, question: beside ? nil : front)
             }
         }
+        .overlay(alignment: .top) {
+            if Kit.wide, nav.threadPlan == id, !tv.plan.isEmpty { PlanPanel(tv: tv, look: model.look(t?.project ?? "")) { nav.threadPlan = nil } }
+        }
+        .animation(.settle, value: nav.threadPlan)
+        .screen()
+        .region("thread-feed")
+        .onChange(of: target == .drop, initial: true) { _, drop in if drop { nav.target = nil } }
+        .onChange(of: tv.plan.isEmpty) { _, empty in if empty, nav.threadPlan == id { nav.threadPlan = nil } }
+        .onDisappear { if nav.threadPlan == id { nav.threadPlan = nil } }
     }
 
-    private var frameOpen: Bool { nav.frame == id }
-
-    private func openFrame() {
-        withAnimation(.travel) { nav.frame = id }
+    private func title(_ tv: ThreadView) -> BarName {
+        if details, Kit.wide { return BarName(name: "Details", back: { nav.threadDetails = nil }) }
+        return BarName(
+            name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
+            id: "thread-capsule")
     }
 
-    private func closeFrame() {
-        guard frameOpen else { return }
-        withAnimation(.settle) { nav.frame = nil }
+    @ViewBuilder private func line(_ tv: ThreadView) -> some View {
+        if inbox != nil {
+            let project = model.project(tv.thread?.project ?? "")?.name ?? ""
+            Text([project, tv.machine.isEmpty ? "" : "on \(tv.machine)"].filter { !$0.isEmpty }.joined(separator: ", "))
+        } else if !details, !tv.place.isEmpty {
+            Text(tv.place).contentTransition(.numericText()).accessibilityIdentifier("thread-status")
+        }
     }
 
-    private func act(_ action: String, undo: Bool = true) async {
-        await ThreadMore.act(id, action, model: model, undo: undo)
+    private func press(_ tv: ThreadView) {
+        if inbox != nil { return nav.open(.thread(id)) }
+        if details { return nav.threadDetails = nil }
+        guard !tv.plan.isEmpty else { return nav.threadDetails = id }
+        withAnimation(.travel) { nav.threadPlan = nav.threadPlan == id ? nil : id }
     }
 }
 
-/// The thread page's status line (design system 22 and 68): the thread's icon and the current step, "Done · 10:48"
-/// once finished.
-struct ThreadStatus: View {
-    let thread: ThreadVm
-    let tv: ThreadView
-    let machine: String
-    /// The Mac draws it under the thread's title, at the small size and leading.
-    var inline = false
+private struct ThreadAside: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Nav.self) private var nav
+    let t: ThreadVm
 
     var body: some View {
-        let t = thread
-        let finished = t.rested
-        let words = finished ? ThreadWords.done(t) : ThreadWords.status(t, machine: machine, plan: tv.plan)
-        let strong = t.state == "needs_you"
-        HStack(spacing: inline ? 4 : 6) {
-            ThreadIcon(live: t.inTurn, size: ThreadIcon.label)
-            Theme.timed(words, inline ? 14 : 16)
-                .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
-                .foregroundStyle(strong ? Theme.text : Theme.text2)
-                .lineLimit(1)
+        if t.state == "needs_you", !t.signIn.isEmpty {
+            Button("Sign In") { nav.open(.inboxItem(t.signIn)) }.buttonStyle(.main.small).accessibilityIdentifier("open-sign-in")
+        } else if t.state == "review_ready" {
+            Button("Resolve") { Task { await model.act(t.id, "resolve") } }.buttonStyle(.quiet.small).accessibilityIdentifier("resolve-capsule")
         }
-        .contentTransition(.opacity)
-        .animation(.fade, value: words)
-        .frame(maxWidth: .infinity, minHeight: inline ? 0 : 24, alignment: inline ? .leading : .center)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("thread-status")
     }
 }
 
-/// The back button of a page with its own nav row: a 44 glass circle under a finger, a plain 28 button with a hover
-/// fill under the Mac's pointer.
-struct BackCircle: View {
-    let action: () -> Void
+private struct ThreadTicks: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let id: String
+    let state: String?
+    let active: Bool?
+    let loaded: Bool
 
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: state) { was, now in
+                guard was != nil, loaded else { return }
+                if now == "needs_you" { model.haptic(.warning) } else if now == "failed" { model.haptic(.error) }
+            }
+            .onChange(of: active) { was, now in if was == true, now == false, state != "failed" { model.haptic(.turnDone) } }
+    }
+}
+
+struct ThreadBlocks: View {
     var body: some View {
-        if DeskLook.pointer {
-            Button(action: action) {
-                Image(systemName: "chevron.left").font(.mac(size: DeskLook.text, weight: .semibold)).foregroundStyle(Theme.text)
-                    .frame(width: DeskLook.control, height: DeskLook.control)
-                    .deskRowFill()
-            }
-            .buttonStyle(.plain)
-            .help("Back (\u{2318}[)")
-            .accessibilityLabel("Back")
-            .accessibilityIdentifier("thread-back")
-        } else {
-            Button(action: action) {
-                Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
-                    .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                    .kitTouch()
-            }
-            .buttonStyle(.plain)
-            .glassEffect(Theme.glass, in: .circle)
-            .accessibilityLabel("Back")
-            .accessibilityIdentifier("thread-back")
+        VStack(alignment: .leading, spacing: 14) {
+            Spacer(minLength: 0)
+            Bone(width: 280, height: 96, radius: Kit.now.radius.card).frame(maxWidth: .infinity, alignment: .trailing)
+            Bone(width: 104)
+            Bone()
+            Bone()
+            Bone(width: 210)
         }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 60)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
     }
 }

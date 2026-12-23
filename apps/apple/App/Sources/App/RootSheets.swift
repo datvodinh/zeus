@@ -23,6 +23,7 @@ struct RootSheets: ViewModifier {
             .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { key in
                 NewThreadSheet(from: key.id)
             }
+            .overlay { PlanOver() }
             .overlay { if let id = nav.pip, !nav.top(.thread(id)) { PipScreen(id: id) } }
             .onChange(of: model.deleted?.id) { _, id in if let id { nav.forget(id) } }
     }

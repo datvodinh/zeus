@@ -57,7 +57,22 @@ extension Said {
     }
 }
 
+extension Nav {
+    func findInChat() {
+        let at =
+            desk
+            ? FindPlace.desk(chat: tab == .projects && !archived ? lastProject : nil, pane: paneShown ? current.last : nil, typedIn: FindInChat.shared.typedIn)
+            : FindPlace.phone(top: current.last)
+        switch at {
+        case .chat(let project): FindInChat.shared.open("chat:\(project)")
+        case .thread(let id): FindInChat.shared.open("thread:\(id)")
+        default: break
+        }
+    }
+}
+
 struct FindBar: View {
+    @Environment(Client.self) private var client
     let stream: String
     let items: [Item]
     let proxy: ScrollViewProxy
@@ -127,10 +142,11 @@ struct FindBar: View {
     }
 
     private func show(_ id: String) {
+        let row = client.outbox.key(id)
         withAnimation(.settle) {
-            proxy.scrollTo(id, anchor: .center)
+            proxy.scrollTo(row, anchor: .center)
         } completion: {
-            proxy.scrollTo(id, anchor: .center)
+            proxy.scrollTo(row, anchor: .center)
         }
     }
 }
