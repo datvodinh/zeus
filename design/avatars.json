@@ -1,22 +1,65 @@
 {
-  "$comment": "Project avatars (contract v1.33 section 18, design system v1.8 component 31): twelve Mochi busts on three circle tones. The wire carries <look>-<tone>; the broker assigns one at creation (FNV-1a of the project id gives the starting index into the 36 looks, then the first unused). Art: apps/apple/App/Resources/Assets.xcassets/Avatars/mochi-<look>.imageset, from the mascot thread's 512 px busts.",
-  "looks": [
-    { "key": "classic", "name": "Classic" },
-    { "key": "headphones", "name": "Headphones" },
-    { "key": "glasses", "name": "Glasses" },
-    { "key": "shades", "name": "Shades" },
-    { "key": "beanie", "name": "Beanie" },
-    { "key": "hard-hat", "name": "Hard hat" },
-    { "key": "party-hat", "name": "Party hat" },
-    { "key": "chef", "name": "Chef" },
-    { "key": "cap", "name": "Cap" },
+  "$comment": "Project looks (contract v1.94 section 18, design system 04, Glass): a hat, a color of glass and something to keep. The wire carries <hat>.<color> or <hat>.<color>.<item>; the broker gives a new project the first hat from its id's hash that no other project wears, in the color and with the item the fewest have. A hat with auto false is only ever chosen by a person. old says what a look from before v1.94 (<look>-<tone>) reads as, one value a tone where it differs. The pictures are apps/pwa/app/src/assets/glass and apps/apple/Shared/Sources/Glass/Resources.",
+  "hats": [
+    { "key": "classic", "name": "No hat", "auto": false },
     { "key": "flower", "name": "Flower" },
+    { "key": "shades", "name": "Shades" },
+    { "key": "glasses", "name": "Glasses" },
+    { "key": "headphones", "name": "Headphones" },
+    { "key": "hard-hat", "name": "Hard hat" },
+    { "key": "beanie", "name": "Beanie" },
+    { "key": "cap", "name": "Cap" },
+    { "key": "chef", "name": "Chef" },
     { "key": "goggles", "name": "Goggles" },
-    { "key": "scarf", "name": "Scarf" }
+    { "key": "party-hat", "name": "Party hat" },
+    { "key": "scarf", "name": "Scarf" },
+    { "key": "crown", "name": "Crown" },
+    { "key": "top-hat", "name": "Top hat" },
+    { "key": "non-la", "name": "Nón lá" },
+    { "key": "cowboy", "name": "Cowboy hat" },
+    { "key": "wizard", "name": "Wizard hat" },
+    { "key": "propeller", "name": "Propeller" },
+    { "key": "graduate", "name": "Graduate" },
+    { "key": "santa", "name": "Santa", "auto": false },
+    { "key": "halo", "name": "Halo" },
+    { "key": "fried-egg", "name": "Fried egg" }
   ],
-  "tones": [
-    { "key": "1", "hex": "#232326" },
-    { "key": "2", "hex": "#2f2f33" },
-    { "key": "3", "hex": "#3a3a40" }
-  ]
+  "colors": [
+    { "key": "honey", "name": "Honey", "dark": "#ffb700", "light": "#ffa200" },
+    { "key": "coral", "name": "Coral", "dark": "#ff4a22", "light": "#ff4a22" },
+    { "key": "rose", "name": "Rose", "dark": "#ff2f9a", "light": "#ff2f9a" },
+    { "key": "grape", "name": "Grape", "dark": "#8f46ff", "light": "#8f46ff" },
+    { "key": "sky", "name": "Sky", "dark": "#0f8bff", "light": "#0f8bff" },
+    { "key": "mint", "name": "Mint", "dark": "#00d596", "light": "#00d596" }
+  ],
+  "items": [
+    { "key": "mug", "name": "Mug" },
+    { "key": "laptop", "name": "Laptop" },
+    { "key": "books", "name": "Books" },
+    { "key": "plant", "name": "Plant" },
+    { "key": "bulb", "name": "Bulb" },
+    { "key": "pencil", "name": "Pencil" },
+    { "key": "brush", "name": "Brush" },
+    { "key": "wrench", "name": "Wrench" },
+    { "key": "magnifier", "name": "Magnifier" },
+    { "key": "camera", "name": "Camera" },
+    { "key": "gamepad", "name": "Controller" },
+    { "key": "duck", "name": "Duck" },
+    { "key": "gift", "name": "Gift" },
+    { "key": "balloon", "name": "Balloon" }
+  ],
+  "old": {
+    "classic": ["classic.sky", "classic.mint", "classic.grape"],
+    "headphones": "headphones.grape.magnifier",
+    "glasses": "glasses.sky.books",
+    "shades": "shades.mint",
+    "beanie": "beanie.coral.brush",
+    "hard-hat": "hard-hat.honey.wrench",
+    "party-hat": "party-hat.grape",
+    "chef": "chef.coral",
+    "cap": "cap.honey",
+    "flower": "flower.rose.mug",
+    "goggles": "goggles.honey.balloon",
+    "scarf": "scarf.sky"
+  }
 }

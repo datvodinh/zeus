@@ -24,7 +24,8 @@ message ProjectCreate {
   // Optional appearance keys from design/icons.json; unknown keys are refused.
   string icon = 7;
   string color = 8;
-  // A key from design/avatars.json; empty: the broker picks one (contract 18).
+  // A look, <hat>.<color> or <hat>.<color>.<item> from design/avatars.json; empty: the broker picks one
+  // (contract 18).
   string avatar = 9;
   // The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
   // at the project's first turn.
@@ -50,7 +51,7 @@ message ProjectUpdate {
   string session_visibility = 7;
   string icon = 8;
   string color = 9;
-  // Empty keeps the current avatar.
+  // A look as in ProjectCreate; empty keeps the current one.
   string avatar = 10;
   // Empty keeps the current computer. Another one starts a new host session there.
   string coordinator_machine = 11;

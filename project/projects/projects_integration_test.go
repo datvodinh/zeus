@@ -5,6 +5,7 @@ package projects
 import (
 	"context"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -77,20 +78,22 @@ func TestCreateRefusesARepositoryAnotherProjectHas(t *testing.T) {
 	}
 }
 
-func TestAssignAvatarsFillsOnlyProjectsWithout(t *testing.T) {
+func TestANewProjectGetsAHatNoOtherWears(t *testing.T) {
 	w := newWorld(t)
-	w.exec(`INSERT INTO projects (id, name, avatar) VALUES ('p_old1', 'a', ''), ('p_old2', 'b', ''), ('p_has', 'c', 'cap-2')`)
-	w.s.AssignAvatars(context.Background())
-	got := map[string]string{}
-	rows, _ := w.q.ListProjects(context.Background())
-	for _, r := range rows {
-		got[r.ID] = r.Avatar
+	for i, h := range autoHats {
+		if h != "wizard" {
+			w.exec(`INSERT INTO projects (id, name, avatar) VALUES ($1, 'x', $2)`, "p_"+h, h+"."+lookColors[i%len(lookColors)])
+		}
 	}
-	if got["p_has"] != "cap-2" {
-		t.Errorf("a project that had an avatar now has %q", got["p_has"])
+	w.exec(`INSERT INTO projects (id, name, avatar) VALUES ('p_old', 'before', 'cap-2')`)
+	if got := strings.Split(w.create().Avatar, "."); len(got) != 3 || got[0] != "wizard" {
+		t.Errorf("look = %v, want the wizard's hat, the one nobody wears", got)
 	}
-	if got["p_old1"] == "" || got["p_old2"] == "" || avatarLook(got["p_old1"]) == avatarLook(got["p_old2"]) || avatarLook(got["p_old1"]) == "cap" {
-		t.Errorf("avatars = %v, want two new different looks", got)
+	rows, _ := w.s.List(context.Background(), false)
+	for _, p := range rows.Projects {
+		if p.Id == "p_old" && p.Avatar != "cap.honey" {
+			t.Errorf("a look from before reads as %q", p.Avatar)
+		}
 	}
 }
 
@@ -120,7 +123,7 @@ func TestUpdateChangesSettingsAndKeepsTheRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	row, _ := w.q.GetProject(ctx, p.Id)
-	if row.Name != "Site" || row.SessionVisibility != "tree" || row.Instructions != "ask first" || row.Avatar != "cap-3" ||
+	if row.Name != "Site" || row.SessionVisibility != "tree" || row.Instructions != "ask first" || row.Avatar != "cap.honey" ||
 		row.Color != "rose" || row.CoordinatorMachine != "m1" || row.CoordinatorStandby != "m2" || !slices.Equal(row.Repos, []string{"acme/web"}) {
 		t.Errorf("row = %+v", row)
 	}

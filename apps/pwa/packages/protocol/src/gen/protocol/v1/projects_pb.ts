@@ -67,7 +67,8 @@ export type ProjectCreate = Message<"protocol.v1.ProjectCreate"> & {
   color: string;
 
   /**
-   * A key from design/avatars.json; empty: the broker picks one (contract 18).
+   * A look, <hat>.<color> or <hat>.<color>.<item> from design/avatars.json; empty: the broker picks one
+   * (contract 18).
    *
    * @generated from field: string avatar = 9;
    */
@@ -153,7 +154,7 @@ export type ProjectUpdate = Message<"protocol.v1.ProjectUpdate"> & {
   color: string;
 
   /**
-   * Empty keeps the current avatar.
+   * A look as in ProjectCreate; empty keeps the current one.
    *
    * @generated from field: string avatar = 10;
    */

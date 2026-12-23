@@ -168,7 +168,8 @@ export type Project = Message<"protocol.v1.Project"> & {
   activeThreads: number;
 
   /**
-   * The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+   * The look of the project's Glass: <hat>.<color> or <hat>.<color>.<item>, keys from design/avatars.json
+   * (contract 18). Assigned at creation.
    *
    * @generated from field: string avatar = 14;
    */

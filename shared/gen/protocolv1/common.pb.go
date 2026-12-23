@@ -156,7 +156,8 @@ type Project struct {
 	Color string `protobuf:"bytes,12,opt,name=color,proto3" json:"color,omitempty"`
 	// Threads with a turn running now, for the sidebar spinner.
 	ActiveThreads int32 `protobuf:"varint,13,opt,name=active_threads,json=activeThreads,proto3" json:"active_threads,omitempty"`
-	// The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+	// The look of the project's Glass: <hat>.<color> or <hat>.<color>.<item>, keys from design/avatars.json
+	// (contract 18). Assigned at creation.
 	Avatar string `protobuf:"bytes,14,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	// The latest post in the project chat, as plain text (at most 140 characters).
 	LastMessage *LastMessage `protobuf:"bytes,15,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`

@@ -119,7 +119,7 @@ func TestCreateRefusesBeforeAnythingIsWritten(t *testing.T) {
 		is   error
 	}{
 		{name: "no name", in: &pb.ProjectCreate{Repository: "acme/web"}, code: "bad_request"},
-		{name: "unknown avatar", in: &pb.ProjectCreate{Name: "Web", Avatar: "wizard-9"}, code: "bad_request"},
+		{name: "unknown look", in: &pb.ProjectCreate{Name: "Web", Avatar: "wizard.gold"}, code: "bad_request"},
 		{name: "a secret in the instructions", in: &pb.ProjectCreate{Name: "Web", Instructions: "token AKIAIOSFODNN7EXAMPLE"}, code: "secret_in_state"},
 		{name: "a computer that cannot host", in: &pb.ProjectCreate{Name: "Web", CoordinatorMachine: "m1"}, host: &fakeHost{hostErr: map[string]error{"m1": noHost}}, is: noHost},
 		{name: "no repository", in: &pb.ProjectCreate{Name: "Web"}, code: "repository_required"},
