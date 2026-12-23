@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"example.com/app/worker/daemon/checkpoint"
 )
 
 // Forget removes the folders a deleted project's threads left on this computer: each thread's own folder (a
@@ -56,7 +58,7 @@ func (d *Runner) forgetIn(root, state string, running map[string]bool) bool {
 		}
 		_ = os.RemoveAll(filepath.Join(root, e.Name()))
 		if e.IsDir() {
-			_ = os.RemoveAll(filepath.Join(d.cfg.WorkDir, thread))
+			checkpoint.Discard(filepath.Join(d.cfg.WorkDir, thread), "", thread)
 		}
 	}
 	if !busy {

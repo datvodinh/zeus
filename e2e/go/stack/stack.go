@@ -314,6 +314,17 @@ func (p *Proc) Kill() {
 	<-p.done
 }
 
+// PowerCut ends the process and everything it started, at once.
+func (p *Proc) PowerCut() {
+	all := []string{strconv.Itoa(p.Cmd.Process.Pid)}
+	for i := 0; i < len(all); i++ {
+		children, _ := exec.Command("pgrep", "-P", all[i]).Output()
+		all = append(all, strings.Fields(string(children))...)
+	}
+	_ = exec.Command("kill", append([]string{"-9"}, all...)...).Run()
+	<-p.done
+}
+
 // Wait waits for exit.
 func (p *Proc) Wait(d time.Duration) error {
 	select {

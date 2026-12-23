@@ -12,7 +12,6 @@ import (
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
-	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/utils/gitclone"
 )
 
@@ -83,14 +82,26 @@ func (r *run) source(ctx context.Context) (string, string, error) {
 	return dir, "", nil
 }
 
-// startFromBase moves a thread's new worktree to the head of its base branch on origin: the project's integration
-// branch, which threads start from and merge into. git fetches with the run's own credentials, through
-// this daemon. A checkout with no origin, or an origin without the branch, keeps the HEAD it started on.
-func (r *run) startFromBase(ctx context.Context) {
-	branch := r.a.GetBaseBranch()
-	if !r.fresh || branch == "" || r.cwd == "" {
-		return
+// startFromBase moves a thread's new worktree to the head of its base branch, fetched from origin with the run's own
+// credentials through this daemon, and says it is whole. A checkout with no origin, or an origin without the branch,
+// keeps the HEAD it started on.
+func (r *run) startFromBase(ctx context.Context) error {
+	if r.making == nil {
+		return nil
 	}
+	if branch := r.a.GetBaseBranch(); branch != "" {
+		if err := r.moveToBase(ctx, branch); err != nil {
+			return err
+		}
+	}
+	head, err := exec.Command("git", "-C", r.cwd, "rev-parse", "HEAD").Output()
+	if err != nil {
+		return fmt.Errorf("the thread's folder has no commit to start from: %w", err)
+	}
+	return r.making.Done(string(head), "")
+}
+
+func (r *run) moveToBase(ctx context.Context, branch string) error {
 	ctx, cancel := context.WithTimeout(ctx, baseTimeout)
 	defer cancel()
 	var proxy map[string]string
@@ -101,22 +112,19 @@ func (r *run) startFromBase(ctx context.Context) {
 	env := baseEnv(os.Environ(), r.env, proxy)
 	r.mu.Unlock()
 	git := func(args ...string) (string, error) {
-		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", r.cwd}, args...)...)
+		cmd := r.making.Command(ctx, r.cwd, args...)
 		cmd.Env = env
 		out, err := cmd.CombinedOutput()
 		return strings.TrimSpace(string(out)), err
 	}
 	if out, err := git("fetch", "-q", "origin", branch); err != nil {
 		r.d.log.Info("base branch not fetched; the thread starts from the checkout", "run", r.id, "branch", branch, "why", out)
-		return
+		return nil
 	}
 	if out, err := git("reset", "-q", "--hard", "FETCH_HEAD"); err != nil {
-		r.d.log.Warn("base branch", "run", r.id, "branch", branch, "err", out)
-		return
+		return fmt.Errorf("the thread's folder could not start from %s: %s", branch, out)
 	}
-	if head, err := git("rev-parse", "HEAD"); err == nil {
-		_ = os.WriteFile(checkpoint.BaseFile(r.cwd), []byte(head+"\n"), 0o600)
-	}
+	return nil
 }
 
 // baseEnv is the environment of the fetch: this computer's, then the run's, then the run's proxy as this computer

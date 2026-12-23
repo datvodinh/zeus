@@ -107,6 +107,12 @@ or with a message held, it is marked `failed` and the thread is placed again fro
 same computer when it fits (which resumes the harness session), with the line "`<computer>` restarted, so this run
 started again from where it stopped". Between turns it just closes.
 
+**A run that ends before its agent began** passes on the words it was started with. They stand with the run
+(`runs.prompt`) until its agent's first event or summary is stored: a computer that went away before that is given the
+same words when it is back, and a thread whose run was moved, lost, paused or failed before it gives them to its next
+run. Once the agent has begun, the next run gets the goal, where the last one stopped and the checklist instead
+(`goOn` in `threads/moves.go`).
+
 These rules are model-checked in [`formal/Runs.tla`](../../engineering/formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
 **Checkpoints** carry the work (`worker/daemon/checkpoint`, `project/threads/checkpoints.go`):
@@ -122,8 +128,17 @@ These rules are model-checked in [`formal/Runs.tla`](../../engineering/formal/RE
    the summary.
 3. A run that starts on a different machine gets the checkpoint in `RunAssigned` and restores it first (fetch the
    bundle, step back one commit so the changes are uncommitted again). If restoring fails, it starts from
-   `origin/HEAD` with the checklist and summary in the prompt and a quiet line in the thread.
+   `origin/HEAD` with the checklist and summary in the prompt and a quiet line in the thread. A folder a checkpoint was
+   put into names it (`<thread id>.from`), and that checkpoint is not put over the work done since.
 4. Checkpoints are deleted 7 days after the thread is resolved (`-checkpoint-keep`).
+
+**A worktree is whole, or it is made again** (`worker/daemon/checkpoint/making.go`). From before git starts until the
+files, the base branch and the saved work are there, `<thread id>.making` stands beside the folder. A run that finds
+it (the computer lost its power, the daemon was ended) removes what is there and makes the folder again; it waits
+first for a git that outlived its daemon, which holds a lock on that file, because a git that fails removes the folder
+it was making. A folder an older daemon left by half is known by the lock git itself keeps on a worktree until it has
+finished. Locks a stopped git left on the checkout's branches and settings go once they are a minute old
+(`gitclone.Unlock`).
 
 Beside that work branch, a thread's work reaches origin only through the agent's own `git push`, which the broker's
 gate takes only to the thread's own branch `thread/<id>` ([secrets.md](secrets.md#the-push-gate)), and the pull

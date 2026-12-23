@@ -101,7 +101,7 @@ func TestSaveAndRestoreOfAPlainFolderCarryItsFilesWithoutSecrets(t *testing.T) {
 	}
 	out := filepath.Join(t.TempDir(), "restored")
 	write(t, out, "stale.txt", "from an earlier stay")
-	got, err := Restore(&buf, out, "", "t1")
+	got, err := Restore(&buf, out, "", "t1", "ck_1")
 	if err != nil {
 		t.Fatal(err)
 	}

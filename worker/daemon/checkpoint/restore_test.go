@@ -24,7 +24,7 @@ func TestRestoreRefusesAnArchiveThatIsNotOne(t *testing.T) {
 	for name, in := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := Restore(bytes.NewReader(in), filepath.Join(t.TempDir(), "out"), "", "t1"); err == nil {
+			if _, err := Restore(bytes.NewReader(in), filepath.Join(t.TempDir(), "out"), "", "t1", "ck_1"); err == nil {
 				t.Fatal("no error")
 			}
 		})
@@ -37,7 +37,7 @@ func TestRestoreRefusesAFileThatWouldLandOutsideTheFolder(t *testing.T) {
 		root := t.TempDir()
 		out := filepath.Join(root, "out")
 		in := archive(t, entry{"meta.json", `{"kind":"files"}`}, entry{name, "x"})
-		_, err := Restore(bytes.NewReader(in), out, "", "t1")
+		_, err := Restore(bytes.NewReader(in), out, "", "t1", "ck_1")
 		if err == nil || !strings.Contains(err.Error(), "leaves the folder") {
 			t.Errorf("%s: error %v", name, err)
 		}
@@ -51,7 +51,7 @@ func TestRestoreIgnoresEntriesThatAreNotThisKindsFiles(t *testing.T) {
 	t.Parallel()
 	out := filepath.Join(t.TempDir(), "out")
 	in := archive(t, entry{"meta.json", `{"kind":"files"}`}, entry{"repo.bundle", "x"}, entry{"other.txt", "x"}, entry{"files/kept.txt", "kept"})
-	if _, err := Restore(bytes.NewReader(in), out, "", "t1"); err != nil {
+	if _, err := Restore(bytes.NewReader(in), out, "", "t1", "ck_1"); err != nil {
 		t.Fatal(err)
 	}
 	if read(t, out, "kept.txt") != "kept" || exists(out, "repo.bundle") || exists(out, "other.txt") {
@@ -63,11 +63,11 @@ func TestRestoreOfGitWorkNeedsACheckoutThatHasTheBase(t *testing.T) {
 	t.Parallel()
 	src, _ := repo(t, map[string]string{"a.go": "one\n"})
 	meta := `{"kind":"git","repo":"acme/web","branch":"thread/t1","base":"0123456789abcdef0123456789abcdef01234567"}`
-	_, err := Restore(bytes.NewReader(archive(t, entry{"meta.json", meta})), filepath.Join(t.TempDir(), "out"), "", "t1")
+	_, err := Restore(bytes.NewReader(archive(t, entry{"meta.json", meta})), filepath.Join(t.TempDir(), "out"), "", "t1", "ck_1")
 	if err == nil || !strings.Contains(err.Error(), "no checkout of acme/web") {
 		t.Errorf("no checkout: %v", err)
 	}
-	_, err = Restore(bytes.NewReader(archive(t, entry{"meta.json", meta})), filepath.Join(t.TempDir(), "out"), src, "t1")
+	_, err = Restore(bytes.NewReader(archive(t, entry{"meta.json", meta})), filepath.Join(t.TempDir(), "out"), src, "t1", "ck_1")
 	if err == nil || !strings.Contains(err.Error(), "the base commit 0123456789ab is not on this computer") {
 		t.Errorf("unknown base: %v", err)
 	}
@@ -77,7 +77,7 @@ func TestRestoreOfGitWorkWithoutItsBundleFails(t *testing.T) {
 	t.Parallel()
 	src, base := repo(t, map[string]string{"a.go": "one\n"})
 	meta := `{"kind":"git","repo":"acme/web","branch":"thread/t1","base":"` + base + `"}`
-	if _, err := Restore(bytes.NewReader(archive(t, entry{"meta.json", meta})), filepath.Join(t.TempDir(), "out"), src, "t1"); err == nil {
+	if _, err := Restore(bytes.NewReader(archive(t, entry{"meta.json", meta})), filepath.Join(t.TempDir(), "out"), src, "t1", "ck_1"); err == nil {
 		t.Fatal("no error")
 	}
 }
@@ -105,7 +105,7 @@ func TestGitWorkSavedOnOneComputerComesBackUncommittedOnAnother(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "worktree")
-	m, err := Restore(&buf, dir, second, "t1")
+	m, err := Restore(&buf, dir, second, "t1", "ck_1")
 	if err != nil {
 		t.Fatal(err)
 	}

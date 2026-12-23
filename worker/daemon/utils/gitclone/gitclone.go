@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -34,6 +35,7 @@ func Keep(ctx context.Context, dir, remote, user, password string, extra ...stri
 		return nil
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+		Unlock(filepath.Join(dir, ".git"))
 		if err := git(dir, "remote", "set-url", "origin", remote); err != nil {
 			return err
 		}
@@ -53,4 +55,24 @@ func Keep(ctx context.Context, dir, remote, user, password string, extra ...stri
 	}
 	_ = os.RemoveAll(dir)
 	return os.Rename(tmp, dir)
+}
+
+// Unlock removes the locks that a git which was stopped for good left in a repository's folder: nobody else does, and
+// until then every git that writes the same file fails. Git holds one for moments, so one that is a minute old is
+// nobody's. The index is locked while a person writes a commit's message: that one stays.
+func Unlock(common string) {
+	left := func(p string) {
+		if st, err := os.Lstat(p); err == nil && time.Since(st.ModTime()) > time.Minute {
+			_ = os.Remove(p)
+		}
+	}
+	for _, name := range []string{"config.lock", "packed-refs.lock", "shallow.lock"} {
+		left(filepath.Join(common, name))
+	}
+	_ = filepath.WalkDir(filepath.Join(common, "refs"), func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".lock") {
+			left(p)
+		}
+		return nil
+	})
 }

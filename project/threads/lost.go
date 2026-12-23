@@ -63,8 +63,7 @@ func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 	if err != nil {
 		return
 	}
-	summary := s.LastAgentText(ctx, t.ID, r.ID)
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
 	held := s.takeHeld(ctx, r.ID)
 	carryOn := (t.InTurn || len(held) > 0) && t.State != "paused" && t.State != "done" && t.State != "failed"
 	state := "finished"
@@ -86,12 +85,5 @@ func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "lost:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
 		Text: d.Name() + " restarted, so this run started again from where it stopped",
 	}}})
-	prompt := "Continue where you stopped. The goal: " + t.Goal
-	if summary != "" {
-		prompt += "\n\nWhere you were: " + summary
-	}
-	if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
-		prompt += "\n\nYour checklist so far:\n" + cl
-	}
-	s.Place(ctx, t, nil, prompt+heldPrompt(held))
+	s.Place(ctx, t, nil, s.goOn(ctx, t)+heldPrompt(held))
 }

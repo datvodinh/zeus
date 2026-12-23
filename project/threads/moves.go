@@ -28,17 +28,27 @@ func (s *Hub) Restart(ctx context.Context, id, from string) error {
 	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 		return nil
 	}
-	prompt := t.Goal
-	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
-		prompt = "Continue where you stopped. The goal: " + t.Goal
-		if prev.Summary != "" {
-			prompt += "\n\nWhere you were: " + prev.Summary
-		}
-	}
 	s.SetState(ctx, t.ID, "working", "", "")
 	t, _ = s.q.GetThread(ctx, t.ID)
-	s.Place(ctx, t, nil, prompt)
+	s.Place(ctx, t, nil, s.goOn(ctx, t))
 	return nil
+}
+
+// goOn is what a thread's next run is given when the last one ended before its work was done: the last one's own
+// words when its agent never began on them, else the goal and where it was. Empty when the thread never ran.
+func (s *Hub) goOn(ctx context.Context, t store.Thread) string {
+	last, err := s.q.LastRunForThread(ctx, t.ID)
+	if err != nil || last.Prompt != "" {
+		return last.Prompt
+	}
+	prompt := "Continue where you stopped. The goal: " + t.Goal
+	if last.Summary != "" {
+		prompt += "\n\nWhere you were: " + last.Summary
+	}
+	if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
+		prompt += "\n\nYour checklist so far:\n" + cl
+	}
+	return prompt
 }
 
 // ReplacePaused tries to place every paused thread again, and every thread that waits for you to allow a machine.
@@ -56,14 +66,7 @@ func (s *Hub) ReplacePaused(ctx context.Context) {
 		if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 			continue
 		}
-		prompt := ""
-		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
-			prompt = "Continue where you stopped. The goal: " + t.Goal
-			if prev.Summary != "" {
-				prompt += "\n\nWhere you were: " + prev.Summary
-			}
-		}
-		s.Place(ctx, t, nil, prompt)
+		s.Place(ctx, t, nil, s.goOn(ctx, t))
 	}
 }
 
@@ -102,12 +105,15 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	if _, err := s.SetRunState(ctx, r.ID, "failed"); err != nil {
 		return
 	}
-	prompt := t.Goal + "\n\nYou are continuing on another computer."
-	if summary != "" {
-		prompt += " Where the last one stopped: " + summary
-	}
-	if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
-		prompt += "\n\nYour checklist so far:\n" + cl
+	prompt := from.Prompt
+	if prompt == "" {
+		prompt = t.Goal + "\n\nYou are continuing on another computer."
+		if summary != "" {
+			prompt += " Where the last one stopped: " + summary
+		}
+		if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
+			prompt += "\n\nYour checklist so far:\n" + cl
+		}
 	}
 	prompt += heldPrompt(held)
 	fromM, _ := s.q.GetMachine(ctx, pgval.Text(r.MachineID))
@@ -170,11 +176,7 @@ func (s *Hub) setAgent(ctx context.Context, t store.Thread, harness, model, by s
 			s.SetState(ctx, t.ID, "working", "", "")
 			t, _ = s.q.GetThread(ctx, t.ID)
 		}
-		prompt := "Continue where you stopped. The goal: " + t.Goal
-		if sum := s.LastSummary(ctx, t.ID); sum != "" {
-			prompt += "\n\nWhere you were: " + sum
-		}
-		s.Place(ctx, t, nil, prompt)
+		s.Place(ctx, t, nil, s.goOn(ctx, t))
 	}
 	s.placeMu.Unlock()
 	return nil

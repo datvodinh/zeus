@@ -47,10 +47,13 @@ func TestWorkdirIsAWorktreeOfTheNamedRepositoryOnTheThreadsBranch(t *testing.T) 
 	d := &Runner{runs: map[string]*run{}, cfg: Config{WorkDir: filepath.Join(t.TempDir(), "work"), Repos: map[string]string{"web": repo, "docs": plain}}}
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
-	r := newRun(d, a)
-	dir, err := r.workdir(t.Context())
-	if err != nil || dir != filepath.Join(d.cfg.WorkDir, "th_r1") || !r.fresh {
-		t.Fatalf("workdir = %q, %v, fresh %v", dir, err, r.fresh)
+	r := inFolder(t, newRun(d, a))
+	dir := r.cwd
+	if dir != filepath.Join(d.cfg.WorkDir, "th_r1") {
+		t.Fatalf("workdir = %q", dir)
+	}
+	if err := r.startFromBase(t.Context()); err != nil {
+		t.Fatal(err)
 	}
 	if got := git(t, dir, "rev-parse", "--abbrev-ref", "HEAD"); got != "thread/th_r1" {
 		t.Fatalf("the worktree is on %q", got)
@@ -59,9 +62,9 @@ func TestWorkdirIsAWorktreeOfTheNamedRepositoryOnTheThreadsBranch(t *testing.T) 
 		t.Fatalf("the base file holds %q, want the commit the worktree started on", base)
 	}
 	write(t, filepath.Join(dir, "work.txt"), "in progress")
-	again := newRun(d, a)
-	if dir2, err := again.workdir(t.Context()); err != nil || dir2 != dir || again.fresh || read(t, filepath.Join(dir, "work.txt")) != "in progress" {
-		t.Fatalf("a second run of the thread: %q, %v, fresh %v", dir2, err, again.fresh)
+	again := inFolder(t, newRun(d, a))
+	if again.cwd != dir || again.making != nil || read(t, filepath.Join(dir, "work.txt")) != "in progress" {
+		t.Fatalf("a second run of the thread works in %q, made again: %v", again.cwd, again.making != nil)
 	}
 	b := assigned("r2", "codex")
 	b.Thread.Needs = &pb.Needs{Repo: "docs"}

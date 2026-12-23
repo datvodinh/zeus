@@ -30,7 +30,12 @@ func worktree(t *testing.T, checkout, base string) *run {
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	a.BaseBranch = base
-	r := newRun(d, a)
+	return inFolder(t, newRun(d, a))
+}
+
+// inFolder makes the folder a run's thread works in, as its start does before anything else.
+func inFolder(t *testing.T, r *run) *run {
+	t.Helper()
 	dir, err := r.workdir(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -42,34 +47,47 @@ func worktree(t *testing.T, checkout, base string) *run {
 func TestAWorktreeKeepsTheHeadItStartedOn(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name   string
-		base   string
-		change func(t *testing.T, r *run, checkout string)
+		name, base string
+		origin     bool
 	}{
-		{"with no base branch", "", nil},
-		{"when origin has no such branch", "no-such-branch", nil},
-		{"when a run before it made the worktree", "integration", func(_ *testing.T, r *run, _ string) { r.fresh = false }},
-		{"when the checkout has no origin", "integration", func(t *testing.T, _ *run, checkout string) { git(t, checkout, "remote", "remove", "origin") }},
-		{"when the run has no folder", "integration", func(_ *testing.T, r *run, _ string) { r.cwd = "" }},
+		{"with no base branch", "", true},
+		{"when origin has no such branch", "no-such-branch", true},
+		{"when the checkout has no origin", "integration", false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			checkout := cloned(t)
 			r := worktree(t, checkout, c.base)
-			dir := r.cwd
-			started, base := git(t, dir, "rev-parse", "HEAD"), read(t, checkpoint.BaseFile(dir))
-			write(t, filepath.Join(dir, "work.txt"), "in progress")
-			if c.change != nil {
-				c.change(t, r, checkout)
+			started := git(t, r.cwd, "rev-parse", "HEAD")
+			if !c.origin {
+				git(t, checkout, "remote", "remove", "origin")
 			}
-			r.startFromBase(t.Context())
-			if head := git(t, dir, "rev-parse", "HEAD"); head != started {
-				t.Fatalf("the worktree moved from %s to %s", started, head)
+			if err := r.startFromBase(t.Context()); err != nil {
+				t.Fatal(err)
 			}
-			if read(t, checkpoint.BaseFile(dir)) != base || read(t, filepath.Join(dir, "work.txt")) != "in progress" {
-				t.Fatal("the base file or the work in the folder changed")
+			if head, base := git(t, r.cwd, "rev-parse", "HEAD"), read(t, checkpoint.BaseFile(r.cwd)); head != started || base != started+"\n" {
+				t.Fatalf("the worktree went from %s to %s, its base file holds %q", started, head, base)
 			}
 		})
+	}
+}
+
+// Only the run that makes a thread's worktree moves it to its base branch: a later one finds work in it.
+func TestALaterRunLeavesTheWorktreeWhereItIs(t *testing.T) {
+	t.Parallel()
+	r := worktree(t, cloned(t), "")
+	if err := r.startFromBase(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	started := git(t, r.cwd, "rev-parse", "HEAD")
+	write(t, filepath.Join(r.cwd, "work.txt"), "in progress")
+	r.a.BaseBranch = "integration"
+	later := inFolder(t, newRun(r.d, r.a))
+	if err := later.startFromBase(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if head := git(t, later.cwd, "rev-parse", "HEAD"); head != started || read(t, filepath.Join(later.cwd, "work.txt")) != "in progress" {
+		t.Fatalf("the worktree went from %s to %s, or its work is gone", started, head)
 	}
 }

@@ -212,6 +212,9 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 		case errors.Is(err, pgx.ErrNoRows):
 			// It never ran: the message must not take the place of what the thread is for.
 			prompt = t.Goal + s.startedFor(ctx, t) + "\n\nNew message: " + msg
+		case err == nil && prev.Prompt != "":
+			// Its agent never began on what the last run was given.
+			prompt = prev.Prompt + "\n\nNew message: " + msg
 		case err == nil && prev.Summary != "":
 			prompt = "Earlier in this thread: " + prev.Summary
 			if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
@@ -304,7 +307,7 @@ func (s *Hub) ResumeRunsOn(ctx context.Context, d *computers.Machine) {
 		if r.State == "queued" || r.State == "starting" {
 			t, err := s.q.GetThread(ctx, r.ThreadID)
 			if err == nil {
-				s.assign(ctx, r, t, "")
+				s.assign(ctx, r, t)
 			}
 		}
 	}

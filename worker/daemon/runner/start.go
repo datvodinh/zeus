@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"time"
 
 	"example.com/app/shared/common/toolsock"
@@ -28,6 +26,7 @@ func (r *run) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	defer r.making.Leave()
 	r.cwd = cwd
 	r.files = r.projectFiles()
 	r.syncDown(ctx)
@@ -115,7 +114,9 @@ func (r *run) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	r.startFromBase(ctx)
+	if err := r.startFromBase(ctx); err != nil {
+		return err
+	}
 	a, err := adapters.Get(r.a.Run.Harness)
 	if err != nil {
 		return err
@@ -232,7 +233,8 @@ func (r *run) start(ctx context.Context) error {
 }
 
 // workdir: a git worktree of the named repo per thread, or a plain folder per thread. A thread that comes from
-// another computer gets its work restored from the checkpoint first.
+// another computer gets its work restored from the checkpoint first, unless an earlier run did that here: the work
+// since then is in no checkpoint yet. A new worktree is whole after startFromBase.
 func (r *run) workdir(ctx context.Context) (string, error) {
 	base := filepath.Join(r.d.cfg.WorkDir, r.a.Thread.Id)
 	src, start, err := r.source(ctx)
@@ -246,32 +248,22 @@ func (r *run) workdir(ctx context.Context) (string, error) {
 			return src, nil //nolint:nilerr // not a git checkout: work in the folder itself
 		}
 	}
-	if r.a.Checkpoint != nil && r.a.Run.Harness != "script" {
+	if ck := r.a.Checkpoint; ck != nil && r.a.Run.Harness != "script" && !checkpoint.Holds(base, ck.Id) {
 		_ = os.MkdirAll(filepath.Dir(base), 0o700)
-		r.restoreErr = r.restore(base)
+		r.restoreErr, err = r.restore(base)
+		if err != nil {
+			return "", err
+		}
 		keepArtifactsOut(base)
 		return base, nil
 	}
 	if !hasRepo {
 		return base, os.MkdirAll(base, 0o700)
 	}
-	if _, err := os.Stat(filepath.Join(base, ".git")); err == nil {
-		keepArtifactsOut(base)
-		return base, nil
-	}
-	_ = os.MkdirAll(filepath.Dir(base), 0o700)
-	args := []string{"-C", src, "worktree", "add", "-B", "thread/" + r.a.Thread.Id, base}
-	if start != "" {
-		args = append(args, start)
-	}
-	out, err := exec.Command("git", args...).CombinedOutput()
+	r.making, err = checkpoint.Make(base, src, r.a.Thread.Id, start)
 	if err != nil {
-		return "", fmt.Errorf("git worktree: %s", strings.TrimSpace(string(out)))
+		return "", err
 	}
-	if head, err := exec.Command("git", "-C", base, "rev-parse", "HEAD").Output(); err == nil {
-		_ = os.WriteFile(checkpoint.BaseFile(base), head, 0o600)
-	}
-	r.fresh = true
 	keepArtifactsOut(base)
 	return base, nil
 }
