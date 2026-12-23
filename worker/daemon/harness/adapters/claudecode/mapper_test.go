@@ -142,6 +142,8 @@ func TestResultLineEndsTheTurnWithItsReasonAndTotals(t *testing.T) {
 		{"error overrides the terminal reason", `{"type":"result","is_error":true,"terminal_reason":"max_turns"}`, "error"},
 		{"limit in the result text", `{"type":"result","is_error":true,"result":"Usage LIMIT reached"}`, "limited"},
 		{"limit in the errors", `{"type":"result","is_error":true,"errors":["x","rate limit hit"]}`, "limited"},
+		{"interrupted in a step", `{"type":"result","subtype":"error_during_execution","is_error":true,"terminal_reason":"aborted_tools","errors":["[ede_diagnostic] result_type=user"]}`, "interrupted"},
+		{"interrupted in a word", `{"type":"result","subtype":"error_during_execution","is_error":true,"terminal_reason":"aborted_streaming"}`, "interrupted"},
 		{"limit without an error stays completed", `{"type":"result","result":"the limit is fine"}`, "completed"},
 	}
 	for _, c := range cases {
