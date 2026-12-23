@@ -22,9 +22,10 @@ const (
 
 // Jail is how a program is kept in.
 type Jail struct {
-	Kind Kind
+	Kind Kind `json:"kind,omitempty"`
 	// Hide and Show are folders for Files: hidden beside the home folder, and seen again.
-	Hide, Show []string
+	Hide []string `json:"hide,omitempty"`
+	Show []string `json:"show,omitempty"`
 }
 
 // bridgeAddr is where a jailed program finds the proxy: a listener in its own network that forwards to the proxy's unix
