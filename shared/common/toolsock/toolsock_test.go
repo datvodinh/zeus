@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -42,7 +43,8 @@ func TestSocketIsOpenToItsOwnerOnlyAndGoneAfterClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Mode().Perm() != 0o600 {
+	// Windows has no such modes: there the folder it is in is only its owner's.
+	if st.Mode().Perm() != 0o600 && runtime.GOOS != "windows" {
 		t.Fatalf("socket mode is %o, want 600", st.Mode().Perm())
 	}
 	s.Close()
