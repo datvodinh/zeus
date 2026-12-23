@@ -5,10 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestHandleCoordRefusesWhatIsNotACoordinatorMethod(t *testing.T) {
+func TestFromMachineRefusesWhatIsNotACoordinatorMethod(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
 	for _, req := range []*pb.Request{
@@ -16,19 +17,21 @@ func TestHandleCoordRefusesWhatIsNotACoordinatorMethod(t *testing.T) {
 		{Method: "run.accept", Params: &pb.Request_RunAccept{RunAccept: &pb.RunAccept{}}},
 		{Method: "lease.get", Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{}}},
 	} {
-		res, err := s.handleCoord(context.Background(), "m1", req)
+		res, err := s.FromMachine(context.Background(), computers.NewMachine("m1", "one", nil), req)
 		if res != nil || codeOf(err) != "forbidden" {
 			t.Errorf("%s: got %v, %v; want forbidden", req.Method, res, err)
 		}
 	}
 }
 
-func TestHandleCoordAnswersAToolCallWithItsResult(t *testing.T) {
+func TestFromMachineAnswersAToolCallWithItsResult(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{usages: []*pb.Usage{{Login: "claude"}}}
 	s := unitCoordinator(h)
+	s.turns["wk_1"] = &wakeTurn{machine: "m1", attempt: 1, start: time.Now()}
+	m := computers.NewMachine("m1", "one", nil)
 	req := &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: "wk_1", Project: "p1", Tool: "usage"}}}
-	res, err := s.handleCoord(context.Background(), "m1", req)
+	res, err := s.FromMachine(context.Background(), m, req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,44 +39,25 @@ func TestHandleCoordAnswersAToolCallWithItsResult(t *testing.T) {
 		t.Fatalf("no result in %v", res)
 	}
 	req = &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: "wk_1", Project: "p1", Tool: "nonsense"}}}
-	if res, err := s.handleCoord(context.Background(), "m1", req); res != nil || codeOf(err) != "not_found" {
+	if res, err := s.FromMachine(context.Background(), m, req); res != nil || codeOf(err) != "not_found" {
 		t.Fatalf("unknown tool: got %v, %v; want not_found", res, err)
 	}
 }
 
-func TestWakeDoneOfAnUnknownWakeStillFreesTheComputer(t *testing.T) {
+func TestTheEndOfAWakeWithNoRecordStillFreesTheComputer(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{}
 	s := unitCoordinator(h)
-	s.inflight["wk_1"] = "m1"
-	s.replied.Store("wk_1", &wakeReply{})
-	s.wakes.Store("wk_1", &wakeTurn{kind: "chat.message", start: time.Now()})
-	s.wakeDone(context.Background(), &pb.WakeDone{Wake: "wk_1", Outcome: "ok"})
-	if s.runs("m1", "") {
+	turn := &wakeTurn{machine: "m1", attempt: 1, kind: "chat.message", start: time.Now()}
+	s.turns["wk_1"] = turn
+	if err := s.wakeDone(context.Background(), turn, &pb.WakeDone{Wake: "wk_1", Attempt: 1, Outcome: "ok"}); codeOf(err) != "forbidden" {
+		t.Errorf("the end of a wake with no record: %v, want forbidden", err)
+	}
+	if s.turn("wk_1") != nil {
 		t.Fatal("the computer still runs the wake it ended")
-	}
-	if _, ok := s.replied.Load("wk_1"); ok {
-		t.Error("the reply mark of an ended wake was kept")
-	}
-	if _, ok := s.wakes.Load("wk_1"); ok {
-		t.Error("the turn of an ended wake was kept")
 	}
 	if len(h.emits) != 0 {
 		t.Errorf("a wake with no record wrote to a chat: %+v", h.emits)
-	}
-}
-
-func TestCoordEventsFromAnotherComputerAreDropped(t *testing.T) {
-	t.Parallel()
-	s := unitCoordinator(&fakeHost{})
-	s.inflight["wk_1"] = "m1"
-	s.replied.Store("wk_1", &wakeReply{})
-	s.coordEvents(context.Background(), "m2", &pb.CoordEvents{Wake: "wk_1", Events: []*pb.StreamEvent{
-		{Id: "a", Body: &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{Tool: &pb.ToolInfo{Native: "post_message"}}}},
-	}})
-	r, _ := s.replied.Load("wk_1")
-	if r.(*wakeReply).cut {
-		t.Fatal("output from a computer that does not run the wake cut the wake's reply")
 	}
 }
 

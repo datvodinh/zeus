@@ -26,7 +26,10 @@ RETURNING *;
 UPDATE wakes SET state = $2, done_at = now() WHERE id = $1;
 
 -- name: RequeueWake :exec
-UPDATE wakes SET state = 'queued' WHERE id = $1;
+UPDATE wakes SET state = 'queued' WHERE id = $1 AND state = 'running';
+
+-- name: RunningWakes :many
+SELECT id FROM wakes WHERE state = 'running';
 
 -- name: RequeueRunningWakes :exec
 UPDATE wakes SET state = 'queued' WHERE state = 'running';

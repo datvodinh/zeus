@@ -55,9 +55,9 @@ once and shows in the chat with Pause; one that runs a script or names a connect
 
 Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
 envelope `{kind, id, from, trust, name, text}`. The project side (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
-machine, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when that
-machine disconnected is requeued; when the project side starts, every running wake is requeued. The daemon starts the host's CLI
-again for every wake (`RunWake` in `worker/daemon/coordinator/service.go`), so each reply waits for it to start;
+machine, **one running wake per project**, so a project's turns never overlap. A turn lives through the loss of its machine's
+connection ([below](#when-the-connection-ends-during-a-turn)). The daemon starts the host's CLI
+again for every wake (`Take` in `worker/daemon/coordinator/turns.go`), so each reply waits for it to start;
 nothing keeps it warm between wakes.
 
 | Wake kind | Raised when | Trust |
@@ -90,21 +90,21 @@ sequenceDiagram
   participant B as Project side
   participant C as Daemon (coordinator machine)
   participant H as Host harness
-  B->>C: Wake {id, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
+  B->>C: Wake {id, attempt, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
   C->>C: open a localhost MCP endpoint with a one-wake token
   B->>B: session_state running (the chat shows the three dots)
   C->>H: start (resume the host session if the same host is still in use)
   par live output
     H-->>C: thought, text, tool_call
-    C->>B: CoordEvents {wake, events} (batched, in order)
+    C->>B: CoordEvents {wake, attempt, first, events} (batched, in order)
     B->>B: append to the project chat stream
   and tool calls
     H->>C: coordinator tool
-    C->>B: CoordToolCall {wake, project, tool, args}
+    C->>B: CoordToolCall {wake, attempt, call, project, tool, args}
     B-->>C: CoordToolResult
   end
   H-->>C: turn_end
-  C->>B: WakeDone {outcome ok | limit | error | no_login | timed_out, host_session, usage}
+  C->>B: WakeDone {attempt, outcome ok | limit | error | no_login | timed_out, host_session, usage}
   B->>B: session_state idle
 ```
 
@@ -128,7 +128,42 @@ sequenceDiagram
 - A wake has a time limit the project side sends with it (`Wake.timeout_ms`): 3 minutes for `chat.message`, 5 minutes for
   every other kind. When it runs out, the daemon stops the host and reports `timed_out`; the wake is not retried, and
   for your message the chat says "The coordinator ran out of time on this one. Ask again, or ask it to start a thread".
-  The project side also refuses tool calls 30 seconds past the limit.
+  The clock stands still while the machine has no connection to the broker. For an older daemon, whose calls carry no
+  number, the project side refuses tool calls 30 seconds past the limit.
+
+### When the connection ends during a turn
+
+A turn belongs to its machine and not to the connection it came on. The line may be cut, the broker may restart, a Wi-Fi
+may be left without a word: the host works on, and what the turn says, does and reports waits for the next connection.
+
+```mermaid
+sequenceDiagram
+  participant P as Project side
+  participant D as Daemon (coordinator machine)
+  P->>D: Wake {wk_7, attempt 1}
+  D->>P: coord.events {first 1}
+  P-->>D: ok
+  D->>P: coord.tool {call 1, start_thread}
+  P->>P: starts the thread
+  Note over P,D: the connection ends before the answer, and a new one is made
+  D->>P: coord.tool {call 1, start_thread} again
+  P-->>D: the answer of the first call, nothing is started twice
+  D->>P: coord.events {first 14}, then wake.done {attempt 1}
+```
+
+- **Nothing counts twice.** The daemon numbers a turn's events and tool calls and sends again what had no answer when
+  its connection ended (`live.go`, `turns.go`). The project side keeps each event once and carries each call out once: a
+  call sent again waits for the first and gets its answer (`keep` and `once` in `project/chat/wakes.go`).
+- **Only the latest hand-out counts.** `Wake.attempt` says how often the wake was given out, and all that a turn sends
+  carries it. What an earlier hand-out still sends is refused, and a machine that gets a newer one stops the older turn
+  first.
+- **A turn that is gone is given out again.** Each heartbeat lists the turns its machine runs (`Heartbeat.wakes`). A turn
+  its machine leaves out of two in a row is lost there (the wake never arrived, or the daemon started again), so its
+  wake is queued again (`Reconcile`). So is a wake that is running in the records and for nobody (`sweep`, every 30
+  seconds), every running wake when the project side starts, and the wakes of a machine that goes away while the project
+  is kept on another one.
+- **A dead line is noticed.** The daemon pings the broker with every heartbeat and makes a new connection when no
+  answer comes within 15 seconds ([workers.md](../infrastructure/workers.md#connection)).
 
 ### Answer or delegate
 
@@ -147,9 +182,9 @@ The project side holds every host to the brief (`budget` in `project/chat/`), wh
 
 While a wake runs, the daemon forwards the host's thinking, text and tool calls to the project side as they
 come (`live.go`, request `coord.events`, up to 200 events per call). A tool call travels on its own request, so the
-service first waits (at most 2 seconds) until the events queued so far are sent: text written before `post_message`
-lands in the chat before the message it posts. The project side accepts them only from the machine
-that holds the wake, and appends them to the project chat stream (`coordEvents` in `project/chat/`):
+service first waits until the project side has the events before it, however long that takes: text written before
+`post_message` lands in the chat before the message it posts. The project side accepts them only from the machine
+that runs the wake's latest hand-out, and appends them to the project chat stream (`coordEvents` in `project/chat/`):
 
 | Host output | In the chat |
 | --- | --- |
@@ -174,7 +209,7 @@ in its own retelling or one the broker left alone that should still know, and st
 the change alters the plan. With nothing left it ends without text.
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
-its connection is lost, so the apps can show the coordinator at work (the three dots, never the word "Thinking")
+queued again, so the apps can show the coordinator at work (the three dots, never the word "Thinking")
 before any output arrives (contract v1.23).
 
 ## Tools

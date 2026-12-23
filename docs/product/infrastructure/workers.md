@@ -99,7 +99,9 @@ A daemon URL is `https://host:port` (the broker's daemon port) or `via+https://h
 the same TLS connection inside a WebSocket at `/v1/via`, for a broker behind a tunnel,
 [run-a-broker.md](run-a-broker.md#machines-through-the-public-address)).
 The daemon keeps one WebSocket to `<daemon-url>/v1/daemon` over mutual TLS, answers the broker's challenge, and then
-sends a heartbeat every 15 seconds listing the runs it holds. The broker marks it offline after two missed
+sends a heartbeat every 15 seconds listing the runs and the coordinator turns it holds. With each it pings the broker,
+and when no answer comes within 15 seconds it drops the connection and makes a new one: a line lost without a word (a
+Wi-Fi left, a router restarted) looks open for many minutes. The broker marks it offline after two missed
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
 heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled
 (never one whose project's computer is only away or not yet back after a broker restart,
@@ -110,7 +112,11 @@ broker shows as running that the daemon no longer holds (it restarted) is ended 
 answer goes out again on it. A running agent outlives the connection it was started on the same way: its next command,
 its agent tools and an approval it waits for wait too, and go on when the broker is back. Only an agent's tool call
 that was already sent is not repeated, since it may have been carried out: the agent is told to look before it does it
-again (`link.ErrMaybeDone`).
+again (`link.ErrMaybeDone`). A coordinator's turn numbers its calls, so those are sent again
+([coordinator.md](../agents/coordinator.md#when-the-connection-ends-during-a-turn)).
+
+An app's question that reaches the computer just before its connection ends is answered on the next one, as long as the
+app still waits (15 seconds).
 
 ### What it reports
 

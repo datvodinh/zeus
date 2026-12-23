@@ -7,7 +7,6 @@ import (
 	"encoding/pem"
 	"log/slog"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -74,8 +73,6 @@ func (s *Daemons) Serve(w http.ResponseWriter, r *http.Request) {
 	conn := wire.New(ws)
 	d := computers.NewMachine(m.ID, m.Name, conn)
 	nonce := pairing.NewNonce()
-	helloed := make(chan struct{})
-	var once sync.Once
 	// What a computer's project side sends through the tunnel keeps the order it was sent in: a message for a run
 	// never passes the assignment that starts the run.
 	conn.InOrder = func(req *pb.Request) bool { return req.GetHostFrame() != nil }
@@ -90,12 +87,10 @@ func (s *Daemons) Serve(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				metrics.HelloRefused("error")
 			}
-			once.Do(func() { close(helloed) })
 			return res, err
 		}
-		select {
-		case <-helloed:
-		default:
+		// From the moment a computer is connected it can be asked, so from then on its answers are taken.
+		if s.online.Get(d.ID) != d {
 			return nil, wire.Errf("unauthorized", "hello first")
 		}
 		return s.handle(ctx, d, req)
@@ -137,7 +132,8 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 	}
 	d.SetSetup(checkedSetup(f.Setup))
 	if prev := s.online.Add(d); prev != nil {
-		prev.Conn.Close("replaced")
+		// A line that died without a word takes many seconds to end.
+		go prev.Conn.Close("replaced")
 	} else {
 		metrics.ComputerOnline()
 	}

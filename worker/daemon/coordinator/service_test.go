@@ -1,7 +1,6 @@
 package coordinator
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,12 +50,12 @@ func TestHostLoginSettlesWhatEachHostRunsOn(t *testing.T) {
 				t.Setenv(k, v)
 			}
 			home := t.TempDir()
-			s := New(Config{Home: home}, quiet())
+			s := New(Config{Home: home}, quiet(), nil)
 			hostHome := filepath.Join(home, "homes", c.harness)
 			if c.signedIn {
 				write(t, filepath.Join(hostHome, "data", "opencode", "auth.json"), chatGPTSignedIn)
 			}
-			env, gotHome, err := s.hostLogin(context.Background(), nil, "w1", &pb.CoordinatorHost{Harness: c.harness, Model: c.model})
+			env, gotHome, err := s.hostLogin("w1", &pb.CoordinatorHost{Harness: c.harness, Model: c.model})
 			if c.wantErr == "" && err != nil || c.wantErr != "" && (err == nil || !strings.Contains(err.Error(), c.wantErr)) {
 				t.Fatalf("err %v, want %q", err, c.wantErr)
 			}
@@ -77,11 +76,11 @@ func TestOpenCodeOnChatGPTNotSignedInTakesTheKeyAndStartsTheSignInOnce(t *testin
 	noKeys(t)
 	t.Setenv("OPENAI_API_KEY", "sk-openai")
 	home := t.TempDir()
-	conn, b := connect(t, nil)
+	l, b := connect(t, nil)
 	// No OpenCode here: the sign-in cannot start, which is remembered so nobody is asked again.
-	s := New(Config{Home: home, HarnessBins: map[string]string{"opencode": filepath.Join(home, "no-opencode")}}, quiet())
+	s := New(Config{Home: home, HarnessBins: map[string]string{"opencode": filepath.Join(home, "no-opencode")}}, quiet(), l)
 	host := &pb.CoordinatorHost{Harness: "opencode", Model: "openai/gpt-5"}
-	env, _, err := s.hostLogin(context.Background(), conn, "wake-1", host)
+	env, _, err := s.hostLogin("wake-1", host)
 	if err != nil || env["OPENAI_API_KEY"] != "sk-openai" {
 		t.Fatalf("env %d variables, err %v", len(env), err)
 	}
@@ -100,7 +99,7 @@ func TestOpenCodeOnChatGPTNotSignedInTakesTheKeyAndStartsTheSignInOnce(t *testin
 		defer s.signMu.Unlock()
 		return !s.signing
 	})
-	if _, _, err := s.hostLogin(context.Background(), conn, "wake-2", host); err != nil {
+	if _, _, err := s.hostLogin("wake-2", host); err != nil {
 		t.Fatal(err)
 	}
 	s.signMu.Lock()

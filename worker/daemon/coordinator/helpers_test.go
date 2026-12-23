@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -21,6 +22,7 @@ import (
 	"example.com/app/shared/common/toolsock"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/link"
 )
 
 // These variables make the test binary stand in for the host CLI (Claude Code's stream-json): fakeHostEnv picks
@@ -115,7 +117,7 @@ func fakeHost(mode string) {
 	_, _ = io.Copy(io.Discard, in)
 }
 
-// broker is the broker's end of the connection a wake came on.
+// broker is the broker's end of the link.
 type broker struct {
 	mu     sync.Mutex
 	reqs   []*pb.Request
@@ -158,7 +160,8 @@ func (b *broker) liveText() []string {
 	return out
 }
 
-func connect(t *testing.T, answer func(*pb.Request) (*pb.Response, error)) (*wire.Conn, *broker) {
+// connect is a link to a broker that answers with answer. Like the daemon, it connects again whenever the line ends.
+func connect(t testing.TB, answer func(*pb.Request) (*pb.Response, error)) (*link.Link, *broker) {
 	t.Helper()
 	b := &broker{answer: answer}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -174,21 +177,47 @@ func connect(t *testing.T, answer func(*pb.Request) (*pb.Response, error)) (*wir
 			if b.answer == nil {
 				return nil, nil
 			}
-			return b.answer(req)
+			res, err := b.answer(req)
+			if errors.Is(err, errCut) {
+				c.Drop()
+			}
+			return res, err
 		}
 		_ = c.Serve(r.Context())
 	}))
-	t.Cleanup(srv.Close)
 	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	ws, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	conn := wire.New(ws)
-	go func() { _ = conn.Serve(ctx) }()
-	t.Cleanup(func() { conn.Close("test over") })
-	return conn, b
+	l := link.New("", nil)
+	first, over := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(over)
+		for once := sync.OnceFunc(func() { close(first) }); ctx.Err() == nil; {
+			ws, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+			if err != nil {
+				continue
+			}
+			c := wire.New(ws)
+			l.Connected(c)
+			once()
+			_ = c.Serve(ctx)
+			l.Dropped(c)
+		}
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-over
+		srv.Close()
+	})
+	<-first
+	return l, b
+}
+
+// errCut, as an answer, ends the line in place of the answer.
+var errCut = errors.New("the line is cut")
+
+// runWake runs a wake to its end.
+func runWake(s *Service, w *pb.Wake) {
+	s.Take(context.Background(), w)
+	s.Wait()
 }
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

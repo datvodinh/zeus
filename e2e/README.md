@@ -73,6 +73,10 @@ called by `project()` and `machine()` in the Playwright and XCUITest stacks). A 
 do, with only the computer their coordinator runs on (`go/inbox/machines_test.go`, `tests/machines/access.spec.ts`,
 `MachineAccessTests`).
 
+A lost connection is tested with a proxy between a computer and the broker (`Machine.Behind`, `go/stack/proxy`):
+`Cut` ends every connection as a restarted router does, `Lose` stops carrying anything and tells neither end, as
+leaving a Wi-Fi does, and both leave the daemon and the broker running (`go/chat/dropped_test.go`).
+
 Capability nodes are real daemons paired with role `capability` and a commands file (`MachineOpts.Commands`, the
 `-commands` flag); their commands run real programs (`sh`, `seq`, `echo`) and read their secret from the daemon's own
 environment, so the tests check that it is redacted before anything leaves the node (`capability_test.go`, `nodes.spec.ts`).

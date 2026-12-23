@@ -111,6 +111,20 @@ message Heartbeat {
   MachineSignIns sign_ins = 3;
   // Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
   MachineSetup setup = 4;
+  // The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
+  // daemon.
+  MachineWakes wakes = 5;
+}
+
+// MachineWakes is a list of its own, so "none running" differs from "not sent".
+message MachineWakes {
+  repeated RunningWake wakes = 1;
+}
+
+// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
+message RunningWake {
+  string wake = 1;
+  int32 attempt = 2;
 }
 
 // MachineSetup is a list of its own, so "nothing left" differs from "not sent".

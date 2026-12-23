@@ -84,7 +84,7 @@ func (s *Coordinator) listProjects(ctx context.Context, project string) (string,
 
 // messageProject is the message_project tool: a message to another project's coordinator. One to a project whose
 // computer is away waits in the outbox (outbox.go), counted against the limits when it is written.
-func (s *Coordinator) messageProject(ctx context.Context, wake, project, to, text string) (string, error) {
+func (s *Coordinator) messageProject(ctx context.Context, t *wakeTurn, project, to, text string) (string, error) {
 	text = strings.TrimSpace(text)
 	switch {
 	case to == "" || text == "":
@@ -94,11 +94,7 @@ func (s *Coordinator) messageProject(ctx context.Context, wake, project, to, tex
 	case len([]rune(text)) > acrossMax:
 		return "", bad("a message to another project is at most %d characters", acrossMax)
 	}
-	byPerson := false
-	if v, ok := s.wakes.Load(wake); ok {
-		byPerson = v.(*wakeTurn).kind == "chat.message"
-	}
-	if err := s.across.allow(project, to, byPerson); err != nil {
+	if err := s.across.allow(project, to, t != nil && t.kind == "chat.message"); err != nil {
 		return "", err
 	}
 	held, err := s.toProject(ctx, seam.ProjectMessage{From: project, To: to, Text: text})

@@ -1,7 +1,6 @@
 package coordinator
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,12 +9,13 @@ import (
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/link"
 )
 
 // These run a whole wake: the service, the Claude Code adapter and a host process (this test binary, standing in
 // for the CLI), against a broker on a loopback socket.
 
-func wakeService(t *testing.T, mode string) *Service {
+func wakeService(t *testing.T, mode string, l *link.Link) *Service {
 	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
@@ -25,21 +25,21 @@ func wakeService(t *testing.T, mode string) *Service {
 	t.Setenv(fakeHostEnv, mode)
 	t.Setenv(fakeArgsEnv, filepath.Join(t.TempDir(), "args.json"))
 	home := t.TempDir()
-	return New(Config{Home: home, HarnessBins: map[string]string{"claude-code": self}, WakeTimeout: 30 * time.Second}, quiet())
+	return New(Config{Home: home, HarnessBins: map[string]string{"claude-code": self}, WakeTimeout: 30 * time.Second}, quiet(), l)
 }
 
 func TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt(t *testing.T) {
-	s := wakeService(t, "tool")
-	log, book := recording()
-	s.log = log
 	t.Setenv(fakeSockEnv, filepath.Join(os.TempDir(), "co-wake-tool.sock"))
-	conn, b := connect(t, func(r *pb.Request) (*pb.Response, error) {
+	l, b := connect(t, func(r *pb.Request) (*pb.Response, error) {
 		if r.GetCoordTool() != nil {
 			return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: `{"threads":[]}`}}}, nil
 		}
 		return nil, nil
 	})
-	s.RunWake(context.Background(), conn, &pb.Wake{Id: "wake-tool", Project: "p9", Envelope: "list them"})
+	s := wakeService(t, "tool", l)
+	log, book := recording()
+	s.log = log
+	runWake(s, &pb.Wake{Id: "wake-tool", Project: "p9", Envelope: "list them"})
 	if done := b.wakeDone(t); done.Outcome != "ok" {
 		t.Fatalf("done %v", done)
 	}
@@ -70,15 +70,14 @@ func TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt(t *testing.T) {
 }
 
 func TestAToolCallTheBrokerRefusesComesBackToTheHostAsAnError(t *testing.T) {
-	s := wakeService(t, "tool")
 	t.Setenv(fakeSockEnv, filepath.Join(os.TempDir(), "co-wake-refused.sock"))
-	conn, b := connect(t, func(r *pb.Request) (*pb.Response, error) {
+	l, b := connect(t, func(r *pb.Request) (*pb.Response, error) {
 		if r.GetCoordTool() != nil {
 			return nil, os.ErrPermission
 		}
 		return nil, nil
 	})
-	s.RunWake(context.Background(), conn, &pb.Wake{Id: "wake-refused", Envelope: "list them"})
+	runWake(wakeService(t, "tool", l), &pb.Wake{Id: "wake-refused", Envelope: "list them"})
 	got := b.liveText()
 	if len(got) != 2 || !strings.Contains(got[1], "permission denied") {
 		t.Fatalf("the host was told %q", got)
@@ -101,11 +100,11 @@ func TestHowAWakeEndsIsItsOutcome(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.mode, func(t *testing.T) {
-			s := wakeService(t, c.mode)
+			l, b := connect(t, nil)
+			s := wakeService(t, c.mode, l)
 			log, book := recording()
 			s.log = log
-			conn, b := connect(t, nil)
-			s.RunWake(context.Background(), conn, &pb.Wake{Id: "wake-" + c.mode, Envelope: "go", TimeoutMs: c.timeoutMs})
+			runWake(s, &pb.Wake{Id: "wake-" + c.mode, Envelope: "go", TimeoutMs: c.timeoutMs})
 			done := b.wakeDone(t)
 			if done.Outcome != c.wantOutcome || !strings.Contains(done.Error, c.wantError) {
 				t.Fatalf("done %v, want outcome %q and error %q", done, c.wantOutcome, c.wantError)
@@ -142,8 +141,8 @@ func TestAWakeThatCannotStartSaysWhy(t *testing.T) {
 	}
 	for i, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			conn, b := connect(t, nil)
-			New(c.cfg, quiet()).RunWake(context.Background(), conn, &pb.Wake{Id: "wake-nostart-" + string(rune('a'+i)), Envelope: "go", Host: c.host})
+			l, b := connect(t, nil)
+			runWake(New(c.cfg, quiet(), l), &pb.Wake{Id: "wake-nostart-" + string(rune('a'+i)), Envelope: "go", Host: c.host})
 			done := b.wakeDone(t)
 			if done.Outcome != c.wantOutcome || done.Error == "" || !strings.Contains(done.Error, c.wantError) {
 				t.Fatalf("done %v, want outcome %q and error %q", done, c.wantOutcome, c.wantError)

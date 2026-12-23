@@ -5,6 +5,7 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strconv"
 	"sync"
@@ -15,6 +16,7 @@ import (
 
 	"example.com/app/broker/internal/gateway/homes/homestest"
 	"example.com/app/shared/common/tunnel"
+	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -82,6 +84,22 @@ func (h *holder) heartbeats() [][]string {
 		}
 	}
 	return out
+}
+
+// wakes are the coordinator turns the last heartbeat named, sorted; ok is false when it did not say.
+func (h *holder) wakes() (out []string, ok bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, r := range h.reqs {
+		if hb := r.GetHeartbeat(); hb != nil {
+			out, ok = nil, hb.Wakes != nil
+			for _, w := range hb.GetWakes().GetWakes() {
+				out = append(out, w.Wake+"#"+strconv.Itoa(int(w.Attempt)))
+			}
+		}
+	}
+	slices.Sort(out)
+	return out, ok
 }
 
 func (w *world) holder(t *testing.T, id string, owns ...string) *holder {
@@ -157,6 +175,69 @@ func TestAHeartbeatLeavesARunWhoseProjectsComputerIsAway(t *testing.T) {
 	defer link.mu.Unlock()
 	if len(link.events) != 0 {
 		t.Fatalf("the worker was sent %v, want its run left to work", link.events)
+	}
+}
+
+// The computer that holds a project hears of the coordinator turns others run for it, and of those whose project the
+// broker does not find now. A daemon that does not say which it runs is passed on as one that does not say.
+func TestAHeartbeatGivesEachComputerItsOwnTurns(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	m1 := w.holder(t, "m1", "wake:wk_1")
+	m2 := w.holder(t, "m2", "wake:wk_2")
+	worker := computers.NewMachine("m-worker", "worker", &fakeLink{})
+	beat := func(hb *pb.Heartbeat) {
+		t.Helper()
+		if _, _, err := w.r.FromMachine(t.Context(), worker, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: hb}}); err != nil {
+			t.Fatalf("FromMachine: %v", err)
+		}
+	}
+	beat(&pb.Heartbeat{Wakes: &pb.MachineWakes{Wakes: []*pb.RunningWake{{Wake: "wk_1", Attempt: 1}, {Wake: "wk_2", Attempt: 3}, {Wake: "wk_lost", Attempt: 2}}}})
+	homestest.Eventually(t, "both computers got their part", func() bool { return len(m1.heartbeats()) == 1 && len(m2.heartbeats()) == 1 })
+	if got, _ := m1.wakes(); !slices.Equal(got, []string{"wk_1#1", "wk_lost#2"}) {
+		t.Fatalf("m1 heard of the turns %v, want its own and the one nobody is found for", got)
+	}
+	if got, _ := m2.wakes(); !slices.Equal(got, []string{"wk_2#3", "wk_lost#2"}) {
+		t.Fatalf("m2 heard of the turns %v, want its own and the one nobody is found for", got)
+	}
+	beat(&pb.Heartbeat{Wakes: &pb.MachineWakes{}})
+	homestest.Eventually(t, "m1 heard again", func() bool { return len(m1.heartbeats()) == 2 })
+	if got, said := m1.wakes(); len(got) != 0 || !said {
+		t.Fatalf("m1 heard %v, %v from a computer that runs none, want an empty list", got, said)
+	}
+	beat(&pb.Heartbeat{})
+	homestest.Eventually(t, "m1 heard once more", func() bool { return len(m1.heartbeats()) == 3 })
+	if _, said := m1.wakes(); said {
+		t.Fatal("a daemon that does not say which turns it runs was passed on as one that runs none")
+	}
+}
+
+// What a coordinator turn has to say waits for its project's computer, and is given up only once the wake is
+// nobody's for sure.
+func TestATurnIsToldWhetherItsProjectCanComeBack(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.holder(t, "m1")
+	w.fl.Hold(t, "m1", &pb.Project{Id: "p-here"})
+	worker := computers.NewMachine("m-worker", "worker", &fakeLink{})
+	end := func() string {
+		_, _, err := w.r.FromMachine(t.Context(), worker, &pb.Request{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_9"}}})
+		we := &wire.Error{}
+		if err != nil && !errors.As(err, &we) {
+			t.Fatal(err)
+		}
+		return we.Code
+	}
+	if got := end(); got != "not_found" {
+		t.Fatalf("a wake every computer said is not its own: %q, want not_found", got)
+	}
+	w.fl.Hold(t, "m-away", &pb.Project{Id: "p-away", Name: "Away"})
+	if got := end(); got != "unavailable" {
+		t.Fatalf("a wake the computer that is away may hold: %q, want unavailable", got)
+	}
+	away := w.holder(t, "m-away", "wake:wk_9")
+	if got := end(); got != "" || len(away.reqs) != 1 {
+		t.Fatalf("the wake's computer is back: %q, and it heard %d requests; want its end taken", got, len(away.reqs))
 	}
 }
 

@@ -73,10 +73,14 @@ func (r *relayed) once(c relaytoken.Claims, now time.Time) bool {
 	return true
 }
 
-// relay checks one relayed call and answers it.
-func (d *Daemon) relay(ctx context.Context, conn *wire.Conn, req *pb.RelayRequest) {
+// relayWait is how long an answer to a relayed call is worth sending: the broker waits no longer for one.
+const relayWait = 15 * time.Second
+
+// relay checks one relayed call and answers it. The call is carried through though its connection ends, and answered
+// on the next one: the app that made it still waits.
+func (d *Daemon) relay(req *pb.RelayRequest) {
 	reply := &pb.RelayReply{Id: req.Id}
-	res, err := d.relayCall(ctx, req)
+	res, err := d.relayCall(d.Life(), req)
 	if err != nil {
 		reply.ErrorCode, reply.ErrorMessage = "forbidden", err.Error()
 		if we, ok := errors.AsType[*wire.Error](err); ok {
@@ -86,7 +90,9 @@ func (d *Daemon) relay(ctx context.Context, conn *wire.Conn, req *pb.RelayReques
 	} else {
 		reply.Result = res
 	}
-	if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_RelayReply{RelayReply: reply}}); err != nil {
+	ctx, cancel := context.WithTimeout(d.Life(), relayWait)
+	defer cancel()
+	if _, err := d.Call(ctx, &pb.Request{Params: &pb.Request_RelayReply{RelayReply: reply}}); err != nil {
 		d.log.Warn("relay reply", "err", err)
 	}
 }

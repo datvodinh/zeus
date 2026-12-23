@@ -38,7 +38,9 @@ type Wake struct {
 	ResumeSession string           `protobuf:"bytes,6,opt,name=resume_session,json=resumeSession,proto3" json:"resume_session,omitempty"`
 	Host          *CoordinatorHost `protobuf:"bytes,7,opt,name=host,proto3" json:"host,omitempty"`
 	// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
-	TimeoutMs     int64 `protobuf:"varint,8,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
+	TimeoutMs int64 `protobuf:"varint,8,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
+	// Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
+	Attempt       int32 `protobuf:"varint,9,opt,name=attempt,proto3" json:"attempt,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -129,15 +131,24 @@ func (x *Wake) GetTimeoutMs() int64 {
 	return 0
 }
 
+func (x *Wake) GetAttempt() int32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
+}
+
 // WakeDone ends a wake.
 type WakeDone struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	Wake        string                 `protobuf:"bytes,1,opt,name=wake,proto3" json:"wake,omitempty"`
 	HostSession string                 `protobuf:"bytes,2,opt,name=host_session,json=hostSession,proto3" json:"host_session,omitempty"`
 	// ok | limit | error | no_login | timed_out
-	Outcome       string `protobuf:"bytes,3,opt,name=outcome,proto3" json:"outcome,omitempty"`
-	Error         string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
-	Usage         *Usage `protobuf:"bytes,5,opt,name=usage,proto3" json:"usage,omitempty"`
+	Outcome string `protobuf:"bytes,3,opt,name=outcome,proto3" json:"outcome,omitempty"`
+	Error   string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	Usage   *Usage `protobuf:"bytes,5,opt,name=usage,proto3" json:"usage,omitempty"`
+	// The Wake's attempt (v1.93).
+	Attempt       int32 `protobuf:"varint,6,opt,name=attempt,proto3" json:"attempt,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -207,13 +218,24 @@ func (x *WakeDone) GetUsage() *Usage {
 	return nil
 }
 
+func (x *WakeDone) GetAttempt() int32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
+}
+
 // CoordToolCall is one coordinator MCP tool call, executed by the broker.
 type CoordToolCall struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Wake          string                 `protobuf:"bytes,1,opt,name=wake,proto3" json:"wake,omitempty"`
-	Project       string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
-	Tool          string                 `protobuf:"bytes,3,opt,name=tool,proto3" json:"tool,omitempty"`
-	ArgsJson      string                 `protobuf:"bytes,4,opt,name=args_json,json=argsJson,proto3" json:"args_json,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Wake     string                 `protobuf:"bytes,1,opt,name=wake,proto3" json:"wake,omitempty"`
+	Project  string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	Tool     string                 `protobuf:"bytes,3,opt,name=tool,proto3" json:"tool,omitempty"`
+	ArgsJson string                 `protobuf:"bytes,4,opt,name=args_json,json=argsJson,proto3" json:"args_json,omitempty"`
+	// The Wake's attempt (v1.93).
+	Attempt int32 `protobuf:"varint,5,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	// The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
+	Call          int64 `protobuf:"varint,6,opt,name=call,proto3" json:"call,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -276,11 +298,29 @@ func (x *CoordToolCall) GetArgsJson() string {
 	return ""
 }
 
+func (x *CoordToolCall) GetAttempt() int32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
+}
+
+func (x *CoordToolCall) GetCall() int64 {
+	if x != nil {
+		return x.Call
+	}
+	return 0
+}
+
 // CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
 type CoordEvents struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Wake          string                 `protobuf:"bytes,1,opt,name=wake,proto3" json:"wake,omitempty"`
-	Events        []*StreamEvent         `protobuf:"bytes,2,rep,name=events,proto3" json:"events,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Wake   string                 `protobuf:"bytes,1,opt,name=wake,proto3" json:"wake,omitempty"`
+	Events []*StreamEvent         `protobuf:"bytes,2,rep,name=events,proto3" json:"events,omitempty"`
+	// The Wake's attempt (v1.93).
+	Attempt int32 `protobuf:"varint,3,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	// The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
+	First         int64 `protobuf:"varint,4,opt,name=first,proto3" json:"first,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -327,6 +367,20 @@ func (x *CoordEvents) GetEvents() []*StreamEvent {
 		return x.Events
 	}
 	return nil
+}
+
+func (x *CoordEvents) GetAttempt() int32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
+}
+
+func (x *CoordEvents) GetFirst() int64 {
+	if x != nil {
+		return x.First
+	}
+	return 0
 }
 
 // CoordToolResult answers CoordToolCall.
@@ -378,7 +432,7 @@ var File_protocol_v1_coordinator_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_coordinator_proto_rawDesc = "" +
 	"\n" +
-	"\x1dprotocol/v1/coordinator.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\x1a\x1aprotocol/v1/settings.proto\"\xfb\x01\n" +
+	"\x1dprotocol/v1/coordinator.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\x1a\x1aprotocol/v1/settings.proto\"\x95\x02\n" +
 	"\x04Wake\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
@@ -388,21 +442,27 @@ const file_protocol_v1_coordinator_proto_rawDesc = "" +
 	"\x0eresume_session\x18\x06 \x01(\tR\rresumeSession\x120\n" +
 	"\x04host\x18\a \x01(\v2\x1c.protocol.v1.CoordinatorHostR\x04host\x12\x1d\n" +
 	"\n" +
-	"timeout_ms\x18\b \x01(\x03R\ttimeoutMs\"\x9b\x01\n" +
+	"timeout_ms\x18\b \x01(\x03R\ttimeoutMs\x12\x18\n" +
+	"\aattempt\x18\t \x01(\x05R\aattempt\"\xb5\x01\n" +
 	"\bWakeDone\x12\x12\n" +
 	"\x04wake\x18\x01 \x01(\tR\x04wake\x12!\n" +
 	"\fhost_session\x18\x02 \x01(\tR\vhostSession\x12\x18\n" +
 	"\aoutcome\x18\x03 \x01(\tR\aoutcome\x12\x14\n" +
 	"\x05error\x18\x04 \x01(\tR\x05error\x12(\n" +
-	"\x05usage\x18\x05 \x01(\v2\x12.protocol.v1.UsageR\x05usage\"n\n" +
+	"\x05usage\x18\x05 \x01(\v2\x12.protocol.v1.UsageR\x05usage\x12\x18\n" +
+	"\aattempt\x18\x06 \x01(\x05R\aattempt\"\x9c\x01\n" +
 	"\rCoordToolCall\x12\x12\n" +
 	"\x04wake\x18\x01 \x01(\tR\x04wake\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
 	"\x04tool\x18\x03 \x01(\tR\x04tool\x12\x1b\n" +
-	"\targs_json\x18\x04 \x01(\tR\bargsJson\"S\n" +
+	"\targs_json\x18\x04 \x01(\tR\bargsJson\x12\x18\n" +
+	"\aattempt\x18\x05 \x01(\x05R\aattempt\x12\x12\n" +
+	"\x04call\x18\x06 \x01(\x03R\x04call\"\x83\x01\n" +
 	"\vCoordEvents\x12\x12\n" +
 	"\x04wake\x18\x01 \x01(\tR\x04wake\x120\n" +
-	"\x06events\x18\x02 \x03(\v2\x18.protocol.v1.StreamEventR\x06events\"2\n" +
+	"\x06events\x18\x02 \x03(\v2\x18.protocol.v1.StreamEventR\x06events\x12\x18\n" +
+	"\aattempt\x18\x03 \x01(\x05R\aattempt\x12\x14\n" +
+	"\x05first\x18\x04 \x01(\x03R\x05first\"2\n" +
 	"\x0fCoordToolResult\x12\x1f\n" +
 	"\vresult_json\x18\x01 \x01(\tR\n" +
 	"resultJsonB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"

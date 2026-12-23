@@ -81,6 +81,17 @@ func (c *Conn) Close(reason string) {
 	})
 }
 
+// Drop ends the socket without a goodbye, which a peer that is gone would never answer.
+func (c *Conn) Drop() {
+	c.once.Do(func() {
+		close(c.closed)
+		_ = c.ws.CloseNow()
+	})
+}
+
+// Ping waits until the peer shows it is there. Serve must run.
+func (c *Conn) Ping(ctx context.Context) error { return c.ws.Ping(ctx) }
+
 // Write sends one frame.
 func (c *Conn) Write(ctx context.Context, f *pb.Frame) error {
 	b, err := marshal.Marshal(f)

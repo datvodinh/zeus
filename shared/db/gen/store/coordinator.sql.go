@@ -176,12 +176,36 @@ func (q *Queries) RequeueRunningWakes(ctx context.Context) error {
 }
 
 const requeueWake = `-- name: RequeueWake :exec
-UPDATE wakes SET state = 'queued' WHERE id = $1
+UPDATE wakes SET state = 'queued' WHERE id = $1 AND state = 'running'
 `
 
 func (q *Queries) RequeueWake(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, requeueWake, id)
 	return err
+}
+
+const runningWakes = `-- name: RunningWakes :many
+SELECT id FROM wakes WHERE state = 'running'
+`
+
+func (q *Queries) RunningWakes(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, runningWakes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const upsertCoordinatorState = `-- name: UpsertCoordinatorState :exec

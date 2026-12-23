@@ -8,23 +8,26 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestRunsIsTrueOnlyForTheComputerThatHasTheWake(t *testing.T) {
+func TestATurnIsSpokenForOnlyByTheComputerThatRunsIt(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
-	s.inflight["wk_1"] = "m1"
+	s.turns["wk_1"] = &wakeTurn{machine: "m1", attempt: 2}
 	cases := []struct {
-		machine, wake string
-		want          bool
+		name, machine, wake string
+		attempt             int32
+		want                bool
 	}{
-		{"m1", "wk_1", true},
-		{"m2", "wk_1", false},
-		{"m1", "wk_2", false},
-		{"m1", "", true},
-		{"m2", "", false},
+		{"its computer", "m1", "wk_1", 2, true},
+		{"an older daemon, which does not say which hand-out it runs", "m1", "wk_1", 0, true},
+		{"another computer", "m2", "wk_1", 2, false},
+		{"another computer's older daemon", "m2", "wk_1", 0, false},
+		{"the hand-out before it", "m1", "wk_1", 1, false},
+		{"another wake", "m1", "wk_2", 2, false},
+		{"no wake", "m1", "", 0, false},
 	}
 	for _, c := range cases {
-		if got := s.runs(c.machine, c.wake); got != c.want {
-			t.Errorf("runs(%q, %q) = %v, want %v", c.machine, c.wake, got, c.want)
+		if got := s.turnOf(c.machine, c.wake, c.attempt) != nil; got != c.want {
+			t.Errorf("%s: spoken for = %v, want %v", c.name, got, c.want)
 		}
 	}
 }
@@ -37,6 +40,7 @@ func TestFromMachineRefusesAComputerThatDoesNotRunTheWake(t *testing.T) {
 		want string
 	}{
 		{"wake done", &pb.Request{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_1", Outcome: "ok"}}}, "forbidden"},
+		{"live output", &pb.Request{Params: &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: "wk_1", Events: []*pb.StreamEvent{{Id: "a"}}}}}, "forbidden"},
 		{"tool", &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: "wk_1", Tool: "usage"}}}, "forbidden"},
 		{"tool with no wake", &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Tool: "usage"}}}, "forbidden"},
 		{"lease", &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{}}}, "forbidden"},
@@ -48,12 +52,12 @@ func TestFromMachineRefusesAComputerThatDoesNotRunTheWake(t *testing.T) {
 			t.Parallel()
 			h := &fakeHost{}
 			s := unitCoordinator(h)
-			s.inflight["wk_1"] = "other"
+			s.turns["wk_1"] = &wakeTurn{machine: "other", attempt: 1}
 			res, err := s.FromMachine(context.Background(), computers.NewMachine("m1", "one", nil), c.req)
 			if res != nil || codeOf(err) != c.want {
 				t.Fatalf("got %v, %v; want %s", res, err, c.want)
 			}
-			if !s.runs("other", "wk_1") {
+			if s.turnOf("other", "wk_1", 1) == nil {
 				t.Fatal("a refused request ended the wake on the computer that runs it")
 			}
 			if len(h.emits) != 0 {
@@ -63,27 +67,16 @@ func TestFromMachineRefusesAComputerThatDoesNotRunTheWake(t *testing.T) {
 	}
 }
 
-func TestMachineGoneEndsOnlyThatComputersWakes(t *testing.T) {
+func TestMachineGoneEndsOnlyThatComputersTurns(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
-	s.inflight["wk_1"], s.inflight["wk_2"], s.inflight["wk_3"] = "m1", "m2", "m1"
-	for _, id := range []string{"wk_1", "wk_2", "wk_3"} {
-		s.replied.Store(id, &wakeReply{})
-		s.wakes.Store(id, &wakeTurn{kind: "chat.message"})
+	for wake, machine := range map[string]string{"wk_1": "m1", "wk_2": "m2", "wk_3": "m1"} {
+		s.turns[wake] = &wakeTurn{machine: machine, attempt: 1}
 	}
 	s.MachineGone(context.Background(), "m1")
-	if s.runs("m1", "") {
-		t.Fatal("the computer that left still runs a wake")
-	}
-	if !s.runs("m2", "wk_2") {
-		t.Fatal("another computer lost its wake")
-	}
-	for id, want := range map[string]bool{"wk_1": false, "wk_2": true, "wk_3": false} {
-		if _, ok := s.wakes.Load(id); ok != want {
-			t.Errorf("turn of %s kept = %v, want %v", id, ok, want)
-		}
-		if _, ok := s.replied.Load(id); ok != want {
-			t.Errorf("reply mark of %s kept = %v, want %v", id, ok, want)
+	for wake, want := range map[string]bool{"wk_1": false, "wk_2": true, "wk_3": false} {
+		if got := s.turn(wake) != nil; got != want {
+			t.Errorf("turn of %s kept = %v, want %v", wake, got, want)
 		}
 	}
 }

@@ -7,85 +7,94 @@ import (
 	"sync"
 	"time"
 
-	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// toolBound is how long a tool call waits for its ToolCall in the host's output, and for the broker to have it.
+// toolBound is how long a tool call waits for its ToolCall in the host's output.
 const toolBound = 10 * time.Second
 
-// liveOut sends the host's thinking, text and tool calls to the broker as they come, in order, for the project chat.
-// Every event gets a sequence number, so a tool call can wait until the broker has its ToolCall and all before it.
+// maxBatch is how many events go out in one request.
+const maxBatch = 200
+
+// liveOut sends the host's thinking, text and tool calls to the project side in order, for the project chat. It
+// keeps them while there is no connection. It numbers them from 1: a batch sent twice is then stored once, and a tool
+// call can wait until its ToolCall and all before it are there.
 type liveOut struct {
-	ch    chan numbered
-	done  chan struct{}
 	log   *slog.Logger
 	bound time.Duration
 	after func(time.Duration) <-chan time.Time
+	done  chan struct{}
 
-	mu    sync.Mutex
-	added int64 // the last number queued
-	acked int64 // the last number the sender is done with
-	calls []toolMark
-	marks map[string]bool
-	// notify is closed and replaced on every start and every send, so a waiting claim looks again.
+	mu sync.Mutex
+	// queue holds the events the project side does not have yet; the first is number sent+1.
+	queue []*pb.StreamEvent
+	sent  int64
+	// last is set once nothing more comes; refused, once the project side takes nothing more.
+	last, refused bool
+	calls         []toolMark
+	marks         map[string]bool
+	// notify is closed and replaced on every change, so whoever waits looks again.
 	notify chan struct{}
 }
 
-type numbered struct {
-	ev  *pb.StreamEvent
-	seq int64
-}
-
-// toolMark is a ToolCall that started a call: the call that claims it goes on once the broker has number seq.
+// toolMark is a ToolCall that started a call: the call that claims it goes on once the project side has number seq.
 type toolMark struct {
 	seq     int64
 	tool    string
 	claimed bool
 }
 
-func forward(ctx context.Context, conn *wire.Conn, wake string, log *slog.Logger) *liveOut {
-	l := newLiveOut(1024, log.With("wake", wake))
-	go l.run(func(batch []*pb.StreamEvent) {
-		cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-		_, err := conn.Call(cctx, &pb.Request{Params: &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: wake, Events: batch}}})
-		cancel()
-		if err != nil {
-			log.Warn("live events", "wake", wake, "err", err)
+// forward starts sending turn t's live output. A project side that does not take it has given the turn up: it stops.
+func (s *Service) forward(ctx context.Context, t *turn, w *pb.Wake) *liveOut {
+	l := newLiveOut(s.log.With("wake", w.Id))
+	go l.run(func(first int64, batch []*pb.StreamEvent) error {
+		evs := &pb.CoordEvents{Wake: w.Id, Events: batch, Attempt: w.Attempt}
+		if w.Attempt > 0 {
+			evs.First = first
 		}
+		err := s.deliver(ctx, &pb.Request{Params: &pb.Request_CoordEvents{CoordEvents: evs}})
+		if err != nil && ctx.Err() == nil {
+			l.log.Warn("the project does not take this turn's output, so the turn stops", "err", err)
+			t.stop()
+		}
+		return err
 	})
 	return l
 }
 
-func newLiveOut(size int, log *slog.Logger) *liveOut {
+func newLiveOut(log *slog.Logger) *liveOut {
 	return &liveOut{
-		ch: make(chan numbered, size), done: make(chan struct{}), log: log, bound: toolBound, after: time.After,
+		done: make(chan struct{}), log: log, bound: toolBound, after: time.After,
 		marks: map[string]bool{}, notify: make(chan struct{}),
 	}
 }
 
-// run sends what is queued in batches of up to 200, each with send, until close.
-func (l *liveOut) run(send func([]*pb.StreamEvent)) {
+// run sends what is queued, each batch with send, until close or an error.
+func (l *liveOut) run(send func(first int64, batch []*pb.StreamEvent) error) {
 	defer close(l.done)
-	for n := range l.ch {
-		batch, last := []*pb.StreamEvent{n.ev}, n.seq
-	more:
-		for len(batch) < 200 {
-			select {
-			case n, ok := <-l.ch:
-				if !ok {
-					break more
-				}
-				batch, last = append(batch, n.ev), n.seq
-			default:
-				break more
-			}
-		}
-		send(batch)
+	for {
 		l.mu.Lock()
-		l.acked = last
-		l.wake()
+		first, batch := l.sent+1, l.queue[:min(len(l.queue), maxBatch)]
+		last, notify := l.last, l.notify
 		l.mu.Unlock()
+		if len(batch) == 0 {
+			if last {
+				return
+			}
+			<-notify
+			continue
+		}
+		err := send(first, batch)
+		l.mu.Lock()
+		l.queue, l.sent = l.queue[len(batch):], l.sent+int64(len(batch))
+		if err != nil {
+			l.queue, l.refused = nil, true
+		}
+		l.wakeAll()
+		l.mu.Unlock()
+		if err != nil {
+			return
+		}
 	}
 }
 
@@ -100,12 +109,16 @@ func (l *liveOut) add(ev *pb.StreamEvent) {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	select {
-	case l.ch <- numbered{ev: ev, seq: l.added + 1}:
-		l.added++
-	default:
-		// Past the queue the event is dropped; a call that claims it waits only for what came before.
+	if l.refused {
+		return
 	}
+	l.queue = append(l.queue, ev)
+	l.mark(ev)
+	l.wakeAll()
+}
+
+// mark notes a ToolCall that starts a coordinator's tool call, just queued. l.mu is held.
+func (l *liveOut) mark(ev *pb.StreamEvent) {
 	tc := ev.GetToolCall()
 	if tc == nil || tc.Status == "completed" || tc.Status == "failed" {
 		return
@@ -124,19 +137,18 @@ func (l *liveOut) add(ev *pb.StreamEvent) {
 		}
 		l.marks[ev.Id] = true
 	}
-	l.calls = append(l.calls, toolMark{seq: l.added, tool: tool})
-	l.wake()
+	l.calls = append(l.calls, toolMark{seq: l.sent + int64(len(l.queue)), tool: tool})
 }
 
-// wake lets every waiting claim look again. l.mu is held.
-func (l *liveOut) wake() {
+// wakeAll lets everyone who waits look again. l.mu is held.
+func (l *liveOut) wakeAll() {
 	close(l.notify)
 	l.notify = make(chan struct{})
 }
 
-// claim holds a tool call until the broker has the call's ToolCall from the host's output, and so everything the host
-// wrote before it: the call comes on its own path and can arrive before that text is read. It takes the oldest ToolCall
-// that names the tool and no call took yet. Past the bound it goes on, says so in the log and returns false.
+// claim holds a tool call until the project side has its ToolCall from the host's output, and with it all the host wrote
+// before: the call comes on its own path and can be faster. It takes the oldest ToolCall that names the tool and no call
+// took yet. When none comes within the bound the call goes on, says so in the log and returns false.
 func (l *liveOut) claim(ctx context.Context, tool string) bool {
 	timer := l.after(l.bound)
 	target := int64(-1)
@@ -145,23 +157,22 @@ func (l *liveOut) claim(ctx context.Context, tool string) bool {
 		if target < 0 {
 			for i := range l.calls {
 				if c := &l.calls[i]; !c.claimed && c.tool == tool {
-					c.claimed, target = true, c.seq
+					c.claimed, target, timer = true, c.seq, nil
 					break
 				}
 			}
 		}
-		if target >= 0 && l.acked >= target {
-			l.mu.Unlock()
-			return true
-		}
-		notify := l.notify
+		there, refused, notify := target >= 0 && l.sent >= target, l.refused, l.notify
 		l.mu.Unlock()
+		if there || refused {
+			return there
+		}
 		select {
 		case <-notify:
 		case <-ctx.Done():
 			return false
 		case <-timer:
-			l.log.Warn("a coordinator tool call went on before the broker had the text before it", "tool", tool, "event_seen", target >= 0, "bound", l.bound)
+			l.log.Warn("a coordinator tool call went on before its ToolCall was in the host's output", "tool", tool, "bound", l.bound)
 			return false
 		}
 	}
@@ -209,11 +220,11 @@ func word(b byte, after bool) bool {
 	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || after && b == '_'
 }
 
-// close sends what is left before the wake reports done.
+// close waits until the project side has all of it, or takes no more: the turn's end never passes its text.
 func (l *liveOut) close() {
-	close(l.ch)
-	select {
-	case <-l.done:
-	case <-time.After(15 * time.Second):
-	}
+	l.mu.Lock()
+	l.last = true
+	l.wakeAll()
+	l.mu.Unlock()
+	<-l.done
 }
