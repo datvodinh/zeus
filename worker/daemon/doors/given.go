@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"example.com/app/shared/common/text"
 	"example.com/app/worker/daemon/runenv"
 )
 
@@ -113,7 +113,7 @@ func (d *Doors) write(values map[string]string, until time.Time) error {
 // Hide replaces every value of its connections in m by the name of its variable.
 func (d *Doors) Hide(m proto.Message) {
 	if red := d.redactor(); !red.Empty() {
-		Texts(m.ProtoReflect(), red.String)
+		text.InMessage(m.ProtoReflect(), red.String)
 	}
 }
 
@@ -124,41 +124,4 @@ func (d *Doors) redactor() *runenv.Redactor {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.hide
-}
-
-// Texts replaces every text in m, however deep it is, by what do makes of it.
-func Texts(m protoreflect.Message, do func(string) string) {
-	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
-		switch {
-		case fd.IsList():
-			l := v.List()
-			for i := range l.Len() {
-				switch fd.Kind() {
-				case protoreflect.StringKind:
-					l.Set(i, protoreflect.ValueOfString(do(l.Get(i).String())))
-				case protoreflect.MessageKind, protoreflect.GroupKind:
-					Texts(l.Get(i).Message(), do)
-				default:
-				}
-			}
-		case fd.IsMap():
-			mp := v.Map()
-			mp.Range(func(k protoreflect.MapKey, mv protoreflect.Value) bool {
-				switch fd.MapValue().Kind() {
-				case protoreflect.StringKind:
-					mp.Set(k, protoreflect.ValueOfString(do(mv.String())))
-				case protoreflect.MessageKind, protoreflect.GroupKind:
-					Texts(mv.Message(), do)
-				default:
-				}
-				return true
-			})
-		case fd.Kind() == protoreflect.StringKind:
-			m.Set(fd, protoreflect.ValueOfString(do(v.String())))
-		case fd.Kind() == protoreflect.MessageKind || fd.Kind() == protoreflect.GroupKind:
-			Texts(v.Message(), do)
-		default:
-		}
-		return true
-	})
 }

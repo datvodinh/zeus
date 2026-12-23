@@ -158,3 +158,21 @@ func TestStepsAndPlanCounts(t *testing.T) {
 		t.Fatalf("the second run's picture: %v %v", r.StatusCode, err)
 	}
 }
+
+// Bug: Postgres takes no NUL, so what a command printed with one was refused, the run sent the same events again for
+// ever, and the thread never came to its end.
+func TestACommandThatPrintsANul(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := kit.NewProject(t, app, "Binary")
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "solo", Role: "code", Scenario: `{"rules":[
+ {"match":["start: list"],"steps":[{"tool":"Bash","input":{"command":"printf 'one\\0two'","description":"List them"}},{"text":"Two of them."}]}
+]}`})
+	th := kit.StartThread(t, app, pr.Id, "start: list")
+	app.Subscribe("thread:" + th.Id)
+	kit.WaitFinished(t, app, th.Id, 1)
+	if out := kit.ToolBy(app, th.Id, "Bash").GetOutput(); out != "one�two" {
+		t.Fatalf("the thread shows %q", out)
+	}
+}
