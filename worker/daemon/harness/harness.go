@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
@@ -48,6 +49,8 @@ type Spec struct {
 	// actions included ("computer_<action>").
 	Tools []ToolDef
 	Call  func(ctx context.Context, name string, input json.RawMessage) (ToolResult, error)
+	// Group is the control group the harness process starts in (Linux); nil is that of the daemon.
+	Group *os.File
 	// Sandbox is the command prefix the harness process runs under: bubblewrap whose only network is the egress
 	// bridge (for scripts also a read-only file system with the home folder hidden). Empty runs it directly.
 	Sandbox []string

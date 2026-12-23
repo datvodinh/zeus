@@ -92,7 +92,7 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	for k, v := range s.Env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
-	procgroup.Own(cmd)
+	procgroup.OwnIn(cmd, s.Group)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err

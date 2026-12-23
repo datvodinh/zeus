@@ -19,7 +19,7 @@ const DeviceTTL = 15 * time.Minute
 
 // SignedIn reports whether the Codex home at home has a ChatGPT sign-in.
 func SignedIn(ctx context.Context, bin, home string) (bool, error) {
-	srv, err := launch(ctx, bin, home, nil, nil, nil, nil)
+	srv, err := launch(ctx, &harness.Spec{Binary: bin, HomeDir: home}, nil, nil)
 	if err != nil {
 		return false, err
 	}
@@ -40,7 +40,7 @@ func DeviceLogin(ctx context.Context, bin, home string, onCode func(Device)) err
 		err string
 	}
 	done := make(chan result, 4)
-	srv, err := launch(ctx, bin, home, nil, nil, func(method string, params json.RawMessage) {
+	srv, err := launch(ctx, &harness.Spec{Binary: bin, HomeDir: home}, func(method string, params json.RawMessage) {
 		if method != "account/login/completed" {
 			return
 		}

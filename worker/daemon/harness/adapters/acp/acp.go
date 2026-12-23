@@ -111,7 +111,7 @@ func (a Adapter) open(ctx context.Context, s harness.Spec) (*proc, bool, error) 
 	for k, v := range extra {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
-	procgroup.Own(cmd)
+	procgroup.OwnIn(cmd, s.Group)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, false, err
