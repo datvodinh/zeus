@@ -1,8 +1,9 @@
 import ClientKit
+import CoreTransferable
+import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A project's file dragged out of the app: the file itself, downloaded when it is dropped.
 struct ProjectFileDrag: Transferable {
     let url: URL
     let name: String
@@ -23,7 +24,6 @@ struct ProjectFileDrag: Transferable {
 }
 
 extension View {
-    /// On the desk an attachment or a file row drags out to Finder or another app as the file.
     func fileDrag(project: String, path: String, on: Bool = true) -> some View {
         modifier(FileDragOut(project: project, path: path, on: on))
     }
@@ -31,14 +31,13 @@ extension View {
 
 private struct FileDragOut: ViewModifier {
     @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
     let project: String
     let path: String
     let on: Bool
 
     func body(content: Content) -> some View {
-        if on, nav.desk, !path.isEmpty, let url = FileLink.raw(client.base, project, path) {
-            content.draggable(ProjectFileDrag(url: url, name: (path as NSString).lastPathComponent))
+        if on, Kit.wide, !path.isEmpty, let url = FileLink.raw(client.base, project, path) {
+            content.draggable(ProjectFileDrag(url: url, name: FileWords.base(path)))
         } else {
             content
         }

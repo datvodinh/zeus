@@ -1,70 +1,60 @@
 import ClientKit
 import CoreFFI
-import DesignSystem
 import SwiftUI
 
-/// Holding a message opens the system's menu over it (design system 45): the message lifts in place, the rest dims,
-/// and the menu is Liquid Glass with the reactions in a row on top, then Reply, Copy, Forward, Edit and Delete.
-struct MessageMenu: ViewModifier {
-    @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
-    @Environment(\.inSheet) private var inSheet
-    let ref: MessageRef?
+struct ReactionItems: View {
+    let m: MessageRef
     let marks: MarksVm?
-    var radius: CGFloat = Theme.R.bubble
-    var bleed: CGFloat = 0
+    let model: AppModel
 
-    func body(content: Content) -> some View {
-        if let ref {
-            let editing = MessageActions.shared.editing?.id == ref.id
-            content
-                .padding(bleed)
-                .background { if bleed > 0 { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(inSheet ? Theme.bg2 : Theme.bg) } }
-                .previewShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .contextMenu { items(ref) }
-                .padding(-bleed)
-                .opacity(editing ? 0.55 : 1)
-        } else {
-            content
+    var body: some View {
+        ForEach(MessageActions.reactions, id: \.self) { emoji in
+            let given = marks?.given(emoji) ?? false
+            Button {
+                MessageActions.shared.react(m, emoji, on: !given, model: model)
+            } label: {
+                Text(verbatim: emoji)
+            }
+            .menuActionDismissBehavior(.enabled)
         }
     }
+}
 
-    private func items(_ ref: MessageRef) -> some View {
-        MessageMenuItems.all(ref, marks: marks, model: model, nav: nav)
+struct MessageMenu: View {
+    let m: MessageRef
+    let marks: MarksVm?
+    let model: AppModel
+    let nav: Nav?
+
+    var body: some View {
+        let actions = MessageActions.shared
+        ControlGroup { ReactionItems(m: m, marks: marks, model: model) }.controlGroupStyle(.palette)
+        Button("Reply") {
+            actions.reply(m)
+            nav?.focusComposer += 1
+        }
+        .accessibilityIdentifier("message-reply")
+        Button("Copy") {
+            Clipboard.copy(Plain.words(m.text))
+            model.show("Copied")
+        }
+        .accessibilityIdentifier("message-copy")
+        if m.mine {
+            Button("Edit") {
+                actions.edit(m)
+                nav?.focusComposer += 1
+            }
+            .accessibilityIdentifier("message-edit")
+        }
+        Button("Forward") { actions.forwarding = m }.accessibilityIdentifier("message-forward")
+        Divider()
+        Button("Delete", role: .destructive) { actions.delete(m, model: model) }.accessibilityIdentifier("message-delete")
     }
 }
 
-extension View {
-    fileprivate func previewShape(_ shape: some Shape) -> some View {
-        #if os(iOS)
-            contentShape(.contextMenuPreview, shape)
-        #else
-            self
-        #endif
-    }
-
-    /// A message in a bubble: the bubble itself lifts.
-    func messageMenu(_ ref: MessageRef?, marks: MarksVm?) -> some View { modifier(MessageMenu(ref: ref, marks: marks)) }
-
-    /// A message drawn on the page: it lifts on a plate of the page's own gray, 10 past its words.
-    func holdable(_ ref: MessageRef?, marks: MarksVm?) -> some View {
-        modifier(MessageMenu(ref: ref, marks: marks, radius: Theme.R.screen + 4, bleed: 10))
-    }
-
-    /// Messages that can be held here: hosts the forward sheet.
-    func holdHost(project: String) -> some View {
-        modifier(HoldHost(project: project))
-    }
-}
-
-struct HoldHost: ViewModifier {
-    let project: String
-
+struct ForwardHost: ViewModifier {
     func body(content: Content) -> some View {
         let actions = MessageActions.shared
-        content
-            .sheet(item: Binding(get: { actions.forwarding }, set: { actions.forwarding = $0 })) { m in
-                ForwardSheet(ref: m, project: project)
-            }
+        content.sheet(item: Binding(get: { actions.forwarding }, set: { actions.forwarding = $0 })) { ForwardSheet(m: $0) }
     }
 }
