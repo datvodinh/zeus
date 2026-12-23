@@ -88,7 +88,10 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	if line := retiredLine(t, model); line != nil {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), line)
 	}
-	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model})
+	if resumePrompt == "" {
+		resumePrompt = t.Goal + s.startedFor(ctx, t)
+	}
+	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model, Prompt: resumePrompt})
 	if err != nil {
 		var pe *pgconn.PgError
 		if errors.As(err, &pe) && pe.ConstraintName == "runs_one_active" {
@@ -101,7 +104,7 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	s.MachineChanged(ctx, d.Machine)
 	s.SetTurn(ctx, t.ID, "working", true)
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + run.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(run, m.Name), Reason: d.Reason}}})
-	s.assign(ctx, run, t, resumePrompt)
+	s.assign(ctx, run, t)
 	return false
 }
 
@@ -217,17 +220,13 @@ func (s *Hub) EndAccess(ctx context.Context, project string, always, once []stri
 	}
 }
 
-// assign pushes a queued run to its machine.
-func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumePrompt string) {
+// assign pushes a queued run to its machine, with the words it was created with.
+func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	d := s.online.Get(pgval.Text(run.MachineID))
 	if d == nil {
 		return
 	}
 	pr, _ := s.q.GetProject(ctx, t.ProjectID)
-	prompt := resumePrompt
-	if prompt == "" {
-		prompt = t.Goal + s.startedFor(ctx, t)
-	}
 	resume := ""
 	// Only the same agent on the same computer can open the earlier session.
 	if prev, err := s.previousRun(ctx, t.ID, run.ID); err == nil && pgval.Text(prev.MachineID) == pgval.Text(run.MachineID) && prev.Harness == run.Harness {
@@ -237,7 +236,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumeP
 		return
 	}
 	ra := &pb.RunAssigned{
-		Run: RunPB(run, d.Name()), Thread: PB(t), Prompt: prompt, ResumeSession: resume,
+		Run: RunPB(run, d.Name()), Thread: PB(t), Prompt: run.Prompt, ResumeSession: resume,
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
 	}
 	// A thread in the project's own repository starts from its integration branch.

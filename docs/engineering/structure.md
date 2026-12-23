@@ -108,7 +108,7 @@ broker/                the broker
       workspaces/        the listeners, sign-in, one server.Server per workspace
       relay/  homes/  editor/  web/  apicheck/  deletes/  content/ (the artifact pages' content host)
     worker/              background passes
-      standby/  backup/  late/
+      standby/  backup/  late/  alive/ (the broker watches itself)
   pkg/                   the control side: who you are, your computers, your secrets
     auth/  pairing/  fleet/  vault/  lease/  credentials/  grants/  logins/  models/  push/  github/  githubapp/
     pushgate/  bucket/  s3relay/  userservice/  media/  certmanager/  remotedesktop/  snapshots/
@@ -138,6 +138,7 @@ worker/
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
     link/          the broker connection every part shares: Call, HTTPClient, Life
     runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    agents/agent/  the new core of an agent, its journal and what to do next; nothing runs it yet (projects/durable-core)
     pushgate/  bucket/  remote/  capture/  snapshots/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
@@ -174,7 +175,7 @@ module, which links no broker code, so the daemon can run it too:
 | --- | --- | --- |
 | Control (`broker/pkg`) | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `grants`, `logins`, `models`, `push`, `github`, `githubapp`, `pushgate`, `bucket`, `s3relay`, `userservice`, `certmanager`, `remotedesktop`, `media` | Who you are, your computers, your secrets |
 | Project (`project/`) | `side`, `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `carry`, `projects`, `forge`, `desktops`, `nodes`, `agents`, `artifacts`, `assets`, `state`, `late` | The work and its records |
-| Edge (`broker/internal/gateway`, `broker/internal/worker`) | `gateway` with `workspaces`, `relay`, `homes`, `editor`, `web`, `apicheck`, `deletes`, `content`; `worker/standby`, `worker/backup`, `worker/late` | `workspaces` is the front of the broker: the listeners, sign-in, the list of workspaces and a `server.Server` for each. `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
+| Edge (`broker/internal/gateway`, `broker/internal/worker`) | `gateway` with `workspaces`, `relay`, `homes`, `editor`, `web`, `apicheck`, `deletes`, `content`; `worker/standby`, `worker/backup`, `worker/late`, `worker/alive` | `workspaces` is the front of the broker: the listeners, sign-in, the list of workspaces and a `server.Server` for each. `alive` has the broker start over once it is stuck. `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
 | Shared (`shared/`) | `gen`, `db`, `eventlog`, `computers`, `common`, `media`, `seam` (with `seam/remote`, the seam carried between two computers) | The schema and its queries, the event log, the connected computers and their facts, and the seam between the sides |
 
 The control side never imports the project side (`control-no-project` in depguard; add each new broker package to

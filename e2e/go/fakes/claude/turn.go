@@ -69,7 +69,7 @@ func (f *fake) runTurn(prompt string) {
 			case <-time.After(time.Duration(s.SleepMs) * time.Millisecond):
 			case <-f.interrupt:
 				f.record("interrupted", map[string]any{})
-				f.result(start, false, "")
+				f.aborted(start)
 				return
 			}
 		case s.Text != "":
@@ -231,6 +231,16 @@ func (f *fake) tool(name string, input map[string]any) {
 	default:
 		f.toolResult(id, "ok", false)
 	}
+}
+
+// aborted ends an interrupted turn the way the real CLI does: as an error, with why the loop ended.
+func (f *fake) aborted(start time.Time) {
+	f.emit(map[string]any{
+		"type": "result", "subtype": "error_during_execution", "is_error": true, "terminal_reason": "aborted_tools", "stop_reason": "tool_use",
+		"duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": 0.01, "session_id": f.session,
+		"errors": []string{"[ede_diagnostic] result_type=user last_content_type=n/a stop_reason=tool_use"},
+		"usage":  map[string]any{"input_tokens": 10, "output_tokens": 20},
+	})
 }
 
 func (f *fake) result(start time.Time, isErr bool, msg string) {

@@ -8,6 +8,7 @@ import (
 
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/harness"
@@ -25,8 +26,8 @@ type run struct {
 	cwd      string
 	// src is the checkout the thread's worktree comes from (a -repo one or this computer's own clone); "" without one.
 	src string
-	// fresh is set when this run made the thread's worktree, so it may still move it to its base branch.
-	fresh bool
+	// making is the thread's worktree while this run makes it: it is whole once it is moved to its base branch.
+	making *checkpoint.Making
 	// halt closes when the run is told to stop.
 	halt chan struct{}
 

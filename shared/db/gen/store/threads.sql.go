@@ -12,7 +12,7 @@ import (
 )
 
 const activeRunForThread = `-- name: ActiveRunForThread :one
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at FROM runs WHERE thread_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE thread_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
 ORDER BY created_at DESC LIMIT 1
 `
 
@@ -32,12 +32,13 @@ func (q *Queries) ActiveRunForThread(ctx context.Context, threadID string) (Run,
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.Prompt,
 	)
 	return i, err
 }
 
 const activeRunsOnMachine = `-- name: ActiveRunsOnMachine :many
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
 `
 
 func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text) ([]Run, error) {
@@ -62,6 +63,7 @@ func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text
 			&i.StartedAt,
 			&i.EndedAt,
 			&i.CreatedAt,
+			&i.Prompt,
 		); err != nil {
 			return nil, err
 		}
@@ -74,7 +76,7 @@ func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text
 }
 
 const advanceRunDseq = `-- name: AdvanceRunDseq :execrows
-UPDATE runs SET last_dseq = $2 WHERE id = $1 AND last_dseq < $2
+UPDATE runs SET last_dseq = $2, prompt = '' WHERE id = $1 AND last_dseq < $2
 `
 
 type AdvanceRunDseqParams struct {
@@ -82,6 +84,7 @@ type AdvanceRunDseqParams struct {
 	LastDseq int64
 }
 
+// The agent has begun: it has the words it was started with.
 func (q *Queries) AdvanceRunDseq(ctx context.Context, arg AdvanceRunDseqParams) (int64, error) {
 	result, err := q.db.Exec(ctx, advanceRunDseq, arg.ID, arg.LastDseq)
 	if err != nil {
@@ -129,7 +132,7 @@ func (q *Queries) CountOpenStarted(ctx context.Context, parentID pgtype.Text) (i
 }
 
 const createRun = `-- name: CreateRun :one
-INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at
+INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt
 `
 
 type CreateRunParams struct {
@@ -139,6 +142,7 @@ type CreateRunParams struct {
 	State     string
 	Harness   string
 	Model     string
+	Prompt    string
 }
 
 func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, error) {
@@ -149,6 +153,7 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 		arg.State,
 		arg.Harness,
 		arg.Model,
+		arg.Prompt,
 	)
 	var i Run
 	err := row.Scan(
@@ -164,6 +169,7 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.Prompt,
 	)
 	return i, err
 }
@@ -273,7 +279,7 @@ func (q *Queries) EndTurn(ctx context.Context, arg EndTurnParams) (Thread, error
 }
 
 const getRun = `-- name: GetRun :one
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at FROM runs WHERE id = $1
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE id = $1
 `
 
 func (q *Queries) GetRun(ctx context.Context, id string) (Run, error) {
@@ -292,6 +298,7 @@ func (q *Queries) GetRun(ctx context.Context, id string) (Run, error) {
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.Prompt,
 	)
 	return i, err
 }
@@ -348,7 +355,7 @@ func (q *Queries) LastRunAtOnMachine(ctx context.Context, machineID pgtype.Text)
 }
 
 const lastRunForThread = `-- name: LastRunForThread :one
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1
 `
 
 func (q *Queries) LastRunForThread(ctx context.Context, threadID string) (Run, error) {
@@ -367,12 +374,13 @@ func (q *Queries) LastRunForThread(ctx context.Context, threadID string) (Run, e
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.Prompt,
 	)
 	return i, err
 }
 
 const listRuns = `-- name: ListRuns :many
-SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.last_dseq, r.started_at, r.ended_at, r.created_at, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
+SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.last_dseq, r.started_at, r.ended_at, r.created_at, r.prompt, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
 WHERE r.thread_id = $1 ORDER BY r.created_at
 `
 
@@ -389,6 +397,7 @@ type ListRunsRow struct {
 	StartedAt     pgtype.Timestamptz
 	EndedAt       pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
+	Prompt        string
 	MachineName   string
 }
 
@@ -414,6 +423,7 @@ func (q *Queries) ListRuns(ctx context.Context, threadID string) ([]ListRunsRow,
 			&i.StartedAt,
 			&i.EndedAt,
 			&i.CreatedAt,
+			&i.Prompt,
 			&i.MachineName,
 		); err != nil {
 			return nil, err
@@ -643,7 +653,7 @@ const setRunState = `-- name: SetRunState :one
 UPDATE runs SET state = $2,
   started_at = CASE WHEN $2 = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
   ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
-WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at
+WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt
 `
 
 type SetRunStateParams struct {
@@ -668,12 +678,14 @@ func (q *Queries) SetRunState(ctx context.Context, arg SetRunStateParams) (Run, 
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.Prompt,
 	)
 	return i, err
 }
 
 const setRunSummary = `-- name: SetRunSummary :exec
 UPDATE runs SET summary = CASE WHEN $1::text = '' THEN summary ELSE $1 END,
+  prompt = CASE WHEN $1::text = '' THEN prompt ELSE '' END,
   native_session = CASE WHEN $2::text = '' THEN native_session ELSE $2 END WHERE id = $3
 `
 
@@ -683,6 +695,7 @@ type SetRunSummaryParams struct {
 	ID      string
 }
 
+// A run with a summary has begun, so the words it was started with go (AdvanceRunDseq).
 func (q *Queries) SetRunSummary(ctx context.Context, arg SetRunSummaryParams) error {
 	_, err := q.db.Exec(ctx, setRunSummary, arg.Summary, arg.Native, arg.ID)
 	return err

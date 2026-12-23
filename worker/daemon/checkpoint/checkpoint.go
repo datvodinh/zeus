@@ -10,6 +10,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -50,10 +51,19 @@ func BaseFile(dir string) string { return dir + ".base" }
 func git(dir string, env []string, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	cmd.Env = append(os.Environ(), env...)
+	return run(cmd, args[0])
+}
+
+// run gives what a git command prints. what names it in an error.
+func run(cmd *exec.Cmd, what string) (string, error) {
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("git %s: %s", args[0], strings.TrimSpace(errb.String()+" "+out.String()))
+		why := strings.TrimSpace(errb.String() + " " + out.String())
+		if why == "" {
+			why = err.Error()
+		}
+		return "", fmt.Errorf("git %s: %s", what, why)
 	}
 	return strings.TrimSpace(out.String()), nil
 }
@@ -278,9 +288,9 @@ func addFile(tw *tar.Writer, p, name string) error {
 	return err
 }
 
-// Restore puts the archive's work into dir. For git work, src is this computer's checkout of the repo; dir becomes a
-// worktree of it on the thread's branch with the work uncommitted, as it was.
-func Restore(r io.Reader, dir, src, thread string) (Meta, error) {
+// Restore puts the archive's work into dir and notes that it is the work of the checkpoint id. For git work, src is this
+// computer's checkout of the repo; dir becomes a worktree of it on the thread's branch with the work uncommitted, as it was.
+func Restore(r io.Reader, dir, src, thread, id string) (Meta, error) {
 	gz, err := gzip.NewReader(r)
 	if err != nil {
 		return Meta{}, err
@@ -310,6 +320,7 @@ func Restore(r io.Reader, dir, src, thread string) (Meta, error) {
 			}
 			first = false
 			if m.Kind == "files" {
+				_ = os.Remove(fromFile(dir))
 				if err := os.RemoveAll(dir); err != nil {
 					return m, err
 				}
@@ -349,7 +360,7 @@ func Restore(r io.Reader, dir, src, thread string) (Meta, error) {
 		return m, errors.New("empty archive")
 	}
 	if m.Kind != "git" {
-		return m, nil
+		return m, os.WriteFile(fromFile(dir), []byte(id), 0o600)
 	}
 	if src == "" {
 		return m, fmt.Errorf("this computer has no checkout of %s", m.Repo)
@@ -362,56 +373,24 @@ func Restore(r io.Reader, dir, src, thread string) (Meta, error) {
 			return m, fmt.Errorf("the base commit %.12s is not on this computer or origin", m.Base)
 		}
 	}
-	Discard(dir, src)
-	if _, err := git(src, nil, "worktree", "add", "-q", "-B", m.Branch, dir, m.Base); err != nil {
-		return m, err
-	}
-	switch {
-	case m.Pushed != "":
-		if _, err := git(dir, nil, "fetch", "-q", "origin", "refs/heads/"+m.Pushed); err != nil {
-			return m, err
-		}
-	default:
-		if _, err := git(dir, nil, "fetch", "-q", filepath.Join(tmp, "repo.bundle"), "refs/checkpoints/"+thread); err != nil {
-			return m, err
-		}
-	}
-	if _, err := git(dir, nil, "reset", "-q", "--hard", "FETCH_HEAD"); err != nil {
-		return m, err
-	}
-	if _, err := git(dir, nil, "reset", "-q", "--mixed", "HEAD~1"); err != nil {
-		return m, err
-	}
-	return m, os.WriteFile(BaseFile(dir), []byte(m.Base+"\n"), 0o600)
-}
-
-// Discard removes a thread's worktree (or folder) left from an earlier stay on this computer.
-func Discard(dir, src string) {
-	if src != "" {
-		_, _ = git(src, nil, "worktree", "remove", "--force", dir)
-		_, _ = git(src, nil, "worktree", "prune")
-	}
-	_ = os.RemoveAll(dir)
-}
-
-// Fresh makes dir a worktree on the thread's branch from origin's default branch (or the checkout's HEAD), after a
-// restore failed.
-func Fresh(dir, src, thread string) error {
-	Discard(dir, src)
-	start := "HEAD"
-	if _, err := git(src, nil, "fetch", "-q", "origin"); err == nil {
-		if ref, err := git(src, nil, "rev-parse", "--verify", "-q", "refs/remotes/origin/HEAD"); err == nil && ref != "" {
-			start = ref
-		}
-	}
-	base, err := git(src, nil, "rev-parse", start)
+	made, _, err := begin(dir, src)
 	if err != nil {
-		return err
+		return m, err
 	}
-	if _, err := git(src, nil, "worktree", "add", "-q", "-B", "thread/"+thread, dir, base); err != nil {
-		return err
+	if err := made.add(thread, m.Branch, m.Base); err != nil {
+		return m, err
 	}
-	return os.WriteFile(BaseFile(dir), []byte(base+"\n"), 0o600)
+	defer made.Leave()
+	work := []string{filepath.Join(tmp, "repo.bundle"), "refs/checkpoints/" + thread}
+	if m.Pushed != "" {
+		work = []string{"origin", "refs/heads/" + m.Pushed}
+	}
+	for _, args := range [][]string{append([]string{"fetch", "-q"}, work...), {"reset", "-q", "--hard", "FETCH_HEAD"}, {"reset", "-q", "--mixed", "HEAD~1"}} {
+		if _, err := run(made.Command(context.Background(), dir, args...), args[0]); err != nil {
+			return m, err
+		}
+	}
+	return m, made.Done(m.Base, id)
 }
 
 // PushWIP pushes the work-in-progress commit to origin as branch, with the run's git environment (credentials).

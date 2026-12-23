@@ -90,9 +90,11 @@ services:
       - ./volumes/broker/secrets:/secrets:ro
       - broker-run:/run/broker:ro
     healthcheck:
-      test: ["CMD", "broker", "health"]
+      # -end: one that takes connections and answers none for a minute is ended, and Docker starts it again. By itself
+      # Docker only calls such a container unhealthy.
+      test: ["CMD", "broker", "health", "-end"]
       interval: 10s
-      timeout: 5s
+      timeout: 75s
       retries: 6
       start_period: 30s
     depends_on:

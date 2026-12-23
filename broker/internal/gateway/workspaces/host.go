@@ -27,6 +27,7 @@ import (
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/web"
 	"example.com/app/broker/internal/metrics"
+	"example.com/app/broker/internal/worker/alive"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/certmanager"
 	"example.com/app/broker/pkg/github"
@@ -56,6 +57,11 @@ type Host struct {
 	home string
 	// Restart starts the broker over with these variables added, once the owner made its GitHub App; nil does not.
 	Restart func(env []string)
+	// Stuck starts a broker over that answers nobody any more; nil leaves it as it is.
+	Stuck func()
+	// watch is the broker's own look at itself, and opening when the workspace that opens now began to, 0 for none.
+	watch   *alive.Watch
+	opening atomic.Int64
 	// via takes the computers that come in through the public address ("via+" daemon URL), nil without one.
 	via *reach.Listener
 	// web serves the web app at / from its web server. Nil serves nothing there.
@@ -99,6 +105,7 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 		cfg: cfg, pool: pool, q: q, web: app, logger: logger, servers: map[string]*server.Server{}, pinned: map[string]string{}, uses: newUses(),
 		stops: map[string]context.CancelFunc{}, sweepEvery: 2 * time.Second, signer: content.NewSigner(),
 	}
+	h.watch = alive.New(cfg.StuckAfter, h.look, h.stuck)
 	if _, via := reach.Split(cfg.DaemonURL); via {
 		h.via = reach.NewListener()
 	}
@@ -244,6 +251,8 @@ func (h *Host) reach(ctx context.Context, workspace string, stay bool) (s *serve
 
 // openClosed opens a closed workspace's Server. Called with h.mu held.
 func (h *Host) openClosed(ctx context.Context, workspace string) (*server.Server, error) {
+	h.opening.Store(time.Now().UnixNano())
+	defer h.opening.Store(0)
 	ws, err := h.q.GetWorkspace(ctx, workspace)
 	if err != nil {
 		return nil, errors.New("no such workspace")
@@ -372,6 +381,7 @@ func (h *Host) Run(ctx context.Context) error {
 		defer func() { _ = h.via.Close() }()
 	}
 	h.logger.Info("broker listening", "app", h.cfg.HTTPAddr, "daemon", h.cfg.DaemonAddr)
+	h.watchItself(ctx)
 	if httpsSrv != nil {
 		h.logger.Info("serving HTTPS with certificates from ACME", "https", h.cfg.TLS.HTTPSAddr, "acme", h.cfg.TLS.ACMEAddr, "hosts", certmanager.HostsOf(h.cfg.PublicURL, h.cfg.EditorURL, h.cfg.ContentURL))
 	}
@@ -430,7 +440,7 @@ func (h *Host) appMux() http.Handler {
 	app := h.githubApp()
 	app.Routes(mux)
 	app.AppRoutes(mux, h.auth.Require)
-	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	mux.HandleFunc("GET /v1/health", h.health)
 	mux.HandleFunc("GET /c/{token}/{path...}", h.content)
 	mux.HandleFunc("/c/", http.NotFound)
 	mux.Handle("GET /lib/{path...}", content.NewLib(filepath.Join(h.cfg.DataDir, "lib"), h.cfg.LibSource, artifact.Libraries, nil))

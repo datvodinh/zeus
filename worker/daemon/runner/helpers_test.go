@@ -29,6 +29,9 @@ func TestMain(m *testing.M) {
 		fakeSidecar(journal, os.Getenv(fakeLabelVar))
 		os.Exit(0)
 	}
+	if job := os.Getenv(makeFolderVar); job != "" {
+		os.Exit(makeFolderFor(job))
+	}
 	_ = os.Setenv("DAEMON_NO_SANDBOX", "1")
 	settleAfter = 0
 	os.Exit(m.Run())
