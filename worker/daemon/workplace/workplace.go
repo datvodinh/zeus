@@ -1,0 +1,164 @@
+// Package workplace is what an agent has on the computer it is on: its folder, the project's files, what its connections
+// give it, its sign-in, its desktop and our tools.
+package workplace
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+
+	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/checkpoint"
+	"example.com/app/worker/daemon/desktops"
+	"example.com/app/worker/daemon/doors"
+	"example.com/app/worker/daemon/link"
+	"example.com/app/worker/daemon/logins"
+	"example.com/app/worker/daemon/runenv"
+)
+
+// Config is what this computer has for its agents.
+type Config struct {
+	// Dir is the daemon's state folder.
+	Dir string
+	// WorkDir holds one folder per thread when the thread has no repo.
+	WorkDir string
+	// Repos are named checkouts the broker can place code threads in. A thread in a repository not named here
+	// works in this computer's own clone of it, under WorkDir/repos.
+	Repos map[string]string
+	// HarnessBins overrides harness executables.
+	HarnessBins map[string]string
+	// Self is the daemon executable, used for the hook and MCP helper subcommands.
+	Self string
+	// Sandboxes says this computer can boot sandbox desktops, HostScreen that agents may be lent its real screen.
+	Sandboxes, HostScreen bool
+	// Assets is a project's folder in the mounted bucket, "" while there is none.
+	Assets func(project string) string
+	// Stage puts a file an agent left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
+	// the bucket as p of project for thread: its name there and its size.
+	Stage func(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error)
+}
+
+// Places are those of the agents that are here.
+type Places struct {
+	cfg    Config
+	log    *slog.Logger
+	logins *logins.Service
+	desks  *desktops.Set
+	link   *link.Link
+
+	mu   sync.Mutex
+	here []*Place
+	// clones holds a lock per clone this computer keeps, by its folder: one clone or fetch of it at a time.
+	clones sync.Map
+}
+
+// New has none yet.
+func New(cfg Config, log *slog.Logger, signIns *logins.Service, desks *desktops.Set, l *link.Link) *Places {
+	return &Places{cfg: cfg, log: log, logins: signIns, desks: desks, link: l}
+}
+
+func (d *Places) call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	return d.link.Call(ctx, req)
+}
+
+func (d *Places) httpClient() (*http.Client, string, error) { return d.link.HTTPClient() }
+
+// Stream is where an agent's work is shown.
+type Stream struct {
+	// Tell adds something to it that is done here, as a step on the agent's desktop.
+	Tell func(ev *pb.StreamEvent)
+	// Settle waits a moment until the broker has what is in it: what a tool then posts comes after.
+	Settle func()
+}
+
+// Place is that of one agent, for one stay here. To start its program: Folder, Lease, Doors, FromBase and Program, in
+// this order.
+type Place struct {
+	d      *Places
+	a      *pb.RunAssigned
+	id     string
+	stream Stream
+
+	cwd string
+	// src is the checkout the thread's worktree comes from (a -repo one or this computer's own clone); "" without one.
+	src string
+	// making is the thread's worktree while it is made here: it is whole once it is moved to its base branch.
+	making     *checkpoint.Making
+	restoreErr string
+
+	files *projFiles // the agent's copy of the project's files; nil for scripts and agents that use the mount
+	// assets is the project's folder in the mounted bucket, for an agent in a worktree; "" otherwise. It is read only:
+	// the agent leaves a new or changed asset in staging, sent when its turn ends.
+	assets, staging string
+
+	// desk is the agent's own sandbox desktop (nil where the computer has none); a computer thread boots it at the
+	// start, any other agent at its first computer_* call. host: desk is the computer's real screen, lent to this
+	// agent because you let agents use it.
+	desk *desktops.Desktop
+	host bool
+
+	mu    sync.Mutex
+	lease *pb.Lease
+	given doors.Given
+	hide  *runenv.Redactor
+	known [][]byte // secret values the agent was given; checkpoints leave out files holding them
+	login string
+
+	ckMu sync.Mutex
+}
+
+// Open is the place for an assigned stay. Nothing is made yet.
+func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
+	p := &Place{d: d, a: a, id: a.Run.Id, stream: s, login: "subscription"}
+	switch {
+	case a.Run.Harness == "script":
+	case strings.HasPrefix(a.Desktop, "host:") && d.cfg.HostScreen:
+		p.desk, p.host = d.desks.Get(a.Desktop, ""), true
+		p.desk.Lend(p.id)
+	case d.cfg.Sandboxes:
+		p.desk = d.desks.Get("run:"+p.id, p.id)
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.here = append(d.here, p)
+	return p
+}
+
+// Close ends the stay: the desktop goes, the folder stays. Closed again it does nothing.
+func (p *Place) Close() {
+	p.d.mu.Lock()
+	n := len(p.d.here)
+	p.d.here = slices.DeleteFunc(p.d.here, func(o *Place) bool { return o == p })
+	closed := len(p.d.here) == n
+	p.d.mu.Unlock()
+	if closed {
+		return
+	}
+	p.making.Leave()
+	if p.host {
+		p.desk.Release(p.id)
+	} else if p.desk != nil {
+		p.d.desks.Drop(p.desk)
+	}
+}
+
+// Cwd is the folder the agent works in, after Folder.
+func (p *Place) Cwd() string { return p.cwd }
+
+// RestoreError is why the thread's work from the last computer is not in the folder, if it is not.
+func (p *Place) RestoreError() string { return p.restoreErr }
+
+// Login is what the agent runs on, after Program: "subscription", or "api_key".
+func (p *Place) Login() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.login
+}
+
+// Desk says that the agent can have a desktop.
+func (p *Place) Desk() bool { return p.desk != nil }
+
+func (p *Place) script() bool { return p.a.Run.Harness == "script" }

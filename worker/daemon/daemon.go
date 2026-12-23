@@ -39,6 +39,7 @@ import (
 	"example.com/app/worker/daemon/update"
 	"example.com/app/worker/daemon/utils/hardware"
 	"example.com/app/worker/daemon/utils/keystore"
+	"example.com/app/worker/daemon/workplace"
 )
 
 // Config is how this machine runs work.
@@ -98,7 +99,8 @@ type Daemon struct {
 	updater *update.Updater
 	// desks are the screens this computer runs.
 	desks *desktops.Set
-	// runner holds the agent runs.
+	// places are what the agents have on this computer, runner holds their runs.
+	places *workplace.Places
 	runner *runner.Runner
 	// coord runs the coordinator turns of the projects this computer hosts.
 	coord *coordinator.Service
@@ -144,11 +146,13 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, d.Link)
 	d.mount = d.newMount()
 	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
-	d.runner = runner.New(runner.Config{
+	d.places = workplace.New(workplace.Config{
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
-		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
-		OnTurn: func(thread string) { d.editors.TurnChanged(thread) }, Assets: d.assetsFolder, Stage: keys.StageFile,
+		Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
 	}, log, d.logins, d.desks, d.Link)
+	d.runner = runner.New(runner.Config{
+		IdleAfter: cfg.IdleAfter, OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
+	}, log, d.places, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
 		Clones: filepath.Join(st.Dir, "project", "repos"),
@@ -362,7 +366,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_RunPushBranch:
 		go d.runner.PushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
 	case *pb.Event_DiffGet:
-		go d.runner.Diff(context.WithoutCancel(ctx), k.DiffGet)
+		go d.places.Diff(context.WithoutCancel(ctx), k.DiffGet)
 	case *pb.Event_DaemonUpdate:
 		go d.updater.Offer(d.Life(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:

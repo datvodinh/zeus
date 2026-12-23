@@ -104,7 +104,7 @@ environment, never from the broker:
 | `XAI_API_KEY` | Grok Build, OpenCode's xAI models |
 | `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `OPENCODE_API_KEY` | OpenCode's other providers |
 
-What each run takes (`worker/daemon/runner/login.go`; the coordinator's host does the same, [coordinator.md](../agents/coordinator.md)):
+What each run takes (`worker/daemon/workplace/signin.go`; the coordinator's host does the same, [coordinator.md](../agents/coordinator.md)):
 
 - **Claude Code** runs in the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) and
   inherits the daemon's environment, so a key or a token set there reaches it. It is metered `api_key` when
@@ -254,7 +254,7 @@ has no model set. A thread whose model its CLI stopped listing keeps it, but its
    it to the list in `worker/daemon/harness/adapters/adapters.go` (an ACP agent joins through `quirks.All`).
 2. Add its key variables to `modelkeys.ByHarness` (`shared/common/modelkeys`; an ACP agent also to its
    quirks' `KeyVars`), teach `worker/daemon/logins/found.go` how to tell it is signed in, and settle in
-   `worker/daemon/runner/login.go` what a run takes.
+   `worker/daemon/workplace/signin.go` what a run takes.
 3. Add it to `agents.KnownHarnesses` (`project/agents`) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
 4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the
    e2e test that drives it.

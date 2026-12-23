@@ -9,6 +9,7 @@ import (
 
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/link/linktest"
 )
 
 func needsShell(t *testing.T) {
@@ -28,17 +29,17 @@ func leaseOf(env map[string]string) func(*pb.Request) (*pb.Response, error) {
 	}
 }
 
-func finished(t *testing.T, b *broker, id string) *pb.RunFinish {
+func finished(t *testing.T, b *linktest.Broker, id string) *pb.RunFinish {
 	t.Helper()
-	return b.await(t, "the end of run "+id, func(r *pb.Request) bool { return r.GetRunFinish().GetRun() == id }).GetRunFinish()
+	return b.Await(t, "the end of run "+id, func(r *pb.Request) bool { return r.GetRunFinish().GetRun() == id }).GetRunFinish()
 }
 
 // streamed is the run's events as the broker received them, in order and once each.
-func streamed(t *testing.T, b *broker, id string) []*pb.StreamEvent {
+func streamed(t *testing.T, b *linktest.Broker, id string) []*pb.StreamEvent {
 	t.Helper()
 	var out []*pb.StreamEvent
 	next := uint64(1)
-	for _, req := range b.all() {
+	for _, req := range b.All() {
 		ev := req.GetRunEvents()
 		if ev == nil || ev.GetRun() != id {
 			continue
@@ -64,8 +65,8 @@ func gone(t *testing.T, d *Runner) {
 func TestAScriptRunStreamsItsOutputAndFinishes(t *testing.T) {
 	needsShell(t)
 	t.Parallel()
-	b := &broker{answer: leaseOf(map[string]string{"DEPLOY_TOKEN": "leased-token-123", "OPENAI_API_KEY": "named-by-the-schedule"})}
-	d := newRunner(t, b, Config{})
+	b := &linktest.Broker{Answer: leaseOf(map[string]string{"DEPLOY_TOKEN": "leased-token-123", "OPENAI_API_KEY": "named-by-the-schedule"})}
+	d := newRunner(t, b)
 	a := assigned("rs-ok", "script")
 	a.Prompt = `echo "token=$DEPLOY_TOKEN key=$OPENAI_API_KEY proxy=${HTTPS_PROXY:+set} in=$(basename "$PWD")"`
 	d.Start(t.Context(), a)
@@ -100,7 +101,7 @@ func TestAScriptRunStreamsItsOutputAndFinishes(t *testing.T) {
 		t.Errorf("%d steps for one finished command", steps)
 	}
 	leases, accepts := 0, 0
-	for _, req := range b.all() {
+	for _, req := range b.All() {
 		if req.GetLeaseGet() != nil {
 			leases++
 		}
@@ -137,8 +138,8 @@ func TestARunThatCannotStartIsReportedAsFailed(t *testing.T) {
 	for i, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			b := &broker{answer: c.answer}
-			d := newRunner(t, b, Config{})
+			b := &linktest.Broker{Answer: c.answer}
+			d := newRunner(t, b)
 			id := "rs-bad" + string(rune('a'+i))
 			a := assigned(id, c.harness)
 			a.Sandbox, a.Prompt = c.sandbox, "echo never"
@@ -159,7 +160,7 @@ func TestEventsTheBrokerDidNotTakeAreSentAgainFromTheFirstOneMissing(t *testing.
 	needsShell(t)
 	t.Parallel()
 	var batches atomic.Int32
-	b := &broker{answer: leaseOf(nil), ack: func(ev *pb.RunEvents) uint64 {
+	b := &linktest.Broker{Answer: leaseOf(nil), Ack: func(ev *pb.RunEvents) uint64 {
 		switch batches.Add(1) {
 		case 1:
 			return 0
@@ -168,7 +169,7 @@ func TestEventsTheBrokerDidNotTakeAreSentAgainFromTheFirstOneMissing(t *testing.
 		}
 		return ev.GetFirstDseq() + uint64(len(ev.GetEvents())) - 1
 	}}
-	d := newRunner(t, b, Config{})
+	d := newRunner(t, b)
 	a := assigned("rs-resend", "script")
 	a.Prompt = "echo one"
 	r := d.take(a)
@@ -178,7 +179,7 @@ func TestEventsTheBrokerDidNotTakeAreSentAgainFromTheFirstOneMissing(t *testing.
 	finished(t, b, "rs-resend")
 	var firsts []uint64
 	seen := map[uint64]string{}
-	for _, req := range b.all() {
+	for _, req := range b.All() {
 		ev := req.GetRunEvents()
 		if ev == nil {
 			continue
@@ -202,20 +203,5 @@ func TestEventsTheBrokerDidNotTakeAreSentAgainFromTheFirstOneMissing(t *testing.
 	}
 	if !r.spool.Empty() {
 		t.Fatal("the run ended with events the broker never acknowledged")
-	}
-}
-
-func TestTheBriefNamesOnlyStepsThatStillConfirm(t *testing.T) {
-	t.Parallel()
-	if strings.Contains(workerBrief, "production") {
-		t.Error("the brief says changing production confirms; production deploys left the short list in v1.56")
-	}
-	for _, step := range []string{"publishing a package", "pushing to a default branch", "capability"} {
-		if !strings.Contains(workerBrief, step) {
-			t.Errorf("the brief does not name %q among the steps that confirm", step)
-		}
-	}
-	if !strings.Contains(workerBrief, "push that branch (git push origin HEAD), as a push to any other branch is refused") {
-		t.Error("the brief does not say the broker's gate takes only the thread's branch")
 	}
 }

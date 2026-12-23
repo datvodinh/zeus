@@ -1,71 +1,46 @@
-// Package runner runs the agents on this computer for the daemon: one run per assigned session, its harness
-// process, working folder, tools, sign-ins, project files and checkpoints.
+// Package runner runs the agents on this computer for the daemon: one run per assigned session, with its harness's
+// process, what it reads and what it tells the broker.
 package runner
 
 import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"sync"
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
-	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/link"
-	"example.com/app/worker/daemon/logins"
+	"example.com/app/worker/daemon/workplace"
 )
 
-// Config is what runs need to know about this computer.
+// Config is what runs need to know.
 type Config struct {
-	// Dir is the daemon's state folder.
-	Dir string
-	// WorkDir holds one folder per thread when the run has no repo.
-	WorkDir string
-	// Repos are named checkouts the broker can place code threads in. A thread in a repository not named here
-	// works in this computer's own clone of it, under WorkDir/repos.
-	Repos map[string]string
-	// HarnessBins overrides harness executables.
-	HarnessBins map[string]string
-	// Self is the daemon executable, used for the hook and MCP helper subcommands.
-	Self string
 	// IdleAfter closes a session's process after its last turn (a later message resumes it).
 	IdleAfter time.Duration
-	// Sandboxes says this computer can boot sandbox desktops, HostScreen that agents may be lent its real screen.
-	Sandboxes, HostScreen bool
 	// OnTurn is told a thread's agent started or ended a turn here (Busy says which).
 	OnTurn func(thread string)
-	// Assets is a project's folder in the mounted bucket, "" while there is none.
-	Assets func(project string) string
-	// Stage puts a file a run left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
-	// the bucket as p of project for thread: its name there and its size.
-	Stage func(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error)
 }
 
 // Runner holds this computer's runs by id.
 type Runner struct {
 	cfg    Config
 	log    *slog.Logger
-	logins *logins.Service
-	desks  *desktops.Set
+	places *workplace.Places
 	link   *link.Link
 
 	mu   sync.Mutex
 	runs map[string]*run
-	// clones holds a lock per clone this computer keeps, by its folder: one clone or fetch of it at a time.
-	clones sync.Map
 }
 
 // New makes the runner.
-func New(cfg Config, log *slog.Logger, signIns *logins.Service, desks *desktops.Set, l *link.Link) *Runner {
-	return &Runner{cfg: cfg, log: log, logins: signIns, desks: desks, link: l, runs: map[string]*run{}}
+func New(cfg Config, log *slog.Logger, places *workplace.Places, l *link.Link) *Runner {
+	return &Runner{cfg: cfg, log: log, places: places, link: l, runs: map[string]*run{}}
 }
 
 func (d *Runner) call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	return d.link.Call(ctx, req)
 }
-
-func (d *Runner) httpClient() (*http.Client, string, error) { return d.link.HTTPClient() }
 
 func (d *Runner) run(id string) *run {
 	d.mu.Lock()
@@ -188,7 +163,14 @@ func (d *Runner) SetModel(id, model string) {
 
 // PushBranch pushes a run's work branch.
 func (d *Runner) PushBranch(ctx context.Context, b *pb.RunPushBranch) {
-	if r := d.run(b.Run); r != nil {
-		r.pushBranch(ctx, b)
+	r := d.run(b.Run)
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	doors := r.doors
+	r.mu.Unlock()
+	if doors != nil {
+		r.place.PushBranch(ctx, b, doors)
 	}
 }
