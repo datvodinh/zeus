@@ -1,11 +1,15 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 )
 
 func serving(t *testing.T, status int) (port string, paths *[]string) {
@@ -61,5 +65,52 @@ func TestHealthFailsForAnAddressWithNoPortAndWhenNothingListens(t *testing.T) {
 	_ = l.Close()
 	if err := health(addr); err == nil {
 		t.Fatal("health succeeded with nothing listening")
+	}
+}
+
+// The container's check ends a broker only when it took connections and answered none for the whole time: one that
+// starts refuses them, and any answer, also a bad one, is a sign of life.
+func TestTheContainersCheckEndsOnlyASilentBroker(t *testing.T) {
+	t.Parallel()
+	refused := errors.New("connection refused")
+	silent := context.DeadlineExceeded
+	for name, c := range map[string]struct {
+		answers []error
+		ended   bool
+	}{
+		"it answers":                      {[]error{nil}, false},
+		"it starts":                       {[]error{refused}, false},
+		"it answers that it is stuck":     {[]error{errors.New("503")}, false},
+		"it is slow once":                 {[]error{silent, nil}, false},
+		"it goes away while it is silent": {[]error{silent, silent, refused}, false},
+		"it is silent":                    {[]error{silent}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				from, n, ended := time.Now(), 0, 0
+				err := endSilent(func() error {
+					n++
+					time.Sleep(3 * time.Second)
+					return c.answers[min(n, len(c.answers))-1]
+				}, time.Minute, func() error { ended++; return nil })
+				if want := 0; c.ended {
+					want = 1
+					if took := time.Since(from); ended != want || err == nil || took < time.Minute || took > 65*time.Second {
+						t.Errorf("ended %d times after %v (%v), want once after a minute", ended, took, err)
+					}
+				} else if ended != want {
+					t.Errorf("it was ended (%v)", err)
+				}
+			})
+		})
+	}
+}
+
+// Run by hand on a server, the check must not end the server's first process.
+func TestTheChecksEndIsForTheBrokersOwnContainer(t *testing.T) {
+	t.Parallel()
+	if err := endContainer(); err == nil {
+		t.Fatal("it ended the first process of this computer")
 	}
 }

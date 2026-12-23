@@ -73,6 +73,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-trusted-proxy` | `BROKER_TRUSTED_PROXY` | none | Addresses or CIDRs, comma-separated, of proxies in front of the broker: only from them is `X-Forwarded-For` believed for the address a sign-in is audited with. The stack has none: the broker ends its own TLS, and Docker's published ports show its gateway as every client, so trusting that would let anyone write the address |
 | `-unsigned-downloads` | `BROKER_UNSIGNED_DOWNLOADS` | off (`1` sets it) | Serve downloads with no signed release; installs check them against this broker only and they are never offered as an update |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
+| `-stuck-after` | `BROKER_STUCK_AFTER` | `1m` | Start over once nothing every request needs has come for this long; `0` never does ([A stuck broker](#a-stuck-broker)) |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny. This and the other flags of a project's records (`-question-wait`, `-retention`, `-schedule-jitter`, `-schedule-retry`, `-checkpoint-max`, `-checkpoint-keep`, `-pull-poll`, `-pull-idle`) go to every computer that holds projects with the mirror, and its project side follows them ([workers.md](workers.md#records)) |
 | `-question-wait` | `BROKER_QUESTION_WAIT` | `2m` | How long `ask_user` waits for a quick answer before the agent goes on ([approvals.md](../agents/approvals.md#questions)) |
@@ -422,8 +423,9 @@ workspace's schema, then start this one again (`shared/db/held.go`).
 
 ## Logs, health and metrics
 
-All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`, and `broker health` asks it from the
-same computer and exits 0 or 1 (the container's health check: its image has no shell).
+All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`, or 503 while the broker is
+[stuck](#a-stuck-broker), and `broker health` asks it from the same computer and exits 0 or 1 (the image has no
+shell, so this is the container's health check).
 
 With `-metrics host:port` (`BROKER_METRICS_ADDR`) the broker serves Prometheus text at `/metrics` on that listener
 alone; it is off unless set, and the app and daemon listeners have no `/metrics`. Any collector that reads Prometheus
@@ -441,6 +443,30 @@ project, computer or person: every label has a short fixed set of values (`broke
 | `broker_schedule_lag_seconds` | How late a schedule fired after its time. The broker runs no schedule since it holds no project, so it stays empty; a computer's project side reports to nobody (gaps.md) |
 | `broker_backup_newest_age_seconds` | Age of the newest sealed project backup among the open workspaces; absent when there is none |
 | `broker_backups_failed_total` | Sealed project backups that could not be made |
+
+### A stuck broker
+
+A broker can stop answering without ending: a lock that is never given back, a database pool with no connection left,
+no file left to open. Nothing that runs it (Docker, systemd) starts it again then, because it still runs. Three
+watches see to it, each for what the one before cannot see:
+
+| Who watches | What it sees | What happens |
+| --- | --- | --- |
+| The broker itself, six times in `-stuck-after` | Something every request needs does not come: its own address over a new connection, the list of workspaces, a database connection for sign-in, and for each open workspace the locks of its computers, projects and event log, a database connection, and a round of its housekeeping | After six looks in a row that failed it writes to its log what did not come and what every goroutine was waiting for, and starts over in the same process, as after the GitHub App is made. Apps and computers connect again by themselves |
+| The container's health check (`broker health -end`) | The broker takes connections and answers none: nothing in it runs, so it cannot watch itself | After a minute it ends the broker, which writes its goroutines to the log, and Docker starts it again. It ends nothing outside the broker's own container |
+| systemd, for a broker with no container | The same | `WatchdogSec=` ends it and `Restart=` starts it again |
+
+```ini
+[Service]
+Type=notify
+WatchdogSec=60
+Restart=always
+ExecStart=/usr/local/bin/broker
+```
+
+Two things look like a stuck broker and are not, so they start nothing over: Postgres that is away (a look counts only
+while Postgres takes a new connection and the pool has none to give; the broker works again when Postgres does), and a
+workspace that opens for the first time after an update, whose migrations may take up to 15 minutes.
 
 ## The stack
 

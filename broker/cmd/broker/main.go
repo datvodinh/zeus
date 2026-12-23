@@ -87,6 +87,7 @@ func main() {
 	flag.DurationVar(&cfg.BackupEvery, "backup-every", dur("BROKER_BACKUP_EVERY", 10*time.Minute), "back up a project that changed at most this often, once a backup key is set")
 	flag.Int64Var(&cfg.BackupMaxBytes, "backup-max", num("BROKER_BACKUP_MAX_BYTES", 4<<30), "largest sealed project backup kept; a bigger one leaves the one before")
 	flag.DurationVar(&cfg.RelayTimeout, "relay-timeout", dur("BROKER_RELAY_TIMEOUT", 15*time.Second), "how long a project's computer has to answer a relayed call")
+	flag.DurationVar(&cfg.StuckAfter, "stuck-after", dur("BROKER_STUCK_AFTER", time.Minute), "start over once nothing every request needs has come for this long (0: never)")
 	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
 	flag.DurationVar(&cfg.QuestionWait, "question-wait", dur("BROKER_QUESTION_WAIT", 2*time.Minute), "how long ask_user waits for a quick answer")
 	flag.DurationVar(&cfg.ScheduleJitter, "schedule-jitter", dur("BROKER_SCHEDULE_JITTER", time.Minute), "random delay for schedules due on the hour")
@@ -146,7 +147,11 @@ func main() {
 	}
 	if flag.Arg(0) == "health" {
 		// The container's health check: the image has no shell and no curl.
-		if err := health(cfg.HTTPAddr); err != nil {
+		check := health
+		if flag.Arg(1) == "-end" {
+			check = healthOrEnd
+		}
+		if err := check(cfg.HTTPAddr); err != nil {
 			fmt.Fprintln(os.Stderr, "broker:", err)
 			os.Exit(1)
 		}
@@ -257,6 +262,7 @@ func main() {
 		os.Exit(1)
 	}
 	s.Restart = reexec
+	s.Stuck = startOver
 	if err := s.Run(ctx); err != nil {
 		logger.Error("run", "err", err)
 		os.Exit(1)

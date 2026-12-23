@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/pprof"
 	"syscall"
 	"time"
 )
@@ -19,4 +20,11 @@ func reexec(env []string) {
 	if err := syscall.Exec(exe, os.Args, append(os.Environ(), env...)); err != nil {
 		fmt.Fprintln(os.Stderr, "broker: restart:", err)
 	}
+}
+
+// startOver starts a stuck broker over, once its log has what every goroutine was waiting for: that is what shows why.
+func startOver() {
+	_ = pprof.Lookup("goroutine").WriteTo(os.Stderr, 1)
+	reexec(nil)
+	os.Exit(1)
 }

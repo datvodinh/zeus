@@ -1032,6 +1032,12 @@ paths:
               schema:
                 type: string
                 enum: [ok]
+        "503":
+          description: Stuck, by its last look at itself; it starts over when that lasts
+          content:
+            text/plain:
+              schema:
+                type: string
         default:
           $ref: "#/components/responses/Error"
   /v1/github/app/new:

@@ -243,6 +243,7 @@ linters:
             - "**/broker/internal/gateway/homes/**"
             - "**/broker/internal/worker/standby/**"
             - "**/broker/internal/worker/backup/**"
+            - "**/broker/internal/worker/alive/**"
             - "**/broker/pkg/grants/**"
             - "**/broker/pkg/pushgate/**"
           deny:

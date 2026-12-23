@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -116,6 +117,8 @@ type Config struct {
 	BackupMaxBytes int64
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
+	// StuckAfter is how long nothing every request needs has to come before the broker starts over; 0 never does.
+	StuckAfter time.Duration
 	// How long ask_user waits for a quick answer before the agent goes on.
 	QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
@@ -190,6 +193,8 @@ type Server struct {
 	// app and dmn serve this workspace's signed-in requests and its computers.
 	app, dmn http.Handler
 	signer   *content.Signer
+	// kept is when the last round of the housekeeping began, 0 before the first.
+	kept atomic.Int64
 }
 
 // Defaults fills the timing knobs that were left at zero.
@@ -361,9 +366,6 @@ func Migrate(dsn string, steps ...db.Step) error {
 	return db.UpBroker(dsn, db.RefuseHeld, steps...)
 }
 
-// Run starts the workspace's own work: its timers, and what it does for the computers that connect.
-func (s *Server) Run(ctx context.Context) { go s.housekeeping(ctx) }
-
 // NewestBackup is when this workspace's newest sealed backup was made.
 func (s *Server) NewestBackup(ctx context.Context) (time.Time, bool) { return s.backups.Newest(ctx) }
 
@@ -443,48 +445,6 @@ func (s *Server) daemonHandler() http.Handler {
 	}
 	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
 	return mux
-}
-
-// housekeeping marks machines offline, expires setup codes and pair cards, and keeps each project's records with
-// its coordinator, its standby copy and its backup.
-func (s *Server) housekeeping(ctx context.Context) {
-	t := time.NewTicker(time.Second)
-	defer t.Stop()
-	var lastRelease, lastCompact time.Time
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-		}
-		s.daemons.CheckHeartbeats(ctx)
-		s.pairing.ExpireCodes(ctx)
-		s.cards.Expire(ctx)
-		s.homes.Sync(ctx)
-		s.clock.Tick(ctx)
-		go s.moves.Pass(ctx)
-		go s.standby.Pass(ctx)
-		go s.backups.Pass(ctx)
-		go s.late.Pass(ctx)
-		if time.Since(lastRelease) > 30*time.Second {
-			lastRelease = time.Now()
-			s.installs.ReleaseTick(ctx)
-		}
-		if time.Since(lastCompact) > time.Hour {
-			lastCompact = time.Now()
-			s.compact(ctx)
-			s.mediaCert()
-		}
-	}
-}
-
-// mediaCert keeps the media process's certificate for this workspace fresh in its data folder.
-func (s *Server) mediaCert() {
-	if made, err := s.ca.MediaCert(s.cfg.DataDir); err != nil {
-		s.logger.Warn("the media process's certificate", "err", err)
-	} else if made {
-		s.logger.Info("made the media process's certificate")
-	}
 }
 
 func (s *Server) audit(ctx context.Context, actor, action string, detail any) {
