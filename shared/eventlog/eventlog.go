@@ -3,7 +3,9 @@
 package eventlog
 
 import (
+	"bytes"
 	"context"
+	"strings"
 	"sync"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"example.com/app/shared/common/ids"
+	"example.com/app/shared/common/text"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -174,6 +177,17 @@ const appendSQL = `WITH head AS (
 )
 SELECT base FROM head`
 
+// marshal is an event's body. Postgres refuses a NUL, which a command may well print, so ev gets the sign for what
+// cannot be shown in the place of each.
+func marshal(ev *pb.StreamEvent) ([]byte, error) {
+	body, err := jsonOut.Marshal(ev)
+	if err != nil || !bytes.Contains(body, []byte(`\u0000`)) {
+		return body, err
+	}
+	text.InMessage(ev.ProtoReflect(), func(s string) string { return strings.ReplaceAll(s, "\x00", "\uFFFD") })
+	return jsonOut.Marshal(ev)
+}
+
 // write fills in each event's defaults and stores the batch on db at the stream's next seqs.
 func write(ctx context.Context, db execer, stream string, evs []*pb.StreamEvent) error {
 	n := len(evs)
@@ -196,7 +210,7 @@ func write(ctx context.Context, db execer, stream string, evs []*pb.StreamEvent)
 		if ev.TsMs == 0 {
 			ev.TsMs = time.Now().UnixMilli()
 		}
-		body, err := jsonOut.Marshal(ev)
+		body, err := marshal(ev)
 		if err != nil {
 			return err
 		}

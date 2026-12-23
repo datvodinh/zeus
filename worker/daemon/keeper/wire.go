@@ -8,6 +8,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
+	"example.com/app/shared/common/text"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/doors"
@@ -121,7 +122,7 @@ func (q *Question) UnmarshalJSON(b []byte) error {
 func pack(m proto.Message) json.RawMessage {
 	b, err := protojson.Marshal(m)
 	if err != nil {
-		doors.Texts(m.ProtoReflect(), func(s string) string { return strings.ToValidUTF8(s, "�") })
+		text.InMessage(m.ProtoReflect(), func(s string) string { return strings.ToValidUTF8(s, "�") })
 		b, _ = protojson.Marshal(m)
 	}
 	return b
