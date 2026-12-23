@@ -12,7 +12,7 @@ on:
       - "shared/common/toolsock/**"
       - ".github/workflows/keeper.yml"
   push:
-    branches: [main, core/keeper]
+    branches: [main]
     paths: *keeper
   schedule:
     - cron: "30 20 * * 0"
@@ -29,9 +29,6 @@ jobs:
   macos:
     runs-on: macos-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      statuses: write
     # One of the four lanes that tests on a Mac take turns in (apple.yml).
     concurrency:
       group: mac-tests-4
@@ -50,42 +47,14 @@ jobs:
           key: go-mod-${{ runner.os }}-${{ hashFiles('shared/go.sum', 'worker/daemon/go.sum') }}
       - run: go test -count=1 -timeout 10m ./common/toolsock ./common/mcpstdio
         working-directory: shared
-      - name: temporary, what macOS says
-        if: ${{ !cancelled() && runner.os == 'macOS' }}
-        timeout-minutes: 5
-        working-directory: worker/daemon
-        env: &token
-          GH_TOKEN: ${{ github.token }}
-        run: go test -count=1 -v -timeout 3m -run TestProbeWhatMacOSSays ./keeper/apart
-      # The rest too when something failed: a system that nobody has at hand says all that is wrong with it at once.
-      - name: temporary, apart with somebody who tells how far it is
-        if: ${{ !cancelled() && runner.os == 'macOS' }}
-        timeout-minutes: 8
-        working-directory: worker/daemon
-        env: *token
-        run: |
-          go test -c -o /tmp/apart.test ./keeper/apart
-          cd keeper/apart
-          (/tmp/apart.test -test.v -test.timeout 5m -test.skip TestProbe > /tmp/out.txt 2>&1; echo "exit $?" >> /tmp/out.txt; touch /tmp/over) &
-          for n in $(seq 1 40); do
-            sleep 5
-            gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=pending -f context="apart/$n" -f description="$(tail -n 2 /tmp/out.txt | tr '\n' ' ' | cut -c1-138)" > /dev/null || true
-            if [ -e /tmp/over ]; then break; fi
-          done
-          cat /tmp/out.txt
-          grep -q '^exit 0$' /tmp/out.txt
-      - run: go test -count=1 -timeout 15m ./keeper/... ./doors ./runenv ./harness/procgroup
+      # The rest too when something failed, and what was skipped: a system that nobody has at hand says all that is wrong
+      # with it at once.
+      - run: go test -count=1 -timeout 15m -v ./keeper/... ./doors ./runenv ./harness/procgroup
         if: ${{ !cancelled() }}
-        timeout-minutes: 17
         working-directory: worker/daemon
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
-      - name: temporary, five times
-        if: ${{ !cancelled() && runner.os == 'macOS' }}
-        timeout-minutes: 10
-        working-directory: worker/daemon
-        run: go test -count=5 -timeout 8m ./keeper/apart
   windows:
     runs-on: windows-latest
     timeout-minutes: 30
