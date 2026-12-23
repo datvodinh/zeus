@@ -109,12 +109,12 @@ type line struct {
 		} `json:"unifiedWindows"`
 	} `json:"rate_limit_info"`
 	// result
-	IsError       bool    `json:"is_error"`
-	DurationMs    int64   `json:"duration_ms"`
-	CostUSD       float64 `json:"total_cost_usd"`
-	TerminalReson string  `json:"terminal_reason"`
-	Result        string  `json:"result"`
-	Usage         struct {
+	IsError        bool    `json:"is_error"`
+	DurationMs     int64   `json:"duration_ms"`
+	CostUSD        float64 `json:"total_cost_usd"`
+	TerminalReason string  `json:"terminal_reason"`
+	Result         string  `json:"result"`
+	Usage          struct {
 		Input       int64 `json:"input_tokens"`
 		CacheCreate int64 `json:"cache_creation_input_tokens"`
 		CacheRead   int64 `json:"cache_read_input_tokens"`
@@ -159,15 +159,17 @@ func (m *mapper) line(raw []byte) {
 			m.out(harness.Item{Usage: usageOf(l.RateLimit.Status, l.RateLimit.LimitType, l.RateLimit.ResetsAt, l.RateLimit.Windows)})
 		}
 	case "result":
-		reason := l.TerminalReson
-		if reason == "" {
-			reason = "completed"
-		}
-		if l.IsError {
+		reason := l.TerminalReason
+		switch {
+		case strings.HasPrefix(reason, "aborted_"):
+			// The CLI calls a turn that we interrupted an error.
+			reason = "interrupted"
+		case l.IsError && strings.Contains(strings.ToLower(l.Result+strings.Join(l.Errors, " ")), "limit"):
+			reason = "limited"
+		case l.IsError:
 			reason = "error"
-			if strings.Contains(strings.ToLower(l.Result+strings.Join(l.Errors, " ")), "limit") {
-				reason = "limited"
-			}
+		case reason == "":
+			reason = "completed"
 		}
 		m.send(m.ev(fmt.Sprintf("turn:%d", m.turn), &pb.TurnEnd{
 			InputTokens: l.Usage.Input + l.Usage.CacheCreate + l.Usage.CacheRead, OutputTokens: l.Usage.Output,
