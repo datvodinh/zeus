@@ -1,0 +1,84 @@
+# The durable core: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [x] G.1 Spec approved by the owner (D1 to D6). 2026-12-23: all of it, core architecture only.
+- [x] G.2 Prototypes: none, because no screen changes. 2026-12-23.
+- [x] G.3 Plan and checklists. 2026-12-23: approved with the spec; the owner wants no stop between parts or stages.
+
+## P0: three faults of today's core
+
+- [x] P0.1 A coordinator's turn outlives its connection. 2026-12-23,
+      [pull request 297](https://github.com/datvodinh/zeus/pull/297), contract v1.93.
+- [ ] P0.2 A broker that hangs starts itself again. [Pull request 298](https://github.com/datvodinh/zeus/pull/298).
+- [ ] P0.3 A thread's folder is whole or made again, and what you wrote waits for an agent.
+      [Pull request 299](https://github.com/datvodinh/zeus/pull/299).
+
+## P1: the core
+
+- [ ] P1.1 Lines, items and `Read`. Tests: T.2.
+- [ ] P1.2 `Next`. Tests: T.1, T.3, T.4, T.6.
+- [ ] P1.3 The note to the next program. Tests: T.5.
+- [ ] P1.4 The world of the made-up stories: computers, keepers, harnesses, a project side, connections. Tests: T.1 to
+      T.4.
+
+## P2: the keeper
+
+- [ ] P2.1 The process: programs, records, orders. Tests: T.7, T.8.
+- [ ] P2.2 Calls that wait: tools, hooks, approvals, hosts, credentials. Tests: T.9.
+- [ ] P2.3 What a program talks to: tool socket, way out, SSH agent, the push gate's bytes. Tests: T.9, T.12.
+- [ ] P2.4 The box: a control group, a session, a job; found and ended after any stop. Tests: T.10, T.11, T.13.
+- [ ] P2.5 Its tests on GitHub's macOS and Windows machines.
+
+## P3: what a stay has on its computer
+
+- [ ] P3.1 Folder, lease, env file, project files, briefs and checkpoints out of `runner`. Tests: the ones there are.
+- [ ] P3.2 Tools, hooks, desktops and sign-in out of `runner`. Tests: the ones there are.
+
+## P4: threads on the new core
+
+- [ ] P4.1 Wire: `AgentLine`, `AgentItem`, `RunLines`, `JournalGet`, ids on calls, the daemon's fact.
+- [ ] P4.2 The journal: `agents.db`, one file, on the disk first. Tests: T.14, T.16.
+- [ ] P4.3 The loop: journal, keeper and project side of each agent that is here. Tests: T.14, T.15, T.20, T.21.
+- [ ] P4.4 The project side: `agent_mail`, `agent_lines`, `agent_calls`, `projects.core`. Tests: T.17 to T.19, T.22.
+- [ ] P4.5 Both cores side by side, and `AGENT_CORE` for test stacks. Tests: T.23, T.24, the whole suite.
+
+## P5: one handoff
+
+- [ ] P5.1 A switch of harness or model is an item. Tests: T.25.
+- [ ] P5.2 A move carries the journal. Tests: T.26, T.27.
+- [ ] P5.3 A limit and a retry go on with what was open. Tests: T.28, T.29.
+
+## P6: at once
+
+- [ ] P6.1 The assignment brings the lease, the brief and the credential. Tests: T.30.
+- [ ] P6.2 An update does not wait for agents of the new core. Tests: T.31, T.32.
+
+## P7: the coordinator
+
+- [ ] P7.1 Wakes are items; its turns are turns of the new core. Tests: T.33, T.34, T.37.
+- [ ] P7.2 Its tools are carried out once. Tests: T.35.
+- [ ] P7.3 Its handoff. Tests: T.36.
+
+## P8: commands that outlive the harness
+
+- [ ] P8.1 Claude Code's and OpenCode's commands belong to the keeper. Tests: T.38, T.39.
+
+## P9: moving over
+
+- [ ] P9.1 Scripts and the computer-use loop on the new core.
+- [ ] P9.2 A desktop is found again after its daemon was replaced.
+- [ ] P9.3 On for new projects.
+- [ ] P9.4 The others move, with their talk so far.
+- [ ] P9.5 The old parts deleted: `runner`'s own lifecycle, held messages, the notes, the coordinator's turns.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: `docs/product/agents/{agents,threads,coordinator,communication}.md`,
+      `docs/product/infrastructure/{harnesses,workers,updates,protocol,storage}.md`,
+      `docs/product/interaction-contract.md`, `docs/engineering/{structure,property-tests}.md`.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [ ] F.3 Moved to `finished/`, row added. After stage 5.

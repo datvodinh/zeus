@@ -5,20 +5,6 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
-## 1.24.3 (2026-12-23)
-
-### Everywhere
-
-- The coordinator no longer goes silent when its computer's connection to the broker drops while it answers, also for an
-  update of the broker. It works on, and what it wrote and started reaches the chat once the connection is back. Until
-  now the chat could stay at the three dots and every later message waited behind it.
-- A message or a tap sent in the moment a computer comes back is answered at once. It could take 15 seconds before.
-
-### Daemon
-
-- A connection that was lost without a word (another Wi-Fi, a router started again) is noticed within half a minute and
-  made again.
-
 ## 1.24.2 (2026-12-22)
 
 ### Everywhere
