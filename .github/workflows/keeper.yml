@@ -12,7 +12,7 @@ on:
       - "shared/common/toolsock/**"
       - ".github/workflows/keeper.yml"
   push:
-    branches: [main, core/keeper]
+    branches: [main]
     paths: *keeper
   schedule:
     - cron: "30 20 * * 0"
@@ -47,8 +47,9 @@ jobs:
           key: go-mod-${{ runner.os }}-${{ hashFiles('shared/go.sum', 'worker/daemon/go.sum') }}
       - run: go test -count=1 -timeout 10m ./common/toolsock ./common/mcpstdio
         working-directory: shared
-      # The rest too when something failed: a system that nobody has at hand says all that is wrong with it at once.
-      - run: go test -count=1 -timeout 15m ./keeper/... ./doors ./runenv ./harness/procgroup
+      # The rest too when something failed, and what was skipped: a system that nobody has at hand says all that is wrong
+      # with it at once.
+      - run: go test -count=1 -timeout 15m -v ./keeper/... ./doors ./runenv ./harness/procgroup
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon

@@ -3,6 +3,7 @@ package apart
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,11 +38,18 @@ func TestMain(m *testing.M) {
 	case "program":
 		program(dir)
 	case "between":
-		// It is gone when somebody looks for the parent of what it started.
-		if err := detached(as("leaf", dir)); err != nil {
+		// It is gone when somebody looks for the parent of what it started, but not before that one was seen.
+		cmd := as("leaf", dir)
+		if err := detached(cmd); err != nil {
 			panic(err)
 		}
-		time.Sleep(300 * time.Millisecond)
+		seen := func(m Mark) bool {
+			is := func(p Proc) bool { return p.PID == cmd.Process.Pid }
+			return m.Scope != "" || runtime.GOOS == "windows" || slices.ContainsFunc(m.Kin, is)
+		}
+		for n := 0; !seen(marked(filepath.Dir(dir))) && n < 1000; n++ {
+			time.Sleep(20 * time.Millisecond)
+		}
 		return
 	case "leaf":
 		note(dir, "pid-"+strconv.Itoa(os.Getpid()), nil)
@@ -50,10 +58,15 @@ func TestMain(m *testing.M) {
 		time.Sleep(2 * time.Second)
 		return
 	case "starts":
-		for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(time.Millisecond) {
-			if err := detached(as("brief", dir)); err != nil {
+		// As fast as it can, but never more than that at once.
+		room := make(chan struct{}, 100)
+		for end := time.Now().Add(20 * time.Second); time.Now().Before(end); {
+			room <- struct{}{}
+			cmd := as("brief", dir)
+			if err := detached(cmd); err != nil {
 				panic(err)
 			}
+			go func() { _ = cmd.Wait(); <-room }()
 		}
 	case "chain":
 		note(dir, "pid-"+strconv.Itoa(os.Getpid()), nil)
@@ -153,6 +166,12 @@ func note(dir, name string, v any) {
 	}
 }
 
+func marked(dir string) (m Mark) {
+	b, _ := os.ReadFile(filepath.Join(dir, "mark"))
+	_ = json.Unmarshal(b, &m)
+	return m
+}
+
 func until(t *testing.T, what string, ok func() bool) {
 	t.Helper()
 	for end := time.Now().Add(20 * time.Second); !ok(); time.Sleep(10 * time.Millisecond) {
@@ -201,13 +220,8 @@ func TestNothingIsLeftOfWhatWasStartedApart(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = starter.Process.Kill() })
 			until(t, "the start", func() bool { return has(dir, "started") })
-			read := func() (m Mark) {
-				b, _ := os.ReadFile(filepath.Join(dir, "mark"))
-				_ = json.Unmarshal(b, &m)
-				return m
-			}
-			m := read()
-			t.Cleanup(func() { m := read(); m.End(id) })
+			m := marked(dir)
+			t.Cleanup(func() { m := marked(dir); m.End(id) })
 			if t.Logf("it is in %q", m.Scope); (m.Scope != "") != (plain == "" && scopes()) || !leads(m.PID) {
 				t.Fatal("it has to be in a scope where there are any, and in a session of its own")
 			}
@@ -237,7 +251,7 @@ func TestNothingIsLeftOfWhatWasStartedApart(t *testing.T) {
 
 			// The process itself is killed, and only its mark says what else there is.
 			third := pids(t, filepath.Join(dir, "3"))
-			m = read()
+			m = marked(dir)
 			if p, err := os.FindProcess(m.PID); err == nil {
 				_ = p.Kill()
 			}
@@ -254,19 +268,33 @@ func TestNothingIsLeftOfWhatWasStartedApart(t *testing.T) {
 	}
 }
 
-func TestAMarkIsForOneProcess(t *testing.T) {
-	t.Parallel()
+// noID is the id of no process. A small one has somebody on macOS, where they are counted: 1 is that of the process that
+// started all others.
+const noID = math.MaxInt64
+
+// leaf is a process that does nothing.
+func leaf(t *testing.T) (pid int) {
+	t.Helper()
 	cmd := as("leaf", t.TempDir())
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
-	another := Proc{PID: cmd.Process.Pid, Start: 1}
+	return cmd.Process.Pid
+}
+
+func TestAMarkIsForOneProcess(t *testing.T) {
+	t.Parallel()
+	pid := leaf(t)
+	another := Proc{PID: pid, ID: noID}
 	for _, m := range []Mark{{Proc: another}, {Kin: []Proc{another}}} {
-		if m.End("one"); !alive(cmd.Process.Pid) {
+		if m.End("one"); !alive(pid) {
 			t.Fatalf("%+v ended a process that only has the same number", m)
 		}
 	}
+	m := Mark{Proc: self(pid)}
+	m.End("one")
+	until(t, "the end of the process with the mark", func() bool { return !alive(pid) })
 }
 
 func TestAFileIsLockedByOneProcess(t *testing.T) {

@@ -144,12 +144,15 @@ func TestTheRecordsAreReadAsTheyWereWritten(t *testing.T) {
 // A file is not at its end because there was nothing more to read a moment ago, also when there is a newer one by now.
 func TestTheRecordsAreReadWhileTheyAreWritten(t *testing.T) {
 	t.Parallel()
-	const all = 20_000
+	all := uint64(20_000)
+	if runtime.GOOS == "windows" {
+		all = 2_000 // no file goes there while it is open, and every look reads the whole folder
+	}
 	l := newRecords(t.TempDir())
 	l.piece = 100
 	var read atomic.Uint64
 	go func() {
-		for n := range uint64(all) {
+		for n := range all {
 			for n > read.Load()+20 {
 				runtime.Gosched()
 			}

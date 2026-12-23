@@ -29,7 +29,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [x] T.7 A program outlives its daemon. Result: 2026-12-23, 24,000 cases; 100 on every run.
 - [x] T.8 An order sent twice is carried out once. Result: 2026-12-23, passes.
 - [x] T.9 A call waits for the next daemon. Result: 2026-12-23, passes.
-- [x] T.10 Nothing is left of a box. Result: 2026-12-24, passes, with systemd, without it, and where it fails.
+- [x] T.10 Nothing is left of a box. Result: 2026-12-24, passes, with systemd, without it, and where it fails; on macOS
+      and on Windows too.
 - [x] T.11 A keeper that hangs is ended. Result: 2026-12-23, passes (not on Windows, where nothing can be made to hang).
 - [x] T.12 No value is written down. Result: 2026-12-23, passes.
 - [x] T.13 It outlives the service it was started from. Result: 2026-12-23, passes with systemd, and fails without the
@@ -38,7 +39,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
       be done twice (T.1).
 - [x] Each rule taken out once: about 190 rules of the keeper and of what changed around it, each noticed by a test but
       two that none can see: that the records are synced to the disk itself, and that ending a process waits until it is
-      gone. 2026-12-24.
+      gone. 2026-12-24. The 43 of what finds and ends processes only in a container: without one of them, a test ends
+      everything on the computer it runs on.
 - [x] Eight runs at once on one computer, eight times: passes. 2026-12-24.
 
 ## P3: what a stay has on its computer

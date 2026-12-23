@@ -39,10 +39,12 @@ func WriteFile(path string, values map[string]string) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
+	if runtime.GOOS == "windows" {
+		// There a file that nobody may write to is not replaced, and neither is one that somebody reads.
+		_ = os.Chmod(path, 0o600)
+	}
 	err = os.Rename(tmp.Name(), path)
 	for n := 0; err != nil && runtime.GOOS == "windows" && n < 50; n++ {
-		// There a file is not replaced while nobody may write to it, or somebody reads it.
-		_ = os.Chmod(path, 0o600)
 		time.Sleep(10 * time.Millisecond)
 		err = os.Rename(tmp.Name(), path)
 	}

@@ -3,7 +3,10 @@ package apart
 import (
 	"net"
 	"os"
+	"sync"
+	"unsafe"
 
+	"github.com/ebitengine/purego"
 	"golang.org/x/sys/unix"
 )
 
@@ -27,7 +30,7 @@ func (*Den) Outside(c net.Conn) bool {
 type Group struct{ kin *kin }
 
 // Group makes one.
-func (*Den) Group(string) (*Group, error) { return &Group{kin: family(os.Getpid())}, nil }
+func (*Den) Group(string) (*Group, error) { return &Group{kin: children()}, nil }
 
 // File is what the program is started in, or nil.
 func (*Group) File() *os.File { return nil }
@@ -47,16 +50,50 @@ func (*Group) Leave() {}
 // End ends the process that was started with this id, and all that it started.
 func (m *Mark) End(string) { m.end() }
 
-const zombie = 5
+// hold stops nobody here: the system tells who started one that is alone, so none can get away. One that is stopped
+// still gets what it has asked for, and that can be one more process.
+func (*kin) hold() {}
 
-func table() map[int]entry {
-	t := map[int]entry{}
-	ps, _ := unix.SysctlKinfoProcSlice("kern.proc.all")
-	for k := range ps {
-		p := &ps[k]
-		t[int(p.Proc.P_pid)] = entry{parent: int(p.Eproc.Ppid), start: p.Proc.P_starttime.Nano(), dead: p.Proc.P_stat == zombie}
+// identity is struct proc_uniqidentifierinfo. No two processes ever have the same id, and each program that one runs has
+// a version of its own. by is the id of the parent, or launchd's once the process runs another program without a parent;
+// byVersion is that of whoever really started it, or 0 on an older macOS.
+type identity struct {
+	_                  [16]byte
+	id, by             uint64
+	version, byVersion int32
+	_                  [2]uint64
+}
+
+var pidinfo = sync.OnceValues(func() (uintptr, error) { return purego.Dlsym(purego.RTLD_DEFAULT, "proc_pidinfo") })
+
+func table() (map[int]entry, error) {
+	ps, err := unix.SysctlKinfoProcSlice("kern.proc.all")
+	if err != nil {
+		return nil, err
 	}
-	return t
+	f, err := pidinfo()
+	if err != nil {
+		return nil, err
+	}
+	t := make(map[int]entry, len(ps))
+	for k := range ps {
+		p, who := &ps[k], identity{}
+		// The second number says that one that is dead will do too.
+		const identify, zombies = 17, 1 // PROC_PIDUNIQIDENTIFIERINFO
+		const dead = 5                  // SZOMB
+		size := unsafe.Sizeof(who)
+		n, _, errno := purego.SyscallN(f, uintptr(p.Proc.P_pid), identify, zombies, uintptr(unsafe.Pointer(&who)), size) //nolint:gosec // the call's own struct
+		if int32(n) != int32(size) && errno == uintptr(unix.ESRCH) {
+			continue // it ended in between
+		}
+		pid := int(p.Proc.P_pid)
+		t[pid] = entry{
+			PID: pid, ID: int64(who.id), Program: int64(who.version),
+			by:   Proc{PID: int(p.Eproc.Ppid), ID: int64(who.by), Program: int64(who.byVersion)},
+			dead: p.Proc.P_stat == dead,
+		}
+	}
+	return t, nil
 }
 
 // Boot is another one each time this computer was started.

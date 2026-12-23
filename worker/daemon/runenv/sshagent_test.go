@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -41,7 +42,7 @@ func TestTheRunsAgentListsItsKeysAndSignsWithThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi, err := os.Stat(sock); err != nil || fi.Mode().Perm() != 0o600 {
+	if fi, err := os.Stat(sock); err != nil || fi.Mode().Perm() != 0o600 && runtime.GOOS != "windows" {
 		t.Fatalf("the socket: %v, mode %v; want 0600", err, fi.Mode().Perm())
 	}
 	conn, err := net.Dial("unix", sock)

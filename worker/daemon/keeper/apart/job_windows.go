@@ -24,7 +24,7 @@ func detached(cmd *exec.Cmd) error {
 	err := cmd.Start()
 	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
 		again := exec.Command(cmd.Args[0], cmd.Args[1:]...)
-		again.Stdout, again.Stderr = cmd.Stdout, cmd.Stderr
+		again.Env, again.Dir, again.Stdin, again.Stdout, again.Stderr = cmd.Env, cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr
 		again.SysProcAttr = &syscall.SysProcAttr{CreationFlags: flags, HideWindow: true}
 		*cmd = *again
 		err = cmd.Start()
@@ -60,7 +60,8 @@ func Here(string) (*Den, error) {
 	}
 	info := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
 	info.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-	if _, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info))); err != nil {
+	_, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info))) //nolint:gosec // the call's own struct
+	if err != nil {
 		return nil, err
 	}
 	return &Den{job: job}, windows.AssignProcessToJobObject(job, windows.CurrentProcess())
@@ -68,7 +69,7 @@ func Here(string) (*Den, error) {
 
 // Mark is how this process is ended by another one, later.
 func (*Den) Mark() Mark {
-	return Mark{Proc: Proc{PID: os.Getpid(), Start: started(windows.CurrentProcess())}}
+	return Mark{PID: os.Getpid(), ID: started(windows.CurrentProcess())}
 }
 
 func started(h windows.Handle) int64 {
@@ -86,8 +87,9 @@ func (d *Den) Outside(c net.Conn) bool {
 	var pid, n uint32
 	if raw, err := u.SyscallConn(); err == nil {
 		_ = raw.Control(func(fd uintptr) {
-			const peer = 0x58000100 // SIO_AF_UNIX_GETPEERPID
-			_ = windows.WSAIoctl(windows.Handle(fd), peer, nil, 0, (*byte)(unsafe.Pointer(&pid)), uint32(unsafe.Sizeof(pid)), &n, nil, 0)
+			// SIO_AF_UNIX_GETPEERPID
+			const peer = 0x58000100
+			_ = windows.WSAIoctl(windows.Handle(fd), peer, nil, 0, (*byte)(unsafe.Pointer(&pid)), uint32(unsafe.Sizeof(pid)), &n, nil, 0) //nolint:gosec // the call's own number
 		})
 	}
 	h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, pid)
@@ -141,7 +143,7 @@ func (g *Group) pids() []uintptr {
 		assigned, listed uint32
 		ids              [room]uintptr
 	}
-	_ = windows.QueryInformationJobObject(g.job, list, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)), nil)
+	_ = windows.QueryInformationJobObject(g.job, list, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info)), nil) //nolint:gosec // the call's own struct
 	return info.ids[:min(info.listed, room)]
 }
 
@@ -155,7 +157,7 @@ func (m *Mark) End(string) {
 		return
 	}
 	defer func() { _ = windows.CloseHandle(h) }()
-	if started(h) == m.Start {
+	if started(h) == m.ID {
 		_ = windows.TerminateProcess(h, 1)
 		_, _ = windows.WaitForSingleObject(h, 5000)
 	}

@@ -215,6 +215,10 @@ func TestNothingIsLeftOfABox(t *testing.T) {
 				c.before(t, b)
 			}
 			b.End()
+			if runtime.GOOS == "windows" {
+				// Where its keeper is gone the system itself ends them, a moment after.
+				soon(t, "the end of what it started", func() bool { return living(t, dir) == 0 })
+			}
 			if n := living(t, dir); n != c.stay {
 				t.Errorf("%d are left, and not %d", n, c.stay)
 			}
@@ -277,6 +281,9 @@ func TestWhatEndsWithItsProgram(t *testing.T) {
 // The numbers of processes that somebody wrote down before the computer was restarted are those of others now.
 func TestAMarkIsForOneBoot(t *testing.T) {
 	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("here nothing outlives its keeper")
+	}
 	dir := traced(t)
 	b, d := boxed(t)
 	p := b.Stay + ".p1"

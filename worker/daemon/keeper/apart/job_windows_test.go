@@ -14,3 +14,12 @@ func alive(pid int) bool {
 
 // leads: there are no sessions of this kind.
 func leads(int) bool { return true }
+
+func self(pid int) Proc {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return Proc{}
+	}
+	defer func() { _ = windows.CloseHandle(h) }()
+	return Proc{PID: pid, ID: started(h)}
+}
