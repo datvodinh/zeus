@@ -17,7 +17,7 @@ import (
 // in the order it came, before any harness has started.
 func TestAMessageAfterTheAssignmentFindsTheRun(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		d := &Runner{runs: map[string]*run{}}
+		d := alone()
 		want := map[string][]string{}
 		assigned := []string{}
 		steps := rapid.IntRange(1, 40).Draw(t, "steps")

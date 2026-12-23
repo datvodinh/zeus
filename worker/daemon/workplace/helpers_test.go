@@ -1,0 +1,116 @@
+package workplace
+
+import (
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"example.com/app/shared/common/ids"
+	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/desktops"
+	"example.com/app/worker/daemon/doors"
+	"example.com/app/worker/daemon/link/linktest"
+	"example.com/app/worker/daemon/logins"
+)
+
+// TestMain turns the bubblewrap probe off, so an agent starts the same way on a computer with it and one without.
+func TestMain(m *testing.M) {
+	if journal := os.Getenv(fakeSidecarVar); journal != "" {
+		fakeSidecar(journal, os.Getenv(fakeLabelVar))
+		os.Exit(0)
+	}
+	if job := os.Getenv(makeFolderVar); job != "" {
+		os.Exit(makeFolderFor(job))
+	}
+	_ = os.Setenv("DAEMON_NO_SANDBOX", "1")
+	settleAfter, renewAfter = 0, 10*time.Millisecond
+	os.Exit(m.Run())
+}
+
+// newPlaces are those of a computer linked to b, with its state and work under a temp folder. Desktops boot with
+// sidecarCmd.
+func newPlaces(t *testing.T, b *linktest.Broker, cfg Config, sidecarCmd ...string) *Places {
+	t.Helper()
+	l := b.Link(t)
+	dir := t.TempDir()
+	if cfg.Dir == "" {
+		cfg.Dir = filepath.Join(dir, "state")
+	}
+	if cfg.WorkDir == "" {
+		cfg.WorkDir = filepath.Join(dir, "work")
+	}
+	if cfg.Self == "" {
+		cfg.Self = "/opt/daemon/daemon"
+	}
+	log := slog.New(slog.DiscardHandler)
+	return New(cfg, log, logins.New(cfg.Dir, cfg.HarnessBins, log, l), desktops.New(sidecarCmd, nil, log, l), l)
+}
+
+// shown is what a place adds to its thread.
+type shown struct {
+	mu  sync.Mutex
+	evs []*pb.StreamEvent
+}
+
+func (s *shown) stream() Stream {
+	return Stream{Settle: func() {}, Tell: func(ev *pb.StreamEvent) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.evs = append(s.evs, ev)
+	}}
+}
+
+// take is all of it since the last time.
+func (s *shown) take() []*pb.StreamEvent {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	evs := s.evs
+	s.evs = nil
+	return evs
+}
+
+// assigned is an assignment of a run of harness on a thread.
+func assigned(id, harness string) *pb.RunAssigned {
+	return &pb.RunAssigned{Run: &pb.Run{Id: id, Harness: harness}, Thread: &pb.Thread{Id: "th_" + id, Title: "A thread", Goal: "do it"}}
+}
+
+// opened are the doors of a program of p.
+func opened(t testing.TB, p *Place) *doors.Doors {
+	t.Helper()
+	d, err := doors.Open(t.Context(), p.Doors(ids.New("t")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(d.Close)
+	return d
+}
+
+// gitRepo makes a repository with one commit and returns its folder.
+func gitRepo(t *testing.T) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "repo")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	git(t, dir, "init", "-q", "-b", "main")
+	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte("# repo\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	git(t, dir, "add", ".")
+	git(t, dir, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "seed")
+	return dir
+}
+
+func git(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v %s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}

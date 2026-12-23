@@ -53,8 +53,10 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P3: what a stay has on its computer
 
-- [ ] P3.1 Folder, lease, env file, project files, briefs and checkpoints out of `runner`. Tests: the ones there are.
-- [ ] P3.2 Tools, hooks, desktops and sign-in out of `runner`. Tests: the ones there are.
+- [x] P3.1 Folder, lease, env file, project files, briefs and checkpoints out of `runner`, into
+      `worker/daemon/workplace`. Tests: the ones there are, moved with it. 2026-12-24.
+- [x] P3.2 Tools, desktops and sign-in out of `runner`, into the same package. The hooks came out with the doors
+      (P2.3a). Tests: the ones there are, moved with it. 2026-12-24.
 
 ## P4: threads on the new core
 
