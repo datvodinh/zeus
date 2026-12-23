@@ -5,6 +5,13 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.24.7 (2026-12-23)
+
+### Daemon
+
+- Stopping a thread that runs Claude Code leaves it ready for your next message again. It was shown as failed, and the
+  coordinator was told so.
+
 ## 1.24.6 (2026-12-23)
 
 ### Other changes
