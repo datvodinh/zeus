@@ -18,8 +18,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// slowBroker answers a step with its own detail and an agent's tool with its own arguments, each only after a while,
-// so a connection often ends with answers still owed.
+// slowBroker answers a step with its own detail and a tool call with its own arguments, each only after a while, so
+// a connection often ends with answers still owed.
 type slowBroker struct {
 	url  string
 	mu   sync.Mutex
@@ -44,15 +44,15 @@ func newSlowBroker(t *testing.T) *slowBroker {
 }
 
 func (b *slowBroker) answer(_ context.Context, req *pb.Request) (*pb.Response, error) {
-	tool := req.GetAgentTool()
-	if tool != nil {
+	args := req.GetAgentTool().GetArgsJson() + req.GetCoordTool().GetArgsJson()
+	if args != "" {
 		b.mu.Lock()
-		b.runs[tool.GetArgsJson()]++
+		b.runs[args]++
 		b.mu.Unlock()
 	}
 	time.Sleep(2 * time.Millisecond)
-	if tool != nil {
-		return &pb.Response{Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: tool.GetArgsJson()}}}, nil
+	if args != "" {
+		return &pb.Response{Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: args}}}, nil
 	}
 	return &pb.Response{Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Reason: req.GetApprovalAsk().GetApproval().GetDetail()}}}, nil
 }
@@ -64,8 +64,8 @@ func (b *slowBroker) came(call string) int {
 }
 
 // Bug: a request sent again on a new connection kept its number, which could be another call's: they swapped answers.
-// Property: whenever connections end and are made, each call gets the answer to its own request; an agent's tool call
-// reaches the broker at most once, and its caller is told when it may have been done.
+// Property: whenever connections end, each call gets the answer to its own request; a tool call without a number of its
+// own reaches the broker at most once and its caller is told, and a coordinator's call with one is always answered.
 func TestACallGetsItsOwnAnswerWhateverConnectionsEnd(t *testing.T) {
 	t.Parallel()
 	b := newSlowBroker(t)
@@ -85,12 +85,18 @@ func TestACallGetsItsOwnAnswerWhateverConnectionsEnd(t *testing.T) {
 		var end func()
 		var all sync.WaitGroup
 		wrong := make(chan string, 100)
-		ask := func(tool bool) {
+		ask := func(what string) {
 			calls++
 			name := strconv.Itoa(calls)
 			req := &pb.Request{Params: &pb.Request_ApprovalAsk{ApprovalAsk: &pb.ApprovalAsk{Approval: &pb.Approval{Detail: name}}}}
-			if tool {
+			tool := what != "step" && what != "numbered call"
+			switch what {
+			case "agent's call":
 				req = &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{ArgsJson: name}}}
+			case "call without a number":
+				req = &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{ArgsJson: name}}}
+			case "numbered call":
+				req = &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{ArgsJson: name, Call: int64(calls)}}}
 			}
 			all.Go(func() {
 				ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
@@ -107,7 +113,7 @@ func TestACallGetsItsOwnAnswerWhateverConnectionsEnd(t *testing.T) {
 				}
 			})
 		}
-		for _, step := range rapid.SliceOfN(rapid.SampledFrom([]string{"step", "step", "tool", "line", "wait"}), 2, 30).Draw(rt, "steps") {
+		for _, step := range rapid.SliceOfN(rapid.SampledFrom([]string{"step", "agent's call", "call without a number", "numbered call", "line", "wait"}), 2, 30).Draw(rt, "steps") {
 			switch step {
 			case "line":
 				if end != nil {
@@ -119,7 +125,7 @@ func TestACallGetsItsOwnAnswerWhateverConnectionsEnd(t *testing.T) {
 			case "wait":
 				time.Sleep(time.Millisecond)
 			default:
-				ask(step == "tool")
+				ask(step)
 			}
 		}
 		if end == nil {

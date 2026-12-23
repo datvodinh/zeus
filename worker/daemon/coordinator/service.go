@@ -10,17 +10,16 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"example.com/app/shared/common/mcpstdio"
 	"example.com/app/shared/common/modelkeys"
 	"example.com/app/shared/common/toolsock"
-	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/harness/adapters/acp"
+	"example.com/app/worker/daemon/link"
 )
 
 // Config is how this computer starts coordinator hosts.
@@ -42,21 +41,26 @@ type Config struct {
 
 // Service runs the coordinator turns ("wakes") the broker hands this computer.
 type Service struct {
-	cfg Config
-	log *slog.Logger
-	// running counts the wakes in flight.
-	running atomic.Int32
+	cfg  Config
+	log  *slog.Logger
+	link *link.Link
+	// turns are the wakes this computer was handed, by wake, a while past their end.
+	mu    sync.Mutex
+	turns map[string]*turn
+	// work counts the turns, clones and fetches that run now.
+	work sync.WaitGroup
+	// retry is the first wait before a turn asks again for a project whose computer is away.
+	retry time.Duration
 	// signing is set while the host's ChatGPT sign-in runs (one at a time).
 	signMu  sync.Mutex
 	signing bool
 	// cloning has the projects whose clone is being made or fetched now.
 	cloneMu sync.Mutex
 	cloning map[string]bool
-	clones  sync.WaitGroup
 }
 
 // New makes a service. Home is required: the daemon keeps it under its state folder.
-func New(cfg Config, log *slog.Logger) *Service {
+func New(cfg Config, log *slog.Logger, l *link.Link) *Service {
 	if cfg.Self == "" {
 		cfg.Self, _ = os.Executable()
 	}
@@ -66,11 +70,8 @@ func New(cfg Config, log *slog.Logger) *Service {
 	if cfg.WakeTimeout == 0 {
 		cfg.WakeTimeout = 5 * time.Minute
 	}
-	return &Service{cfg: cfg, log: log, cloning: map[string]bool{}}
+	return &Service{cfg: cfg, log: log, link: l, turns: map[string]*turn{}, retry: time.Second, cloning: map[string]bool{}}
 }
-
-// Count is how many wakes run now.
-func (s *Service) Count() int { return int(s.running.Load()) }
 
 // HasHome says whether this computer has run a coordinator turn before: the hosts' folders are there.
 func (s *Service) HasHome() bool {
@@ -135,18 +136,18 @@ do the work yourself. Rules:
   it changed): the project does not have it. Merge what still matters with your own tools (memory, files, schedules,
   one chat post), then resolve_thread.`
 
-// RunWake runs one coordinator turn on a host harness and reports its end on the connection it came on. The turn
-// ends with that connection: the broker queues it again for when this computer is back.
-func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
-	s.running.Add(1)
-	defer s.running.Add(-1)
-	done := &pb.WakeDone{Wake: w.Id, Outcome: "error"}
+// run runs one coordinator turn on a host harness and reports its end. A turn that was stopped reports none: the
+// daemon stops, or its project side gave it up, and either way the wake is handed out again.
+func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
+	done := &pb.WakeDone{Wake: w.Id, Attempt: w.Attempt, Outcome: "error"}
 	defer func() {
+		if ctx.Err() != nil {
+			return
+		}
 		if done.Outcome != "ok" {
 			s.log.Warn("wake ended without a reply", "wake", w.Id, "outcome", done.Outcome, "err", done.Error)
 		}
-		_, err := conn.Call(context.WithoutCancel(ctx), &pb.Request{Params: &pb.Request_WakeDone{WakeDone: done}})
-		if err != nil {
+		if err := s.deliver(ctx, &pb.Request{Params: &pb.Request_WakeDone{WakeDone: done}}); err != nil {
 			s.log.Error("wake done", "wake", w.Id, "err", err)
 		}
 	}()
@@ -163,22 +164,18 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 		done.Error = err.Error()
 		return
 	}
-	s.keepClone(ctx, conn.Call, w.Project)
-	env, home, err := s.hostLogin(ctx, conn, w.Id, host)
+	s.keepClone(s.link.Life(), s.link.Call, w.Project)
+	env, home, err := s.hostLogin(w.Id, host)
 	if err != nil {
 		done.Outcome, done.Error = "no_login", err.Error()
 		return
 	}
-	live := forward(ctx, conn, w.Id, s.log)
+	live := s.forward(ctx, t, w)
 	defer live.close()
+	calls := &hostCalls{s: s, w: w, live: live}
 	sock := filepath.Join(os.TempDir(), "co-"+w.Id+".sock")
 	srv, err := toolsock.Listen(ctx, sock, func(tctx context.Context, r toolsock.Request) toolsock.Response {
-		live.claim(tctx, r.Tool)
-		res, err := conn.Call(tctx, &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: w.Id, Project: w.Project, Tool: r.Tool, ArgsJson: string(r.Args)}}})
-		if err != nil {
-			return toolsock.Response{Error: err.Error()}
-		}
-		return toolsock.Response{Text: res.GetCoordToolResult().GetResultJson()}
+		return calls.do(tctx, r.Tool, r.Args)
 	})
 	if err != nil {
 		done.Error = err.Error()
@@ -186,14 +183,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	}
 	defer srv.Close()
 	// Streamable HTTP on localhost with a token for this wake only; the stdio shim stays for other hosts.
-	hs, err := mcpstdio.ListenHTTP("coordinator", Tools(), func(tctx context.Context, tool string, args json.RawMessage) toolsock.Response {
-		live.claim(tctx, tool)
-		res, err := conn.Call(tctx, &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: w.Id, Project: w.Project, Tool: tool, ArgsJson: string(args)}}})
-		if err != nil {
-			return toolsock.Response{Error: err.Error()}
-		}
-		return toolsock.Response{Text: res.GetCoordToolResult().GetResultJson()}
-	})
+	hs, err := mcpstdio.ListenHTTP("coordinator", Tools(), calls.do)
 	if err != nil {
 		done.Error = err.Error()
 		return
@@ -204,7 +194,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	if w.TimeoutMs > 0 {
 		limit = time.Duration(w.TimeoutMs) * time.Millisecond
 	}
-	wctx, cancel := context.WithTimeout(ctx, limit)
+	wctx, cancel := s.clock(ctx, limit)
 	defer cancel()
 	spec := harness.Spec{
 		Binary: s.cfg.HarnessBins[host.Harness], Cwd: s.cfg.WorkDir, HomeDir: home, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
@@ -269,7 +259,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 // device sign-in when it has neither; on any other provider it runs on that provider's key from the daemon's
 // environment, which its adapter writes to a file in the host's own folder for this turn only; its free models need
 // nothing. A model with none of these is no_login, and the broker passes over the host.
-func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, wake string, host *pb.CoordinatorHost) (map[string]string, string, error) {
+func (s *Service) hostLogin(wake string, host *pb.CoordinatorHost) (map[string]string, string, error) {
 	env := map[string]string{}
 	key := func(provider, variable string) error {
 		if k := os.Getenv(variable); k != "" {
@@ -298,7 +288,7 @@ func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, wake string, h
 	}
 	if provider == "openai" {
 		// Not signed in to ChatGPT yet: the sign-in starts beside, and this turn takes the key if the computer has one.
-		s.signIn(ctx, conn, wake, home)
+		s.signIn(wake, home)
 	}
 	return env, home, key(provider, variable)
 }
@@ -321,7 +311,7 @@ func wakePrompt(w *pb.Wake) string {
 // signIn starts OpenCode's ChatGPT device sign-in in the coordinator's own OpenCode folder; the code waits in the
 // Inbox ("Sign in to ChatGPT in OpenCode for the coordinator"). Wakes meanwhile pass over the host.
 // Its reports carry the wake as their run, which tells the broker they are the coordinator's.
-func (s *Service) signIn(ctx context.Context, conn *wire.Conn, wake, home string) {
+func (s *Service) signIn(wake, home string) {
 	unavailable := filepath.Join(home, "chatgpt-unavailable")
 	if _, err := os.Stat(unavailable); err == nil {
 		return
@@ -333,12 +323,12 @@ func (s *Service) signIn(ctx context.Context, conn *wire.Conn, wake, home string
 	}
 	s.signing = true
 	s.signMu.Unlock()
-	life := context.WithoutCancel(ctx)
+	life := s.link.Life()
 	report := func(l *pb.LoginReport) {
 		rctx, cancel := context.WithTimeout(life, time.Minute)
 		defer cancel()
 		l.Harness, l.Run = "opencode", wake
-		if _, err := conn.Call(rctx, &pb.Request{Params: &pb.Request_LoginReport{LoginReport: l}}); err != nil {
+		if _, err := s.link.Call(rctx, &pb.Request{Params: &pb.Request_LoginReport{LoginReport: l}}); err != nil {
 			s.log.Warn("sign-in report", "err", err)
 		}
 	}

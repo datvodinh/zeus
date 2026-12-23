@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"example.com/app/shared/seam"
@@ -23,7 +22,6 @@ import (
 	"example.com/app/project/state"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/ids"
-	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
@@ -42,11 +40,10 @@ type Coordinator struct {
 
 	mu       sync.Mutex
 	wakeKick chan struct{}
-	inflight map[string]string // wake id -> the computer running it
-	// replied holds a *wakeReply per running wake that posted its reply with post_message.
-	replied sync.Map
-	// wakes holds a *wakeTurn per running wake: its kind, start and the read calls it used.
-	wakes sync.Map
+	// turns are the wakes a computer runs now, by wake.
+	turns map[string]*wakeTurn
+	// adrift are the wakes the last sweep found running with no turn. Only Loop touches it.
+	adrift map[string]bool
 	// across counts the messages each project's coordinator sent other projects (across.go).
 	across across
 	// outboxMu lets one writer or pass at a time at the outbox, so a message that did not go returns to its place.
@@ -89,7 +86,7 @@ type CoordinatorHost interface {
 func NewCoordinator(q *store.Queries, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
 	return &Coordinator{
 		q: q, log: log, online: online, logger: logger, host: host, Parts: parts,
-		wakeKick: make(chan struct{}, 1), inflight: map[string]string{},
+		wakeKick: make(chan struct{}, 1), turns: map[string]*wakeTurn{},
 	}
 }
 
@@ -127,38 +124,11 @@ var readTools = map[string]bool{
 	"schedule_list": true, "schedule_runs": true, "list_projects": true,
 }
 
-// wakeTurn is one running wake as the broker sees it.
-type wakeTurn struct {
-	kind  string
-	start time.Time
-	reads atomic.Int32
-}
-
 func turnLimit(kind string) time.Duration {
 	if kind == "chat.message" {
 		return chatTurn
 	}
 	return otherTurn
-}
-
-// budget refuses a read past the wake's budget, and any call once its time is up.
-func (s *Coordinator) budget(wake, tool string) error {
-	v, ok := s.wakes.Load(wake)
-	if !ok {
-		return nil
-	}
-	t := v.(*wakeTurn)
-	if time.Since(t.start) > turnLimit(t.kind)+30*time.Second {
-		return wire.Errf("budget", "this turn is over")
-	}
-	if !readTools[tool] {
-		return nil
-	}
-	if n := t.reads.Add(1); t.kind == "chat.message" && n > readBudget {
-		t.reads.Add(-1)
-		return wire.Errf("budget", "reply with what you have, or start a thread")
-	}
-	return nil
 }
 
 func (s *Coordinator) kickWakes() {
@@ -195,7 +165,7 @@ func (s *Coordinator) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, er
 	}
 	wk := &pb.Wake{
 		Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: st.CoordinatorHosts[idx], ResumeSession: cs.HostSession,
-		TimeoutMs: turnLimit(w.Kind).Milliseconds(),
+		TimeoutMs: turnLimit(w.Kind).Milliseconds(), Attempt: w.Attempts,
 	}
 	if cs.HostSession == "" {
 		pack, err := s.contextPack(ctx, w.ProjectID)

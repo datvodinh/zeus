@@ -16,6 +16,7 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 	switch p := req.Params.(type) {
 	case *pb.Request_Heartbeat:
 		s.Hub.ReconcileRuns(ctx, d, p.Heartbeat.Runs)
+		s.Coordinator.Reconcile(ctx, d.ID, p.Heartbeat.Wakes)
 		return nil, true, nil
 	case *pb.Request_RunAccept:
 		return nil, true, s.Hub.RunAccepted(ctx, d, p.RunAccept)

@@ -25,6 +25,8 @@ message Wake {
   CoordinatorHost host = 7;
   // How long the turn may run: 3 minutes for a wake from your message, 5 for others.
   int64 timeout_ms = 8;
+  // Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
+  int32 attempt = 9;
 }
 
 // WakeDone ends a wake.
@@ -35,6 +37,8 @@ message WakeDone {
   string outcome = 3;
   string error = 4;
   Usage usage = 5;
+  // The Wake's attempt (v1.93).
+  int32 attempt = 6;
 }
 
 // CoordToolCall is one coordinator MCP tool call, executed by the broker.
@@ -43,12 +47,20 @@ message CoordToolCall {
   string project = 2;
   string tool = 3;
   string args_json = 4;
+  // The Wake's attempt (v1.93).
+  int32 attempt = 5;
+  // The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
+  int64 call = 6;
 }
 
 // CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
 message CoordEvents {
   string wake = 1;
   repeated StreamEvent events = 2;
+  // The Wake's attempt (v1.93).
+  int32 attempt = 3;
+  // The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
+  int64 first = 4;
 }
 
 // CoordToolResult answers CoordToolCall.

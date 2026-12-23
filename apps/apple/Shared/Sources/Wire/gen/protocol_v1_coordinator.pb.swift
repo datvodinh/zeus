@@ -56,6 +56,9 @@ public nonisolated struct Protocol_V1_Wake: Sendable {
   /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
   public var timeoutMs: Int64 = 0
 
+  /// Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
+  public var attempt: Int32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -87,6 +90,9 @@ public nonisolated struct Protocol_V1_WakeDone: Sendable {
   /// Clears the value of `usage`. Subsequent reads from it will return its default value.
   public mutating func clearUsage() {self._usage = nil}
 
+  /// The Wake's attempt (v1.93).
+  public var attempt: Int32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -108,6 +114,12 @@ public nonisolated struct Protocol_V1_CoordToolCall: Sendable {
 
   public var argsJson: String = String()
 
+  /// The Wake's attempt (v1.93).
+  public var attempt: Int32 = 0
+
+  /// The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
+  public var call: Int64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -122,6 +134,12 @@ public nonisolated struct Protocol_V1_CoordEvents: Sendable {
   public var wake: String = String()
 
   public var events: [Protocol_V1_StreamEvent] = []
+
+  /// The Wake's attempt (v1.93).
+  public var attempt: Int32 = 0
+
+  /// The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
+  public var first: Int64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -147,7 +165,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Wake"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}kind\0\u{1}envelope\0\u{3}context_pack\0\u{3}resume_session\0\u{1}host\0\u{3}timeout_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}kind\0\u{1}envelope\0\u{3}context_pack\0\u{3}resume_session\0\u{1}host\0\u{3}timeout_ms\0\u{1}attempt\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -163,6 +181,7 @@ nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 6: try { try decoder.decodeSingularStringField(value: &self.resumeSession) }()
       case 7: try { try decoder.decodeSingularMessageField(value: &self._host) }()
       case 8: try { try decoder.decodeSingularInt64Field(value: &self.timeoutMs) }()
+      case 9: try { try decoder.decodeSingularInt32Field(value: &self.attempt) }()
       default: break
       }
     }
@@ -197,6 +216,9 @@ nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._Me
     if self.timeoutMs != 0 {
       try visitor.visitSingularInt64Field(value: self.timeoutMs, fieldNumber: 8)
     }
+    if self.attempt != 0 {
+      try visitor.visitSingularInt32Field(value: self.attempt, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -209,6 +231,7 @@ nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.resumeSession != rhs.resumeSession {return false}
     if lhs._host != rhs._host {return false}
     if lhs.timeoutMs != rhs.timeoutMs {return false}
+    if lhs.attempt != rhs.attempt {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -216,7 +239,7 @@ nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 nonisolated extension Protocol_V1_WakeDone: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".WakeDone"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{3}host_session\0\u{1}outcome\0\u{1}error\0\u{1}usage\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{3}host_session\0\u{1}outcome\0\u{1}error\0\u{1}usage\0\u{1}attempt\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -229,6 +252,7 @@ nonisolated extension Protocol_V1_WakeDone: SwiftProtobuf.Message, SwiftProtobuf
       case 3: try { try decoder.decodeSingularStringField(value: &self.outcome) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.error) }()
       case 5: try { try decoder.decodeSingularMessageField(value: &self._usage) }()
+      case 6: try { try decoder.decodeSingularInt32Field(value: &self.attempt) }()
       default: break
       }
     }
@@ -254,6 +278,9 @@ nonisolated extension Protocol_V1_WakeDone: SwiftProtobuf.Message, SwiftProtobuf
     try { if let v = self._usage {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     } }()
+    if self.attempt != 0 {
+      try visitor.visitSingularInt32Field(value: self.attempt, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -263,6 +290,7 @@ nonisolated extension Protocol_V1_WakeDone: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.outcome != rhs.outcome {return false}
     if lhs.error != rhs.error {return false}
     if lhs._usage != rhs._usage {return false}
+    if lhs.attempt != rhs.attempt {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -270,7 +298,7 @@ nonisolated extension Protocol_V1_WakeDone: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_CoordToolCall: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CoordToolCall"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{1}project\0\u{1}tool\0\u{3}args_json\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{1}project\0\u{1}tool\0\u{3}args_json\0\u{1}attempt\0\u{1}call\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -282,6 +310,8 @@ nonisolated extension Protocol_V1_CoordToolCall: SwiftProtobuf.Message, SwiftPro
       case 2: try { try decoder.decodeSingularStringField(value: &self.project) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.tool) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.argsJson) }()
+      case 5: try { try decoder.decodeSingularInt32Field(value: &self.attempt) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.call) }()
       default: break
       }
     }
@@ -300,6 +330,12 @@ nonisolated extension Protocol_V1_CoordToolCall: SwiftProtobuf.Message, SwiftPro
     if !self.argsJson.isEmpty {
       try visitor.visitSingularStringField(value: self.argsJson, fieldNumber: 4)
     }
+    if self.attempt != 0 {
+      try visitor.visitSingularInt32Field(value: self.attempt, fieldNumber: 5)
+    }
+    if self.call != 0 {
+      try visitor.visitSingularInt64Field(value: self.call, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -308,6 +344,8 @@ nonisolated extension Protocol_V1_CoordToolCall: SwiftProtobuf.Message, SwiftPro
     if lhs.project != rhs.project {return false}
     if lhs.tool != rhs.tool {return false}
     if lhs.argsJson != rhs.argsJson {return false}
+    if lhs.attempt != rhs.attempt {return false}
+    if lhs.call != rhs.call {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -315,7 +353,7 @@ nonisolated extension Protocol_V1_CoordToolCall: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_CoordEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CoordEvents"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{1}events\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{1}events\0\u{1}attempt\0\u{1}first\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -325,6 +363,8 @@ nonisolated extension Protocol_V1_CoordEvents: SwiftProtobuf.Message, SwiftProto
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.wake) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.events) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.attempt) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.first) }()
       default: break
       }
     }
@@ -337,12 +377,20 @@ nonisolated extension Protocol_V1_CoordEvents: SwiftProtobuf.Message, SwiftProto
     if !self.events.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.events, fieldNumber: 2)
     }
+    if self.attempt != 0 {
+      try visitor.visitSingularInt32Field(value: self.attempt, fieldNumber: 3)
+    }
+    if self.first != 0 {
+      try visitor.visitSingularInt64Field(value: self.first, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_CoordEvents, rhs: Protocol_V1_CoordEvents) -> Bool {
     if lhs.wake != rhs.wake {return false}
     if lhs.events != rhs.events {return false}
+    if lhs.attempt != rhs.attempt {return false}
+    if lhs.first != rhs.first {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

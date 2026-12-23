@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/coordinator.proto.
  */
 export const file_protocol_v1_coordinator: GenFile = /*@__PURE__*/
-  fileDesc("Ch1wcm90b2NvbC92MS9jb29yZGluYXRvci5wcm90bxILcHJvdG9jb2wudjEisQEKBFdha2USCgoCaWQYASABKAkSDwoHcHJvamVjdBgCIAEoCRIMCgRraW5kGAMgASgJEhAKCGVudmVsb3BlGAQgASgJEhQKDGNvbnRleHRfcGFjaxgFIAEoCRIWCg5yZXN1bWVfc2Vzc2lvbhgGIAEoCRIqCgRob3N0GAcgASgLMhwucHJvdG9jb2wudjEuQ29vcmRpbmF0b3JIb3N0EhIKCnRpbWVvdXRfbXMYCCABKAMicQoIV2FrZURvbmUSDAoEd2FrZRgBIAEoCRIUCgxob3N0X3Nlc3Npb24YAiABKAkSDwoHb3V0Y29tZRgDIAEoCRINCgVlcnJvchgEIAEoCRIhCgV1c2FnZRgFIAEoCzISLnByb3RvY29sLnYxLlVzYWdlIk8KDUNvb3JkVG9vbENhbGwSDAoEd2FrZRgBIAEoCRIPCgdwcm9qZWN0GAIgASgJEgwKBHRvb2wYAyABKAkSEQoJYXJnc19qc29uGAQgASgJIkUKC0Nvb3JkRXZlbnRzEgwKBHdha2UYASABKAkSKAoGZXZlbnRzGAIgAygLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnQiJgoPQ29vcmRUb29sUmVzdWx0EhMKC3Jlc3VsdF9qc29uGAEgASgJQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common, file_protocol_v1_events, file_protocol_v1_settings]);
+  fileDesc("Ch1wcm90b2NvbC92MS9jb29yZGluYXRvci5wcm90bxILcHJvdG9jb2wudjEiwgEKBFdha2USCgoCaWQYASABKAkSDwoHcHJvamVjdBgCIAEoCRIMCgRraW5kGAMgASgJEhAKCGVudmVsb3BlGAQgASgJEhQKDGNvbnRleHRfcGFjaxgFIAEoCRIWCg5yZXN1bWVfc2Vzc2lvbhgGIAEoCRIqCgRob3N0GAcgASgLMhwucHJvdG9jb2wudjEuQ29vcmRpbmF0b3JIb3N0EhIKCnRpbWVvdXRfbXMYCCABKAMSDwoHYXR0ZW1wdBgJIAEoBSKCAQoIV2FrZURvbmUSDAoEd2FrZRgBIAEoCRIUCgxob3N0X3Nlc3Npb24YAiABKAkSDwoHb3V0Y29tZRgDIAEoCRINCgVlcnJvchgEIAEoCRIhCgV1c2FnZRgFIAEoCzISLnByb3RvY29sLnYxLlVzYWdlEg8KB2F0dGVtcHQYBiABKAUibgoNQ29vcmRUb29sQ2FsbBIMCgR3YWtlGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEdG9vbBgDIAEoCRIRCglhcmdzX2pzb24YBCABKAkSDwoHYXR0ZW1wdBgFIAEoBRIMCgRjYWxsGAYgASgDImUKC0Nvb3JkRXZlbnRzEgwKBHdha2UYASABKAkSKAoGZXZlbnRzGAIgAygLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnQSDwoHYXR0ZW1wdBgDIAEoBRINCgVmaXJzdBgEIAEoAyImCg9Db29yZFRvb2xSZXN1bHQSEwoLcmVzdWx0X2pzb24YASABKAlCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common, file_protocol_v1_events, file_protocol_v1_settings]);
 
 /**
  * Wake is one coordinator turn: an event turned into an envelope, serialized per project.
@@ -75,6 +75,13 @@ export type Wake = Message<"protocol.v1.Wake"> & {
    * @generated from field: int64 timeout_ms = 8;
    */
   timeoutMs: bigint;
+
+  /**
+   * Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
+   *
+   * @generated from field: int32 attempt = 9;
+   */
+  attempt: number;
 };
 
 /**
@@ -116,6 +123,13 @@ export type WakeDone = Message<"protocol.v1.WakeDone"> & {
    * @generated from field: protocol.v1.Usage usage = 5;
    */
   usage?: Usage | undefined;
+
+  /**
+   * The Wake's attempt (v1.93).
+   *
+   * @generated from field: int32 attempt = 6;
+   */
+  attempt: number;
 };
 
 /**
@@ -150,6 +164,20 @@ export type CoordToolCall = Message<"protocol.v1.CoordToolCall"> & {
    * @generated from field: string args_json = 4;
    */
   argsJson: string;
+
+  /**
+   * The Wake's attempt (v1.93).
+   *
+   * @generated from field: int32 attempt = 5;
+   */
+  attempt: number;
+
+  /**
+   * The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
+   *
+   * @generated from field: int64 call = 6;
+   */
+  call: bigint;
 };
 
 /**
@@ -174,6 +202,20 @@ export type CoordEvents = Message<"protocol.v1.CoordEvents"> & {
    * @generated from field: repeated protocol.v1.StreamEvent events = 2;
    */
   events: StreamEvent[];
+
+  /**
+   * The Wake's attempt (v1.93).
+   *
+   * @generated from field: int32 attempt = 3;
+   */
+  attempt: number;
+
+  /**
+   * The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
+   *
+   * @generated from field: int64 first = 4;
+   */
+  first: bigint;
 };
 
 /**

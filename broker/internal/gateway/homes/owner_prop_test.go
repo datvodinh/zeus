@@ -4,6 +4,7 @@ package homes
 
 import (
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -90,6 +91,7 @@ func TestARunIsFoundFromTheMomentItsComputerIsConnected(t *testing.T) {
 		var all []*far
 		owner := rapid.IntRange(0, 2).Draw(rt, "whose run it is")
 		goes := rapid.Bool().Draw(rt, "goes instead")
+		var hellos sync.WaitGroup
 		for i := range 3 {
 			f := connect(t, s, fmt.Sprintf("c%d-%d", n, i))
 			all = append(all, f)
@@ -103,7 +105,7 @@ func TestARunIsFoundFromTheMomentItsComputerIsConnected(t *testing.T) {
 				rt.Fatalf("project home: %v", err)
 			}
 			delay := time.Duration(rapid.IntRange(0, 10).Draw(rt, "delay ms")) * time.Millisecond
-			go func() {
+			hellos.Go(func() {
 				time.Sleep(delay)
 				if i == owner && goes {
 					f.goes()
@@ -113,7 +115,7 @@ func TestARunIsFoundFromTheMomentItsComputerIsConnected(t *testing.T) {
 					t.Errorf("hello: %v", err)
 				}
 				s.tookMirror(s.of(f.d), [32]byte{1})
-			}()
+			})
 		}
 		want := all[owner].d.ID
 		if goes {
@@ -122,6 +124,7 @@ func TestARunIsFoundFromTheMomentItsComputerIsConnected(t *testing.T) {
 		if got := s.Owner(t.Context(), "run", fmt.Sprintf("r%d", n)); got != want {
 			rt.Fatalf("the run's computer is %q, want %q", got, want)
 		}
+		hellos.Wait()
 		for _, f := range all {
 			f.goes()
 		}

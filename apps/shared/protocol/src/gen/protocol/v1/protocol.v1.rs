@@ -1835,6 +1835,24 @@ pub struct Heartbeat {
     /// Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
     #[prost(message, optional, tag="4")]
     pub setup: ::core::option::Option<MachineSetup>,
+    /// The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
+    /// daemon.
+    #[prost(message, optional, tag="5")]
+    pub wakes: ::core::option::Option<MachineWakes>,
+}
+/// MachineWakes is a list of its own, so "none running" differs from "not sent".
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MachineWakes {
+    #[prost(message, repeated, tag="1")]
+    pub wakes: ::prost::alloc::vec::Vec<RunningWake>,
+}
+/// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RunningWake {
+    #[prost(string, tag="1")]
+    pub wake: ::prost::alloc::string::String,
+    #[prost(int32, tag="2")]
+    pub attempt: i32,
 }
 /// MachineSetup is a list of its own, so "nothing left" differs from "not sent".
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3266,6 +3284,9 @@ pub struct Wake {
     /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
     #[prost(int64, tag="8")]
     pub timeout_ms: i64,
+    /// Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
+    #[prost(int32, tag="9")]
+    pub attempt: i32,
 }
 /// WakeDone ends a wake.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3281,6 +3302,9 @@ pub struct WakeDone {
     pub error: ::prost::alloc::string::String,
     #[prost(message, optional, tag="5")]
     pub usage: ::core::option::Option<Usage>,
+    /// The Wake's attempt (v1.93).
+    #[prost(int32, tag="6")]
+    pub attempt: i32,
 }
 /// CoordToolCall is one coordinator MCP tool call, executed by the broker.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3293,6 +3317,12 @@ pub struct CoordToolCall {
     pub tool: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub args_json: ::prost::alloc::string::String,
+    /// The Wake's attempt (v1.93).
+    #[prost(int32, tag="5")]
+    pub attempt: i32,
+    /// The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
+    #[prost(int64, tag="6")]
+    pub call: i64,
 }
 /// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3301,6 +3331,12 @@ pub struct CoordEvents {
     pub wake: ::prost::alloc::string::String,
     #[prost(message, repeated, tag="2")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
+    /// The Wake's attempt (v1.93).
+    #[prost(int32, tag="3")]
+    pub attempt: i32,
+    /// The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
+    #[prost(int64, tag="4")]
+    pub first: i64,
 }
 /// CoordToolResult answers CoordToolCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

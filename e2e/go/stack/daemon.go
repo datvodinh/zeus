@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"example.com/app/e2e/stack/proxy"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -209,6 +211,17 @@ func (m *Machine) Reach(daemonURL string) {
 	if err := p.Wait(10 * time.Second); err != nil {
 		m.t.Fatalf("reach %s: %v\n%s", daemonURL, err, p.Output())
 	}
+}
+
+// Behind moves the machine's daemon behind a new proxy to this broker and starts it again.
+func (m *Machine) Behind(b *Broker) *proxy.Proxy {
+	m.t.Helper()
+	port := FreePort(m.t)
+	p := proxy.Start(m.t, port, b.dmnPort)
+	m.Proc.Stop()
+	m.Reach(fmt.Sprintf("https://localhost:%d", port))
+	m.Run()
+	return p
 }
 
 // SetScenario replaces the fake harness script (read at each harness start).

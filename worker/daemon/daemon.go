@@ -151,7 +151,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
 		Clones: filepath.Join(st.Dir, "project", "repos"),
-	}, log)
+	}, log, d.Link)
 	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.Call, log)
 	d.host.Kept = func(project string) { d.coord.KeepStandbyClone(d.Life(), d.Call, project) }
@@ -222,7 +222,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer d.records.Close()
 	defer d.host.Close()
 	defer d.editors.StopAll()
-	defer d.coord.WaitClones()
+	defer d.coord.Wait()
 	if d.remote != nil {
 		defer d.remote.Off()
 	}
@@ -323,9 +323,9 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		d.runner.Start(ctx, k.RunAssigned)
 	case *pb.Event_Wake:
 		d.records.Ensure(d.Life())
-		go d.coord.RunWake(ctx, conn, k.Wake)
+		d.coord.Take(d.Life(), k.Wake)
 	case *pb.Event_RelayRequest:
-		go d.relay(ctx, conn, k.RelayRequest)
+		go d.relay(k.RelayRequest)
 	case *pb.Event_HostFrame:
 		d.host.Got(ctx, k.HostFrame)
 	case *pb.Event_RunInput:
@@ -415,6 +415,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	go d.logins.OfferCodex()
 	go d.host.Hello(ctx)
 	go d.heartbeat(ctx, conn, every)
+	go d.watch(ctx, conn, every)
 }
 
 func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Duration) {
@@ -422,7 +423,7 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 	defer t.Stop()
 	sent := setupKey(d.setup.now())
 	for {
-		hb := &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load(), SignIns: d.logins.Found()}
+		hb := &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load(), SignIns: d.logins.Found(), Wakes: &pb.MachineWakes{Wakes: d.coord.Running()}}
 		items := d.setup.now()
 		if setupKey(items) != sent {
 			hb.Setup = &pb.MachineSetup{Items: items}
@@ -438,6 +439,33 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 			return
 		case <-d.logins.FoundChanged():
 		case <-t.C:
+		}
+	}
+}
+
+// pongWait is how long the broker has to answer a ping.
+const pongWait = 15 * time.Second
+
+// watch ends a connection whose broker gives no sign of life. A line lost without a word (a Wi-Fi left, a router
+// restarted) looks open for many minutes, and everything sent on it waits for an answer that never comes.
+func (d *Daemon) watch(ctx context.Context, conn *wire.Conn, every time.Duration) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-conn.Closed():
+			return
+		case <-t.C:
+		}
+		pctx, cancel := context.WithTimeout(ctx, pongWait)
+		err := conn.Ping(pctx)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			d.log.Warn("the broker does not answer, so the connection is made again", "err", err)
+			conn.Drop()
+			return
 		}
 	}
 }

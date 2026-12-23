@@ -15,7 +15,7 @@ const cloneTimeout = 3 * time.Minute
 
 // keepClone makes or fetches the project's clone of its one repository, beside the wake rather than
 // before it: nothing reads the clone yet, so a turn never waits on GitHub. One at a time a project; a wake that
-// finds one running leaves it. ctx is the connection's: git stops when the daemon does (WaitClones).
+// finds one running leaves it. ctx is the daemon's life: git stops when the daemon does (Wait).
 func (s *Service) keepClone(ctx context.Context, call caller, project string) {
 	if s.cfg.Clones == "" || project == "" || project != filepath.Base(project) || strings.HasPrefix(project, ".") {
 		return
@@ -27,7 +27,7 @@ func (s *Service) keepClone(ctx context.Context, call caller, project string) {
 	}
 	s.cloning[project] = true
 	s.cloneMu.Unlock()
-	s.clones.Go(func() {
+	s.work.Go(func() {
 		defer func() {
 			s.cloneMu.Lock()
 			delete(s.cloning, project)
@@ -41,7 +41,7 @@ func (s *Service) keepClone(ctx context.Context, call caller, project string) {
 	})
 }
 
-// caller sends a request to the broker: a turn's connection, or the daemon's link for a standby.
+// caller sends a request to the broker.
 type caller func(context.Context, *pb.Request) (*pb.Response, error)
 
 // KeepStandbyClone keeps the clone of a project this computer is the standby of, so the project it may take over
@@ -49,9 +49,6 @@ type caller func(context.Context, *pb.Request) (*pb.Response, error)
 func (s *Service) KeepStandbyClone(ctx context.Context, call caller, project string) {
 	s.keepClone(ctx, call, project)
 }
-
-// WaitClones waits for the clones and fetches running now, which end with the context they were started under.
-func (s *Service) WaitClones() { s.clones.Wait() }
 
 // clone asks the broker for the project's credential (only its coordinator's computer and its standby get one)
 // and clones the repository, or fetches into the clone it has.

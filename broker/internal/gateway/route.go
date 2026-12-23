@@ -371,9 +371,9 @@ func (r *Routed) own(ctx context.Context, who auth.Identity, viewer desktops.Vie
 
 func (r *Routed) ViewerGone(viewer desktops.Viewer) { r.Local.ViewerGone(viewer) }
 
-// heartbeat gives each computer that holds projects its own part of a computer's list of running runs: it cancels a
-// run it does not know (it moved away) and takes one it shows as running and does not hear of for lost. A run that
-// is nobody's is cancelled only once every computer that holds projects said so (homes.Whose).
+// heartbeat gives each computer that holds projects its own part of what a computer runs: it cancels a run it does not
+// know and takes one it does not hear of for lost. A run nobody holds is cancelled only once every one of them said so
+// (homes.Whose). A turn nobody is found for goes to each: the one that knows it must not take it for lost.
 func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Heartbeat) (*pb.Response, bool, error) {
 	theirs := map[string][]string{}
 	for _, run := range hb.GetRuns() {
@@ -384,11 +384,20 @@ func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Hea
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: "moved"}}})
 		}
 	}
+	wakes := map[string][]*pb.RunningWake{}
+	for _, w := range hb.GetWakes().GetWakes() {
+		owner, _ := r.Homes.Whose(ctx, "wake", w.GetWake())
+		wakes[owner] = append(wakes[owner], w)
+	}
 	for _, home := range r.Homes.RunningHomes() {
+		part := &pb.Heartbeat{Runs: theirs[home]}
+		if hb.Wakes != nil {
+			part.Wakes = &pb.MachineWakes{Wakes: slices.Concat(wakes[home], wakes[""])}
+		}
 		go func() {
 			hctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
-			_, _ = r.Homes.FromMachine(hctx, home, d.ID, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: theirs[home]}}})
+			_, _ = r.Homes.FromMachine(hctx, home, d.ID, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: part}})
 		}()
 	}
 	return nil, true, nil
@@ -406,12 +415,23 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 	if kind, id := madeBy(req); id != "" {
 		owner := r.Homes.Owner(ctx, kind, id)
 		if owner == "" {
-			return nil, true, notFound(kind)
+			return nil, true, r.nowhere(ctx, kind, id)
 		}
 		res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
 		return res, true, err
 	}
 	return r.Local.FromMachine(ctx, d, req)
+}
+
+// nowhere is the answer about a thing no connected computer holds. A coordinator turn keeps what it has to say until
+// its project hears it, so it is told whether the project can still come back.
+func (r *Routed) nowhere(ctx context.Context, kind, id string) error {
+	if kind == "wake" {
+		if _, nobodys := r.Homes.Whose(ctx, kind, id); !nobodys {
+			return &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		}
+	}
+	return notFound(kind)
 }
 
 func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {

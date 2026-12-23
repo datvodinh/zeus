@@ -21,16 +21,16 @@ func credentialFor(cred func(project string) *pb.GitCredential) func(*pb.Request
 
 func TestKeepCloneRefusesAProjectNameThatIsNotAPlainFolder(t *testing.T) {
 	t.Parallel()
-	conn, b := connect(t, credentialFor(func(string) *pb.GitCredential { return &pb.GitCredential{Url: "/nowhere", Password: "tok"} }))
+	l, b := connect(t, credentialFor(func(string) *pb.GitCredential { return &pb.GitCredential{Url: "/nowhere", Password: "tok"} }))
 	clones := filepath.Join(t.TempDir(), "repos")
-	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet())
+	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet(), l)
 	for _, p := range []string{"", "..", ".", ".hidden", "a/b", "../up", "/abs", "a/"} {
-		s.keepClone(context.Background(), conn.Call, p)
+		s.keepClone(context.Background(), l.Call, p)
 	}
-	none := New(Config{Home: t.TempDir()}, quiet())
-	none.keepClone(context.Background(), conn.Call, "proj1")
-	s.WaitClones()
-	none.WaitClones()
+	none := New(Config{Home: t.TempDir()}, quiet(), l)
+	none.keepClone(context.Background(), l.Call, "proj1")
+	s.Wait()
+	none.Wait()
 	if len(b.all()) != 0 {
 		t.Fatalf("a credential was asked for: %v", b.all())
 	}
