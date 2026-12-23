@@ -36,13 +36,18 @@ with its date and a note on what was done, or why its shape changed.
       (`harness.Reader`), an interrupt right behind a message is not lost, and every CLI that can be told waits long
       enough for our tools. Tests: the adapters' own. 2026-12-23. Checked against the real Claude Code, Codex and
       OpenCode.
-- [ ] P2.1 The process: programs, records, orders. Tests: T.7, T.8.
-- [ ] P2.2 Calls that wait: tools, hooks, approvals, hosts, credentials. Tests: T.9.
+- [x] P2.1 The process: programs, records, orders (`keeper/keeper.go`, `program.go`, `records.go`, `serve.go`), the
+      daemon's side of it (`box.go`, `line.go`) and the command, `daemon keep`. Tests: T.7, T.8. 2026-12-24.
+- [x] P2.2 Calls that wait: tools, hooks, approvals, hosts, credentials (`keeper/ask.go`). A call that a program gives
+      up is over for whoever works on it too (`toolsock`, `mcpstdio`). Tests: T.9. 2026-12-24.
 - [x] P2.3a What a program talks to is one package, `worker/daemon/doors`: tool socket and hooks, git's credentials,
       way out, SSH agent, the file of values. The runs of today's core use it. Tests: its own, and the ones there
       were. 2026-12-23.
-- [ ] P2.3 The keeper holds them, and the push gate's bytes go through the daemon. Tests: T.9, T.12.
-- [ ] P2.4 The box: a control group, a session, a job; found and ended after any stop. Tests: T.10, T.11, T.13.
+- [x] P2.3 The keeper holds them, and the push gate's bytes go through the daemon. A value that was renewed stays hidden
+      (`runenv.Redactor.And`), and the arguments of a call have a mark in its place that only this call can turn back
+      (`doors/veil.go`). Tests: T.9, T.12. 2026-12-24.
+- [x] P2.4 The box: a control group, a session, a job; found and ended after any stop (`keeper/apart`). Every harness
+      starts in the group it is given (`harness.Spec.Group`). Tests: T.10, T.11, T.13. 2026-12-24.
 - [ ] P2.5 Its tests on GitHub's macOS and Windows machines.
 
 ## P3: what a stay has on its computer

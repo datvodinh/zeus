@@ -192,6 +192,11 @@ jobs:
             go-linux-${{ hashFiles('**/go.sum') }}-
             go-linux-
             go-
+      # As in e2e-go: Maven Central refuses a download now and then.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/app-daemon/postgres-*
+          key: daemon-postgres-${{ hashFiles('worker/daemon/records/binaries.go') }}
       - name: Integration tests on the Postgres of e2e/compose.yaml
         run: mise run integration
 
