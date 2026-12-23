@@ -79,22 +79,6 @@ func TestTheNextDaemonGoesOn(t *testing.T) {
 		b.must(b.a.Over("paused"))
 		b.next(Shut)
 	})
-	t.Run("a text that was handed over is in the turn by now", func(t *testing.T) {
-		b := newBench(t, "claude-code")
-		begins(b)
-		b.say(person("m2", "two"))
-		text := b.next(Send)
-		b.hear(says("m:1", "done"), ends("completed", 5), state("idle"))
-		b.wait(never)
-		turn := b.next(Send)
-		b.load()
-		b.must(b.a.Found("box1", nil, []string{text.ID, turn.ID}))
-		b.next(Send)
-		b.hear(state("running"), Record{Took: text.ID}, Record{Took: turn.ID}, says("m:2", "done"), ends("completed", 5), state("idle"))
-		if took := b.wait(never); took != Usual.Idle {
-			t.Errorf("after %d ms it orders %+v", took, b.orders)
-		}
-	})
 	t.Run("a record is heard once", func(t *testing.T) {
 		b := newBench(t, "claude-code")
 		begins(b)

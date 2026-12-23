@@ -221,6 +221,7 @@ table.
 | `testflight.yml` | From `release.yml`, at the tag of each version that changes the app; on dispatch | Signed iPhone build uploaded to TestFlight, on `xcode-27`. It leaves alone a commit Xcode Cloud has uploaded |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
 | `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; weekly on `main`; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests the change touches on one simulator, on `xcode-27` (the whole suite weekly); dispatch inputs `only`, `full`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
+| `keeper.yml` | A change to the daemon's keeper or what it stands on (macOS and Windows), weekly and on dispatch | The keeper's tests |
 | `desktop.yml` | A change under `apps/pwa/desktop/` (Windows only), weekly and on dispatch (Windows and Linux) | Tauri builds (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 

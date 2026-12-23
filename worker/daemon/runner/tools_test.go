@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"context"
 	"encoding/json"
 	"os/exec"
 	"path/filepath"
@@ -152,6 +153,11 @@ func TestToolsAndCredentialsAreAskedForUnderTheRun(t *testing.T) {
 	r := newRun(newRunner(t, b, Config{}), assigned("r7", "claude-code"))
 	if res := r.Tool(t.Context(), "post_progress", json.RawMessage(`{"checklist":[]}`)); res.Error != "" || res.Text != `r7 post_progress {"checklist":[]}` {
 		t.Errorf("a tool call answered %+v", res)
+	}
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	if res := r.Tool(gone, "post_progress", json.RawMessage(`{}`)); res.Text != `r7 post_progress {}` {
+		t.Errorf("a tool call whose program is gone by now is not done: %+v", res)
 	}
 	if res := r.Tool(t.Context(), "broken", nil); res.Error != "invalid: no such tool" {
 		t.Errorf("a refused tool call answered %+v", res)

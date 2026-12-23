@@ -1,0 +1,62 @@
+name: keeper
+
+# The keeper on macOS and Windows (docs/engineering/ci.md): what runs a program apart from the daemon and ends all that
+# it started is other code on each system. On Linux ci.yml's go job runs the same tests.
+on:
+  pull_request:
+    paths: &keeper
+      - "worker/daemon/keeper/**"
+      - "worker/daemon/doors/**"
+      - "worker/daemon/runenv/**"
+      - "worker/daemon/harness/procgroup/**"
+      - "shared/common/toolsock/**"
+      - ".github/workflows/keeper.yml"
+  push:
+    branches: [main]
+    paths: *keeper
+  schedule:
+    - cron: "30 20 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: keeper-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'head' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    # One of the four lanes that tests on a Mac take turns in (apple.yml).
+    concurrency:
+      group: mac-tests-4
+      queue: max
+    env: &go
+      # Go alone: the other pinned tools take longer to install than these tests run.
+      MISE_ENABLE_TOOLS: go
+    steps: &steps
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_key: "{{cache_key_prefix}}-{{platform}}-go-${{ hashFiles('worker/daemon/go.mod') }}"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/go/pkg/mod
+          key: go-mod-${{ runner.os }}-${{ hashFiles('shared/go.sum', 'worker/daemon/go.sum') }}
+      - run: go test -count=1 -timeout 10m ./common/toolsock ./common/mcpstdio
+        working-directory: shared
+      # The rest too when something failed, and what was skipped: a system that nobody has at hand says all that is wrong
+      # with it at once.
+      - run: go test -count=1 -timeout 15m -v ./keeper/... ./doors ./runenv ./harness/procgroup
+        if: ${{ !cancelled() }}
+        working-directory: worker/daemon
+      - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
+        if: ${{ !cancelled() }}
+        working-directory: worker/daemon
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: *go
+    steps: *steps

@@ -4,7 +4,7 @@ Every test layer ([testing.md](testing.md)) runs on GitHub for the lanes a chang
 push to `main`, and nothing heavy runs for a change that touches none: pages (`*.md` anywhere), `changes/`, the
 release workflows and the repo's settings only get the quick checks of `changes` ([Lanes](#lanes)). It all runs on
 GitHub's own runners: Linux for the services, the web app and the end-to-end suites,
-macOS for the Apple apps, Windows for the desktop shell. The repository is public, so GitHub's standard runners cost
+macOS for the Apple apps, Windows for the desktop shell, and both for the keeper of the daemon. The repository is public, so GitHub's standard runners cost
 nothing. Larger runners (the `-xlarge`, `-large` and `-cores` labels) are billed, so no workflow uses one. A free
 account runs at most 20 jobs at once, five of them on macOS; past that a job waits in the queue.
 
@@ -12,8 +12,9 @@ One macOS runner is always left for the release. The tests in `apple.yml` hold a
 one of four lanes (the concurrency groups `mac-tests-1` to `mac-tests-4`, one job in a lane at a time across every
 run and branch), and a lane's later jobs wait their turn in it. A run's first job, on Linux, gives each of its macOS
 jobs the lane with the fewest jobs in it. A release uses one macOS runner at a time, so the
-iPhone build of a version starts when it is cut, whatever the pull requests are testing. A new macOS job outside a
-release takes one of the four lanes, never a fifth runner.
+iPhone build of a version starts when it is cut, whatever the pull requests are testing. `keeper.yml`'s macOS job, a
+few minutes long, is always in `mac-tests-4`. A new macOS job outside a release takes one of the four lanes, never a
+fifth runner.
 
 ## What runs on GitHub
 
@@ -22,6 +23,7 @@ release takes one of the four lanes, never a fifth runner.
 | `ci.yml` | A pull request and a push to `main`: the lanes the change touches. Weekly on `main` and on dispatch: every lane (`-f affected=true` on a dispatch for only the branch's lanes) | The table below |
 | `apple.yml` | A pull request that touches `apps/apple/`, `apps/shared/` (not its `wasm/`), `proto/`, `e2e/apple/`, `e2e/go/webstack/`, the picker (`tools/affected/apple-tests.sh`) or `apple.yml`, other than a page; weekly on `main`; and on dispatch. GitHub skips the whole workflow for any other change, so it is not a check to require | On a pull request: `build`, with lint, the unit tests and the iPhone UI tests the change touches, in one to four parts (one macOS job for most changes). Weekly and with `-f full=true`: the whole iPhone suite in six parts. At most four macOS jobs at once across every run, on `xcode-27` ([apple-runner.md](apple-runner.md)) |
 | `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/` or `desktop.yml`: Windows only. Weekly and on dispatch: Windows and Linux | Clippy and the Tauri build with every package. The Linux build of a change runs in `ci.yml` (`desktop`) on every change that can break it, so a pull request does not build it twice |
+| `keeper.yml` | A pull request or a push to `main` that touches `worker/daemon/keeper/`, `worker/daemon/doors/`, `worker/daemon/runenv/`, `worker/daemon/harness/procgroup/`, `shared/common/toolsock/` or `keeper.yml`; weekly and on dispatch | On macOS and Windows, with Go alone: the tests of the keeper and of what it stands on. How a process outlives the one that started it, and ends with all that it started, is other code on each system. `ci.yml`'s `go` job runs the same tests on Linux |
 | `release.yml` | Push to `main`, one run at a time (and on dispatch, to try again) | Cuts the next version of every part when the push changes one ([development.md](development.md#releases)). `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache each version saves and the next starts from, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. The sidecar is built too and publishes nothing yet. A failed job is run again alone |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches, which nothing can read any more |
 
@@ -36,7 +38,7 @@ requires no check today, so a pages-only pull request is merged without waiting 
 | --- | --- | --- |
 | `proto` | proto, rust | `buf lint`, `buf breaking` against a pull request's base, and the generated-code check (`mise run gen:verify`, [development.md](development.md#generated-code)). The rust lane runs it too, because a change to the core changes the Swift bindings |
 | `go` | go | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`, with the daemon's GoReleaser config check), then `govulncheck` |
-| `go-integration` | go | `mise run integration`: the packages with Go tests that need Postgres, side by side; `go` runs the rest |
+| `go-integration` | go | `mise run integration`: the packages with Go tests that need Postgres, side by side; `go` runs the rest. It caches the daemon's pinned Postgres as `e2e-go` does |
 | `go-cache` | go, on `main` only | Compiles what the Go jobs and the end-to-end suites compile and saves it as the Go cache they start from ([Where a job runs](#where-a-job-runs)). Nothing waits for it, and `summary` does not count it |
 | `rust` | rust | Lint and the tests of the client core, `cargo deny`, and the wasm build |
 | `desktop` | desktop (the shell, the Cargo workspace's own files, the web workspace's lockfile) | Clippy on the Tauri shell, the wasm core, then the shell's Linux build packaged as a `.deb` (`pnpm --filter desktop build --bundles deb`), with WebKitGTK installed on GitHub's runner. The AppImage, rpm and Windows packages stay in `desktop.yml` |
@@ -84,7 +86,7 @@ and `ci.yml`'s jobs run by them. The first row a path matches decides:
 | `.github/workflows/ci.yml` | all but apple |
 | `.github/workflows/apple.yml` | apple |
 | `.github/workflows/desktop.yml` | desktop |
-| Anything else in `.github/` (`release.yml`, `testflight.yml`, settings) | none: the `changes` job's actionlint reads it |
+| Anything else in `.github/` (`keeper.yml`, `release.yml`, `testflight.yml`, settings) | none: the `changes` job's actionlint reads it |
 | `shared/`, `project/`, `broker/`, `worker/daemon/` | go, e2e |
 | `deploy/`, `compose.yaml`, `.env.example` | go, e2e, ts (the stack scripts' tests are in `tools/stack/`) |
 | `apps/shared/wasm/` | rust, ts, e2e |
@@ -133,12 +135,12 @@ action for `AppMac` ([gaps.md](gaps.md), The Apple apps' unrun tests).
 ## Where a job runs
 
 Every job runs on a GitHub-hosted runner: `ubuntu-latest` for `ci.yml` and `release.yml`, `ubuntu-24.04` and
-`windows-latest` for `desktop.yml`, `xcode-27` for the Apple workflows. GitHub's Linux image lacks a few things the
-suites need, so the jobs install them: the WebKitGTK libraries for the desktop shell, Playwright's Chromium, and the
-AppArmor switch that lets bubblewrap make user namespaces. `e2e-go` and `e2e-full` delete the image's Android,
+`windows-latest` for `desktop.yml`, `macos-latest` and `windows-latest` for `keeper.yml`, `xcode-27` for the Apple
+workflows. GitHub's Linux image lacks a few things the suites need, so the jobs install them: the WebKitGTK libraries
+for the desktop shell, Playwright's Chromium, and the AppArmor switch that lets bubblewrap make user namespaces. `e2e-go` and `e2e-full` delete the image's Android,
 .NET, Haskell and CodeQL to make room on the disk. Go modules, cargo (sccache, also for the Rust core on the Macs
-when its framework is not cached) and the daemon's pinned Postgres are kept in the Actions cache. Every job sets up
-its tools with `.github/actions/tools`, which runs `jdx/mise-action` (v5 or later: it unpacks mise on
+when its framework is not cached) and the daemon's pinned Postgres are kept in the Actions cache. Every job but
+`keeper.yml`'s, which needs Go alone, sets up its tools with `.github/actions/tools`, which runs `jdx/mise-action` (v5 or later: it unpacks mise on
 Windows with PowerShell, where v3 needed `unzip`, which GitHub's Windows image does not have) with a cache key of
 its own. The action's key hashes every `mise.toml` whole, so a task's edit emptied the tool cache on every runner:
 four minutes of installs a Linux job and ten a Mac job, on every pull request until a run on `main` saved it again.

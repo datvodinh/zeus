@@ -1,6 +1,7 @@
 package codex
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -46,33 +47,29 @@ type server struct {
 	userAgent string
 }
 
-// launch starts the app-server in home. A key in env (KeyEnv) is never in the process's environment, the daemon's
-// own included: the adapter signs in with it over the protocol.
-func launch(ctx context.Context, bin, home string, sandbox []string, env map[string]string, onNote func(string, json.RawMessage),
-	onReq func(json.RawMessage, string, json.RawMessage),
-) (*server, error) {
-	if bin == "" {
-		bin = "codex"
-	}
-	argv := append(append([]string{}, sandbox...), bin, "app-server")
+// launch starts the app-server for a spec. A key in its Env (KeyEnv) is never in the process's environment, the
+// daemon's own included: the adapter signs in with it over the protocol.
+func launch(ctx context.Context, spec *harness.Spec, onNote func(string, json.RawMessage), onReq func(json.RawMessage, string, json.RawMessage)) (*server, error) {
+	bin := cmp.Or(spec.Binary, "codex")
+	argv := append(append([]string{}, spec.Sandbox...), bin, "app-server")
 	cmd := exec.Command(argv[0], argv[1:]...)
 	for _, kv := range os.Environ() {
 		if !strings.HasPrefix(kv, KeyEnv+"=") {
 			cmd.Env = append(cmd.Env, kv)
 		}
 	}
-	if home != "" {
-		if err := os.MkdirAll(home, 0o700); err != nil {
+	if spec.HomeDir != "" {
+		if err := os.MkdirAll(spec.HomeDir, 0o700); err != nil {
 			return nil, err
 		}
-		cmd.Env = append(cmd.Env, "CODEX_HOME="+home)
+		cmd.Env = append(cmd.Env, "CODEX_HOME="+spec.HomeDir)
 	}
-	for k, v := range env {
+	for k, v := range spec.Env {
 		if k != KeyEnv {
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}
 	}
-	procgroup.Own(cmd)
+	procgroup.OwnIn(cmd, spec.Group)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -150,7 +147,7 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 		p.mcp = s.MCP.Name
 	}
 	p.m = newMapper(p.emit)
-	srv, err := launch(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, p.note, p.request)
+	srv, err := launch(ctx, &s, p.note, p.request)
 	if err != nil {
 		return nil, err
 	}

@@ -37,7 +37,7 @@ func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''
 func Hook(sock, hook, dir string, stdin io.Reader) error {
 	in, _ := io.ReadAll(stdin)
 	q, _ := json.Marshal(HookCheck{Hook: hook, Dir: dir, Input: string(in)})
-	res, err := toolsock.Call(sock, toolsock.Request{Op: "editor_hook", Args: q}, time.Minute)
+	res, err := toolsock.Call(context.Background(), sock, toolsock.Request{Op: "editor_hook", Args: q}, time.Minute)
 	if err != nil {
 		return err
 	}

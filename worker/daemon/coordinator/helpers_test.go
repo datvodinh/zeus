@@ -99,7 +99,7 @@ func fakeHost(mode string) {
 		say(map[string]any{"type": "assistant", "message": map[string]any{"id": "m1", "content": []any{
 			map[string]any{"type": "tool_use", "id": "toolu_1", "name": "mcp__coordinator__list_threads", "input": args},
 		}}})
-		res, err := toolsock.Call(os.Getenv(fakeSockEnv), toolsock.Request{Op: "tool", Tool: "list_threads", Args: args}, 20*time.Second)
+		res, err := toolsock.Call(context.Background(), os.Getenv(fakeSockEnv), toolsock.Request{Op: "tool", Tool: "list_threads", Args: args}, 20*time.Second)
 		if err != nil {
 			res.Error = err.Error()
 		}

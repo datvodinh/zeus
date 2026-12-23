@@ -83,13 +83,17 @@ func server(name string, tools []Tool, call Caller) *mcp.Server {
 // Serve runs over stdio until stdin closes, forwarding every call to a toolsock socket. It is the shim for hosts
 // whose remote MCP support is unverified.
 func Serve(ctx context.Context, name string, tools []Tool, sock string) error {
-	return server(name, tools, func(_ context.Context, tool string, args json.RawMessage) toolsock.Response {
-		res, err := toolsock.Call(sock, toolsock.Request{Op: "tool", Tool: tool, Args: args}, 35*time.Minute)
+	return forward(name, tools, sock).Run(ctx, &mcp.StdioTransport{})
+}
+
+func forward(name string, tools []Tool, sock string) *mcp.Server {
+	return server(name, tools, func(ctx context.Context, tool string, args json.RawMessage) toolsock.Response {
+		res, err := toolsock.Call(ctx, sock, toolsock.Request{Op: "tool", Tool: tool, Args: args}, 35*time.Minute)
 		if err != nil {
 			return toolsock.Response{Error: "tool unavailable: " + err.Error()}
 		}
 		return res
-	}).Run(ctx, &mcp.StdioTransport{})
+	})
 }
 
 // HTTPServer serves the tools as streamable HTTP MCP on 127.0.0.1, accepting only its bearer token.

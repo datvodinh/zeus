@@ -93,6 +93,18 @@ func TestWhatAProgramDoesByItself(t *testing.T) {
 			t.Errorf("the next turn takes %v", b.taken())
 		}
 	})
+	t.Run("it takes one text and not the next", func(t *testing.T) {
+		b, text := handed(t)
+		b.say(person("m3", "three"))
+		b.hear(Record{Did: b.next(Send).ID, Err: "no such request"}, ends("completed", 5), state("idle"))
+		if len(b.orders) > 0 {
+			t.Errorf("it is told again what it has: %+v", b.orders)
+		}
+		b.hear(state("running"), Record{Took: text}, says("m:2", "done"), ends("completed", 5), state("idle"))
+		if b.next(Send); !slices.Equal(b.taken(), []string{"m3"}) {
+			t.Errorf("the next turn takes %v", b.taken())
+		}
+	})
 }
 
 // The apps are told of every end, whatever it was, once, and of nothing that they had not seen begin.

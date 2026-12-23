@@ -174,8 +174,9 @@ func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
 	defer live.close()
 	calls := &hostCalls{s: s, w: w, live: live}
 	sock := filepath.Join(os.TempDir(), "co-"+w.Id+".sock")
-	srv, err := toolsock.Listen(ctx, sock, func(tctx context.Context, r toolsock.Request) toolsock.Response {
-		return calls.do(tctx, r.Tool, r.Args)
+	srv, err := toolsock.Listen(ctx, sock, func(_ context.Context, r toolsock.Request) toolsock.Response {
+		// What was begun is done, also when the program that asked is gone.
+		return calls.do(ctx, r.Tool, r.Args)
 	})
 	if err != nil {
 		done.Error = err.Error()

@@ -97,7 +97,10 @@ func TestHideReachesEveryTextOfAMessage(t *testing.T) {
 	if s := ev.String(); strings.Contains(s, "tok-0123456789") || ev.GetToolCall().GetTool().GetTitle() != "curl -H [redacted TOKEN]" || ev.GetToolCall().GetTool().GetNative() != "Bash abc" {
 		t.Errorf("hidden: %s", s)
 	}
-	if got := d.Hidden("a tok-0123456789 b"); got != "a [redacted TOKEN] b" {
+	if err := d.Let(Given{Values: map[string]string{"TOKEN": "tok-9876543210"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := d.Hidden("a tok-0123456789 b tok-9876543210"); got != "a [redacted TOKEN] b [redacted TOKEN]" {
 		t.Errorf("Hidden = %q", got)
 	}
 }

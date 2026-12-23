@@ -52,7 +52,7 @@ func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 	for k, v := range s.Env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
-	procgroup.Own(cmd)
+	procgroup.OwnIn(cmd, s.Group)
 	cmd.Cancel = func() error { return procgroup.Kill(cmd) }
 	pr, pw := io.Pipe()
 	cmd.Stdout, cmd.Stderr = pw, pw

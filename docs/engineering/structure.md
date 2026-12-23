@@ -140,6 +140,7 @@ worker/
     runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
     doors/         what an agent's program reaches outside its folder: our tools and hooks, git's credentials, the network, its keys and values
     agents/agent/  the new core of an agent, its journal and what to do next; nothing runs it yet (projects/durable-core)
+    keeper/        has an agent's program in a process of its own (`daemon keep`), so that no daemon that ends takes it along; apart/ runs a process apart and ends all that it started; nothing starts one yet (projects/durable-core)
     pushgate/  bucket/  remote/  capture/  snapshots/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script

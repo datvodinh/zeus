@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -106,4 +108,40 @@ func TestACallReachesTheCallerAndItsAnswerBecomesTheToolResult(t *testing.T) {
 		t.Fatalf("a call with no arguments reached the caller as %q, want {}", got["screenshot"])
 	}
 	mu.Unlock()
+}
+
+func TestACallThatIsCancelledIsOverForWhoAnswersIt(t *testing.T) {
+	t.Parallel()
+	//nolint:usetesting // a unix socket path has room for about 100 bytes, and t.TempDir is longer than that on macOS
+	dir, err := os.MkdirTemp("", "ms")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	asked, over := make(chan struct{}), make(chan struct{})
+	s, err := toolsock.Listen(t.Context(), filepath.Join(dir, "s"), func(ctx context.Context, _ toolsock.Request) toolsock.Response {
+		close(asked)
+		<-ctx.Done()
+		close(over)
+		return toolsock.Response{}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	here, there := mcp.NewInMemoryTransports()
+	go func() { _ = forward("test-tools", tools, s.Path()).Run(t.Context(), there) }()
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "0"}, nil).Connect(t.Context(), here, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	go func() { _, _ = cs.CallTool(ctx, &mcp.CallToolParams{Name: "screenshot"}) }()
+	<-asked
+	cancel()
+	select {
+	case <-over:
+	case <-time.After(10 * time.Second):
+		t.Fatal("whoever answers it still works on it")
+	}
 }

@@ -7,7 +7,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 `cd worker/daemon && go test ./agents/agent`
 
-- [x] T.1 Every message is answered once and in order. Result: 2026-12-23, 9,800,000 stories; 100 on every run.
+- [x] T.1 Every message is answered once and in order. Result: 2026-12-23, 9,800,000 stories; 100 on every run. With
+      programs that are slow to go on by themselves, 800,000 more.
 - [x] T.2 A journal says the same however it is read. Result: 2026-12-23, passes.
 - [x] T.3 Nobody waits forever. Result: 2026-12-23, passes.
 - [x] T.4 A program that does not work is not forever. Result: 2026-12-23, passes.
@@ -23,15 +24,24 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P2: the keeper
 
-`cd worker/daemon && go test ./keeper`, on Linux, macOS and Windows
+`cd worker/daemon && go test ./keeper/...`, on Linux, macOS and Windows (`keeper.yml`)
 
-- [ ] T.7 A program outlives its daemon. Result:
-- [ ] T.8 An order sent twice is carried out once. Result:
-- [ ] T.9 A call waits for the next daemon. Result:
-- [ ] T.10 Nothing is left of a box. Result:
-- [ ] T.11 A keeper that hangs is ended. Result:
-- [ ] T.12 No value is written down. Result:
-- [ ] T.13 It outlives the service it was started from. Result:
+- [x] T.7 A program outlives its daemon. Result: 2026-12-23, 24,000 cases; 100 on every run.
+- [x] T.8 An order sent twice is carried out once. Result: 2026-12-23, passes.
+- [x] T.9 A call waits for the next daemon. Result: 2026-12-23, passes.
+- [x] T.10 Nothing is left of a box. Result: 2026-12-24, passes, with systemd, without it, and where it fails; on macOS
+      and on Windows too.
+- [x] T.11 A keeper that hangs is ended. Result: 2026-12-23, passes (not on Windows, where nothing can be made to hang).
+- [x] T.12 No value is written down. Result: 2026-12-23, passes.
+- [x] T.13 It outlives the service it was started from. Result: 2026-12-23, passes with systemd, and fails without the
+      scope.
+- [x] T.48 The core on a real keeper. Result: 2026-12-23, 12,000 stories; 100 on every run. They found that a text could
+      be done twice (T.1).
+- [x] Each rule taken out once: about 190 rules of the keeper and of what changed around it, each noticed by a test but
+      two that none can see: that the records are synced to the disk itself, and that ending a process waits until it is
+      gone. 2026-12-24. The 43 of what finds and ends processes only in a container: without one of them, a test ends
+      everything on the computer it runs on.
+- [x] Eight runs at once on one computer, eight times: passes. 2026-12-24.
 
 ## P3: what a stay has on its computer
 
