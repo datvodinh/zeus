@@ -73,7 +73,7 @@ func (a *App) Try(p any) (*pb.Response, error) {
 	if c := req.GetProjectCreate(); c != nil && c.CoordinatorMachine == "" && a.br != nil && a.br.b != nil {
 		a.br.b.hostFor(a)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), Patience(30*time.Second))
 	defer cancel()
 	res, err := a.conn.call(ctx, req)
 	if err == nil && req.GetProjectCreate() != nil && a.br != nil && a.br.b != nil {
@@ -183,7 +183,7 @@ func (a *App) Latest(stream string, f func(*pb.StreamEvent) bool) map[string]*pb
 
 // Raw sends a whole request (tests driving the broker from outside Go, like the web suite's seeding).
 func (a *App) Raw(req *pb.Request) (*pb.Response, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), Patience(30*time.Second))
 	defer cancel()
 	return a.conn.call(ctx, req)
 }

@@ -61,20 +61,6 @@ func addRepos(g *Host, mux *http.ServeMux, owner string) {
 	})
 }
 
-// NewRepo makes owner/name on the host with one commit on main, as GitHub's "add a README" does.
-func (g *Host) NewRepo(name string) string {
-	bare := filepath.Join(g.Root, g.Owner, name+".git")
-	gitRun(g.t, "", "init", "-q", "--bare", "-b", "main", bare)
-	gitRun(g.t, bare, "config", "http.receivepack", "true")
-	seed := g.t.TempDir()
-	gitRun(g.t, seed, "init", "-q", "-b", "main")
-	_ = os.WriteFile(filepath.Join(seed, "README.md"), []byte("# "+name+"\n"), 0o600)
-	gitRun(g.t, seed, "add", ".")
-	gitRun(g.t, seed, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "first")
-	gitRun(g.t, seed, "push", "-q", bare, "main")
-	return g.Owner + "/" + name
-}
-
 // Commit adds a commit with this message to main of owner/name on the host, as a person pushing from elsewhere.
 func (g *Host) Commit(repo, message string) {
 	g.CommitTo(repo, "main", message)

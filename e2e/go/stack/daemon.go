@@ -83,11 +83,11 @@ func (b *Broker) Pair(app *App, o MachineOpts) *Machine {
 	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: o.Name, Role: o.Role}}).GetSetupCode()
 	m := b.PairPending(o, sc.Code)
 	b.ApprovePairing(app, o.Name)
-	if err := m.pairProc.Wait(30 * time.Second); err != nil {
+	if err := m.pairProc.Wait(Patience(30 * time.Second)); err != nil {
 		b.t.Fatalf("pair %s: %v\n%s", o.Name, err, m.pairProc.Output())
 	}
 	m.Run()
-	app.Wait("fleet", 20*time.Second, o.Name+" online", func(ev *pb.StreamEvent) bool {
+	app.Wait("fleet", Patience(20*time.Second), o.Name+" online", func(ev *pb.StreamEvent) bool {
 		c := ev.GetComputer()
 		return c != nil && c.Machine.GetName() == o.Name && c.Machine.Online
 	})
@@ -172,7 +172,7 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 func (b *Broker) ApprovePairing(app *App, name string) {
 	b.t.Helper()
 	var id string
-	Eventually(b.t, 20*time.Second, "pairing request in the Inbox", func() bool {
+	Eventually(b.t, Patience(20*time.Second), "pairing request in the Inbox", func() bool {
 		for _, a := range app.Do(&pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}).GetApprovals().GetApprovals() {
 			if a.Action == "pair" && a.Status == "pending" && strings.Contains(a.Detail, name) {
 				id = a.Id

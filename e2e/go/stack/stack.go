@@ -341,6 +341,15 @@ func (p *Proc) Output() string {
 	return string(b)
 }
 
+// Patience is d, or three times d on a Mac: a hosted one stalls for many seconds while the iPhone's simulator starts.
+// For waits that end as soon as what they wait for is there, so a longer one costs a passing test nothing.
+func Patience(d time.Duration) time.Duration {
+	if runtime.GOOS == "darwin" {
+		return 3 * d
+	}
+	return d
+}
+
 // Eventually polls until f is true.
 func Eventually(t testing.TB, d time.Duration, what string, f func() bool) {
 	t.Helper()

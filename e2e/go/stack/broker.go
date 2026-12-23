@@ -181,7 +181,7 @@ func (b *Broker) start() {
 		"-public-url", b.URL, "-daemon-url", b.DaemonURL,
 	}, b.extra...)
 	b.Proc = Start(b.t, "broker", Bin(b.t, b.bin), b.env, args...)
-	Eventually(b.t, 30*time.Second, "broker health", func() bool {
+	Eventually(b.t, Patience(30*time.Second), "broker health", func() bool {
 		r, err := http.Get(b.URL + "/v1/health")
 		if err != nil {
 			return false

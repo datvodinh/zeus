@@ -182,7 +182,7 @@ func (ws *webStack) routes() http.Handler {
 					wb.code = codehost.Start(st, "acme", "web")
 					env = append(append(env, wb.code.Env()...), "BROKER_PULL_POLL=500ms")
 				}
-				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
+				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s", "-relay-timeout", stack.Patience(15 * time.Second).String()}, in.Args...)
 				wb.b = stack.StartBroker(st, stack.Options{
 					WebURL: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true, NoMailOutbox: in.NoMail,
 					NoGitHubApp: in.NoGitHubApp, Heartbeat: beat(),
@@ -352,8 +352,7 @@ func (ws *webStack) routes() http.Handler {
 			reply(w, nil, err)
 			return
 		}
-		req.Id = fmt.Sprintf("web-%d", time.Now().UnixNano())
-		res, err := wb.app.Raw(req)
+		res, err := askAgain(slowStart(), req, wb.app.Raw)
 		if err != nil {
 			reply(w, nil, err)
 			return

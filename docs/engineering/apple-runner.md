@@ -59,7 +59,10 @@ A test that hangs for another reason, or whose runner dies, still gets no try in
 (`tools/affected/apple-again.sh`) and runs those tests once more by name; the part passes only when each of them
 passes then. A test that failed twice, or more than three such tests, fails the part at
 once. On a Mac the test brokers wait ten seconds, not two, before they call a silent computer offline
-(`e2e/go/webstack`), since a stall of the runner would close a screen under a test. The second try's log and results
+(`e2e/go/webstack`), since a stall of the runner would close a screen under a test, and the stack's own waits (a
+broker's start, a pairing, a computer's answer, an app request) are three times as long (`stack.Patience`). While the
+simulator starts, the three cores have hundreds of processes to run, and starting one more took up to ten seconds
+(runs 51394004177 and 51394023994); the disk is not what they wait for. The second try's log and results
 are `test-phone-again.log` and `phone-again.xcresult`. A test that takes over three minutes is still worth splitting.
 In a helper every test calls, wait with a `guard ... else { break }` inside the loop: `for ... where` goes on asking
 to the end of its range, and each query takes half a second there.
