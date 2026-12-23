@@ -32,9 +32,16 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P2: the keeper
 
+- [x] P2.0 The adapters: a session opens without a message, Claude Code says which messages it has read
+      (`harness.Reader`), an interrupt right behind a message is not lost, and every CLI that can be told waits long
+      enough for our tools. Tests: the adapters' own. 2026-12-23. Checked against the real Claude Code, Codex and
+      OpenCode.
 - [ ] P2.1 The process: programs, records, orders. Tests: T.7, T.8.
 - [ ] P2.2 Calls that wait: tools, hooks, approvals, hosts, credentials. Tests: T.9.
-- [ ] P2.3 What a program talks to: tool socket, way out, SSH agent, the push gate's bytes. Tests: T.9, T.12.
+- [x] P2.3a What a program talks to is one package, `worker/daemon/doors`: tool socket and hooks, git's credentials,
+      way out, SSH agent, the file of values. The runs of today's core use it. Tests: its own, and the ones there
+      were. 2026-12-23.
+- [ ] P2.3 The keeper holds them, and the push gate's bytes go through the daemon. Tests: T.9, T.12.
 - [ ] P2.4 The box: a control group, a session, a job; found and ended after any stop. Tests: T.10, T.11, T.13.
 - [ ] P2.5 Its tests on GitHub's macOS and Windows machines.
 

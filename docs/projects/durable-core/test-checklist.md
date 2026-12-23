@@ -7,7 +7,7 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 `cd worker/daemon && go test ./agents/agent`
 
-- [x] T.1 Every message is answered once and in order. Result: 2026-12-23, 1,800,000 stories; 100 on every run.
+- [x] T.1 Every message is answered once and in order. Result: 2026-12-23, 9,800,000 stories; 100 on every run.
 - [x] T.2 A journal says the same however it is read. Result: 2026-12-23, passes.
 - [x] T.3 Nobody waits forever. Result: 2026-12-23, passes.
 - [x] T.4 A program that does not work is not forever. Result: 2026-12-23, passes.

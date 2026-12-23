@@ -84,6 +84,58 @@ func TestSetModelAndInterruptReachTheCLIAsControlRequests(t *testing.T) {
 	}
 }
 
+// said reads items until the turn ends, and gives the messages read, the agent's text and any line kept for Details.
+func said(t *testing.T, p harness.Process) (took []string, text, other string) {
+	t.Helper()
+	for {
+		it := next(t, p)
+		if it.Took != "" {
+			took = append(took, it.Took)
+		}
+		text += it.Event.GetAgentMessage().GetText()
+		other += it.Event.GetOther().GetRawJson()
+		if it.Event.GetTurnEnd() != nil {
+			return took, text, other
+		}
+	}
+}
+
+func TestASessionWithoutAPromptWaitsForItsFirstMessage(t *testing.T) {
+	t.Parallel()
+	spec, _ := fakeSpec(t, "turns")
+	spec.Prompt = ""
+	p, err := Adapter{}.Start(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Kill()
+	if err := p.Send(context.Background(), "hello"); err != nil {
+		t.Fatal(err)
+	}
+	if _, text, _ := said(t, p); text != "echo: hello" {
+		t.Fatalf("the first turn said %q", text)
+	}
+}
+
+func TestASessionNamesTheMessageItHasRead(t *testing.T) {
+	t.Parallel()
+	spec, _ := fakeSpec(t, "turns")
+	p, err := Adapter{}.Start(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Kill()
+	if took, text, other := said(t, p); took != nil || text != "echo: hello" || other != "" {
+		t.Fatalf("a message without an id: read %q, said %q and %s", took, text, other)
+	}
+	if err := p.(harness.Reader).SendAs(context.Background(), "turn:5", "again"); err != nil {
+		t.Fatal(err)
+	}
+	if took, text, other := said(t, p); !slices.Equal(took, []string{"turn:5"}) || text != "echo: again" || other != "" {
+		t.Fatalf("a message with an id: read %q, said %q and %s", took, text, other)
+	}
+}
+
 func TestStartPassesTheSpecToTheCLI(t *testing.T) {
 	t.Parallel()
 	spec, dir := fakeSpec(t, "turns")
@@ -123,7 +175,7 @@ func TestStartPassesTheSpecToTheCLI(t *testing.T) {
 	if gotCwd, _ := filepath.EvalSymlinks(st.Cwd); gotCwd != wantCwd {
 		t.Errorf("cwd = %q, want %q", gotCwd, wantCwd)
 	}
-	if st.MCP != `{"mcpServers":{"agent":{"args":["serve"],"command":"/bin/agent","type":"stdio"}}}` {
+	if st.MCP != `{"mcpServers":{"agent":{"args":["serve"],"command":"/bin/agent","timeout":2160000,"type":"stdio"}}}` {
 		t.Errorf("mcp config = %s", st.MCP)
 	}
 	var settings struct {

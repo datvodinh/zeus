@@ -140,7 +140,7 @@ type account struct {
 
 func (a account) signedIn() bool { return a.Account != nil || !a.RequiresAuth }
 
-// Start launches the session and sends the first prompt.
+// Start launches the session and sends the prompt, if there is one.
 func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
 	p := &proc{
 		items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask, model: s.Model,
@@ -201,9 +201,11 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	p.thread = res.Thread.ID
 	p.emit(harness.Item{Session: p.thread})
 	go p.wait()
-	if err := p.Send(ctx, s.Prompt); err != nil {
-		p.Kill()
-		return nil, err
+	if s.Prompt != "" {
+		if err := p.Send(ctx, s.Prompt); err != nil {
+			p.Kill()
+			return nil, err
+		}
 	}
 	return p, nil
 }
@@ -220,18 +222,19 @@ func hasBuiltin(ts []string) bool {
 // config gives the session only our MCP server, never the account's own, and no web search when tools are limited.
 func config(s harness.Spec) map[string]any {
 	servers := map[string]any{}
-	switch {
-	case s.MCP != nil && s.MCP.URL != "":
-		srv := map[string]any{"url": s.MCP.URL}
-		if len(s.MCP.Headers) > 0 {
-			srv["http_headers"] = s.MCP.Headers
-		}
-		servers[s.MCP.Name] = srv
-	case s.MCP != nil:
+	if s.MCP != nil {
+		srv := map[string]any{"tool_timeout_sec": harness.ToolWait.Seconds()}
 		// Config overrides become TOML, which has no null: empty fields are left out.
-		srv := map[string]any{"command": s.MCP.Command, "args": append([]string{}, s.MCP.Args...)}
-		if len(s.MCP.Env) > 0 {
-			srv["env"] = s.MCP.Env
+		if s.MCP.URL != "" {
+			srv["url"] = s.MCP.URL
+			if len(s.MCP.Headers) > 0 {
+				srv["http_headers"] = s.MCP.Headers
+			}
+		} else {
+			srv["command"], srv["args"] = s.MCP.Command, append([]string{}, s.MCP.Args...)
+			if len(s.MCP.Env) > 0 {
+				srv["env"] = s.MCP.Env
+			}
 		}
 		servers[s.MCP.Name] = srv
 	}
@@ -259,11 +262,28 @@ type proc struct {
 	active bool
 	turnID string
 	queue  []string
+
+	// emu orders every send on items before its close: a turn can still be starting when the server exits.
+	emu    sync.Mutex
+	closed bool
 }
 
 func (p *proc) Items() <-chan harness.Item { return p.items }
 
-func (p *proc) emit(it harness.Item) { p.items <- it }
+func (p *proc) emit(it harness.Item) {
+	p.emu.Lock()
+	defer p.emu.Unlock()
+	if !p.closed {
+		p.items <- it
+	}
+}
+
+func (p *proc) closeItems() {
+	p.emu.Lock()
+	defer p.emu.Unlock()
+	p.closed = true
+	close(p.items)
+}
 
 // Send starts a turn, or queues the message as the next turn while one runs.
 func (p *proc) Send(ctx context.Context, text string) error {
@@ -338,7 +358,7 @@ func (p *proc) wait() {
 		_ = os.Remove(p.keyAuth)
 	}
 	p.err = p.srv.err
-	close(p.items)
+	p.closeItems()
 	close(p.done)
 }
 
@@ -369,11 +389,14 @@ func (p *proc) note(method string, params json.RawMessage) {
 	}
 	p.mu.Unlock()
 	if next != "" {
-		go func() {
-			if err := p.start(context.Background(), next); err != nil {
-				p.m.failed(err.Error())
-			}
-		}()
+		go p.next(next)
+	}
+}
+
+// next starts the turn of a message that waited.
+func (p *proc) next(text string) {
+	if err := p.start(context.Background(), text); err != nil && !errors.Is(err, rpc.ErrClosed) {
+		p.m.failed(err.Error())
 	}
 }
 

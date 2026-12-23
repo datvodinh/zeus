@@ -261,10 +261,12 @@ func (s *Service) Wait(ctx context.Context, runID string, t store.Thread, ap *pb
 	}); err != nil {
 		return nil, err
 	}
+	s.out.Lock()
 	s.Publish(ctx, ap, t)
 	if ap.Question != "" {
 		s.confirmQuestion(ctx, ap, runID)
 	}
+	s.out.Unlock()
 	return s.await(ctx, runID, ap.Id, ch)
 }
 
@@ -403,6 +405,8 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 }
 
 func (s *Service) finishApproval(ctx context.Context, ap *pb.Approval, status, denyReason string) {
+	s.out.Lock()
+	defer s.out.Unlock()
 	s.logger.Info("approval decided", "id", ap.Id, "status", status, "action", ap.Action)
 	if ap.Question != "" {
 		s.foldPolicyQuestion(ctx, ap.Id, status, ap.DecidedBy)

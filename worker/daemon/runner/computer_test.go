@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -44,7 +43,7 @@ func TestAClickOrKeyWithoutAnIntentIsRefusedBeforeAnythingHappens(t *testing.T) 
 		{"computer_click", `{"x":1,"y":2,"intent":"maybe"}`},
 		{"computer_key", `{"keys":"enter"}`},
 	} {
-		res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: c.tool, Args: json.RawMessage(c.args)})
+		res := r.Tool(t.Context(), c.tool, json.RawMessage(c.args))
 		if !strings.HasPrefix(res.Error, "State the intent of this ") {
 			t.Errorf("%s %s answered %+v", c.tool, c.args, res)
 		}
@@ -52,7 +51,7 @@ func TestAClickOrKeyWithoutAnIntentIsRefusedBeforeAnythingHappens(t *testing.T) 
 	if len(asked(b)) != 0 || len(acted()) != 0 {
 		t.Errorf("a call with no intent reached the broker (%d) or the screen (%v)", len(asked(b)), acted())
 	}
-	res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: "computer_wave", Args: json.RawMessage(`{}`)})
+	res := r.Tool(t.Context(), "computer_wave", json.RawMessage(`{}`))
 	if res.Error != "unknown computer action wave" {
 		t.Errorf("an unknown action answered %+v", res)
 	}
@@ -71,7 +70,7 @@ func TestEveryHarnessAsksBeforeAComputerAction(t *testing.T) {
 			}}
 			r, acted := deskRun(t, b, harness, "Send")
 			click := json.RawMessage(`{"x":980,"y":720,"intent":"fill"}`)
-			if res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: "computer_click", Args: click}); res.Error != "Denied: no" {
+			if res := r.Tool(t.Context(), "computer_click", click); res.Error != "Denied: no" {
 				t.Fatalf("a denied click answered %+v", res)
 			}
 			if len(acted()) != 0 {
@@ -82,7 +81,7 @@ func TestEveryHarnessAsksBeforeAComputerAction(t *testing.T) {
 				t.Fatalf("asked %v", ap)
 			}
 			allow.Store(true)
-			if res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: "computer_key", Args: json.RawMessage(`{"keys":"enter","intent":"fill"}`)}); res.Error != "" {
+			if res := r.Tool(t.Context(), "computer_key", json.RawMessage(`{"keys":"enter","intent":"fill"}`)); res.Error != "" {
 				t.Fatalf("an allowed key answered %+v", res)
 			}
 			if !slices.Equal(acted(), []string{"key"}) {

@@ -81,6 +81,10 @@ type Service struct {
 	hostsSeen     map[string]bool
 	questionWaits map[string]chan *pb.Question
 	policy        policyFiles
+
+	// out is held while a card and its question go out, and while its end does. A card can be answered the moment it is
+	// there, and the answer has to be the last that the apps hear of both.
+	out sync.Mutex
 }
 
 func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, logger *slog.Logger, host Host) *Service {

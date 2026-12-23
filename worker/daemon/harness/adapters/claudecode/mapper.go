@@ -108,6 +108,9 @@ type line struct {
 			Status      string  `json:"status"`
 		} `json:"unifiedWindows"`
 	} `json:"rate_limit_info"`
+	// command_lifecycle
+	Command string `json:"command_uuid"`
+	State   string `json:"state"`
 	// result
 	IsError        bool    `json:"is_error"`
 	DurationMs     int64   `json:"duration_ms"`
@@ -154,6 +157,12 @@ func (m *mapper) line(raw []byte) {
 		m.assistant(l.Message.ID, l.Message.Content)
 	case "user":
 		m.user(l.Message.Content)
+	case "command_lifecycle":
+		// Only a message that was sent with an id has these lines.
+		if l.State == "started" {
+			m.flush()
+			m.out(harness.Item{Took: l.Command})
+		}
 	case "rate_limit_event":
 		if l.RateLimit != nil {
 			m.out(harness.Item{Usage: usageOf(l.RateLimit.Status, l.RateLimit.LimitType, l.RateLimit.ResetsAt, l.RateLimit.Windows)})

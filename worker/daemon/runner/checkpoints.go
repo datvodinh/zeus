@@ -137,8 +137,10 @@ func (r *run) pushBranch(ctx context.Context, b *pb.RunPushBranch) {
 // takes it to the broker's gate.
 func (r *run) pushEnv() []string {
 	env := r.gitEnv()
-	if r.egress != nil {
-		env = append(env, "http_proxy="+r.egress.URL)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.doors != nil {
+		env = append(env, "http_proxy="+r.doors.Proxy()["http_proxy"])
 	}
 	return env
 }

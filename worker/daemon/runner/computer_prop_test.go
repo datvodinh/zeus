@@ -8,7 +8,6 @@ import (
 
 	"pgregory.net/rapid"
 
-	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -76,7 +75,7 @@ func TestNoComputerActionSkipsPolicy(t *testing.T) {
 			"intent": rapid.SampledFrom(intents).Draw(rt, "intent"),
 		})
 		asks, acts := len(asked(b)), len(acted())
-		res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: "computer_" + action, Args: args})
+		res := r.Tool(t.Context(), "computer_"+action, args)
 		if len(asked(b)) != asks+1 {
 			rt.Fatalf("%s by %s asked %d times", action, r.a.Run.Harness, len(asked(b))-asks)
 		}

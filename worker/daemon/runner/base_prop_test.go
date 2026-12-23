@@ -25,7 +25,7 @@ func last(env []string, key string) string {
 // gets the run's proxy as this computer reaches it, and every other variable as the run has it.
 func TestTheBaseFetchUsesTheProxyThisComputerReaches(t *testing.T) {
 	keys := []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "NO_PROXY", "no_proxy", "GIT_CONFIG_COUNT", "GIT_TERMINAL_PROMPT", "STRIPE_API_KEY", "HOME"}
-	values := []string{"", "http://" + bridgeAddr, "http://127.0.0.1:41234", "127.0.0.1,::1", "*", "0", "sk_test_x"}
+	values := []string{"", "http://127.0.0.1:3128", "http://127.0.0.1:41234", "127.0.0.1,::1", "*", "0", "sk_test_x"}
 	envOf := func(t *rapid.T, label string) map[string]string {
 		return rapid.MapOf(rapid.SampledFrom(keys), rapid.SampledFrom(values)).Draw(t, label)
 	}

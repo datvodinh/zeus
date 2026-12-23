@@ -81,7 +81,7 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
   from what it was told. At the end everything heals, and then: every message was answered once, in order; every step
   and call was done once; every program that began a turn knew the whole journal; nobody waits.
 
-Run on 2026-12-23: 1,800,000 made-up stories, and 141 rules of the code taken out one at a time, each noticed by a test
+Run on 2026-12-23: 9,800,000 made-up stories, and 141 rules of the code taken out one at a time, each noticed by a test
 at the size that runs every time.
 
 ### What the core asks of the parts around it
@@ -95,10 +95,14 @@ Found by the stories. Each is a rule of the part that is named.
 | Keeper | To a daemon that comes back it says which calls and questions wait, and which texts its program has not read |
 | Keeper | `Record.Ms` counts from when the box was made. Its file is on the disk within a second; on an orderly shutdown of the computer it ends its program, writes that down and syncs |
 | Adapters | A program does nothing before its first text, also when it goes on with a session. It says when it has read a text (Claude Code: `command_lifecycle` "started", for a message sent with a `uuid`); one that cannot is not given texts in the middle of a turn |
+| Adapters | A program waits for an answer of ours longer than we do ourselves (`harness.ToolWait`). Gemini CLI does not: after ten minutes its call has failed, and the answer finds nobody |
 | Daemon | A box is heard to its last record before the agent is told that it is lost, and before it is told that it was found again |
 | Daemon | An older stay on the same computer ends first, its box heard to the end, and only then the next one begins; again and again while the disk is full |
 | Daemon | A folder goes back to what the journal says when a stay begins `Fresh`: another computer went on, so what was done here since is not the agent's |
 | Daemon | The project's files are written out before a turn is given, staged when it ended, and a checkpoint follows |
+| Daemon | `Prepare` always ends in `Ready`, and a `Shut` in `Lost`. Lines that did not arrive are sent again with `Online`. When a stay cannot begin, the project side is asked for it again |
+| Daemon | A call that is carried out on this computer and cannot be made twice, and that this daemon did not hear itself (`Call.Old`), is answered with "nobody knows whether this was done: look first" |
+| Daemon | One daemon at a time has the journals and the boxes. An update's trial runs beside the daemon that it replaces, so that one lets go of them first, and takes them back when the trial fails |
 | Project side | A stay is assigned with everything that waits. A stay that only heard of it later could be over before it did, and the next one too |
 | Project side | Whenever something is said, everything that waits goes out, in order, in one message: one item alone could overtake an older one that was lost |
 | Project side | At every hello of a computer it says how far it has the journal. That can be less than before |
@@ -112,28 +116,39 @@ Found by the stories. Each is a rule of the part that is named.
 
 | Order | Does |
 | --- | --- |
-| `from <n>` | Sends every record after `n`, then what waits and what was not read, then each new record |
-| `start` | Starts a program: the adapter's name and its `Spec`, with an id |
+| `from <n>` | Sends every record after `n`, then what waits and what was not read, then each new record. The newest connection is the one that counts |
+| `start` | Starts a program, with an id: harness, model and session, and beside them its opening, which is the rest of the adapter's `Spec`, the daemon's own environment and the program's keys |
 | `send`, `interrupt` | What `harness.Process` has, each with an id and done once. A `send` changes to its model first |
-| `reply` | Answers a call; what it says is in no record |
-| `hide` | The values to hide from now on |
+| `reply` | Answers a call or a question; what it says is in no record |
+| `let` | The values of the agent's connections from now on: the file a command reads them from, the keys, what to hide |
 | `have <n>` | The journal has the records up to `n`, so they can go |
 | `kill`, `shut` | Ends the program; ends the box |
 | `ping` | Answered at once. A keeper that does not is taken for hung and ended |
 
-Records: a program's items (as `harness.Item`), a text it has read, a call (tool, hook, host, approval, credential), a
-call that nobody waits for any more, an order that was carried out, a program's end. Each has its number and the
-milliseconds since the box was made.
+Records: a program's items (as `harness.Item`), a text it has read, a call or a question, one that nobody waits for any
+more, an order that was carried out, a program's end. Each has its number and the milliseconds since the box was made.
 
+- **Calls and questions.** A call of one of our tools is a record with its arguments, and the core has it answered. A
+  question (may this step happen, may this host be reached, which credential is for this repository) is a record
+  without them: what it asks goes to the daemon beside the record, again to each daemon that comes, and the daemon
+  answers with the broker's word.
+- **A program that does not read** holds whoever writes to it. Each program's orders are carried out one after another
+  on their own, and `kill` and `shut` wait for none of them.
+- **The file of records** is what the keeper sends from: JSON lines, in pieces of 1 MB, and a piece goes once the
+  journal has all of it. While no daemon listens it is synced every second. A box whose keeper is gone is read from
+  it to its last whole line.
 - **Its own control group.** On Linux with a user's systemd the daemon starts it with `systemd-run --user --scope`,
-  which needs no change to a unit that is already installed; ending it is `cgroup.kill`. Without systemd it is a
-  session of its own, and what it left behind is found by a variable in its environment. macOS: a session of its own,
-  which launchd leaves alone when a job ends. Windows: outside the job, with a job object of its own.
+  which needs no change to a unit that is already installed; ending it is `cgroup.kill`, and each program has a group
+  of its own in it. Without systemd it is a session of its own, and what it left behind is found by a variable in its
+  environment. macOS: a session of its own, which launchd leaves alone when a job ends. Windows: outside the job, with
+  a job object of its own.
 - **What a program talks to** moves with it: the tool socket (`hook`, `mcp`, `git-credential`), the egress proxy,
-  whose question for a new host is a call, the SSH agent. A push goes through the daemon as today: the keeper passes
-  its bytes on and has no credential to do it with.
+  whose question for a new host is a question of the program's, the SSH agent, the file with the values of its
+  connections. It is one package, `worker/daemon/doors`, taken out of `runner` and used by both cores. A push goes
+  through the daemon as today: the keeper passes its bytes on and has no credential to do it with.
 - **A box folder** in the state folder says what a daemon needs to go on: the stay, the program, the socket, the boot
   it is from. It is written before the program starts, and nothing secret is in it.
+- **Nobody comes.** A keeper that had no daemon and nothing new to write down for an hour ends itself.
 
 ### P4: threads on the new core
 

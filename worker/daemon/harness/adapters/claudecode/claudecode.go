@@ -30,7 +30,7 @@ func (Adapter) Name() string { return "claude-code" }
 // Binary is the CLI name.
 func (Adapter) Binary() string { return "claude" }
 
-// Start launches the session and sends the first prompt.
+// Start launches the session and sends the prompt, if there is one.
 func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
 	bin := s.Binary
 	if bin == "" {
@@ -109,9 +109,11 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	p := &proc{cmd: cmd, stdin: stdin, items: make(chan harness.Item, 256), dir: dir, stderr: &stderr, done: make(chan struct{})}
 	p.m = newMapper(p.emit)
 	go p.read(stdout)
-	if err := p.Send(ctx, s.Prompt); err != nil {
-		p.Kill()
-		return nil, err
+	if s.Prompt != "" {
+		if err := p.Send(ctx, s.Prompt); err != nil {
+			p.Kill()
+			return nil, err
+		}
 	}
 	return p, nil
 }
@@ -142,37 +144,41 @@ type proc struct {
 	stderr *strings.Builder
 	done   chan struct{}
 	err    error
-	model  string
 }
+
+var _ harness.Reader = (*proc)(nil)
 
 func (p *proc) Items() <-chan harness.Item { return p.items }
 
 func (p *proc) emit(it harness.Item) { p.items <- it }
 
-// Send writes one user message; Claude Code queues it as the next turn if one is running.
-func (p *proc) Send(_ context.Context, text string) error {
+// Send writes one user message; while a turn runs, Claude Code reads it at the next step.
+func (p *proc) Send(ctx context.Context, text string) error { return p.SendAs(ctx, "", text) }
+
+// SendAs names the message, so that Claude Code says when it reads it (mapper) and reads one that comes twice once.
+func (p *proc) SendAs(_ context.Context, id, text string) error {
 	msg := map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": []any{map[string]any{"type": "text", "text": text}}}}
-	b, _ := json.Marshal(msg)
-	p.wmu.Lock()
-	defer p.wmu.Unlock()
-	_, err := p.stdin.Write(append(b, '\n'))
-	return err
+	if id != "" {
+		msg["uuid"] = id
+	}
+	return p.write(msg)
 }
 
 // SetModel uses the stream-json control request; it applies from the next turn.
 func (p *proc) SetModel(_ context.Context, model string) error {
-	req := map[string]any{"type": "control_request", "request_id": fmt.Sprintf("m%d", time.Now().UnixNano()), "request": map[string]any{"subtype": "set_model", "model": model}}
-	b, _ := json.Marshal(req)
-	p.wmu.Lock()
-	defer p.wmu.Unlock()
-	p.model = model
-	_, err := p.stdin.Write(append(b, '\n'))
-	return err
+	return p.control("m", map[string]any{"subtype": "set_model", "model": model})
 }
 
 func (p *proc) Interrupt(_ context.Context) error {
-	req := map[string]any{"type": "control_request", "request_id": fmt.Sprintf("i%d", time.Now().UnixNano()), "request": map[string]any{"subtype": "interrupt"}}
-	b, _ := json.Marshal(req)
+	return p.control("i", map[string]any{"subtype": "interrupt"})
+}
+
+func (p *proc) control(id string, req map[string]any) error {
+	return p.write(map[string]any{"type": "control_request", "request_id": fmt.Sprintf("%s%d", id, time.Now().UnixNano()), "request": req})
+}
+
+func (p *proc) write(v any) error {
+	b, _ := json.Marshal(v)
 	p.wmu.Lock()
 	defer p.wmu.Unlock()
 	_, err := p.stdin.Write(append(b, '\n'))

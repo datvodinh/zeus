@@ -70,7 +70,7 @@ func TestARunIsAnsweredOnWhateverConnectionThereIs(t *testing.T) {
 			case what != "line":
 				got := make(chan string, 1)
 				waiting[strconv.Itoa(i)] = got
-				go func() { got <- askOnSocket(r.sock.Path(), what, i) }()
+				go func() { got <- askOnSocket(r.doors.Env()["DAEMON_SOCK"], what, i) }()
 			case end != nil:
 				end()
 				end = nil

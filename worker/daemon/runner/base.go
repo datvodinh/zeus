@@ -105,10 +105,10 @@ func (r *run) moveToBase(ctx context.Context, branch string) error {
 	ctx, cancel := context.WithTimeout(ctx, baseTimeout)
 	defer cancel()
 	var proxy map[string]string
-	if r.egress != nil {
-		proxy = r.egress.Env()
-	}
 	r.mu.Lock()
+	if r.doors != nil {
+		proxy = r.doors.Proxy()
+	}
 	env := baseEnv(os.Environ(), r.env, proxy)
 	r.mu.Unlock()
 	git := func(args ...string) (string, error) {

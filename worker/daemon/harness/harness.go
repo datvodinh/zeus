@@ -13,13 +13,17 @@ import (
 // waits for a person, whose own answer then comes first.
 const HookWait = 31 * time.Minute
 
+// ToolWait is how long a harness has to wait for one of our tools: longer than its MCP server does itself (mcpstdio),
+// whose own answer then comes first.
+const ToolWait = 36 * time.Minute
+
 // Spec says how to start one session.
 type Spec struct {
 	// Binary overrides the harness executable (tests point it at a fake).
 	Binary string
 	Cwd    string
 	Model  string
-	// Prompt is the first user message.
+	// Prompt is the first user message. A session without one does nothing before its first Send.
 	Prompt string
 	// Resume is a native session id to continue.
 	Resume string
@@ -74,11 +78,13 @@ type MCPServer struct {
 	Env     map[string]string
 }
 
-// Item is one thing a session produced: a stream event, a usage sample, or its native session id.
+// Item is one thing a session produced: a stream event, a usage sample, its native session id, or the id of a message
+// that it has read now (Reader).
 type Item struct {
 	Event   *pb.StreamEvent
 	Usage   *pb.Usage
 	Session string
+	Took    string
 }
 
 // Process is a running session.
@@ -95,6 +101,13 @@ type Process interface {
 	Kill()
 	// Wait returns when the process has exited.
 	Wait() error
+}
+
+// Reader is a Process that also reads in the middle of a turn, and says when it has read a message.
+type Reader interface {
+	Process
+	// SendAs is Send for a message with an id. One that is sent twice is read once.
+	SendAs(ctx context.Context, id, text string) error
 }
 
 // Adapter starts sessions of one harness.

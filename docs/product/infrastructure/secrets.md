@@ -128,17 +128,19 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 - **The run's file.** A connection's values reach an agent's run in a file, not its environment: the daemon
   writes them as `KEY='value'` lines to `<tmp>/av-<run>.env` (mode `0400`: the run's user may read it, nobody may
   write it), sets `CONNECTORS_FILE` to its path, and the brief names the file and its variables and says to source
-  it in the command that needs them (`set -a; . "$CONNECTORS_FILE"; set +a`) and never to print it. The daemon
-  deletes it when the lease runs out and when the run ends (revoking a connection cancels the runs that leased it);
-  a command that sources it then gets nothing, and one
+  it in the command that needs them (`set -a; . "$CONNECTORS_FILE"; set +a`) and never to print it. A lease is for
+  an hour. The daemon leases again when half of it is over, for as long as the run lasts, and writes the file anew.
+  It deletes the file when a lease runs out all the same, because the broker gave no other, and when the run ends
+  (revoking a connection cancels the runs that leased it); a command that sources it then gets nothing, and one
   already running keeps what it read. A script schedule keeps its values in its environment: the script is the
-  command (`worker/daemon/runner/envfile.go`, `worker/daemon/runenv`).
+  command (`worker/daemon/doors`, `worker/daemon/runner/connections.go`, `worker/daemon/runenv`).
 - **Redaction.** While a run has a file, the daemon's PreToolUse hook rewrites each Bash command Claude Code runs so
   its output, stderr too, passes through `daemon redact --file <file>` before the model reads it, keeping the
   command's exit status: each value of 4 characters or more shows as `[redacted NAME]`. The daemon redacts every
-  event it keeps for the transcript the same way, on every harness. Best effort: a value encoded or split passes. A
-  wrapped command runs in a subshell, so a `cd` in it does not carry to the next command, and its stderr comes
-  merged into its output. Other harnesses get no command rewrite, only the transcript's redaction.
+  event it keeps for the transcript the same way, on every harness, the steps on a desktop included. Best effort: a
+  value encoded or split passes. A wrapped command runs in a subshell, so a `cd` in it does not carry to the next
+  command, and its stderr comes merged into its output. Other harnesses get no command rewrite, only the
+  transcript's redaction.
 - **SSH keys.** A value that is an SSH private key (OpenSSH or PEM, without a passphrase), reaches the run
   through an SSH agent of its own, never as a variable: the daemon
   serves it on `<tmp>/ak-<run>.sock` (mode `0600`, gone when the run ends), sets `SSH_AUTH_SOCK`, and the brief names

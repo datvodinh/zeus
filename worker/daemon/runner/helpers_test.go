@@ -33,7 +33,7 @@ func TestMain(m *testing.M) {
 		os.Exit(makeFolderFor(job))
 	}
 	_ = os.Setenv("DAEMON_NO_SANDBOX", "1")
-	settleAfter = 0
+	settleAfter, renewAfter = 0, 10*time.Millisecond
 	os.Exit(m.Run())
 }
 

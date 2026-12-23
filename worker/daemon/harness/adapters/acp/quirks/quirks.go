@@ -5,6 +5,8 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+
+	"example.com/app/worker/daemon/harness"
 )
 
 // Agent is how one ACP agent starts and is set up apart from the person's own config.
@@ -24,7 +26,7 @@ type Agent struct {
 }
 
 // OpenCode keeps its data, config and cache under the run's home and takes its settings inline; a key is read from
-// a file named in the config ({file:…}), never from the environment.
+// a file named in the config ({file:…}), never from the environment. Without a limit of ours it gives a tool a minute.
 var OpenCode = Agent{
 	Name: "opencode", Binary: "opencode", Args: []string{"acp"},
 	KeyVars: map[string]string{
@@ -39,7 +41,8 @@ var OpenCode = Agent{
 		}
 		cfg := map[string]any{
 			"share": "disabled", "autoupdate": false,
-			"permission": map[string]any{"bash": "ask", "edit": "ask", "webfetch": "ask"},
+			"permission":   map[string]any{"bash": "ask", "edit": "ask", "webfetch": "ask"},
+			"experimental": map[string]any{"mcp_timeout": harness.ToolWait.Milliseconds()},
 		}
 		if noTools {
 			cfg["permission"] = map[string]any{"bash": "deny", "edit": "deny", "webfetch": "deny"}
