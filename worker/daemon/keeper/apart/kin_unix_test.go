@@ -25,25 +25,24 @@ func leads(pid int) bool {
 // One that goes on starting others is held before anything is ended, or there could always be one more.
 func TestOneThatGoesOnStartingOthers(t *testing.T) {
 	t.Parallel()
-	dir := t.TempDir()
-	cmd := as("starts", dir)
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
-	k := family(nobody, self(cmd.Process.Pid))
-	until(t, "some others", func() bool { return len(noted(dir)) > 10 })
-	k.mu.Lock()
-	k.hold()
-	k.mu.Unlock()
-	n := len(noted(dir))
-	time.Sleep(200 * time.Millisecond)
-	if now := len(noted(dir)); now != n {
-		t.Fatalf("there were %d, and then %d", n, now)
-	}
-	k.end()
-	if some := living(append(noted(dir), cmd.Process.Pid)); len(some) > 0 {
-		t.Fatalf("left: %v", some)
+	for range 8 {
+		t.Run("", func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			cmd := as("starts", dir)
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			k := family(nobody, self(cmd.Process.Pid))
+			t.Cleanup(func() { k.end(); _ = cmd.Wait() })
+			until(t, "some others", func() bool { return len(noted(dir)) > 10 })
+			k.end()
+			// One that was missed says so by then.
+			time.Sleep(300 * time.Millisecond)
+			if some := living(append(noted(dir), cmd.Process.Pid)); len(some) > 0 {
+				t.Fatalf("left: %v", some)
+			}
+		})
 	}
 }
 
@@ -99,5 +98,10 @@ func TestSomeProcessesAreNeverOurs(t *testing.T) {
 		if got := len(family(nobody, self(pid)).list()) == 1; got != want {
 			t.Errorf("%d: %v", pid, got)
 		}
+	}
+	k := family(nobody, self(os.Getppid()))
+	k.look()
+	if slices.Contains(k.list(), self(os.Getpid())) {
+		t.Error("this process, that comes from one that is ended")
 	}
 }

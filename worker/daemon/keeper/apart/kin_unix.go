@@ -56,7 +56,7 @@ func (k *kin) scan() (news bool) {
 		more = false
 		for pid, e := range t {
 			p := Proc{PID: pid, Start: e.start}
-			if e.dead || k.known[p] || e.parent != k.of && !k.known[Proc{PID: e.parent, Start: t[e.parent].start}] {
+			if e.dead || !p.ours() || k.known[p] || e.parent != k.of && !k.known[Proc{PID: e.parent, Start: t[e.parent].start}] {
 				continue
 			}
 			k.known[p] = true
@@ -72,33 +72,34 @@ func (k *kin) list() []Proc {
 	return slices.SortedFunc(maps.Keys(k.known), func(a, b Proc) int { return a.PID - b.PID })
 }
 
-// hold stops them all, for the moment: one that runs could start another while they are ended.
-func (k *kin) hold() map[Proc]bool {
+// hold stops them all, for the moment: one that runs could start another while they are ended. What it asked the system
+// for before that still comes, on macOS a while after the signal, and that can be one more process. So it takes ten looks
+// in a row that find nobody new.
+func (k *kin) hold() {
 	held := map[Proc]bool{}
-	for range 100 {
-		k.scan()
-		before := len(held)
+	for calm, looks := 0, 0; calm < 10 && looks < 200; calm, looks = calm+1, looks+1 {
+		if k.scan(); len(k.known) == 0 {
+			return
+		}
 		for p := range k.known {
-			if !held[p] && p.ours() {
+			if !held[p] {
 				_ = syscall.Kill(p.PID, syscall.SIGSTOP)
-				held[p] = true
+				held[p], calm = true, 0
 			}
 		}
-		if len(held) == before {
-			break
-		}
+		time.Sleep(5 * time.Millisecond)
 	}
-	return held
 }
 
 // end ends them, and returns when they are gone.
 func (k *kin) end() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	for p := range k.hold() {
-		_ = syscall.Kill(p.PID, syscall.SIGKILL)
-	}
+	k.hold()
 	for range 100 {
+		for p := range k.known {
+			_ = syscall.Kill(p.PID, syscall.SIGKILL)
+		}
 		if k.scan(); len(k.known) == 0 {
 			return
 		}

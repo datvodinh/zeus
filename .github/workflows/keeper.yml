@@ -54,6 +54,16 @@ jobs:
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
+      - name: temporary, how many looks it takes on macOS
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        continue-on-error: true
+        working-directory: worker/daemon/keeper/apart
+        run: |
+          for n in 1 2 3 5 10; do
+            sed -i '' -E "s/calm < [0-9]+/calm < $n/" kin_unix.go
+            echo "== $n looks"
+            go test -count=25 -run 'TestOneThatGoesOnStartingOthers$' . 2>&1 | cut -c1-150 | grep -E 'left|^ok|^FAIL|panic' | sort | uniq -c | sort -rn | head -20
+          done
   windows:
     runs-on: windows-latest
     timeout-minutes: 30
