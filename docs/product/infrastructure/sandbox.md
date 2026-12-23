@@ -4,7 +4,7 @@ Where agent work runs isolated, and how its network traffic leaves the worker.
 
 ## Network egress
 
-Code: `worker/daemon/egress`, `worker/daemon/runner/sandbox.go`.
+Code: `worker/daemon/egress`, `worker/daemon/doors/jail.go`.
 
 - Every run gets its own HTTP proxy (CONNECT for TLS, absolute URIs for plain HTTP). The proxy resolves DNS itself
   and asks the broker once per host. Every host is reachable except the block list; the first time a thread reaches
