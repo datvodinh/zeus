@@ -79,7 +79,7 @@ func TestNobodyWaitsForever(t *testing.T) {
 			b.say(person("m2", "two"))
 			b.next(Send)
 			b.hear(says("m:1", "done"), ends("completed", 5), state("idle"))
-		}, Usual.Hand, Send},
+		}, Usual.Hand, Kill},
 		{"a text that nobody read before the daemon was replaced", func(b *bench) {
 			inTurn(b)
 			b.say(person("m2", "two"))
@@ -87,7 +87,7 @@ func TestNobodyWaitsForever(t *testing.T) {
 			b.hear(says("m:1", "done"), ends("completed", 5), state("idle"))
 			b.load()
 			b.must(b.a.Found("box1", nil, []string{o.ID}))
-		}, Usual.Hand, Send},
+		}, Usual.Hand, Kill},
 		{"nothing to do", func(b *bench) {
 			inTurn(b)
 			b.wait(Usual.Idle + minute)

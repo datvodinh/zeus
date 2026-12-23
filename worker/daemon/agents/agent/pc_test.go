@@ -34,6 +34,7 @@ type pc struct {
 
 	blanks, empties int  // programs that come to nothing here, and turns
 	deaf, slow      bool // the next interrupt, the next step
+	late            bool // the next turn that a program begins by itself
 }
 
 // in runs something on this computer later, once it is awake.

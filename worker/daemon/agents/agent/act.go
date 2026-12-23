@@ -83,7 +83,7 @@ func (a *Agent) step() bool {
 		})
 		a.start()
 	case Give:
-		v.Quiet, v.Handed = 0, nil
+		v.Quiet = 0
 		text, known := "", p.Told > 0 && !p.Missed && !s.InTurn && len(s.Open) == 0
 		if known {
 			text = words(act.Items)

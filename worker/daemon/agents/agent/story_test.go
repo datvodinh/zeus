@@ -55,6 +55,7 @@ var strokes = []struct {
 	{"turns are empty", 2, func(_ *world, c *pc, arg int) { c.empties = 1 + arg%3 }},
 	{"interrupts are ignored", 1, func(_ *world, c *pc, _ int) { c.deaf = true }},
 	{"a step is long", 2, func(_ *world, c *pc, _ int) { c.slow = true }},
+	{"a turn begins late", 3, func(_ *world, c *pc, _ int) { c.late = true }},
 }
 
 func drawStory(most int) *rapid.Generator[*story] {
@@ -120,7 +121,7 @@ func (w *world) heal() {
 	w.say("*** nothing breaks any more")
 	w.calm = true
 	for _, c := range w.pcs {
-		c.bare, c.blanks, c.empties, c.deaf, c.slow, c.disk.full = 0, 0, 0, false, false, false
+		c.bare, c.blanks, c.empties, c.deaf, c.slow, c.late, c.disk.full = 0, 0, 0, false, false, false, false
 	}
 	for end := w.now + 10*60*minute; !w.rests(); w.step() {
 		w.side.resume()
