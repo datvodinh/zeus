@@ -20,7 +20,7 @@ and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
 | `TestSpeedOpenLongThread` | A new device opening a long thread: `subscribe` from seq 0 until the answer, over a seeded thread (default 20,064 events: streamed thoughts and answers, tool calls with output). `open_thread.fold_print` is a fingerprint of the folded result; a change to replay must leave it the same |
 | `TestSpeedIngest` | The broker taking in live output on the coordinator socket: one event per call (a streaming reply) and 200 per call (a burst) |
 | `TestSpeedChatSend` | Your message: `chat.send` until it is back on the chat stream |
-| `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the host process starting, its tools connecting, the text streaming back |
+| `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the text streaming back. Of its ten messages only the first starts the host's program |
 | `TestSpeedStartThread` | Your message until the thread exists, and until its agent's first words on a paired machine |
 | `TestSpeedStartup` | The broker from start until `/v1/health` answers, on a migrated database |
 
@@ -69,9 +69,9 @@ have, so it is not used.
 ## Where the time is
 
 - The system's own share of a turn is small: about 30 to 45 ms before a reply's first words and under 200 ms before a new
-  thread's. What you wait for in practice is the model and the harness CLI starting (the coordinator starts its host
-  process again for every wake, see [agents/coordinator.md](../product/agents/coordinator.md#wakes)). Keeping that process warm between wakes is the
-  one change left that a person would feel on every message; it is not built.
+  thread's. What you wait for in practice is the model, and the harness CLI where it has to start: for a new thread, and
+  for your first message to a coordinator after a while. Between your messages its program stays open
+  ([agents/coordinator.md](../product/agents/coordinator.md#wakes)).
 - A single write (one event, one chat message) is one Postgres commit with a disk flush: 2 to 6 ms. Turning the flush
   off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.
 - Opening a thread costs about 18 µs per stored event, and a stream stores every delta of every streamed message

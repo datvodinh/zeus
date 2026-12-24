@@ -75,8 +75,10 @@ Every event that needs the coordinator becomes a **wake**: a row in `wakes` with
 envelope `{kind, id, from, trust, name, text}`. The project side (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
 machine, **one running wake per project**, so a project's turns never overlap. Your own words (`principal` below) come
 before news, and otherwise the oldest first. A turn lives through the loss of its machine's
-connection and through a restart of its daemon ([below](#when-something-ends-during-a-turn)). The host's CLI is started
-again for every wake, so each reply waits for it to start; nothing keeps it warm between wakes.
+connection and through a restart of its daemon ([below](#when-something-ends-during-a-turn)). The host's program stays
+open between wakes, so a reply does not wait for it to start. Without a wake it closes after the time that its machine
+keeps idle sessions ([workers.md](../infrastructure/workers.md#settings)), and the next wake starts one that goes on from
+the journal.
 
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |

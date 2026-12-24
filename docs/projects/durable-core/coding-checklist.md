@@ -135,8 +135,8 @@ Left out, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harn
       before its end; the talk needed it whole. Tests: T.40, T.57. 2026-12-24.
 - [ ] P9.5 The old parts deleted, by the list in [plan.md](plan.md#p9-moving-over). After a week in which no project
       needed them.
-- [x] P9.6 An audit of the whole: what was written twice is written once, and what nothing ran any more is gone (about
-      1,300 lines). 2026-12-25.
+- [x] P9.6 An audit of the whole: what was written twice is written once, and what nothing ran any more is gone (160
+      lines less, without tests and generated code). 2026-12-25.
 
 ## Finish
 
