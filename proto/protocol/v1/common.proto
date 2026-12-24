@@ -172,8 +172,8 @@ message Machine {
   string name = 2;
   // computer | code | capability | coordinator (runs coordinators only)
   string role = 3;
-  reserved 4, 32;
-  reserved "env", "agents";
+  reserved 4;
+  reserved "env";
   string os = 5;
   string arch = 6;
   repeated string apps = 7;
@@ -221,7 +221,8 @@ message Machine {
   repeated SetupItem setup = 30;
   // What you set for it on its page. Unset for a daemon too old to take any.
   MachineSettingsState settings = 31;
-  // Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay.
+  // Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+  bool agents = 32 [deprecated = true];
   bool all_agents = 33;
 }
 

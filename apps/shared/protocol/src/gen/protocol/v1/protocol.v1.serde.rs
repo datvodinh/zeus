@@ -22346,6 +22346,9 @@ impl serde::Serialize for Machine {
         if self.settings.is_some() {
             len += 1;
         }
+        if self.agents {
+            len += 1;
+        }
         if self.all_agents {
             len += 1;
         }
@@ -22444,6 +22447,9 @@ impl serde::Serialize for Machine {
         if let Some(v) = self.settings.as_ref() {
             struct_ser.serialize_field("settings", v)?;
         }
+        if self.agents {
+            struct_ser.serialize_field("agents", &self.agents)?;
+        }
         if self.all_agents {
             struct_ser.serialize_field("allAgents", &self.all_agents)?;
         }
@@ -22494,6 +22500,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "fingerprint",
             "setup",
             "settings",
+            "agents",
             "all_agents",
             "allAgents",
         ];
@@ -22530,6 +22537,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Fingerprint,
             Setup,
             Settings,
+            Agents,
             AllAgents,
             __SkipField__,
         }
@@ -22583,6 +22591,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "fingerprint" => Ok(GeneratedField::Fingerprint),
                             "setup" => Ok(GeneratedField::Setup),
                             "settings" => Ok(GeneratedField::Settings),
+                            "agents" => Ok(GeneratedField::Agents),
                             "allAgents" | "all_agents" => Ok(GeneratedField::AllAgents),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
@@ -22633,6 +22642,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut fingerprint__ = None;
                 let mut setup__ = None;
                 let mut settings__ = None;
+                let mut agents__ = None;
                 let mut all_agents__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -22820,6 +22830,12 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             settings__ = map_.next_value()?;
                         }
+                        GeneratedField::Agents => {
+                            if agents__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("agents"));
+                            }
+                            agents__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::AllAgents => {
                             if all_agents__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("allAgents"));
@@ -22862,6 +22878,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     fingerprint: fingerprint__.unwrap_or_default(),
                     setup: setup__.unwrap_or_default(),
                     settings: settings__,
+                    agents: agents__.unwrap_or_default(),
                     all_agents: all_agents__.unwrap_or_default(),
                 })
             }

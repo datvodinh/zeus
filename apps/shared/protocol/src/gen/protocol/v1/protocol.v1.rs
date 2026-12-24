@@ -1371,7 +1371,10 @@ pub struct Machine {
     /// What you set for it on its page. Unset for a daemon too old to take any.
     #[prost(message, optional, tag="31")]
     pub settings: ::core::option::Option<MachineSettingsState>,
-    /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay.
+    /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+    #[deprecated]
+    #[prost(bool, tag="32")]
+    pub agents: bool,
     #[prost(bool, tag="33")]
     pub all_agents: bool,
 }
