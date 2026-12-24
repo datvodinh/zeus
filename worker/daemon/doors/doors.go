@@ -202,7 +202,7 @@ func (d *Doors) Close() {
 		d.lapse.Stop()
 	}
 	if d.c.File {
-		_ = os.Remove(d.File())
+		runenv.RemoveFile(d.File())
 	}
 	if d.keys != nil {
 		d.keys.Close()

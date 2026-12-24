@@ -3,7 +3,6 @@ package doors
 import (
 	"fmt"
 	"maps"
-	"os"
 	"slices"
 	"time"
 
@@ -99,13 +98,16 @@ func (d *Doors) write(values map[string]string, until time.Time) error {
 	if err := runenv.WriteFile(d.File(), values); err != nil {
 		return err
 	}
+	if d.lapse != nil {
+		d.lapse.Stop()
+	}
 	var t *time.Timer
 	if !until.IsZero() {
 		t = time.AfterFunc(time.Until(until), func() {
 			d.mu.Lock()
 			defer d.mu.Unlock()
 			if d.lapse == t {
-				_ = os.Remove(d.File())
+				runenv.RemoveFile(d.File())
 			}
 		})
 	}

@@ -66,13 +66,13 @@ func TestFileProposeFromTheWorktree(t *testing.T) {
 		proposals[1]["is_error"] != true || !strings.Contains(proposals[1]["result"].(string), "rebase onto the integration branch") {
 		t.Fatalf("file_propose calls %v", proposals)
 	}
-	accepted := 0
-	for _, call := range kit.Calls(c.Calls(), "mcp") {
-		if call["tool"] == "files_review" {
-			accepted += strings.Count(call["result"].(string), `"status":"accepted"`)
+	stack.Eventually(t, 10*time.Second, "the coordinator to have accepted two", func() bool {
+		accepted := 0
+		for _, call := range kit.Calls(c.Calls(), "mcp") {
+			if call["tool"] == "files_review" {
+				accepted += strings.Count(call["result"].(string), `"status":"accepted"`)
+			}
 		}
-	}
-	if accepted != 2 {
-		t.Fatalf("%d proposals accepted, want 2", accepted)
-	}
+		return accepted == 2
+	})
 }
