@@ -179,15 +179,12 @@ func (a Adapter) open(ctx context.Context, s harness.Spec) (*proc, bool, error) 
 		}
 	}
 	if p.session == "" {
-		var res struct {
-			ID     string      `json:"sessionId"`
-			Models *sessModels `json:"models"`
-		}
+		var res session
 		if err := p.c.Call(sctx, "session/new", map[string]any{"cwd": s.Cwd, "mcpServers": servers}, &res); err != nil {
 			p.Kill()
 			return nil, false, p.why(err)
 		}
-		p.session, p.listed = res.ID, res.Models
+		p.session, p.listed = res.ID, res.models()
 		return p, true, nil
 	}
 	return p, false, nil

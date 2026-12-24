@@ -211,6 +211,10 @@ func (t *talk) became() string {
 	return b.String()
 }
 
+// sayAgain asks for words as if they were the first: a program can put an answer of its own into the session of a turn
+// that was cut off, and an agent that takes it for its own tells the person about it.
+const sayAgain = "so say again what still matters, as if for the first time.\n"
+
 // unread is what a program that goes on with a loose session is told about its own last words.
 func (t *talk) unread() string {
 	p := t.s.Program
@@ -221,9 +225,9 @@ func (t *talk) unread() string {
 	switch {
 	case len(last) > 0:
 	case !t.s.wasThere():
-		return "Nobody has read what you said in this session, so say again what still matters.\n"
+		return "Nobody has read what you said in this session, " + sayAgain
 	case len(t.s.Open) > 0:
-		return "Nobody has read what you said about what you were working on, so say again what still matters.\n"
+		return "Nobody has read what you said about what you were working on, " + sayAgain
 	default:
 		return ""
 	}
@@ -231,7 +235,7 @@ func (t *talk) unread() string {
 	for _, k := range last[max(0, len(last)-3):] {
 		out += cut(t.entries[k].text, stepMax) + "\n"
 	}
-	return out + "Nobody has read what you said after them, so say again what still matters.\n"
+	return out + "Nobody has read what you said after them, " + sayAgain
 }
 
 // away are the steps of programs that are gone whose results are still to come.

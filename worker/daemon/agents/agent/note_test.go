@@ -38,7 +38,7 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 	const (
 		cutOff   = "The last turn was cut off before its end"
 		underWay = "This step is under way, and its result comes as a message. Do not do it again: "
-		unread   = "Your last words that reached the app are:\nI begin with the floor.\nThe floor is done.\nNobody has read what you said after them, so say again"
+		unread   = "Your last words that reached the app are:\nI begin with the floor.\nThe floor is done.\nNobody has read what you said after them, so say again what still matters, as if for the first time."
 		noMore   = "[the app] The turn ended before this step did, so its result does not come any more. Look before you do it again: "
 	)
 	for _, c := range []struct {

@@ -101,7 +101,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [x] T.55 A coordinator is done with each thing once. Result: 2026-12-24, 1,000 stories; two faults were found with them.
 - [x] T.56 The coordinator hears once of a thread that is done. Result: 2026-12-24. Before, it did not in 30 of the 139
       places where the project side was stopped.
-- [ ] T.37 `AGENT_CORE=1 go test ./chat`, unchanged. Result:
+- [x] T.37 `AGENT_CORE=1 go test ./chat`, unchanged. Result: 2026-12-24, on both cores. What the tests check is as it was;
+      the older daemon of the schema tests now runs with the core of its time.
 
 ## P8: commands that outlive the harness
 
@@ -116,5 +117,11 @@ One test run per item. Authoritative for test state. Each test's name and behavi
       which half begin with such an agent. They found that a program which was never given a turn made its session count
       as one with words that nobody has read.
 - [ ] T.P9 `mise run e2e`, and once more with `AGENT_CORE=0`: every end-to-end test. Result:
-- [ ] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest
-      models. Result:
+- [x] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest
+      models. Result: 2026-12-24, on Linux. Claude Code 2.1.336, OpenCode 1.19.6 and Codex 0.179.0 (which ran with a
+      scripted model, as it was not signed in): a command goes on through a restart and runs once, and after a power
+      cut the agent does only what is missing. After each switch and each move the agent knew what the one before it had
+      been told and what its commands had printed. Claude Code as the coordinator went through a restart, a power cut
+      and a switch to OpenCode and back. Two things were found: with this OpenCode the list of models was empty, and
+      Claude Code writes an answer of its own into the session of a turn that was cut off, of which an agent once spoke
+      to the person. Gemini CLI and Grok Build were not tried.

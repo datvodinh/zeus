@@ -236,7 +236,7 @@ runs use. The one exception is the daemon's own computer-use agent, which has no
 | --- | --- | --- |
 | Claude Code | `control_request` `initialize` before any turn (`claude -p --input-format stream-json …`) | `models[]`: `value`, `displayName`, `description`, `supportedEffortLevels`; the first is `default` (the CLI's pick). Signed out it lists only the aliases |
 | Codex | `model/list` on `codex app-server` (paged by `nextCursor`), after signing in with `OPENAI_API_KEY` when Codex runs on a key | `data[]`: `id`, `displayName`, `description`, `hidden`, `isDefault`, `supportedReasoningEfforts`, `defaultReasoningEffort`. Signed out it lists what the CLI ships with, signed in the account's own list |
-| OpenCode, Gemini CLI, Grok Build | ACP `session/new` (unstable `models` in the result), after `authenticate` | `availableModels[]` (`modelId`, `name`) and `currentModelId`. OpenCode lists effort variants as `provider/model/effort`; they fold into the model's `efforts`, and its names `Provider/Model` split into `provider` and `name` |
+| OpenCode, Gemini CLI, Grok Build | ACP `session/new`, after `authenticate`: `models` in the result, or with a newer agent the option of the category `model` in `configOptions` | `availableModels[]` (`modelId`, `name`) and `currentModelId`, or the option's `options[]` (`value`, `name`; also in groups) and `currentValue`. An older OpenCode lists effort variants as `provider/model/effort`; they fold into the model's `efforts`. Its names `Provider/Model` split into `provider` and `name` |
 
 **Probe.** `models.list {harness, refresh}` answers at once with the stored `Models` (`models[]`, `fetched_ms`,
 `cli_version`, `login`, `machine_name`, `error`). When the list is missing, older than an hour, or `refresh` is set,

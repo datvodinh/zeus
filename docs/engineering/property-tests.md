@@ -191,6 +191,7 @@ test too, so they stay true.
 | However many threads need the computer's clone of a repository at the same time, and whichever fetch fails or whoever gives up waiting, each gets it as origin was at some time after it asked, one fetch runs at a time, and none is made that nobody needs | `gitclone.TestThoseWhoNeedACloneAtTheSameTimeShareAFetch` (`worker/daemon/utils/gitclone`) |
 | Whatever is said to a coordinator that has a journal, wherever its project goes, whichever computer goes away, loses everything or cannot begin, and whenever the project's side is stopped, it is done with each thing that woke it once, what you wrote comes before news, and the chat has each of its words once and in order | `chat.TestACoordinatorIsDoneWithEachThingOnce` (Postgres) |
 | Whichever is the last thing that the project's side stores while a computer tells it that a thread is done or could not begin, the coordinator hears of it once | `threads.TestTheCoordinatorHearsOnceOfAThreadThatIsDone` (Postgres) |
+| Whether an agent reports its models in a field of their own or among the options of a session, in groups or not, the same models are listed | `acp.TestModelsAreTheSameHoweverReported` (`worker/daemon/harness/adapters/acp`) |
 | However a project's rows are sized, the batches it is carried in hold every row once and in order, none is empty, and a batch is over the size limit only when it is one row | `carry.TestPiecesKeepEveryRowInOrder` |
 
 No bug fix so far was in the Rust core, so there are no proptest tests yet. The first one brings the library with it.
