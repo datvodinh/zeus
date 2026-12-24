@@ -311,7 +311,7 @@ The Mac's window and the wide web draw the desk for a pointer and a keyboard
 | Dense Settings rows | A label and its control in two columns, the Mac's small switch | The Mac's tabs are the system's form, and General's rows take its inset. Appearance and Backup keep the iPhone's grouped cards, and the web's tabs its grouped rows |
 | The Mac's popovers | A popover's own layout: a plain title, no round Close | Project Settings and the model picker open as popovers at their controls, holding the pages the iPhone's sheets hold (the model picker keeps its round Close and its header) |
 | An iPad's desk | The same desk at touch sizes | Unchanged by design: 306 sidebar that does not drag, the centered capsule, the one-row message box, Inbox pushing its pages |
-| Tests on the Mac | Every new part checked by a run | The widths, the next project and the sizes are unit-tested (`AppRulesTests`), and the picture run takes the window, Settings' tabs, the dialogs, the pane's Files, Details in the pane and the two popovers (`mac_pictures_desk.py`). The pointer's bar, the menu bar's new commands, the sidebar's drag and its arrow keys have no UI test: `MacKeyboardTests` and its like still wait for a Test action on `AppMac` |
+| Tests on the Mac | Every new part checked by a run | The widths, the next project and the sizes are unit-tested (`AppRulesTests`), and the picture run takes the window, Settings' tabs, the dialogs, the pane's pages, the popovers and the windows of their own (`e2e/apple/mac/flows/`). The pointer's bar, the menu bar's new commands, the sidebar's drag and its arrow keys have no UI test: `MacKeyboardTests` and its like still wait for a Test action on `AppMac` |
 
 ## Pictures of a computer's own screen (2026-12-22)
 

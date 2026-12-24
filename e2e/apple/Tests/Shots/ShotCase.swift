@@ -87,11 +87,9 @@ class WorldCase: ShotCase {
     private struct Kept {
         let broker: Broker
         let cookie: String
-        let world: World
     }
 
     private static var kept: Kept?
-    var world: World { Self.kept?.world ?? World() }
     override var arguments: [String] { ["-gettingStarted", "done"] }
 
     override func setUp() async throws {
@@ -103,7 +101,8 @@ class WorldCase: ShotCase {
         }
         try await super.setUp()
         guard let broker else { return }
-        Self.kept = Kept(broker: broker, cookie: cookie, world: try await broker.world())
+        try await broker.world()
+        Self.kept = Kept(broker: broker, cookie: cookie)
     }
 
     override func tearDown() async throws {

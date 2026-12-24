@@ -93,7 +93,7 @@ three hours: use `full` for the whole suite). Each input below narrows it. `appl
 | Input | Effect |
 | --- | --- |
 | `full` | The whole iPhone suite in six parts, as the weekly run does |
-| `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `DeskTests`, `WideTests` and `LiveScreenTests` |
+| `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `DeskTests`, `WideTests` and `LiveScreenTests`. With `mac_pictures`, the boards to take: the files in `e2e/apple/mac/flows/`, e.g. `desk settings` |
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner |
 | `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
 | `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests |

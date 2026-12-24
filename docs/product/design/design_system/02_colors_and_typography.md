@@ -125,7 +125,7 @@ gray). They mark which project, never a state.
   1 on it) and refuses a hex value, `rgb(...)`, `.white`, `.black` or `Color(red:)` outside `Theme.swift`,
   `Palette.swift`, `theme.css` and generated files. SwiftLint's `theme_colors_only` says the same on the Mac.
   `e2e/apple/Tests/Appearance` and `apps/pwa/e2e/tests/appearance.spec.ts` check that a change moves no frame and is kept,
-  and take the review pictures in dark and light; the Mac's picture run (`e2e/apple/mac_pictures.py`) takes every board
+  and take the review pictures in dark and light; the Mac's picture run (`e2e/apple/mac/pictures.py`) takes every board
   in both.
 
 ## Typography

@@ -195,7 +195,7 @@ jobs:
         run: command -v agent-desktop || npm install -g agent-desktop@1.4.1
       - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
         if: github.event.inputs.mac_pictures == 'true'
-        run: python3 e2e/apple/mac_pictures.py --check
+        run: python3 e2e/apple/mac/pictures.py --check
       - uses: ./.github/actions/tools
       # Lint and the unit tests run here, in the first part: as jobs of their own each waited for a Mac as long as
       # the tests did. A failure is kept for the last step, so the build and the UI tests still run.
@@ -428,7 +428,7 @@ jobs:
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
           E2E_WEB_STACK="$STACK" MAC_APP="$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" \
-            MAC_PICTURES_OUT="$RUNNER_TEMP/mac-pictures" python3 e2e/apple/mac_pictures.py
+            MAC_PICTURES_OUT="$RUNNER_TEMP/mac-pictures" MAC_PICTURES_ONLY="$IN_ONLY" python3 e2e/apple/mac/pictures.py
       - name: Stop the web stack
         if: always() && env.BUILD_ONLY != 'true'
         run: |

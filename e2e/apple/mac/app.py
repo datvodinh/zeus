@@ -1,0 +1,124 @@
+"""The built Mac app, running in the background against one broker and driven only through accessibility."""
+
+import json
+import os
+import signal
+import subprocess
+import time
+
+from screen import screen
+from tool import APP, OUT, START, Skip, ad, look, note, picture, until
+
+# The design's pictures of the Mac are this large.
+SIZE = "1280x800"
+
+
+def running():
+    run = subprocess.run(["pgrep", "-n", "-f", f"{APP}/Contents/MacOS/"], capture_output=True, text=True, check=False)
+    return int(run.stdout.strip() or 0)
+
+
+class App:
+    def __init__(self, broker, **extra):
+        env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie, "E2E_APPEARANCE": look[0],
+               "E2E_WINDOW": SIZE, **extra}
+        cmd = ["open", "-g", "-n", "-a", str(APP)]
+        for k, v in env.items():
+            cmd += ["--env", f"{k}={v}"]
+        subprocess.run(cmd, check=True)
+        self.pid = until("the app to start", 30, running)
+        self.window = until("the app's window", 40, lambda: next(iter(self.windows()), None))
+        self.ready()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        try:
+            os.kill(self.pid, signal.SIGTERM)
+        except OSError:
+            pass
+        try:
+            until("the app to quit", 15, lambda: running() != self.pid)
+        except Skip:
+            os.kill(self.pid, signal.SIGKILL)
+            time.sleep(1)
+
+    def ready(self):
+        """Waits until the window answers through accessibility. A slow start leaves what the app was doing
+        (`sample`, read only) and the screen's state beside the pictures."""
+        began = time.time()
+        answers = lambda: ad("snapshot", *self.scope(self.window), "-i", "--compact", "--timeout-ms", "20000", check=False).get("ok")
+        try:
+            until("the window to answer", 20, answers)
+        except Skip:
+            cpu = subprocess.run(["ps", "-o", "%cpu=,etime=", "-p", str(self.pid)], capture_output=True, text=True, check=False)
+            note(f"slow window: {screen()}; cpu and age: {cpu.stdout.strip()}")
+            subprocess.run(["sample", str(self.pid), "2", "-file", str(OUT / f"slow-{int(began - START)}.txt")],
+                           capture_output=True, check=False, timeout=60)
+            self.tree(f"slow-{int(began - START)}")
+            until("the window to answer", 160, answers)
+        note(f"window answers after {int(time.time() - began)} s")
+
+    def windows(self):
+        """This instance's windows, the largest first (a sheet or a popover is a smaller window of its own)."""
+        mine = []
+
+        def walk(x):
+            if isinstance(x, dict):
+                if x.get("pid") == self.pid and "id" in x:
+                    mine.append(x)
+                for v in x.values():
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+
+        walk(ad("list-windows", check=False).get("data"))
+        area = lambda w: (w.get("bounds") or {}).get("width", 0) * (w.get("bounds") or {}).get("height", 0)
+        return sorted(mine, key=area, reverse=True)
+
+    def scope(self, window):
+        return ["--window-id", window["id"]] + (["--app", window["app_name"]] if window.get("app_name") else [])
+
+    def matches(self, id="", window=None, name="", role=""):
+        args = ["find", *self.scope(window or self.window)]
+        for flag, value in (("--native-id", id), ("--name", name), ("--role", role)):
+            if value:
+                args += [flag, value]
+        return (ad(*args, "--limit", "50", check=False).get("data") or {}).get("matches") or []
+
+    def wait(self, what, seconds, check):
+        try:
+            return until(what, seconds, check)
+        except Skip:
+            self.tree(what.replace(" ", "-").replace("/", "-"))
+            raise
+
+    def see(self, id="", seconds=30, window=None, name=""):
+        return self.wait(id or name, seconds, lambda: self.matches(id, window, name))
+
+    def held(self, id, seconds=20):
+        """The window that holds this: a sheet and a popover are windows of their own."""
+        return self.wait(id, seconds, lambda: next((w for w in self.windows() if self.matches(id, w)), None))
+
+    def click(self, id="", words="", seconds=20, window=None, name="", role=""):
+        """Presses the first match whose name has these words (its accessibility press: no pointer, no focus)."""
+        refs = lambda: [m["ref_id"] for m in self.matches(id, window, name, role) if m.get("ref_id") and words in (m.get("name") or "")]
+        ad("click", self.wait(f"{id or name} {words}".strip(), seconds, refs)[0])
+
+    def write(self, id, words, window=None):
+        ad("set-value", self.see(id, 10, window)[0]["ref_id"], words)
+
+    def tree(self, name):
+        """What the window offers, kept beside the pictures when a wait finds nothing."""
+        env = ad("snapshot", *self.scope(self.window), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000", check=False)
+        (OUT / f"{name}-{look[0]}-tree.json").write_text(json.dumps(env, indent=1))
+
+    def shot(self, board, settle=1.5, window=None):
+        """The app's windows, the largest first, or only the given one. One that closes meanwhile is let go."""
+        time.sleep(settle)
+        for i, w in enumerate([window] if window else self.windows()):
+            path = OUT / picture(board, i)
+            if ad("screenshot", *self.scope(w), str(path), check=i == 0).get("ok"):
+                note(f"picture: {path.name} {w.get('bounds')}")

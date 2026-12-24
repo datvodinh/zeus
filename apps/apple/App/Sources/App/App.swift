@@ -48,12 +48,21 @@ struct MainApp: App {
         #if os(macOS)
             .windowToolbarStyle(.unified(showsTitle: false))
             .windowResizability(.contentMinSize)
-            .defaultSize(width: 1440, height: 900)
+            .defaultSize(size)
         #endif
         #if os(macOS)
             MacScenes(model: model, nav: nav)
         #endif
     }
+
+    #if os(macOS)
+        private var size: CGSize {
+            #if DEBUG
+                if let asked = TestLaunch.window(ProcessInfo.processInfo.environment) { return CGSize(width: asked.width, height: asked.height) }
+            #endif
+            return CGSize(width: 1440, height: 900)
+        }
+    #endif
 
     private var enrolls: Bool { model.authState?.signedIn == true && model.authState?.deviceKey != true }
 

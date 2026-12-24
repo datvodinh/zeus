@@ -36,6 +36,9 @@ struct MachinePage: View {
             }
         }
         .onChange(of: m?.status) { was, now in if was == "pending", now == nil { nav.leave(.machine(id)) } }
+        #if DEBUG
+            .task(id: id) { if part == .main, TestLaunch.machineDetails(ProcessInfo.processInfo.environment) { nav.open(.machineDetails(id)) } }
+        #endif
     }
 
     @ViewBuilder private func page(_ m: MachineVm) -> some View {

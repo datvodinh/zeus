@@ -1,6 +1,6 @@
-/// What a Debug launch from the end-to-end runs asks for (`TestHooks`, `MacWindow`, `Push`): the look, the windows the
-/// Mac's picture run opens at launch, since it may open no menu and send no key (e2e/apple/mac_pictures.py), and
-/// whether the app asks to send notifications.
+/// What a Debug launch from the end-to-end runs asks for (`TestHooks`, `DeskWindow`, `Push`): the look, the windows and
+/// the pages the Mac's picture run opens at launch, since it may open no menu and send no key
+/// (e2e/apple/mac/pictures.py), and whether the app asks to send notifications.
 public enum TestLaunch {
     /// The app's three looks, named as `AppearanceMode` names them.
     public enum Look: String, CaseIterable, Sendable {
@@ -29,6 +29,15 @@ public enum TestLaunch {
     /// `E2E_THREAD_DETAILS` "1" opens a thread's Details with the thread, since the picture run may open no menu.
     public static func threadDetails(_ env: [String: String]) -> Bool {
         env["E2E_THREAD_DETAILS"] == "1"
+    }
+
+    public static func machineDetails(_ env: [String: String]) -> Bool {
+        env["E2E_MACHINE_DETAILS"] == "1"
+    }
+
+    public static func window(_ env: [String: String]) -> (width: Double, height: Double)? {
+        let sides = (env["E2E_WINDOW"] ?? "").split(separator: "x").compactMap { Double($0) }
+        return sides.count == 2 ? (sides[0], sides[1]) : nil
     }
 
     /// `E2E_NO_NOTIFICATIONS` "1" keeps the app from asking: the system's alert would take a test's next tap whenever it

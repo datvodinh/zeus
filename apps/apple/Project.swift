@@ -11,7 +11,7 @@ let teamId = Environment.appleTeamId.getString(default: "")
 // TUIST_BROKER_HOSTS; none by default. Others use the broker's passkey page in a browser sheet.
 let brokerHosts = Environment.brokerHosts.getString(default: "")
     .split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-// The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, e2e/apple/mac-pictures.sh),
+// The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, e2e/apple/mac/pictures.sh),
 // so a test run never reads or writes what the installed app saved. Empty everywhere else.
 let macBundleSuffix = Environment.macBundleSuffix.getString(default: "")
 let appGroup = "group.\(bundlePrefix).shared"
