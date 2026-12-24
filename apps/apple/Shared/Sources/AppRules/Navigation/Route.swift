@@ -67,8 +67,6 @@ public struct FileSpot: Hashable, Codable, Sendable {
 public enum ChangeTarget: Hashable, Codable, Sendable {
     case pull(project: String, repo: String, number: Int32, stream: String)
     case work(thread: String)
-
-    public var isPull: Bool { if case .pull = self { true } else { false } }
 }
 
 public enum PhoneTab: Hashable, CaseIterable, Sendable {

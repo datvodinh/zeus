@@ -79,12 +79,7 @@ struct FmtTests {
         #expect(Fmt.offSince(0, now: now) == "Offline")
     }
 
-    @Test func names() {
-        #expect(Fmt.initials("Ada Lovelace") == "AL")
-        #expect(Fmt.initials("ada") == "AD")
-        #expect(Fmt.initials("  grace  hopper  ") == "GH")
-        #expect(Fmt.initials("x") == "X")
-        #expect(Fmt.initials("").isEmpty)
+    @Test func offlineNames() {
         #expect(Fmt.offline(["linux-02"]) == "linux-02 is offline")
         #expect(Fmt.offline(["a", "b", "c"]) == "a, b and c are offline")
     }

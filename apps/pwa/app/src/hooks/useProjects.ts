@@ -22,7 +22,3 @@ export function useAllThreads(): ThreadVm[] {
     (c) => projects.flatMap((p) => c.core.threads(p.id)),
   );
 }
-
-export function useWorkingThreads(): ThreadVm[] {
-  return useAllThreads().filter((t) => t.state === "working");
-}

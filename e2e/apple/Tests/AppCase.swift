@@ -385,16 +385,6 @@ class AppCase: XCTestCase {
         #endif
     }
 
-    /// The photo library prompt the composer's + asks once: full access.
-    func allowPhotos() {
-        #if os(iOS)
-            if Stop.on { return }
-            let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            let allow = board.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow")).firstMatch
-            if allow.waitForExistence(timeout: 4) { allow.tap() }
-        #endif
-    }
-
     /// Sends a message and puts the keyboard away, so the next tap in the feed acts (a touch outside the message box
     /// only closes the keyboard while it is up).
     func send(_ message: String, keyboardStays: Bool = false) {

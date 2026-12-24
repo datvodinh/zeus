@@ -5,7 +5,6 @@ public enum AnswerRules {
     public static let no = 1
     public static let allowOnce = 0
     public static let alwaysAllow = 1
-    public static let dontAllow = 2
 
     public static func pick(_ chosen: [Int], _ option: Int, multi: Bool) -> [Int] {
         guard multi else { return [option] }

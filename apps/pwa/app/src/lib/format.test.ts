@@ -3,7 +3,6 @@ import {
   age,
   clock,
   dayTime,
-  initials,
   mark,
   midway,
   minutesLeft,
@@ -81,19 +80,6 @@ describe("minutesLeft", () => {
     [150, "3 h left"],
   ])("%d minutes ahead reads %s", (minutes, want) => {
     expect(minutesLeft(noon + minutes * 60000, noon)).toBe(want);
-  });
-});
-
-describe("initials", () => {
-  test.each([
-    ["Ada Lovelace", "AL"],
-    ["  ada   lovelace  king ", "AL"],
-    ["ada", "AD"],
-    ["a", "A"],
-    ["", ""],
-    ["   ", ""],
-  ])("%j gives %j", (name, want) => {
-    expect(initials(name)).toBe(want);
   });
 });
 

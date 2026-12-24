@@ -65,11 +65,6 @@ export function minutesLeft(ms: number, now = Date.now()): string {
   return m >= 60 ? `${Math.round(m / 60)} h left` : `${m} min left`;
 }
 
-export function initials(name: string): string {
-  const p = name.trim().split(/\s+/);
-  return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? p[0]?.[1] ?? "")).toUpperCase();
-}
-
 export function when(ms: number, now = Date.now()): string {
   if (!ms) return "";
   const d = new Date(ms);

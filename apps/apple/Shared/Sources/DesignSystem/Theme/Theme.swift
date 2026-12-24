@@ -18,7 +18,6 @@ public enum Theme {
     #else
         public static let text3 = Color(light: Tokens.nativeLightText3, dark: Tokens.nativeColorText3)
     #endif
-    public static let text4 = Color(light: Tokens.nativeLightText4, dark: Tokens.nativeColorText4)
     public static let danger = Color(light: Tokens.nativeLightDanger, dark: Tokens.nativeColorDanger)
 
     public static let sep = Color(light: Tokens.nativeLightSep, dark: Tokens.nativeColorSep)
@@ -32,7 +31,6 @@ public enum Theme {
     public static let off = Color(light: Tokens.nativeLightSwitchOff, dark: Tokens.nativeColorSwitchOff)
     public static let knob = Color(light: Tokens.nativeLightKnob, dark: Tokens.nativeColorKnob)
     public static let dim = Color(light: Tokens.nativeLightDim, dark: Tokens.nativeColorDim)
-    public static let veil = Color(light: Tokens.nativeLightVeil, dark: Tokens.nativeColorVeil)
 
     public static var accent: Color { Appearance.shared.accent.fill }
     public static let onAccent = AccentChoice.onFill
@@ -44,7 +42,6 @@ public enum Theme {
     ]
 
     public static let alwaysBg = Tokens.nativeColorAlwaysBg
-    public static let alwaysText = Tokens.nativeColorAlwaysText
     public static let onPicture = Tokens.nativeColorAlwaysText
     public static let pictureScrim = Tokens.nativeColorAlwaysBg.opacity(0.6)
     public static let mask = Tokens.nativeColorShadow

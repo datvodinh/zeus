@@ -121,14 +121,6 @@ public enum Fmt {
 
     @MainActor public static func model(_ m: String) -> String { m.isEmpty ? "Default" : modelNames[m] ?? m }
 
-    public static func initials(_ name: String) -> String {
-        let p = name.split(whereSeparator: \.isWhitespace).map(String.init)
-        let a = p.first?.first.map(String.init) ?? ""
-        let b: String
-        if p.count > 1 { b = p[1].first.map(String.init) ?? "" } else { b = p.first.flatMap { $0.dropFirst().first }.map(String.init) ?? "" }
-        return (a + b).uppercased()
-    }
-
     public static func loginName(_ h: String) -> String {
         [
             "codex": "ChatGPT", "opencode": "ChatGPT in OpenCode", "claude-code": "Claude", "gemini-cli": "Google",

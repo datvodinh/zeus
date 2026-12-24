@@ -6,17 +6,12 @@ import SwiftUI
     import UIKit
 #endif
 
-extension EnvironmentValues {
-    @Entry var warming = false
-}
-
 struct WarmTabs: ViewModifier {
     @Environment(Nav.self) private var nav
     @State private var warm = false
 
     func body(content: Content) -> some View {
         content
-            .environment(\.warming, !warm)
             .overlay { if !warm { Theme.bg.ignoresSafeArea() } }
             .task {
                 guard !warm else { return }
@@ -48,24 +43,6 @@ struct WarmTabs: ViewModifier {
         var now = Transaction()
         now.disablesAnimations = true
         withTransaction(now) { nav.tab = t }
-    }
-}
-
-/// Runs an entrance when its page is on screen: on appear, or when the launch cover lifts over it. Building the tab
-/// behind the cover doesn't count as a visit.
-struct OnVisit: ViewModifier {
-    @Environment(\.warming) private var warming
-    @State private var here = false
-    let start: () -> Void
-
-    func body(content: Content) -> some View {
-        content
-            .onAppear {
-                here = true
-                if !warming { start() }
-            }
-            .onChange(of: warming) { _, w in if !w, here { start() } }
-            .onDisappear { here = false }
     }
 }
 

@@ -28,8 +28,6 @@ public struct ToolCall: Identifiable, Sendable, Equatable {
     /// The hosts the call reached first, as notes on its page.
     public var hosts: [String] = []
 
-    public var isCommand: Bool { category == "execute" || native == "Bash" || native == "shell" }
-
     public var command: String? {
         guard let d = input.data(using: .utf8),
             let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any]

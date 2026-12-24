@@ -57,8 +57,4 @@ extension View {
     public func panel(_ radius: CGFloat? = nil) -> some View { modifier(Panel(radius: radius ?? Kit.now.radius.card)) }
 
     public func floating(_ radius: CGFloat? = nil) -> some View { modifier(Floating(radius: radius ?? Kit.now.radius.ask)) }
-
-    public func glassCapsule(pressed: Bool = true) -> some View {
-        glassEffect(pressed ? .regular.interactive() : .regular, in: .capsule)
-    }
 }

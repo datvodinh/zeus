@@ -9,7 +9,6 @@ function matches(query: string): boolean {
   const max = /max-width:\s*(\d+)px/.exec(query);
   if (min) return width >= Number(min[1]);
   if (max) return width <= Number(max[1]);
-  if (query.includes("prefers-color-scheme: dark")) return false;
   return false;
 }
 
