@@ -28,7 +28,9 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
 
     #if os(macOS)
         @ToolbarContentBuilder private var items: some ToolbarContent {
-            if place == .pane {
+            if place == .pane, Animation.kind == 4 {
+                ToolbarItem(placement: .primaryAction) { Color.clear.frame(width: 1, height: 1) }
+            } else if place == .pane {
                 PaneItems(room: room, back: nil, hasButtons: adds, title: segments, buttons: buttons)
             } else {
                 BarLead(side: host == .column && !nav.sideShown, title: segments.padding(.leading, 4))

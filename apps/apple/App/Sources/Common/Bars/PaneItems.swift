@@ -4,6 +4,7 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var paneRoom: CGFloat = 380
     @Entry var titleRoom: CGFloat = 360
+    @Entry var paneArrives = false
 }
 
 struct PaneRow<Title: View, Buttons: View>: View {
@@ -51,6 +52,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
         var body: some ToolbarContent {
             ToolbarItem(placement: .primaryAction) {
                 PaneRow(room: room, end: toggles ? 32 : 0, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
+                    .modifier(WithThePane(by: room))
                     .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon(on: true)) } }
                     .padding(.trailing, 8)
                     .frame(width: room, height: 40)
@@ -60,6 +62,25 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     .modifier(Dims())
             }
             .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    private struct WithThePane: ViewModifier {
+        @Environment(\.paneArrives) private var arrives
+        @State private var here = false
+        let by: CGFloat
+
+        @ViewBuilder func body(content: Content) -> some View {
+            let to: CGFloat = here || !arrives ? 0 : by
+            switch Animation.kind {
+            case 1:
+                content.offset(x: to)
+                    .transaction(value: here) { $0.disablesAnimations = false; $0.animation = .travel }
+                    .onAppear { here = true }
+            case 2: content.offset(x: to).onAppear { withAnimation(.travel) { here = true } }
+            case 3: content.offset(x: to).task { withAnimation(.travel) { here = true } }
+            default: content.animation(.travel) { $0.offset(x: to) }.onAppear { here = true }
+            }
         }
     }
 
