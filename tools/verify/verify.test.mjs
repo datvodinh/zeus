@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { repo, tempDir } from "../testkit/fixture.mjs";
 import { parseArgs, pushed, stepsOf } from "./verify.mjs";
 
+const RULES = /^(node tools\/|tools\/lint\/)/;
 const ZERO = "0".repeat(40);
 const refs = (sha) => `refs/heads/a ${sha} refs/heads/a ${ZERO}\n`;
 
@@ -28,7 +29,13 @@ function seeded() {
       const out = r.run("sh", ["-c", line, "sh", ...args], {
         env: { ...env, REFS: input, NODE: process.execPath, VERIFY: file, ...more },
       });
-      return { ...out, ran: r.run("cat", [ran]).stdout.split("\n").filter(Boolean) };
+      return {
+        ...out,
+        ran: r
+          .run("cat", [ran])
+          .stdout.split("\n")
+          .filter((l) => l && !RULES.test(l)),
+      };
     },
     head: () => r.git("rev-parse", "HEAD").trim(),
   });
@@ -66,6 +73,17 @@ test("what failed is not remembered, and the end-to-end suites wait until the re
 
   assert.equal(r.verify([], { BREAK: "e2e:web" }).code, 1);
   assert.deepEqual(r.verify().ran, ["mise run e2e:web"]);
+});
+
+test("a change that breaks a quick rule runs nothing else, also when its tests passed before", () => {
+  const r = seeded();
+  r.write({ "worker/sandbox/a.py": "x\n" });
+  r.commit();
+  const out = r.verify([], { BREAK: "lint.sh" });
+  assert.equal(out.code, 1);
+  assert.deepEqual(out.ran, []);
+  assert.equal(r.verify().code, 0);
+  assert.equal(r.verify([], { BREAK: "lint.sh" }).code, 1);
 });
 
 test("a change that is not committed is tested and not remembered", () => {

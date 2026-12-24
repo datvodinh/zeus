@@ -112,7 +112,7 @@ How it is enforced:
 
 - `pre-commit` (`.githooks/pre-commit`): the formatters and the fast linters (Oxlint, Biome, ruff, buf, gofumpt,
   rustfmt) for the languages of the staged files. A second or two.
-- `pre-push` (`.githooks/pre-push`): the structure and docs checks, then the full linters, golangci-lint and
+- `pre-push` (`.githooks/pre-push`), and `mise run verify` before it: the structure and docs checks, then the full linters, golangci-lint and
   clippy included, for the languages the branch changed against `origin/main`, then the tests ([ci.md](ci.md#before-a-push)).
 - `mise install` points git at `.githooks` (`mise run hooks` by hand). A lane whose tool is not installed is skipped
   with a warning, and so is the Go lane when golangci-lint was built with an older Go than `shared/go.mod` asks

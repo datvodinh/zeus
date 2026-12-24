@@ -1,12 +1,6 @@
 #!/bin/sh
-# Refuses a push whose commits have not passed the tests they need (docs/engineering/ci.md, Before a push). First the
-# quick rules: structure, docs, the changelog's shape and every linter of the languages the branch touched. Then the
-# build, unit, integration and end-to-end tests of the lanes it touched, except those that passed before for the same
-# files: `mise run verify` runs them ahead of the push. GitHub runs none of this.
+# Refuses a push whose commits have not passed what they need (docs/engineering/ci.md, Before a push): the quick rules,
+# then the build, unit, integration and end-to-end tests of the lanes they touch, except those that passed before for
+# the same files. `mise run verify` runs the same ahead of the push. GitHub runs none of it.
 root="$(git rev-parse --show-toplevel)"
-refs="$(cat)"
-# A push that only deletes a branch or carries a tag has nothing to test.
-printf '%s\n' "$refs" | awk '$2 !~ /^0+$/ && $3 ~ /^refs\/heads\// { n = 1 } END { exit !n }' || exit 0
-node "$root/tools/structure/check.mjs" && node "$root/tools/docs/docs.mjs" &&
-  node "$root/tools/release/changelog.mjs" check && "$root/tools/lint/lint.sh" --changed &&
-  printf '%s\n' "$refs" | node "$root/tools/verify/verify.mjs" --push
+exec node "$root/tools/verify/verify.mjs" --push

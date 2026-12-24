@@ -21,10 +21,12 @@ The git hooks hold it (`mise install` sets them up, `mise run hooks` by hand):
 | Hook | Runs | Takes |
 | --- | --- | --- |
 | `pre-commit` | The formatters and fast linters for the staged files' languages, and the check that no dated audit or finished project changes | A second or two |
-| `pre-push` | The structure, docs and changelog checks, the full linters of the languages the branch touched, then `mise run verify` for the pushed commit | Seconds when `verify` passed before, else as long as the tests |
+| `pre-push` | `mise run verify` for the pushed commit | Seconds when `verify` passed before, else as long as the tests |
 
 `mise run verify` (`tools/verify/verify.mjs`) finds the lanes the change touches ([Lanes](#lanes)) and runs each one's
-steps, quick ones first. The end-to-end suites run only once everything before them passed.
+steps. First come the rules every change is held to: the structure, docs and changelog checks and the full linters of
+the languages the branch touched. When one fails nothing else runs, because the fix would make the tests run again.
+The end-to-end suites come last, once everything before them passed.
 
 - **It remembers what passed.** A lane that passed is kept in the repository's `.git/verified/` under a hash of every
   committed file that feeds it, for every worktree of the computer. The same files are not tested twice: not by the

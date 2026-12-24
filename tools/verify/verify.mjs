@@ -35,6 +35,14 @@ const E2E = ["e2e-go", "e2e-web"];
 const OPENAPI = [["both end-to-end suites, under the OpenAPI check", "mise run e2e:openapi"]];
 const SANDBOX = ["the sandboxed half of the Go suite", "tools/verify/sandbox.sh"];
 
+// The quick rules every change is held to, before anything slow: a fix they ask for would make it run again.
+const RULES = [
+  ["structure", "node tools/structure/check.mjs"],
+  ["docs", "node tools/docs/docs.mjs"],
+  ["changelog", "node tools/release/changelog.mjs check"],
+  ["lint", "tools/lint/lint.sh --changed"],
+];
+
 export const STEPS = {
   proto: [
     ["buf lint and format", "mise run //proto:lint"],
@@ -157,6 +165,14 @@ function plan(root, args, commit) {
   return [...byLane(root, files).keys()];
 }
 
+function rules(root, passed) {
+  let at = 0;
+  let ok = true;
+  for (const step of RULES) ok = runStep(root, join(passed.dir, "logs"), "rules", step, at++) && ok;
+  if (!ok) console.error("verify: failed: rules. Nothing else ran");
+  return ok;
+}
+
 // Whether this lane was tested on something else than the commit, also when the files changed during the run.
 const moved = (root, commit, lane) =>
   git(root, "rev-parse", "HEAD") !== commit || byLane(root, uncommitted(root)).has(lane);
@@ -174,7 +190,7 @@ export function verify(root, args, commit = git(root, "rev-parse", "HEAD")) {
   if (args.list) console.log(`verify: to run: ${todo.join(", ") || "nothing"}`);
   if (args.list || todo.length === 0) {
     onGitHub(touched);
-    return true;
+    return args.list || rules(root, passed);
   }
 
   const loose = byLane(root, uncommitted(root));
@@ -188,6 +204,7 @@ export function verify(root, args, commit = git(root, "rev-parse", "HEAD")) {
     return false;
   }
 
+  if (!rules(root, passed)) return false;
   console.log(`verify: ${todo.join(", ")}`);
   const failed = [];
   let at = 0;
