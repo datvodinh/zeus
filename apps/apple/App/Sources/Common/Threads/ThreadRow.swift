@@ -47,13 +47,14 @@ struct ThreadLines<Aside: View>: View {
     var red = false
     var bare = true
     var centered = false
+    var small = false
     @ViewBuilder let aside: Aside
 
     var body: some View {
         HStack(alignment: centered ? .center : .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 title.words(.strong).foregroundStyle(Theme.text).lineLimit(1)
-                line?.words(.sub).foregroundStyle(red ? Theme.danger : Theme.text2).lineLimit(1)
+                line?.words(small ? .small : .sub).foregroundStyle(red ? Theme.danger : Theme.text2).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             aside.layoutPriority(1)

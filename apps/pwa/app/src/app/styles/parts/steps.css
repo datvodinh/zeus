@@ -47,7 +47,7 @@
   align-self: flex-start;
   width: calc(100% - 118px);
 }
-[data-desk] .panel .turn > .under-line {
+[data-desk] .slim .turn > .under-line {
   width: 100%;
 }
 

@@ -55,7 +55,7 @@ struct AgendaTable: View {
                     Face(model.look(s.project), mood: live ? .work : nil, size: 28)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(s.name).words(.strong).foregroundStyle(Theme.text)
-                        Text(model.project(s.project)?.name ?? "").words(.sub).foregroundStyle(Theme.text2)
+                        Text(model.project(s.project)?.name ?? "").words(.small).foregroundStyle(Theme.text2)
                     }
                     .lineLimit(1)
                 }

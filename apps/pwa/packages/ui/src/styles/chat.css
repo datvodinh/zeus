@@ -222,24 +222,24 @@ button.under {
     background: var(--raised);
   }
 }
-[data-desk] .panel .feed {
+[data-desk] .slim .feed {
   max-width: none;
   padding: 62px 16px calc(var(--dock, 78px) + 34px);
 }
-[data-desk] .panel .plainsay,
-[data-desk] .panel .brief,
-[data-desk] .panel .me,
-[data-desk] .panel .says {
+[data-desk] .slim .plainsay,
+[data-desk] .slim .brief,
+[data-desk] .slim .me,
+[data-desk] .slim .says {
   font-size: 14px;
   line-height: 21px;
 }
-[data-desk] .panel .says {
+[data-desk] .slim .says {
   max-width: 100%;
 }
-[data-desk] .panel .turn > .group {
+[data-desk] .slim .turn > .group {
   width: 100%;
 }
-[data-desk] .panel .hero-pic {
+[data-desk] .slim .hero-pic {
   border-radius: 10px;
 }
 .quietline {

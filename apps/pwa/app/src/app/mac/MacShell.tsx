@@ -148,7 +148,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       </main>
       {pane && (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
-        <aside className="pane panel rim" data-testid="pane" inert={!r.pane} onKeyDown={paneArrowKeys}>
+        <aside className="pane panel slim rim" data-testid="pane" inert={!r.pane} onKeyDown={paneArrowKeys}>
           <PlaceContext.Provider value="pane">{pane}</PlaceContext.Provider>
         </aside>
       )}

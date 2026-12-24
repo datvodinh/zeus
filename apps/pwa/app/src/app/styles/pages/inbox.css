@@ -53,6 +53,9 @@
 [data-desk] .ilist > .tbar {
   padding-right: 12px;
 }
+[data-desk] .at-main.ilist > .tbar > .ttl.flat {
+  padding-left: 8px;
+}
 [data-desk] .ilist > .scroll.list {
   padding: calc(var(--bar) + 4px) 8px 12px;
 }
@@ -113,16 +116,10 @@
   display: none;
 }
 [data-desk] .iopen .feed {
-  max-width: 776px;
-  padding: 62px 24px calc(var(--dock, 78px) + 34px);
+  padding-top: 62px;
 }
 [data-desk] .iopen .dockwrap {
-  left: 24px;
-  right: 24px;
   bottom: 12px;
-}
-[data-desk] .iopen .says {
-  max-width: calc(100% - 118px);
 }
 [data-desk] .iopen .hero-pic {
   width: 480px;

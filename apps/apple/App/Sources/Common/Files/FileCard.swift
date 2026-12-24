@@ -51,7 +51,7 @@ struct FileLine<Art: View>: View {
                     .pictured(5)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name).words(.strong).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
-                    if !by.isEmpty { Text(by).words(.sub).foregroundStyle(fresh ? Theme.text : Theme.text2).lineLimit(1) }
+                    if !by.isEmpty { Text(by).words(.small).foregroundStyle(fresh ? Theme.text : Theme.text2).lineLimit(1) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !at.isEmpty { Text(at).words(.small).monospacedDigit().foregroundStyle(fresh ? Theme.text : Theme.text3) }

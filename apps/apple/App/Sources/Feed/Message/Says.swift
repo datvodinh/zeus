@@ -28,11 +28,11 @@ struct Says: View {
 }
 
 struct SaysCard<Content: View>: View {
-    @Environment(\.ground) private var ground
+    @Environment(\.slim) private var slim
     @ViewBuilder let content: Content
 
     var body: some View {
-        let hugs = Kit.wide && ground != .pane
+        let hugs = Kit.wide && !slim
         content
             .environment(\.onCard, true)
             .environment(\.hugs, hugs)

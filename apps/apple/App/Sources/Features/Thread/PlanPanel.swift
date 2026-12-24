@@ -6,7 +6,7 @@ import Mochi
 import SwiftUI
 
 struct PlanPanel: View {
-    @Environment(\.ground) private var ground
+    @Environment(\.slim) private var slim
     let tv: ThreadView
     let look: Look
     let close: () -> Void
@@ -15,7 +15,7 @@ struct PlanPanel: View {
 
     var body: some View {
         let shape = Theme.rounded(Kit.pick(Kit.now.radius.card, pad: 22, mac: 18))
-        ZStack(alignment: Kit.wide && ground != .pane ? .topLeading : .top) {
+        ZStack(alignment: Kit.wide && !slim ? .topLeading : .top) {
             (Kit.wide ? Color.clear : Theme.dim)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
@@ -41,7 +41,7 @@ struct PlanPanel: View {
             .background(Kit.wide ? Theme.glassMenu : Theme.glassAsk, in: shape)
             .clipShape(shape)
             .glassEffect(.regular, in: shape)
-            .frame(maxWidth: Kit.wide ? ground == .pane ? .infinity : 372 : 480)
+            .frame(maxWidth: Kit.wide ? slim ? .infinity : 372 : 480)
             .padding(.horizontal, Kit.wide ? 10 : 16)
             .padding(.top, Kit.pick(4, pad: 0, mac: 0))
             .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))

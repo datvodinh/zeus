@@ -140,7 +140,7 @@ export function EditorPage({
           />
         )}
         {wide && panel === "thread" && focused && (
-          <aside className="edit-side panel" data-testid="thread-panel">
+          <aside className="edit-side panel slim" data-testid="thread-panel">
             <PlaceContext.Provider value="pane">{threadPanel(focused.thread)}</PlaceContext.Provider>
           </aside>
         )}

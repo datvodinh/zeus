@@ -43,7 +43,7 @@
 .tbody .mk {
   display: grid;
   place-items: center;
-  width: 28px;
+  width: 22px;
   color: var(--t1);
 }
 .table .grow {

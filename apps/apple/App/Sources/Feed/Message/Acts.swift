@@ -7,6 +7,7 @@ struct Acts: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav: Nav?
     @Environment(\.ground) private var ground
+    @Environment(\.slim) private var slim
     let m: MessageRef
     let marks: MarksVm?
     var post: Outbox.Item?
@@ -30,10 +31,9 @@ struct Acts: ViewModifier {
         if post == nil { sided.modifier(SwipeReply(m: m)) } else { sided }
     }
 
-    private var pane: Bool { ground == .pane }
     private var most: CGFloat { at == .mine && !Kit.wide ? 312 : .infinity }
     private var part: CGFloat { at == .mine ? Kit.wide ? 0.72 : 0.88 : 1 }
-    private var less: CGFloat { at == .card && Kit.wide && !pane ? 118 : 0 }
+    private var less: CGFloat { at == .card && Kit.wide && !slim ? 118 : 0 }
 
     @ViewBuilder private var menu: some View {
         if let post {

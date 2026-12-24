@@ -329,12 +329,12 @@
   height: 24px;
   margin-bottom: 2px;
 }
-[data-desk] .panel .dockwrap {
+[data-desk] .slim .dockwrap {
   left: 8px;
   right: 8px;
   bottom: 8px;
 }
-[data-desk] .panel .dock:not(.asks) {
+[data-desk] .slim .dock:not(.asks) {
   border-radius: 18px;
 }
 .in,

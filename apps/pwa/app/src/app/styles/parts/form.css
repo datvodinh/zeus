@@ -82,6 +82,9 @@
   padding-top: 9px;
   padding-bottom: 10px;
 }
+.words1 > .cmd {
+  margin-top: 10px;
+}
 .link {
   font-weight: 600;
   color: var(--t1);

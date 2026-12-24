@@ -9,7 +9,7 @@ struct ThreadScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @Environment(\.ground) private var ground
+    @Environment(\.slim) private var slim
     let id: String
     var inbox: InInbox?
 
@@ -57,7 +57,7 @@ struct ThreadScreen: View {
         let t = tv.thread
         let questions = tv.items.openQuestions
         let front = questions.first
-        let beside = Kit.wide && inbox == nil && ground == .pane && front != nil && Answers.shared.front[t?.project ?? ""] == front?.id
+        let beside = slim && front != nil && Answers.shared.front[t?.project ?? ""] == front?.id
         let asks = front != nil
         let target = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
         return Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {

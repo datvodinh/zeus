@@ -117,10 +117,10 @@ private struct AgentName: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AgentMark(harness: a.harness).frame(width: 28)
+            AgentMark(harness: a.harness).frame(width: Kit.pick(28, pad: 28, mac: 22))
             VStack(alignment: .leading, spacing: 0) {
                 Text(a.name).words(.strong).foregroundStyle(Theme.text)
-                Text(a.place.line).words(.sub).monospacedDigit().foregroundStyle(Theme.text2)
+                Text(a.place.line).words(.small).monospacedDigit().foregroundStyle(Theme.text2)
             }
             .lineLimit(1)
         }

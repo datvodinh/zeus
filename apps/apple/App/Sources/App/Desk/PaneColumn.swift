@@ -9,7 +9,7 @@ struct PaneColumn: View {
         PanePages(project: project)
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
-            .modifier(DeskSheet())
+            .modifier(DeskSheet(slim: true))
             .background(Theme.bg.ignoresSafeArea())
             .region("pane")
     }

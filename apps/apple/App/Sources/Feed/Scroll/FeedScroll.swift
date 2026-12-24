@@ -7,6 +7,7 @@ import SwiftUI
 struct FeedScroll<Content: View>: View {
     @Environment(Client.self) private var client
     @Environment(\.ground) private var ground
+    @Environment(\.slim) private var slim
     let stream: String
     let items: [Item]
     let last: String
@@ -96,10 +97,10 @@ struct FeedScroll<Content: View>: View {
             content
             Color.clear.frame(height: 1).id("bottom")
         }
-        .padding(.horizontal, pane ? 16 : Kit.pick(16, pad: 28, mac: 28))
+        .padding(.horizontal, slim ? 16 : Kit.pick(16, pad: 28, mac: 28))
         .padding(.top, pane ? 10 : Kit.pick(0, pad: 16, mac: 16))
         .padding(.bottom, pane ? 17 : Kit.pick(5, pad: 13, mac: 13))
-        .frame(maxWidth: Kit.wide && !pane ? 776 : .infinity)
+        .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .modifier(TouchClosesKeyboard())
