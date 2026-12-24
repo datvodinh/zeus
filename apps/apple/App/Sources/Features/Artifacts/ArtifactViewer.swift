@@ -156,7 +156,7 @@ struct ArtifactViewer: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.press)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .floats(in: .capsule, touch: true)
         .transition(.scale(scale: 0.9).combined(with: .opacity))
         .accessibilityLabel(
             picked ? "Viewing v\(a.version) of \(live.version). Back to v\(live.version)" : "Updated to v\(live.version). Show it"

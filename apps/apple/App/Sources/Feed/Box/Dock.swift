@@ -13,7 +13,7 @@ struct Dock<Inside: View>: View {
         ZStack(alignment: .bottom) { inside }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipShape(shape)
-            .background { shape.fill(asks ? Theme.glassAsk : Theme.glass).opacity(asks || Kit.pointer && ground == .pane ? 1 : 0) }
+            .background { if asks || !Kit.wide || Kit.pointer && ground == .pane { shape.fill(under) } }
             .glassEffect(.regular, in: shape)
             .frame(maxWidth: Kit.wide && !slim ? 720 : .infinity)
             .padding(.horizontal, slim ? 8 : Kit.pick(16, pad: 28, mac: 28))
@@ -21,6 +21,8 @@ struct Dock<Inside: View>: View {
             .modifier(DockLow(slim: slim, panel: ground == .pane))
             .frame(maxWidth: .infinity)
     }
+
+    private var under: AnyShapeStyle { asks ? AnyShapeStyle(Theme.glassAsk) : Kit.wide ? AnyShapeStyle(Theme.glass) : AnyShapeStyle(Theme.glassLow) }
 }
 
 private struct DockLow: ViewModifier {

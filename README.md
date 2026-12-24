@@ -111,7 +111,7 @@ agent CLIs standing in for the models.
 
 <p align="center">
   <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: each with its screen, what runs there, and the one that is off">
-  <img src="docs/readme/iphone-pair.png" width="24%" alt="Adding a machine: its code, its system and its agents, then Add">
+  <img src="docs/readme/iphone-pair.png" width="24%" alt="The Inbox: a new machine, the code it shows, and No or Yes, Add It">
   <img src="docs/readme/iphone-all-clear.png" width="24%" alt="The Inbox with nothing in it: Mochi asleep">
 </p>
 

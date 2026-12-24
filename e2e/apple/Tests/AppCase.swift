@@ -153,8 +153,13 @@ class AppCase: XCTestCase {
     }
 
     /// Scrolls until a finger gets to it: the page is longer than the screen, and its foot lies over the last rows.
+    /// XCTest calls a row behind the foot's glass hittable, and the tap then presses the foot.
     func reach(_ e: XCUIElement) {
-        for _ in 0..<6 where !Stop.on && !e.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !Stop.on && (!e.isHittable || e.frame.midY > app.frame.maxY - 130) {
+            let was = e.frame.minY
+            app.swipeUp(velocity: .slow)
+            if e.isHittable, abs(e.frame.minY - was) < 1 { return }
+        }
     }
 
     /// Taps an element; one XCTest reports as not hittable (a glass control at the top of a sheet) gets the touch at its

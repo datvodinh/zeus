@@ -35,8 +35,8 @@ final class TableSizes {
     }
 
     private func measure(_ t: TableVm, _ rows: [TableRowVm], _ cell: CGFloat, _ head: CGFloat) {
-        let bold = PlatformFont.systemFont(ofSize: cell, weight: .semibold)
-        let plain = PlatformFont.systemFont(ofSize: cell, weight: .medium)
+        let bold = PlatformFont.monospacedDigitSystemFont(ofSize: cell, weight: .semibold)
+        let plain = PlatformFont.monospacedDigitSystemFont(ofSize: cell, weight: .medium)
         let title = PlatformFont.systemFont(ofSize: head, weight: .semibold)
         full = []
         low = []

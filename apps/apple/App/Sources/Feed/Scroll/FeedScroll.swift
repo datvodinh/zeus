@@ -169,7 +169,7 @@ private struct DownButton: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.press)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .floats(in: .capsule, touch: true)
         .accessibilityLabel(fresh ? "New, Scroll to Bottom" : "Scroll to Bottom")
         .accessibilityIdentifier("scroll-to-bottom")
     }

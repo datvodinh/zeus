@@ -29,7 +29,7 @@
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .frame(height: 48)
             .clipShape(.capsule)
-            .glassEffect(.regular, in: .capsule)
+            .floats(in: .capsule)
             .frame(maxWidth: 480)
             .background { field }
             .onAppear { typing = true }

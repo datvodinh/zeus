@@ -1,5 +1,6 @@
 import AppRules
 import ClientKit
+import CoreFFI
 import DesignSystem
 import SwiftUI
 
@@ -31,23 +32,31 @@ private struct FilePaper: View {
     let path: String
     let url: URL?
     @State private var text = ""
+    @State private var table: TableVm?
 
     var body: some View {
         Paper {
             if text.isEmpty {
                 BlankPaper(name: kind == .pdf || kind == .other ? ext : FileWords.base(path))
+            } else if kind == .doc {
+                MarkdownText(String(text.prefix(1200))).environment(\.reading, .paper).environment(\.ink, Theme.text2)
+            } else if let table {
+                PaperTable(t: table)
             } else {
-                switch kind {
-                case .doc: MarkdownText(String(text.prefix(1200))).environment(\.reading, .paper).environment(\.ink, Theme.text2)
-                case .table: PaperTable(text: text)
-                default: lines
-                }
+                lines
             }
         }
         .task(id: url) {
             guard let url else { return }
-            text = await Peek.text(url)
+            let words = await Peek.text(url)
+            table = kind == .table ? Self.table(words) : nil
+            text = words
         }
+    }
+
+    private static func table(_ text: String) -> TableVm? {
+        let read = { artifactBody(kind: "table", entry: "table.csv", text: $0).table }
+        return read(text) ?? text.lastIndex(of: "\n").flatMap { read(String(text[..<$0])) }
     }
 
     private var ext: String {
@@ -65,30 +74,30 @@ private struct FilePaper: View {
 }
 
 private struct PaperTable: View {
-    let text: String
+    let t: TableVm
 
     var body: some View {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false).prefix(7)
-        let cut: Character = lines.first?.contains("\t") == true ? "\t" : ","
         VStack(spacing: 0) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { row, line in
-                HStack(spacing: 12) {
-                    let cells = line.split(separator: cut, omittingEmptySubsequences: false).prefix(3)
-                    ForEach(Array(cells.enumerated()), id: \.offset) { n, cell in
-                        Text(verbatim: String(cell.replacing("\"", with: "")))
-                            .lineLimit(1)
-                            .frame(width: n == 0 ? 114 : 81, alignment: n == 0 ? .leading : .trailing)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .font(.system(size: 15))
-                .foregroundStyle(row == 0 ? Theme.text3 : Theme.text)
-                .padding(.horizontal, 30)
-                .frame(width: 360, height: 42)
-                .background(row % 2 == 1 ? Theme.hover : .clear)
-            }
+            line(t.columns.map(\.label), 0)
+            ForEach(Array(t.rows.prefix(6).enumerated()), id: \.offset) { n, row in line(row.cells, n + 1) }
         }
         .padding(.horizontal, -30)
         .padding(.top, -10)
+    }
+
+    private func line(_ cells: [String], _ row: Int) -> some View {
+        HStack(spacing: 12) {
+            ForEach(Array(zip(cells, t.columns).prefix(3).enumerated()), id: \.offset) { n, cell in
+                Text(verbatim: cell.0)
+                    .lineLimit(1)
+                    .frame(width: n == 0 ? 114 : 81, alignment: cell.1.numeric ? .trailing : .leading)
+            }
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 15))
+        .foregroundStyle(row == 0 ? Theme.text3 : Theme.text)
+        .padding(.horizontal, 30)
+        .frame(width: 360, height: 42)
+        .background(row % 2 == 1 ? Theme.hover : .clear)
     }
 }

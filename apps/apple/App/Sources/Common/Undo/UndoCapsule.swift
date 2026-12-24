@@ -39,7 +39,7 @@ struct UndoCapsule: View {
         .padding(.trailing, acts ? Kit.pick(11, pad: 10, mac: 8) : Kit.pick(20, pad: 18, mac: 16))
         .frame(minHeight: acts ? Kit.pick(58, pad: 52, mac: 40) : Kit.pick(44, pad: 44, mac: 34))
         .frame(maxWidth: acts ? 420 : nil)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .floats(in: .capsule, touch: true)
         .region(toast.failed ? "action-failed" : "toast")
     }
 }

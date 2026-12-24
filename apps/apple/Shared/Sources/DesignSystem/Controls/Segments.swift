@@ -85,7 +85,8 @@ private struct SegmentGround: ViewModifier {
         switch place {
         case .sheet: content.background(Theme.well, in: .capsule)
         case .pane: content
-        case .bar, .low, .tabs: content.glassEffect(.regular, in: .capsule)
+        case .low: content.floats(in: .capsule)
+        case .bar, .tabs: content.glassEffect(.regular, in: .capsule)
         }
     }
 }

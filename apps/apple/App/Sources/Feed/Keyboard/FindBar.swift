@@ -126,7 +126,7 @@ struct FindBar: View {
         .padding(.leading, Kit.pick(18, pad: 16, mac: 14))
         .padding(.trailing, Kit.pick(4, pad: 4, mac: 4))
         .frame(height: Kit.pick(44, pad: 44, mac: 36))
-        .glassEffect(.regular, in: .capsule)
+        .floats(in: .capsule)
         .frame(maxWidth: Kit.wide ? 480 : .infinity)
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)

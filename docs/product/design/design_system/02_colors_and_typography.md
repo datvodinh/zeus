@@ -55,7 +55,8 @@ The web maps them to short variables under `[data-theme="dark"]` and `[data-them
 - **Glass** is the system's Liquid Glass on Apple. On the web it is a pale gradient (`--glass`), a 22 px blur of what
   is behind and a rim that is bright at the top left and the bottom right (`--rim`). Three strengths: `glass` for bars
   and round buttons, `glass-ask` under a question so its words stay readable, `glass-menu` for menus and the Undo
-  capsule. In Swift the last two are drawn over the system's glass.
+  capsule. In Swift the last two are drawn over the system's glass, and so is `glass-solid` at 70% where bright content
+  passes behind a bar ([Glass](03_layout_and_elements.md#glass)).
 
 ### The accent
 

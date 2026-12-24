@@ -17,7 +17,7 @@ struct PDFDoc: View {
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 12)
                     .frame(height: 28)
-                    .glassEffect(.regular, in: .capsule)
+                    .floats(in: .capsule)
                     .padding(.bottom, 12)
                     .opacity(shown && pages > 1 ? 1 : 0)
                     .animation(.fade, value: shown)

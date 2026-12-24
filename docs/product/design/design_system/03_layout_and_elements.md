@@ -146,6 +146,8 @@ balanced over their lines (`.balanced()`, `text-wrap: balance`).
 - Glass is for what floats: the bars, the tabs, the message box, round buttons over content, menus and the Undo
   capsule. Content is never glass.
 - On Apple it is the system's (`.glassEffect`), and controls that stand beside each other share one glass container.
+- What floats at the foot of a page or in the middle of it has a ground of its own under its words (`.floats(in:)` in
+  Swift: `glass-solid` at 70%), so they stay readable over a white card or a bright picture.
 - Content fades out under glass at both ends of a page: the system's soft scroll edge on an iPhone, a drawn fade on the
   desk and the web (`TopFade` and `.lower` in Swift, `.edge` on the web).
 
