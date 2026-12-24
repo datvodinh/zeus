@@ -8,6 +8,8 @@
 > 1.18.0's desk and again on 2026-12-21); the parked iPad and Mac UI tests (`gaps.md`, The Apple apps' unrun tests)
 > have not run, and spike S3 found no Xcode Cloud run of the Mac tests, so M.1 to M.3 are manual checks
 > ([Left open](#left-open)). F.3 (moving to `finished/`) waits for those.
+> The pages and the tests named here were drawn and written anew in [new-look](../new-look/README.md) (2026-12-24); what
+> they do stayed, and what no run has checked is in `gaps.md` under the new names.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).

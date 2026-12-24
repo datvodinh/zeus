@@ -33,7 +33,7 @@ account has five Macs. So a pull request runs the classes its change touches, an
 | --- | --- |
 | A test file under `e2e/apple/Tests/` | The classes in that file |
 | A helper under `e2e/apple/Tests/<folder>/` (no class of its own) | Every class in that folder |
-| `apps/apple/App/Sources/Features/<Feature>/` | The classes named after the feature (`Chat` finds `ChatTests`, `ChatTopEdgeTests`), the ones in the test folder of that name, the extras the script lists for it (`MessagesTests` for `Chat`), and the smoke set |
+| `apps/apple/App/Sources/Features/<Feature>/` | The classes named after the feature (`Chat` finds `ChatGestureTests`, `ChatLinesTests`), the ones in the test folder of that name, the extras the script lists for it (`MessagesTests` for `Chat`), and the smoke set |
 | Anything else that starts the workflow: shared Swift, the core, `proto/`, the test base classes, the web stack | The smoke set: `SignInTests`, `ProjectsTests`, `ChatTests`, `ThreadTests`, `SettingsTests`, about ten minutes |
 | Docs (`*.md`) and the Shared package's unit tests | None: `build` only compiles |
 

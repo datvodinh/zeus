@@ -6,7 +6,9 @@
 > Approve with Passkey on the card), P4 on web (Getting started) and P5 (the GitHub App from configure). Written for
 > Apple but not built here (no Xcode): P3.6, P3.7's Apple half, P4.3. On the server at `22e9db79`
 > (2026-12-14), claimed by the owner (R.1). Open: spikes S1 to S3, the real runs T.1, T.2 and T.4, the Apple tests,
-> the current-state pages (F.1 to F.3), and the deployment checks R.2 to R.8.
+> the current-state pages (F.1 to F.3), and the deployment checks R.2 to R.8. The pages of this flow were drawn anew in
+> [new-look](../new-look/README.md) (2026-12-24), on Apple too: the steps are the same, the words and the names of the
+> tests are those of [apps.md](../../product/apps.md).
 > Scope: `deploy/` (configure, doctor, setup-link), `broker/` (passkey claim, pairing state, first-run report, GitHub
 > App manifest flow), the web and Apple apps (Welcome, the passkey step, the pairing card, Getting started); contract
 > change: yes (`SetupCode` pairing state, v1.62; two OpenAPI routes); migration: none, or one additive column.
