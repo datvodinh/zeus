@@ -282,39 +282,52 @@ func (s *Hub) journalOf(ctx context.Context, r store.Run) (*journals.Journal, er
 }
 
 // RunLines stores the next lines of an agent's journal, with what the apps are shown of them, and moves the thread by
-// them. It says how far the journal is here.
-func (s *Hub) RunLines(ctx context.Context, d *computers.Machine, p *pb.RunLines) (uint64, error) {
+// them.
+func (s *Hub) RunLines(ctx context.Context, d *computers.Machine, p *pb.RunLines) (*pb.RunLinesAck, error) {
 	r, err := s.host.OwnRun(ctx, d, p.Run)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	unlock := s.Journals.Lock(r.ThreadID)
 	defer unlock()
 	j, err := s.journalOf(ctx, r)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	if err := s.Journals.Fits(ctx, j, p.Lines); err != nil {
-		return 0, err
+		return nil, err
 	}
 	lines := j.News(p.Lines)
 	if len(lines) == 0 {
-		return j.N, nil
+		return s.upto(ctx, r, j), nil
 	}
 	evs, err := s.shown(ctx, r, lines)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	s.showScreen(ctx, r, evs)
 	if err := s.Journals.Store(ctx, j, lines, eventlog.ThreadStream(r.ThreadID), evs); err != nil {
 		s.Steps.Forget(r.ThreadID)
-		return 0, err
+		return nil, err
 	}
 	// They are stored: what follows from them does not end with the one who sent them.
 	ctx = context.WithoutCancel(ctx)
 	s.afterLines(ctx, r, j, evs)
 	s.host.CaptionScreen(ctx, r, evs)
-	return j.N, nil
+	return s.upto(ctx, r, j), nil
+}
+
+// upto says how far an agent's journal is here, and what waits for the agent: a daemon that has just started hears it so
+// before it starts a program. A run that is over by now would begin with it all the same.
+func (s *Hub) upto(ctx context.Context, r store.Run, j *journals.Journal) *pb.RunLinesAck {
+	ack := &pb.RunLinesAck{Upto: j.N}
+	if len(j.Mail) == 0 {
+		return ack
+	}
+	if cur, err := s.q.GetRun(ctx, r.ID); err == nil && cur.State != "finished" && cur.State != "failed" {
+		ack.Items = j.Mail
+	}
+	return ack
 }
 
 // shown are the events the apps get of lines: each under its run's id, and after a tool call that is over its step. It

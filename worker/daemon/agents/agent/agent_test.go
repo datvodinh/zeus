@@ -89,6 +89,12 @@ func TestNobodyWaitsForever(t *testing.T) {
 			b.load()
 			b.must(b.a.Found("box1", nil, []string{o.ID}))
 		}, Usual.Hand, Kill},
+		{"a project side that does not say to the next daemon what waits", func(b *bench) {
+			inTurn(b)
+			b.load()
+			b.must(b.a.Lost("box1", "this machine was started again"))
+			b.ready()
+		}, Usual.Word, Start},
 		{"nothing to do", func(b *bench) {
 			inTurn(b)
 			b.wait(Usual.Idle + minute)
@@ -314,6 +320,7 @@ func TestWhatWasOpenStaysOpen(t *testing.T) {
 		{"the computer restarts", func(b *bench) {
 			b.load()
 			b.must(b.a.Lost("box1", "its computer was restarted"))
+			b.must(b.a.Stored(b.d.stored))
 		}, nil, []string{"m1", "m2", "m3"}},
 		{"a pause", func(b *bench) { leaves(b, "paused") }, func(b *bench) { b.stay("A", "claude-code") }, []string{"m1", "m2", "m3"}},
 		{"another agent", func(b *bench) { leaves(b, "another agent takes over") }, func(b *bench) { b.stay("A", "codex") }, []string{"m1", "m2", "m3"}},

@@ -164,6 +164,7 @@ func (l *life) begin() error {
 	if l.core, err = agent.Load(l.disk, l, opt); err != nil {
 		return err
 	}
+	l.post.probe() // what waits, or no program is started for a while
 	for _, next := range []func() error{l.look, l.core.Online, l.mail, l.says, l.ends} {
 		if err := next(); err != nil {
 			return err

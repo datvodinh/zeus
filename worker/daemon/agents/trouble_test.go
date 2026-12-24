@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -238,6 +239,25 @@ func TestACoreThatCannotGoOn(t *testing.T) {
 	c.next(false)
 	y.settle()
 	y.end()
+}
+
+// A daemon that reads a journal once more asks again what waits, also when the project side has every line of it: no
+// program is started before that is known.
+func TestAJournalThatIsReadOnceMore(t *testing.T) {
+	t.Parallel()
+	y := one(t)
+	y.say(message("i1", harnesstest.Say("one"), step{Do: "die", Once: y.thread.Id + "a"}, step{Do: "die", Once: y.thread.Id + "b"}, harnesstest.Say("two")))
+	eventually(t, "between two programs", func() bool {
+		y.mu.Lock()
+		defer y.mu.Unlock()
+		return len(y.lines) > 0 && agentLine(y.lines[len(y.lines)-1]).Kind == agent.KindGone && strings.Count(y.String(), " gone ") == 2
+	})
+	y.at.stay().do(func(*life) error { return errors.New("it is read again") })
+	y.settle()
+	y.end()
+	if want := "one, one, one, two"; y.text() != want {
+		t.Errorf("it says %q, not %q", y.text(), want)
+	}
 }
 
 // A daemon that cannot read its journals when it starts gives up on none of them: the next stay goes on with its own, and

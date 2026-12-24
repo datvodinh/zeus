@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -15,6 +16,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/harness/harnesstest"
 )
@@ -176,6 +178,34 @@ func TestTheLastWordsOfAProgram(t *testing.T) {
 				t.Errorf("errors: %q", y.errors)
 			}
 		})
+	}
+}
+
+// What was said while the computer was off is in the first turn of the program that goes on there, also when the project
+// side is not back yet.
+func TestWhatWasSaidWhileItWasOff(t *testing.T) {
+	t.Parallel()
+	y := one(t)
+	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 60_000, Once: y.thread.Id}))
+	y.until("one")
+	y.at.stop(true)
+	y.at.lasts[0]()
+	y.say(message("i2", harnesstest.Say("two")))
+	y.mu.Lock()
+	y.away = 5
+	y.mu.Unlock()
+	y.at.boot()
+	y.until("two") // it is not sent once more until then
+	y.settle()
+	y.end()
+	var takes [][]string
+	for _, w := range y.lines {
+		if l := agentLine(w); l.Kind == agent.KindTurn {
+			takes = append(takes, l.Takes)
+		}
+	}
+	if want := [][]string{{"i1"}, {"i1", "i2"}}; !reflect.DeepEqual(takes, want) {
+		t.Errorf("its turns take %v, not %v", takes, want)
 	}
 }
 

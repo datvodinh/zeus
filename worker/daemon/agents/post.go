@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	// probeEvery is how often the project side is asked for what it has when there is nothing to send.
+	// probeEvery is how often the project side is asked what it has when there is nothing to send.
 	probeEvery = time.Minute
 	// most is how much of a journal goes in one request, in bytes.
 	most = 4 << 20
@@ -32,7 +32,7 @@ type post struct {
 
 	mu     sync.Mutex
 	over   bool // nobody takes anything any more
-	asks   bool // whether the project side still has what it had
+	asks   bool // whether the project side still has what it had, and what waits there
 	starts *pb.RunAccept
 	used   []used
 	lines  []agent.Line
@@ -278,7 +278,11 @@ func (p *post) send(lines []agent.Line) error {
 			p.more = nil
 		}
 	})
+	waits := items(res.GetRunLinesAck().GetItems())
 	p.l.do(func() error {
+		if err := p.l.core.Take(waits...); err != nil {
+			return err
+		}
 		if has > p.l.core.State().N {
 			sure = has // more than there is here, so the core gives up
 		}

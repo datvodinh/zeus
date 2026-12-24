@@ -4187,11 +4187,14 @@ pub struct RunLines {
     #[prost(message, repeated, tag="3")]
     pub lines: ::prost::alloc::vec::Vec<AgentLine>,
 }
-/// RunLinesAck says how far the project has the journal. That can be less than it said before.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+/// RunLinesAck says how far the project has the journal, which can be less than it said before, and all that waits there
+/// for the agent.
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunLinesAck {
     #[prost(uint64, tag="1")]
     pub upto: u64,
+    #[prost(message, repeated, tag="2")]
+    pub items: ::prost::alloc::vec::Vec<AgentItem>,
 }
 /// JournalGet asks for the lines of the run's agent after one, a page at a time.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -212,6 +212,7 @@ func (a *Agent) Tick(ms int64) error {
 	a.v.Cut += ms
 	a.v.Gone += ms
 	a.v.Idle += ms
+	a.v.Here += ms
 	return a.settle()
 }
 
@@ -228,12 +229,13 @@ func (a *Agent) Online() error {
 // Offline says that the connection is gone.
 func (a *Agent) Offline() { a.online = false }
 
-// Stored says that the project side has the journal up to a line. That can be less than before: what holds its records
-// now may be a copy that is behind.
+// Stored says that the project side has the journal up to a line, and that what waited there was taken. It can have less
+// than before: what holds its records now may be a copy that is behind.
 func (a *Agent) Stored(n uint64) error {
+	a.v.Word = true
 	switch {
 	case a.err != nil || n == a.stored:
-		return a.err
+		return a.settle()
 	case n > a.s.N:
 		a.err = ErrBehind
 		return a.err

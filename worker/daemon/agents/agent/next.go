@@ -14,12 +14,13 @@ type Limits struct {
 	End   int64 // for a program to be over once it was told to end
 	Hand  int64 // for a program to go on by itself with what it was handed
 	Idle  int64 // for something to do, before the stay ends
+	Word  int64 // for the project side to say what was said meanwhile, before the next daemon starts a program
 }
 
 const minute = 60_000
 
 // Usual are the limits outside of tests.
-var Usual = Limits{Start: 5 * minute, Quiet: 30 * minute, Step: 180 * minute, Cut: minute / 4, End: minute, Hand: minute / 6, Idle: 10 * minute}
+var Usual = Limits{Start: 5 * minute, Quiet: 30 * minute, Step: 180 * minute, Cut: minute / 4, End: minute, Hand: minute / 6, Idle: 10 * minute, Word: minute / 6}
 
 // MaxBlanks is how many programs in a row may end before a word until the agent fails; MaxCuts how many may be lost in
 // one turn, so that a program that dies of its work does not do so forever.
@@ -53,6 +54,8 @@ type Env struct {
 	Cut     int64 // since its turn was interrupted, or it was told to end
 	Gone    int64 // since the last one was over
 	Idle    int64 // since the last turn
+	Word    bool  // the project side has said what waits there
+	Here    int64 // since the journal was read
 }
 
 // Deed is what Next can name.
@@ -137,6 +140,9 @@ func Next(s *State, v *Env) Action {
 		return Action{Do: Wait, Why: s.Harness + " is tried again: " + s.Why, In: pause(max(s.Blanks, s.Cuts)) - v.Gone}
 	case !v.Box:
 		return Action{Do: Prepare, Why: "there is work"}
+	case !v.Word && v.Here < v.Limits.Word:
+		// Later it would come in the middle of a turn, and not every harness reads it there.
+		return Action{Do: Wait, Why: "what was said meanwhile comes first", In: v.Limits.Word - v.Here}
 	}
 	return Action{Do: Open, Why: "there is work"}
 }

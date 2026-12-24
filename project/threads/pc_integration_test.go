@@ -228,7 +228,7 @@ func (c *pc) post(most int, heard bool) {
 	for _, l := range c.log[c.stored:min(len(c.log), c.stored+most)] {
 		lines = append(lines, proto.CloneOf(l))
 	}
-	upto, err := hub.RunLines(ctx, c.d, &pb.RunLines{Run: c.run, After: uint64(c.stored), Lines: lines})
+	ack, err := hub.RunLines(ctx, c.d, &pb.RunLines{Run: c.run, After: uint64(c.stored), Lines: lines})
 	switch {
 	case isCode(err, "conflict"):
 		c.leave("")
@@ -239,7 +239,8 @@ func (c *pc) post(most int, heard bool) {
 	case !heard:
 		return
 	}
-	if c.stored = int(upto); c.left && c.stored == len(c.log) {
+	c.stored = int(ack.Upto)
+	if c.take(ack.Items); c.left && c.stored == len(c.log) {
 		f := &pb.RunFinish{Run: c.run, State: "finished", NativeSession: "native"}
 		if c.broken != "" {
 			f.State, f.Error = "failed", c.broken

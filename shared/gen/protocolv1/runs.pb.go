@@ -801,10 +801,12 @@ func (x *RunLines) GetLines() []*AgentLine {
 	return nil
 }
 
-// RunLinesAck says how far the project has the journal. That can be less than it said before.
+// RunLinesAck says how far the project has the journal, which can be less than it said before, and all that waits there
+// for the agent.
 type RunLinesAck struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Upto          uint64                 `protobuf:"varint,1,opt,name=upto,proto3" json:"upto,omitempty"`
+	Items         []*AgentItem           `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -844,6 +846,13 @@ func (x *RunLinesAck) GetUpto() uint64 {
 		return x.Upto
 	}
 	return 0
+}
+
+func (x *RunLinesAck) GetItems() []*AgentItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
 }
 
 // JournalGet asks for the lines of the run's agent after one, a page at a time.
@@ -1424,9 +1433,10 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\bRunLines\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
 	"\x05after\x18\x02 \x01(\x04R\x05after\x12,\n" +
-	"\x05lines\x18\x03 \x03(\v2\x16.protocol.v1.AgentLineR\x05lines\"!\n" +
+	"\x05lines\x18\x03 \x03(\v2\x16.protocol.v1.AgentLineR\x05lines\"O\n" +
 	"\vRunLinesAck\x12\x12\n" +
-	"\x04upto\x18\x01 \x01(\x04R\x04upto\"4\n" +
+	"\x04upto\x18\x01 \x01(\x04R\x04upto\x12,\n" +
+	"\x05items\x18\x02 \x03(\v2\x16.protocol.v1.AgentItemR\x05items\"4\n" +
 	"\n" +
 	"JournalGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
@@ -1514,14 +1524,15 @@ var file_protocol_v1_runs_proto_depIdxs = []int32{
 	4,  // 6: protocol.v1.AgentLine.over:type_name -> protocol.v1.AgentTurnOver
 	22, // 7: protocol.v1.RunEvents.events:type_name -> protocol.v1.StreamEvent
 	3,  // 8: protocol.v1.RunLines.lines:type_name -> protocol.v1.AgentLine
-	3,  // 9: protocol.v1.AgentLines.lines:type_name -> protocol.v1.AgentLine
-	23, // 10: protocol.v1.RunFinish.outputs:type_name -> protocol.v1.Output
-	2,  // 11: protocol.v1.RunInput.items:type_name -> protocol.v1.AgentItem
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	2,  // 9: protocol.v1.RunLinesAck.items:type_name -> protocol.v1.AgentItem
+	3,  // 10: protocol.v1.AgentLines.lines:type_name -> protocol.v1.AgentLine
+	23, // 11: protocol.v1.RunFinish.outputs:type_name -> protocol.v1.Output
+	2,  // 12: protocol.v1.RunInput.items:type_name -> protocol.v1.AgentItem
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_runs_proto_init() }

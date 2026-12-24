@@ -329,13 +329,16 @@ public nonisolated struct Protocol_V1_RunLines: Sendable {
   public init() {}
 }
 
-/// RunLinesAck says how far the project has the journal. That can be less than it said before.
+/// RunLinesAck says how far the project has the journal, which can be less than it said before, and all that waits there
+/// for the agent.
 public nonisolated struct Protocol_V1_RunLinesAck: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var upto: UInt64 = 0
+
+  public var items: [Protocol_V1_AgentItem] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1051,7 +1054,7 @@ nonisolated extension Protocol_V1_RunLines: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_RunLinesAck: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunLinesAck"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}upto\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}upto\0\u{1}items\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1060,6 +1063,7 @@ nonisolated extension Protocol_V1_RunLinesAck: SwiftProtobuf.Message, SwiftProto
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.upto) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.items) }()
       default: break
       }
     }
@@ -1069,11 +1073,15 @@ nonisolated extension Protocol_V1_RunLinesAck: SwiftProtobuf.Message, SwiftProto
     if self.upto != 0 {
       try visitor.visitSingularUInt64Field(value: self.upto, fieldNumber: 1)
     }
+    if !self.items.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.items, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_RunLinesAck, rhs: Protocol_V1_RunLinesAck) -> Bool {
     if lhs.upto != rhs.upto {return false}
+    if lhs.items != rhs.items {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

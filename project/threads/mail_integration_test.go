@@ -51,6 +51,39 @@ func TestAMessageIsSentUntilTheAgentHasIt(t *testing.T) {
 	lost("between two turns", c.beat)
 }
 
+// A daemon that has just started asks what waits before it starts a program. A run that is over by then is not told what
+// the next one is to do.
+func TestWhatWaitsComesWithTheAnswer(t *testing.T) {
+	w := durableWorld(t)
+	th, c := w.agentAtWork()
+	ask := func() []*pb.AgentItem {
+		t.Helper()
+		ack, err := w.side.Hub.RunLines(w.ctx, c.d, &pb.RunLines{Run: c.run, After: uint64(c.stored)})
+		if err != nil || int(ack.Upto) != c.stored {
+			t.Fatalf("%v, and there are %d lines: %v", ack, c.stored, err)
+		}
+		return ack.Items
+	}
+	first, second := w.message(th, "In blue"), w.message(th, "And in red")
+	waits := ask()
+	if len(waits) != 2 || waits[0].Id != first || waits[1].Id != second || waits[1].Text != "And in red" {
+		t.Errorf("it hears that %v waits", waits)
+	}
+	c.take(waits[:1])
+	if c.post(100, true); !c.knows(second) {
+		t.Error("the answer to its lines does not bring the rest")
+	}
+	c.post(100, true)
+	if waits := ask(); len(waits) != 0 {
+		t.Errorf("it hears that %v waits, and has it all", waits)
+	}
+	w.message(th, "And in green")
+	w.act(th, "pause")
+	if waits := ask(); len(waits) != 0 {
+		t.Errorf("a run that is over hears that %v waits", waits)
+	}
+}
+
 func TestAMessageInATurnKeepsTheThreadInOne(t *testing.T) {
 	w := durableWorld(t)
 	th, c := w.agentAtWork()
@@ -236,8 +269,8 @@ func TestLinesThatComeTwiceAtOnce(t *testing.T) {
 				p.Lines = append(p.Lines, proto.CloneOf(l))
 			}
 			wg.Go(func() {
-				if n, err := w.side.Hub.RunLines(w.ctx, c.d, p); err != nil || int(n) != len(c.log) {
-					t.Errorf("stored up to %d of %d: %v", n, len(c.log), err)
+				if ack, err := w.side.Hub.RunLines(w.ctx, c.d, p); err != nil || int(ack.Upto) != len(c.log) {
+					t.Errorf("%v, and there are %d: %v", ack, len(c.log), err)
 				}
 			})
 		}

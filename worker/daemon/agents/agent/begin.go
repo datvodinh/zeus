@@ -58,6 +58,7 @@ func Begin(d Disk, w World, o *Options, stay *Stay, p *Past, items ...Item) (*Ag
 		log = append(p.own[:p.same:p.same], p.news...)
 	}
 	a := open(d, w, o)
+	a.v.Word = true
 	a.read(log)
 	a.write(&line)
 	a.items(items)

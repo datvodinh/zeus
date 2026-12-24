@@ -92,8 +92,8 @@ func (b *bench) say(items ...Item) {
 
 func person(id, text string) Item { return Item{ID: id, From: Human, Text: text} }
 
-// next is the order that the keeper has now. An answer to a call is only looked at when it is asked for.
-func (b *bench) next(do Verb) Order {
+// ready makes the box that is wanted, if one is.
+func (b *bench) ready() {
 	b.t.Helper()
 	if b.wants {
 		b.wants = false
@@ -101,6 +101,12 @@ func (b *bench) next(do Verb) Order {
 		b.rec = 0
 		b.must(b.a.Ready(fmt.Sprintf("box%d", b.boxes), ""))
 	}
+}
+
+// next is the order that the keeper has now. An answer to a call is only looked at when it is asked for.
+func (b *bench) next(do Verb) Order {
+	b.t.Helper()
+	b.ready()
 	for do != Reply && len(b.orders) > 0 && b.orders[0].Do == Reply {
 		b.orders = b.orders[1:]
 	}

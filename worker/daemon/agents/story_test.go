@@ -105,7 +105,7 @@ func (y *story) hears(program, word string) {
 }
 
 // quick are limits that no test waits for, but for the end of a stay that has nothing to do.
-var quick = agent.Limits{Start: 100_000, Quiet: 100_000, Step: 100_000, Cut: 50_000, End: 50_000, Hand: 100_000, Idle: 60}
+var quick = agent.Limits{Start: 100_000, Quiet: 100_000, Step: 100_000, Cut: 50_000, End: 50_000, Hand: 100_000, Idle: 60, Word: 100_000}
 
 func (y *story) bad(format string, args ...any) {
 	y.wrong = append(y.wrong, fmt.Sprintf(format, args...))
@@ -171,7 +171,7 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 			return nil, wire.Errf("conflict", "its journal is another one than here")
 		}
 		y.take(p.RunLines.Lines)
-		return &pb.Response{Result: &pb.Response_RunLinesAck{RunLinesAck: &pb.RunLinesAck{Upto: uint64(len(y.lines))}}}, nil
+		return &pb.Response{Result: &pb.Response_RunLinesAck{RunLinesAck: &pb.RunLinesAck{Upto: uint64(len(y.lines)), Items: y.mail}}}, nil
 	case *pb.Request_RunFinish:
 		if err := mine(p.RunFinish.Run); err != nil {
 			return nil, err

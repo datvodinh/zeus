@@ -125,9 +125,11 @@ message RunLines {
   repeated AgentLine lines = 3;
 }
 
-// RunLinesAck says how far the project has the journal. That can be less than it said before.
+// RunLinesAck says how far the project has the journal, which can be less than it said before, and all that waits there
+// for the agent.
 message RunLinesAck {
   uint64 upto = 1;
+  repeated AgentItem items = 2;
 }
 
 // JournalGet asks for the lines of the run's agent after one, a page at a time.

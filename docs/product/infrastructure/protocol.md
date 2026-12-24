@@ -116,10 +116,10 @@ new ones, for tests. Its runs differ from the others in this:
 
 | What | How |
 | --- | --- |
-| What is said to the agent | `RunAssigned.agent` and `RunInput.items` bring everything that waits, each with an id (`AgentItem`). It is sent again until a line of the journal shows it, so nothing is lost and nothing is done twice |
+| What is said to the agent | `RunAssigned.agent` and `RunInput.items` bring everything that waits, each with an id (`AgentItem`), and so does every answer to `run.lines`. It is sent again until a line of the journal shows it, so nothing is lost and nothing is done twice |
 | What the agent does | `run.lines` brings the lines after one that the project has. A line's event goes to the thread's stream when the line is stored, and lines that come again have to be the same ones, else `conflict`: the agent is somewhere else by now |
 | Its tools and questions | `agent.tool` and `approval.ask` carry an id. A tool is carried out once its line is here; asked again, both have the answer they had. An error says nothing of a call and it is asked again, so what a tool refuses is an answer too (`AgentToolResult.refused`) |
-| A connection that ends | Nothing ends with it. On the next one the computer asks how far the project has the journal (`run.lines` with no lines) and sends the rest |
+| A connection that ends | Nothing ends with it. On the next one the computer asks how far the project has the journal and what waits (`run.lines` with no lines), and sends the rest. A daemon that has just started waits for that answer, ten seconds at most, before it starts a program: what you wrote while the computer was off is in the program's first turn |
 
 ## Streams
 

@@ -39598,11 +39598,17 @@ impl serde::Serialize for RunLinesAck {
         if self.upto != 0 {
             len += 1;
         }
+        if !self.items.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.RunLinesAck", len)?;
         if self.upto != 0 {
             #[allow(clippy::needless_borrow)]
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("upto", ToString::to_string(&self.upto).as_str())?;
+        }
+        if !self.items.is_empty() {
+            struct_ser.serialize_field("items", &self.items)?;
         }
         struct_ser.end()
     }
@@ -39615,11 +39621,13 @@ impl<'de> serde::Deserialize<'de> for RunLinesAck {
     {
         const FIELDS: &[&str] = &[
             "upto",
+            "items",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Upto,
+            Items,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -39642,6 +39650,7 @@ impl<'de> serde::Deserialize<'de> for RunLinesAck {
                     {
                         match value {
                             "upto" => Ok(GeneratedField::Upto),
+                            "items" => Ok(GeneratedField::Items),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -39662,6 +39671,7 @@ impl<'de> serde::Deserialize<'de> for RunLinesAck {
                     V: serde::de::MapAccess<'de>,
             {
                 let mut upto__ = None;
+                let mut items__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Upto => {
@@ -39672,10 +39682,17 @@ impl<'de> serde::Deserialize<'de> for RunLinesAck {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Items => {
+                            if items__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("items"));
+                            }
+                            items__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(RunLinesAck {
                     upto: upto__.unwrap_or_default(),
+                    items: items__.unwrap_or_default(),
                 })
             }
         }
