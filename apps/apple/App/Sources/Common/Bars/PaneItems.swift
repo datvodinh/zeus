@@ -52,6 +52,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
         var body: some ToolbarContent {
             ToolbarItem(placement: .primaryAction) {
                 PaneRow(room: room, end: toggles ? 32 : 0, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
+                    .modifier(WithThePane(by: room))
                     .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon(on: true)) } }
                     .padding(.trailing, 8)
                     .frame(width: room, height: 40)
@@ -59,7 +60,6 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     .offset(x: -2)
                     .padding(.leading, 15)
                     .modifier(Dims())
-                    .modifier(WithThePane(by: room))
             }
             .sharedBackgroundVisibility(.hidden)
         }
