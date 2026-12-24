@@ -46,8 +46,8 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P4: Apple
 
-- [ ] P4.1 Settings and Checkouts in the worker's Details on iPhone, iPad and Mac. Tests: T.21, T.22.
-- [ ] P4.2 `docs/product/apps.md` and its `changes/` file.
+- [x] P4.1 Settings and Checkouts in the worker's Details on iPhone, iPad and Mac. Tests: T.21, T.22.
+- [x] P4.2 `docs/product/apps.md` and its `changes/` file.
 
 ## P5: the Remote Desktop row
 

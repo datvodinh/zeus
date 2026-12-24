@@ -1,0 +1,68 @@
+import Foundation
+
+/// A setting you change from a worker's page, by the name its daemon uses, and how its row reads, as the web's.
+public enum WorkerSetting: String, Sendable {
+    case editor, desktops, idle
+
+    /// How a row stands: yours to change, on its way, or not from here.
+    public enum Standing: Equatable, Sendable {
+        case open, applying, offline, failed(String), local, locked
+
+        /// Whether the row has its control: a choice on its way has none until the worker answers.
+        public var changes: Bool {
+            switch self {
+            case .open, .offline, .failed: true
+            case .applying, .local, .locked: false
+            }
+        }
+    }
+
+    /// What a worker says of all its settings.
+    public struct Worker: Sendable {
+        public var online: Bool
+        public var locked: Bool
+        public var local: [String]
+        public var errors: [String: String]
+
+        public init(online: Bool = true, locked: Bool = false, local: [String] = [], errors: [String: String] = [:]) {
+            self.online = online
+            self.locked = locked
+            self.local = local
+            self.errors = errors
+        }
+    }
+
+    /// `chosen` is nil where you never chose.
+    public func standing<V: Equatable>(chosen: V?, applied: V, on worker: Worker) -> Standing {
+        if worker.locked { return .locked }
+        if worker.local.contains(rawValue) { return .local }
+        guard let chosen, chosen != applied else { return .open }
+        if !worker.online { return .offline }
+        return worker.errors[rawValue].map { .failed($0) } ?? .applying
+    }
+
+    public static func editorName(_ name: String) -> String {
+        switch name {
+        case "off": "Off"
+        case "openvscode-server": "OpenVSCode Server"
+        case "vscode": "VS Code"
+        default: name
+        }
+    }
+
+    /// The menu's editors: off, what the worker found, and the one you chose if it is gone from there.
+    public static func editorNames(found: [String], now: String) -> [String] {
+        ["off"] + found + (now == "off" || found.contains(now) ? [] : [now])
+    }
+
+    public static let idleTimes: [Int32] = [5, 10, 30, 60]
+
+    public static func idleName(_ minutes: Int32) -> String { minutes == 60 ? "After 1 hour" : "After \(minutes) min" }
+
+    /// A folder as typed, without spaces around it or slashes after it.
+    public static func folder(_ typed: String) -> String {
+        var p = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        while p.count > 1, p.hasSuffix("/") || p.hasSuffix("\\") { p.removeLast() }
+        return p
+    }
+}
