@@ -1,8 +1,8 @@
 # Changes
 
 What the next version will say. A pull request that changes what a person using an app or running a broker would
-notice adds one file here, and the release that follows its merge moves the file's lines into
-[`CHANGELOG.md`](../CHANGELOG.md) and deletes it ([Releases](../docs/engineering/development.md#releases)).
+notice adds one file here. It waits here after the merge, and the next release moves the lines of every file into
+[`CHANGELOG.md`](../CHANGELOG.md) and deletes them ([Releases](../docs/engineering/development.md#releases)).
 
 The file is `<a-few-words>.<kind>.md`. The kind decides the version:
 

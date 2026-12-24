@@ -9,4 +9,4 @@ run = ["buf lint", "buf format -d --exit-code"]
 
 [tasks.breaking]
 description = "Block removed or renamed fields against main"
-run = "buf breaking --against '../.git#branch=main,subdir=proto'"
+run = """buf breaking --against "$(git rev-parse --path-format=absolute --git-common-dir)#ref=$(git merge-base origin/main HEAD),subdir=proto\""""

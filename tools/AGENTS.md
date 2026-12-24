@@ -3,21 +3,22 @@
 The repo's own checks and generators, in Node and shell, one pnpm project (`package.json` here). The root
 `mise.toml` runs most of them (`mise run lint`, `structure`, `docs`, `formal`, `affected`, `rename`, `publish:check`, `runner:guard`).
 
-| Folder            | What                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| `affected/`       | Print the lanes a diff touches (CI and `mise run affected`)                                    |
-| `lint/`           | Lint and format for every language (`lint.sh`), the comments and colors checks, `golangci.yml` |
-| `structure/`      | File and folder size, generated names; `baseline.json` only ever shrinks                       |
-| `docs/`           | Docs check (links, headings, Mermaid) and the frozen-folder check of the pre-commit hook       |
-| `formal/`         | TLC over the checked models of `docs/engineering/formal` (`mise run formal`), jar pinned       |
-| `rename/`         | Apply `product.json` across the repo                                                           |
-| `publish/`        | Checks before going public (`check.sh`, `gitleaks.toml`) and the Actions history cleanup       |
-| `runner/`         | The self-hosted runners' pre-job hook that refuses forks' pull requests, and its installer     |
-| `release/`        | The changelog and the version (`changelog.mjs`), the stack's images (`images.sh`), their tests |
-| `stack/`          | Tests of the broker stack's scripts (`deploy/scripts`, `deploy/backup`), with stand-ins        |
-| `gen-components/` | Component contracts from `design/components.json`                                              |
-| `gen-icons/`      | Project icon maps from `design/icons.json`                                                     |
-| `testkit/`        | A throwaway git repo for each test of the scripts above                                        |
+| Folder            | What                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `affected/`       | Print the lanes a diff touches (`mise run affected`), and pick the Apple tests of a change                                 |
+| `verify/`         | The tests before a push (`mise run verify`, the pre-push hook) and the Mac and Windows runs still needed (`verify:github`) |
+| `lint/`           | Lint and format for every language (`lint.sh`), the comments and colors checks, `golangci.yml`                             |
+| `structure/`      | File and folder size, generated names; `baseline.json` only ever shrinks                                                   |
+| `docs/`           | Docs check (links, headings, Mermaid) and the frozen-folder check of the pre-commit hook                                   |
+| `formal/`         | TLC over the checked models of `docs/engineering/formal` (`mise run formal`), jar pinned                                   |
+| `rename/`         | Apply `product.json` across the repo                                                                                       |
+| `publish/`        | Checks before going public (`check.sh`, `gitleaks.toml`) and the Actions history cleanup                                   |
+| `runner/`         | The self-hosted runners' pre-job hook that refuses forks' pull requests, and its installer                                 |
+| `release/`        | The changelog and the version (`changelog.mjs`), the stack's images (`images.sh`), their tests                             |
+| `stack/`          | Tests of the broker stack's scripts (`deploy/scripts`, `deploy/backup`), with stand-ins                                    |
+| `gen-components/` | Component contracts from `design/components.json`                                                                          |
+| `gen-icons/`      | Project icon maps from `design/icons.json`                                                                                 |
+| `testkit/`        | A throwaway git repo for each test of the scripts above                                                                    |
 
 ```sh
 mise run //tools:install   # pnpm install

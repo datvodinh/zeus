@@ -24,7 +24,7 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P2: the keeper
 
-`cd worker/daemon && go test ./keeper/...`, on Linux, macOS and Windows (`keeper.yml`)
+`cd worker/daemon && go test ./keeper/...`, on Linux, macOS and Windows (`native.yml`)
 
 - [x] T.7 A program outlives its daemon. Result: 2026-12-23, 24,000 cases; 100 on every run.
 - [x] T.8 An order sent twice is carried out once. Result: 2026-12-23, passes.

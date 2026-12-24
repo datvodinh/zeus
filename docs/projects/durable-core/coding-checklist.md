@@ -48,7 +48,7 @@ with its date and a note on what was done, or why its shape changed.
       (`doors/veil.go`). Tests: T.9, T.12. 2026-12-24.
 - [x] P2.4 The box: a control group, a session, a job; found and ended after any stop (`keeper/apart`). Every harness
       starts in the group it is given (`harness.Spec.Group`). Tests: T.10, T.11, T.13. 2026-12-24.
-- [x] P2.5 Its tests on GitHub's macOS and Windows machines (`keeper.yml`). macOS says who started a process also when
+- [x] P2.5 Its tests on GitHub's macOS and Windows machines (`native.yml`). macOS says who started a process also when
       that one is gone, so what is ended there is found by the system's own ids and nobody is stopped first. 2026-12-24.
 
 ## P3: what a stay has on its computer

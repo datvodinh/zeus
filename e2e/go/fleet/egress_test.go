@@ -145,7 +145,7 @@ func TestAgentNetworkOnlyThroughTheProxy(t *testing.T) {
 	want := []string{"direct-blocked", "unset-blocked"}
 	if !jailed {
 		want = []string{"direct-open"}
-		t.Log("bubblewrap cannot make a network namespace on this computer; the jailed half runs in CI")
+		t.Log("bubblewrap cannot make a network namespace on this computer; the jailed half runs in tools/verify/sandbox.sh")
 	}
 	for _, w := range want {
 		if !strings.Contains(out, w) {

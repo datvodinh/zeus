@@ -1,6 +1,7 @@
 # Testing
 
-The rules for tests in every module, for people and agents. What runs where on GitHub is in [ci.md](ci.md).
+The rules for tests in every module, for people and agents. What runs before a push, and what is left for GitHub, is in
+[ci.md](ci.md).
 
 ## Why the layers
 
@@ -8,7 +9,7 @@ The end-to-end suites are the base. They start the real binaries, so one test ru
 machine takes it, and together they run most of the code: 81% of the Go statements any test ran when it was measured
 ([tests_2026-12-17](../audits/tests_2026-12-17.md)). A unit or integration test is written for what those flows cannot
 show: an error path no flow takes, a table of inputs, a rule about timing or limits, the security packages. A test
-that only repeats a flow costs time on every push and breaks on a refactor without catching anything the flow misses,
+that only repeats a flow costs time before every push and breaks on a refactor without catching anything the flow misses,
 so the repo keeps none.
 
 ## Test layers
@@ -20,7 +21,7 @@ so the repo keeps none.
 | **Integration** | Two or more packages of one module wired together, where no flow crosses: a handler and its store, the egress proxy and an upstream, a feature screen and a faked client | Only what lies outside the module | With the unit tests when it runs in process; `mise run integration` when it needs Postgres |
 | **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | `mise run e2e:go`, `mise run e2e:web`, `apple.yml` |
 | **Speed** | The paths people wait on ([performance.md](performance.md)) | Nothing | `mise run perf`, by hand |
-| **Checked model** | Every order of events in the parts where order decides what is right: runs, delivery, subscriptions ([formal/README.md](formal/README.md)) | The code: a TLA+ model of its design | `mise run formal`; weekly and on dispatch in CI (`formal`) |
+| **Checked model** | Every order of events in the parts where order decides what is right: runs, delivery, subscriptions ([formal/README.md](formal/README.md)) | The code: a TLA+ model of its design | `mise run formal`, and in `mise run verify` when a model changed |
 
 ## Rules
 

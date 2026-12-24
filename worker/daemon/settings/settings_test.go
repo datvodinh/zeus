@@ -29,7 +29,7 @@ func want(editor string, idle int32) *pb.MachineSettings {
 func TestOnlyAnEditorFoundHereIsStarted(t *testing.T) {
 	t.Parallel()
 	if runtime.GOOS == "windows" {
-		t.Skip("no editor there")
+		t.Skip("code-server does not run there")
 	}
 	for _, c := range []struct {
 		name    string
@@ -99,7 +99,7 @@ func TestSettingsThatCannotBeReadAreNone(t *testing.T) {
 func TestALookReportsOnlyWhatChanged(t *testing.T) {
 	t.Parallel()
 	if runtime.GOOS == "windows" {
-		t.Skip("no editor there")
+		t.Skip("code-server does not run there")
 	}
 	has, told := false, []*pb.MachineSettingsState{}
 	s := New(Config{

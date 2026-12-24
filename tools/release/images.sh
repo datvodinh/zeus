@@ -1,7 +1,7 @@
 #!/bin/sh
 # The stack's images at $VERSION as $IMAGE_REPO/<name>:$VERSION: the broker with ko, the rest from their Dockerfiles
 # (IMAGE_NAMES picks some), built side by side. Loaded into this computer's Docker; PUSH=1 pushes two platforms, then signs each digest
-# with cosign (keyless in CI, or COSIGN_KEY) and attests its syft SBOM. Prints `<name> <image>` for each.
+# with cosign (keyless in release.yml, or COSIGN_KEY) and attests its syft SBOM. Prints `<name> <image>` for each.
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 

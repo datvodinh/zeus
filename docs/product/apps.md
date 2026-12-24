@@ -12,7 +12,7 @@ execution (following progress, answering and approving in the Inbox).
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority, for following work and answering the Inbox while it runs; on TestFlight at every version that changes the app |
-| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.1 ([The Mac window](#the-mac-window)); compiled by `apple.yml` on every pull request that touches it and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
+| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.1 ([The Mac window](#the-mac-window)); compiled by every run of `apple.yml` and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
 | Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; the desktop app runs it from the broker it chose |
 | Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A shell with one page of its own, Server: it opens the broker you choose and runs the web build that broker serves ([The desktop app](#the-desktop-app)); built, no installer released with it yet |
 | Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
@@ -456,7 +456,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   there or its reason for refusing it, and Remove; Add Checkout takes a path and your passkey. A row shows what the worker says holds: dots
   while a change is on its way, "When it is back online" for a worker that is away, "Set on this computer" where a flag
   holds it, the worker's words when it failed. Editor says "Not installed" or "Not set up on the server" and opens what
-  to run there, and "Not available on Windows". A worker that takes no settings adds "Locked on this computer", and a
+  to run there (on Windows, how to install VS Code). A worker that takes no settings adds "Locked on this computer", and a
   daemon too old for them shows "After its next update".
 - **Signed in** (`features/machines/MachineSignIns.tsx`): a worker's page lists each agent it has and whether it
   is signed in there (subscription with its account, API key, not signed in, or not known until it runs). Usage

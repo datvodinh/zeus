@@ -27,8 +27,6 @@ export function EditorRow({
   const mine = row !== "locked" && row !== "local";
   const testId = "setting-editor";
 
-  if (mine && m.os === "windows")
-    return <MCell label="Editor" value="Not available on Windows" testId={testId} />;
   if (mine && !m.settings?.editorAddress)
     return (
       <>
@@ -45,7 +43,9 @@ export function EditorRow({
     return (
       <>
         <MCell label="Editor" value="Not installed" onClick={() => setHelp("install")} testId={testId} />
-        {help === "install" && <InstallEditorSheet name={m.name} onClose={() => setHelp("")} />}
+        {help === "install" && (
+          <InstallEditorSheet name={m.name} windows={m.os === "windows"} onClose={() => setHelp("")} />
+        )}
       </>
     );
   // One that you chose and that is gone from there stays in the menu, or the menu would show another as chosen.
