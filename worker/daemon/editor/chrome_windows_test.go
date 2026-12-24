@@ -20,7 +20,7 @@ import (
 // shows opens the page in Chrome and waits until its text has what is wanted.
 func shows(t *testing.T, chrome, at, want string) {
 	t.Helper()
-	profile, err := os.MkdirTemp("", "chrome-")
+	profile, err := os.MkdirTemp("", "chrome-") //nolint:usetesting // Chrome may hold a file a moment longer, which fails t.TempDir
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,25 +68,29 @@ func pageText(ctx context.Context, portFile, at string) (string, error) {
 	if err := json.NewDecoder(res.Body).Decode(&pages); err != nil {
 		return "", err
 	}
+	base, _, _ := strings.Cut(at, "?")
 	for _, p := range pages {
-		if p.Type != "page" || !strings.HasPrefix(p.URL, at[:strings.Index(at, "?")]) {
-			continue
+		if p.Type == "page" && strings.HasPrefix(p.URL, base) {
+			return textOf(ctx, p.WebSocketDebuggerURL)
 		}
-		ws, _, err := websocket.Dial(ctx, p.WebSocketDebuggerURL, nil) //nolint:bodyclose // the library closes it
-		if err != nil {
-			return "", err
-		}
-		defer func() { _ = ws.CloseNow() }()
-		ws.SetReadLimit(1 << 24)
-		ask := map[string]any{"id": 1, "method": "Runtime.evaluate", "params": map[string]any{"expression": "document.body.innerText"}}
-		if err := wsjson.Write(ctx, ws, ask); err != nil {
-			return "", err
-		}
-		var said struct {
-			Result struct{ Result struct{ Value string } }
-		}
-		err = wsjson.Read(ctx, ws, &said)
-		return said.Result.Result.Value, err
 	}
 	return "", os.ErrNotExist
+}
+
+func textOf(ctx context.Context, debugger string) (string, error) {
+	ws, _, err := websocket.Dial(ctx, debugger, nil)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = ws.CloseNow() }()
+	ws.SetReadLimit(1 << 24)
+	ask := map[string]any{"id": 1, "method": "Runtime.evaluate", "params": map[string]any{"expression": "document.body.innerText"}}
+	if err := wsjson.Write(ctx, ws, ask); err != nil {
+		return "", err
+	}
+	var said struct {
+		Result struct{ Result struct{ Value string } }
+	}
+	err = wsjson.Read(ctx, ws, &said)
+	return said.Result.Result.Value, err
 }

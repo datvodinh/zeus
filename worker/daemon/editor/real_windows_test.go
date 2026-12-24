@@ -165,7 +165,7 @@ func editorPipes(t *testing.T, s *Service, session string) []string {
 // knock tries the pipes as the account editor-other, from a folder it can enter.
 func knock(t *testing.T, password string, pipes []string) string {
 	t.Helper()
-	dir, err := os.MkdirTemp(os.Getenv("PUBLIC"), "knock-")
+	dir, err := os.MkdirTemp(os.Getenv("PUBLIC"), "knock-") //nolint:usetesting // the other account cannot enter t.TempDir
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func knock(t *testing.T, password string, pipes []string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(exe, b, 0o700); err != nil { //nolint:gosec // G306: a program to run
+	if err := os.WriteFile(exe, b, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := exec.Command("icacls", dir, "/grant", "editor-other:(OI)(CI)M").CombinedOutput(); err != nil {
