@@ -98,6 +98,9 @@ func TestStartRunsTurnsAgainstTheAppServerAndEndsWhenItExits(t *testing.T) {
 	if text, _ := turnText(t, p); text != "echo: again" {
 		t.Fatalf("turn 2 = %q", text)
 	}
+	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "idle" {
+		t.Fatalf("want idle after turn 2, got %v", ev)
+	}
 	if err := p.Send(context.Background(), "quit"); err == nil {
 		t.Error("a turn the server exited on was reported as started")
 	}

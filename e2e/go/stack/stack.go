@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -76,8 +77,20 @@ func Bin(t testing.TB, name string) string {
 	return filepath.Join(binDir, name)
 }
 
+// sweepBins removes the binaries of test processes that ended: no package here has an end of its own to do it at.
+func sweepBins() {
+	dirs, _ := filepath.Glob(filepath.Join(os.TempDir(), "e2e-bin-*-*"))
+	for _, d := range dirs {
+		var pid int
+		if _, err := fmt.Sscanf(filepath.Base(d), "e2e-bin-%d-", &pid); err == nil && errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
+			_ = os.RemoveAll(d)
+		}
+	}
+}
+
 func build() {
-	binDir, errBuild = os.MkdirTemp("", "e2e-bin-")
+	sweepBins()
+	binDir, errBuild = os.MkdirTemp("", fmt.Sprintf("e2e-bin-%d-", os.Getpid()))
 	if errBuild != nil {
 		return
 	}

@@ -3,8 +3,9 @@
 One production action per item, in order. Authoritative for deploy state. An item starts only when the item before
 it is verified, and only after a person confirms it.
 
-- [ ] R.1 The version with P1 on the server's broker and web app. After: T.1 to T.10, T.14. Confirmed by:
-      Verify: doctor is green and every worker is online. Rollback: the previous version. Result:
+- [x] R.1 The version with P1 on the server's broker and web app. After: T.1 to T.10, T.14. Confirmed by: the owner,
+      2026-12-24. Verify: doctor is green and every worker is online. Rollback: the previous version. Result: `main` at
+      `2ac0e59c` (1.25.0), doctor green, 2026-12-24.
 - [ ] R.2 The daemons take the new version. After: R.1. Confirmed by: Verify: each worker's page shows the new version
       and the same facts as before. Rollback: the daemon's own, or the previous signed version. Result:
 - [ ] R.3 `EDITOR_HOST` on the server, if editors are wanted there (H15). After: R.1. Confirmed by:

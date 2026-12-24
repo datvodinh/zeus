@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
-import { useClient, useLoad } from "../../hooks/useClient.ts";
+import { useClient } from "../../hooks/useClient.ts";
 import { age } from "../../lib/format.ts";
 import { systemName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { MachineSignIns } from "./MachineSignIns.tsx";
+import { useMachineRow } from "./useMachineRow.ts";
 
 /** Bytes as a short size: 34359738368 is "32 GB". */
 function size(bytes: bigint): string {
@@ -24,24 +25,11 @@ const pct = (share: number) => `${Math.round(share * 100)}%`;
  * a load reading, so the page asks again every 15 seconds. */
 export function MachineAbout({ id }: { id: string }) {
   const c = useClient();
-  const list = useLoad((c) => c.call("machineList", {}, "machines"), [id]);
-  const { reload } = list;
-  // The broker says when a worker changed (it came on, its sign-ins changed): ask again then, not at the next tick.
-  useEffect(() => {
-    const stop = c.watch(["fleet"]);
-    const off = c.onChange((stream) => {
-      if (stream === "fleet") reload();
-    });
-    return () => {
-      off();
-      stop();
-    };
-  }, [c, reload]);
+  const { m, reload } = useMachineRow(id);
   useEffect(() => {
     const t = setInterval(reload, 15000);
     return () => clearInterval(t);
   }, [reload]);
-  const m = list.data?.machines.find((x) => x.id === id);
   if (!m) return null;
   const save = async (change: { name?: string; description?: string; labels?: { labels: string[] } }) => {
     try {
