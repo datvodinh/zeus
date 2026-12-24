@@ -15,3 +15,6 @@ func hold(f *os.File) bool {
 }
 
 func inherit(cmd *exec.Cmd, f *os.File) { cmd.ExtraFiles = append(cmd.ExtraFiles, f) }
+
+// unmark removes f while it is held, so that nobody who waits for it goes on with the folder.
+func unmark(f *os.File) error { return os.Remove(f.Name()) }

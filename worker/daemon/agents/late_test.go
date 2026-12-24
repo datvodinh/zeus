@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -365,7 +366,8 @@ func TestWhatIsSaidComesWithTheProjectsFiles(t *testing.T) {
 		t.Helper()
 		how(message(word, append(steps, harnesstest.Say(word))...))
 		eventually(t, "said "+word, y.rests(word))
-		if n := y.count("files"); n != want {
+		// The clock of Windows stands still for moments, and what may be from before is asked for again.
+		if n := y.count("files"); n < want || n > want && runtime.GOOS != "windows" {
 			t.Errorf("they are asked for %d times until it says %q, not %d", n, word, want)
 		}
 	}

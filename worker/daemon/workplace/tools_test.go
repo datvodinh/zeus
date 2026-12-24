@@ -248,7 +248,7 @@ func TestAPullRequestWithASecretIsNotOpened(t *testing.T) {
 	commit := func(name, body string) {
 		write(t, filepath.Join(clone, name), body)
 		git(t, clone, "add", ".")
-		git(t, clone, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", name)
+		git(t, clone, "commit", "-q", "-m", name)
 	}
 	commit(".zeus/files/notes/survey.md", "# Survey\nThe key lives in the connection \"aws-prod\".\n")
 	if why := p.branchSecret(args); why != "" {

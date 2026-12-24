@@ -22,9 +22,9 @@ func TestAStartAsksForEverythingAtTheSameTime(t *testing.T) {
 	t.Parallel()
 	origin, s, wait := remoteAt(gitRepo(t)).Answer, newStore(), together(t, 4)
 	s.put("notes/plan.md", "the plan", 1, false)
-	var briefs atomic.Int32
+	var briefs, lists atomic.Int32
 	b := watched(s, func(rel string) {
-		if rel == "" {
+		if rel == "" && lists.Add(1) == 1 {
 			wait()
 		}
 	})

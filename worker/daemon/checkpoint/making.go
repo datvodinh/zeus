@@ -72,7 +72,7 @@ func Make(dir, src, thread, start string) (*Making, error) {
 	if !again && !locked(dir) {
 		ents, _ := os.ReadDir(dir)
 		if len(ents) > 0 {
-			_ = os.Remove(makingFile(dir))
+			_ = unmark(m.mark)
 			m.Leave()
 		}
 		if there(git) { // another run of the thread made it meanwhile
@@ -155,7 +155,7 @@ func (m *Making) Done(base, from string) error {
 	if err := os.WriteFile(BaseFile(m.dir), []byte(strings.TrimSpace(base)+"\n"), 0o600); err != nil {
 		return err
 	}
-	return os.Remove(makingFile(m.dir))
+	return unmark(m.mark)
 }
 
 // Leave lets go of the folder: it is whole after Done, and made again otherwise.

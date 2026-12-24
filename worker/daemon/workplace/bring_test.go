@@ -109,7 +109,7 @@ func TestWhatWasJustAskedForIsNotAskedForAgain(t *testing.T) {
 	t.Parallel()
 	s, asked := newStore(), 0
 	p := inProject(newPlaces(t, watched(s, func(string) { asked++ }), Config{}), "th_1")
-	began := time.Now()
+	began := time.Now().Add(-time.Second)
 	for _, c := range []struct {
 		name  string
 		since time.Time

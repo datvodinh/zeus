@@ -1,13 +1,14 @@
 name: native
 run-name: "native:${{ inputs.keeper && ' keeper' || '' }}${{ inputs.desktop && ' desktop' || '' }}"
 
-# What only macOS and Windows can test beside the Apple apps: the daemon's keeper and editor, which are other code on
-# each system, and the Windows desktop shell. Started by hand, once, when the work is ready (docs/engineering/ci.md).
+# What only macOS and Windows can test beside the Apple apps: the daemon's keeper, agents and editor, which are other
+# code or behave otherwise on each system, and the Windows desktop shell. Started by hand, once, when the work is ready
+# (docs/engineering/ci.md).
 on:
   workflow_dispatch:
     inputs:
       keeper:
-        description: "The tests of the keeper and the editor, on macOS and Windows"
+        description: "The tests of the keeper, the agents and the editor, on macOS and Windows"
         type: boolean
         default: true
       desktop:
@@ -48,6 +49,10 @@ jobs:
       # The rest too when something failed, and what was skipped: a system that nobody has at hand says all that is wrong
       # with it at once.
       - run: go test -count=1 -timeout 15m -v ./keeper/... ./desktops/... ./doors ./runenv ./harness/procgroup ./editor ./settings ./update
+        if: ${{ !cancelled() }}
+        working-directory: worker/daemon
+      # Fewer stories than elsewhere: each starts git many times, which takes long on Windows.
+      - run: go test -count=1 -timeout 15m -v ./agents/... ./checkpoint ./workplace "-rapid.checks=20"
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon

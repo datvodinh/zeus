@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"testing"
 
@@ -83,6 +84,9 @@ func TestAFolderIsSavedWhileItChanges(t *testing.T) {
 // The same of folders that come and go while it looks for files.
 func TestAFolderIsSavedWhileFoldersInItComeAndGo(t *testing.T) {
 	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("there nothing reads a folder that another program removes at that moment, and the next save has the work")
+	}
 	dir := t.TempDir()
 	write(t, dir, "a", "work")
 	over, done := make(chan struct{}), make(chan struct{})

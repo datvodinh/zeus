@@ -20,7 +20,8 @@ import (
 	"example.com/app/worker/daemon/logins"
 )
 
-// TestMain turns the bubblewrap probe off, so an agent starts the same way on a computer with it and one without.
+// TestMain turns the bubblewrap probe off, so an agent starts the same way on a computer with it and one without, and
+// keeps the computer's own settings of git out: those of Windows change how lines end.
 func TestMain(m *testing.M) {
 	if len(os.Args) == 3 && os.Args[1] == "desk" {
 		if err := holder.Keep(context.Background(), os.Args[2], slog.Default()); err != nil {
@@ -37,6 +38,8 @@ func TestMain(m *testing.M) {
 		os.Exit(makeFolderFor(job))
 	}
 	_ = os.Setenv("DAEMON_NO_SANDBOX", "1")
+	_ = os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	_ = os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	settleAfter, renewAfter = 0, 10*time.Millisecond
 	os.Exit(m.Run())
 }
@@ -131,13 +134,13 @@ func gitRepo(t *testing.T) string {
 		t.Fatal(err)
 	}
 	git(t, dir, "add", ".")
-	git(t, dir, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "seed")
+	git(t, dir, "commit", "-q", "-m", "seed")
 	return dir
 }
 
 func git(t *testing.T, dir string, args ...string) string {
 	t.Helper()
-	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	out, err := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=seed", "-c", "user.email=seed@example.com"}, args...)...).CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %v: %v %s", args, err, out)
 	}
