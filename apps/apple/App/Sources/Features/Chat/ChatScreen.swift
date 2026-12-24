@@ -60,7 +60,7 @@ struct ChatScreen: View {
         .modifier(ForwardHost())
         .fileDrop(project: project, on: inbox == nil && p?.lostWith.isEmpty != false)
         .screen()
-        .bar(title(p), action: inbox == nil ? nil : { nav.open(.chat(project)) }) {
+        .bar(title(p)) {
             ChatLine(facts: facts)
         } buttons: {
             if let inbox { inbox.menu } else if !Kit.wide { ThreadsButton(project: project) }
@@ -80,7 +80,7 @@ struct ChatScreen: View {
         let name = p?.name ?? ""
         return BarName(
             name: name, look: model.look(project), mood: p?.mood, label: inbox == nil ? "\(name), settings" : "Open \(name)", id: "project-name-capsule",
-            project: inbox == nil ? project : nil, back: inbox?.back)
+            project: inbox == nil ? project : nil, action: inbox == nil ? nil : { nav.open(.chat(project)) }, back: inbox?.back)
     }
 
     private func now(_ chat: ChatView, _ facts: ChatFacts, _ posts: [Outbox.Item]) -> Now {

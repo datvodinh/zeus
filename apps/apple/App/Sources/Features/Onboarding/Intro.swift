@@ -16,7 +16,7 @@ struct Intro<Foot: View>: View {
     var body: some View {
         Group {
             if Kit.wide {
-                VStack(spacing: Kit.pick(28, pad: 28, mac: 24)) {
+                VStack(spacing: 12) {
                     greeting.frame(maxWidth: .infinity)
                     IntroFoot(error: error) { foot }
                 }
@@ -100,6 +100,8 @@ struct IntroPage: ViewModifier {
             .offset(x: here || still ? 0 : 24)
             .onAppear { withAnimation(.settle) { here = true } }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.bottom, Kit.wide ? 20 : 0)
+            .ignoresSafeArea(.container, edges: Kit.pointer ? .top : [])
             .contentShape(Rectangle())
             .watchesPointer()
             .modifier(IntroBack(back: back))

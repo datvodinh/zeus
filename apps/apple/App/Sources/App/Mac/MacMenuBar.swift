@@ -65,7 +65,7 @@
                     Ask(q: q, from: .inbox, who: about.from, look: look, opens: open, takesKeys: false)
                 } else {
                     VStack(alignment: .trailing, spacing: 0) {
-                        AskWords(question: about.ask, look: look, who: about.from, opens: open)
+                        AskWords(question: about.ask, look: look, who: about.from).opening(open)
                         Button("Open", action: open).buttonStyle(.main)
                     }
                     .padding(12)

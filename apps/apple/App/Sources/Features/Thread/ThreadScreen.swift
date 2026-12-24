@@ -31,7 +31,7 @@ struct ThreadScreen: View {
                     }
                 }
                 .animation(.settle, value: details)
-                .bar(title(tv), action: { press(tv) }) {
+                .bar(title(tv)) {
                     line(tv)
                 } buttons: {
                     if let inbox { inbox.menu } else if tv.thread != nil, !details || !Kit.wide { ThreadMore(id: id) }
@@ -100,10 +100,10 @@ struct ThreadScreen: View {
     }
 
     private func title(_ tv: ThreadView) -> BarName {
-        if details, Kit.wide { return BarName(name: "Details", back: { nav.threadDetails = nil }) }
+        if details, Kit.wide { return BarName(name: "Details", action: { press(tv) }, back: { nav.threadDetails = nil }) }
         return BarName(
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
-            id: "thread-capsule", back: inbox?.back)
+            id: "thread-capsule", action: { press(tv) }, back: inbox?.back)
     }
 
     @ViewBuilder private func line(_ tv: ThreadView) -> some View {

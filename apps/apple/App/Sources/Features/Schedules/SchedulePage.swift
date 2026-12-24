@@ -53,8 +53,9 @@ struct SchedulePage: View {
             Rows { ForEach(runs.prefix(Self.shown), id: \.id) { row($0, s) } }.region("runs")
         }
         .bar(
-            BarName(name: s.name, look: model.look(project), label: agenda ? "\(s.name), open \(name)" : s.name),
-            action: agenda ? { nav.open(.chat(project)) } : nil
+            BarName(
+                name: s.name, look: model.look(project), label: agenda ? "\(s.name), open \(name)" : s.name,
+                action: agenda ? { nav.open(.chat(project)) } : nil)
         ) {
             if agenda { Text(name) }
         } buttons: {

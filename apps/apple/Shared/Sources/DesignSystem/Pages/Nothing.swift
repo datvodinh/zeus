@@ -36,6 +36,7 @@ public struct Nothing<Below: View>: View {
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: bare ? nil : .infinity)
+        .modifier(MidColumn(on: !bare && Kit.wide && place != .high))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("empty")
     }
@@ -43,7 +44,7 @@ public struct Nothing<Below: View>: View {
     private var hello: some View {
         VStack(spacing: 0) {
             Face(
-                look, mood: mood, size: size ?? (look == nil ? Kit.pick(200, pad: 170, mac: 150) : Kit.pick(128, pad: 120, mac: 110)),
+                look, mood: mood, size: size ?? (look == nil ? Kit.pick(200, pad: 170, mac: 170) : Kit.pick(128, pad: 120, mac: 110)),
                 seat: look == nil ? .large : .whole, item: item)
             Text(words)
                 .words(.name)
@@ -57,14 +58,22 @@ public struct Nothing<Below: View>: View {
         .padding(.bottom, asForm ? 12 : 0)
     }
 
-    private var rests: Bool { place == .rest && !Kit.wide }
-
     @ViewBuilder private var above: some View {
-        if place == .middle || rests { Spacer(minLength: 0) } else { Color.clear.frame(maxHeight: Kit.wide ? 120 : 132) }
+        if place == .high { Color.clear.frame(maxHeight: Kit.wide ? 120 : 132) } else { Spacer(minLength: 0) }
     }
 
     @ViewBuilder private var under: some View {
         Spacer(minLength: 0)
-        if rests { Color.clear.frame(maxHeight: 112) }
+        if place == .rest, !Kit.wide { Color.clear.frame(maxHeight: 112) }
+    }
+}
+
+private struct MidColumn: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, on ? 40 : 0)
+            .ignoresSafeArea(.container, edges: on ? .top : [])
     }
 }

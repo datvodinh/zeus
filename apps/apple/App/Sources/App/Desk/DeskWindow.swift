@@ -12,10 +12,6 @@ struct DeskWindow: ViewModifier {
     func body(content: Content) -> some View {
         #if os(macOS)
             content
-                .frame(minWidth: 800, minHeight: 520)
-                .toolbar(removing: .title)
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-                .containerBackground(Theme.bg, for: .window)
                 .onChange(of: nav.account) { _, on in
                     guard on else { return }
                     nav.account = false

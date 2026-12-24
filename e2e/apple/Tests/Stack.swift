@@ -21,6 +21,7 @@ enum Stack {
     }
 
     /// A call a failed test makes ends it there; `always` is for what tearDown still has to do.
+    @discardableResult
     static func call(_ path: String, _ body: Any? = nil, method: String = "POST", always: Bool = false) async throws -> JSON {
         if !always { try Stop.check() }
         // swiftlint:disable:next force_unwrapping - a test fails loudly on a bad control URL

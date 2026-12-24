@@ -20,6 +20,8 @@ let scheme = bundlePrefix.lowercased()
 let baseSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0",
     "SWIFT_STRICT_CONCURRENCY": "complete",
+    // A view whose result is unused is a view nobody sees: the compiler took it for another closure.
+    "OTHER_SWIFT_FLAGS": "$(inherited) -Werror NoUsage",
     "DEVELOPMENT_TEAM": .string(teamId),
     "CODE_SIGN_STYLE": "Automatic",
     // CI overrides CURRENT_PROJECT_VERSION with the next TestFlight build number.

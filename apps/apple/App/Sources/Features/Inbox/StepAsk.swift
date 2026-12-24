@@ -15,9 +15,10 @@ struct StepAsk: View {
     var body: some View {
         let words = a.words
         VStack(alignment: .leading, spacing: 0) {
-            AskWords(question: words.question, look: head.look, who: head.who, at: head.at, opens: head.opens) {
+            AskWords(question: words.question, look: head.look, who: head.who, at: head.at) {
                 if !words.says.isEmpty { Text(words.says).words(.sub).foregroundStyle(Theme.text2) }
             }
+            .opening(head.opens)
             if !words.told.isEmpty { told(words.told) }
             if !words.code.isEmpty { BigCode(code: words.code).padding(.bottom, 10) }
             if !words.command.isEmpty { CommandBox(text: words.command).padding(.bottom, 10) }

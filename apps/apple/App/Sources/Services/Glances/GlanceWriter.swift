@@ -30,7 +30,7 @@ final class GlanceWriter {
         pending?.cancel()
         last = nil
         GlanceStore.clear()
-        WidgetCenter.shared.reloadAllTimelines()
+        repaint()
         #if os(iOS)
             Activities.endAll()
         #endif
@@ -43,6 +43,10 @@ final class GlanceWriter {
             guard !Task.isCancelled else { return }
             self?.write()
         }
+    }
+
+    func repaint() {
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func write() {
@@ -67,7 +71,7 @@ final class GlanceWriter {
         }
         last = glance
         GlanceStore.write(glance)
-        WidgetCenter.shared.reloadAllTimelines()
+        repaint()
     }
 
     private static func atWork(_ threads: [ThreadVm], asked: Set<String>) -> [ThreadVm] {

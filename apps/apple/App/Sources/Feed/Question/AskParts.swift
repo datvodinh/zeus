@@ -26,12 +26,12 @@ struct AskWords<Line: View>: View {
     private let step: String
     private let at: String
     private let tucks: Bool
-    private let opens: (() -> Void)?
     private let line: Line
+    private var opens: (() -> Void)?
 
     init(
         question: String, look: Look? = nil, who: String = "", reason: String = "", step: String = "", at: String = "", tucks: Bool = false,
-        opens: (() -> Void)? = nil, @ViewBuilder line: () -> Line = { EmptyView() }
+        @ViewBuilder line: () -> Line = { EmptyView() }
     ) {
         self.question = question
         self.look = look
@@ -40,8 +40,13 @@ struct AskWords<Line: View>: View {
         self.step = step
         self.at = at
         self.tucks = tucks
-        self.opens = opens
         self.line = line()
+    }
+
+    func opening(_ opens: (() -> Void)?) -> Self {
+        var words = self
+        words.opens = opens
+        return words
     }
 
     var body: some View {

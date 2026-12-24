@@ -54,7 +54,7 @@ struct FilePage: View {
         }
         .safeAreaBar(edge: .bottom, spacing: 0) { low(e) }
         .screen()
-        .bar(title(e, v), action: renaming || versions.count > 1 || locked ? nil : { renaming = true }) {
+        .bar(title(e, v)) {
             Text(FileWords.line([v > 1 ? "v\(v)" : "", e?.madeBy ?? ""]))
         } buttons: {
             more(e, v)
@@ -72,7 +72,9 @@ struct FilePage: View {
         let flat = load.kind == .picture || load.kind == .pdf || load.kind == .other
         return BarName(
             name: name, extra: v > 1 && !renaming ? "v\(v)" : "", label: "\(name), \(versions.count > 1 ? "versions" : "rename")", id: "file-name",
-            late: !flat && !past && load.error.isEmpty, closes: true, menu: versions.count > 1 ? AnyView(versionRows(e, v)) : nil,
+            late: !flat && !past && load.error.isEmpty, closes: true,
+            action: renaming || versions.count > 1 || locked ? nil : { renaming = true },
+            menu: versions.count > 1 ? AnyView(versionRows(e, v)) : nil,
             field: renaming ? AnyView(NameField(name: name, done: rename)) : nil,
             beside: place == .pane ? [AnyView(WindowButton(page: .file(spot), id: "file-window"))] : [])
     }

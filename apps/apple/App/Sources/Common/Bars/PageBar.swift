@@ -15,7 +15,6 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     @Environment(\.connecting) private var connecting
     @Environment(Nav.self) private var nav
     let title: BarName
-    var action: (() -> Void)?
     @ViewBuilder let line: Line
     @ViewBuilder let buttons: Buttons
 
@@ -34,7 +33,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     private var side: Bool { host == .column && !nav.sideShown }
 
     private var opens: (() -> Void)? {
-        if let action { return action }
+        if let action = title.action { return action }
         guard let project = title.project else { return nil }
         return { nav.open(.project(project)) }
     }
@@ -110,9 +109,8 @@ private struct OwnBack: ViewModifier {
 
 extension View {
     func bar<Line: View, Buttons: View>(
-        _ title: BarName, action: (() -> Void)? = nil, @ViewBuilder line: () -> Line = { EmptyView() },
-        @ViewBuilder buttons: () -> Buttons = { EmptyView() }
+        _ title: BarName, @ViewBuilder line: () -> Line = { EmptyView() }, @ViewBuilder buttons: () -> Buttons = { EmptyView() }
     ) -> some View {
-        modifier(PageBar(title: title, action: action, line: line, buttons: buttons))
+        modifier(PageBar(title: title, line: line, buttons: buttons))
     }
 }

@@ -14,6 +14,7 @@ struct BarName {
     var late = false
     var closes = false
     var project: String?
+    var action: (() -> Void)?
     var back: (() -> Void)?
     var menu: AnyView?
     var field: AnyView?

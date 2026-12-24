@@ -49,10 +49,11 @@ struct Ask: View {
         return VStack(alignment: .leading, spacing: 0) {
             AskWords(
                 question: Fmt.nice(item.prompt), look: look, who: who, step: q.items.count > 1 ? "\(now + 1) of \(q.items.count)" : "", at: at,
-                tucks: tuck != nil, opens: opens
+                tucks: tuck != nil
             ) {
                 if let machine { MachineLine(machine: machine) }
             }
+            .opening(opens)
             if !q.detail.isEmpty, machine == nil { CommandBox(text: q.detail).padding(.bottom, 10) }
             if q.isConfirm { confirm } else { choices(item, now) }
             if !Kit.wide, q.allowText { field.padding(.top, 8) }

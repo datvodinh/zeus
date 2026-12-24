@@ -10,7 +10,7 @@ struct ArchivedScreen: View {
     var body: some View {
         Group {
             if model.archived.isEmpty {
-                Nothing("No archived projects", mood: .sleep)
+                Nothing("No archived projects", mood: .sleep, place: Kit.wide ? .middle : .high)
             } else {
                 List {
                     ForEach(model.archived, id: \.id) { row($0) }

@@ -33,10 +33,11 @@ struct DeskSidebar: View {
             me.padding(.horizontal, Self.edge).padding(.top, 4).padding(.bottom, Self.edge)
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background { Rectangle().fill(Theme.panel).ignoresSafeArea() }
+        .modifier(SidePanel())
         .environment(\.ground, .pane)
         .toolbar {
             if nav.sideShown {
+                ToolbarSpacer(.flexible, placement: .primaryAction)
                 ToolbarItem(placement: .primaryAction) { SideToggle().modifier(SideTool()) }.sharedBackgroundVisibility(.hidden)
             }
         }
@@ -127,6 +128,27 @@ struct DeskSidebar: View {
         .help("Settings (\u{2318},)")
         .accessibilityLabel("\(name), settings")
         .accessibilityIdentifier("side-account")
+    }
+}
+
+private struct SidePanel: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 27, macOS 27, *) {
+            content
+                .padding(.leading, 8)
+                .padding(.bottom, 8)
+                .background {
+                    Color.clear
+                        .panel(Kit.pick(26, pad: 26, mac: 18))
+                        .padding(.top, Kit.pick(30, pad: 30, mac: 8))
+                        .padding(.leading, 8)
+                        .padding(.bottom, 8)
+                        .background(Theme.bg)
+                        .ignoresSafeArea()
+                }
+        } else {
+            content.background { Rectangle().fill(Theme.panel).ignoresSafeArea() }
+        }
     }
 }
 

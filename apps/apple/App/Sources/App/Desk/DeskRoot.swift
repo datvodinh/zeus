@@ -45,6 +45,7 @@ struct DeskRoot: View {
         }
         .onAppear(perform: remember)
         .onChange(of: chat) { _, now in if let now, nav.lastProject != now, !nav.archived { nav.land(on: now) } }
+        .onChange(of: model.projectsLoaded && model.projects.isEmpty, initial: true) { _, none in if none { nav.lastProject = nil } }
         .onChange(of: nav.lastProject) { _, p in lastProject = p ?? "" }
         .onChange(of: nav.pane) { _, on in if nav.tab == .projects { paneOpen = on } }
         .onChange(of: nav.sideKept) { _, on in sideHidden = !on }

@@ -43,7 +43,7 @@ struct ConnectionsList: View {
     }
 
     private var empty: some View {
-        Nothing("No connections yet", size: 150) {
+        Nothing("No connections yet", size: Kit.wide ? nil : 150, place: Kit.wide ? .middle : .high) {
             Button("Add a Connection") { nav.addConnection = true }.buttonStyle(.main).accessibilityIdentifier("empty-add-connection")
         }
         .screen()

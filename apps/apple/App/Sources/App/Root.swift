@@ -14,6 +14,7 @@ struct Root: View {
             page.background(Theme.bg.ignoresSafeArea())
             if !nav.account, nav.saysIn == nil { UndoCapsule() }
         }
+        .modifier(WholeWindow())
     }
 
     @ViewBuilder private var page: some View {
@@ -35,6 +36,20 @@ struct Root: View {
                 Connecting()
             }
         }
+    }
+}
+
+private struct WholeWindow: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            content
+                .frame(minWidth: 800, minHeight: 520)
+                .toolbar(removing: .title)
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .containerBackground(Theme.bg, for: .window)
+        #else
+            content
+        #endif
     }
 }
 
@@ -90,6 +105,7 @@ struct SignedIn: View {
         }
         .task { await Push.shared.register(client: client) }
         .task(id: ObjectIdentifier(client)) { await GlanceWriter.shared.start(model: model, client: client) }
+        .onChange(of: Appearance.shared.accent) { GlanceWriter.shared.repaint() }
     }
 }
 
