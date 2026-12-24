@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -105,8 +106,9 @@ func TestBothCoresSideBySide(t *testing.T) {
 	before := kit.NewProject(t, app, "Before")
 	b.StartCoordinator(kit.CoordStart, "AGENT_CORE=1")
 	since := kit.NewProject(t, app, "Since")
+	// A message may still go to a computer that has just left, and then to the next one: runs of one core count as one.
 	cores := func(th *pb.Thread) string {
-		return strings.Join(b.Strings(`SELECT core::text FROM `+kit.SchemaOf(t, b, th.Project)+`.runs WHERE thread_id = $1 ORDER BY created_at`, th.Id), " ")
+		return strings.Join(slices.Compact(b.Strings(`SELECT core::text FROM `+kit.SchemaOf(t, b, th.Project)+`.runs WHERE thread_id = $1 ORDER BY created_at`, th.Id)), " ")
 	}
 	says := func(th *pb.Thread, text, answer, want string) {
 		t.Helper()
