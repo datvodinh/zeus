@@ -2,7 +2,9 @@ import { plainTime } from "../../lib/format.ts";
 
 export const quiet = ["", "21:00-07:00", "22:00-07:00", "23:00-08:00"];
 
-export const quietLabel = (v: string) => (v ? v.split("-").map(plainTime).join(" to ") : "Off");
+const hour = (time: string) => plainTime(time).replace(/:00(?=\D)/, "");
+
+export const quietLabel = (v: string) => (v ? v.split("-").map(hour).join(" to ") : "Off");
 
 export const agentModes = [
   { value: "auto", label: "Work on their own" },

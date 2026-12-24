@@ -10,7 +10,7 @@ struct Meter: View {
         VStack(spacing: Kit.pick(8, pad: 8, mac: 6)) {
             HStack(spacing: Kit.pick(12, pad: 12, mac: 10)) {
                 Text(label).foregroundStyle(Theme.text).frame(maxWidth: .infinity, alignment: .leading)
-                Text(value).monospacedDigit().foregroundStyle(Theme.text2)
+                Text(value).monospacedDigit().foregroundStyle(Theme.text2).layoutPriority(1)
             }
             .words(.body)
             .lineLimit(1)

@@ -19,9 +19,13 @@ public enum Fmt {
         return at.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
     }
 
-    public static func clock(written words: Substring) -> String {
+    public static func clock(written words: Substring, _ locale: Locale = .current) -> String {
         let at = words.split(separator: ":").compactMap { Int($0) }
-        return at.count == 2 ? clock(hour: at[0], minute: at[1]) : String(words)
+        return at.count == 2 ? clock(hour: at[0], minute: at[1], locale) : String(words)
+    }
+
+    public static func span(_ written: String, _ locale: Locale = .current) -> String {
+        written.split(separator: "-").map { clock(written: $0, locale).replacing(/:00(?=\D)/, with: "") }.joined(separator: " to ")
     }
 
     public static func hourMark(_ hour: Int) -> Int { halves() ? (hour + 11) % 12 + 1 : hour }

@@ -111,6 +111,22 @@ function open(m: MachineVm, over: Shell & { part?: string; info?: Machine } = {}
   });
 }
 
+test.each<["ready" | "off", boolean, string]>([
+  ["ready", true, "Take Control"],
+  ["off", true, "Open Screen"],
+  ["ready", false, "Open Screen"],
+])("with its own screen %s and an agent at work %s, the page offers %s", (state, working, words) => {
+  const m = machineVm({ hostOn: true });
+  const c = client([m]);
+  c.fleet.desktops = [desktopVm({ id: "host:m1", kind: "host", state })];
+  if (working) {
+    c.chats.set("p1", chatView({ threads: [threadVm({ active: true })] }));
+    c.threads.set("t1", threadView({ runs: [run] }));
+  }
+  renderScreen(<MachineScreen id="m1" />, { client: c });
+  expect(screen.getByTestId("machine-screen").textContent).toBe(words);
+});
+
 test.each([
   [machineVm(), "machine-detail"],
   [machineVm({ role: "coordinator" }), "machine-detail"],

@@ -24,6 +24,12 @@ struct FmtTests {
         #expect(Fmt.clock(0).isEmpty)
     }
 
+    @Test func aSpanLeavesOutTheMinutesOfAFullHour() {
+        let said = Fmt.span("22:00-07:30", Locale(identifier: "en_US")).replacing(/\s/, with: " ")
+        #expect(said == "10 PM to 7:30 AM")
+        #expect(Fmt.span("22:00-07:00", Locale(identifier: "en_GB")) == "22:00 to 7:00")
+    }
+
     @Test func ageRoundsToTheLargestUnit() {
         #expect(Fmt.age(now - 30_000, now: now) == "now")
         #expect(Fmt.age(now + 5 * minute, now: now) == "now")

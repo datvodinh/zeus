@@ -10,6 +10,15 @@ test.each([
   expect(quietLabel(value)).toBe(want);
 });
 
+test("with AM and PM a full hour is said without its minutes", () => {
+  document.documentElement.toggleAttribute("data-halves", true);
+  try {
+    expect(quietLabel("22:00-07:30").replaceAll(/\s/g, " ")).toBe("10 PM to 7:30 AM");
+  } finally {
+    document.documentElement.removeAttribute("data-halves");
+  }
+});
+
 test("a number set from elsewhere stands among the usual ones, in order", () => {
   expect(atOnce(6).map((o) => o.label)).toEqual(["1", "2", "3", "4", "5", "6", "8"]);
   expect(atOnce(2)).toHaveLength(6);

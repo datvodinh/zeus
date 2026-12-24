@@ -17,7 +17,7 @@ struct MainPage: View {
         let threads = model.threadsOn(client)[m.id] ?? []
         let screens = client.fleet().desktops.filter { $0.machine == m.id }
         let screen = m.online ? screens.real(on: m.id) ?? screens.ordered.first : nil
-        let controls = !threads.isEmpty && screen?.kind == "host" && m.hostOn
+        let controls = !threads.isEmpty && screen?.kind == "host" && m.hostOn && screen?.state == "ready"
         Page {
             if !Kit.wide { top(threads, info, opens: screen) }
             FinishSetup(items: info?.setup ?? [])

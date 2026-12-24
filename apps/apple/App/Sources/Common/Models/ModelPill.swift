@@ -73,6 +73,6 @@ struct ModelSheet: View {
     let pick: ModelPick
 
     var body: some View {
-        SheetPage("Model", size: .tall) { ModelChoice(pick: pick) }.region("model-popover")
+        SheetPage("Model") { ModelChoice(pick: pick) }.region("model-popover")
     }
 }

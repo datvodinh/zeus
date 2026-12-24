@@ -34,13 +34,19 @@ struct RunHistory: View {
     private func chart(_ bars: [ScheduleRun], _ last: ScheduleRun) -> some View {
         let high: CGFloat = Kit.pick(104, pad: 92, mac: 76)
         let longest = max(1, bars.map(\.lasted).max() ?? 1)
+        let young = Self.shown - bars.count
         return HStack(alignment: .bottom, spacing: 0) {
-            ForEach(Array(bars.enumerated()), id: \.element.id) { i, run in
-                if i > 0 { Spacer(minLength: Kit.pick(6, pad: 6, mac: 5)) }
-                Theme.rounded(Kit.pick(6, pad: 5, mac: 3))
-                    .fill(run.isBad ? Theme.danger : run.id == last.id ? Theme.text : ground == .pane ? Theme.fill : Theme.bg4)
-                    .frame(maxWidth: 24)
-                    .frame(height: max(high * 0.12, high * CGFloat(run.lasted) / CGFloat(longest)))
+            ForEach(0..<Self.shown, id: \.self) { place in
+                if place > 0 { Spacer(minLength: Kit.pick(6, pad: 6, mac: 5)) }
+                if place < young {
+                    Color.clear.frame(maxWidth: 24)
+                } else {
+                    let run = bars[place - young]
+                    Theme.rounded(Kit.pick(6, pad: 5, mac: 3))
+                        .fill(run.isBad ? Theme.danger : run.id == last.id ? Theme.text : ground == .pane ? Theme.fill : Theme.bg4)
+                        .frame(maxWidth: 24)
+                        .frame(height: max(high * 0.12, high * CGFloat(run.lasted) / CGFloat(longest)))
+                }
             }
         }
         .frame(height: high, alignment: .bottom)

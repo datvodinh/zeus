@@ -63,6 +63,21 @@ class ShotCase: AppCase {
         rest(1.5)
     }
 
+    /// A touch that lands while a menu is still closing is lost: this one is given until what it opens shows.
+    func turn(_ id: String, to shown: String) {
+        for _ in 0..<4 where !one(shown).exists {
+            go(id)
+            rest(1)
+        }
+    }
+
+    func back(to shown: String) {
+        for _ in 0..<4 where !one(shown).exists {
+            leave()
+            rest(1)
+        }
+    }
+
     /// Goes back until the tab bar shows, as many times as the walk is deep.
     func home(_ name: String) {
         let button = app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch

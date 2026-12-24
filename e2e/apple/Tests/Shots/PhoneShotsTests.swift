@@ -85,7 +85,7 @@ final class PhoneShotsTests: WorldCase {
         hold("thread-card", "Prepare refunds")
         shot("threadMenu")
         outside()
-        go("overview-files")
+        turn("overview-files", to: "files-list")
         shot("files", after: 2)
         go("overview-schedules")
         shot("projectSchedules")
@@ -142,18 +142,17 @@ final class PhoneShotsTests: WorldCase {
         try await launch()
         comes("project-row", "", 30)
         threads()
-        go("overview-files")
-        comes("files-list")
+        turn("overview-files", to: "files-list")
         if go("file-row", "refund-plan") {
             shot("file", after: 2)
             go("file-more")
             shot("fileMore")
             outside()
-            leave()
+            back(to: "files-list")
         }
         if go("file-row", "refunds.csv") {
             shot("table", after: 2)
-            leave()
+            back(to: "files-list")
         }
         app.swipeUp()
         shot("filesEnd")
@@ -162,7 +161,7 @@ final class PhoneShotsTests: WorldCase {
             ("Launch shots", "artifactMedia")
         ] where go("artifact-open", title, 5) {
             shot(board, after: 2)
-            leave()
+            back(to: "files-list")
         }
         if go("all-files") {
             shot("allFiles", after: 2)
@@ -216,6 +215,7 @@ final class PhoneShotsTests: WorldCase {
         home("Agenda")
         if go("new-schedule") {
             shot("newSchedule")
+            reach(one("schedule-advanced"))
             go("schedule-advanced")
             shot("newScheduleMore")
         }
@@ -227,11 +227,11 @@ final class PhoneShotsTests: WorldCase {
             shot("machine", after: 3)
             app.swipeUp()
             shot("machineEnd")
-            app.swipeDown()
             if go("machine-agents") {
                 shot("machineAgents")
                 leave()
             }
+            app.swipeDown()
             go("machine-more")
             shot("machineMore")
             if go("machine-details") {

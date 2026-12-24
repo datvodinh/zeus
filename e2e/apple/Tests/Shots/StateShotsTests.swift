@@ -46,8 +46,8 @@ final class StateShotsTests: ShotCase {
         try await broker.chat(project, "start: push the branch")
         try await eventually("a step waits", 60) { try await !broker.approvals().isEmpty }
 
-        try await launch(state: "slow")
-        shot("projectsLoading", after: 0.5)
+        try await launch(state: "cold")
+        shot("projectsLoading", after: 2)
         app.terminate()
 
         try await launch()

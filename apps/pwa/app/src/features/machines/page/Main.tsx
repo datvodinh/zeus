@@ -43,7 +43,7 @@ export function MainPage({
   const menu = useMachineMenu(m, info);
   const removal = useRemoval(m);
   const path = machinePath(m.id);
-  const controls = threads.length > 0 && screen?.kind === "host" && m.hostOn;
+  const controls = threads.length > 0 && screen?.kind === "host" && m.hostOn && screen.state === "ready";
   const open = screen && m.online ? () => navigate(desktopPath(screen)) : undefined;
   const nameOf = (id: string) => projects.find((p) => p.id === id)?.name;
   return (

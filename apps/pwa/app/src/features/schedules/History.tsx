@@ -15,11 +15,14 @@ export function History({ runs }: { runs: ScheduleRun[] }) {
   return (
     <div className="card k-hist">
       <div className="hist" aria-hidden="true">
-        {bars.map((r) => (
+        {bars.map((r, i) => (
           <i
             key={r.id}
             className={cx(isBad(r) ? "bad" : r === last && "last")}
-            style={{ height: `${Math.max(LEAST, (tookMs(r) / longest) * 100)}%` }}
+            style={{
+              height: `${Math.max(LEAST, (tookMs(r) / longest) * 100)}%`,
+              gridColumnStart: i === 0 ? SHOWN - bars.length + 1 : undefined,
+            }}
           />
         ))}
       </div>
