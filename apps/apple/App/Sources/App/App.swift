@@ -22,6 +22,7 @@ struct MainApp: App {
         #endif
         #if os(iOS)
             _ = KeyboardWatch.shared
+            HitLog.start()
             TextScale.shared.scale = Sizes.of(AppLayout.of(mac: false, phone: UIDevice.current.userInterfaceIdiom == .phone, compactWidth: false))
         #endif
         let model = AppModel()

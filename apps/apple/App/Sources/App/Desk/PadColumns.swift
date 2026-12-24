@@ -30,7 +30,7 @@
                             .zIndex(1)
                     }
                 }
-                .overlay(alignment: .topTrailing) { if nav.paneShown || nav.hasPane { StandingToggle() } }
+                .overlay(alignment: .topTrailing) { if nav.paneShown || nav.hasPane, HitLog.kind != 5 { StandingToggle() } }
                 .padding(.leading, lead)
                 .accessibilityHidden(true, isEnabled: over)
                 if over {
