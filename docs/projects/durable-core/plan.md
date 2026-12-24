@@ -529,6 +529,7 @@ no flow changed is the one that exists. It runs on the new core, and with `AGENT
 | T.58 | P9 | A script goes on over a restart of its daemon, runs once, and runs nothing but its command | `TestAScriptAndARestart` in `e2e/go/agents`, `TestAScriptRunsUntilItsEnd`, `TestAScriptRunsNothingElse` |
 | T.59 | P9 | The computer-use agent goes on over a restart and a power cut | `TestTheComputerUseAgentAndARestart`, `TestTheComputerUseAgentAndAPowerCut` in `e2e/go/desktops` |
 | T.60 | P9 | An agent's desktop is there and shown after a restart, a crash and a time without a connection, and after a power cut there is another | `TestAnAgentsDesktopAndARestart` in `e2e/go/desktops`, `TestTheBrokerKnowsTheDesktopsThatAreUp`, `TestADaemonKnowsWhoWatches` |
+| T.63 | P9 | The agents, their folders and their saves on macOS and Windows | `go test ./agents/... ./checkpoint ./workplace` in `worker/daemon`, in `native.yml` |
 
 ## Release plan
 

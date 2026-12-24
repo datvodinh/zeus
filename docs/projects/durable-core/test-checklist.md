@@ -121,6 +121,9 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [x] T.60 An agent's desktop, over a restart, a crash, a power cut and a time without a connection. Result: 2026-12-24,
       passes. Two faults of today were found: after a dropped connection the desktop was shown nowhere, and after a restart
       of its daemon the picture stood still.
+- [x] T.63 The agents, their folders and their saves on each system. Result: 2026-12-25, passes on Windows 11. It found
+      that no thread in a git repository could start there since 1.24.4. On macOS they run for the first time with the
+      release's own run.
 - [ ] T.P9 `mise run e2e`, and once more with `AGENT_CORE=0`: every end-to-end test. Result:
 - [x] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest
       models. Result: 2026-12-24, on Linux. Claude Code 2.1.336, OpenCode 1.19.6 and Codex 0.179.0 (which ran with a
