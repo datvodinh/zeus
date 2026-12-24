@@ -45,7 +45,12 @@ func TestRealEditor(t *testing.T) {
 	if name == "" || password == "" {
 		t.Skip("REAL_EDITOR and EDITOR_OTHER_PASSWORD name an editor and another account's password")
 	}
-	work := filepath.Join(t.TempDir(), "work")
+	// The runner's temporary folder has a short name (RUNNER~1), which no worker's folder has.
+	tmp, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	work := filepath.Join(tmp, "work")
 	tree := filepath.Join(work, "th_1")
 	if err := os.MkdirAll(tree, 0o700); err != nil {
 		t.Fatal(err)
@@ -89,11 +94,11 @@ func TestRealEditor(t *testing.T) {
 			}
 			_ = c.Close()
 		}
-		query := "?folder=" + url.QueryEscape(rep.Folder)
+		query, want := "?folder="+url.QueryEscape(rep.Folder), "only-in-this-tree.txt"
 		if rep.Workspace {
-			query = "?workspace=" + url.QueryEscape(rep.Folder)
+			query, want = "?workspace="+url.QueryEscape(rep.Folder), "Fix login"
 		}
-		shows(t, at+query, "only-in-this-tree.txt")
+		shows(t, filepath.Join(os.Getenv("ProgramFiles"), "Google", "Chrome", "Application", "chrome.exe"), at+query, want)
 		s.Stop(session)
 		if _, err := dial(pipes[0]); err == nil {
 			t.Errorf("%s still listens after it was stopped", session)
@@ -192,20 +197,4 @@ Start-Process -Wait -FilePath $env:KNOCK -WorkingDirectory (Split-Path $env:KNOC
 		t.Fatal(err)
 	}
 	return string(got)
-}
-
-// shows opens the page in Chrome until its explorer lists the file.
-func shows(t *testing.T, at, file string) {
-	t.Helper()
-	chrome := filepath.Join(os.Getenv("ProgramFiles"), "Google", "Chrome", "Application", "chrome.exe")
-	var dom []byte
-	for range 4 {
-		ctx, stop := context.WithTimeout(t.Context(), 2*time.Minute)
-		dom, _ = exec.CommandContext(ctx, chrome, "--headless=new", "--no-first-run", "--user-data-dir="+t.TempDir(), "--window-size=1400,900", "--timeout=45000", "--virtual-time-budget=60000", "--dump-dom", at).Output()
-		stop()
-		if strings.Contains(string(dom), file) {
-			return
-		}
-	}
-	t.Fatalf("the editor at %s does not show %s:\n%.4000s", at, file, dom)
 }
