@@ -11,6 +11,8 @@ import (
 
 // Proxy passes the connections to one port on to another, until it is told to lose them.
 type Proxy struct {
+	Port int // where it listens
+
 	mu    sync.Mutex
 	lines map[*line]bool
 	shut  bool
@@ -26,14 +28,14 @@ type line struct {
 	held, mute chan struct{}
 }
 
-// Start passes what connects to port on to target, both on this computer.
-func Start(t testing.TB, port, target int) *Proxy {
+// Start passes what connects to a port of its own on to target, both on this computer.
+func Start(t testing.TB, target int) *Proxy {
 	t.Helper()
-	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &Proxy{lines: map[*line]bool{}}
+	p := &Proxy{Port: l.Addr().(*net.TCPAddr).Port, lines: map[*line]bool{}}
 	t.Cleanup(func() { _ = l.Close(); p.Cut() })
 	go func() {
 		for {

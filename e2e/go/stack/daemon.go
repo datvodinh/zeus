@@ -298,10 +298,9 @@ func (m *Machine) Reach(daemonURL string) {
 // Behind moves the machine's daemon behind a new proxy to this broker and starts it again.
 func (m *Machine) Behind(b *Broker) *proxy.Proxy {
 	m.t.Helper()
-	port := FreePort(m.t)
-	p := proxy.Start(m.t, port, b.dmnPort)
+	p := proxy.Start(m.t, b.dmnPort)
 	m.Proc.Stop()
-	m.Reach(fmt.Sprintf("https://localhost:%d", port))
+	m.Reach(fmt.Sprintf("https://localhost:%d", p.Port))
 	m.Run()
 	return p
 }
