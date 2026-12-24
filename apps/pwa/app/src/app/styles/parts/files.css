@@ -80,7 +80,7 @@ img.art {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.grid > span > :not(:first-child) {
+.grid .num {
   text-align: right;
 }
 .grid > :first-child {

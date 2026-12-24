@@ -1,5 +1,6 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { markdown } from "../../feed/Markdown.tsx";
+import { useClient } from "../../hooks/useClient.ts";
 import { extOf, kindOf } from "./kind.ts";
 import { Paper } from "./Paper.tsx";
 import { usePeek } from "./peek.ts";
@@ -54,23 +55,33 @@ function Words({ project, file, kind }: { project: string; file: Drawn; kind: st
 
 function Start({ kind, text }: { kind: string; text: string }) {
   if (kind === "doc") return <span className="doc">{markdown(text.slice(0, 1200))}</span>;
-  if (kind !== "table") return <span className="lines mono">{text.split("\n").slice(0, 18).join("\n")}</span>;
-  const cut = text.split("\n", 1)[0]?.includes("\t") ? "\t" : ",";
+  if (kind === "table") return <Grid text={text} />;
+  return <Lines text={text} />;
+}
+
+const Lines = ({ text }: { text: string }) => (
+  <span className="lines mono">{text.split("\n").slice(0, 18).join("\n")}</span>
+);
+
+function Grid({ text }: { text: string }) {
+  const { core } = useClient();
+  const table = useMemo(() => {
+    const read = (part: string) => core.artifactBody("table", "table.csv", part).table;
+    return read(text) ?? read(text.slice(0, text.lastIndexOf("\n") + 1));
+  }, [core, text]);
+  if (!table) return <Lines text={text} />;
+  const rows = [table.columns.map((c) => c.label), ...table.rows.slice(0, 6).map((r) => r.cells)];
   return (
     <span className="grid">
-      {text
-        .split("\n")
-        .slice(0, 7)
-        .map((row, i) => (
-          <span key={i}>
-            {row
-              .split(cut)
-              .slice(0, 3)
-              .map((cell, j) => (
-                <span key={j}>{cell.replaceAll('"', "")}</span>
-              ))}
-          </span>
-        ))}
+      {rows.map((cells, i) => (
+        <span key={i}>
+          {cells.slice(0, 3).map((cell, j) => (
+            <span key={j} className={table.columns[j]?.numeric ? "num" : undefined}>
+              {cell}
+            </span>
+          ))}
+        </span>
+      ))}
     </span>
   );
 }
