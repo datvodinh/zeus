@@ -10,6 +10,7 @@ const arrows = [
 ] as const;
 
 const MOST = 64;
+const letters = (words: string) => Array.from(new Intl.Segmenter().segment(words), (s) => s.segment);
 
 export async function pasteFrom(send: (e: Input) => void) {
   const text = await navigator.clipboard.readText().catch(() => "");
@@ -68,9 +69,12 @@ export function KeyBar({
     );
   };
   const typing = (now: string) => {
-    if (now.length > typed.length && now.startsWith(typed))
-      send({ action: "type", text: now.slice(typed.length) });
-    else for (let i = now.length; i < typed.length; i++) send({ action: "key", text: "backspace" });
+    const was = letters(typed);
+    const next = letters(now);
+    let same = 0;
+    while (same < was.length && was[same] === next[same]) same++;
+    for (let i = same; i < was.length; i++) send({ action: "key", text: "backspace" });
+    if (next.length > same) send({ action: "type", text: next.slice(same).join("") });
     setTyped(now.length > MOST ? "" : now);
   };
   const keepFocus = (e: MouseEvent) => {

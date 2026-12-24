@@ -1,4 +1,11 @@
-import { type AuthState, addPasskey, emailFinish, emailStart, passkeySignIn } from "@app/client";
+import {
+  type AuthState,
+  addPasskey,
+  emailFinish,
+  emailStart,
+  passkeySignIn,
+  useRecoveryCode,
+} from "@app/client";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -11,6 +18,7 @@ vi.mock("@app/client", async (orig) => ({
   emailStart: vi.fn(),
   emailFinish: vi.fn(),
   passkeySignIn: vi.fn(),
+  useRecoveryCode: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -20,6 +28,7 @@ beforeEach(() => {
   vi.mocked(emailStart).mockReset().mockResolvedValue({ ok: true });
   vi.mocked(emailFinish).mockReset().mockResolvedValue({ ok: true, needPasskey: false });
   vi.mocked(passkeySignIn).mockReset().mockResolvedValue();
+  vi.mocked(useRecoveryCode).mockReset().mockResolvedValue({});
   vi.stubGlobal("PublicKeyCredential", () => {});
 });
 
@@ -118,6 +127,16 @@ test("a browser without passkeys leads with email, or is told where to go when t
   expect(screen.queryByTestId("error")).toBeNull();
   document.body.replaceChildren();
   signIn({ auth: authOf({ email: false }) });
-  expect(ways()).toEqual([]);
+  expect(ways()).toEqual(["Use a Recovery Code"]);
   expect(screen.getByTestId("error").textContent).toContain("QR code");
+});
+
+test("where a passkey is the only way in, a recovery code signs in too", async () => {
+  const onSignedIn = signIn({ auth: authOf({ email: false }) });
+  expect(ways()).toEqual(["Continue with a Passkey", "Use a Recovery Code"]);
+  await press("use-recovery-code");
+  await userEvent.type(screen.getByTestId("recovery-code"), "abcd-efgh");
+  await press("recovery-go");
+  await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
+  expect(useRecoveryCode).toHaveBeenCalledWith("abcd-efgh");
 });

@@ -1,7 +1,9 @@
 import { type AuthState, passkeySignIn } from "@app/client";
+import { Button } from "@app/ui";
 import { useState } from "react";
 import { EmailSheet } from "./EmailSheet.tsx";
 import { Intro } from "./Intro.tsx";
+import { RecoverySheet } from "./RecoverySheet.tsx";
 import { useTries } from "./useTries.ts";
 import { Ways } from "./Ways.tsx";
 import { canPasskey, hello, noPasskeyHere } from "./words.ts";
@@ -15,8 +17,10 @@ export function SignInScreen({
   initialError?: string;
   onSignedIn: () => void;
 }) {
-  const [mailing, setMailing] = useState(false);
+  const [sheet, setSheet] = useState<"" | "email" | "recovery">("");
   const { error, busy, run } = useTries(initialError);
+  const { email, github, apple } = auth.providers;
+  const passkey = canPasskey();
   const enter = () =>
     run(async () => {
       await passkeySignIn();
@@ -26,18 +30,32 @@ export function SignInScreen({
     <Intro
       {...hello}
       testId="signin"
-      error={error || (canPasskey() || auth.providers.email ? "" : noPasskeyHere)}
+      error={error || (passkey || email ? "" : noPasskeyHere)}
       foot={
-        <Ways
-          auth={auth}
-          busy={busy}
-          onPasskey={() => void enter()}
-          passkeyId="passkey-signin"
-          onEmail={() => setMailing(true)}
-        />
+        <>
+          <Ways
+            auth={auth}
+            busy={busy}
+            onPasskey={() => void enter()}
+            passkeyId="passkey-signin"
+            onEmail={() => setSheet("email")}
+          />
+          {!email && !github && !apple && (
+            <Button
+              main={!passkey}
+              clear={passkey}
+              wide
+              onClick={() => setSheet("recovery")}
+              testId="use-recovery-code"
+            >
+              Use a Recovery Code
+            </Button>
+          )}
+        </>
       }
     >
-      {mailing && <EmailSheet onSignedIn={onSignedIn} onClose={() => setMailing(false)} />}
+      {sheet === "email" && <EmailSheet onSignedIn={onSignedIn} onClose={() => setSheet("")} />}
+      {sheet === "recovery" && <RecoverySheet onSignedIn={onSignedIn} onClose={() => setSheet("")} />}
     </Intro>
   );
 }

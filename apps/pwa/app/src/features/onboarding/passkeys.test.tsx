@@ -1,4 +1,11 @@
-import { addPasskey, newRecoveryCodes, passkeySignIn, recoverPasskey, useRecoveryCode } from "@app/client";
+import {
+  addPasskey,
+  newRecoveryCodes,
+  passkeySignIn,
+  recoverPasskey,
+  signOut,
+  useRecoveryCode,
+} from "@app/client";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -12,6 +19,7 @@ vi.mock("@app/client", async (orig) => ({
   newRecoveryCodes: vi.fn(),
   passkeySignIn: vi.fn(),
   recoverPasskey: vi.fn(),
+  signOut: vi.fn(),
   useRecoveryCode: vi.fn(),
 }));
 
@@ -22,6 +30,7 @@ beforeEach(() => {
   vi.mocked(newRecoveryCodes).mockReset().mockResolvedValue(codes);
   vi.mocked(recoverPasskey).mockReset().mockResolvedValue(codes);
   vi.mocked(passkeySignIn).mockReset().mockResolvedValue();
+  vi.mocked(signOut).mockReset().mockResolvedValue({});
   vi.mocked(useRecoveryCode).mockReset().mockResolvedValue({});
 });
 
@@ -92,5 +101,14 @@ test("a recovery code stands in for the passkey, and a refused one says why", as
   await userEvent.type(screen.getByTestId("recovery-code"), "{Enter}");
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   expect(useRecoveryCode).toHaveBeenLastCalledWith("abcd-efgh");
+  expect(passkeySignIn).not.toHaveBeenCalled();
+});
+
+test("Back from the passkey signs out, so another way in can be picked", async () => {
+  const onDone = vi.fn();
+  render(<PasskeyStep onDone={onDone} />);
+  await press("back");
+  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  expect(signOut).toHaveBeenCalledOnce();
   expect(passkeySignIn).not.toHaveBeenCalled();
 });

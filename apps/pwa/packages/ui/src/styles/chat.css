@@ -331,3 +331,7 @@ button.under {
     background: var(--lens);
   }
 }
+.me .tag,
+.brief.mine :is(.tag, code) {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}

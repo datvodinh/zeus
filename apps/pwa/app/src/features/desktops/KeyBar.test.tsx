@@ -72,6 +72,18 @@ test("words dropped into the field at once go as one typed run", () => {
   expect(send).toHaveBeenCalledWith({ action: "type", text: "hello" });
 });
 
+test("a letter the keyboard changes afterwards, as an accent does, is taken back first", () => {
+  const { send } = show();
+  const field = screen.getByTestId("screen-keys");
+  fireEvent.change(field, { target: { value: "viet" } });
+  fireEvent.change(field, { target: { value: "việt" } });
+  expect(send.mock.calls.slice(1).map((c) => c[0])).toEqual([
+    { action: "key", text: "backspace" },
+    { action: "key", text: "backspace" },
+    { action: "type", text: "ệt" },
+  ]);
+});
+
 test("Paste sends the clipboard, and nothing when it is empty or refused", async () => {
   const readText = vi
     .fn()
