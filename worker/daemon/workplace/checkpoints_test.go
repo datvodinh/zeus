@@ -117,7 +117,7 @@ func TestAnArchiveWaitsForAProjectSideThatIsAway(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer w.Drop()
-	if _, err := w.Send(t.Context()); err != nil || len(s.all()) != 2 {
+	if err := w.Send(t.Context()); err != nil || len(s.all()) != 2 {
 		t.Errorf("%d uploads: %v", len(s.all()), err)
 	}
 }
@@ -141,8 +141,7 @@ func TestWhatIsSentMidwayInATurn(t *testing.T) {
 					return err
 				}
 				defer w.Drop()
-				_, err = w.Send(t.Context())
-				return err
+				return w.Send(t.Context())
 			}
 			notes := filepath.Join(p.cwd, "notes.txt")
 			write(t, notes, "one")

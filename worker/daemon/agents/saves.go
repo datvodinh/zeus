@@ -31,8 +31,8 @@ type try struct {
 // like says that it would come to nothing as well. The last try of a stay is worth it, unless that one was refused.
 func (t try) like(vain try) bool { return t.after == vain.after && (vain.over || !t.over) }
 
-// midway is when the folder was saved last in the middle of a turn, or when the life began, and how long the next one waits
-// if that is longer than usual.
+// midway is when the folder was saved last in the middle of the turn, or when that began, and how long the next one waits if
+// that is longer than usual.
 type midway struct {
 	last  time.Time
 	pause time.Duration
@@ -52,6 +52,7 @@ func (l *life) saves() error {
 	}
 	if !s.InTurn || now.over {
 		l.breakOff()
+		l.mid.last = time.Now()
 	}
 	if l.saving || l.preparing != nil {
 		return nil
@@ -80,16 +81,12 @@ func (l *life) saves() error {
 	return nil
 }
 
-// due says that the folder is to be saved after a line in the middle of a turn: that took so long since the last time, and
-// waits for nobody. A computer that does not come back takes little with it then. The save at the end of the turn comes
-// all the same. A script begins again from its beginning, so it has none.
+// due says that the folder is to be saved after a line in the middle of a turn: that took so long since the last time, maybe
+// because it waits for a person. A computer that does not come back takes little with it then. The save at the end of the
+// turn comes all the same. A script begins again from its beginning, so it has none.
 func (l *life) due(after uint64) bool {
 	s := l.core.State()
-	if l.mid.last.IsZero() {
-		l.mid.last = time.Now()
-	}
-	works := s.Did.On == s.Computer && after > s.Ended.N && len(l.asks) == 0
-	return works && l.ready && !l.coordinates() && l.a.Run.Harness != "script" &&
+	return s.Did.On == s.Computer && after > s.Ended.N && l.ready && !l.coordinates() && l.a.Run.Harness != "script" &&
 		time.Since(l.mid.last) >= max(l.mid.pause, time.Duration(l.s.cfg.Limits.Save)*time.Millisecond)
 }
 
@@ -104,14 +101,14 @@ func (l *life) send(now try) {
 	// Nobody waits for it when another stay begins here: that has the folder.
 	l.s.works.Go(func() {
 		defer stop()
-		sent, err := l.save(ctx, now)
+		size, err := l.save(ctx, now)
 		l.do(func() error {
 			l.saving = false
 			e, is := errors.AsType[*wire.Error](err)
 			refused := is && !again.Away(e)
 			switch {
 			case now.midway:
-				if l.mid = (midway{time.Now(), time.Duration(sent) * perByte}); refused {
+				if l.mid = (midway{time.Now(), time.Duration(size) * perByte}); refused {
 					l.mid.pause = 24 * time.Hour // it is too big, and will hardly be smaller soon
 				}
 			case err == nil && l.fell: // it goes again
@@ -128,8 +125,8 @@ func (l *life) send(now try) {
 	})
 }
 
-// save does it. sent is how many bytes went up.
-func (l *life) save(ctx context.Context, now try) (sent int64, err error) {
+// save does it. size is how many bytes it takes.
+func (l *life) save(ctx context.Context, now try) (size int64, err error) {
 	until, stop := context.WithTimeout(ctx, l.s.beats(patience))
 	defer stop()
 	// A stay can be over before that is ready, and have what the one before it did here.
@@ -150,7 +147,7 @@ func (l *life) save(ctx context.Context, now try) (sent int64, err error) {
 		return 0, err
 	}
 	defer w.Drop()
-	return w.Send(ctx)
+	return w.Size, w.Send(ctx)
 }
 
 // push pushes its work as a branch, through doors of its own.

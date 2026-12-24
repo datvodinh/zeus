@@ -168,9 +168,9 @@ func (p *Place) savedWork(ctx context.Context, method string, archive *os.File, 
 
 // Saved is the work of a folder in an archive.
 type Saved struct {
+	Size int64
 	p    *Place
 	path string
-	size int64
 	meta checkpoint.Meta
 }
 
@@ -195,7 +195,7 @@ func (p *Place) archive(write func(f *os.File) (checkpoint.Meta, error)) (*Saved
 	}
 	s := &Saved{p: p, path: f.Name()}
 	if s.meta, err = write(f); err == nil {
-		s.size, err = f.Seek(0, io.SeekEnd)
+		s.Size, err = f.Seek(0, io.SeekEnd)
 	}
 	if err = errors.Join(err, f.Close()); err != nil {
 		s.Drop()
@@ -204,16 +204,16 @@ func (p *Place) archive(write func(f *os.File) (checkpoint.Meta, error)) (*Saved
 	return s, nil
 }
 
-// Send uploads it, so many bytes. Midway in a turn nobody needs it when the folder is as it was sent last.
-func (s *Saved) Send(ctx context.Context) (sent int64, err error) {
+// Send uploads it. Midway in a turn nobody needs it when the folder is as it was sent last.
+func (s *Saved) Send(ctx context.Context) error {
 	if s.meta.Midway && s.p.sent.Load() == s.meta.Same {
-		return 0, nil
+		return nil
 	}
-	if err := s.p.again(ctx, func() error { return s.once(ctx) }); err != nil {
-		return 0, err
+	err := s.p.again(ctx, func() error { return s.once(ctx) })
+	if err == nil {
+		s.p.sent.Store(s.meta.Same)
 	}
-	s.p.sent.Store(s.meta.Same)
-	return s.size, nil
+	return err
 }
 
 func (s *Saved) once(ctx context.Context) error {
@@ -266,8 +266,7 @@ func (p *Place) PushBranch(ctx context.Context, b *pb.RunPushBranch, d *doors.Do
 		return err
 	}
 	defer s.Drop()
-	_, err = s.Send(ctx)
-	return err
+	return s.Send(ctx)
 }
 
 // pushEnv is the agent's git environment for a push the daemon makes itself: through the agent's proxy, which takes it
