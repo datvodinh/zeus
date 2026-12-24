@@ -45,6 +45,7 @@ type mind struct {
 	wait, open          []string // what no turn took, and what one took that did not come to its end
 	turn, rest, limited bool     // rest: it waits until somebody says something
 	begun, broken       bool     // the last stay had a turn, or could not begin
+	failed              bool     // the last turn did, and nothing was said since but a stop
 }
 
 func (c *pc) mind() *mind {
@@ -52,11 +53,12 @@ func (c *pc) mind() *mind {
 	for _, l := range c.log {
 		switch what, how, _ := strings.Cut(string(l.Body), " "); what {
 		case "stay":
-			m.rest, m.limited, m.begun, m.broken = false, false, false, false
+			m.rest, m.limited, m.begun, m.broken, m.failed = false, false, false, false, false
 		case "broken":
 			m.broken = true
 		case "item":
 			m.known[l.Got] = true
+			m.failed = m.failed && (how == "model" || how == "stop")
 			if how == "" || how == "go on" {
 				m.wait = append(m.wait, l.Got)
 			} else if how == "settle" || how == "stop" && !m.turn {
@@ -65,6 +67,7 @@ func (c *pc) mind() *mind {
 		case "turn":
 			m.turn, m.rest, m.begun, m.open, m.wait = true, false, true, append(m.open, m.wait...), nil
 		case "end":
+			m.failed = how == "failed" || m.failed && !m.turn
 			m.turn, m.rest, m.limited = false, how == "failed", how == "limited"
 			if how == "done" || how == "stopped" {
 				m.open = nil

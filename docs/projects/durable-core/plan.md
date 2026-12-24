@@ -374,7 +374,7 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.49 | P5 | Saved work that could not be fetched because a connection broke is fetched again | `TestSavedWorkIsFetchedAgain` |
 | T.50 | P5 | Whichever save of a folder ends last and whenever a daemon ends, a thread goes on from its newest work | `TestTheNewestWorkIsWhatGoesOn`, `TestNothingDoneIsLeftBehind`, `TestAThreadGoesOnWithItsNewestWork` |
 | T.51 | P5 | A thread that leaves a computer in the middle of a turn takes all of its work along | `TestAThreadTakesItsNewestWorkAlong` |
-| T.52 | P5 | Whatever you do in the moment a computer speaks, goes away or is given up, a thread is where its agent is | `TestAThreadIsWhereItsAgentIs`, `TestAPersonAndAComputerAtOnce` |
+| T.52 | P5 | Whatever you do in the moment a computer speaks, goes away or is given up, a thread is where its agent is | `TestAThreadIsWhereItsAgentIs`, `TestAPersonAndAComputerAtOnce`, `TestTwoThingsAtOnce` |
 | T.53 | P5 | Whenever the project side is stopped in the middle of something, everything goes on once there is another | `TestTheProjectsSideIsStoppedInTheMiddle` |
 | T.54 | P5 | A computer that is gone for good is missed, also when the broker or the project's computer was started again since | `TestAComputerThatIsGoneForGoodIsMissed` in `e2e/go/threads`, `TestEveryProjectKnowsWhichComputersStayAway` |
 | T.30 | P6 | A thread's program starts without waiting for the broker | `TestAThreadStartsAtOnce` |

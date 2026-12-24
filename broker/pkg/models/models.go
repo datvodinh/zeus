@@ -147,7 +147,6 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, r *pb.Models
 	if nu == nil || !slices.Contains(Harnesses, nu.Harness) {
 		return bad("models report without a harness")
 	}
-	s.probeDone(nu.Harness)
 	nu.MachineName, nu.Refreshing = d.Name(), false
 	old := s.catalog(ctx, nu.Harness)
 	if nu.Error != "" && old != nil && len(old.Models) > 0 {
@@ -165,10 +164,11 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, r *pb.Models
 
 func (s *Service) putCatalog(ctx context.Context, m *pb.Models, changed bool) error {
 	b, err := jsonOut.Marshal(m)
-	if err != nil {
-		return err
+	if err == nil {
+		err = s.q.PutSetting(ctx, store.PutSettingParams{Key: modelsKey(m.Harness), Value: b})
 	}
-	if err := s.q.PutSetting(ctx, store.PutSettingParams{Key: modelsKey(m.Harness), Value: b}); err != nil {
+	s.probeDone(m.Harness) // whoever finds that none runs finds what it brought
+	if err != nil {
 		return err
 	}
 	if changed {

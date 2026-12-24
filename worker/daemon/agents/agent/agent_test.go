@@ -330,6 +330,10 @@ func TestWhatWasOpenStaysOpen(t *testing.T) {
 			leaves(b, "limit")
 		}, func(b *bench) { b.stay("A", "claude-code") }, []string{"m1", "m2", "m3"}},
 		{"an error", func(b *bench) { b.hear(ends("error", 0), state("idle")) }, nil, []string{"m1", "m2", "m3"}},
+		{"an error, and then a stop", func(b *bench) {
+			b.hear(ends("error", 0), state("idle"))
+			b.say(Item{ID: "s1", Do: Stop, From: Human})
+		}, nil, []string{"m3"}},
 		{"a turn without a word", func(b *bench) {
 			b.hear(over("exit status 1"))
 			b.given()

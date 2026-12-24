@@ -79,8 +79,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [x] T.49 Saved work is fetched again. Result: 2026-12-24, three rounds on four processors, as on GitHub.
 - [x] T.50 The newest work is what goes on. Result: 2026-12-24, three rounds on four processors, as on GitHub.
 - [x] T.51 A thread takes its newest work along. Result: 2026-12-24, three rounds on four processors, as on GitHub.
-- [x] T.52 A thread is where its agent is. Result: 2026-12-24, 39,000 stories of one thing after the other, 3,000 of
-      two at once. Without one lock for each thread five of six runs of the second kind fail.
+- [x] T.52 A thread is where its agent is. Result: 2026-12-24, 39,000 stories of one thing after the other, 6,000 of
+      a person and a computer at once, 45,000 short ones of any two things at once.
 - [x] T.53 The project side is stopped in the middle. Result: 2026-12-24, 10,000 stories.
 - [x] T.54 A computer that is gone for good is missed. Result: 2026-12-24, on both cores.
 

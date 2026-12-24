@@ -37,21 +37,10 @@ func TestAThreadIsWhereItsAgentIs(t *testing.T) {
 // stories has a thread go through random steps, one after the other: those that a story has, and more, which are made of
 // them.
 func stories(t *testing.T, more func(*story, map[string]func() func()) map[string]func()) {
-	w := durableWorld(t)
-	w.inBetween(side.Config{Core: 1})
-	w.models.listed = map[string]bool{"claude-code/m": true, "claude-code/n": true, "codex/m": true, "codex/n": true}
-	cs := []*pc{w.durably("m1"), w.durably("m2")}
+	begin := storyWorld(t)
 	rapid.Check(t, func(rt *rapid.T) {
-		for _, c := range cs {
-			*c = pc{w: w, id: c.id, d: c.d, l: c.l, read: len(c.l.events()), was: len(c.l.events()), fail: rt.Fatalf}
-			c.back()
-		}
-		th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Pages", Goal: "Make the first page", Harness: "claude-code"})
-		if err != nil {
-			rt.Fatal(err)
-		}
-		defer func() { _ = w.side.Hub.Act(w.ctx, th.Id, "resolve") }()
-		s := &story{w: w, rt: rt, thread: th.Id, cs: cs, there: map[string]bool{}, missed: map[string]int{}}
+		s := begin(rt)
+		defer s.resolve()
 		steps := map[string]func(*rapid.T){"": func(*rapid.T) { s.check(); s.handed() }}
 		for name, step := range s.steps() {
 			steps[name] = func(rt *rapid.T) { s.rt = rt; step()() }
@@ -61,9 +50,27 @@ func stories(t *testing.T, more func(*story, map[string]func() func()) map[strin
 		}
 		rt.Repeat(steps)
 		s.rt = rt
-		w.calm(s.stay()...)
-		s.over()
+		s.end()
 	})
+}
+
+// storyWorld has two computers. What it returns begins a story there, with a thread that has just been started.
+func storyWorld(t *testing.T) func(rt *rapid.T) *story {
+	w := durableWorld(t)
+	w.inBetween(side.Config{Core: 1})
+	w.models.listed = map[string]bool{"claude-code/m": true, "claude-code/n": true, "codex/m": true, "codex/n": true}
+	cs := []*pc{w.durably("m1"), w.durably("m2")}
+	return func(rt *rapid.T) *story {
+		for _, c := range cs {
+			*c = pc{w: w, id: c.id, d: c.d, l: c.l, read: len(c.l.events()), was: len(c.l.events()), fail: rt.Fatalf}
+			c.back()
+		}
+		th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Pages", Goal: "Make the first page", Harness: "claude-code"})
+		if err != nil {
+			rt.Fatal(err)
+		}
+		return &story{w: w, rt: rt, thread: th.Id, cs: cs, there: map[string]bool{}, missed: map[string]int{}}
+	}
 }
 
 type story struct {
@@ -302,6 +309,12 @@ func (s *story) handed() {
 	s.beaten = nil
 }
 
+// end lets everything come to its end.
+func (s *story) end() {
+	s.w.calm(s.stay()...)
+	s.over()
+}
+
 // over is what is so when nothing happens any more.
 func (s *story) over() {
 	th := s.w.thread(s.thread)
@@ -324,7 +337,8 @@ func (s *story) over() {
 		s.fail("the thread waits for nothing: %s", th.Reason)
 	case th.State != "paused" && th.State != "done" && (len(waits) > 0 || m.some() && !m.broken):
 		s.fail("the thread is %s and its agent has something to do: %v %+v", th.State, waits, m)
-	case th.State == "failed" != (m.broken || m.rest && len(m.open) > 0) && th.State != "paused" && th.State != "done":
+	case th.State == "failed" && !m.broken && !m.failed, th.State != "failed" && (m.broken || m.rest && len(m.open) > 0) && th.State != "paused" && th.State != "done":
+		// It may be either when it was stopped right after its turn had failed.
 		s.fail("the thread is %s, its agent %+v", th.State, m)
 	}
 	heard := map[string]int{}
