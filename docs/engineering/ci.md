@@ -58,7 +58,7 @@ steps, quick ones first. The end-to-end suites run only once everything before t
 | `python` | ruff and pytest for the sidecar, and its build |
 | `desktop` | `tools/verify/desktop.sh`: clippy on the Tauri shell, its tests, and its Linux build packaged as a `.deb` |
 | `formal` | `mise run formal`: TLC over every checked model ([formal/README.md](formal/README.md#running-them)) |
-| `e2e-go` | `mise run e2e:go`, the Go end-to-end suite, four packages at a time (about 13 minutes), then `tools/verify/sandbox.sh` |
+| `e2e-go` | `mise run e2e:go`, the Go end-to-end suite, four packages at a time, then `tools/verify/sandbox.sh` |
 | `e2e-web` | `mise run e2e:web`: the wasm core, the web app, then Playwright at Mac and iPhone widths |
 
 Other work on the computer can stall an end-to-end test, so a failed one runs once more, alone, and passes when it
