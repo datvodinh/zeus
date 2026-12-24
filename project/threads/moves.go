@@ -156,6 +156,7 @@ func (s *Hub) move(ctx context.Context, run, reason string) *store.Thread {
 	if err != nil {
 		return nil
 	}
+	s.emitRun(ctx, r2, s.MachineName(ctx, pgval.Text(r2.MachineID)))
 	if r.Core == durable {
 		// A computer that is there brings the rest of its agent's work, and the next run waits for that (give).
 		s.StopRun(ctx, pgval.Text(r.MachineID), r.ID, "moved")
@@ -163,7 +164,6 @@ func (s *Hub) move(ctx context.Context, run, reason string) *store.Thread {
 	if !goesOn {
 		// Between turns there is nothing to carry on with now: the run closes, and the next message starts the thread
 		// on another computer from its last checkpoint.
-		s.emitRun(ctx, r2, s.MachineName(ctx, pgval.Text(r2.MachineID)))
 		return nil
 	}
 	prompt := from.Prompt

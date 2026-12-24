@@ -83,6 +83,7 @@ type story struct {
 	there  map[string]bool // the computers that were there after the last step
 	beaten *pc             // whose heart beat in it
 	missed map[string]int  // the heartbeats of a run's computer that did not have it any more
+	cut    bool            // the project's side was stopped in the middle of something
 }
 
 func (s *story) one(of string, n int) int { return rapid.IntRange(0, n-1).Draw(s.rt, of) }
@@ -375,7 +376,8 @@ func (s *story) over() {
 	s.shown(log)
 }
 
-// shown: the apps have every event of the journal once, in its order.
+// shown: the apps have every event of the journal once, in its order, and see each run that is over as that, unless the
+// project's side was stopped before it could say so.
 func (s *story) shown(log []*pb.AgentLine) {
 	var want, got []string
 	for _, l := range log {
@@ -383,14 +385,17 @@ func (s *story) shown(log []*pb.AgentLine) {
 			want = append(want, l.Run+":"+l.Event.Id)
 		}
 	}
-	runs := map[string]bool{}
+	runs := map[string]string{}
 	for _, r := range s.w.runs(s.thread) {
-		runs[r.ID] = true
+		runs[r.ID] = r.State
 	}
-	steps := 0
+	steps, sees := 0, map[string]string{}
 	for _, ev := range s.w.events(eventlog.ThreadStream(s.thread)) {
-		if run, id, _ := strings.Cut(ev.Id, ":"); runs[run] && strings.HasPrefix(id, "e") {
+		if run, id, _ := strings.Cut(ev.Id, ":"); runs[run] != "" && strings.HasPrefix(id, "e") {
 			got = append(got, ev.Id)
+		}
+		if r := ev.GetRunPlaced().GetRun(); r != nil {
+			sees[r.Id] = r.State
 		}
 		if ev.GetStep() != nil {
 			if steps++; int(ev.GetStep().Index) != steps {
@@ -400,6 +405,11 @@ func (s *story) shown(log []*pb.AgentLine) {
 	}
 	if !slices.Equal(got, want) {
 		s.fail("the apps are shown\n%v\nof\n%v", got, want)
+	}
+	for run, state := range runs {
+		if (state == "finished" || state == "failed") && sees[run] != state && !s.cut {
+			s.fail("the apps see run %s as %q", run, sees[run])
+		}
 	}
 	th := s.w.thread(s.thread)
 	for stream, id := range map[string]string{eventlog.ThreadStream(s.thread): "thread", eventlog.ChatStream("p1"): "card:" + s.thread} {

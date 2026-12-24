@@ -54,6 +54,7 @@ func TestTheProjectsSideIsStoppedInTheMiddle(t *testing.T) {
 			more[name+", stopped"] = func() {
 				do := step()
 				s.w.stopped(side.Config{Core: 1}, 1+s.one("query", 30), do)
+				s.cut = true
 				s.again()
 				if k := s.one("a person is first", 2*len(aPersons)); k < len(aPersons) {
 					steps[aPersons[k]]()()

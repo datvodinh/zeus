@@ -429,7 +429,6 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	}
 	s.batches.Delete(r.ID)
 	s.turns.Delete(r.ID)
-	s.emitRun(ctx, r, d.Name())
 	if fails {
 		s.EmitState(ctx, t)
 		s.emitFinished(ctx, t, r.ID, n.kind, n.summary)

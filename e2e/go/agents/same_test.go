@@ -104,11 +104,16 @@ func (p *person) sees(state string) {
 }
 func (p *person) waits(turns int) { p.t.Helper(); kit.WaitFinished(p.t, p.app, p.thread, turns) }
 
-// leaves waits until the thread's program has ended, some time after its last turn.
+// leaves waits until the apps show that each of the thread's programs has ended, some time after its last turn.
 func (p *person) leaves() {
 	p.t.Helper()
 	stack.Eventually(p.t, 20*time.Second, "its runs are over", func() bool {
-		return !slices.ContainsFunc(kit.RunsOf(p.t, p.app, p.thread), func(r *pb.Run) bool { return r.State != "finished" && r.State != "failed" })
+		for _, ev := range p.app.Latest("thread:"+p.thread, func(ev *pb.StreamEvent) bool { return ev.GetRunPlaced() != nil }) {
+			if s := ev.GetRunPlaced().Run.State; s != "finished" && s != "failed" {
+				return false
+			}
+		}
+		return true
 	})
 }
 

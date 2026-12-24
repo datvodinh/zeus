@@ -225,6 +225,7 @@ func (s *Hub) endRun(ctx context.Context, r store.Run, end runEnd, becomes func(
 	})
 	if err == nil {
 		s.MachineChanged(ctx, pgval.Text(r.MachineID))
+		s.emitRun(ctx, r, s.MachineName(ctx, pgval.Text(r.MachineID)))
 	}
 	return r, err
 }
@@ -246,7 +247,6 @@ func (s *Hub) closeRun(ctx context.Context, t store.Thread, why string, becomes 
 		s.sendMail(ctx, r) // its agent hears of it before it leaves
 	}
 	s.StopRun(ctx, pgval.Text(r.MachineID), r.ID, why)
-	s.emitRun(ctx, r, s.MachineName(ctx, pgval.Text(r.MachineID)))
 	return t, nil
 }
 
