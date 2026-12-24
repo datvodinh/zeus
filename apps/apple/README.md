@@ -39,7 +39,7 @@ and a screen is built from the parts below.
   `.white`, `.black`, `Color(red:)` or `Color(hex:)` outside the theme: SwiftLint (`theme_colors_only`) and
   `mise run lint` refuse it.
 - **Motion** (`Theme/Motion.swift`): `.travel` moves things, `.settle` changes their size, `.snap` answers a touch,
-  `.fade` for what appears. All of them give way to Reduce Motion.
+  `.fade` for what appears. Under Reduce Motion the first three take no time, so nothing travels.
 - **Parts**: `Page` (a scrolling page with its margins), `SheetPage` (a sheet on a phone, a dialog on the desk),
   `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()`,
   `.panel()`, `.floating()` for surfaces; `.main`, `.quiet`, `.press` and `.row` for buttons, with `.wide` for the

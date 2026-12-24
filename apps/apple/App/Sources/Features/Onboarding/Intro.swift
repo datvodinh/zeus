@@ -91,13 +91,12 @@ struct IntroFoot<Buttons: View>: View {
 struct IntroPage: ViewModifier {
     let id: String
     let back: (() -> Void)?
-    @Environment(\.accessibilityReduceMotion) private var still
     @State private var here = false
 
     func body(content: Content) -> some View {
         content
             .opacity(here ? 1 : 0)
-            .offset(x: here || still ? 0 : 24)
+            .offset(x: here ? 0 : 24)
             .onAppear { withAnimation(.settle) { here = true } }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, Kit.wide ? 20 : 0)

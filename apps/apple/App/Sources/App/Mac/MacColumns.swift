@@ -25,6 +25,8 @@
                         DeskMain(chat: chat).steady().environment(\.barHost, .column)
                         MacPane(project: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
                     }
+                    .animation(.travel, value: nav.paneShown)
+                    .animation(.travel, value: nav.paneWide)
                     .steady()
                 }
                 .steady()
@@ -64,13 +66,12 @@
                     PaneColumn(project: project)
                         .environment(\.paneRoom, width - 20)
                         .overlay(alignment: .leading) { edge(Double(width)) }
+                        .transition(.move(edge: .trailing))
                 }
             }
             .frame(width: width)
             .frame(width: shown ? width : 0, alignment: .leading)
             .accessibilityHidden(true, isEnabled: !shown)
-            .animation(.travel, value: shown)
-            .animation(.travel, value: nav.paneWide)
             .task(id: shown) {
                 if !shown { try? await Task.sleep(for: .milliseconds(500)) }
                 if !Task.isCancelled { leaves = shown }

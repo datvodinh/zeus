@@ -133,7 +133,8 @@ A pointer gets each spring a quarter faster.
   change by a fade.
 - **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.
 - **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`).
-- Under Reduce Motion everything fades, nothing travels, and Mochi holds a picture.
+- Under Reduce Motion nothing travels: what would move is in its place at once, and Mochi holds a picture. The springs
+  do that themselves (`Theme/Motion.swift`, `base.css`), so no screen asks.
 
 ## Feedback on iPhone
 
