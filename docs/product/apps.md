@@ -456,7 +456,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   there or its reason for refusing it, and Remove; Add Checkout takes a path and your passkey. A row shows what the worker says holds: dots
   while a change is on its way, "When it is back online" for a worker that is away, "Set on this computer" where a flag
   holds it, the worker's words when it failed. Editor says "Not installed" or "Not set up on the server" and opens what
-  to run there, and "Not available on Windows". A worker that takes no settings adds "Locked on this computer", and a
+  to run there (on Windows, how to install VS Code). A worker that takes no settings adds "Locked on this computer", and a
   daemon too old for them shows "After its next update".
 - **Signed in** (`features/machines/MachineSignIns.tsx`): a worker's page lists each agent it has and whether it
   is signed in there (subscription with its account, API key, not signed in, or not known until it runs). Usage

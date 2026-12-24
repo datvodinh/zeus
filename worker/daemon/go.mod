@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	example.com/app/project v0.0.0
 	example.com/app/shared v0.0.0
+	github.com/Microsoft/go-winio v0.6.4
 	github.com/anthropics/anthropic-sdk-go/v2 v2.14.0
 	github.com/coder/websocket v1.8.15
 	github.com/ebitengine/purego v0.9.1
