@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"example.com/app/worker/daemon/link/linktest"
 )
@@ -107,7 +108,7 @@ func TestSyncDownBringsTheProjectsFilesAndRemembersTheirVersions(t *testing.T) {
 	s.put("README.md", "map", 9, true)
 	s.put("../escape.txt", "out", 1, false)
 	p := syncer(t, s)
-	p.SyncDown(t.Context())
+	p.SyncDown(t.Context(), time.Now())
 	dir := p.files.dir
 	if read(t, filepath.Join(dir, "notes", "plan.md")) != "the plan" || read(t, filepath.Join(dir, "README.md")) != "map" {
 		t.Fatalf("the files were not brought down: %q", read(t, filepath.Join(dir, "notes", "plan.md")))
@@ -126,7 +127,7 @@ func TestSyncDownBringsTheProjectsFilesAndRemembersTheirVersions(t *testing.T) {
 	}
 	s.put("README.md", "a newer map", 10, true)
 	s.put("notes/plan.md", "the plan, revised", 4, false)
-	p.SyncDown(t.Context())
+	p.SyncDown(t.Context(), time.Now())
 	if read(t, filepath.Join(dir, "README.md")) != "a newer map" || read(t, filepath.Join(dir, "notes", "plan.md")) != "the plan, revised" {
 		t.Fatal("newer files from the broker did not replace the unchanged ones")
 	}
@@ -143,7 +144,7 @@ func TestSyncDownKeepsWhatThisRunChanged(t *testing.T) {
 	s.put("gone.md", "v1", 1, false)
 	s.put("gone-edited.md", "v1", 1, false)
 	p := syncer(t, s)
-	p.SyncDown(t.Context())
+	p.SyncDown(t.Context(), time.Now())
 	dir := p.files.dir
 	write(t, filepath.Join(dir, "a.md"), "mine")
 	write(t, filepath.Join(dir, "b.md"), "mine too")
@@ -157,7 +158,7 @@ func TestSyncDownKeepsWhatThisRunChanged(t *testing.T) {
 		delete(s.bodies, p)
 	}
 	s.mu.Unlock()
-	p.SyncDown(t.Context())
+	p.SyncDown(t.Context(), time.Now())
 	if got := read(t, filepath.Join(dir, "a.md")); got != "mine" {
 		t.Errorf("a file changed only here became %q", got)
 	}
@@ -196,11 +197,11 @@ func TestSyncDownLeavesTheFolderAloneWhenTheListCannotBeRead(t *testing.T) {
 			s := newStore()
 			s.put("a.md", "v1", 1, false)
 			p := syncer(t, s)
-			p.SyncDown(t.Context())
+			p.SyncDown(t.Context(), time.Now())
 			s.mu.Lock()
 			breakIt(s)
 			s.mu.Unlock()
-			p.SyncDown(t.Context())
+			p.SyncDown(t.Context(), time.Now())
 			if got := read(t, filepath.Join(p.files.dir, "a.md")); got != "v1" {
 				t.Fatalf("the file became %q", got)
 			}
@@ -223,7 +224,7 @@ func TestSyncUpSendsWhatTheTurnChangedAndLeavesSecretsHere(t *testing.T) {
 	s.put("README.md", "map", 9, true)
 	p := syncer(t, s)
 	p.known = [][]byte{[]byte("leased-value-0123")}
-	p.SyncDown(t.Context())
+	p.SyncDown(t.Context(), time.Now())
 	dir := p.files.dir
 	write(t, filepath.Join(dir, "edited.md"), "v2")
 	write(t, filepath.Join(dir, "outputs", "new.txt"), "made here")
@@ -277,7 +278,7 @@ func TestSyncUpMirrorsAConflictCopyTheBrokerMade(t *testing.T) {
 	s := newStore()
 	s.put("plan.md", "v1", 1, false)
 	p := syncer(t, s)
-	p.SyncDown(t.Context())
+	p.SyncDown(t.Context(), time.Now())
 	write(t, filepath.Join(p.files.dir, "plan.md"), "mine")
 	s.mu.Lock()
 	s.conflict["plan.md"] = "plan (conflict).md"

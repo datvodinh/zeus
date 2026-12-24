@@ -35,8 +35,8 @@ func (p *Place) repoSrc() (string, string) {
 }
 
 // restore brings the thread's work from the computer it was on into dir. It returns why it could not, if it could not,
-// and then dir is a new folder; an error is that there is none either.
-func (p *Place) restore(ctx context.Context, dir string) (string, error) {
+// and then dir is a new folder that starts as source says; an error is that there is none either.
+func (p *Place) restore(ctx context.Context, dir, start string) (string, error) {
 	repo, src := p.repoSrc()
 	f, err := p.fetch(ctx)
 	if err == nil {
@@ -51,7 +51,7 @@ func (p *Place) restore(ctx context.Context, dir string) (string, error) {
 	}
 	p.d.log.Warn("restore", "run", p.id, "repo", repo, "err", err)
 	if src != "" {
-		return err.Error(), checkpoint.Fresh(dir, src, p.a.Thread.Id)
+		return err.Error(), checkpoint.Fresh(dir, src, p.a.Thread.Id, start, p.a.GetBaseBranch())
 	}
 	return err.Error(), os.MkdirAll(dir, 0o700)
 }

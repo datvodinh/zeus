@@ -3,10 +3,10 @@ package proxy
 
 import (
 	"fmt"
-	"io"
 	"net"
 	"sync"
 	"testing"
+	"time"
 )
 
 // Proxy passes the connections to one port on to another, until it is told to lose them.
@@ -16,6 +16,7 @@ type Proxy struct {
 	shut  bool
 	most  int           // what a connection may carry one way until it is cut, 0 for all
 	cut   chan struct{} // closed when one was
+	far   time.Duration // how long everything takes one way
 }
 
 // line is one connection through the proxy; held says it carries nothing any more, and neither end is told, and mute
@@ -64,30 +65,56 @@ func Start(t testing.TB, port, target int) *Proxy {
 	return p
 }
 
+// parcel is what was read from one end, and when it is at the other.
+type parcel struct {
+	at   time.Time
+	what []byte
+	err  error // there is nothing after it
+}
+
+// carry puts what one end says on its way to the other.
 func (p *Proxy) carry(ln *line, from, to net.Conn, until chan struct{}) {
-	buf, sum := make([]byte, 32<<10), 0
-	for {
+	way := make(chan parcel, 1024)
+	go p.bring(ln, from, to, way, until)
+	for sum := 0; ; {
+		buf := make([]byte, 32<<10)
 		n, err := from.Read(buf)
 		if sum += n; p.cuts(sum) {
 			n, err = 0, net.ErrClosed
 		}
+		p.mu.Lock()
+		far := p.far
+		p.mu.Unlock()
+		way <- parcel{at: time.Now().Add(far), what: buf[:n], err: err}
+		if err != nil {
+			return
+		}
+	}
+}
+
+// bring hands on what is on the way, until it is told to lose it or one end is gone.
+func (p *Proxy) bring(ln *line, from, to net.Conn, way <-chan parcel, until chan struct{}) {
+	for lost := false; ; {
+		x := <-way
+		if !lost {
+			time.Sleep(time.Until(x.at))
+		}
 		select {
 		case <-until:
-			_, _ = io.Copy(io.Discard, from)
-			return
+			lost = true
 		default:
 		}
-		if n > 0 {
-			if _, werr := to.Write(buf[:n]); werr != nil {
-				err = werr
+		if !lost {
+			_, err := to.Write(x.what)
+			if lost = err != nil || x.err != nil; lost {
+				_ = from.Close()
+				_ = to.Close()
+				p.mu.Lock()
+				delete(p.lines, ln)
+				p.mu.Unlock()
 			}
 		}
-		if err != nil {
-			_ = from.Close()
-			_ = to.Close()
-			p.mu.Lock()
-			delete(p.lines, ln)
-			p.mu.Unlock()
+		if x.err != nil {
 			return
 		}
 	}
@@ -138,6 +165,13 @@ func (p *Proxy) Open() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.shut = false
+}
+
+// Far has everything take so long one way from now on, as if the broker were on the other side of the world.
+func (p *Proxy) Far(oneWay time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.far = oneWay
 }
 
 // CutAt ends the first connection that has carried so many bytes one way, and only that one. The channel is closed then.

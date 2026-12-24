@@ -7,6 +7,7 @@ import (
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/harness/harnesstest"
 )
 
@@ -66,6 +67,18 @@ func (y *story) rests(word string) func() bool {
 	}
 }
 
+// kinds is how many lines of a kind there are.
+func (y *story) kinds(kind agent.Kind) (n int) {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	for _, l := range y.lines {
+		if agentLine(l).Kind == kind {
+			n++
+		}
+	}
+	return n
+}
+
 // count is how often the project side was asked for something.
 func (y *story) count(what string) int {
 	y.mu.Lock()
@@ -77,4 +90,15 @@ func (y *story) first(before func(req *pb.Request) error) {
 	y.mu.Lock()
 	defer y.mu.Unlock()
 	y.before = before
+}
+
+// ran: its last program has said something.
+func (y *story) ran() bool {
+	_, by := y.words()
+	for _, w := range slices.Backward(y.lines) {
+		if l := agentLine(w); l.Kind == agent.KindOpen {
+			return l.Stay == y.runs[len(y.runs)-1] && len(by[l.Program]) > 0
+		}
+	}
+	return false
 }

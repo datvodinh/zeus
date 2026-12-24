@@ -351,6 +351,8 @@ func (h *Host) Run(ctx context.Context) error {
 			}
 		}))),
 		ReadHeaderTimeout: 10 * time.Second,
+		// The most there is: what a computer sends from far away waits for the broker's word after so much.
+		HTTP2: &http.HTTP2Config{MaxReceiveBufferPerConnection: 4<<20 - 1, MaxReceiveBufferPerStream: 4<<20 - 1},
 		TLSConfig: &tls.Config{
 			MinVersion: tls.VersionTLS13,
 			// Each workspace has its own CA: the certificate is the one of the workspace the computer names.

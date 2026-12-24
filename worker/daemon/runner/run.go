@@ -209,7 +209,7 @@ func (r *run) input(text, trust string, steer bool) {
 	if steer {
 		_ = p.Interrupt(context.Background())
 	} else {
-		r.place.SyncDown(context.Background())
+		r.place.SyncDown(context.Background(), time.Now())
 	}
 	_ = p.Send(context.Background(), text)
 }

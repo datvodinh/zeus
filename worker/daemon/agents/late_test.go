@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -75,7 +76,9 @@ func TestAnAssignmentThatIsLate(t *testing.T) {
 	y.at.now.s.Assigned(&pb.RunAssigned{Run: run, Thread: y.thread, Agent: &pb.AgentStay{Lines: 3}})
 	y.gone(t)
 	y.end()
-	told := slices.DeleteFunc(y.heard, func(what string) bool { return what == "LeaseGet" || what == "JournalGet" })
+	told := slices.DeleteFunc(y.heard, func(what string) bool {
+		return slices.Contains([]string{"LeaseGet", "JournalGet", "memory_brief"}, what)
+	})
 	if len(told) > 0 || len(y.errors) > 0 {
 		t.Errorf("the project side hears %q after %q", told, y.errors)
 	}
@@ -340,4 +343,42 @@ func TestWhyThereIsNoProgram(t *testing.T) {
 			t.Errorf("%s, and it says %q", c.what, got)
 		}
 	}
+}
+
+// files is the list of what its project has: nothing.
+func (y *story) files(w http.ResponseWriter) {
+	y.mu.Lock()
+	y.heard = append(y.heard, "files")
+	y.mu.Unlock()
+	_, _ = w.Write([]byte(`{"files":[]}`))
+}
+
+// What is said to an agent can be about a file that its project has only since then. So the project's files are asked for
+// again before it hears that, however it came here, and before a program that begins after an answer.
+func TestWhatIsSaidComesWithTheProjectsFiles(t *testing.T) {
+	t.Parallel()
+	limits := quick
+	limits.Idle = 100_000
+	y := newStory(t, newServer(t), limits, 1)
+	y.thread.Project = "prj_1"
+	hears := func(word string, want int, how func(i *pb.AgentItem), steps ...step) {
+		t.Helper()
+		how(message(word, append(steps, harnesstest.Say(word))...))
+		eventually(t, "said "+word, y.rests(word))
+		if n := y.count("files"); n != want {
+			t.Errorf("they are asked for %d times until it says %q, not %d", n, word, want)
+		}
+	}
+	hears("with the stay", 1, y.say)
+	hears("later", 2, y.say)
+	hears("with the answer to its lines", 3, func(i *pb.AgentItem) {
+		y.mu.Lock()
+		y.items, y.mail = append(y.items, i), append(y.mail, i)
+		y.mu.Unlock()
+		y.at.stay().say(beside("a line"))
+	})
+	hears("in the next program", 5, y.say, step{Do: "call", Text: "mark", Args: []byte(`"it"`)}, step{Do: "die", Text: "gone", Once: y.thread.Id})
+	y.pause()
+	y.settle()
+	y.end()
 }

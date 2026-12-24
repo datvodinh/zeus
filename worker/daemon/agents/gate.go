@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"net"
@@ -42,8 +43,14 @@ func (s *Service) open() *gate {
 	return g
 }
 
+// close lets a push end that is on its way. Git says of one that is cut only that it failed.
 func (g *gate) close() {
-	if g != nil {
+	if g == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if g.srv.Shutdown(ctx) != nil {
 		_ = g.srv.Close()
 	}
 }

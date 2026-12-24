@@ -45,8 +45,9 @@ What the daemon gives every worker (`worker/daemon/workplace`):
   says so. The repository is one of the project's: `start_thread` naming another project's is refused.
 - **The project's files** at `<work>/projects/<project>/<thread id>/`, also in `$PROJECT_FILES` and named in the
   brief: one folder the whole project shares (`README.md` maps it, `memory/` renders project memory read-only,
-  `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and sends what changed
-  when the turn ends, before it reports the turn end. In a project with a repository what it sends is proposed, not
+  `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn, 16 files at a time, a file
+  that another thread's copy on this computer already has from there, and sends what changed when the turn ends, before it
+  reports the turn end. In a project with a repository what it sends is proposed, not
   written ([storage.md](../infrastructure/storage.md#one-writer)): each changed or removed file is a proposal that
   names the version the run read, which its own thread sees at once and the coordinator accepts or rejects in the
   wake that turn end sends; one whose file has moved on comes back stale. Deleting a file moves it to `.trash/` (kept

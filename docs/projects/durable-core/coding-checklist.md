@@ -92,8 +92,14 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P6: at once
 
-- [ ] P6.1 The assignment brings the lease, the brief and the credential. Tests: T.30.
-- [ ] P6.2 An update does not wait for agents of the new core. Tests: T.31, T.32.
+- [x] P6.1 A stay asks for the lease, the files, the brief and the repository at the same time, over one connection
+      (`Place.Ready`, `link.HTTPClient`, `workplace/bring.go`, `gitclone.Shared`). Four faults of today's copy of the
+      project's files, and one of a thread whose saved work cannot be restored, were found on the way and are fixed for
+      both cores. Tests: T.30, `TestTheCopyIsTheProjectsButForWhatTheAgentChanged`,
+      `TestThoseWhoNeedACloneAtTheSameTimeShareAFetch`, `TestAThreadStartsFromItsBaseBranch`. 2026-12-24.
+- [x] P6.2 An update does not wait for agents of the new core: a daemon counts what would end with it, not who works.
+      A trial that cannot open the journals ends at once, and a file that a program still runs from is put aside. Tests:
+      T.31, T.32, `TestAnUpdateWaitsForARun` for today's core. 2026-12-24.
 
 ## P7: the coordinator
 

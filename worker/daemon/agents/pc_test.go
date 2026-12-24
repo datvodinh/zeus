@@ -76,6 +76,10 @@ func newServer(t *testing.T) *server {
 				d.(*daemon).c.y.folder(w, r, d.(*daemon), run)
 				return
 			}
+			if strings.HasPrefix(path, "files/") {
+				d.(*daemon).c.y.files(w)
+				return
+			}
 		}
 		if !is {
 			if hear, is := v.all.Load("http"); is {
@@ -192,7 +196,9 @@ func (c *pc) lose(journals []byte) {
 	if err := os.WriteFile(path, journals, 0o600); err != nil {
 		c.y.t.Fatalf("%v", err)
 	}
+	c.y.mu.Lock()
 	c.old = true
+	c.y.mu.Unlock()
 }
 
 // keep makes a keeper that is a part of this process.

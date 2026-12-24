@@ -99,6 +99,20 @@ func (d *Set) Drop(k *Desktop) {
 	close(k.gone)
 }
 
+// Count is how many desktops of runs are up. They end with this daemon, and what is open on them is lost.
+func (d *Set) Count() (up int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, k := range d.desks {
+		k.mu.Lock()
+		if !k.standing && k.state != "off" {
+			up++
+		}
+		k.mu.Unlock()
+	}
+	return up
+}
+
 func (d *Set) Find(id string) *Desktop {
 	d.mu.Lock()
 	defer d.mu.Unlock()

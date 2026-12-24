@@ -136,6 +136,9 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 	if slices.ContainsFunc(req.GetRunLines().GetLines(), func(l *pb.AgentLine) bool { return l.Over != nil }) {
 		what += " the end of a turn"
 	}
+	if tool := req.GetAgentTool().GetTool(); tool == "memory_brief" {
+		what = tool
+	}
 	y.heard, y.most = append(y.heard, what), max(y.most, proto.Size(req))
 	if before := y.before; before != nil {
 		var err error
@@ -166,15 +169,14 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 			y.bad("the usage of %q on %q", u.Run, u.Usage.Login)
 		}
 	case *pb.Request_JournalGet:
-		if err := mine(p.JournalGet.Run); err != nil {
-			return nil, err
+		if !y.last(p.JournalGet.Run) {
+			return nil, wire.Errf("conflict", "another run has the agent now")
 		}
 		page := y.lines[min(int(p.JournalGet.After), len(y.lines)):]
 		more := len(page) > 7
 		return &pb.Response{Result: &pb.Response_AgentLines{AgentLines: &pb.AgentLines{Lines: page[:min(7, len(page))], More: more}}}, nil
 	case *pb.Request_RunLines:
-		// Lines of a stay that was ended are still the agent's, until another one has it.
-		if n := len(y.runs); n == 0 || y.runs[n-1] != p.RunLines.Run {
+		if !y.last(p.RunLines.Run) {
 			return nil, wire.Errf("conflict", "another run has the agent now")
 		}
 		if !y.fits(p.RunLines.Lines) {
@@ -218,6 +220,9 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 	}
 	return &pb.Response{Ok: true}, nil
 }
+
+// last says that no run had the agent after this one. It has the agent also when it was ended, until another one does.
+func (y *story) last(run string) bool { return len(y.runs) > 0 && y.runs[len(y.runs)-1] == run }
 
 // fits says that the last line that is here already is the same.
 func (y *story) fits(lines []*pb.AgentLine) bool {
@@ -435,17 +440,6 @@ func (y *story) words() (all []string, by map[string][]string) {
 		}
 	}
 	return all, by
-}
-
-// ran: its last program has said something.
-func (y *story) ran() bool {
-	_, by := y.words()
-	for _, w := range slices.Backward(y.lines) {
-		if l := agentLine(w); l.Kind == agent.KindOpen {
-			return l.Stay == y.runs[len(y.runs)-1] && len(by[l.Program]) > 0
-		}
-	}
-	return false
 }
 
 // text is all those words.

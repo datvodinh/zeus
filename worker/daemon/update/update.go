@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -29,15 +30,15 @@ import (
 	"example.com/app/worker/daemon/link"
 )
 
-// Updater takes a signed release the broker offers, swaps it in when the computer is idle, and rolls back if the
-// new version does not connect.
+// Updater takes a signed release the broker offers, swaps it in once nothing would end with this daemon, and rolls back
+// if the new version does not connect.
 type Updater struct {
 	dir, self   string
 	healthAfter time.Duration
 	log         *slog.Logger
 	link        *link.Link
-	// busy is how many runs are going: an update waits for none.
-	busy func() int
+	// held is how much would end with this daemon: an update waits until that is nothing.
+	held func() int
 	// UnderService: a service manager runs this daemon and starts the binary again when it exits.
 	UnderService bool
 
@@ -47,9 +48,9 @@ type Updater struct {
 	ready    chan Release
 }
 
-// New makes an updater for the daemon binary at self, with its state in dir. busy counts the runs going.
-func New(dir, self string, healthAfter time.Duration, log *slog.Logger, l *link.Link, busy func() int) *Updater {
-	return &Updater{dir: dir, self: self, healthAfter: healthAfter, log: log, link: l, busy: busy, ready: make(chan Release, 1)}
+// New makes an updater for the daemon binary at self, with its state in dir. held counts what would end with this daemon.
+func New(dir, self string, healthAfter time.Duration, log *slog.Logger, l *link.Link, held func() int) *Updater {
+	return &Updater{dir: dir, self: self, healthAfter: healthAfter, log: log, link: l, held: held, ready: make(chan Release, 1)}
 }
 
 // Ready delivers a downloaded, checked release to try.
@@ -70,6 +71,9 @@ var ErrUpdated = errors.New("updated")
 var ErrRestart = errors.New("updated: the service manager starts the new version")
 
 const trialEnv = "DAEMON_UPDATE_TRIAL"
+
+// OnTrial says that the last version waits for this one to connect, and takes over again when it does not.
+func OnTrial() bool { return os.Getenv(trialEnv) != "" }
 
 type release struct {
 	Version string            `json:"version"`
@@ -146,7 +150,7 @@ func refuse(dir, version string) {
 }
 
 // Offer checks an offered release: signed by the pinned key, newer than this daemon, not one that failed here
-// before, with a binary for this machine. It downloads and checks that binary, then hands it to Run once no work runs.
+// before, with a binary for this machine. It downloads and checks that binary, then hands it to Run once nothing is held.
 func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
 	key := ReleaseKey(d.dir)
 	if key == nil {
@@ -198,11 +202,7 @@ func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
 		d.mu.Unlock()
 		return
 	}
-	for {
-		busy := d.busy()
-		if busy == 0 {
-			break
-		}
+	for d.held() > 0 {
 		select {
 		case <-time.After(5 * time.Second):
 		case <-ctx.Done():
@@ -269,7 +269,7 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 	self, old := d.self, d.self+".old"
 	healthy := filepath.Join(d.dir, "update-healthy")
 	_ = os.Remove(healthy)
-	_ = os.Remove(old)
+	d.clear(old)
 	if err := os.Rename(self, old); err != nil {
 		return fmt.Errorf("keep the current binary: %w", err)
 	}
@@ -283,7 +283,7 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 	procgroup.Own(cmd)
 	rollback := func(why string) error {
 		_ = procgroup.Kill(cmd)
-		_ = os.Remove(self)
+		d.clear(self)
 		if err := os.Rename(old, self); err != nil {
 			return fmt.Errorf("roll back: %w", err)
 		}
@@ -317,6 +317,21 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 		case <-ctx.Done():
 			return rollback("stopped")
 		}
+	}
+}
+
+// clear leaves nothing at path. Windows does not let go of the file of a program that runs, and an agent's keeper runs on
+// from the version that it was started with: such a file gets a name of its own, and a later update removes it.
+func (d *Updater) clear(path string) {
+	dir, aside := filepath.Dir(d.self), filepath.Base(d.self)+".old."
+	files, _ := os.ReadDir(dir)
+	for _, f := range files {
+		if strings.HasPrefix(f.Name(), aside) {
+			_ = os.Remove(filepath.Join(dir, f.Name()))
+		}
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		_ = os.Rename(path, filepath.Join(dir, aside+strconv.FormatInt(time.Now().UnixNano(), 36)))
 	}
 }
 

@@ -92,12 +92,7 @@ func (p *Place) brief(ctx context.Context, file string) string {
 	if s := p.a.ProjectInstructions; s != "" {
 		add("Project instructions:\n" + s)
 	}
-	if !p.script() {
-		// The project's shared memory and what is happening now, the same text on every harness.
-		if res, err := p.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: p.id, Tool: "memory_brief"}}}); err == nil {
-			add(res.GetAgentToolResult().GetResultJson())
-		}
-	}
+	add(p.remembered(ctx))
 	p.mu.Lock()
 	lease := p.lease
 	p.mu.Unlock()
@@ -123,6 +118,49 @@ func (p *Place) brief(ctx context.Context, file string) string {
 		add("You drive the computer with the computer tools. Take a screenshot first, then act.")
 	}
 	return strings.Join(parts, "\n\n")
+}
+
+// memory is the project's shared memory and what is happening now, the same text on every harness.
+type memory struct {
+	text string
+	at   time.Time // when it was asked for
+}
+
+// recent is how old what was asked for ahead of a program or of a turn may be.
+const recent = time.Minute
+
+// remember asks for it ahead of the program that is to start.
+func (p *Place) remember(ctx context.Context) {
+	m := memory{at: time.Now()}
+	if m.text = p.recall(ctx); m.text == "" {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.early = m
+}
+
+// remembered is it for a program that starts now.
+func (p *Place) remembered(ctx context.Context) string {
+	p.mu.Lock()
+	m := p.early
+	p.early = memory{}
+	p.mu.Unlock()
+	if time.Since(m.at) < recent {
+		return m.text
+	}
+	return p.recall(ctx)
+}
+
+func (p *Place) recall(ctx context.Context) string {
+	if p.script() {
+		return ""
+	}
+	res, err := p.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: p.id, Tool: "memory_brief"}}})
+	if err != nil {
+		return ""
+	}
+	return res.GetAgentToolResult().GetResultJson()
 }
 
 func (p *Place) filesBrief() string {

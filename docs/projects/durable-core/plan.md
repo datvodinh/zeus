@@ -51,7 +51,7 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 | P3 | **What a stay has on its computer** comes out of `runner`: folder, lease, env file, project files, way out, sign-in, desktops, briefs, tools, checkpoints, used by both cores | The daemon's tests and the end-to-end suite pass, unchanged |
 | P4 | **Threads on the new core.** The journal in SQLite, the loop, the mailbox (`agent_mail`), the copy of the lines (`agent_lines`), the wire, the switch per project | The whole Go and web end-to-end suite passes with the new core on; T.14 to T.24 pass |
 | P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry, a folder that goes on from its newest work, and one place that says where a thread runs | T.25 to T.29 and T.49 to T.54 pass |
-| P6 | **At once.** What a stay asks for comes with its assignment; a program is opened before its folder's slow parts where it can be; an update no longer waits for agents | T.30 to T.32 pass; the timings of `mise run perf` are in this plan |
+| P6 | **At once.** A stay asks for all that it needs at the same time, over one connection; an update no longer waits for agents | T.30 to T.32 pass; the timings are in this plan |
 | P7 | **The coordinator** on the new core | T.33 to T.37 pass; its end-to-end tests pass with the new core on |
 | P8 | **Commands that outlive the harness.** The keeper owns the commands of a harness that lets it (Claude Code, OpenCode) | T.38 and T.39 pass |
 | P9 | **Moving over.** On for new projects, then for the others; scripts and the computer-use loop too; the old parts deleted | The old parts are gone from the code and the docs |
@@ -313,6 +313,45 @@ asked another one) is lost when the project side is stopped right after it. P7 s
 that is cut off by a move changed in the project's own files stays on its computer: only a turn that ended sends them.
 Work over 200 MB goes to its branch once, so a later move starts from that.
 
+### P6: at once
+
+**A thread's start.** A broker that is far away was asked thirteen things, one after another and some of them over a new
+connection each: what the agent's connections give, the project's files, the credential of its repository, what the
+project remembers. Now all of it is asked for at the same time (`Place.Ready`), over one connection.
+
+| What | How |
+| --- | --- |
+| One connection | All plain requests of a daemon share one (HTTP/2, `reach.Web`, `link.HTTPClient`). It is asked every 10 seconds whether it still leads somewhere, and goes with the certificate it shows and with a new socket |
+| The project's files | 16 at a time. One that another agent on this computer has with the same SHA-256 is taken from that copy, so the second thread of a project asks for the list alone (`workplace/bring.go`) |
+| The repository | Threads that start together share one fetch: one that began after a thread asked is new enough for it (`gitclone.Shared`). The base branch comes with it, where it took a second fetch before |
+| The files again | They are asked for as the folder is made and not once more, when they were asked for after the stay came |
+
+Measured with a line that takes one second each way (T.30): the program began after 23.4 seconds, and now after 3.2. With
+the broker beside it, it is 0.5 and 0.4.
+
+What a stay needs could also come with its assignment. That would save one more round trip, put its credentials into an
+event and into `agents.db`, and hold the thread while the broker is asked for them, so it is left.
+
+**An update.** A daemon waited until no agent worked. Now it waits for what would end with it, which is a run of today's
+core, a coordinator's turn (until P7) and a run's desktop (until P9). The agents of the new core go on.
+
+| When | What happens |
+| --- | --- |
+| The new version is there | The daemon lets go of the journals and the boxes, and starts it as a trial. Programs work on: their network, tools and hooks are the keeper's. A push that is on its way may end first, for ten seconds |
+| It connects | It goes on with every agent |
+| It does not connect | After 45 seconds the last version is back. That is less than the minute after which the project gives the threads to another computer |
+| It cannot open the journals | It ends at once, and says no hello |
+| A tool that cannot be used twice was at work | The agent hears that nobody knows whether it was done, as after any restart |
+
+What has to hold from now on, since both versions are there at the same time:
+
+- A keeper runs on from the version that started it, and the helpers of its program (`hook`, `mcp`) are the new version's.
+  In what they say to each other fields are only ever added.
+- A daemon passes over a kind of line that it does not know. So a new kind is written only once the version that one could
+  go back to knows it.
+- On Windows the file of a program that runs can get another name, and cannot be removed. The binary of the version before
+  the last one, from which a keeper may run, is put aside (`Updater.clear`).
+
 ### Later stages
 
 | Stage | Starts when | First to settle |
@@ -377,8 +416,8 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.52 | P5 | Whatever you do in the moment a computer speaks, goes away or is given up, a thread is where its agent is | `TestAThreadIsWhereItsAgentIs`, `TestAPersonAndAComputerAtOnce`, `TestTwoThingsAtOnce` |
 | T.53 | P5 | Whenever the project side is stopped in the middle of something, everything goes on once there is another | `TestTheProjectsSideIsStoppedInTheMiddle` |
 | T.54 | P5 | A computer that is gone for good is missed, also when the broker or the project's computer was started again since | `TestAComputerThatIsGoneForGoodIsMissed` in `e2e/go/threads`, `TestEveryProjectKnowsWhichComputersStayAway` |
-| T.30 | P6 | A thread's program starts without waiting for the broker | `TestAThreadStartsAtOnce` |
-| T.31 | P6 | An update is taken while agents work, and they do not notice | `TestAnUpdateWhileAgentsWork` in `e2e/go/onhost` |
+| T.30 | P6 | A thread's program starts after three round trips to the broker at most, however much there is to ask | `TestAThreadStartsAtOnce` in `e2e/go/agents` |
+| T.31 | P6 | An update is taken while agents work, and they do not notice | `TestAnUpdateWhileAgentsWork` in `e2e/go/agents` |
 | T.32 | P6 | An update that does not hold goes back, and the agents still work | `TestAnUpdateThatFailsWhileAgentsWork` |
 | T.33 | P7 | The project's computer restarts in the middle of a coordinator's turn: your message is answered once | `TestACoordinatorsTurnOutlivesItsDaemon` in `e2e/go/chat` |
 | T.34 | P7 | Your words come before news that waits | `TestYourWordsComeFirst` |

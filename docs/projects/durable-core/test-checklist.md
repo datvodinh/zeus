@@ -86,9 +86,11 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P6: at once
 
-- [ ] T.30 A thread starts at once. Result:
-- [ ] T.31 An update while agents work. Result:
-- [ ] T.32 An update that fails while agents work. Result:
+- [x] T.30 A thread starts at once. Result: 2026-12-24, 3.2 seconds behind a line of one second each way (23.4 before), 0.4
+      without one (0.5 before).
+- [x] T.31 An update while agents work. Result: 2026-12-24, passes by itself and under a service manager (Linux). Before,
+      the update was not taken until the agents were done.
+- [x] T.32 An update that fails while agents work. Result: 2026-12-24, passes.
 
 ## P7: the coordinator
 

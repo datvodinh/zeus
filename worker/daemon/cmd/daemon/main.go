@@ -107,7 +107,7 @@ func main() {
 	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
 	envFile := fs.String("file", "", "a run's file of connector values (redact)")
 	releaseKey := fs.String("release-key", common.ReleaseKey, "the release public key to pin at install (base64 ed25519)")
-	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
+	health := fs.Duration("update-health", daemon.HealthAfter, "how long a new version has to connect before it is rolled back")
 	signInLook := fs.Duration("signin-look", time.Minute, "how often to look at which agents are signed in on this computer")
 	recordsURL := fs.String("records-url", os.Getenv("DAEMON_RECORDS_URL"), "a Postgres database for the records of the projects this computer hosts (default: the daemon runs its own in <state>/records)")
 	recordsBin := fs.String("records-bin", os.Getenv("DAEMON_RECORDS_BIN"), "folder with initdb, pg_ctl and postgres to run in place of the pinned download")

@@ -161,12 +161,12 @@ func TestASecondOfferWhileOneIsTakenIsIgnoredUntilReset(t *testing.T) {
 	}
 }
 
-func TestOfferWaitsWhileRunsAreGoingAndGivesUpWhenTheDaemonStops(t *testing.T) {
+func TestOfferWaitsForWhatWouldEndWithThisDaemonAndGivesUpWhenItStops(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, newBinary)
 	c, cancel := context.WithCancel(ctx(t))
 	asked := make(chan struct{}, 1)
-	f.u.busy = func() int {
+	f.u.held = func() int {
 		select {
 		case asked <- struct{}{}:
 		default:
@@ -177,14 +177,14 @@ func TestOfferWaitsWhileRunsAreGoingAndGivesUpWhenTheDaemonStops(t *testing.T) {
 	go func() { f.u.Offer(c, f.offer(t, "1.3.0", goodFiles())); close(done) }()
 	<-asked
 	if f.taken() {
-		t.Fatal("a release was handed over while a run is going")
+		t.Fatal("a release was handed over while something is held")
 	}
 	cancel()
 	<-done
 	if f.taken() || fileExists(f.self+".new") {
 		t.Fatal("the download was kept after the daemon stopped")
 	}
-	f.u.busy = func() int { return 0 }
+	f.u.held = func() int { return 0 }
 	f.u.Offer(ctx(t), f.offer(t, "1.3.0", goodFiles()))
 	if !f.taken() {
 		t.Fatal("the next offer was not taken")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -44,13 +45,15 @@ type stay struct {
 	vain    try           // the last one at saving its folder that came to nothing
 	tried   atomic.Uint64 // the line after which its folder is saved, or was to be
 
-	mu    sync.Mutex
-	items []agent.Item      // all that the project side said last that waits
-	said  []*pb.StreamEvent // in its name, and in no line yet
-	begun bool
-	why   string // the project side ended it
-	moved bool   // another run has the agent: its lines are for nobody
-	now   *life
+	mu     sync.Mutex
+	items  []agent.Item      // all that the project side said last that waits
+	latest time.Time         // when something was said to it, unless that came with the stay
+	said   []*pb.StreamEvent // in its name, and in no line yet
+	begun  bool
+	heir   bool   // the one before it was still here, and left it its folder and its last lines
+	why    string // the project side ended it
+	moved  bool   // another run has the agent: its lines are for nobody
+	now    *life
 }
 
 func (s *Service) stay(a *pb.RunAssigned) *stay {
@@ -225,9 +228,22 @@ func (y *stay) do(f func(l *life) error) {
 // take is what waits for the agent at the project side.
 func (y *stay) take(all []*pb.AgentItem) {
 	y.mu.Lock()
+	was := y.items
 	y.items = items(all)
+	for _, i := range y.items {
+		if !slices.ContainsFunc(was, func(o agent.Item) bool { return o.ID == i.ID }) {
+			y.latest = time.Now()
+		}
+	}
 	y.mu.Unlock()
 	y.do((*life).mail)
+}
+
+// spoken notes that something is said to the agent. It can be about a file that the project has only now.
+func (y *stay) spoken() {
+	y.mu.Lock()
+	y.latest = time.Now()
+	y.mu.Unlock()
 }
 
 func items(all []*pb.AgentItem) []agent.Item {
@@ -238,18 +254,19 @@ func items(all []*pb.AgentItem) []agent.Item {
 	return out
 }
 
-// cancel: the project side ended it. One that has not begun is over at once. Whoever is to have the agent next may wait to
-// hear that, unless it is here.
+// cancel: the project side ended it. One that has not begun is over at once, unless there is something that only it can
+// bring. Whoever is to have the agent next may wait to hear that, unless it is here.
 func (y *stay) cancel(why string) {
 	y.mu.Lock()
 	y.why = why
-	begun, moved := y.begun, y.moved
+	begun, heir, moved := y.begun, y.heir, y.moved
 	y.mu.Unlock()
 	switch {
 	case begun:
 		y.do((*life).ends)
 	case moved:
 		y.end()
+	case heir:
 	default:
 		y.end()
 		y.s.works.Go(func() {
@@ -270,7 +287,7 @@ func (y *stay) replaced() {
 func (y *stay) begins() bool {
 	y.mu.Lock()
 	defer y.mu.Unlock()
-	y.begun = y.begun || y.why == ""
+	y.begun = y.begun || y.why == "" || y.heir && !y.moved
 	return y.begun
 }
 

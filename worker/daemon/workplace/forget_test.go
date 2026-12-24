@@ -19,11 +19,6 @@ func touch(t *testing.T, path string) {
 	}
 }
 
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
-}
-
 // A thread's folders stay after its agent: Forget is what removes them.
 func TestForgetRemovesADeletedProjectsThreadFoldersAndNoOther(t *testing.T) {
 	t.Parallel()

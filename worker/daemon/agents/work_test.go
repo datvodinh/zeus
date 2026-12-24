@@ -279,8 +279,8 @@ func TestTheNextDaemonSavesTheFolder(t *testing.T) {
 	}
 }
 
-// A stay that is over before it had its folder does not wait for work that the one before it could not save. The next one
-// saves it.
+// A stay that is over before it had its folder does not wait for ever for work that the one before it could not save. The
+// next one saves it.
 func TestAStayWithoutItsFolder(t *testing.T) {
 	t.Parallel()
 	y := one(t)
@@ -457,5 +457,33 @@ func TestAStayThatIsOverBeforeItBegan(t *testing.T) {
 	y.end()
 	if y.text() != "one, two" {
 		t.Errorf("it says %q", y.text())
+	}
+}
+
+// Bug: a stay that was over before its folder was ready, or before it began, said nothing of the work that the one before
+// it had left there, as when a person takes another agent in the middle of a turn and stops that at once.
+func TestAStayHasWhatTheOneBeforeItDid(t *testing.T) {
+	t.Parallel()
+	for what, begins := range map[string]bool{"it has begun": true, "it has not": false} {
+		t.Run(what, func(t *testing.T) {
+			t.Parallel()
+			y := one(t)
+			y.ends = 20 * time.Millisecond
+			y.say(message("i1", write("a"), y.wait("never")))
+			y.until("wrote a")
+			held := make(chan struct{})
+			y.first(leases(func() error { <-held; return nil }))
+			y.move(y.at)
+			if begins {
+				eventually(t, "begun", func() bool { return y.kinds(agent.KindStay) == 2 })
+			}
+			y.pause()
+			close(held)
+			y.settle()
+			y.end()
+			if s := y.newest(); s == nil || !slices.Equal(s.marks, []string{"a"}) {
+				t.Errorf("its work is not at the project side: %v", s)
+			}
+		})
 	}
 }

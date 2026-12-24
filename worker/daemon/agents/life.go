@@ -205,7 +205,10 @@ func (l *life) first(opt *agent.Options) error {
 		l.core = nil
 		return err
 	}
-	return l.core.Online()
+	if err := l.core.Online(); err != nil {
+		return err
+	}
+	return l.ends()
 }
 
 // theirs are the lines after one that the project side has.

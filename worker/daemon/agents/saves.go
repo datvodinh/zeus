@@ -45,7 +45,7 @@ func (l *life) saves() error {
 		return err
 	}
 	switch _, moved := l.ended(); {
-	case !l.ready || moved || now.after <= saved || now.like(l.vain):
+	case moved || now.after <= saved || now.like(l.vain) || !l.ready && !now.over:
 		if l.over != nil {
 			l.post.finish(l.over)
 			l.over = nil
@@ -75,6 +75,10 @@ func (l *life) saves() error {
 func (l *life) save(after uint64) error {
 	ctx, stop := context.WithTimeout(l.ctx, l.s.beats(patience))
 	defer stop()
+	// A stay can be over before that is ready, and have what the one before it did here.
+	if err := l.folder(ctx); err != nil {
+		return err
+	}
 	if err := l.lease(ctx); err != nil {
 		return fmt.Errorf("nobody knows what must not be in it: %w", err)
 	}

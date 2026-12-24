@@ -3,10 +3,12 @@
 package link
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -24,6 +26,9 @@ type Link struct {
 	conn   *wire.Conn
 	connCh chan struct{} // closed and replaced on each new connection
 	life   context.Context
+	// web is what requests beside the socket go through, with the certificate it shows.
+	web   *http.Transport
+	shows *tls.Config
 }
 
 // New makes a link to the broker at url; tlsConfig presents the machine certificate.
@@ -31,13 +36,22 @@ func New(url string, tlsConfig func() (*tls.Config, error)) *Link {
 	return &Link{url: url, tls: tlsConfig, connCh: make(chan struct{})}
 }
 
-// Connected makes conn the one calls go out on, and wakes the calls waiting for one.
+// Connected makes conn the one calls go out on, and wakes the calls waiting for one. What was open beside the last one
+// may lead nowhere as well.
 func (l *Link) Connected(conn *wire.Conn) {
 	l.mu.Lock()
+	defer l.mu.Unlock()
 	l.conn = conn
 	close(l.connCh)
 	l.connCh = make(chan struct{})
-	l.mu.Unlock()
+	l.forget()
+}
+
+func (l *Link) forget() {
+	if l.web != nil {
+		l.web.CloseIdleConnections()
+		l.web = nil
+	}
 }
 
 // Dropped forgets conn if it is still the current one.
@@ -95,13 +109,30 @@ func onceOnly(req *pb.Request) bool {
 	return req.GetAgentTool() != nil && req.GetAgentTool().GetCall() == "" || req.GetCoordTool() != nil && req.GetCoordTool().GetCall() == 0
 }
 
-// HTTPClient talks to the broker's daemon port with this machine's certificate; the string is the base URL.
+// HTTPClient talks to the broker's daemon port with this machine's certificate; the string is the base URL. All of them
+// share their connections, as long as the certificate is the same.
 func (l *Link) HTTPClient() (*http.Client, string, error) {
 	tc, err := l.tls()
 	if err != nil {
 		return nil, "", err
 	}
-	return &http.Client{Transport: reach.Transport(l.url, tc), Timeout: 10 * time.Minute}, reach.Base(l.url), nil
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !same(tc, l.shows) {
+		l.forget()
+	}
+	if l.web == nil {
+		l.web, l.shows = reach.Web(l.url, tc), tc
+	}
+	return &http.Client{Transport: l.web, Timeout: 10 * time.Minute}, reach.Base(l.url), nil
+}
+
+// same says that two show the same certificate to the same broker.
+func same(a, b *tls.Config) bool {
+	if a == nil || b == nil || len(a.Certificates) == 0 || len(b.Certificates) == 0 {
+		return a == nil && b == nil
+	}
+	return a.ServerName == b.ServerName && slices.EqualFunc(a.Certificates[0].Certificate, b.Certificates[0].Certificate, bytes.Equal)
 }
 
 // SetLife gives the context that ends when the daemon stops.

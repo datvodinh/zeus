@@ -74,7 +74,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `-commands` | A capability node's commands file |
 | `-sock`, `-computer` | Internal: the session socket and whether to offer computer tools, passed when the daemon starts itself as a session's hook or MCP server |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
-| `-update-health` | How long a new version has to connect before rollback (default 1m) |
+| `-update-health` | How long a new version has to connect before rollback (default 45s) |
 | `-signin-look` | How often to look at which agents are signed in on this computer (default 1m; [What it reports](#what-it-reports)) |
 | `-records-url` (`DAEMON_RECORDS_URL`) | A Postgres database to keep the records of the projects this computer hosts in; without it the daemon runs its own ([Records](#records)) |
 | `-records-bin` (`DAEMON_RECORDS_BIN`) | A folder with `initdb`, `pg_ctl` and `postgres` to run in place of the pinned download |

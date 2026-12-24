@@ -281,6 +281,11 @@ func (p *post) send(lines []agent.Line) error {
 	})
 	waits := items(res.GetRunLinesAck().GetItems())
 	p.l.do(func() error {
+		for _, i := range waits {
+			if !p.l.core.State().Known[i.ID] {
+				p.l.spoken()
+			}
+		}
 		if err := p.l.core.Take(waits...); err != nil {
 			return err
 		}

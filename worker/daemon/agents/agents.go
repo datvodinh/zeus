@@ -115,18 +115,18 @@ func (s *Service) journals() string { return filepath.Join(s.cfg.Dir, "agents.db
 func (s *Service) boxes() string    { return filepath.Join(s.cfg.Dir, "boxes") }
 func (s *Service) talks() string    { return filepath.Join(s.cfg.Dir, "talks") }
 
-// Open goes on with the agents that the last daemon had. It waits until that one is gone.
-func (s *Service) Open(ctx context.Context) {
+// Open goes on with the agents that the last daemon had. It waits until that one is gone. After an error it is tried again
+// when an agent comes.
+func (s *Service) Open(ctx context.Context) error {
 	s.mu.Lock()
 	s.life, s.end = context.WithCancel(ctx)
 	s.stays, s.works = map[string]*stay{}, &sync.WaitGroup{}
 	s.mu.Unlock()
 	if _, err := os.Stat(s.journals()); err != nil {
-		return // no agent was ever here
+		return nil // no agent was ever here
 	}
-	if _, err := s.store(); err != nil {
-		s.log.Error("the agents' journals cannot be opened", "err", err)
-	}
+	_, err := s.store()
+	return err
 }
 
 // store has the journals, opened when they are needed first.
@@ -242,7 +242,7 @@ func (s *Service) Close() {
 func (s *Service) add(y *stay) {
 	for _, o := range s.stays {
 		if o.agent == y.agent {
-			y.before = append(y.before, o)
+			y.before, y.heir = append(y.before, o), true
 			o.replaced()
 		}
 	}

@@ -38,10 +38,15 @@ var room = make(chan struct{}, 4)
 // newDurableFor moves a thread to another computer when its own has been away for so long.
 func newDurableFor(t *testing.T, moveAfter time.Duration, o stack.MachineOpts) *durable {
 	t.Helper()
+	return newDurableWith(t, stack.Options{MoveAfter: moveAfter}, o)
+}
+
+func newDurableWith(t *testing.T, broker stack.Options, o stack.MachineOpts) *durable {
+	t.Helper()
 	t.Parallel()
 	room <- struct{}{}
 	t.Cleanup(func() { <-room })
-	b := stack.StartBroker(t, stack.Options{MoveAfter: moveAfter})
+	b := stack.StartBroker(t, broker)
 	br, app := b.Owner()
 	home := b.StartCoordinator(kit.CoordStart, theNewCore) // before the project, which is on the core that it has then
 	pr := kit.NewProject(t, app, "Durable")

@@ -2,14 +2,10 @@ package agents
 
 import (
 	"bytes"
-	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -80,7 +76,7 @@ func TestWhatTheProjectSideHears(t *testing.T) {
 			}
 			y.settle()
 			y.end()
-			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "AgentTool" })
+			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "memory_brief" })
 			if want := []string{"RunAccept", "UsageReport", "RunLines the end of a turn", "PUT of the work", "RunFinish"}; !slices.Equal(slices.Compact(got), want) || y.count("PUT of the work") != 1 {
 				t.Errorf("it hears %q, not %q", got, want)
 			}
@@ -418,47 +414,6 @@ func TestAnOldJournalGoes(t *testing.T) {
 	}
 	y.lines = nil
 	y.end()
-}
-
-// A keeper reaches the broker's push gate through the daemon that is there.
-func TestThePushGate(t *testing.T) {
-	t.Parallel()
-	v := newServer(t)
-	y := newStory(t, v, quick, 1)
-	pushed := make(chan string, 1)
-	v.all.Store("http", func(r *http.Request) {
-		if r.Method == http.MethodPost {
-			b, _ := io.ReadAll(r.Body)
-			pushed <- r.URL.Path + " " + string(b)
-		}
-	})
-	y.say(message("i1", harnesstest.Say("one")))
-	y.settle()
-	for range 2 { // each daemon has it at the same path
-		c := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", gatePath(y.at.dir))
-		}}}
-		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://gate/github.com/o/r.git/git-receive-pack", strings.NewReader("pack"))
-		req.SetBasicAuth("x", "a permit")
-		res, err := c.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = res.Body.Close()
-		if got := <-pushed; got != "/v1/push/o/r/git-receive-pack pack" {
-			t.Errorf("the broker gets %q", got)
-		}
-		y.at.stop(false)
-		// A daemon that is killed leaves it there.
-		if err := os.WriteFile(gatePath(y.at.dir), nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		y.at.boot()
-	}
-	y.end()
-	if path := gatePath("/" + strings.Repeat("a long way/", 20)); len(path) > 100 {
-		t.Errorf("no socket can be at %s", path)
-	}
 }
 
 // Only what an agent did here is on this computer: a daemon that never had one has no journals.

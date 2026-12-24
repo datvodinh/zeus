@@ -59,7 +59,7 @@ type Places struct {
 
 	mu   sync.Mutex
 	here []*Place
-	// clones holds a lock per clone this computer keeps, by its folder: one clone or fetch of it at a time.
+	// clones holds the clones that this computer keeps, by their folders (gitclone.Shared).
 	clones sync.Map
 }
 
@@ -93,8 +93,8 @@ type Stream struct {
 	Settle func()
 }
 
-// Place is that of one agent, for one stay here. To start its program: Folder, SyncDown, Lease, Doors, FromBase and
-// Program, in this order.
+// Place is that of one agent, for one stay here. To start its program: Folder, SyncDown and Lease, or Ready for all of
+// them at once, then Doors, FromBase and Program.
 type Place struct {
 	d      *Places
 	a      *pb.RunAssigned
@@ -104,8 +104,10 @@ type Place struct {
 	cwd string
 	// src is the checkout the thread's worktree comes from (a -repo one or this computer's own clone); "" without one.
 	src string
-	// making is the thread's worktree while it is made here: it is whole once it is moved to its base branch.
+	// making is the thread's worktree while it is made here: it is whole once it is moved to its base branch. based: it
+	// starts there.
 	making     *checkpoint.Making
+	based      bool
 	restoreErr string
 
 	files *projFiles // the agent's copy of the project's files; nil for scripts and agents that use the mount
@@ -125,6 +127,7 @@ type Place struct {
 	hide  *runenv.Redactor
 	known [][]byte // secret values the agent was given; checkpoints leave out files holding them
 	login string
+	early memory
 
 	ckMu sync.Mutex
 }
@@ -144,6 +147,32 @@ func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
 	defer d.mu.Unlock()
 	d.here = append(d.here, p)
 	return p
+}
+
+// Ready does all at once that has to be asked for before a program can start: the folder, what the agent's connections
+// give, the project's files, and what the project remembers. try does what is not to fail, again if it has to.
+func (p *Place) Ready(ctx context.Context, try func(ctx context.Context, do func() error) error) error {
+	began := time.Now()
+	var beside sync.WaitGroup
+	defer beside.Wait()
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	if p.copies() {
+		p.files = p.copyOfFiles()
+		beside.Go(func() { p.SyncDown(ctx, began) })
+	}
+	beside.Go(func() { p.remember(ctx) })
+	leased := make(chan error, 1)
+	beside.Go(func() { leased <- try(ctx, func() error { return p.Lease(ctx) }) })
+	if err := try(ctx, func() error { return p.Folder(ctx) }); err != nil {
+		return err
+	}
+	if err := <-leased; err != nil {
+		return err
+	}
+	p.SyncDown(ctx, began)
+	beside.Wait()
+	return nil
 }
 
 // Close ends the stay: the desktop goes, the folder stays. Closed again it does nothing.

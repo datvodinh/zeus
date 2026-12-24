@@ -70,7 +70,7 @@ func TestRestoreOfAPushedArchiveFailsWhenOriginLostTheBranch(t *testing.T) {
 
 func TestFreshFailsWhenTheCheckoutIsNotARepository(t *testing.T) {
 	t.Parallel()
-	if err := Fresh(filepath.Join(t.TempDir(), "worktree"), t.TempDir(), "t1"); err == nil {
+	if err := Fresh(filepath.Join(t.TempDir(), "worktree"), t.TempDir(), "t1", "", ""); err == nil {
 		t.Fatal("no error")
 	}
 }

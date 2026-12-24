@@ -44,6 +44,10 @@ import (
 	"example.com/app/worker/daemon/workplace"
 )
 
+// HealthAfter is less than the minute after which the threads of a computer that is away go on somewhere else, so that the
+// last version is back before that when a new one does not connect.
+const HealthAfter = 45 * time.Second
+
 // Config is how this machine runs work.
 type Config struct {
 	// WorkDir holds one folder per thread when the run has no repo.
@@ -140,7 +144,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		cfg.SignInLook = time.Minute
 	}
 	if cfg.HealthAfter == 0 {
-		cfg.HealthAfter = time.Minute
+		cfg.HealthAfter = HealthAfter
 	}
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
 	d.settings = d.newSettings()
@@ -166,7 +170,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.host.Assets = keys
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
-	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return len(d.runs()) + d.coord.Count() })
+	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, d.held)
 	d.updater.UnderService = cfg.Service != ""
 	d.remote = d.newRemote()
 	d.snaps = d.newSnapshots()
@@ -236,8 +240,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if d.cfg.Rclone != "off" {
 		go d.mount.Run(ctx)
 	}
-	d.agents.Open(ctx)
 	defer d.agents.Close()
+	if err := d.openAgents(ctx); err != nil && update.OnTrial() {
+		return err // the last version has them again
+	}
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -252,7 +258,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 			if errors.Is(terr, ErrUpdated) || errors.Is(terr, ErrRestart) {
 				return terr
 			}
-			d.agents.Open(ctx)
+			_ = d.openAgents(ctx)
 			if terr != nil {
 				d.log.Error("update", "err", terr)
 			}

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sync"
 	"time"
 
 	"example.com/app/worker/daemon/agents/agent"
@@ -122,11 +123,14 @@ func (l *life) folder(ctx context.Context) error {
 
 func (y *stay) makeReady(ctx context.Context) error {
 	p := y.place
-	if err := y.s.pace().Insist(ctx, y.s.beats(patience), func() error { return p.Folder(ctx) }); err != nil {
+	insist := func(ctx context.Context, do func() error) error {
+		return y.s.pace().Insist(ctx, y.s.beats(patience), do)
+	}
+	if err := p.Ready(ctx, insist); err != nil {
 		return err
 	}
-	if err := y.s.pace().Insist(ctx, y.s.beats(patience), func() error { return p.Lease(ctx) }); err != nil {
-		return err
+	if !p.Behind() {
+		return p.FromBase(ctx, nil)
 	}
 	d, err := doors.Open(ctx, p.Doors(y.id+".base"))
 	if err != nil {
@@ -151,6 +155,16 @@ func (y *stay) setUpEarly() {
 		return err
 	}
 	y.early = func() { stop(); <-done }
+}
+
+// bring has the agent's copy of the project's files be as they were after the last thing that was said to it.
+func (y *stay) bring(ctx context.Context) {
+	if ctx.Err() == nil && y.s.link.Up() {
+		y.mu.Lock()
+		since := y.latest
+		y.mu.Unlock()
+		y.place.SyncDown(ctx, since)
+	}
 }
 
 // keepPlace writes down what the next daemon has to know of the place.
@@ -206,7 +220,10 @@ func (l *life) program(ctx context.Context, o *agent.Order) (*keeper.Opening, er
 	if c.File {
 		file = doors.File(o.Program)
 	}
+	var beside sync.WaitGroup
+	beside.Go(func() { l.bring(ctx) })
 	p, err := l.place.Program(ctx, o.Model, o.Session, file)
+	beside.Wait()
 	if err != nil {
 		return nil, err
 	}

@@ -187,13 +187,17 @@ func Discard(dir, src, thread string) {
 	}
 }
 
-// Fresh makes dir a worktree on the thread's branch from origin's default branch (or the checkout's HEAD), after a
-// restore failed.
-func Fresh(dir, src, thread string) error {
-	start := "HEAD"
-	if _, err := git(src, nil, "fetch", "-q", "origin"); err == nil {
-		if ref, err := git(src, nil, "rev-parse", "--verify", "-q", "refs/remotes/origin/HEAD"); err == nil && ref != "" {
-			start = ref
+// Fresh makes dir a worktree on the thread's branch after a restore failed. It starts from start, or if that is empty from
+// origin's branch, else origin's default branch, else the checkout's HEAD.
+func Fresh(dir, src, thread, start, branch string) error {
+	if start == "" {
+		start = "HEAD"
+		if _, err := git(src, nil, "fetch", "-q", "origin"); err == nil {
+			for _, ref := range []string{"refs/remotes/origin/HEAD", "refs/remotes/origin/" + branch} {
+				if at, err := git(src, nil, "rev-parse", "--verify", "-q", ref); err == nil && at != "" {
+					start = at
+				}
+			}
 		}
 	}
 	base, err := git(src, nil, "rev-parse", start)

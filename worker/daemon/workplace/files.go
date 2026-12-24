@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -36,6 +35,7 @@ type projFiles struct {
 	dir   string
 	state string // the last synced version of each file, beside the folder
 	mu    sync.Mutex
+	asked time.Time // when the broker was asked last what there is
 }
 
 type remoteFile struct {
@@ -129,118 +129,6 @@ func filePut(ctx context.Context, fileURL string, base int32, body io.Reader) *h
 	return req
 }
 
-// SyncDown brings the copy up to date before a turn: newer files from the broker replace ones the agent left unchanged;
-// a file changed here and there keeps both, the local one renamed.
-func (p *Place) SyncDown(ctx context.Context) {
-	own := p.files
-	if own == nil {
-		return
-	}
-	own.mu.Lock()
-	defer own.mu.Unlock()
-	if err := os.MkdirAll(own.dir, 0o700); err != nil {
-		return
-	}
-	c, base, err := p.d.httpClient()
-	if err != nil {
-		return
-	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, p.filesURL(base, ""), nil)
-	res, err := c.Do(req)
-	if err != nil {
-		p.d.log.Warn("project files", "run", p.id, "err", err)
-		return
-	}
-	var list struct {
-		Files []remoteFile `json:"files"`
-	}
-	err = json.NewDecoder(res.Body).Decode(&list)
-	_ = res.Body.Close()
-	if err != nil || res.StatusCode != http.StatusOK {
-		p.d.log.Warn("project files", "run", p.id, "status", res.StatusCode)
-		return
-	}
-	state := own.load()
-	seen := map[string]bool{}
-	for _, f := range list.Files {
-		seen[f.Path] = true
-		local := filepath.Join(own.dir, filepath.FromSlash(f.Path))
-		if !insideDir(own.dir, local) {
-			continue
-		}
-		have := fileSha(local)
-		if have == f.Sha256 {
-			if !f.ReadOnly {
-				state[f.Path] = syncEntry{Version: f.Version, Sha: f.Sha256}
-			}
-			continue
-		}
-		st, known := state[f.Path]
-		if !f.ReadOnly && known && st.Version == f.Version {
-			continue // only changed here: it goes up at turn end
-		}
-		if !f.ReadOnly && have != "" && (!known || have != st.Sha) {
-			// Both have a version of their own: the agent's stays beside the broker's.
-			ext := filepath.Ext(local)
-			_ = os.Rename(local, strings.TrimSuffix(local, ext)+" (conflict, this computer)"+ext)
-		}
-		if err := p.download(ctx, c, base, f.Path, local, f.ReadOnly); err != nil {
-			p.d.log.Warn("project file", "run", p.id, "path", f.Path, "err", err)
-			continue
-		}
-		if !f.ReadOnly {
-			state[f.Path] = syncEntry{Version: f.Version, Sha: f.Sha256}
-		}
-	}
-	for rel, st := range state {
-		if seen[rel] {
-			continue
-		}
-		// Gone from the broker (deleted, or moved to .trash/): drop it here unless the agent changed it.
-		local := filepath.Join(own.dir, filepath.FromSlash(rel))
-		if fileSha(local) == st.Sha {
-			_ = os.Remove(local)
-		}
-		delete(state, rel)
-	}
-	own.save(state)
-}
-
-func (p *Place) download(ctx context.Context, c *http.Client, base, rel, local string, readOnly bool) error {
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, p.filesURL(base, rel), nil)
-	res, err := c.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("status %d", res.StatusCode)
-	}
-	if err := os.MkdirAll(filepath.Dir(local), 0o700); err != nil {
-		return err
-	}
-	tmp := local + ".part"
-	_ = os.Chmod(local, 0o600)
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(f, io.LimitReader(res.Body, filesMax+1))
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	if readOnly {
-		_ = os.Chmod(tmp, 0o400)
-	}
-	return os.Rename(tmp, local)
-}
-
 // SyncUp sends what a turn changed: in the project's files, and in the staging folder.
 func (p *Place) SyncUp(ctx context.Context) {
 	if left := p.sendFiles(ctx); len(left) > 0 {
@@ -280,12 +168,13 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 			}
 			return nil
 		}
-		if rel == "." || generatedRel(rel) || strings.HasSuffix(rel, ".part") || !d.Type().IsRegular() {
+		st, known := state[rel]
+		if rel == "." || generatedRel(rel) || strings.HasSuffix(rel, ".part") && !known || !d.Type().IsRegular() {
 			return nil
 		}
 		present[rel] = true
 		sha := fileSha(path)
-		if st, ok := state[rel]; ok && st.Sha == sha {
+		if known && st.Sha == sha {
 			return nil
 		}
 		if info, err := d.Info(); err != nil || info.Size() > filesMax || sc.File(path, rel) {
@@ -331,10 +220,14 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 			continue
 		}
 		req, _ := http.NewRequestWithContext(ctx, http.MethodDelete, p.filesURL(base, rel)+"&base="+strconv.Itoa(int(st.Version)), nil)
-		if res, err := c.Do(req); err == nil {
-			_ = res.Body.Close()
+		res, err := c.Do(req)
+		if err != nil {
+			continue // it is said again
 		}
-		delete(state, rel)
+		_ = res.Body.Close()
+		if res.StatusCode < http.StatusInternalServerError {
+			delete(state, rel)
+		}
 	}
 	own.save(state)
 	return left
