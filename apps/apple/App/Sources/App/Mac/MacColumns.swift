@@ -32,6 +32,9 @@
                 .steady()
             }
             .navigationSplitViewStyle(.balanced)
+            #if DEBUG
+                .overlay(alignment: .bottomTrailing) { Drive() }
+            #endif
         }
     }
 

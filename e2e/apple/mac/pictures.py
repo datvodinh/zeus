@@ -25,11 +25,12 @@ from flows.machines import machines
 from flows.menubar import menubar
 from flows.places import places
 from flows.settings import settings
+from flows.resize import resize
 from flows.windows import windows
 from screen import screen
 from tool import APP, OUT, STACK, board, look, note, notes, permitted
 
-FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar}
+FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar, "resize": resize}
 
 
 def walk(asked):
@@ -38,7 +39,7 @@ def walk(asked):
         world(broker)
         for look[0] in ("dark", "light"):
             for name, flow in FLOWS.items():
-                if name in asked:
+                if name in asked and (name != "resize" or look[0] == "dark"):
                     board(f"{name} ({look[0]})", lambda flow=flow: flow(broker))
     finally:
         broker.stop()
