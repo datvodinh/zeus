@@ -13,7 +13,7 @@ struct Dock<Inside: View>: View {
         ZStack(alignment: .bottom) { inside }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipShape(shape)
-            .background { shape.fill(Theme.glassAsk).opacity(asks ? 1 : 0) }
+            .background { shape.fill(asks ? Theme.glassAsk : Theme.glass).opacity(asks || Kit.pointer && ground == .pane ? 1 : 0) }
             .glassEffect(.regular, in: shape)
             .frame(maxWidth: Kit.wide && !slim ? 720 : .infinity)
             .padding(.horizontal, slim ? 8 : Kit.pick(16, pad: 28, mac: 28))
@@ -30,9 +30,15 @@ private struct DockLow: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
             let up = KeyboardWatch.shared.up
-            content.padding(.bottom, up ? 8 : Kit.pick(HomeBar.high > 0 ? -10 : 14, pad: panel && !slim ? 4 : 0, mac: 0)).animation(.keyboard, value: up)
+            content.padding(.bottom, up ? 8 : low).animation(.keyboard, value: up)
         #else
-            content.padding(.bottom, slim ? 8 : panel ? 12 : 16)
+            content.padding(.bottom, low)
         #endif
+    }
+
+    private var low: CGFloat {
+        let home = HomeBar.high > 0
+        guard Kit.wide else { return home ? -10 : 14 }
+        return (slim ? 8 : panel ? 12 : 16) - (home ? panel ? 12 : 20 : 0)
     }
 }

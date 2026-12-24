@@ -1,88 +1,68 @@
 import DesignSystem
 import SwiftUI
 
-struct PaneItems<Title: View, Buttons: View>: ToolbarContent {
+extension EnvironmentValues {
+    @Entry var paneRoom: CGFloat = 380
+    @Entry var titleRoom: CGFloat = 360
+}
+
+struct PaneRow<Title: View, Buttons: View>: View {
+    let room: CGFloat
+    let end: CGFloat
     let back: (() -> Void)?
     let hasButtons: Bool
     let title: Title
     var beside: [AnyView] = []
     let buttons: Buttons
 
-    var body: some ToolbarContent {
-        #if os(macOS)
-            if let back {
-                ToolbarItem {
-                    Button(action: back) { Image(systemName: "chevron.left") }
-                        .buttonStyle(BarIcon())
-                        .help("Back (\u{2318}[)")
-                        .accessibilityLabel("Back")
-                        .accessibilityIdentifier("pane-back")
-                }
-                .sharedBackgroundVisibility(.hidden)
-            }
-            ToolbarItem { title }.sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.flexible)
-            if !beside.isEmpty {
-                ToolbarItem { HStack(spacing: 2) { ForEach(beside.indices, id: \.self) { beside[$0] } }.buttonStyle(BarIcon()) }
-                    .sharedBackgroundVisibility(.hidden)
-            }
-            if hasButtons { ToolbarItem { buttons.buttonStyle(BarIcon()) }.sharedBackgroundVisibility(.hidden) }
-            ToolbarItem { PaneToggle().buttonStyle(BarIcon()) }.sharedBackgroundVisibility(.hidden)
-        #else
-            if let back {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(action: back) { Image(systemName: "chevron.left") }.accessibilityLabel("Back").accessibilityIdentifier("pane-back")
-                }
-            }
-            ToolbarItem(placement: .topBarLeading) { title }.sharedBackgroundVisibility(.hidden)
-            if let first = beside.first {
-                ToolbarItem(placement: .topBarTrailing) { first }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            }
-            if beside.count > 1 {
-                ToolbarItem(placement: .topBarTrailing) { beside[1] }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            }
-            if hasButtons { ToolbarItem(placement: .topBarTrailing) { buttons } }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) { PaneToggle() }
-        #endif
-    }
-}
-
-struct BarIcon: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { Drawn(configuration: configuration) }
-
-    private struct Drawn: View {
-        @State private var over = false
-        let configuration: Configuration
-
-        var body: some View {
-            configuration.label
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(over ? Theme.text : Theme.text2)
-                .frame(width: 32, height: 32)
-                .background(over ? Theme.hover : .clear, in: .circle)
-                .contentShape(Circle())
-                .scaleEffect(configuration.isPressed ? 0.94 : 1)
-                .animation(configuration.isPressed ? .easeOut(duration: 0.09) : .snap, value: configuration.isPressed)
-                .onHover { over = $0 }
-        }
-    }
-}
-
-struct PaneToggle: View {
-    @Environment(Nav.self) private var nav
-
     var body: some View {
-        let what = "\(nav.paneShown ? "Hide" : "Show") \(nav.tab == .projects ? "Threads" : "Details")"
-        Button {
-            nav.togglePane()
-        } label: {
-            Image(systemName: "sidebar.right")
+        let icons = CGFloat(beside.count + (hasButtons ? 1 : 0) + (back == nil ? 0 : 1))
+        let taken = Kit.pick(10, pad: 10, mac: 20) + end + icons * Kit.pick(44, pad: 44, mac: 30)
+        HStack(spacing: 0) {
+            if let back {
+                Button(action: back) { Image(systemName: "chevron.left") }
+                    .help("Back (\u{2318}[)")
+                    .accessibilityLabel("Back")
+                    .accessibilityIdentifier("pane-back")
+            }
+            title.environment(\.titleRoom, max(60, room - taken)).layoutPriority(1)
+            Spacer(minLength: 0)
+            HStack(spacing: Kit.pick(0, pad: 0, mac: 2)) {
+                ForEach(beside.indices, id: \.self) { beside[$0] }
+                if hasButtons { buttons }
+            }
         }
-        .help("\(what) (\u{2325}\u{2318}I)")
-        .accessibilityLabel(what)
-        .accessibilityIdentifier("open-threads")
+        .menuStyle(.button)
+        .buttonStyle(BarIcon())
+        .padding(.trailing, end)
     }
 }
+
+#if os(macOS)
+    struct PaneItems<Title: View, Buttons: View>: ToolbarContent {
+        let room: CGFloat
+        let back: (() -> Void)?
+        let hasButtons: Bool
+        let title: Title
+        var beside: [AnyView] = []
+        let buttons: Buttons
+
+        var body: some ToolbarContent {
+            ToolbarItem {
+                PaneRow(room: room, end: 32, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
+                    .overlay(alignment: .trailing) { PaneToggle().buttonStyle(BarIcon(on: true)) }
+                    .padding(.trailing, 8)
+                    .frame(width: room, height: 40)
+                    .modifier(PanelTools())
+                    .modifier(Dims())
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    struct PanelTools: ViewModifier {
+        func body(content: Content) -> some View {
+            content.menuStyle(.button).buttonStyle(BarIcon()).offset(y: 4)
+        }
+    }
+#endif

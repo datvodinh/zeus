@@ -28,7 +28,7 @@ def machine(app):
 def details(app):
     app.click("machines-tab-machines")
     app.click("machine-card", "mac-studio")
-    for row in ("setting-editor", "setting-desktops", "setting-idle-pick", "checkout-add"):
+    for row in ("setting-editor", "setting-desktops", "setting-idle", "checkout-add"):
         app.see(row)
     app.shot("machineDetails", 2)
     app.tree("machineDetails")
@@ -64,10 +64,16 @@ def add(app, broker):
     app.click("add-machine")
     sheet = app.held("command", 30)
     app.shot("addMachine", 3)
-    command = (app.matches("command", sheet)[0].get("name") or "").strip()
-    broker.pair(command, "mac-mini")
+    broker.join(app.until("the command", 20, lambda: command(app, sheet)), "mac-mini")
     app.held("approve-machine", 90)
     app.shot("approve", 3)
+    broker.turn_away()
+
+
+def command(app, sheet):
+    """The command the sheet shows, once it has its code. A text's words are its value, not its name."""
+    shown = [m.get("value") or m.get("name") or "" for m in app.matches("command", sheet)]
+    return next((words.strip() for words in shown if words.startswith("curl")), None)
 
 
 def new_connection(app):

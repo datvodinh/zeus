@@ -5,10 +5,12 @@ extension ContainerValues {
 }
 
 public struct Hairline: View {
+    @Environment(\.pixelLength) private var pixel
+
     public init() {}
 
     public var body: some View {
-        Theme.sep.frame(height: 0.5).accessibilityHidden(true)
+        Theme.sep.frame(height: max(0.5, pixel)).accessibilityHidden(true)
     }
 }
 

@@ -68,10 +68,20 @@ class Broker:
     def code(self, name):
         return self.do({"setupCodeCreate": {"name": name, "role": "computer"}})["setupCode"]["code"]
 
-    def pair(self, code, name, script='{"rules":[]}', repos=(), screen=False):
+    def join(self, code, name, script='{"rules":[]}', repos=(), screen=False):
+        """A machine that ran the command. A code made without a name gives it this computer's own."""
         call(f"/broker/{self.id}/pair", {"code": code, "name": name, "scenario": script, "apps": [], "env": [], "commands": "",
                                           "repos": list(repos), "hostScreen": screen})
+
+    def pair(self, code, name, script='{"rules":[]}', repos=(), screen=False):
+        self.join(code, name, script, repos, screen)
         return until(f"{name} to pair", 20, lambda: self.named(name))["id"]
+
+    def turn_away(self):
+        """The machines that still wait for a yes are gone, so later pictures show the workspace as it was."""
+        for m in self.machines():
+            if m.get("status") == "pending":
+                self.decide(m["id"], decision="revoke")
 
     def decide(self, machine, **change):
         """With the passkey confirmed, as the owner would."""

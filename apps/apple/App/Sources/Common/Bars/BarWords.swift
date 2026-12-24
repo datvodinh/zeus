@@ -9,14 +9,16 @@ struct BarWords: ViewModifier {
         #if os(macOS)
             if place == .page { content.navigationTitle(name) } else { content }
         #else
-            content.navigationTitle(Kit.wide ? "" : name)
+            content.navigationTitle(name)
         #endif
     }
 }
 
-struct DeskBarCenter: ToolbarContent {
-    var body: some ToolbarContent {
-        ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-            .sharedBackgroundVisibility(.hidden)
+#if os(macOS)
+    struct DeskBarCenter: ToolbarContent {
+        var body: some ToolbarContent {
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+                .sharedBackgroundVisibility(.hidden)
+        }
     }
-}
+#endif

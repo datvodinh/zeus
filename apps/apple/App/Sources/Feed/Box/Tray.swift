@@ -15,7 +15,7 @@ struct Tray: View {
             .padding(.top, 10)
             .padding(.bottom, 2)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("composer-tray")
     }

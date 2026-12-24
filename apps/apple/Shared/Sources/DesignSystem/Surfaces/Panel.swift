@@ -1,19 +1,38 @@
 import SwiftUI
 
+public struct PanelBack: View {
+    private let radius: CGFloat
+
+    public init(_ radius: CGFloat) {
+        self.radius = radius
+    }
+
+    public var body: some View {
+        Theme.rounded(radius).fill(Theme.panel)
+            .shadow(color: Theme.shadow(dark: 0.3, light: 0.06), radius: 3, y: 2)
+            .shadow(color: Theme.shadow(dark: 0.45, light: 0.1), radius: 15, y: 10)
+    }
+}
+
+public struct PanelRim: View {
+    private let radius: CGFloat
+
+    public init(_ radius: CGFloat) {
+        self.radius = radius
+    }
+
+    public var body: some View { Theme.rounded(radius).strokeBorder(Theme.rim, lineWidth: 1).allowsHitTesting(false) }
+}
+
 private struct Panel: ViewModifier {
     let radius: CGFloat
 
     func body(content: Content) -> some View {
-        let shape = Theme.rounded(radius)
         content
             .environment(\.ground, .pane)
-            .clipShape(shape)
-            .background {
-                shape.fill(Theme.panel)
-                    .shadow(color: Theme.shadow(dark: 0.3, light: 0.06), radius: 3, y: 2)
-                    .shadow(color: Theme.shadow(dark: 0.45, light: 0.1), radius: 15, y: 10)
-            }
-            .overlay { shape.strokeBorder(Theme.rim, lineWidth: 1).allowsHitTesting(false) }
+            .clipShape(Theme.rounded(radius))
+            .background { PanelBack(radius) }
+            .overlay { PanelRim(radius) }
     }
 }
 

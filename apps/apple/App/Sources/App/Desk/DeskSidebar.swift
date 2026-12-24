@@ -15,9 +15,17 @@ struct DeskSidebar: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            #if os(iOS)
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    SideToggle().buttonStyle(BarIcon())
+                }
+                .frame(height: 48, alignment: .top)
+                .padding(.trailing, Self.edge)
+            #endif
             VStack(spacing: 0) {
                 find
-                SideRow("tray", "Inbox", on: nav.tab == .inbox) {
+                SideRow("tray.fill", "Inbox", on: nav.tab == .inbox) {
                     nav.select(.inbox)
                 } aside: {
                     let waiting = client.inbox().waiting
@@ -35,12 +43,14 @@ struct DeskSidebar: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .modifier(SidePanel())
         .environment(\.ground, .pane)
-        .toolbar {
-            if nav.sideShown {
-                ToolbarSpacer(.flexible, placement: .primaryAction)
-                ToolbarItem(placement: .primaryAction) { SideToggle().modifier(SideTool()) }.sharedBackgroundVisibility(.hidden)
+        #if os(macOS)
+            .toolbar {
+                if nav.sideShown {
+                    ToolbarSpacer(.flexible, placement: .primaryAction)
+                    ToolbarItem(placement: .primaryAction) { SideToggle().buttonStyle(BarIcon()) }.sharedBackgroundVisibility(.hidden)
+                }
             }
-        }
+        #endif
         .modifier(DeskSidebarKeys(project: project))
         .region("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
@@ -132,34 +142,24 @@ struct DeskSidebar: View {
 }
 
 private struct SidePanel: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 27, macOS 27, *) {
-            content
-                .padding(.leading, 8)
-                .padding(.bottom, 8)
-                .background {
-                    Color.clear
-                        .panel(Kit.pick(26, pad: 26, mac: 18))
-                        .padding(.top, Kit.pick(30, pad: 30, mac: 8))
-                        .padding(.leading, 8)
-                        .padding(.bottom, 8)
-                        .background(Theme.bg)
-                        .ignoresSafeArea()
-                }
-        } else {
-            content.background { Rectangle().fill(Theme.panel).ignoresSafeArea() }
-        }
-    }
-}
+    @Environment(\.deskTop) private var top
 
-private struct SideTool: ViewModifier {
     func body(content: Content) -> some View {
         #if os(macOS)
-            content.buttonStyle(BarIcon())
+            if #available(macOS 27, *) {
+                content
+                    .padding(.leading, 8)
+                    .padding(.bottom, 8)
+                    .background { back.padding(.top, 8).padding(.leading, 8).padding(.bottom, 8).background(Theme.bg).ignoresSafeArea() }
+            } else {
+                content.background { Rectangle().fill(Theme.panel).ignoresSafeArea() }
+            }
         #else
-            content
+            content.background { back }.padding(.top, top).padding(.leading, 8).padding(.bottom, 8).ignoresSafeArea(edges: .bottom)
         #endif
     }
+
+    private var back: some View { Color.clear.panel(Kit.pick(26, pad: 26, mac: 18)) }
 }
 
 private struct SideLine<Mark: View, Words: View>: View {

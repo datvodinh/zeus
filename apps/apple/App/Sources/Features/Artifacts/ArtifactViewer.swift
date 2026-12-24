@@ -37,7 +37,7 @@ struct ArtifactViewer: View {
             look: maker?.active == true ? model.look(a.project) : nil)
         content(talks)
             .overlay(alignment: .bottom) { if Kit.wide, newer { later.padding(.bottom, 16) } }
-            .safeAreaBar(edge: .bottom, spacing: 0) { low }
+            .lower { low }
             .screen()
             .bar(title(talks)) {
                 Text("v\(a.version), \(talks.thread)").accessibilityIdentifier("artifact-version")

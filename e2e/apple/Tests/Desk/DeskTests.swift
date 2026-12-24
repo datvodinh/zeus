@@ -26,17 +26,15 @@ final class DeskTests: AppCase {
         see(el("new-thread"))
         see(el("composer"))
         XCTAssertTrue(el("side-inbox").isHittable, "1376 wide keeps the sidebar beside the chat and the pane")
+        XCTAssertLessThan(el("project-name-capsule").frame.maxX, el("overview-threads").frame.minX, "the chat's bar and the pane's stand apart")
+        XCTAssertGreaterThan(el("new-thread").frame.minX, el("composer").frame.maxX, "the pane's buttons stand over the pane")
 
         send("start: push the branch")
         see(asking(), 60)
         openThread(threadLink())
         see(el("thread-more"))
         XCTAssertTrue(el("side-inbox").isHittable)
-        #if os(macOS)
-            tap("pane-back")
-        #else
-            leave()
-        #endif
+        tap("pane-back")
         see(el("overview"))
 
         tap("open-threads")

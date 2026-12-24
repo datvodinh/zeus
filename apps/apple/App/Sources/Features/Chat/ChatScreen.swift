@@ -50,7 +50,7 @@ struct ChatScreen: View {
         } skeleton: {
             ChatBones()
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        .lower {
             if let inbox {
                 Dock(asks: true) { inbox.ask }
             } else {

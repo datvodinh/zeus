@@ -114,6 +114,18 @@ class WorldCase: ShotCase {
             cookie = kept.cookie
             return
         }
+        do {
+            try await seed()
+        } catch let skip as XCTSkip {
+            throw skip
+        } catch {
+            print("SHOTS: the workspace once more: \(error)")
+            await broker?.stop()
+            try await seed()
+        }
+    }
+
+    private func seed() async throws {
         try await super.setUp()
         guard let broker else { return }
         try await broker.world()

@@ -43,7 +43,7 @@ struct InboxDesk: View {
             .padding(.bottom, 12)
             .animation(.settle, value: items.map(\.id))
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .focusable()
         .focusEffectDisabled()
         .focused($focused)
@@ -57,7 +57,7 @@ struct InboxDesk: View {
         .onAppear { focused = Kit.pointer }
         .modifier(TopFade())
         .region("inbox-list")
-        .bar(BarName(name: "Inbox", plain: true, width: width < 620 ? nil : Self.list))
+        .bar(BarName(name: "Inbox", plain: true, width: width < 620 ? nil : Self.list - Kit.pick(0, pad: 0, mac: 8), lead: 12))
     }
 
     private func row(_ item: InboxItem) -> some View {

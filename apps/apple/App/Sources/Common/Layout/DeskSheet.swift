@@ -6,27 +6,26 @@ extension EnvironmentValues {
 }
 
 struct DeskSheet: ViewModifier {
+    @Environment(\.deskTop) private var top
     var slim = false
 
     func body(content: Content) -> some View {
-        let shape = Theme.rounded(Kit.pick(26, pad: 26, mac: 18))
+        let corner: CGFloat = Kit.pick(26, pad: 26, mac: 18)
+        let edges = Edges(top: top)
         content
-            .safeAreaPadding(.bottom, Kit.pointer ? side : 0)
+            .safeAreaPadding(.bottom, HomeBar.high > 0 ? 0 : 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.trailing, side)
+            .padding(.trailing, 8)
             .environment(\.ground, .pane)
             .environment(\.slim, slim)
-            .mask { shape.modifier(Edges(side: side)) }
-            .background { Color.clear.panel(Kit.pick(26, pad: 26, mac: 18)).modifier(Edges(side: side)) }
+            .mask { Theme.rounded(corner).modifier(edges) }
+            .background { PanelBack(corner).modifier(edges) }
+            .overlay { PanelRim(corner).modifier(edges) }
     }
 
-    private var side: CGFloat { Kit.pick(12, pad: 12, mac: 8) }
-
     private struct Edges: ViewModifier {
-        let side: CGFloat
+        let top: CGFloat
 
-        func body(content: Content) -> some View {
-            content.padding(.trailing, side).padding(.bottom, side).padding(.top, Kit.pick(30, pad: 30, mac: side)).ignoresSafeArea()
-        }
+        func body(content: Content) -> some View { content.padding(.trailing, 8).padding(.bottom, 8).padding(.top, top).ignoresSafeArea() }
     }
 }

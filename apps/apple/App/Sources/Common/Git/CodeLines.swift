@@ -17,7 +17,7 @@ struct LineScroll<Content: View>: View {
                 .frame(minWidth: width, alignment: .leading)
                 .environment(\.lineRoom, width)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width

@@ -52,7 +52,7 @@ struct FilePage: View {
                 }
             }
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) { low(e) }
+        .lower { low(e) }
         .screen()
         .bar(title(e, v)) {
             Text(FileWords.line([v > 1 ? "v\(v)" : "", e?.madeBy ?? ""]))

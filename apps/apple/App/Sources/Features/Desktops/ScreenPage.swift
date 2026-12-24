@@ -50,7 +50,7 @@ struct ScreenPage: View {
         } action: {
             lies = !Kit.wide && $0
         }
-        .safeAreaBar(edge: .bottom, spacing: 0) { if let d, !lost { foot(d, shut: d.isLocked(fleet.machines)) } }
+        .lower { if !Kit.wide || control.on && control.typing, let d, !lost { foot(d, shut: d.isLocked(fleet.machines)) } }
         .bar(title(name, d, lost: lost)) {
             Text(control.on ? "You have control" : d?.doing ?? "")
         } buttons: {

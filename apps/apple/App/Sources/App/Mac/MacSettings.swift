@@ -9,16 +9,14 @@
         @AppStorage("settingsTab") private var page = SettingsPage.accounts
 
         var body: some View {
-            TabView(selection: $page) {
-                tab(.accounts)
-                tab(.appearance)
-                tab(.notifications)
-                tab(.approvals)
-                tab(.network)
-                tab(.backup)
-                tab(.advanced)
+            VStack(spacing: 14) {
+                SettingsTabs(page: $page).padding(.top, 8)
+                SettingsBody(page: page)
             }
             .frame(width: 632)
+            .fixedSize(horizontal: false, vertical: true)
+            .navigationTitle(page.tab)
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
             .environment(\.asForm, true)
             .environment(\.ground, .sheet)
             .containerBackground(Theme.sheet, for: .window)
@@ -30,10 +28,6 @@
                 nav.settingsPath = []
             }
             .region("settings")
-        }
-
-        private func tab(_ page: SettingsPage) -> some TabContent<SettingsPage> {
-            Tab(page.tab, systemImage: page.icon, value: page) { SettingsBody(page: page) }
         }
     }
 #endif

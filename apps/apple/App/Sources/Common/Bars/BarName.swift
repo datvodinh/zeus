@@ -21,6 +21,7 @@ struct BarName {
     var beside: [AnyView] = []
     var choice: AnyView?
     var width: CGFloat?
+    var lead: CGFloat = 20
 }
 
 struct CloseButton: View {

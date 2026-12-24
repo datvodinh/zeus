@@ -80,9 +80,8 @@ class App:
 
     def ended(self):
         """The app ended by itself: what it wrote and the system's report of the crash stay beside the pictures."""
-        mine = lambda: [r for r in REPORTS.glob("*.ips") if r.stat().st_mtime > self.began and f'"pid" : {self.pid},' in r.read_text(errors="replace")]
         try:
-            reports = until("the crash report", 60, mine)
+            reports = until("the crash report", 60, self.reports)
         except Skip:
             reports = []
         for report in reports:
@@ -91,6 +90,17 @@ class App:
         log = subprocess.run(["log", "show", "--last", "3m", "--style", "compact", "--predicate", said], capture_output=True, text=True, check=False)
         (OUT / f"{self.words.stem}.log").write_text("\n".join((log.stdout or log.stderr).splitlines()[-300:]) + "\n")
         note(f"the app ended by itself after {int(time.time() - self.began)} s; reports: {len(reports)}; {self.words.name}")
+
+    def reports(self):
+        """This app's crash reports. The system writes one under a hidden name first, and may take it away meanwhile."""
+        found = []
+        for report in REPORTS.glob("[!.]*.ips"):
+            try:
+                if report.stat().st_mtime > self.began and f'"pid" : {self.pid},' in report.read_text(errors="replace"):
+                    found.append(report)
+            except FileNotFoundError:
+                continue
+        return found
 
     def until(self, what, seconds, check):
         """Waits as `until` does, and gives up at once when the app has ended."""

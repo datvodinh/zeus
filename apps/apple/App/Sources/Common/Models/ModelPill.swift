@@ -57,7 +57,7 @@ struct OpensModels: ViewModifier {
                 ScrollView {
                     ModelChoice(pick: pick).padding(12)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .frame(width: 300, height: 420)
                 .environment(\.ground, .sheet)
                 .presentationBackground(Theme.sheet)

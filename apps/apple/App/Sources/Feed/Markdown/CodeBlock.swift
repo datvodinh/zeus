@@ -22,7 +22,7 @@ struct Sideways<Content: View>: View {
             content.padding(.horizontal, side)
             ScrollView(.horizontal) { content }
                 .contentMargins(.horizontal, side, for: .scrollContent)
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
     }

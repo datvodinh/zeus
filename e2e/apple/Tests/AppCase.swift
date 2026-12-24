@@ -267,7 +267,7 @@ class AppCase: XCTestCase {
 
     /// One step back from a page or a sheet, as a person goes back.
     func leave() {
-        for id in ["sheet-back", "sheet-close", "page-close"] where el(id).exists {
+        for id in ["sheet-back", "sheet-close", "page-close", "pane-back"] where el(id).exists {
             press(el(id))
             return
         }

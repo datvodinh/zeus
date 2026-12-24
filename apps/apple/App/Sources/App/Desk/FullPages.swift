@@ -7,7 +7,11 @@ struct FullBody: View {
     @Binding var page: FullPage
 
     var body: some View {
-        content.modifier(TopFade()).environment(\.barPlace, .page).environment(\.replaces, swap)
+        faded.environment(\.barPlace, .page).environment(\.replaces, swap)
+    }
+
+    @ViewBuilder private var faded: some View {
+        if case .screen = page { content } else { content.modifier(TopFade()) }
     }
 
     @ViewBuilder private var content: some View {
@@ -34,8 +38,9 @@ struct FullBody: View {
         }
 
         var body: some View {
-            NavigationStack { FullBody(page: $page) }
+            FullBody(page: $page)
                 .environment(\.barHost, .cover)
+                .modifier(FromTheTop())
                 .overlay(alignment: .bottom) { UndoCapsule() }
         }
     }

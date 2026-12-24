@@ -21,7 +21,7 @@ struct UpTo<Content: View>: View {
                 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .frame(height: min(max(high, 1), most))
     }
 }

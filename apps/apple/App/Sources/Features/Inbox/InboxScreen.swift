@@ -15,7 +15,7 @@ struct InboxScreen: View {
         let items = inbox.items
         let found = nav.inboxItem.flatMap { id in items.first { $0.isNamed(id) } }
         let shown = found ?? items.first
-        let bar = BarName(name: "Inbox", plain: true)
+        let bar = BarName(name: "Inbox", plain: true, lead: 12)
         let place: NothingPlace = Kit.wide ? .middle : .rest
         Loading(ready: inbox.loaded, failed: client.loadFailure("the Inbox", loaded: inbox.loaded, model: model, place: place, bar: bar)) {
             if let shown {

@@ -20,7 +20,7 @@
                 }
                 .frame(height: 44)
                 .padding(14)
-                HStack(spacing: 2) { ForEach(SettingsPage.allCases, content: tab) }.padding(.bottom, 10)
+                SettingsTabs(page: $page).padding(.bottom, 10)
                 Turning(key: page, index: SettingsPage.allCases.firstIndex(of: page) ?? 0) { SettingsBody(page: page) }
             }
             .frame(width: 632, height: 660)
@@ -35,23 +35,6 @@
                 nav.settingsPath = []
             }
             .region("settings")
-        }
-
-        private func tab(_ p: SettingsPage) -> some View {
-            Button {
-                page = p
-            } label: {
-                VStack(spacing: 3) {
-                    Image(systemName: p.icon).font(.system(size: 21)).frame(height: 24).accessibilityHidden(true)
-                    Text(p.tab).font(.drawn(11, page == p ? .semibold : .medium)).lineLimit(1)
-                }
-                .foregroundStyle(page == p ? Theme.text : Theme.text3)
-                .frame(width: 82, height: 50)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.press)
-            .accessibilityAddTraits(page == p ? .isSelected : [])
-            .accessibilityIdentifier("go-\(p.rawValue)")
         }
     }
 #endif

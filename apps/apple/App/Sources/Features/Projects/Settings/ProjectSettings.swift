@@ -106,7 +106,7 @@ struct ProjectSettingsPopover: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .frame(width: Kit.pick(340, pad: 380, mac: 340), height: min(max(high, 120), 640))
             .environment(\.ground, .sheet)
             .presentationBackground(Theme.sheet)

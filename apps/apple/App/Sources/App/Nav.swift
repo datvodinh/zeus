@@ -254,6 +254,10 @@ extension Nav {
         }
     }
 
+    func turn(_ to: MachinesPart) {
+        if !desk { part = to } else if part != to { move { part = to } }
+    }
+
     private func move(_ change: () -> Void) {
         kept[home] = Kept(pages: current, tab: overviewTab)
         archived = false

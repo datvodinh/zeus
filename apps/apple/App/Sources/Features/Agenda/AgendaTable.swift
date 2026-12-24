@@ -81,7 +81,7 @@ private struct HourMarks: View {
         GeometryReader { box in
             ForEach([0, 6, 12, 18], id: \.self) { hour in
                 let part = Double(hour) / 24
-                if abs(part - at) >= (Fmt.halves() ? 0.085 : 0.045) {
+                if abs(part - at) * box.size.width >= (Fmt.halves() ? 38 : 26) {
                     Text("\(Fmt.hourMark(hour))")
                         .fontWeight(.medium)
                         .fixedSize()
@@ -96,22 +96,26 @@ private struct HourMarks: View {
 }
 
 private struct DayTrack: View {
+    private static let over: CGFloat = 5
+
     let marks: [DayMark]
     let at: Double
 
     var body: some View {
         Canvas { context, size in
-            let line = CGRect(x: size.width * at - 0.75, y: 0, width: 1.5, height: size.height)
+            let day = CGRect(x: Self.over, y: 0, width: size.width - 2 * Self.over, height: size.height)
+            let line = CGRect(x: day.minX + day.width * at - 0.75, y: 0, width: 1.5, height: day.height)
             context.fill(Path(line), with: .color(Theme.text))
-            for mark in marks { draw(mark, context, size) }
+            for mark in marks { draw(mark, context, day) }
         }
+        .padding(.horizontal, -Self.over)
         .frame(maxHeight: .infinity)
         .accessibilityHidden(true)
     }
 
-    private func draw(_ mark: DayMark, _ context: GraphicsContext, _ size: CGSize) {
+    private func draw(_ mark: DayMark, _ context: GraphicsContext, _ day: CGRect) {
         let side: CGFloat = mark.kind == .bad || mark.kind == .next ? 9 : 7
-        let dot = CGRect(x: size.width * mark.at - side / 2, y: (size.height - side) / 2, width: side, height: side)
+        let dot = CGRect(x: day.minX + day.width * mark.at - side / 2, y: (day.height - side) / 2, width: side, height: side)
         switch mark.kind {
         case .done: context.fill(Path(ellipseIn: dot), with: .color(Theme.text2))
         case .bad: context.fill(Path(ellipseIn: dot), with: .color(Theme.danger))

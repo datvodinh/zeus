@@ -97,7 +97,7 @@ struct LookPicker: View {
                 .padding(.top, place == .popover ? 20 : Kit.pick(26, pad: 24, mac: 22))
                 .padding(.bottom, Kit.pick(40, pad: 34, mac: 34))
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .mask {
             VStack(spacing: 0) {
                 LinearGradient(colors: [.clear, Theme.mask], startPoint: UnitPoint(x: 0.5, y: 0.16), endPoint: .bottom).frame(height: 24)

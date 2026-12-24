@@ -20,6 +20,7 @@ struct PlanPanel: View {
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: close)
+                .accessibilityAction(.default, close)
                 .accessibilityLabel("Close")
                 .accessibilityIdentifier("plan-close")
                 .accessibilityAddTraits(.isButton)
@@ -36,7 +37,7 @@ struct PlanPanel: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .frame(height: min(max(high, 1), room * 0.6))
             .background(Kit.wide ? Theme.glassMenu : Theme.glassAsk, in: shape)
             .clipShape(shape)

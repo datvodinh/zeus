@@ -12,7 +12,6 @@ struct MachinesScreen: View {
     }
 
     var body: some View {
-        @Bindable var nav = nav
         Turning(key: nav.part, index: MachinesPart.allCases.firstIndex(of: nav.part) ?? 0) {
             switch nav.part {
             case .machines: MachineGrid()
@@ -21,10 +20,12 @@ struct MachinesScreen: View {
             }
         }
         .screen()
-        .modifier(SegmentBar(id: "machines-tab", options: options, selection: $nav.part, name: "Machines", adds: nav.part != .agents) { plus })
+        .modifier(SegmentBar(id: "machines-tab", options: options, selection: part, name: "Machines", adds: nav.part != .agents) { plus })
         .tabPage()
         .modifier(WatchesMachines())
     }
+
+    private var part: Binding<MachinesPart> { Binding(get: { nav.part }, set: { nav.turn($0) }) }
 
     private var plus: some View {
         let words = nav.part == .connections ? "Add a Connection" : "Add a Machine"

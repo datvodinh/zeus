@@ -116,6 +116,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
                     }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollClipDisabled(size == .fits && high <= 560)
             .frame(height: size == .tall ? 460 : min(max(high, 1), 560))
             HStack(spacing: 8) {
                 aside

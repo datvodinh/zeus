@@ -4,6 +4,8 @@ import SwiftUI
 
 struct BarTitle<Line: View>: View {
     @Environment(\.connecting) private var connecting
+    @Environment(\.barHost) private var host
+    @Environment(\.titleRoom) private var room
     let title: BarName
     let place: BarPlace
     let action: (() -> Void)?
@@ -12,10 +14,11 @@ struct BarTitle<Line: View>: View {
     private var glass: Bool { place == .page && (action != nil || title.menu != nil) }
     private var lone: Bool { title.look == nil && Line.self == EmptyView.self }
     private var said: String { title.label.isEmpty ? title.name : title.label }
+    private var lead: CGFloat { host == .column && place == .page ? title.lead - Kit.pick(4, pad: 4, mac: 0) : 8 }
 
     var body: some View {
         if let field = title.field {
-            field.padding(.horizontal, 8).frame(height: Kit.pick(44, pad: 44, mac: 40)).frame(maxWidth: 360, alignment: .leading)
+            field.padding(.horizontal, 8).frame(height: Kit.pick(44, pad: 44, mac: 40)).frame(maxWidth: room, alignment: .leading)
         } else if let menu = title.menu {
             Menu {
                 menu
@@ -40,7 +43,9 @@ struct BarTitle<Line: View>: View {
         }
     }
 
-    private var words: some View {
+    private var words: some View { AtMost(room) { row }.contentShape(Capsule()) }
+
+    private var row: some View {
         HStack(spacing: 10) {
             if let look = title.look {
                 Face(look, mood: title.mood, size: place == .page ? Kit.pick(34, pad: 34, mac: 30) : Kit.pick(32, pad: 32, mac: 28))
@@ -54,12 +59,9 @@ struct BarTitle<Line: View>: View {
             }
             .lineLimit(1)
         }
-        .padding(.leading, title.look == nil ? glass ? 18 : 8 : 6)
+        .padding(.leading, title.look == nil ? glass ? 18 : lead : 6)
         .padding(.trailing, glass ? 18 : 8)
         .frame(height: Kit.pick(44, pad: 44, mac: 40))
-        .frame(maxWidth: 360, alignment: .leading)
-        .fixedSize(horizontal: true, vertical: false)
-        .contentShape(Capsule())
     }
 }
 

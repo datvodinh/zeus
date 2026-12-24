@@ -14,7 +14,7 @@ struct FootButtons<Buttons: View>: View {
             .environment(\.asksInRow, true)
             .padding(.horizontal, place == .page ? 24 : 10)
             .padding(.top, 10)
-            .padding(.bottom, place == .page ? 24 : 10)
+            .padding(.bottom, (place == .page ? 24 : 10) - (HomeBar.high > 0 ? 10 : 0))
         } else {
             VStack(spacing: 10) { buttons }.padding(.horizontal, 16).padding(.top, 10).modifier(AboveHome())
         }
@@ -37,13 +37,11 @@ struct AboveHome: ViewModifier {
 extension View {
     func foot(_ shown: Bool = true, @ViewBuilder _ buttons: () -> some View) -> some View {
         let buttons = buttons()
-        return safeAreaBar(edge: .bottom, spacing: 0) {
-            if shown { FootButtons { buttons } }
-        }
+        return lower { if shown { FootButtons { buttons } } }
     }
 
     func lowBar(@ViewBuilder _ bar: () -> some View) -> some View {
         let bar = bar()
-        return safeAreaBar(edge: .bottom, spacing: 0) { bar.padding(.horizontal, 16).padding(.top, 8).modifier(AboveHome(low: 10)) }
+        return lower { bar.padding(.horizontal, 16).padding(.top, 8).modifier(AboveHome(low: 10)) }
     }
 }

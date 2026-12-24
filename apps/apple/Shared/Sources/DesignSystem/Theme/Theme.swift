@@ -64,6 +64,9 @@ public enum Theme {
 
 extension Theme {
     public static let panel = sheen(panelTop, panelBottom)
+    public static let glass = sheen(
+        Color(light: Tokens.nativeLightGlassTop, dark: Tokens.nativeColorGlassTop),
+        Color(light: Tokens.nativeLightGlassBottom, dark: Tokens.nativeColorGlassBottom))
     public static let glassAsk = sheen(
         Color(light: Tokens.nativeLightGlassAskTop, dark: Tokens.nativeColorGlassAskTop),
         Color(light: Tokens.nativeLightGlassAskBottom, dark: Tokens.nativeColorGlassAskBottom))

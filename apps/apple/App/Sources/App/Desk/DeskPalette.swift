@@ -17,10 +17,12 @@ struct DeskPalette: View {
         let words = nav.query.trimmingCharacters(in: .whitespacesAndNewlines)
         let hits = SearchHits.palette(
             words, groups: SearchHits.groups(words, model: model, client: client, files: files), model: model, project: nav.lastProject)
+        let shape = Theme.rounded(26)
         ZStack(alignment: .top) {
             Theme.dim
                 .contentShape(Rectangle())
                 .onTapGesture(perform: close)
+                .accessibilityAction(.default, close)
                 .accessibilityLabel("Close")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("palette-dim")
@@ -30,7 +32,8 @@ struct DeskPalette: View {
             }
             .padding(8)
             .frame(width: Kit.pick(620, pad: 660, mac: 620))
-            .glassEffect(.regular.tint(Theme.sheet.opacity(0.72)), in: .rect(cornerRadius: 26, style: .continuous))
+            .background(Theme.glassMenu, in: shape)
+            .glassEffect(.regular, in: shape)
             .padding(.top, 108)
             .region("palette")
         }

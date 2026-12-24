@@ -17,6 +17,9 @@ struct MainApp: App {
 
     init() {
         TestHooks.apply()
+        #if os(macOS)
+            MacScrollBars.stayAway()
+        #endif
         #if os(iOS)
             _ = KeyboardWatch.shared
             TextScale.shared.scale = Sizes.of(AppLayout.of(mac: false, phone: UIDevice.current.userInterfaceIdiom == .phone, compactWidth: false))

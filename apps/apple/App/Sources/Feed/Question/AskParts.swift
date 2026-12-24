@@ -160,7 +160,7 @@ struct AskChoices: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if multi, option.on {
                 Image(systemName: "checkmark").font(.drawn(13, .bold)).accessibilityHidden(true)
-            } else if keys, i < 9 {
+            } else if keys, Kit.pointer, i < 9 {
                 AskHint("\(i + 1)")
             }
         }
@@ -194,7 +194,7 @@ struct AskPair: View {
     let pick: (Int) -> Void
 
     var body: some View {
-        let hints = keys && !narrow
+        let hints = keys && Kit.pointer && !narrow
         Button {
             pick(AnswerRules.no)
         } label: {

@@ -23,7 +23,7 @@ struct NewThreadPage: View {
             if Kit.wide { Face(model.look(project), mood: .hello, size: 96, seat: .whole).padding(.bottom, 60) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaBar(edge: .bottom, spacing: 0) { Dock { box } }
+        .lower { Dock { box } }
         .screen()
         .bar(
             BarName(name: Kit.wide ? "New Thread" : "New thread", look: Kit.wide ? nil : model.look(project), id: "thread-capsule")

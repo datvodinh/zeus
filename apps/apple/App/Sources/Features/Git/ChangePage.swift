@@ -64,7 +64,7 @@ struct ChangePage: View {
                 .frame(maxWidth: .infinity)
             }
             .screen()
-            .safeAreaBar(edge: .bottom, spacing: 0) {
+            .lower {
                 if let pull, let stage {
                     FootButtons { MergeButton(change: change, pull: pull, stage: stage) }
                         .padding(.horizontal, alone ? 4 : 0)
