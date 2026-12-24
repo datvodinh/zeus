@@ -17,7 +17,7 @@ docs/
   product/        What the system is and how it works: the model, the apps and the design system
     agents/       The agent layer: projects, agents, the coordinator, threads, approvals, how agents talk
     infrastructure/  The infrastructure layer: broker, workers, identity, git, storage, secrets, sandboxes
-  engineering/    Working in the repo: tools, structure, CI, gaps, speed, checked models
+  engineering/    Working in the repo: tools, structure, tests before a push, gaps, speed, checked models
   projects/       Work in flight: each project folder is its own scratch space
     stale/        Projects that stopped moving before they finished: revived or finished from here
     finished/     The record of shipped work: frozen once a project lands here
@@ -86,7 +86,7 @@ The product has two layers, and its pages follow them ([model.md](product/model.
 | [openapi.md](engineering/openapi.md) | The OpenAPI specs of the broker's plain HTTP and the check every e2e test runs |
 | [structure.md](engineering/structure.md) | Where code goes in every language, the size limits, where media may live, and the check that enforces them |
 | [testing.md](engineering/testing.md) | The test layers (unit, property, integration, end-to-end), the rules and each module's tools |
-| [ci.md](engineering/ci.md) | What runs on GitHub for a pull request and a push, where a Linux job runs, and what to run before you push |
+| [ci.md](engineering/ci.md) | The tests before a push: the hooks, the lanes and what each one runs; and what is left for GitHub, started on purpose |
 | [apple-runner.md](engineering/apple-runner.md) | The Apple workflows on GitHub's macOS runners: what a run does, inputs, signing |
 | [public-release.md](engineering/public-release.md) | Making this repository public: what it publishes, the checks and settings first, the runners' fork guard |
 

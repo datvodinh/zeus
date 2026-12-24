@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+// Starts a release of main (docs/engineering/development.md, Releases): shows what it would say, runs here the tests
+// of everything since the last one, looks for the Mac and Windows runs on GitHub, then dispatches release.yml.
+// start.mjs [--check] [--without-github]. --check starts nothing; --without-github releases without those runs.
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { state } from "../verify/github.mjs";
+import { git, lastTag, repoRoot, uncommitted } from "../verify/lanes.mjs";
+import { parseArgs, verify } from "../verify/verify.mjs";
+
+function main(argv) {
+  const unknown = argv.find((a) => a !== "--check" && a !== "--without-github");
+  if (unknown) throw new Error(`${unknown} is not an option; use --check or --without-github`);
+  const root = repoRoot();
+  git(root, "fetch", "-q", "--tags", "origin", "main");
+  const commit = git(root, "rev-parse", "HEAD");
+  if (commit !== git(root, "rev-parse", "origin/main"))
+    throw new Error("A release is cut from main as it is on GitHub: check out origin/main first");
+  if (uncommitted(root).length > 0)
+    throw new Error("There are files here that are not committed: a release has none");
+
+  const next = execFileSync("node", [join(root, "tools/release/changelog.mjs"), "next"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  console.log(next);
+  if (next.startsWith("Nothing to release")) return;
+  const since = lastTag(root);
+  if (!verify(root, { ...parseArgs([]), since }, commit))
+    throw new Error("Not released: fix what failed first");
+
+  const open = state(root, since, commit).filter((s) => !s.passed);
+  if (open.length > 0 && !argv.includes("--without-github"))
+    throw new Error(
+      `Not released: GitHub has not passed ${open.map((s) => s.lane).join(", ")} for these files. Start the runs once with mise run verify:github --start and release when they pass, or pass --without-github.`,
+    );
+  if (argv.includes("--check")) return console.log("Ready: mise run release starts it.");
+  execFileSync("gh", ["workflow", "run", "release.yml", "--ref", "main"], { cwd: root, stdio: "inherit" });
+  console.log("Started release.yml: gh run watch follows it.");
+}
+
+try {
+  main(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}

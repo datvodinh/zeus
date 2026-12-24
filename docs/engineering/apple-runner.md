@@ -6,25 +6,24 @@ is public. Only standard runners are used: `xcode-27-xlarge` and the other large
 runs at most five macOS jobs at once. `apple.yml` holds at most four of them, in four lanes shared by every run, so
 the fifth is free for a release; a test job waits when its lane is busy ([ci.md](ci.md)).
 
-`apple.yml` runs on every pull request that touches the Apple apps, the core, the wire types, `e2e/apple` or the web
-stack the UI tests start (`e2e/go/webstack`); a pull request that changes only pages (`*.md`) there starts nothing.
-Its jobs:
+`apple.yml` runs only when someone starts it, once the work is finished: `mise run verify:github --start`
+([ci.md](ci.md#one-run-when-the-work-is-ready)). With no input it tests the change: a branch against `main`, and on
+`main` everything since the last release. Its jobs:
 
 - `plan`, on Linux, decides which UI tests run and in how many parts, and gives each macOS job the lane with the
   fewest jobs in it at that moment, so no job waits in one lane while another is empty.
 - `build` runs lint and the unit tests (in its first part), compiles the iPhone/iPad app and the Mac app, and runs
-  the iPhone UI tests. A pull request with the smoke set is one macOS job of about half an hour. Lint and the unit
+  the iPhone UI tests. A change with the smoke set is one macOS job of about half an hour. Lint and the unit
   tests do not stop the build: a failure there fails the job at its last step, after the UI tests ran.
-- `check` runs only for a dispatch with `lint` or `unit`.
+- `check` runs only with `lint` or `unit`.
 
-A fork's pull request runs it once its run is approved, with no secrets: none of its jobs use one. `testflight.yml`
-builds and uploads when a release calls it, or when dispatched.
+None of its jobs use a secret. `testflight.yml` builds and uploads when a release calls it, or when dispatched.
 
 ## Which UI tests a run takes
 
 The whole iPhone suite is about 200 minutes of tests on these runners (a test takes one to three minutes), and the
-account has five Macs. So a pull request runs the classes its change touches, and the whole suite runs weekly on
-`main` (Monday 03:00 Asia/Ho_Chi_Minh, with `ci.yml`'s weekly run) and on `-f full=true`, in six parts.
+account has five Macs. So a run takes the classes the change touches, and the whole suite only with `-f full=true`, in
+six parts.
 
 `tools/affected/apple-tests.sh` reads the changed paths and prints the classes
 (`git diff --name-only origin/main... | tools/affected/apple-tests.sh`):
@@ -34,11 +33,11 @@ account has five Macs. So a pull request runs the classes its change touches, an
 | A test file under `e2e/apple/Tests/` | The classes in that file |
 | A helper under `e2e/apple/Tests/<folder>/` (no class of its own) | Every class in that folder |
 | `apps/apple/App/Sources/Features/<Feature>/` | The classes named after the feature (`Chat` finds `ChatGestureTests`, `ChatLinesTests`), the ones in the test folder of that name, the extras the script lists for it (`MessagesTests` for `Chat`), and the smoke set |
-| Anything else that starts the workflow: shared Swift, the core, `proto/`, the test base classes, the web stack | The smoke set: `SignInTests`, `ProjectsTests`, `ChatTests`, `ThreadTests`, `SettingsTests`, about ten minutes |
+| Anything else of the apple lane ([ci.md](ci.md#lanes)): shared Swift, the core, `proto/`, the test base classes, the web stack | The smoke set: `SignInTests`, `ProjectsTests`, `ChatTests`, `ThreadTests`, `SettingsTests`, about ten minutes |
 | Docs (`*.md`) and the Shared package's unit tests | None: `build` only compiles |
 
 The classes go six to a part, in at most four parts. A change that can reach any screen (the core's contract, the
-design system) should also get a dispatch with `full`. A new feature whose tests carry another name gets a line in
+design system) gets a run with `full` instead. A new feature whose tests carry another name gets a line in
 the script's `also` list.
 
 A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures are
@@ -73,8 +72,9 @@ to the end of its range, and each query takes half a second there.
 3. Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
    a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
-   `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
-   without a window (`simctl bootstatus -b`) and removes any earlier install of the app. A cold boot takes six to
+   `DeskTests`, `WideTests` and `LiveScreenTests` on an 11-inch iPad simulator, the size its design is drawn for. The
+   step first boots the simulator without a window (`simctl bootstatus -b`) and removes any earlier install of the app;
+   when the simulator dies before a test started, it is booted and tried once more. A cold boot takes six to
    seven minutes, and starting it earlier, behind the build or behind the stack's start, saves nothing: on the
    runner's three cores and 7 GB the build took 15 minutes instead of 5 in one try, and the stack's start 9 instead
    of 3 in the other (runs 49956881219 and 49966912564); in a third, behind Postgres, OpenBao and the stack, the
@@ -87,15 +87,16 @@ to the end of its range, and each query takes half a second there.
 
 ## Inputs (manual runs)
 
-`gh workflow run apple.yml --ref <branch>` with no input runs `build` alone, with the whole suite in one job (over
-three hours: use `full` for the whole suite). Each input below narrows it. `apple.yml` can also be called from another workflow (`workflow_call`); nothing calls it yet.
+`gh workflow run apple.yml --ref <branch>` with no input tests the change, with lint and the unit tests. Each input
+below asks for something else, and only `full` and the run with no input count for a release: the run's title says
+which it was.
 
 | Input | Effect |
 | --- | --- |
-| `full` | The whole iPhone suite in six parts, as the weekly run does |
-| `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `DeskTests`, `WideTests` and `LiveScreenTests`. With `mac_pictures`, the boards to take: the files in `e2e/apple/mac/flows/`, e.g. `desk settings` |
+| `full` | The whole iPhone suite in six parts |
+| `only` | `-only-testing` filter, e.g. `AppUITests/InboxTests`: those tests on the iPhone, or with `pad` on the iPad alone. With `mac_pictures`, the boards to take: the files in `e2e/apple/mac/flows/`, e.g. `desk settings` |
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner |
-| `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
+| `pad` | Also runs the iPad's own tests (`DeskTests`, `WideTests` and `LiveScreenTests`), or its screenshots with `shots`. Without it only the iPhone suite runs |
 | `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests |
 | `mac_pictures` | Only the Mac app's pictures, every board in dark and in light, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The run installs agent-desktop when the runner lacks it and sets the display to 1920 by 1080 (a hosted runner starts at 1024 by 768, where the window loses its sidebar). It needs Accessibility and Screen Recording for the runner's process and stops before building when either is missing |
 | `lint` | Only the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`), then the Swift wire types against `proto/` (`mise run //apps/apple:gen:verify`). Nothing is built |
@@ -108,5 +109,4 @@ Dispatch a run about ten seconds after pushing, or it can start on the previous 
 `testflight.yml` and the `apple` job of `release.yml` sign with the certificates and keys in the repository's Actions
 secrets (`APPLE_DIST_P12_*`, `APPLE_PROFILE_*`, `APPLE_DEVELOPER_ID_P12_*`, `APPLE_TEAM_ID`, `ASC_*`). Each job writes
 them to its own temporary folder, imports the certificate into a keychain it makes for the run and deletes both at
-the end. GitHub gives no secret to a workflow started by a fork's pull request, and both workflows start only from a
-dispatch or a push to `main`.
+the end. Both workflows start only from a dispatch, which takes write access to this repository.

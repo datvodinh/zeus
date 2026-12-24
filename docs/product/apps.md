@@ -14,7 +14,7 @@ web app on a desktop for focus (defining a project, reading designs and diffs, d
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | On TestFlight at every version that changes the app |
-| Mac | `apps/apple`, target `AppMac`: the same `App` sources for macOS 26, with what only a Mac has in `App/Sources/App/Mac` | A DMG on each GitHub release ([Apple apps](#apple-apps)). Compiled by `apple.yml` on every pull request that touches it, and seen in the pictures a hosted Mac takes (`docs/engineering/ci.md`, The Mac app's pictures) |
+| Mac | `apps/apple`, target `AppMac`: the same `App` sources for macOS 26, with what only a Mac has in `App/Sources/App/Mac` | A DMG on each GitHub release ([Apple apps](#apple-apps)). Compiled by every run of `apple.yml`, and seen in the pictures a hosted Mac takes (`docs/engineering/ci.md`, The Mac app's pictures) |
 | Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; the desktop app runs it from the broker it chose |
 | Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A shell with one page of its own, Server: it opens the broker you choose and runs the web build that broker serves ([The desktop app](#the-desktop-app)); built, no installer released with it yet |
 | Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |

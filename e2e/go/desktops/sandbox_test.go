@@ -87,7 +87,7 @@ func TestScriptSandbox(t *testing.T) {
 		if th := pausedFor(strict); th.Reason != "No machine can run this script in a sandbox" {
 			t.Fatalf("strict paused %q", th.Reason)
 		}
-		t.Skip("bubblewrap cannot make a sandbox on this computer (unprivileged user namespaces are blocked); the sandboxed half runs in CI")
+		t.Skip("bubblewrap cannot make a sandbox on this computer (unprivileged user namespaces are blocked); the sandboxed half runs in tools/verify/sandbox.sh")
 	}
 
 	// In the sandbox: state hidden, the system read-only, the run's folder writable, no network but the proxy.

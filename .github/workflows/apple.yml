@@ -1,30 +1,15 @@
 name: apple
+# The title says what a run covered; tools/verify/github.mjs reads it before a release.
+run-name: "apple: ${{ inputs.mac_pictures && 'Mac pictures' || inputs.shots && 'screenshots' || inputs.lint && 'lint' || inputs.unit && 'unit tests' || inputs.build_only && 'build only' || inputs.only && format('only {0}', inputs.only) || inputs.full && 'the whole suite' || 'the change' }}"
 
-# On GitHub's macOS runners (free for a public repository; docs/engineering/ci.md): lint, unit tests, the build and
-# the iPhone UI tests a pull request's change touches, against real brokers from the e2e/go web stack. The whole
-# suite runs weekly on main and on a dispatch with full; a dispatch also runs the iPad tests, screenshots or pictures.
+# On GitHub's macOS runners, started by hand, once, when the work is ready (docs/engineering/ci.md): lint, unit tests,
+# the build and the iPhone UI tests the change touches, against real brokers from the e2e/go web stack. The change is
+# the branch's against main, and on main everything since the last release. An input asks for something else.
 on:
-  pull_request:
-    paths:
-      - "apps/apple/**"
-      - "apps/shared/**"
-      - "proto/**"
-      - "e2e/apple/**"
-      - "e2e/go/webstack/**"
-      - "tools/affected/apple-tests.sh"
-      - "tools/affected/apple-again.sh"
-      - "tools/affected/tools-key.sh"
-      - ".github/actions/**"
-      - ".github/workflows/apple.yml"
-      # A page changes no build and no test, and the apps never link the web app's wasm crate.
-      - "!**/*.md"
-      - "!apps/shared/wasm/**"
-  schedule:
-    - cron: "0 20 * * 0" # Monday 03:00 Asia/Ho_Chi_Minh, with ci.yml's weekly run
   workflow_dispatch:
     inputs:
       full:
-        description: "The whole iPhone suite in six parts, as the weekly run does"
+        description: "The whole iPhone suite in six parts"
         type: boolean
         default: false
       only:
@@ -35,7 +20,7 @@ on:
         type: boolean
         default: false
       pad:
-        description: "Also run the iPad tests (or iPad screenshots with shots)"
+        description: "Also run the iPad tests (or iPad screenshots with shots); with only, those tests on the iPad alone"
         type: boolean
         default: false
       build_only:
@@ -54,11 +39,9 @@ on:
         description: "Only the unit tests (swift test in the Shared package): no simulator, no UI test, and no app is opened"
         type: boolean
         default: false
-  workflow_call:
 
 permissions:
   contents: read
-  pull-requests: read
   actions: read
 
 concurrency:
@@ -70,8 +53,8 @@ concurrency:
 # so tests never hold more than four. `queue: max` makes a lane's later jobs wait instead of cancelling each other.
 
 jobs:
-  # Which UI tests run and in how many parts: the classes a pull request's change touches
-  # (tools/affected/apple-tests.sh), every class in six parts for the weekly run and full, else what the inputs say.
+  # Which UI tests run and in how many parts: the classes the change touches (tools/affected/apple-tests.sh), every
+  # class in six parts with full, else what the inputs say.
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -81,23 +64,28 @@ jobs:
       classes: ${{ steps.plan.outputs.classes }}
       ui: ${{ steps.plan.outputs.ui }}
       check_lane: ${{ steps.plan.outputs.check_lane }}
+      checks: ${{ steps.plan.outputs.checks }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0 }
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          FULL: ${{ github.event.inputs.full }}
-          PR: ${{ github.event.pull_request.number }}
+          FULL: ${{ inputs.full }}
+          # Any other input asks for one thing alone.
+          NARROW: ${{ inputs.only != '' || inputs.shots || inputs.mac_pictures || inputs.build_only || inputs.lint || inputs.unit }}
           RUN: ${{ github.run_number }}
         run: |
-          classes="" count=1 ui=true
-          if [ "$EVENT" = schedule ] || [ "$FULL" = true ]; then
+          classes="" count=1 ui=true checks=true
+          if [ "$NARROW" = true ]; then
+            checks=false
+          elif [ "$FULL" = true ]; then
             classes="$(tools/affected/apple-tests.sh --all | tr '\n' ' ')"
             count=6
-          elif [ "$EVENT" = pull_request ]; then
-            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed"
-            classes="$(tools/affected/apple-tests.sh < "$RUNNER_TEMP/changed" | tr '\n' ' ')"
+          else
+            base=origin/main
+            if [ "$GITHUB_REF" = refs/heads/main ]; then base="$(git describe --tags --abbrev=0 --match 'v[0-9]*')"; fi
+            classes="$(git diff --name-only "$base"...HEAD | tools/affected/apple-tests.sh | tr '\n' ' ')"
             n=$(wc -w <<< "$classes")
             # Six classes a part, four parts at most: a part of the smoke set alone tests for about ten minutes.
             count=$(((n + 5) / 6))
@@ -131,11 +119,12 @@ jobs:
             echo "ui=$ui"
             echo "parts=$parts"
             echo "check_lane=$best"
+            echo "checks=$checks"
           } | tee -a "$GITHUB_OUTPUT"
-  # By hand: only lint, or only the unit tests. A pull request runs them in its build job, so it waits for one Mac.
+  # Only lint, or only the unit tests. A run of the change has them in its build job, so it waits for one Mac.
   check:
     needs: plan
-    if: github.event_name == 'workflow_dispatch' && (github.event.inputs.lint == 'true' || github.event.inputs.unit == 'true')
+    if: inputs.lint || inputs.unit
     runs-on: xcode-27
     timeout-minutes: 20
     concurrency:
@@ -158,7 +147,7 @@ jobs:
         run: mise run //apps/apple:test
   build:
     needs: plan
-    if: github.event_name != 'workflow_dispatch' || (github.event.inputs.lint != 'true' && github.event.inputs.unit != 'true')
+    if: ${{ !inputs.lint && !inputs.unit }}
     runs-on: xcode-27
     timeout-minutes: 120
     concurrency:
@@ -172,7 +161,7 @@ jobs:
       PART: ${{ matrix.shard }}
       PARTS: ${{ needs.plan.outputs.count }}
       CLASSES: ${{ needs.plan.outputs.classes }}
-      # A pull request whose change can move no UI test only compiles, as build_only does.
+      # A change that can move no UI test only compiles, as build_only does.
       BUILD_ONLY: ${{ github.event.inputs.build_only == 'true' || needs.plan.outputs.ui == 'false' }}
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
@@ -201,7 +190,7 @@ jobs:
       # the tests did. A failure is kept for the last step, so the build and the UI tests still run.
       - name: SwiftLint
         id: lint
-        if: github.event_name != 'workflow_dispatch' && matrix.shard == 1
+        if: needs.plan.outputs.checks == 'true' && matrix.shard == 1
         continue-on-error: true
         working-directory: apps/apple
         run: |
@@ -209,12 +198,12 @@ jobs:
           mise exec -- ./lint.sh
       - name: The Swift wire types are up to date
         id: wire
-        if: github.event_name != 'workflow_dispatch' && matrix.shard == 1
+        if: needs.plan.outputs.checks == 'true' && matrix.shard == 1
         continue-on-error: true
         run: mise run //apps/apple:gen:verify
       - name: The Shared package's unit tests
         id: unit
-        if: github.event_name != 'workflow_dispatch' && matrix.shard == 1
+        if: needs.plan.outputs.checks == 'true' && matrix.shard == 1
         continue-on-error: true
         run: mise run //apps/apple:test
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -222,7 +211,7 @@ jobs:
         with:
           path: apps/apple/Shared/CoreFFI.xcframework
           key: coreffi-${{ hashFiles('apps/shared/**', 'proto/**') }}
-      # Saved by the weekly run on main (the last step but one), so what it holds is at most a week old.
+      # Saved by a run on main (the last step but one), the only one a branch can read.
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: env.BUILD_ONLY != 'true'
         with:
@@ -269,9 +258,8 @@ jobs:
           phone=$(sim iPhone)
           # The design is drawn for a 402-point iPhone, so its pictures are taken on one.
           if [ "$IN_SHOTS" = "true" ]; then small=$(sim 'iPhone [0-9]+ Pro$'); phone=${small:-$phone}; fi
-          # The iPad tests are written for the three-column layout, which needs a 13-inch iPad: on a smaller one the
-          # inspector and the Approvals settings are behind a button and the tests do not find them.
-          pad=$(sim 'iPad.*13-inch')
+          # The iPad's design is drawn for an 11-inch one (1210 by 834 points), which has room for the three columns.
+          pad=$(sim 'iPad Pro 11-inch')
           [ -n "$pad" ] || pad=$(sim iPad)
           [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this runner: building and testing the Mac app only"
           echo "PHONE=$phone" >> "$GITHUB_ENV"
@@ -334,7 +322,7 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
-        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && github.event.inputs.mac_pictures != 'true'
+        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && !inputs.mac_pictures && !(inputs.pad && inputs.only)
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -414,10 +402,25 @@ jobs:
             only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
             [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
           fi
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
-            -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
-            -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
-            | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
+          limits="$LIMITS"
+          if [ "$IN_SHOTS" = "true" ]; then
+            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+          fi
+          run() {
+            # shellcheck disable=SC2086 # one word a test or a limit
+            TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
+              -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
+              -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 \
+              | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
+          }
+          run && exit 0
+          # The iPad's simulator dies before its first test as the iPhone's does above: one more boot then too.
+          if grep -q "^Test Case" "$RUNNER_TEMP/test-pad.log"; then exit 1; fi
+          echo "::warning::The simulator died before any test started: booting it and running the tests once more"
+          rm -rf "$RUNNER_TEMP/pad.xcresult"
+          xcrun simctl shutdown "$PAD" 2>/dev/null || true
+          xcrun simctl bootstatus "$PAD" -b > /dev/null || true
+          run
       - name: Mac pictures want a desktop-sized display (a runner starts at 1024 by 768, where the sidebar folds away)
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
@@ -467,7 +470,7 @@ jobs:
             ${{ runner.temp }}/test-*.log
           retention-days: 5
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: always() && github.event_name == 'schedule' && matrix.shard == 1 && steps.stack.outcome == 'success'
+        if: always() && github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.stack.outcome == 'success'
         with:
           path: |
             ~/.cache/go-build

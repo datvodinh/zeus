@@ -12,12 +12,13 @@ import (
 )
 
 // boardWorker publishes a page that keeps rows and writes its first row; on "count" a script of the run changes the
-// rows with the daemon's command; another thread's write is refused.
+// rows with the daemon's command; another thread reads them, and its write is refused.
 const boardWorker = `{"rules":[
  {"match":["count: board"],"steps":[
    {"tool":"Bash","input":{"command":"\"$DAEMON_BIN\" artifact rows board -set count=3 -delete ship","description":"Count"}},
    {"text":"Counted."}]},
  {"match":["start: poke"],"steps":[
+   {"mcp":"artifact_rows","args":{"artifact":"board"}},
    {"mcp":"artifact_rows","args":{"artifact":"board","set":{"ship":"never"}}},
    {"text":"Tried."}]},
  {"match":["start: board"],"steps":[
@@ -29,7 +30,7 @@ const boardWorker = `{"rules":[
 
 // T4.2: a live page's rows: the agent writes them with artifact_rows, the app reads and changes them as the page's
 // bridge does and every app hears the record again, a script of the run changes them with "daemon artifact rows",
-// another thread's write is refused, and the content host serves the bridge's script.
+// another thread reads them and its write is refused, and the content host serves the bridge's script.
 func TestALivePageKeepsRowsEveryoneChanges(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Content: true})
 	_, app := b.Owner()
@@ -81,8 +82,12 @@ func TestALivePageKeepsRowsEveryoneChanges(t *testing.T) {
 
 	other := kit.StartThread(t, app, pr.Id, "start: poke")
 	kit.WaitFinished(t, app, other.Id, 1)
-	if w := mcpCalls(m, "artifact_rows"); len(w) != 2 || w[1]["is_error"] != true || !strings.Contains(w[1]["result"].(string), "changed by the thread that made it") {
-		t.Fatalf("another thread's artifact_rows: %v", w)
+	w := mcpCalls(m, "artifact_rows")
+	if len(w) != 3 || w[1]["is_error"] == true || !strings.Contains(w[1]["result"].(string), "count") {
+		t.Fatalf("another thread reads the rows: %v", w)
+	}
+	if w[2]["is_error"] != true || !strings.Contains(w[2]["result"].(string), "changed by the thread that made it") {
+		t.Fatalf("another thread's write: %v", w[2])
 	}
 
 	st, h, js := fetch(t, loopback, b.ContentURL+"/lib/bridge.js")
