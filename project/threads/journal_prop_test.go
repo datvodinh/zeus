@@ -125,6 +125,9 @@ func (s *story) steps() map[string]func() func() {
 			lines, heard := 1+s.one("lines", 6), s.one("heard", 4) > 0
 			return func() { c.post(lines, heard) }
 		}),
+		"reset": func() func() {
+			return func() { s.w.side.Hub.ReplacePaused(s.w.ctx) }
+		},
 		"beat":     now(s.beat),
 		"away":     now((*pc).away),
 		"back":     now((*pc).back),
@@ -272,9 +275,13 @@ func (s *story) at(machine string) *pc {
 func (s *story) beat(c *pc) {
 	last, had := s.last()
 	over := had == c && slices.Contains([]string{"finished", "failed"}, s.w.run(last).State)
+	was := s.w.thread(s.thread).InTurn
 	c.beat()
 	if over && c.d != nil && !slices.Contains(c.runs(), last) {
 		s.missed[last]++
+	}
+	if run, err := s.w.q.ActiveRunForThread(s.w.ctx, s.thread); err == nil && run.ID == c.run && was && !c.left && c.mind().some() && !s.w.thread(s.thread).InTurn {
+		s.fail("a heartbeat ended a turn that the agent on %s has not ended", c.id)
 	}
 	s.beaten = c
 }

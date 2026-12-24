@@ -334,6 +334,25 @@ func TestAHeartbeatEndsATurnThatIsOver(t *testing.T) {
 	}
 }
 
+// Bug: a heartbeat that came before the first line of a thread's next stay took the end of the last stay for its own, and
+// the thread was shown as done, and the coordinator told so, while its agent began.
+func TestAHeartbeatBeforeAStayHasBegunEndsNothing(t *testing.T) {
+	w := durableWorld(t)
+	th, c := w.agentAtWork()
+	c.end("limited")
+	c.post(100, true)
+	w.side.Hub.ReplacePaused(w.ctx)
+	for c.hear() {
+	}
+	c.beat()
+	if t := w.thread(th); !t.InTurn || t.State != "working" {
+		w.t.Errorf("the thread is %s, in turn %v", t.State, t.InTurn)
+	}
+	if kinds := w.wakeKinds(); slices.Contains(kinds, "thread.idle") {
+		t.Errorf("the coordinator hears %v", kinds)
+	}
+}
+
 func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
 	w := durableWorld(t)
 	th, c := w.agentAtWork()

@@ -453,7 +453,8 @@ func (s *Hub) tend(ctx context.Context, r store.Run) {
 	if len(j.Mail) > 0 {
 		s.sendMail(ctx, r)
 	}
-	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil && j.N > 0 {
+	// Before its first line the journal still says how the stay before it ended.
+	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil && s.Journals.Began(ctx, r.ThreadID, r.ID) {
 		s.inStep(ctx, r, t, j, false)
 	}
 }
