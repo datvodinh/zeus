@@ -39,7 +39,7 @@ private struct Sent: View {
     var post: Outbox.Item?
 
     var body: some View {
-        if !files.isEmpty { SentFiles(project: m.project, files: files, waits: post != nil && post?.state != .failed) }
+        if !files.isEmpty { SentFiles(project: m.project, files: files, waits: post != nil) }
         if !m.text.isEmpty || files.isEmpty { Mine(m: m, marks: marks, quote: quote, post: post) }
         if let post { PostLine(post: post) }
     }

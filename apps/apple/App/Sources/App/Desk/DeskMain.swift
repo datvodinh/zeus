@@ -62,7 +62,7 @@ private struct DeskFirstRun: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                Nothing("Start your first project", mood: .hello, item: "bulb") {
+                Nothing("Start your first project", mood: .hello, item: "bulb", place: .bare) {
                     Button("New Project") { nav.newProject = true }.buttonStyle(.main).accessibilityIdentifier("first-new-project")
                 }
                 .padding(.top, Kit.pick(40, pad: 60, mac: 72))

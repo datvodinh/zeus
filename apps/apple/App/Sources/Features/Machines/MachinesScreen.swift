@@ -51,7 +51,7 @@ private struct MachineGrid: View {
         let fleet = client.fleet()
         let paired = fleet.machines.filter { $0.status != "revoked" }
         let all = paired.filter { !Later.shared.isOut($0.id) }
-        Loading(ready: fleet.loaded, failed: client.loadFailure("your machines", loaded: fleet.loaded, model: model)) {
+        Loading(ready: fleet.loaded, failed: client.loadFailure("your machines", loaded: fleet.loaded, model: model, place: .rest)) {
             if all.isEmpty { empty } else { tiles(all) }
         } skeleton: {
             MachineBones()
@@ -61,7 +61,7 @@ private struct MachineGrid: View {
     }
 
     private var empty: some View {
-        Nothing("No machines yet", item: "laptop") {
+        Nothing("No machines yet", item: "laptop", place: .rest) {
             Button("Add a Machine") { nav.addMachine = true }.buttonStyle(.main).accessibilityIdentifier("add-machine-zero")
         }
         .screen()

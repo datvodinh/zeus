@@ -28,7 +28,7 @@
         var body: some View {
             Page {
                 VStack(spacing: 14) {
-                    Face(size: 104, seat: .large)
+                    Face(size: 104)
                     Text(model.authState?.called ?? "")
                         .words(.title)
                         .foregroundStyle(Theme.text)

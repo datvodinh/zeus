@@ -69,7 +69,8 @@ struct PlanPanel: View {
             if done {
                 Image(systemName: "checkmark").font(.drawn(Kit.pick(15, pad: 14, mac: 11), .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
             } else if now, tv.thread?.phase() == .busy {
-                Face(look, doing: Work(words: step.text), size: Kit.pick(34, pad: 30, mac: 24)).padding(.vertical, -6)
+                Face(look, mood: Work(words: step.text).mood, size: Kit.pick(34, pad: 30, mac: 24))
+                    .padding(EdgeInsets(top: -6, leading: 0, bottom: -6, trailing: -4))
             }
         }
         .padding(.horizontal, Kit.pick(20, pad: 12, mac: 10))

@@ -10,7 +10,7 @@ struct AgendaScreen: View {
 
     var body: some View {
         let list = ScheduleStore.shared.list("")
-        Loading(ready: list != nil, failed: client.loadFailure("the Agenda", loaded: list != nil, model: model)) {
+        Loading(ready: list != nil, failed: client.loadFailure("the Agenda", loaded: list != nil, model: model, place: .rest)) {
             if let list, !list.isEmpty {
                 TimelineView(.everyMinute) { _ in
                     let now = Fmt.nowMs()
@@ -38,7 +38,8 @@ struct AgendaScreen: View {
     private var empty: some View {
         let off = client.fleet().hostsOff
         return Nothing(
-            off.isEmpty ? "Nothing is scheduled" : Fmt.offline(off), mood: off.isEmpty ? .ready : .sleep, item: off.isEmpty ? "mug" : nil
+            off.isEmpty ? "Nothing is scheduled" : Fmt.offline(off), mood: off.isEmpty ? .ready : .sleep, item: off.isEmpty ? "mug" : nil,
+            place: .rest
         ) {
             Button("New Schedule", action: add).buttonStyle(.main).accessibilityIdentifier("new-schedule-zero")
         }

@@ -11,30 +11,31 @@ struct PhoneRoot: View {
 
     var body: some View {
         @Bindable var nav = nav
+        let waiting = client.inbox().waiting
         TabView(selection: $nav.tab) {
             Tab(value: PhoneTab.projects) {
                 PhoneStack(tab: .projects) { ProjectsScreen() }
             } label: {
-                Image(systemName: "bubble.left.and.bubble.right")
+                TabIcon.image("chats")
             }
             .accessibilityLabel("Projects")
             Tab(value: PhoneTab.inbox) {
                 PhoneStack(tab: .inbox) { InboxScreen() }
             } label: {
-                Image(systemName: "tray")
+                TabIcon.image("inbox", count: waiting)
             }
             .accessibilityLabel("Inbox")
-            .badge(client.inbox().waiting)
+            .accessibilityValue("\(waiting) waiting", isEnabled: waiting > 0)
             Tab(value: PhoneTab.agenda) {
                 PhoneStack(tab: .agenda) { AgendaScreen() }
             } label: {
-                Image(systemName: "calendar")
+                TabIcon.image("calendar")
             }
             .accessibilityLabel("Agenda")
             Tab(value: PhoneTab.machines) {
                 PhoneStack(tab: .machines) { MachinesScreen() }
             } label: {
-                Image(systemName: "desktopcomputer")
+                TabIcon.image("monitor")
             }
             .accessibilityLabel("Machines")
             Tab(value: PhoneTab.search, role: .search) {
@@ -46,7 +47,6 @@ struct PhoneRoot: View {
             .tabViewSearchActivation(.searchTabSelection)
         #endif
         .tint(Theme.text)
-        .modifier(BadgeColors())
         .modifier(WarmTabs())
         .environment(\.youSpace, you)
         .modifier(AccountCover(space: you))
@@ -70,20 +70,6 @@ struct PhoneStack<Home: View>: View {
         }
         .environment(\.phoneTab, tab)
         .environment(\.zoomSpace, zoom)
-    }
-}
-
-private struct BadgeColors: ViewModifier {
-    func body(content: Content) -> some View {
-        #if os(iOS)
-            content.onChange(of: Appearance.shared.accent, initial: true) { _, _ in
-                let item = UITabBarItem.appearance()
-                item.badgeColor = UIColor(Theme.accent)
-                item.setBadgeTextAttributes([.foregroundColor: UIColor(Theme.onAccent)], for: .normal)
-            }
-        #else
-            content
-        #endif
     }
 }
 

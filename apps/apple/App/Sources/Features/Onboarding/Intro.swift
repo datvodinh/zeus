@@ -14,17 +14,29 @@ struct Intro<Foot: View>: View {
     @ViewBuilder let foot: Foot
 
     var body: some View {
-        let face: CGFloat = Kit.pick(270, pad: 270, mac: 250)
-        VStack(spacing: Kit.pick(0, pad: 28, mac: 24)) {
-            ViewThatFits(in: .vertical) {
-                hello(face)
-                hello(face * 0.62)
-                ScrollView { hello(0) }
+        Group {
+            if Kit.wide {
+                VStack(spacing: Kit.pick(28, pad: 28, mac: 24)) {
+                    greeting.frame(maxWidth: .infinity)
+                    IntroFoot(error: error) { foot }
+                }
+            } else {
+                Lifted(low: 218) {
+                    greeting
+                    IntroFoot(error: error) { foot }
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: Kit.wide ? nil : .infinity)
-            IntroFoot(error: error) { foot }
         }
         .modifier(IntroPage(id: id, back: back))
+    }
+
+    private var greeting: some View {
+        let face: CGFloat = Kit.pick(270, pad: 270, mac: 250)
+        return ViewThatFits(in: .vertical) {
+            hello(face)
+            hello(face * 0.62)
+            ScrollView { hello(0) }
+        }
     }
 
     private func hello(_ face: CGFloat) -> some View {

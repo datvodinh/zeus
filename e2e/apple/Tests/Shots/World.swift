@@ -25,11 +25,11 @@ extension Broker {
             others.append(try await project(name, extra: ["avatar": look]))
         }
         try await coordinator(WorldScripts.coordinator)
-        let machine = { (name: String) in
-            try await self.machine(name, scenario: WorldScripts.worker, hostScripts: true, repos: ["acme/web"])
-        }
-        try await machine("mac-studio")
-        try await machine("linux-02")
+        let studio = try await machine(
+            "mac-studio", scenario: WorldScripts.worker, hostScripts: true, repos: ["acme/web"], hostScreen: true)
+        try await stepUp()
+        _ = try? await self.do(["machineDecide": ["machine": studio, "decision": "update", "hostScreen": true]])
+        try await machine("linux-02", scenario: WorldScripts.worker, hostScripts: true, repos: ["acme/web"])
 
         for (words, wait) in [
             ("Make me charts for Q4", 9.0), ("Update the docs", 4), ("Rename it and push", 8),
@@ -46,8 +46,6 @@ extension Broker {
         try await schedules(billing, others)
         try await connections()
 
-        let waiting = try await self.do(["setupCodeCreate": ["name": "mac-mini", "role": "computer"]])
-        try await pair((waiting["setupCode"] as? JSON)?["code"] as? String ?? "", name: "mac-mini")
         try await self.machine("windows-pc", scenario: WorldScripts.worker)
         try await turnOff("windows-pc")
 
@@ -56,6 +54,12 @@ extension Broker {
         for t in list { if let id = t["id"] as? String, let title = t["title"] as? String { threads[title] = id } }
         print("SHOTS: threads \(list.map { "\($0["title"] ?? "") \($0["state"] ?? "")" })")
         return World(billing: billing, threads: threads)
+    }
+
+    /// A machine that asks to join; its code runs out after some minutes, so a walk makes it when it needs it.
+    func asksToJoin(_ name: String) async throws {
+        let made = try await self.do(["setupCodeCreate": ["name": name, "role": "computer"]])
+        try await pair((made["setupCode"] as? JSON)?["code"] as? String ?? "", name: name)
     }
 
     private func schedules(_ billing: String, _ others: [String]) async throws {

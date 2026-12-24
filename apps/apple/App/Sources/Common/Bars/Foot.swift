@@ -23,16 +23,14 @@ struct FootButtons<Buttons: View>: View {
 
 struct AboveHome: ViewModifier {
     var low: CGFloat = 0
-    @State private var home = true
 
     func body(content: Content) -> some View {
-        content
-            .padding(.bottom, home ? -low : 14 - low / 2)
-            .background {
-                GeometryReader { box in
-                    Color.clear.onAppear { home = box.safeAreaInsets.bottom > 0 }
-                }
-            }
+        #if os(iOS)
+            let up = KeyboardWatch.shared.up
+            content.padding(.bottom, up ? 10 : HomeBar.high > 0 ? -low : 14 - low / 2).animation(.keyboard, value: up)
+        #else
+            content.padding(.bottom, 14 - low / 2)
+        #endif
     }
 }
 

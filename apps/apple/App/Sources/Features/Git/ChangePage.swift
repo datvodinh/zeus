@@ -40,7 +40,7 @@ struct ChangePage: View {
                         ChangeHead(change: change, pull: pull, title: pull?.title ?? thread?.title ?? "", justMerged: stage == .merged)
                     }
                     if !change.loaded, !change.error.isEmpty {
-                        Trouble(words: change.error) { await change.again(client) }.frame(maxWidth: .infinity).padding(.top, 40)
+                        Trouble(words: change.error, place: .bare) { await change.again(client) }.padding(.top, 40)
                     } else if !change.loaded {
                         ChangeBones(head: pull == nil && thread == nil)
                     } else if change.files.isEmpty {
@@ -55,7 +55,7 @@ struct ChangePage: View {
                     }
                 }
                 .overlayPreferenceValue(HeldLines.Key.self) { held in
-                    if let held { LinesMenu(held: held, thread: change.thread(client)) }
+                    if let held { LinesMenu(held: held, thread: change.thread(client)).onChange(of: stage) { _, _ in held.close() } }
                 }
                 .padding(.horizontal, ground == .pane ? 10 : Kit.pick(16, pad: 28, mac: 28))
                 .padding(.top, ground == .pane ? 8 : Kit.pick(2, pad: 8, mac: 12))

@@ -93,7 +93,7 @@ struct Under<Content: View>: View {
 
     var body: some View {
         content
-            .font(.role(.small, .medium))
+            .words(.small)
             .foregroundStyle(Theme.text2)
             .lineLimit(1)
             .padding(.leading, theirs ? 18 : 0)

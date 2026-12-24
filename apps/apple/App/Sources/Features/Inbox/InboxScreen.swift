@@ -15,7 +15,9 @@ struct InboxScreen: View {
         let items = inbox.items
         let found = nav.inboxItem.flatMap { id in items.first { $0.isNamed(id) } }
         let shown = found ?? items.first
-        Loading(ready: inbox.loaded, failed: client.loadFailure("the Inbox", loaded: inbox.loaded, model: model)) {
+        let bar = BarName(name: "Inbox", plain: true)
+        let place: NothingPlace = Kit.wide ? .middle : .rest
+        Loading(ready: inbox.loaded, failed: client.loadFailure("the Inbox", loaded: inbox.loaded, model: model, place: place, bar: bar)) {
             if let shown {
                 TimelineView(.periodic(from: .now, by: 30)) { _ in
                     if Kit.wide {
@@ -25,10 +27,10 @@ struct InboxScreen: View {
                     }
                 }
             } else {
-                Nothing("Nothing needs you", mood: .sleep).region("inbox-clear").bar(BarName(name: "Inbox", plain: true))
+                Nothing("Nothing needs you", mood: .sleep, place: place).region("inbox-clear").bar(bar)
             }
         } skeleton: {
-            ThreadBones().bar(BarName(name: "Inbox", plain: true))
+            ThreadBones().bar(bar)
         }
         .screen()
         .tabPage()

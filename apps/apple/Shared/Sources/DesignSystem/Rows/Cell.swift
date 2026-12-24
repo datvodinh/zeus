@@ -46,22 +46,28 @@ public struct Cell<Right: View>: View {
     }
 
     private var row: some View {
-        HStack(spacing: Kit.pick(12, pad: 12, mac: 10)) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(label)
-                    .words(mono ? .code : bold ? .strong : .body)
-                    .foregroundStyle(danger ? Theme.danger : Theme.text)
-                    .lineLimit(1)
-                if !sub.isEmpty {
-                    Text(sub).words(.sub).foregroundStyle(Theme.text2).lineLimit(2)
+        let roomy = TextScale.shared.roomy
+        let gap: CGFloat = Kit.pick(12, pad: 12, mac: 10)
+        return HStack(spacing: gap) {
+            Sides(gap: gap, stacks: roomy) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(label)
+                        .words(mono ? .code : bold ? .strong : .body)
+                        .foregroundStyle(danger ? Theme.danger : Theme.text)
+                        .lineLimit(roomy ? 3 : 1)
+                    if !sub.isEmpty {
+                        Text(sub)
+                            .words(.sub)
+                            .foregroundStyle(Theme.text2)
+                            .lineLimit(roomy ? 4 : 2)
+                            .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    }
                 }
+                right
+                    .font(.role(.body))
+                    .foregroundStyle(Theme.text2)
+                    .lineLimit(1)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            right
-                .font(.role(.body))
-                .foregroundStyle(Theme.text2)
-                .lineLimit(1)
-                .layoutPriority(0.5)
             if chevron { Chevron() }
         }
         .row()

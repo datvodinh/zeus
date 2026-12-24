@@ -39,6 +39,7 @@ final class PhoneShotsTests: WorldCase {
         app.swipeDown()
         shot("chatUp")
         go("scroll-to-bottom")
+        go("question-fold")
         go("composer-plus")
         shot("chatAttach")
         if go("attach-model") {
@@ -46,7 +47,7 @@ final class PhoneShotsTests: WorldCase {
             shot("model", after: 2)
             leave()
         }
-        hold("coordinator-message", "Files")
+        holdWords("The plan and the list")
         shot("chatMenu")
         if go("message-reply") {
             shot("chatReply")
@@ -119,10 +120,19 @@ final class PhoneShotsTests: WorldCase {
         shot("threadScreen", after: 3)
         if go("open-screen") {
             shot("live", after: 4)
-            try await broker.stepUp()
+            leave()
+        }
+
+        home("Machines")
+        go("machines-tab-machines")
+        if go("machine-card", "mac-studio"), go("machine-screen") {
+            shot("screenOff", after: 2)
+            if one("desktop-open").exists { go("desktop-open") }
+            for _ in 0..<40 where !one("desktop-control").isEnabled { rest(1) }
             if go("desktop-control") {
                 shot("control", after: 4)
                 if go("control-keyboard") { shot("controlKeys") }
+                go("control-keyboard")
                 go("hand-back")
             }
         }
@@ -134,14 +144,14 @@ final class PhoneShotsTests: WorldCase {
         threads()
         go("overview-files")
         comes("files-list")
-        if go("library-tile", "refund-plan") {
+        if go("file-row", "refund-plan") {
             shot("file", after: 2)
             go("file-more")
             shot("fileMore")
             outside()
             leave()
         }
-        if go("library-tile", "refunds.csv") {
+        if go("file-row", "refunds.csv") {
             shot("table", after: 2)
             leave()
         }
@@ -150,13 +160,13 @@ final class PhoneShotsTests: WorldCase {
         for (title, board) in [
             ("Q4 plan", "artifact"), ("Weekly signups", "artifactChart"), ("Refund flow", "artifactDiagram"), ("Regions", "artifactTable"),
             ("Launch shots", "artifactMedia")
-        ] where go("library-tile", title, 5) {
+        ] where go("artifact-open", title, 5) {
             shot(board, after: 2)
             leave()
         }
         if go("all-files") {
             shot("allFiles", after: 2)
-            go("files-folder", "receipts")
+            go("file-folder", "receipts")
             shot("filesFolder")
         }
 
@@ -181,6 +191,7 @@ final class PhoneShotsTests: WorldCase {
     }
 
     func test4InboxAgendaAndMachines() async throws {
+        try await broker.asksToJoin("mac-mini")
         try await launch()
         comes("project-row", "", 30)
         home("Inbox")
@@ -193,6 +204,8 @@ final class PhoneShotsTests: WorldCase {
         shot("agenda", after: 2)
         app.swipeUp()
         shot("agendaEnd")
+        app.swipeDown()
+        rest(1.5)
         if go("agenda-row", "Nightly backup") {
             shot("schedule", after: 2)
             go("schedule-more")
@@ -262,7 +275,8 @@ final class PhoneShotsTests: WorldCase {
             shot("settings-\(page)")
             if page == "backup", go("backup-on") {
                 shot("phrase", after: 2)
-                leave()
+                go("phrase-saved")
+                rest(1)
             }
             leave()
         }

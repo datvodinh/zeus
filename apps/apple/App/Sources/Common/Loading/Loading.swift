@@ -7,16 +7,19 @@ struct LoadFailure {
     var title: String
     var retry: @MainActor () async -> Void
     var offline = false
+    var place = NothingPlace.high
+    var bar: BarName?
 }
 
 struct Trouble: View {
     let words: String
     var offline = false
+    var place = NothingPlace.high
     let retry: @MainActor () async -> Void
     @State private var busy = false
 
     var body: some View {
-        Nothing(words, mood: offline ? .offline : .error) {
+        Nothing(words, mood: offline ? .offline : .error, place: place) {
             Button("Try Again") {
                 busy = true
                 Task {
@@ -56,7 +59,7 @@ struct Loading<Content: View, Bones: View>: View {
             if shown == .content {
                 content.transition(.opacity)
             } else if let failed {
-                Trouble(words: failed.title, offline: failed.offline, retry: failed.retry).transition(.opacity)
+                trouble(failed).transition(.opacity)
             } else if shown == .bones {
                 bones
                     .allowsHitTesting(false)
@@ -85,16 +88,21 @@ struct Loading<Content: View, Bones: View>: View {
             }
         }
     }
+
+    @ViewBuilder private func trouble(_ failed: LoadFailure) -> some View {
+        let page = Trouble(words: failed.title, offline: failed.offline, place: failed.place, retry: failed.retry)
+        if let bar = failed.bar { page.bar(bar) } else { page }
+    }
 }
 
 extension Client {
-    func loadFailure(_ what: String, loaded: Bool, model: AppModel) -> LoadFailure? {
+    func loadFailure(_ what: String, loaded: Bool, model: AppModel, place: NothingPlace = .high, bar: BarName? = nil) -> LoadFailure? {
         guard !loaded, model.debugState == "error" || (connection == .offline && attempts >= 3) else { return nil }
         let retry: @MainActor () async -> Void = { [weak self] in
             guard model.debugState != "error" else { return }
             self?.retryNow()
         }
-        if !Connectivity.shared.pathOK { return LoadFailure(title: "You\u{2019}re offline", retry: retry, offline: true) }
-        return LoadFailure(title: "Couldn\u{2019}t load \(what)", retry: retry)
+        if !Connectivity.shared.pathOK { return LoadFailure(title: "You\u{2019}re offline", retry: retry, offline: true, place: place, bar: bar) }
+        return LoadFailure(title: "Couldn\u{2019}t load \(what)", retry: retry, place: place, bar: bar)
     }
 }

@@ -8,6 +8,7 @@ struct ProjectsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    @AppStorage("gettingStarted") private var started = ""
     @State private var touching = false
     @State private var shown: [String] = []
 
@@ -38,21 +39,35 @@ struct ProjectsScreen: View {
     private var streams: [String] { model.projects.map { Streams.chat($0.id) } }
 
     private var empty: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                Nothing("Start your first project", mood: .hello, item: "bulb") {
-                    Button("New Project") { nav.newProject = true }
-                        .buttonStyle(.main)
-                        .accessibilityIdentifier("new-project-zero")
+        ZStack {
+            if started.isEmpty {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        hello(.bare).padding(.top, 40).padding(.bottom, 48)
+                        GettingStarted()
+                        ArchivedEntry()
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.top, 40)
-                .padding(.bottom, 48)
-                GettingStarted()
-                ArchivedEntry()
+                .transition(.opacity)
+            } else {
+                VStack(spacing: 0) {
+                    hello(.rest)
+                    ArchivedEntry()
+                }
+                .transition(.opacity)
             }
-            .frame(maxWidth: .infinity)
         }
+        .animation(.settle, value: started.isEmpty)
         .region("first-run")
+    }
+
+    private func hello(_ place: NothingPlace) -> some View {
+        Nothing("Start your first project", mood: .hello, item: "bulb", size: 220, place: place) {
+            Button("New Project") { nav.newProject = true }
+                .buttonStyle(.main)
+                .accessibilityIdentifier("new-project-zero")
+        }
     }
 
     private var rows: some View {
@@ -123,7 +138,7 @@ extension AppModel {
         guard !projectsLoaded, projectsError != nil else { return nil }
         let retry: @MainActor () async -> Void = { await self.retryProjects() }
         return Connectivity.shared.pathOK
-            ? LoadFailure(title: "Couldn\u{2019}t load your projects", retry: retry)
-            : LoadFailure(title: "You\u{2019}re offline", retry: retry, offline: true)
+            ? LoadFailure(title: "Couldn\u{2019}t load your projects", retry: retry, place: .rest)
+            : LoadFailure(title: "You\u{2019}re offline", retry: retry, offline: true, place: .rest)
     }
 }

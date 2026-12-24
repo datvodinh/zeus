@@ -77,7 +77,7 @@ private struct FeedTurn: View {
     let asking: Set<String>
 
     var body: some View {
-        VStack(alignment: .leading, spacing: FeedStack<EmptyView>.gap) {
+        Group {
             if MessageActions.shared.waits(turn.id) {
                 DeletedLine(id: turn.id, theirs: !turn.isYours)
             } else {

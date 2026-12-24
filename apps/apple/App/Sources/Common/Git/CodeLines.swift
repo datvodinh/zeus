@@ -2,6 +2,10 @@ import AppRules
 import DesignSystem
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var lineRoom: CGFloat = 0
+}
+
 struct LineScroll<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var width: CGFloat = 0
@@ -11,6 +15,7 @@ struct LineScroll<Content: View>: View {
             VStack(alignment: .leading, spacing: 0) { content }
                 .fixedSize(horizontal: true, vertical: false)
                 .frame(minWidth: width, alignment: .leading)
+                .environment(\.lineRoom, width)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
@@ -41,6 +46,7 @@ struct CodeLines: View {
 }
 
 struct CodeLine: View {
+    @Environment(\.lineRoom) private var room
     let line: PatchLine
     var plain = false
     let gutter: CGFloat
@@ -78,7 +84,7 @@ struct CodeLine: View {
         .tracking(size * -0.02)
         .lineLimit(1)
         .frame(maxWidth: .infinity, minHeight: Self.high, maxHeight: Self.high, alignment: .leading)
-        .background(held ? Theme.lens : line.kind == .add ? Theme.fill : .clear)
+        .background(alignment: .leading) { (held ? Theme.lens : line.kind == .add ? Theme.fill : .clear).frame(minWidth: room) }
         .overlay(alignment: .leading) { if held { Theme.text.frame(width: 3) } }
     }
 }

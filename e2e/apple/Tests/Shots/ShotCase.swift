@@ -50,12 +50,17 @@ class ShotCase: AppCase {
         one(id, label).press(forDuration: 0.9)
     }
 
+    func holdWords(_ words: String) {
+        let line = said(words)
+        if line.waitForExistence(timeout: 10) { line.press(forDuration: 0.9) } else { print("SHOTS: no words \(words): \(screen())") }
+    }
+
     func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
 
     /// Closes an open menu.
     func outside() {
         at(0.5, 0.03).tap()
-        rest(0.6)
+        rest(1.5)
     }
 
     /// Goes back until the tab bar shows, as many times as the walk is deep.
@@ -87,6 +92,7 @@ class WorldCase: ShotCase {
 
     private static var kept: Kept?
     var world: World { Self.kept?.world ?? World() }
+    override var arguments: [String] { ["-gettingStarted", "done"] }
 
     override func setUp() async throws {
         if let kept = Self.kept {

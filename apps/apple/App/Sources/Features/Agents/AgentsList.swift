@@ -10,7 +10,7 @@ struct AgentsList: View {
 
     var body: some View {
         let list = model.agents(client)
-        Loading(ready: list != nil, failed: client.loadFailure("your agents", loaded: list != nil, model: model)) {
+        Loading(ready: list != nil, failed: client.loadFailure("your agents", loaded: list != nil, model: model, place: .rest)) {
             if Kit.wide { AgentTable(list: list ?? []) } else { rows(list ?? []) }
         } skeleton: {
             RowBones(groups: [2, 3])

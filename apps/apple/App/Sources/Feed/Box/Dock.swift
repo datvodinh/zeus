@@ -29,7 +29,7 @@ private struct DockLow: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
             let up = KeyboardWatch.shared.up
-            content.padding(.bottom, Kit.pick(up ? 8 : -10, pad: up ? 8 : 0, mac: 0)).animation(.keyboard, value: up)
+            content.padding(.bottom, up ? 8 : Kit.pick(HomeBar.high > 0 ? -10 : 14, pad: 0, mac: 0)).animation(.keyboard, value: up)
         #else
             content.padding(.bottom, pane ? 8 : 16)
         #endif

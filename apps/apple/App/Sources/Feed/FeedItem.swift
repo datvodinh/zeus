@@ -16,15 +16,17 @@ struct FeedItem: View, Equatable {
     }
 
     var body: some View {
-        if turn.isYours, !isNote {
-            Yours(turn: turn)
-        } else {
-            switch turn {
-            case .item(let it): item(it)
-            case .calls(let id, let entries): Steps(id: id, entries: entries, live: live)
-            case .threads(_, let threads): StartedThreads(threads: threads, asking: asking)
-            case .time(_, let at, let first): TimeLine(at: at, first: first)
-            case .post: EmptyView()
+        VStack(alignment: .leading, spacing: FeedStack<EmptyView>.gap) {
+            if turn.isYours, !isNote {
+                Yours(turn: turn)
+            } else {
+                switch turn {
+                case .item(let it): item(it)
+                case .calls(let id, let entries): Steps(id: id, entries: entries, live: live)
+                case .threads(_, let threads): StartedThreads(threads: threads, asking: asking)
+                case .time(_, let at, let first): TimeLine(at: at, first: first)
+                case .post: EmptyView()
+                }
             }
         }
     }
@@ -81,8 +83,6 @@ struct FeedItem: View, Equatable {
 }
 
 private struct StartedThreads: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
     let threads: [ThreadVm]
     let asking: Set<String>
 
@@ -91,7 +91,7 @@ private struct StartedThreads: View {
             Lined {
                 ForEach(threads) { t in
                     ThreadRow(t: t, asked: asking.contains(t.id), inChat: true, bare: false, id: "thread-chip")
-                        .contextMenu { ThreadMenu(id: t.id, state: t.state, model: model, nav: nav) }
+                        .modifier(HoldsThread(t: t, asked: asking.contains(t.id), inChat: true))
                 }
             }
             .card()

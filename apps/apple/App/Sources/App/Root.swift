@@ -21,9 +21,11 @@ struct Root: View {
         case .loading: Connecting()
         case .needBroker: BrokerScreen()
         case .unreachable(_, let offline):
-            Trouble(words: offline ? "You\u{2019}re offline" : "Can\u{2019}t reach your server", offline: offline) { await model.refresh() }
-                .region("cold-offline")
-                .task(id: Connectivity.shared.pathOK) { if Connectivity.shared.pathOK { await model.refresh() } }
+            Trouble(words: offline ? "You\u{2019}re offline" : "Can\u{2019}t reach your server", offline: offline, place: Kit.wide ? .middle : .rest) {
+                await model.refresh()
+            }
+            .region("cold-offline")
+            .task(id: Connectivity.shared.pathOK) { if Connectivity.shared.pathOK { await model.refresh() } }
         case .signedOut(let state): SignInScreen(state: state)
         case .needPasskey: PasskeyStepScreen()
         case .signedIn:
@@ -40,7 +42,7 @@ private struct Connecting: View {
     @State private var late = false
 
     var body: some View {
-        Nothing("Connecting", mood: .work)
+        Nothing("Connecting", mood: .work, place: Kit.wide ? .middle : .rest)
             .opacity(late ? 1 : 0)
             .animation(.fade, value: late)
             .task {

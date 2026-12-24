@@ -15,7 +15,6 @@ public struct SheetPage<Content: View, Foot: View>: View {
     @Environment(\.dismiss) private var dismiss
     @State private var high: CGFloat = 0
     @State private var low: CGFloat = 0
-    @State private var inset: CGFloat = 0
 
     public init(
         _ title: String, size: Size = .fits, width: CGFloat = 420, back: (() -> Void)? = nil, done: String? = nil, closes: Bool = true,
@@ -73,12 +72,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
         .padding(.top, 70)
         .overlay(alignment: .top) { head }
         .ignoresSafeArea(.container, edges: .bottom)
-        .background {
-            GeometryReader { box in
-                Color.clear.onAppear { inset = box.safeAreaInsets.bottom }
-            }
-        }
-        .modifier(Detents(high: size == .tall ? nil : 70 + high + low - inset))
+        .modifier(Detents(high: size == .tall ? nil : 70 + high + low - HomeBar.high))
         .presentationDragIndicator(.hidden)
     }
 

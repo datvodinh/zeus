@@ -13,18 +13,16 @@ struct NewChat: View {
     private var away: Bool { facts.away && !facts.machine.isEmpty }
 
     var body: some View {
-        VStack(spacing: 0) {
+        Lifted(low: Kit.pick(234, pad: 116, mac: 116)) {
             ViewThatFits(in: .vertical) {
                 hello(face: true)
                 hello(face: false)
                 Color.clear
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Color.clear.frame(maxHeight: Kit.pick(86, pad: 96, mac: 96)).layoutPriority(-1)
-            below.frame(maxWidth: .infinity, minHeight: Kit.pick(148, pad: 44, mac: 32), alignment: .bottom)
+            VStack(spacing: 0) { below }.frame(maxWidth: .infinity)
         }
         .padding(.horizontal, Kit.pick(16, pad: 28, mac: 28))
-        .padding(.bottom, Kit.pick(0, pad: 10, mac: 10))
+        .padding(.bottom, Kit.pick(5, pad: 10, mac: 10))
         .contentShape(Rectangle())
         .modifier(TouchClosesKeyboard())
         .region("new-chat")

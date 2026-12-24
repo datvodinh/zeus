@@ -23,6 +23,8 @@ class AppCase: XCTestCase {
     var mail: Bool { true }
     /// Flags for this case's broker.
     var brokerArgs: [String] { [] }
+    /// Launch arguments for this case's app.
+    var arguments: [String] { [] }
 
     override func setUp() async throws {
         Stop.clear()
@@ -55,6 +57,7 @@ class AppCase: XCTestCase {
     ) async throws -> XCUIApplication {
         try Stop.check()
         let a = XCUIApplication()
+        a.launchArguments += arguments
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
         a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"

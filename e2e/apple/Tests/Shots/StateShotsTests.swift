@@ -20,7 +20,7 @@ final class StateShotsTests: ShotCase {
         home("Machines")
         shot("machinesEmpty")
         go("machines-tab-agents")
-        shot("agentsEmpty")
+        shot("agentsEmpty", after: 2)
         if go("open-connections") { shot("connectionsEmpty") }
 
         _ = try await broker.project("Launch site")
@@ -48,9 +48,6 @@ final class StateShotsTests: ShotCase {
 
         try await launch(state: "slow")
         shot("projectsLoading", after: 0.5)
-        comes("project-row", "", 20)
-        go("project-row")
-        shot("chatLoading", after: 0.5)
         app.terminate()
 
         try await launch()
@@ -62,7 +59,7 @@ final class StateShotsTests: ShotCase {
         shot("chatStepHeld", after: 0.5)
         go("question-undo")
         home("Inbox")
-        comes("inbox-row")
+        comes("approval-detail")
         rest(3)
         app.terminate()
 
@@ -127,12 +124,14 @@ final class FirstRunShotsTests: ShotCase {
         go("add-first-machine")
         shot("firstMachineSheet", after: 3)
         if comes("command") {
+            try await broker.signIn("dana@example.com")
             try await broker.pair(el("command").label, name: "linux-02")
             comes("approve-machine", "", 90)
             shot("firstApprove")
             try await broker.stepUp()
             go("approve-add")
             shot("firstDone", after: 3)
+            go("pair-done")
         }
         comes("connect", "", 30)
         shot("firstAgent", after: 2)

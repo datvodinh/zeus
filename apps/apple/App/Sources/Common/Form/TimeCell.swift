@@ -38,7 +38,7 @@ struct DateCell: View {
                     .monospacedDigit()
                     .frame(minWidth: 120, minHeight: 36, alignment: .trailing)
                     .accessibilityHidden(true)
-                    .overlay(alignment: .trailing) { picker.datePickerStyle(.compact).opacity(0.02) }
+                    .overlay(alignment: .trailing) { picker.datePickerStyle(.compact).opacity(0.011) }
             }
         #else
             Cell(label) { picker.datePickerStyle(.field).fixedSize() }

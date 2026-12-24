@@ -13,7 +13,7 @@ struct Accounts: View {
         Group {
             if Kit.wide {
                 VStack(spacing: 4) {
-                    Face(size: 64, seat: .large)
+                    Face(size: 64)
                     Text(me?.called ?? "").words(.name).foregroundStyle(Theme.text).lineLimit(1).accessibilityAddTraits(.isHeader)
                 }
                 .padding(.top, 4)

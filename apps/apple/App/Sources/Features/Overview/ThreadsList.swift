@@ -7,7 +7,6 @@ import SwiftUI
 struct ThreadsList: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
     let project: String
     @State private var all = false
     private static let shown = 20
@@ -67,7 +66,7 @@ struct ThreadsList: View {
 
     private func rows(_ list: [Ranked]) -> some View {
         ForEach(list, id: \.t.id) { r in
-            ThreadRow(t: r.t, asked: r.asked).contextMenu { ThreadMenu(id: r.t.id, state: r.t.state, model: model, nav: nav) }
+            ThreadRow(t: r.t, asked: r.asked).modifier(HoldsThread(t: r.t, asked: r.asked))
         }
     }
 }

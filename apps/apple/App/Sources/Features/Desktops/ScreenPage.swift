@@ -33,7 +33,7 @@ struct ScreenPage: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             if lost {
-                Nothing("\(name) went offline", mood: .offline, size: Kit.wide ? 150 : 190) {
+                Nothing("\(name) went offline", mood: .offline, size: Kit.wide ? 150 : 190, place: .middle) {
                     Button("Try Again", action: take).buttonStyle(.quiet).accessibilityIdentifier("control-retry")
                 }
                 .region("control-lost")
@@ -142,7 +142,6 @@ struct ScreenPage: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, control.typing ? 8 : 0)
         .modifier(AboveHome())
     }
 

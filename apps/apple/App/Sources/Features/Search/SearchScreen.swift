@@ -16,7 +16,7 @@ struct SearchScreen: View {
         let groups = SearchHits.groups(words, model: model, client: client, files: files)
         Group {
             if !words.isEmpty, groups.isEmpty {
-                Nothing("Nothing for \u{201C}\(words)\u{201D}", mood: .search, item: "magnifier", size: 120).region("search-empty")
+                Nothing("Nothing for \u{201C}\(words)\u{201D}", mood: .search, item: "magnifier", size: 120, place: .middle).region("search-empty")
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
