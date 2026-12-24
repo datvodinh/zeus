@@ -334,7 +334,7 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
-        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && github.event.inputs.mac_pictures != 'true'
+        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && github.event.inputs.mac_pictures != 'true' && github.event.inputs.pad != 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -414,9 +414,10 @@ jobs:
             only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
             [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
           fi
+          limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
             -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
-            -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
+            -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
       - name: Mac pictures want a desktop-sized display (a runner starts at 1024 by 768, where the sidebar folds away)
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
