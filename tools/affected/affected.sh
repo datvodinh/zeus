@@ -44,6 +44,8 @@ lanes_of() {
     tools/verify/linux.Dockerfile) row="ts desktop e2e-go" ;;
     tools/*) row="ts" ;;
   esac
+  # No unit test is a part of the programs that the end-to-end suites run.
+  case "$1" in e2e/*) ;; *_test.go) row="${row/ e2e-go e2e-web/}" ;; esac
 }
 
 if [ "${1:-}" = --files ]; then

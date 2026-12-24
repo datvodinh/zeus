@@ -98,8 +98,9 @@ first row a path matches decides:
 | `.github/workflows/apple.yml` | apple |
 | `.github/workflows/native.yml` | keeper, windows |
 | Anything else in `.github/` (`release.yml`, `testflight.yml`, settings) | none: the pre-push hook's actionlint reads it |
-| `worker/daemon/keeper/`, `doors/`, `runenv/`, `harness/procgroup/`, `editor/`, `settings/`, `update/` there, `shared/common/toolsock/` | go, e2e-go, e2e-web, keeper |
+| `worker/daemon/keeper/`, `desktops/`, `doors/`, `runenv/`, `harness/procgroup/`, `editor/`, `settings/`, `update/` there, `shared/common/toolsock/` | go, e2e-go, e2e-web, keeper |
 | `shared/`, `project/`, `broker/`, `worker/daemon/` | go, e2e-go, e2e-web |
+| A unit test (`*_test.go`) in any of these | The same without e2e-go and e2e-web, which run the programs |
 | `deploy/`, `compose.yaml`, `.env.example` | go, ts, e2e-go, e2e-web (the stack scripts' tests are in `tools/stack/`) |
 | `apps/shared/wasm/` | proto, rust, ts, e2e-web |
 | `apps/shared/ffi/`, `apps/shared/uniffi-bindgen/` | proto, rust, apple |

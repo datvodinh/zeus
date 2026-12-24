@@ -170,16 +170,21 @@ func TestAFolderIsSavedOnce(t *testing.T) {
 func TestAFolderIsSavedOnceWhileMoreIsSaid(t *testing.T) {
 	t.Parallel()
 	y := one(t)
+	y.at.now.s.cfg.Limits.Idle = 100_000
 	late := make(chan struct{})
+	answer := sync.OnceFunc(func() { close(late) })
+	defer answer()
 	y.late = func() { <-late }
 	y.fault("late")
 	y.say(message("i1", write("a")))
 	eventually(t, "sent", y.saved("a"))
 	y.say(message("i2", harnesstest.Say("one"), y.wait("end")))
 	y.until("one")
-	close(late)
+	answer()
 	time.Sleep(30 * time.Millisecond)
 	y.goOn("end")
+	eventually(t, "sent again", func() bool { return y.puts() > 1 })
+	y.pause()
 	y.settle()
 	y.end()
 	if n := y.puts(); n != 2 {
