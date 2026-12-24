@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, expect, test, vi } from "vitest";
+import { holdMs } from "../../lib/holdMs.ts";
 import { SwipeDelete } from "./SwipeDelete.tsx";
 
 beforeAll(() => {
@@ -22,18 +23,20 @@ function show(over: { width?: number } = {}) {
   return { onDelete, onOpen, box };
 }
 
+const finger = (dx: number, dy = 0) => ({
+  pointerType: "touch",
+  clientX: 300 + dx,
+  clientY: 100 + dy,
+  pointerId: 1,
+});
+
 function drag(el: HTMLElement, dx: number, ms = 400, dy = 0) {
   const now = vi.spyOn(performance, "now").mockReturnValue(0);
-  fireEvent.pointerDown(el, { pointerType: "touch", clientX: 300, clientY: 100, pointerId: 1 });
-  fireEvent.pointerMove(el, {
-    pointerType: "touch",
-    clientX: 300 + dx / 2,
-    clientY: 100 + dy / 2,
-    pointerId: 1,
-  });
-  fireEvent.pointerMove(el, { pointerType: "touch", clientX: 300 + dx, clientY: 100 + dy, pointerId: 1 });
+  fireEvent.pointerDown(el, finger(0));
+  fireEvent.pointerMove(el, finger(dx / 2, dy / 2));
+  fireEvent.pointerMove(el, finger(dx, dy));
   now.mockReturnValue(ms);
-  fireEvent.pointerUp(el, { pointerType: "touch", clientX: 300 + dx, clientY: 100 + dy, pointerId: 1 });
+  fireEvent.pointerUp(el, finger(dx, dy));
   now.mockRestore();
 }
 
@@ -65,6 +68,20 @@ test.each([
   drag(box as HTMLElement, dx, 600, dy);
   expect(onDelete).not.toHaveBeenCalled();
   expect(box?.dataset.state).toBe("rest");
+});
+
+test("a finger that rested holds the row, and the row stays where it is", () => {
+  const { onDelete, box } = show();
+  const now = vi.spyOn(performance, "now").mockReturnValue(0);
+  fireEvent.pointerDown(box as HTMLElement, finger(0));
+  now.mockReturnValue(holdMs + 10);
+  fireEvent.pointerMove(box as HTMLElement, finger(-120));
+  expect(box?.dataset.state).toBe("rest");
+  fireEvent.pointerMove(box as HTMLElement, finger(-240));
+  fireEvent.pointerUp(box as HTMLElement, finger(-240));
+  now.mockRestore();
+  expect(box?.dataset.state).toBe("rest");
+  expect(onDelete).not.toHaveBeenCalled();
 });
 
 test("another action names its well and its button, as Restore in Recently Deleted", async () => {

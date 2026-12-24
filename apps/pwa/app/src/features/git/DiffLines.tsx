@@ -1,9 +1,8 @@
 import type { ChangedFile } from "@app/protocol";
-import { cx } from "@app/ui";
+import { cx, holdMs } from "@app/ui";
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Lines } from "../../components/git/Lines.tsx";
 import { openMenu, useMenu } from "../../components/menu/menu.ts";
-import { holdMs } from "../../components/menu/useHold.ts";
 import { type Line, type Pair, patchLines, splitLines } from "../../lib/git.ts";
 import { holdQuote } from "../../lib/quotes.ts";
 import { navigate } from "../../lib/router.ts";

@@ -8,7 +8,7 @@ look different to the same person.
 - Today's features stay: a page may move or join another, and nothing a person can do is lost.
 - An older app keeps working against the new broker, and a new app against an older one: looks are read in both forms,
   and a limit no broker sends is simply not drawn.
-- The [durable core](../durable-core/README.md) is built beside this. Its flows do not change, the Go code of the
+- The [durable core](../../durable-core/README.md) is built beside this. Its flows do not change, the Go code of the
   broker's core is its own, and either of the two merges first.
 - No flow test is lost: each one is kept with the new page's names, or its behavior is written down as gone.
 
@@ -24,7 +24,8 @@ look different to the same person.
   the app's icon.
 - [x] 7. "Machine" for every computer, in the words of the apps, the broker and the daemon.
 - [x] 8. The docs of all of it.
-- [ ] 9. The release, the trial broker, and the Mac app on the owner's own Mac.
+- [x] 9. The release (1.30.0) and the trial broker, 2026-12-25.
+- [ ] 10. The Mac app on the owner's own Mac (`apps/apple/mac-install.sh`), installed and looked at in the background.
 
 ## Tests
 

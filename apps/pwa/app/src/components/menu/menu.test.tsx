@@ -1,9 +1,10 @@
+import { holdMs } from "@app/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ContextMenuHost } from "./ContextMenu.tsx";
 import { closeMenu, openMenu } from "./menu.ts";
-import { holdMs, useHold } from "./useHold.ts";
+import { useHold } from "./useHold.ts";
 
 function Row({ onPin }: { onPin: () => void }) {
   const hold = useHold(() => ({ items: [{ label: "Pin", onSelect: onPin, testId: "pin" }] }));
