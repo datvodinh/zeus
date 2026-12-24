@@ -1,21 +1,24 @@
-/* The page's own look: the app's neutral dark gray with the soft white accent. Tokens, resets, the shared type
-   styles, the scroll reveal and the device frames. */
+/* The page's own look: the app's, black with soft gray glass, and white for what is yours. Tokens, resets, the
+   shared type styles, the scroll reveal and the device frames. */
 :root {
-  --bg: #131315;
-  --bg2: #19191c;
-  --tile: #1d1d20;
-  --tile2: #26262a;
-  --rule: #2c2c31;
-  --hi: #fafafa;
-  --mid: #a4a4ad;
-  --low: #6c6c75;
-  --ink: #0a0a0b;
-  --paper: #f4f4f6;
+  --bg: #000000;
+  --bg2: #101012;
+  --tile: #1a1a1c;
+  --tile2: #2a2a2d;
+  --rule: #2f2f33;
+  --hi: #f5f5f7;
+  --mid: rgb(235 235 245 / 0.7);
+  --low: rgb(235 235 245 / 0.53);
+  --you: #fafafa;
+  --ink: #0b0b0c;
+  --paper: #f3f3f5;
   --paper2: #ffffff;
-  --pink: #18181b;
-  --pmid: #5d5d66;
-  --bezel: #2a2a2e;
-  --fail: #ff453a;
+  --pink: #151517;
+  --pmid: #5d5d63;
+  --bezel: #3b3b3f;
+  --fail: #ff5b50;
+  --lit: inset 0 0.5px 0 rgb(255 255 255 / 0.1), inset 0 0 0 0.5px rgb(255 255 255 / 0.03);
+  --glass: linear-gradient(180deg, rgb(64 64 69 / 0.52), rgb(46 46 50 / 0.56));
   --display: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -118,9 +121,8 @@ h2.big {
   overflow: hidden;
   border-radius: 15% / 7%;
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.09),
-    0 50px 90px -30px rgb(0 0 0 / 0.75),
-    0 0 0 1px rgb(0 0 0 / 0.5);
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    0 50px 90px -30px rgb(0 0 0 / 0.75);
   position: relative;
   min-width: 0;
 }
@@ -128,9 +130,9 @@ h2.big {
   width: 97%;
   margin: 1.5%;
   height: auto;
-  aspect-ratio: 393 / 852;
+  aspect-ratio: 402 / 874;
   border-radius: 14% / 6.5%;
-  background: #161618;
+  background: #000;
 }
 .phone.land {
   border-radius: 7% / 15%;
@@ -139,20 +141,20 @@ h2.big {
 .phone.land video {
   width: 98.616%;
   margin: .692%;
-  aspect-ratio: 852 / 393;
+  aspect-ratio: 874 / 402;
   border-radius: 6.5% / 14%;
 }
 .mac {
   border-radius: 1.1% / 1.76%;
   overflow: hidden;
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 0 1px rgb(255 255 255 / 0.14),
     0 60px 120px -40px rgb(0 0 0 / 0.85);
-  background: #161618;
+  background: #000;
   position: relative;
 }
 .mac img {
   width: 100%;
   height: auto;
-  aspect-ratio: 1440 / 900;
+  aspect-ratio: 1280 / 800;
 }

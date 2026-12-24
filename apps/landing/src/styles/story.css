@@ -152,7 +152,7 @@
 .tdev {
   position: relative;
   width: min(820px, 88vw, 118vh);
-  aspect-ratio: 852 / 393;
+  aspect-ratio: 874 / 402;
   --p: 1;
   --o: 1;
   --s: 1;
@@ -161,7 +161,7 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 46.127%;
+  width: 45.995%;
   transform: translate(-50%, -50%) rotate(calc(var(--p) * -90deg)) scale(var(--s));
   opacity: calc(1 - var(--o));
 }

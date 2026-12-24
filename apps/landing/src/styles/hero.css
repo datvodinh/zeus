@@ -55,8 +55,9 @@
   text-wrap: balance;
 }
 .hero h1 em {
+  display: block;
   font-style: normal;
-  color: #8d8d96;
+  color: rgb(235 235 245 / 0.53);
 }
 .hero h1 i {
   font-style: normal;
@@ -97,7 +98,7 @@
   transform: translateY(-1px);
 }
 .btn.pri {
-  background: var(--hi);
+  background: var(--you);
   color: var(--ink);
 }
 .stage {
@@ -165,7 +166,7 @@
   font-size: clamp(24px, 3.4vw, 42px);
   font-weight: 600;
   letter-spacing: -0.03em;
-  color: #7d7d86;
+  color: rgb(235 235 245 / 0.45);
   white-space: nowrap;
 }
 .marq span:nth-child(odd) {

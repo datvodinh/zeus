@@ -2,7 +2,7 @@
 .scr {
   aspect-ratio: 16 / 10;
   border-radius: clamp(8px, 1.1vw, 14px);
-  background: #0c0c0e;
+  background: #000;
   overflow: hidden;
   position: relative;
   box-shadow:
@@ -15,7 +15,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(12 12 14 / 0.78);
+  background: rgb(0 0 0 / 0.78);
   opacity: 0;
   transition: opacity 0.35s;
   z-index: 5;
@@ -55,11 +55,11 @@
   }
 }
 .v.web {
-  background: #f4f4f6;
+  background: #f3f3f5;
 }
 .v.web .bar {
   flex: 0 0 17%;
-  background: #dedee4;
+  background: #dedee2;
   display: flex;
   align-items: center;
   gap: 3%;
@@ -69,7 +69,7 @@
   width: 3.6%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #b9b9c2;
+  background: #b9b9be;
 }
 .v.web .bar em {
   flex: 1;
@@ -88,24 +88,24 @@
 .v.web .pg i {
   height: 8%;
   border-radius: 2px;
-  background: #d3d3da;
+  background: #d3d3d7;
 }
 .v.web .pg i.h {
   height: 12%;
   width: 44%;
-  background: #18181b;
+  background: #151517;
 }
 .v.web .pg i.in {
   height: 17%;
   width: 52%;
   background: #fff;
-  box-shadow: inset 0 0 0 1.5px #18181b;
+  box-shadow: inset 0 0 0 1.5px #151517;
   border-radius: 4px;
 }
 .v.web .pg i.bt {
   height: 16%;
   width: 34%;
-  background: #18181b;
+  background: #151517;
   border-radius: 4px;
   align-self: flex-end;
   animation: press 5s infinite;
@@ -117,7 +117,7 @@
   top: 40%;
   width: 7%;
   aspect-ratio: 1;
-  background: #18181b;
+  background: #151517;
   clip-path: polygon(0 0, 0 100%, 30% 72%, 52% 100%, 68% 90%, 48% 64%, 84% 60%);
   animation: cur 5s var(--ease) infinite;
   animation-delay: calc(var(--o, 0s) * -1);
@@ -173,7 +173,7 @@
   stroke-width: 1;
 }
 .v.plot rect {
-  fill: #4a4a52;
+  fill: #4b4b50;
   transform-origin: 50% 100%;
   transform-box: fill-box;
   animation: grow 6s var(--ease) infinite;
@@ -227,14 +227,14 @@
 .v.doc i {
   height: 6%;
   border-radius: 2px;
-  background: #c9c9d1;
+  background: #c9c9ce;
   width: 0;
   animation: ty 7s steps(18) infinite;
   animation-delay: calc(var(--n) * 0.55s - var(--o, 0s));
 }
 .v.doc i.h {
   height: 10%;
-  background: #18181b;
+  background: #151517;
 }
 @media (prefers-reduced-motion: reduce) {
   .v.doc i {
@@ -258,14 +258,14 @@
   height: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #4a4a52;
+  background: #4b4b50;
   flex: none;
 }
 .v.rows i {
   flex: 1;
   height: 44%;
   border-radius: 2px;
-  background: #6e6e78;
+  background: #75757b;
 }
 .v.rows u {
   width: 12%;
@@ -284,7 +284,7 @@
 .v.chat i {
   flex: 0 0 13%;
   border-radius: 99px;
-  background: #3a3a41;
+  background: #3b3b3f;
   animation: pop 6s infinite;
   animation-delay: calc(var(--n) * 0.7s);
   transform-origin: 0 100%;
@@ -311,10 +311,10 @@
 .v.kan i {
   flex: 0 0 22%;
   border-radius: 12%;
-  background: #4a4a52;
+  background: #4b4b50;
 }
 .v.kan i.d {
-  background: #b4b4bc;
+  background: #b5b5ba;
 }
 .v.kan i.mv {
   background: #fafafa;

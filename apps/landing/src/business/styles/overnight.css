@@ -12,7 +12,7 @@
   background: var(--tile);
   border-radius: 32px;
   padding: clamp(20px, 3.4vw, 40px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  box-shadow: var(--lit);
   display: flex;
   flex-direction: column;
   gap: clamp(18px, 2.4vw, 28px);
@@ -119,7 +119,7 @@
   position: absolute;
   inset: 0;
   border-radius: 99px;
-  background: #6e6e78;
+  background: #75757b;
   transform-origin: 0 50%;
   transform: scaleX(var(--f, 1));
   transition: background 0.4s;

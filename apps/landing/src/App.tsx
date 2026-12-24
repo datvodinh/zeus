@@ -20,20 +20,20 @@ const LINKS: SectionLink[] = [
 ];
 
 const STEPS: StoryStep[] = [
-  { title: "Say what you want.", poster: "p-projects", film: "say" },
-  { title: "The coordinator staffs it.", poster: "p-chat", film: "staff" },
-  { title: "Agents ask. They don't nag.", poster: "p-ask", film: "ask" },
-  { title: "See what they see.", poster: "p-chat", film: "see" },
-  { title: "Ship from the chat.", poster: "p-g-chat", film: "ship" },
+  { title: "Say what you want.", film: "say" },
+  { title: "The coordinator staffs it.", film: "staff" },
+  { title: "Agents ask. They don't nag.", film: "ask" },
+  { title: "See what they see.", film: "see" },
+  { title: "Ship from the chat.", film: "ship" },
 ];
 
 const WALL = [
-  ["projects", "chat", "g-chat", "machines", "b-words"],
-  ["ask", "tlive", "agenda", "g-diff", "sum"],
-  ["inbox", "thread", "n-coord", "agents", "brief"],
-  ["ov", "plan", "g-pr", "watch", "sched"],
-  ["appear", "ctl", "n-open", "g-thread", "welcome"],
-  ["chat", "b-on", "ask", "n-hoststby", "projects"],
+  ["projects", "chat", "change", "machines", "phrase"],
+  ["inbox", "live", "agenda", "artifact", "threadDone"],
+  ["lock", "thread", "mochiPicker", "agents", "files"],
+  ["threads", "threadPlan", "chatFiles", "control", "schedule"],
+  ["account", "chatChoice", "home", "table", "welcome"],
+  ["newProject", "details", "chatReport", "search", "machine"],
 ];
 
 /** The landing page: the sections in reading order. Scroll and canvas effects start once it is on the page. */
@@ -46,7 +46,7 @@ export function App() {
         tag="iPhone · iPad · Mac · Web"
         headline={["A team of agents.", "On your own computers."]}
         lede="Run them all from your phone."
-        phoneFilm="a request, a question, a live screen, a merge"
+        phoneFilm="a question answered, a request, an empty Inbox, a live screen"
       />
       <Harnesses eyebrow="Runs the agents you already use" label="Agent tools" />
       <Fleet

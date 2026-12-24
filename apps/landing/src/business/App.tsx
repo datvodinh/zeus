@@ -54,7 +54,7 @@ export function App() {
         tag="Your AI agent team"
         headline={["Name the outcome.", "A team does the work."]}
         lede="Run your business from your phone."
-        phoneFilm="a request, a question, a live view of the work, an empty Inbox"
+        phoneFilm="a question answered, a request, an empty Inbox, a live view of the work"
         media={MEDIA}
       />
       <Harnesses eyebrow="Runs on the AI plans you already pay for" label="AI agents" mark={toolMark} />
