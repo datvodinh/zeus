@@ -81,6 +81,10 @@ func Build(t Took, from string, all, late Rows) Report {
 	section(&b, "Messages held for a run", late["held_inputs"], func(m map[string]any) string {
 		return fmt.Sprintf("for run %s: %s", str(m["run_id"]), str(m["text"]))
 	})
+	section(&b, "Messages waiting for an agent", saidOnly(late["agent_mail"]), func(m map[string]any) string {
+		item, _ := m["item"].(map[string]any)
+		return fmt.Sprintf("in thread %s: %s", str(m["agent"]), str(item["text"]))
+	})
 	section(&b, "Messages to other projects not sent yet", late["project_outbox"], func(m map[string]any) string {
 		return fmt.Sprintf("to %s: %s", str(m["to_project"]), str(m["text"]))
 	})
@@ -125,6 +129,14 @@ func Build(t Took, from string, all, late Rows) Report {
 	return Report{Text: []byte(b.String()), Files: files}
 }
 
+// saidOnly are the rows of an agent's mail that somebody wrote, and not what the app itself has it do.
+func saidOnly(rows []json.RawMessage) []json.RawMessage {
+	return slices.DeleteFunc(slices.Clone(rows), func(row json.RawMessage) bool {
+		var m struct{ Item struct{ From, Text string } }
+		return json.Unmarshal(row, &m) != nil || m.Item.From == "" || m.Item.Text == ""
+	})
+}
+
 // waitingBodies are the files the state writer had not committed yet, by path: a write's bytes, never a removal's.
 func waitingBodies(rows []json.RawMessage) map[string][]byte {
 	out := map[string][]byte{}
@@ -147,7 +159,7 @@ func waitingBodies(rows []json.RawMessage) map[string][]byte {
 // shown are the tables the report writes out; the others are counted. Events and their heads are in the chat and the
 // threads.
 var shown = map[string]bool{
-	"memory_entries": true, "schedules": true, "held_inputs": true, "project_outbox": true, "project_files": true,
+	"memory_entries": true, "schedules": true, "held_inputs": true, "agent_mail": true, "project_outbox": true, "project_files": true,
 	"events": true, "stream_heads": true,
 }
 

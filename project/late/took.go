@@ -74,6 +74,9 @@ func (k *Taking) Add(table string, rows []byte) error {
 			}
 			k.t.CopiedMs = max(k.t.CopiedMs, e.Ts.UnixMilli())
 		default:
+			if followers[table] {
+				continue
+			}
 			tb := k.t.Tables[table]
 			if tb.Cols == nil {
 				cols, err := columns(row)

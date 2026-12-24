@@ -11,8 +11,33 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const approvalOfCall = `-- name: ApprovalOfCall :one
+SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls FROM approvals WHERE $1::text = ANY(calls) ORDER BY created_at DESC LIMIT 1
+`
+
+// The card that a question waited on when it was asked before.
+func (q *Queries) ApprovalOfCall(ctx context.Context, call string) (Approval, error) {
+	row := q.db.QueryRow(ctx, approvalOfCall, call)
+	var i Approval
+	err := row.Scan(
+		&i.ID,
+		&i.RunID,
+		&i.ThreadID,
+		&i.ProjectID,
+		&i.Pattern,
+		&i.Body,
+		&i.Status,
+		&i.DecidedBy,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.DecidedAt,
+		&i.Calls,
+	)
+	return i, err
+}
+
 const approvalsOfProject = `-- name: ApprovalsOfProject :many
-SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at FROM approvals WHERE project_id = $1 ORDER BY created_at
+SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls FROM approvals WHERE project_id = $1 ORDER BY created_at
 `
 
 func (q *Queries) ApprovalsOfProject(ctx context.Context, projectID pgtype.Text) ([]Approval, error) {
@@ -36,6 +61,7 @@ func (q *Queries) ApprovalsOfProject(ctx context.Context, projectID pgtype.Text)
 			&i.CreatedAt,
 			&i.ExpiresAt,
 			&i.DecidedAt,
+			&i.Calls,
 		); err != nil {
 			return nil, err
 		}
@@ -48,8 +74,8 @@ func (q *Queries) ApprovalsOfProject(ctx context.Context, projectID pgtype.Text)
 }
 
 const createApproval = `-- name: CreateApproval :one
-INSERT INTO approvals (id, run_id, thread_id, project_id, pattern, body, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at
+INSERT INTO approvals (id, run_id, thread_id, project_id, pattern, body, expires_at, calls)
+VALUES ($1, $2, $3, $4, $5, $6, $7, coalesce($8::text[], '{}')) RETURNING id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls
 `
 
 type CreateApprovalParams struct {
@@ -60,6 +86,7 @@ type CreateApprovalParams struct {
 	Pattern   string
 	Body      []byte
 	ExpiresAt pgtype.Timestamptz
+	Calls     []string
 }
 
 func (q *Queries) CreateApproval(ctx context.Context, arg CreateApprovalParams) (Approval, error) {
@@ -71,6 +98,7 @@ func (q *Queries) CreateApproval(ctx context.Context, arg CreateApprovalParams) 
 		arg.Pattern,
 		arg.Body,
 		arg.ExpiresAt,
+		arg.Calls,
 	)
 	var i Approval
 	err := row.Scan(
@@ -85,12 +113,13 @@ func (q *Queries) CreateApproval(ctx context.Context, arg CreateApprovalParams) 
 		&i.CreatedAt,
 		&i.ExpiresAt,
 		&i.DecidedAt,
+		&i.Calls,
 	)
 	return i, err
 }
 
 const decideApproval = `-- name: DecideApproval :one
-UPDATE approvals SET status = $2, decided_by = $3, decided_at = now() WHERE id = $1 AND status = 'pending' RETURNING id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at
+UPDATE approvals SET status = $2, decided_by = $3, decided_at = now() WHERE id = $1 AND status = 'pending' RETURNING id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls
 `
 
 type DecideApprovalParams struct {
@@ -114,12 +143,13 @@ func (q *Queries) DecideApproval(ctx context.Context, arg DecideApprovalParams) 
 		&i.CreatedAt,
 		&i.ExpiresAt,
 		&i.DecidedAt,
+		&i.Calls,
 	)
 	return i, err
 }
 
 const expireApprovals = `-- name: ExpireApprovals :many
-UPDATE approvals SET status = 'expired', decided_at = now() WHERE status = 'pending' AND expires_at < now() RETURNING id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at
+UPDATE approvals SET status = 'expired', decided_at = now() WHERE status = 'pending' AND expires_at < now() RETURNING id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls
 `
 
 func (q *Queries) ExpireApprovals(ctx context.Context) ([]Approval, error) {
@@ -143,6 +173,7 @@ func (q *Queries) ExpireApprovals(ctx context.Context) ([]Approval, error) {
 			&i.CreatedAt,
 			&i.ExpiresAt,
 			&i.DecidedAt,
+			&i.Calls,
 		); err != nil {
 			return nil, err
 		}
@@ -155,7 +186,7 @@ func (q *Queries) ExpireApprovals(ctx context.Context) ([]Approval, error) {
 }
 
 const getApproval = `-- name: GetApproval :one
-SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at FROM approvals WHERE id = $1
+SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls FROM approvals WHERE id = $1
 `
 
 func (q *Queries) GetApproval(ctx context.Context, id string) (Approval, error) {
@@ -173,12 +204,29 @@ func (q *Queries) GetApproval(ctx context.Context, id string) (Approval, error) 
 		&i.CreatedAt,
 		&i.ExpiresAt,
 		&i.DecidedAt,
+		&i.Calls,
 	)
 	return i, err
 }
 
+const joinApproval = `-- name: JoinApproval :exec
+UPDATE approvals SET body = $1, calls = calls || $2::text[] WHERE id = $3
+`
+
+type JoinApprovalParams struct {
+	Body  []byte
+	Calls []string
+	ID    string
+}
+
+// A question waits on a card, with those that wait on it already.
+func (q *Queries) JoinApproval(ctx context.Context, arg JoinApprovalParams) error {
+	_, err := q.db.Exec(ctx, joinApproval, arg.Body, arg.Calls, arg.ID)
+	return err
+}
+
 const pendingApprovals = `-- name: PendingApprovals :many
-SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at FROM approvals WHERE status = 'pending' ORDER BY created_at
+SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls FROM approvals WHERE status = 'pending' ORDER BY created_at
 `
 
 func (q *Queries) PendingApprovals(ctx context.Context) ([]Approval, error) {
@@ -202,6 +250,7 @@ func (q *Queries) PendingApprovals(ctx context.Context) ([]Approval, error) {
 			&i.CreatedAt,
 			&i.ExpiresAt,
 			&i.DecidedAt,
+			&i.Calls,
 		); err != nil {
 			return nil, err
 		}
@@ -214,7 +263,7 @@ func (q *Queries) PendingApprovals(ctx context.Context) ([]Approval, error) {
 }
 
 const pendingByPattern = `-- name: PendingByPattern :many
-SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at FROM approvals WHERE status = 'pending' AND pattern = $1 ORDER BY created_at
+SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at, calls FROM approvals WHERE status = 'pending' AND pattern = $1 ORDER BY created_at
 `
 
 func (q *Queries) PendingByPattern(ctx context.Context, pattern string) ([]Approval, error) {
@@ -238,6 +287,7 @@ func (q *Queries) PendingByPattern(ctx context.Context, pattern string) ([]Appro
 			&i.CreatedAt,
 			&i.ExpiresAt,
 			&i.DecidedAt,
+			&i.Calls,
 		); err != nil {
 			return nil, err
 		}

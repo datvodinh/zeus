@@ -17,10 +17,12 @@ import (
 	"example.com/app/project/files"
 	"example.com/app/project/forge"
 	"example.com/app/project/inbox"
+	"example.com/app/project/journals"
 	"example.com/app/project/memory"
 	"example.com/app/project/nodes"
 	"example.com/app/project/schedules"
 	"example.com/app/project/state"
+	"example.com/app/project/steps"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -62,18 +64,21 @@ type Parts struct {
 	Files       *files.Service
 	Forge       *forge.Service
 	Inbox       *inbox.Service
+	Journals    *journals.Service
 	Logins      seam.Logins
 	Memory      *memory.Service
 	Models      seam.Models
 	Nodes       *nodes.Service
 	Schedules   *schedules.Service
 	State       *state.Service
-	Steps       *Steps
+	Steps       *steps.Service
 }
 
 // Host is what the hub needs from the rest of the broker: the chat and coordinator side, agent sessions and the apps.
 type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+	// EmitWith is Emit with what also writes: both are stored or neither.
+	EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error
 	Audit(ctx context.Context, actor, action string, detail any)
 	Settings(ctx context.Context) *pb.Settings
 	// Wake queues a wake for the project's coordinator; Envelope is the text it reads.

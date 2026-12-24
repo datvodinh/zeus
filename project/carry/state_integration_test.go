@@ -24,7 +24,7 @@ func TestWhatWaitsForTheWritersCommitGoesWithTheProject(t *testing.T) {
 	exec(t, to, `INSERT INTO state_changes (id, project_id, path, body) VALUES (1, 'p3', '.zeus/files/c.md', 'here'), (2, 'p3', '.zeus/files/d.md', 'here')`)
 	exec(t, to, `SELECT setval('state_changes_id_seq', 2)`)
 
-	batches := export(t, from, "p1")
+	batches := export(t, from)
 	if err := inTx(t, to, func(tx pgx.Tx) error {
 		for _, b := range batches {
 			if err := Import(context.Background(), tx, b.table, b.rows); err != nil {

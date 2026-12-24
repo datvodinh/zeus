@@ -1,4 +1,6 @@
-package threads
+// Package steps keeps, for each thread, one ordered list of everything its agents did: every computer action and every
+// tool call, numbered across runs (contract section 15). A computer step keeps the screen as it was after the action.
+package steps
 
 import (
 	"bytes"
@@ -17,11 +19,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Steps (contract section 15): one ordered list per thread of everything its agents did, every computer action and
-// every tool call, numbered across runs. A computer step keeps the screen as it was after the action.
-
-// Steps numbers a thread's steps across runs and keeps their screenshots.
-type Steps struct {
+// Service numbers a thread's steps across runs and keeps their screenshots.
+type Service struct {
 	q      *store.Queries
 	log    *eventlog.Log
 	blobs  *blob.Store
@@ -31,14 +30,36 @@ type Steps struct {
 	n  map[string]int32 // thread -> last step number
 }
 
-func NewSteps(q *store.Queries, log *eventlog.Log, blobs *blob.Store, logger *slog.Logger) *Steps {
-	return &Steps{q: q, log: log, blobs: blobs, logger: logger, n: map[string]int32{}}
+func New(q *store.Queries, log *eventlog.Log, blobs *blob.Store, logger *slog.Logger) *Service {
+	return &Service{q: q, log: log, blobs: blobs, logger: logger, n: map[string]int32{}}
+}
+
+// Of is the step that a tool call makes once it is over, or nil. Computer tools make theirs when they act.
+func Of(ev *pb.StreamEvent) *pb.StreamEvent {
+	tc := ev.GetToolCall()
+	if tc == nil || (tc.Status != "completed" && tc.Status != "failed") || tc.Tool.GetCategory() == "computer" || tc.Tool.GetTitle() == "" {
+		return nil
+	}
+	status := "done"
+	if tc.Status == "failed" {
+		status = "failed"
+	}
+	return Event(&pb.Step{Kind: "tool", Label: tc.Tool.GetTitle(), Detail: tc.Tool.GetNative(), Status: status, AtMs: ev.TsMs})
+}
+
+// Event is a step as an event, made now when it does not say when. It has no number and its screenshot is in it, until
+// Number.
+func Event(st *pb.Step) *pb.StreamEvent {
+	if st.AtMs == 0 {
+		st.AtMs = time.Now().UnixMilli()
+	}
+	return &pb.StreamEvent{TsMs: st.AtMs, Body: &pb.StreamEvent_Step{Step: st}}
 }
 
 func stepBlob(thread string, index int32) string { return fmt.Sprintf("step-%s-%d", thread, index) }
 
 // Number gives a daemon's step its place in the thread and keeps its screenshot.
-func (s *Steps) Number(ctx context.Context, r store.Run, ev *pb.StreamEvent, st *pb.Step) {
+func (s *Service) Number(ctx context.Context, r store.Run, ev *pb.StreamEvent, st *pb.Step) {
 	s.mu.Lock()
 	n, ok := s.n[r.ThreadID]
 	if !ok {
@@ -66,8 +87,15 @@ func (s *Steps) Number(ctx context.Context, r store.Run, ev *pb.StreamEvent, st 
 	st.Screenshot = nil
 }
 
+// Forget has the next step of a thread numbered after the last one stored: the ones numbered since then are not.
+func (s *Service) Forget(thread string) {
+	s.mu.Lock()
+	delete(s.n, thread)
+	s.mu.Unlock()
+}
+
 // Page pages a thread's steps, oldest first.
-func (s *Steps) Page(ctx context.Context, q *pb.ThreadSteps) (*pb.Steps, error) {
+func (s *Service) Page(ctx context.Context, q *pb.ThreadSteps) (*pb.Steps, error) {
 	if _, err := s.q.GetThread(ctx, q.Thread); err != nil {
 		return nil, wire.Errf("not_found", "no such thread")
 	}
@@ -90,7 +118,7 @@ func (s *Steps) Page(ctx context.Context, q *pb.ThreadSteps) (*pb.Steps, error) 
 }
 
 // Shot serves a computer step's screenshot to a signed-in app.
-func (s *Steps) Shot(w http.ResponseWriter, r *http.Request) {
+func (s *Service) Shot(w http.ResponseWriter, r *http.Request) {
 	t, err := s.q.GetThread(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "no such thread", http.StatusNotFound)

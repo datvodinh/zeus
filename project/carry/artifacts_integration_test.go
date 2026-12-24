@@ -36,7 +36,7 @@ func TestAProjectsArtifactsGoWithIt(t *testing.T) {
 	seedArtifacts(t, from)
 	exec(t, to, `INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'mac', 'code', 'k', 'approved')`)
 
-	batches := export(t, from, "p1")
+	batches := export(t, from)
 	var order []string
 	for _, b := range batches {
 		order = append(order, b.table)

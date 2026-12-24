@@ -45,3 +45,20 @@ func TestLateFilesGoBesideTheReportOrAreNamedOnTheBranch(t *testing.T) {
 		t.Errorf("the writer's waiting changes are counted as records:\n%s", text)
 	}
 }
+
+// What was said to an agent and reached none is named with its thread; what the app itself has it do is not a message.
+func TestLateMessagesForAnAgentAreInTheReport(t *testing.T) {
+	t.Parallel()
+	rows := Rows{"agent_mail": {
+		json.RawMessage(`{"agent":"th_1","n":1,"id":"goal","item":{"id":"goal","text":"Build the shop"}}`),
+		json.RawMessage(`{"agent":"th_1","n":2,"id":"i2","item":{"id":"i2","from":"human","text":"Make the door red"}}`),
+		json.RawMessage(`{"agent":"th_1","n":3,"id":"i3","item":{"id":"i3","from":"human","do":"stop"}}`),
+	}}
+	text := string(Build(Took{}, "linux-01", rows, rows).Text)
+	if !strings.Contains(text, "## Messages waiting for an agent\n\n- in thread th_1: Make the door red\n") {
+		t.Errorf("the message is not in the report:\n%s", text)
+	}
+	if strings.Contains(text, "Build the shop") || strings.Contains(text, "agent_mail") {
+		t.Errorf("the app's own words are in the report, or the messages are counted once more:\n%s", text)
+	}
+}

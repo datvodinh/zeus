@@ -8,6 +8,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
@@ -212,32 +213,40 @@ func TestAHeartbeatGivesEachComputerItsOwnTurns(t *testing.T) {
 	}
 }
 
-// What a coordinator turn has to say waits for its project's computer, and is given up only once the wake is
-// nobody's for sure.
-func TestATurnIsToldWhetherItsProjectCanComeBack(t *testing.T) {
+// What an agent has to say, in a coordinator's turn or in a thread, waits for its project's computer. It is given up only
+// once the turn or the run is nobody's for sure.
+func TestAnAgentIsToldWhetherItsProjectCanComeBack(t *testing.T) {
 	t.Parallel()
-	w := newWorld(t)
-	w.holder(t, "m1")
-	w.fl.Hold(t, "m1", &pb.Project{Id: "p-here"})
-	worker := computers.NewMachine("m-worker", "worker", &fakeLink{})
-	end := func() string {
-		_, _, err := w.r.FromMachine(t.Context(), worker, &pb.Request{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_9"}}})
-		we := &wire.Error{}
-		if err != nil && !errors.As(err, &we) {
-			t.Fatal(err)
-		}
-		return we.Code
-	}
-	if got := end(); got != "not_found" {
-		t.Fatalf("a wake every computer said is not its own: %q, want not_found", got)
-	}
-	w.fl.Hold(t, "m-away", &pb.Project{Id: "p-away", Name: "Away"})
-	if got := end(); got != "unavailable" {
-		t.Fatalf("a wake the computer that is away may hold: %q, want unavailable", got)
-	}
-	away := w.holder(t, "m-away", "wake:wk_9")
-	if got := end(); got != "" || len(away.reqs) != 1 {
-		t.Fatalf("the wake's computer is back: %q, and it heard %d requests; want its end taken", got, len(away.reqs))
+	for id, req := range map[string]*pb.Request{
+		"wake:wk_9": {Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_9"}}},
+		"run:r_9":   {Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: "r_9"}}},
+	} {
+		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+			w := newWorld(t)
+			w.holder(t, "m1")
+			w.fl.Hold(t, "m1", &pb.Project{Id: "p-here"})
+			worker := computers.NewMachine("m-worker", "worker", &fakeLink{})
+			says := func() string {
+				_, _, err := w.r.FromMachine(t.Context(), worker, req)
+				we := &wire.Error{}
+				if err != nil && !errors.As(err, &we) {
+					t.Fatal(err)
+				}
+				return strings.TrimSuffix(we.Code+" "+we.Reason, " ")
+			}
+			if got := says(); got != "not_found" {
+				t.Fatalf("every computer said that it is not its own: %q, want not_found", got)
+			}
+			w.fl.Hold(t, "m-away", &pb.Project{Id: "p-away", Name: "Away"})
+			if got := says(); got != "unavailable away" {
+				t.Fatalf("the computer that is away may hold it: %q, want unavailable away", got)
+			}
+			away := w.holder(t, "m-away", id)
+			if got := says(); got != "" || len(away.reqs) != 1 {
+				t.Fatalf("its computer is back: %q, and it heard %d requests; want it taken", got, len(away.reqs))
+			}
+		})
 	}
 }
 

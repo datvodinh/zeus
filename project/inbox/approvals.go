@@ -114,7 +114,7 @@ func (s *Service) Ask(ctx context.Context, d *computers.Machine, ask *pb.Approva
 	if unattended {
 		return s.RefuseUnattended(ctx, t, ap.Detail), nil
 	}
-	return s.Wait(ctx, r.ID, t, ap, pattern)
+	return s.Wait(ctx, r.ID, ask.Call, t, ap, pattern)
 }
 
 // refuseUnattended: nobody is watching a scheduled run, so a step that would confirm with you is refused, with a
@@ -215,61 +215,6 @@ func (s *Service) ConnectorApproved(ctx context.Context, thread, name string) bo
 	return s.ApprovedInThread(ctx, thread, "secret|"+name)
 }
 
-func (s *Service) Wait(ctx context.Context, runID string, t store.Thread, ap *pb.Approval, pattern string) (*pb.ApprovalDecision, error) {
-	// Identical pending requests collapse into one card with a count.
-	if same, err := s.q.PendingByPattern(ctx, pattern); err == nil && len(same) > 0 {
-		head := same[0]
-		ch := s.waiter(head.ID)
-		var body pb.Approval
-		_ = jsonIn.Unmarshal(head.Body, &body)
-		body.Count = int32(len(same) + 1)
-		b, _ := jsonOut.Marshal(&body)
-		_, _ = s.pool.Exec(ctx, `UPDATE approvals SET body = $2 WHERE id = $1`, head.ID, b)
-		s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
-		// This thread waits on the same card: point to it from the thread and chat too.
-		if t.ID != "" && t.ID != body.Thread {
-			s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
-			s.host.SetThreadState(ctx, t.ID, "needs_you", "", "")
-		}
-		d, err := s.await(ctx, runID, head.ID, ch)
-		if t.ID != "" && t.ID != body.Thread {
-			if row, gerr := s.q.GetApproval(ctx, head.ID); gerr == nil {
-				var done pb.Approval
-				_ = jsonIn.Unmarshal(row.Body, &done)
-				done.Status = row.Status
-				s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: &done}}})
-			}
-			if cur, gerr := s.q.GetThread(ctx, t.ID); gerr == nil && cur.State == "needs_you" {
-				s.host.SetThreadState(ctx, t.ID, "working", "", "")
-			}
-		}
-		return d, err
-	}
-	ap.Id = ids.New("ap")
-	ap.Status = "pending"
-	ap.Count = 1
-	ap.CreatedMs = time.Now().UnixMilli()
-	ap.ExpiresMs = time.Now().Add(s.waits().ApprovalTTL).UnixMilli()
-	if t.ID != "" {
-		ap.Question = ids.New("q")
-	}
-	b, _ := jsonOut.Marshal(ap)
-	ch := s.waiter(ap.Id)
-	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
-		ID: ap.Id, RunID: pgval.PText(runID), ThreadID: pgval.PText(t.ID), ProjectID: pgval.PText(t.ProjectID), Pattern: pattern, Body: b,
-		ExpiresAt: pgval.Tsz(time.UnixMilli(ap.ExpiresMs)),
-	}); err != nil {
-		return nil, err
-	}
-	s.out.Lock()
-	s.Publish(ctx, ap, t)
-	if ap.Question != "" {
-		s.confirmQuestion(ctx, ap, runID)
-	}
-	s.out.Unlock()
-	return s.await(ctx, runID, ap.Id, ch)
-}
-
 func (s *Service) Publish(ctx context.Context, ap *pb.Approval, t store.Thread) {
 	s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
 	go s.host.PushApproval(ap)
@@ -281,31 +226,6 @@ func (s *Service) Publish(ctx context.Context, ap *pb.Approval, t store.Thread) 
 	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
 	s.host.SetThreadState(ctx, t.ID, "needs_you", "", "")
 	s.host.Wake(ctx, t.ProjectID, "approval.requested", envelope("approval.requested", ap.Id, "thread", "relay", t.Title, ap.Action+": "+ap.Detail))
-}
-
-func (s *Service) waiter(id string) chan *pb.ApprovalDecision {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	ch := s.approvals[id]
-	if ch == nil {
-		ch = make(chan *pb.ApprovalDecision, 64)
-		s.approvals[id] = ch
-	}
-	return ch
-}
-
-func (s *Service) await(ctx context.Context, _, _ string, ch chan *pb.ApprovalDecision) (*pb.ApprovalDecision, error) {
-	select {
-	case d := <-ch:
-		// Re-broadcast for other waiters on the same collapsed card.
-		select {
-		case ch <- d:
-		default:
-		}
-		return d, nil
-	case <-ctx.Done():
-		return &pb.ApprovalDecision{Decision: "deny", Reason: "The machine lost its connection to the broker"}, nil
-	}
 }
 
 func (s *Service) Pending(ctx context.Context) ([]*pb.Approval, error) {
@@ -391,7 +311,7 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 			}
 		}
 	}
-	s.finishApproval(ctx, ap, status, "Denied in the Inbox")
+	s.finishApproval(ctx, ap, status, denied)
 	if strings.HasPrefix(row.Pattern, "schedule:") {
 		s.host.ScheduleDecided(ctx, row.Pattern, status, who.Name, ap.Detail)
 	}
@@ -419,17 +339,7 @@ func (s *Service) finishApproval(ctx context.Context, ap *pb.Approval, status, d
 			s.host.SetThreadState(ctx, t.ID, "working", "", "")
 		}
 	}
-	dec := &pb.ApprovalDecision{Decision: "allow"}
-	if status != "allowed" {
-		dec = &pb.ApprovalDecision{Decision: "deny", Reason: denyReason}
-	}
-	s.mu.Lock()
-	ch := s.approvals[ap.Id]
-	delete(s.approvals, ap.Id)
-	s.mu.Unlock()
-	if ch != nil {
-		ch <- dec
-	}
+	s.tell(ap.Id, status, denyReason)
 }
 
 func (s *Service) Expire(ctx context.Context) {
@@ -441,7 +351,7 @@ func (s *Service) Expire(ctx context.Context) {
 		ap := &pb.Approval{}
 		_ = jsonIn.Unmarshal(r.Body, ap)
 		ap.Status = "expired"
-		s.finishApproval(ctx, ap, "expired", "No answer in time, so it was denied")
+		s.finishApproval(ctx, ap, "expired", unanswered)
 		// An unanswered card about the project's state is a no too.
 		if ap.Action == "repository_change" {
 			s.host.RepositoryDecided(ctx, ap.Id, false, "")

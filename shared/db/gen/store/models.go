@@ -8,6 +8,40 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AgentCall struct {
+	Agent     string
+	ID        string
+	Line      int64
+	Answer    []byte
+	Got       bool
+	CreatedAt pgtype.Timestamptz
+}
+
+type AgentJournal struct {
+	Agent     string
+	ProjectID string
+	Run       string
+	N         int64
+	Ended     int64
+	Waits     []string
+	Idle      bool
+}
+
+type AgentLine struct {
+	Agent string
+	N     int64
+	Run   string
+	Line  []byte
+}
+
+type AgentMail struct {
+	Agent     string
+	N         int64
+	ID        string
+	Item      []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type Approval struct {
 	ID        string
 	RunID     pgtype.Text
@@ -20,6 +54,7 @@ type Approval struct {
 	CreatedAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
 	DecidedAt pgtype.Timestamptz
+	Calls     []string
 }
 
 type Artifact struct {
@@ -384,6 +419,7 @@ type Project struct {
 	StandbyFor         string
 	Repository         string
 	PolicyFrom         string
+	Core               int32
 }
 
 type ProjectAside struct {
@@ -505,6 +541,7 @@ type Run struct {
 	EndedAt       pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
 	Prompt        string
+	Core          int32
 }
 
 type Schedule struct {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"testing"
 
+	"example.com/app/project/side"
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -122,5 +123,26 @@ func TestAssignmentToAComputerThatDropsItStaysQueued(t *testing.T) {
 	}
 	if n := len(l.assigned()); n != 2 {
 		t.Fatalf("assigned %d times, want the first try and the resend", n)
+	}
+}
+
+// Bug: a thread that started at the moment its computer came online stayed paused, as neither knew of the other.
+// Property: whenever in the start of a thread its computer comes, the thread has a run.
+func TestAThreadRunsWheneverItsComputerComes(t *testing.T) {
+	w := newWorld(t)
+	w.project()
+	w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}})
+	hook := w.inBetween(side.Config{})
+	for n, more := 1, true; more; n++ {
+		var d *computers.Machine
+		var th string
+		more = hook.before(n, func() { d, _ = w.connect("m1"); w.side.MachineOnline(w.ctx, d) }, func() { th = w.start("G") })
+		if row := w.thread(th); more && len(w.runs(th)) != 1 {
+			t.Errorf("the computer came before query %d, and the thread is %s (%s) with %d runs", n, row.State, row.Reason, len(w.runs(th)))
+		}
+		if more {
+			w.online.Remove(d)
+			w.act(th, "resolve")
+		}
 	}
 }

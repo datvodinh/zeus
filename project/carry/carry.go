@@ -28,6 +28,7 @@ type table struct {
 const (
 	byProject = `t.project_id = $1`
 	byThread  = `t.thread_id IN (SELECT id FROM threads WHERE project_id = $1)`
+	byAgent   = `t.agent IN (SELECT agent FROM agent_journals WHERE project_id = $1)`
 	// ItsStreams picks the rows of a project's own streams in a table that has a stream column (t is the table,
 	// $1 the project's id).
 	ItsStreams = `(t.stream IN ('chat:' || $1::text, 'files:' || $1::text, 'schedules:' || $1::text)
@@ -69,6 +70,10 @@ var tables = []table{
 	{"questions", byProject, "", ""},
 	{"runs", byThread, "", ""},
 	{"held_inputs", `t.run_id IN (SELECT id FROM runs WHERE thread_id IN (SELECT id FROM threads WHERE project_id = $1))`, "t.run_id, t.n", ""},
+	{"agent_journals", byProject, "", ""},
+	{"agent_lines", byAgent, "", ""},
+	{"agent_mail", byAgent, "", ""},
+	{"agent_calls", byAgent, "", ""},
 	{"project_takes", byProject, "t.taken_at, t.from_machine", ""},
 	{"checkpoints", byThread, "", ""},
 	{"capability_calls", byThread, "", ""},
@@ -113,8 +118,8 @@ func Lock(ctx context.Context, tx pgx.Tx, project string) error {
 		return err
 	}
 	for _, t := range have {
-		if t.name == "events" {
-			// An event is never changed, and a new one moves its stream's head, which is held.
+		if t.name == "events" || t.name == "agent_lines" {
+			// None is ever changed, and a new one moves its stream's head or its journal, which is held.
 			continue
 		}
 		// The table name and the condition are from the list above.

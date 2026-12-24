@@ -80,7 +80,19 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 		if err != nil {
 			return nil, true, err
 		}
-		return &pb.Response{Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: out}}}, true, nil
+		return &pb.Response{Result: &pb.Response_AgentToolResult{AgentToolResult: out}}, true, nil
+	case *pb.Request_RunLines:
+		upto, err := s.Hub.RunLines(ctx, d, p.RunLines)
+		if err != nil {
+			return nil, true, err
+		}
+		return &pb.Response{Result: &pb.Response_RunLinesAck{RunLinesAck: &pb.RunLinesAck{Upto: upto}}}, true, nil
+	case *pb.Request_JournalGet:
+		lines, err := s.Hub.JournalGet(ctx, d, p.JournalGet)
+		if err != nil {
+			return nil, true, err
+		}
+		return &pb.Response{Result: &pb.Response_AgentLines{AgentLines: lines}}, true, nil
 	}
 	return nil, false, nil
 }

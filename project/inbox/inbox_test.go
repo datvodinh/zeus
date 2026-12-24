@@ -36,6 +36,7 @@ type fakeHost struct {
 	egress   []string
 	saved    [][]byte
 	run      store.Run
+	others   map[string]store.Run // by id, beside run
 	runErr   error
 	// setState stands in for the thread hub: nil records only.
 	setState func(id, state string)
@@ -220,7 +221,10 @@ func (h *fakeHost) MachineView(_ context.Context, m store.Machine) *pb.Machine {
 	return &pb.Machine{Id: m.ID, Name: m.Name}
 }
 
-func (h *fakeHost) OwnRun(context.Context, *computers.Machine, string) (store.Run, error) {
+func (h *fakeHost) OwnRun(_ context.Context, _ *computers.Machine, id string) (store.Run, error) {
+	if r, ok := h.others[id]; ok {
+		return r, nil
+	}
 	return h.run, h.runErr
 }
 

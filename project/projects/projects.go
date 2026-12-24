@@ -45,12 +45,14 @@ type Service struct {
 	q    *store.Queries
 	log  *eventlog.Log
 	host Host
+	// core is the one that the agents of a new project use.
+	core int32
 	// rows paces project.changed on the projects stream.
 	rows rowPacer
 }
 
-func New(q *store.Queries, log *eventlog.Log, host Host) *Service {
-	return &Service{q: q, log: log, host: host}
+func New(q *store.Queries, log *eventlog.Log, host Host, core int32) *Service {
+	return &Service{q: q, log: log, host: host, core: core}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
@@ -89,7 +91,7 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
 		ID: id, Name: f.name, Instructions: p.Instructions, Repos: []string{repo}, Machines: machines,
-		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar, Repository: repo,
+		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar, Repository: repo, Core: s.core,
 	})
 	if err != nil {
 		return nil, err
