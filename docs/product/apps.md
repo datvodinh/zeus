@@ -221,7 +221,9 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   line says what matters most: "Its machine was removed", "Restoring on X", "Moving to X" or "X is offline"; else how
   many threads are at work; else "On X until Y is back" while the standby runs the project; else the repository.
 - **Under your last message** stands what holds it: "Sends when X is back", or "Sends after the restore".
-- **The coordinator's work** is not shown call by call. While its turn runs, the last line says what it does now.
+- **The coordinator's work** is one quiet line that unfolds ("Read 2 files, ran 1 command"), without what the chat shows
+  itself: a thread it started, a question, a message it passed on. While its turn runs, the last line says what it does
+  now.
 - **A thread it started** is a row under the message that started it, with the row's own live state. Links to threads,
   pull requests, commits and files are links in the words.
 - **A new chat** has the project's Mochi and name over three first messages ("Look around the code", "Run the tests",
