@@ -9,12 +9,27 @@ import subprocess
 import time
 
 from screen import screen
-from tool import APP, OUT, START, Skip, ad, look, note, picture, until
+from tool import APP, OUT, START, Skip, ad, board, look, note, picture, until
 
 # The design's pictures of the Mac are this large.
 SIZE = "1280x800"
 # Where the system leaves a report of an app that crashed.
 REPORTS = pathlib.Path.home() / "Library/Logs/DiagnosticReports"
+
+
+def boards(broker, begin, steps, **extra):
+    """Every board in one start of the app; where the app ended by itself, the next board gets a new start."""
+    left = list(steps)
+    while left:
+        try:
+            with App(broker, **extra) as app:
+                begin(app)
+                while left and app.alive():
+                    name, step = left.pop(0)
+                    board(name, lambda step=step: step(app))
+        except Skip as e:
+            if left:
+                note(f"skipped {left.pop(0)[0]}: {e} ({screen()})")
 
 
 def running():
@@ -31,7 +46,8 @@ class App:
         cmd = ["open", "-g", "-n", "-a", str(APP), "--stdout", str(self.words), "--stderr", str(self.words)]
         for k, v in env.items():
             cmd += ["--env", f"{k}={v}"]
-        subprocess.run(cmd, check=True)
+        # After a crash the system would ask whether to open the windows again, in front of the app's own.
+        subprocess.run([*cmd, "--args", "-ApplePersistenceIgnoreState", "YES"], check=True)
         self.pid = until("the app to start", 30, running)
         try:
             self.window = self.until("the app's window", 40, lambda: next(iter(self.windows()), None))

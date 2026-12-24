@@ -1,21 +1,17 @@
 """What opens in a window of its own: a change, a file, an artifact and a live screen."""
 
-from app import App
-from flows.desk import overview
-from tool import board
+from app import boards
+from flows.desk import billing, overview
 
 
 def windows(broker):
     for name, step in (("changeWindow", change), ("fileWindow", file), ("artifactWindow", artifact), ("live", live)):
-        with App(broker) as app:
-            app.click("project-row", "Billing web", 60)
-            app.see("composer", 40)
-            overview(app)
-            board(name, lambda name=name, step=step: opened(app, name, step))
+        boards(broker, billing, ((name, lambda app, name=name, step=step: opened(app, name, step)),))
 
 
 def opened(app, name, step):
     """The new window is the one that is not the app's first."""
+    overview(app)
     ready = step(app)
     page = app.held("page-window")
     app.see(ready, 30, page)

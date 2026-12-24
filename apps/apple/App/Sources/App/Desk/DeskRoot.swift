@@ -18,6 +18,7 @@ struct DeskRoot: View {
         let cols = DeskColumns.of(mac: Kit.pointer)
         NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
             DeskSidebar(project: nav.archived ? nil : chat)
+                .steady()
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width
                 } action: {
@@ -25,9 +26,11 @@ struct DeskRoot: View {
                 }
                 .modifier(SideWidth(on: nav.sideShown))
         } detail: {
-            NavigationStack { DeskMain(chat: chat).environment(\.barHost, .column) }
+            NavigationStack { DeskMain(chat: chat).steady().environment(\.barHost, .column) }
+                .steady()
                 .inspector(isPresented: Binding(get: { nav.paneShown }, set: { nav.pane = $0 })) {
                     PaneColumn(project: chat)
+                        .steady()
                         .modifier(PaneWidth(most: cols.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0)))
                 }
         }

@@ -7,7 +7,7 @@
 
         var body: some View {
             let size = ideal
-            NavigationStack { FullBody(page: $page) }
+            NavigationStack { FullBody(page: $page).steady() }
                 .frame(minWidth: 480, idealWidth: size.width, maxWidth: .infinity, minHeight: 360, idealHeight: size.height, maxHeight: .infinity)
                 .toolbar(removing: .title)
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)

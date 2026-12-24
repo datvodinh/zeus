@@ -1,17 +1,17 @@
 """A project's chat and its pane: threads, a thread with its plan and details, files, schedules and a change, then what
 opens over them. A popover's own window takes no press, so each one ends its session."""
 
-from app import App
-from tool import board
+from app import boards
+
+
+def billing(app):
+    """The project whose chat has everything, a question in the place of its message box among it."""
+    app.click("project-row", "Billing web", 60)
+    app.see("question", 40)
 
 
 def run(broker, steps, **extra):
-    """One start of the app on Billing web, then its boards."""
-    with App(broker, **extra) as app:
-        app.click("project-row", "Billing web", 60)
-        app.see("composer", 40)
-        for name, step in steps:
-            board(name, lambda step=step: step(app))
+    boards(broker, billing, steps, **extra)
 
 
 def desk(broker):
@@ -46,6 +46,7 @@ def threads(app):
 
 
 def thread(app):
+    overview(app)
     app.click("thread-card", "Prepare refunds")
     app.see("thread-feed")
     app.shot("thread", 3)
@@ -122,7 +123,8 @@ def project_settings(app):
 
 
 def model(app):
-    """The picker belongs to a new thread's box and to the chat's own."""
+    """The picker belongs to the message box, which the question gives its place."""
+    app.click("question-fold")
     app.click("model-capsule")
     app.held("model-list")
     app.shot("model", 3)

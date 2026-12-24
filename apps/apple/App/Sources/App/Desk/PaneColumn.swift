@@ -3,12 +3,14 @@ import DesignSystem
 import SwiftUI
 
 struct PaneColumn: View {
+    @Environment(Nav.self) private var nav
     let project: String?
 
     var body: some View {
         PanePages(project: project)
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
+            .environment(\.covered, Kit.pointer && !nav.paneShown)
             .modifier(DeskSheet(slim: true))
             .background(Theme.bg.ignoresSafeArea())
             .region("pane")
@@ -58,7 +60,7 @@ struct PaneColumn: View {
             content
                 .offset(x: phase.isIdentity ? 0 : by)
                 .opacity(phase.isIdentity ? 1 : 0)
-                .environment(\.covered, !phase.isIdentity)
+                .transformEnvironment(\.covered) { if !phase.isIdentity { $0 = true } }
         }
     }
 #else

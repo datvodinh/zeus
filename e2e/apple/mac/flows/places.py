@@ -1,17 +1,15 @@
 """The Inbox and the Agenda, with what their pane shows."""
 
-from app import App
-from tool import board
+from app import boards
 
 
 def places(broker):
-    with App(broker) as app:
-        for name, step in (("inbox", inbox), ("agenda", agenda), ("schedule", schedule), ("run", run)):
-            board(name, lambda step=step: step(app))
+    begin = lambda app: app.see("side-inbox", 60)
+    boards(broker, begin, (("inbox", inbox), ("agenda", agenda), ("schedule", schedule), ("run", run)))
 
 
 def inbox(app):
-    app.click("side-inbox", seconds=60)
+    app.click("side-inbox")
     app.see("inbox-list")
     app.shot("inbox", 3)
     app.tree("inbox")
@@ -25,6 +23,7 @@ def agenda(app):
 
 
 def schedule(app):
+    app.click("side-schedules")
     app.click("agenda-row", "Nightly backup")
     app.see("schedule-detail")
     app.shot("schedule", 2)

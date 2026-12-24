@@ -1,20 +1,14 @@
 """Machines, agents and connections with their pages, a machine's Details, and the sheets that add one."""
 
-from app import App
-from tool import board
+from app import boards
 
 
 def machines(broker):
-    with App(broker) as app:
-        app.click("side-machines", seconds=60)
-        steps = (("machines", grid), ("machine", machine), ("agents", agents), ("agent", agent), ("connections", connections),
-                 ("connection", connection), ("addMachine", lambda app: add(app, broker)))
-        for name, step in steps:
-            board(name, lambda step=step: step(app))
-    with App(broker, E2E_MACHINE_DETAILS="1") as app:
-        board("machineDetails", lambda: details(app))
-    with App(broker) as app:
-        board("newConnection", lambda: new_connection(app))
+    begin = lambda app: app.click("side-machines", seconds=60)
+    boards(broker, begin, (("machines", grid), ("machine", machine), ("agents", agents), ("agent", agent), ("connections", connections),
+                           ("connection", connection), ("addMachine", lambda app: add(app, broker))))
+    boards(broker, begin, (("machineDetails", details),), E2E_MACHINE_DETAILS="1")
+    boards(broker, begin, (("newConnection", new_connection),))
 
 
 def grid(app):
@@ -32,7 +26,6 @@ def machine(app):
 
 
 def details(app):
-    app.click("side-machines", seconds=60)
     app.click("machines-tab-machines")
     app.click("machine-card", "mac-studio")
     for row in ("setting-editor", "setting-desktops", "setting-idle-pick", "checkout-add"):
@@ -78,7 +71,6 @@ def add(app, broker):
 
 
 def new_connection(app):
-    app.click("side-machines", seconds=60)
     app.click("machines-tab-connections")
     app.click("add-connection")
     app.held("cred-name")

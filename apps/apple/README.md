@@ -70,7 +70,8 @@ and a screen is built from the parts below.
   screen, and fails on one that ends wrong, blinks or comes late.
 - **The desk**: the system's split view, its toolbar and an inspector as the pane. `DeskColumns` has their widths,
   `MacColumnPin` keeps the ones you dragged, and in a tight window the sidebar slides over instead of squeezing the
-  page. An iPad that changes width keeps its place (`Nav.lay`).
+  page. An iPad that changes width keeps its place (`Nav.lay`). No column says how large its content is (`.steady()`):
+  a size that follows an animation makes AppKit measure the window again without end, and then it ends the app.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
   a thread's screen in a small one that stays above the others, and Settings, About and the menu bar's panel are
   scenes of their own. An iPad shows them over the desk (`FullPages`).
