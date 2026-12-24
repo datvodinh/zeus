@@ -104,10 +104,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [x] T.37 `AGENT_CORE=1 go test ./chat`, unchanged. Result: 2026-12-24, on both cores. What the tests check is as it was;
       the older daemon of the schema tests now runs with the core of its time.
 
-## P8: commands that outlive the harness
-
-- [ ] T.38 A command outlives its harness. Result:
-- [ ] T.39 Stop ends the command. Result:
+- [x] T.61 What the coordinator sees, and a computer that is gone. Result: 2026-12-25, passes, with a computer that is cut
+      off in the middle of a thread.
 
 ## P9: moving over
 
@@ -116,6 +114,11 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [x] T.57 What an agent from before the journal is told. Result: 2026-12-24, passes, and 25,000 made-up stories (T.1), of
       which half begin with such an agent. They found that a program which was never given a turn made its session count
       as one with words that nobody has read.
+- [x] T.58 A script and a restart. Result: 2026-12-24, passes: before, the script started again from its beginning.
+- [x] T.59 The computer-use agent, over a restart and a power cut. Result: 2026-12-24, passes.
+- [x] T.60 An agent's desktop, over a restart, a crash, a power cut and a time without a connection. Result: 2026-12-24,
+      passes. Two faults of today were found: after a dropped connection the desktop was shown nowhere, and after a restart
+      of its daemon the picture stood still.
 - [ ] T.P9 `mise run e2e`, and once more with `AGENT_CORE=0`: every end-to-end test. Result:
 - [x] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest
       models. Result: 2026-12-24, on Linux. Claude Code 2.1.336, OpenCode 1.19.6 and Codex 0.179.0 (which ran with a

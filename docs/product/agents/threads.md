@@ -5,22 +5,18 @@ A thread is a piece of work with a goal; a run is one stretch of it on one worke
 ## Threads and runs
 
 A thread is a request with a deliverable: "benchmark this branch", "fix the failing test". It is temporary: it ends
-when its goal is met. Today a thread shows ready for review when a turn leaves outputs, and you or the coordinator mark it done or
-reopen it. In the design it is addressed to an agent and comes from a requester (you, the coordinator, another
-agent, a schedule); the agent says when the goal is met and the requester accepts or reopens it. A thread
-with no agent is a one-off, exactly as threads are today.
+when its goal is met. It shows ready for review when a turn leaves outputs, and you or the coordinator mark it done or
+reopen it.
 
-Each thread runs on its own: its own run, its own harness session, its own working copy. An agent with three open
-threads is three runs, possibly on three workers. A thread can move to another worker, also in the middle of a turn, and
-lose nothing but the process ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
+Each thread has an agent of its own ([agents.md](agents.md#agents)): its own run, its own harness session, its own
+working copy. It can move to another worker, also in the middle of a turn, and lose nothing but the process
+([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
 
 A thread's working copy and its copy of the project's files stay on the worker between runs, so its next run goes
 on where the last one stopped. They go when the project is deleted: each worker removes the folders of the
 project's threads ([hosts.md](../infrastructure/hosts.md#deleting-a-project)).
 
-Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads; in the
-design also its agent's role and notes, the worker it is on as it actually is, and the other agents with their
-roles.
+Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads.
 
 ## States
 

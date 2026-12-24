@@ -55,17 +55,24 @@ func TestNoValueSurvivesTheStream(t *testing.T) {
 func TestAValueInJSONIsHidden(t *testing.T) {
 	t.Parallel()
 	rapid.Check(t, func(t *rapid.T) {
-		value := rapid.StringMatching(`[a-c"\\\n\t<&é]{4,12}`).Draw(t, "value")
+		value := rapid.StringMatching(`[a-c"\\\n\t<&/é🐈]{4,12}`).Draw(t, "value")
+		way := rapid.SampledFrom([]string{"plain", "safe in a page", "in ASCII", "in ASCII with slashes"}).Draw(t, "way")
 		type said struct{ Before, Value, After string }
 		in := said{"before: ", " " + value + " ", "after"}
 		var b strings.Builder
 		e := json.NewEncoder(&b)
-		e.SetEscapeHTML(rapid.Bool().Draw(t, "safe in a page"))
+		e.SetEscapeHTML(way == "safe in a page")
 		if err := e.Encode(in); err != nil {
 			t.Fatal(err)
 		}
 		r := NewRedactor(map[string]string{"KEY": value})
 		text := "the command said " + b.String()
+		if strings.HasPrefix(way, "in ASCII") {
+			text = strings.NewReplacer("é", `\u00e9`, "🐈", `\ud83d\udc08`).Replace(text)
+		}
+		if way == "in ASCII with slashes" {
+			text = strings.ReplaceAll(text, "/", `\/`)
+		}
 		var streamed strings.Builder
 		if err := r.Stream(&streamed, iotest.OneByteReader(strings.NewReader(text))); err != nil {
 			t.Fatal(err)

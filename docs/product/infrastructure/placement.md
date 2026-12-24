@@ -8,9 +8,8 @@ A worker is a server or a desktop that stays on: a place where agents run 24/7, 
 sleeps or travels is not the computer to pair ([workers.md](workers.md#which-computers-to-pair)).
 
 You never pick a machine. The coordinator says what a piece of work needs and which workers it prefers, and a pure
-function picks a worker that has it. In the design a **pin** also holds work to one worker when results only compare
-there; today a preference only ranks, schedules' included. Machine and harness names stay out of the
-chat and thread bodies; they show in thread Details, Settings and the model picker.
+function picks a worker that has it. A preference only ranks, schedules' included. Machine and harness names stay out of
+the chat and thread bodies; they show in thread Details, Settings and the model picker.
 
 ## Placement
 
@@ -169,8 +168,8 @@ the worker that runs the thread, so a move loses nothing but the process and, fo
 
 ### Runs without a journal
 
-A scheduled script, the computer-use agent and an agent on a computer whose daemon keeps no journals
-([protocol.md](protocol.md#journals)) go on from less:
+On a computer whose daemon does not keep the journals of all its agents ([protocol.md](protocol.md#journals)), and in a
+project that was taken back to it ([workers.md](workers.md#agents-that-outlive-the-daemon)), a thread goes on from less:
 
 - **The next run** gets the goal, the last thing the agent said and the checklist, not the talk (`goOn` in
   `threads/moves.go`), in the harness's own session when it is on the same computer. One whose agent never began gets the

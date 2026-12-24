@@ -52,9 +52,9 @@ func TestTheCoordinatorSeesItsMachinesAndWhetherAgentsAreAlive(t *testing.T) {
 	o.hearAll()
 	is("with your words it hears", o.stay.Agent.Items[0].Context, `How your project stands now:
 Machines:
-- m1 (linux): connected, 1 running, room for 1 more, agents: claude-code, codex
-- m2 (linux): away for 3h
-- old laptop (linux): away for 0s
+- m1 (linux, code): connected, 1 running, room for 1 more, agents: claude-code, codex
+- m2 (linux, code): away for 3h
+- old laptop (linux, code): away for 0s
 Threads:
 - IDLE "Idle" [working] alive: between turns, claude-code on m2, last sign 0s ago: Ready
 - PLAN "Plan" [working] alive: yes, claude-code on m1, last sign 0s ago: Thinking
@@ -84,15 +84,37 @@ Threads:
 	w.Side.Coordinator.Pass(ctx, 0)
 	gone := o.l.Next(t, func(ev *pb.Event) bool { return ev.GetRunInput() != nil }).GetRunInput().Items[0]
 	is("it hears", gone.Text+"\n"+gone.Context, `New event (machine.gone):
-{"from":"machine","id":"m2","kind":"machine.gone","name":"m2","text":"the computer went offline. These threads were at work there and go on with new agents, from what was saved last: FIX \"Fix the login\"","trust":"coordinator"}
+{"from":"machine","id":"m2","kind":"machine.gone","name":"m2","text":"the computer went offline. These threads were at work there: FIX \"Fix the login\". Each goes on with a new agent, from what was saved last, as soon as a machine can take it.","trust":"coordinator"}
 How your project stands now:
 Machines:
-- m1 (linux): connected, 2 running, room for 0 more, agents: claude-code, codex
-- m2 (linux): away for 3h
-- old laptop (linux): away for 0s
+- m1 (linux, code): connected, 2 running, room for 0 more, agents: claude-code, codex
+- m2 (linux, code): away for 3h
+- old laptop (linux, code): away for 0s
 Threads:
 - IDLE "Idle" [working] alive: between turns, claude-code, last sign 0s ago: Ready
 - PLAN "Plan" [working] alive: yes, claude-code on m1, last sign 0s ago: Thinking
 - FIX "Fix the login" [working] alive: starting, claude-code on m1, last sign 0s ago: Reading - th_1 "Stop all" [done]
+`)
+
+	// The last machine takes no threads any more, and nobody says that they go on somewhere.
+	set(t, w, `UPDATE machines SET role = 'coordinator' WHERE id = 'm1'`)
+	w.Side.MachineLost(ctx, "m1", "the computer runs coordinators only now")
+	o.take([]*pb.AgentItem{gone})
+	o.say("I see.")
+	o.end("completed")
+	o.post(100, true)
+	w.Side.Coordinator.Pass(ctx, 0)
+	gone = o.l.Next(t, func(ev *pb.Event) bool { return ev.GetRunInput() != nil }).GetRunInput().Items[0]
+	is("it hears of the last machine", gone.Text+"\n"+gone.Context, `New event (machine.gone):
+{"from":"machine","id":"m1","kind":"machine.gone","name":"m1","text":"the computer runs coordinators only now. These threads were at work there: PLAN \"Plan\", FIX \"Fix the login\". Each goes on with a new agent, from what was saved last, as soon as a machine can take it.","trust":"coordinator"}
+How your project stands now:
+Machines:
+- m1 (linux, coordinator): connected, takes no threads
+- m2 (linux, code): away for 3h
+- old laptop (linux, code): away for 0s
+Threads:
+- FIX "Fix the login" [needs_you] alive: no (Waiting for you to allow theirs. Answer in the Inbox), claude-code, last sign 0s ago: Reading - th_1 "Stop all" [done]
+- PLAN "Plan" [needs_you] alive: no (Waiting for you to allow theirs. Answer in the Inbox), claude-code, last sign 0s ago: Thinking
+- IDLE "Idle" [working] alive: between turns, claude-code, last sign 0s ago: Ready
 `)
 }

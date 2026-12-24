@@ -110,31 +110,39 @@ with its date and a note on what was done, or why its shape changed.
 - [x] P7.2 Its tools are carried out once, and what it said before a call is in the chat before what comes of that
       (`keeper/steps.go`). Tests: T.35. 2026-12-24.
 - [x] P7.3 Its handoff, with 40,000 tokens of the talk at most. Tests: T.36. 2026-12-24.
+- [x] P7.4 It sees how its computers and threads stand, and hears when a computer is gone (`chat/now.go`,
+      `AgentItem.context`, `last_seen` in the mirror). Not planned: the owner asked for it (D10). Tests: T.61. 2026-12-25.
 
 ## P8: commands that outlive the harness
 
-- [ ] P8.1 Claude Code's and OpenCode's commands belong to the keeper. Tests: T.38, T.39. 2026-12-24: left out of the
-      release with P5 to P7, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harness).
+Left out, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harness).
 
 ## P9: moving over
 
-- [ ] P9.1 Scripts and the computer-use loop on the new core. With P9.5: until then they run as today.
-- [ ] P9.2 A desktop is found again after its daemon was replaced. With P9.5: until then an update waits for a run's
-      desktop, as today.
+- [x] P9.1 Scripts and the computer-use loop on the new core (`Options.Script`, `Opening.Offers`, `Spec.Call`). A
+      daemon says so with `all_agents`; one that says only `agents`, as those of 1.28 and 1.29, gets the old core.
+      Tests: T.58, T.59, `TestOnlyADaemonOfNowKeepsJournals`. 2026-12-25.
+- [x] P9.2 A desktop is found again after its daemon was replaced (`desktops/holder`, `desktops/left.go`,
+      `keeper/apart/box.go`), and the broker knows of each one that is up (`project/desktops`). An update waits for
+      none. Tests: T.60. 2026-12-25.
 - [x] P9.3 On for new projects (`side.Config.Core`), with `AGENT_CORE=0` as the way back for a computer. The tests of
       the project side and every end-to-end suite run on it. Tests: T.23, T.P9. 2026-12-24.
 - [x] P9.4 The others move, with their talk so far: `00064_durable_core_on.sql`, `threads/talk.go`, the item `talk` and
       `AgentStay.session`. Not planned: an agent whose computer still has its session goes on in that, and is not told
       the talk. The apps' way of putting a stream's events together (`eventlog.Fold`) lost what a tool call had said
       before its end; the talk needed it whole. Tests: T.40, T.57. 2026-12-24.
-- [ ] P9.5 The old parts deleted: `runner`'s own lifecycle, held messages, the notes, the coordinator's turns. After a
-      week in which no project needed them.
+- [ ] P9.5 The old parts deleted, by the list in [plan.md](plan.md#p9-moving-over). After a week in which no project
+      needed them.
+- [x] P9.6 An audit of the whole: what was written twice is written once, and what nothing ran any more is gone (about
+      1,300 lines). 2026-12-25.
 
 ## Finish
 
 - [x] F.1 Current-state pages updated: `docs/product/agents/{agents,threads,coordinator,communication}.md`,
       `docs/product/infrastructure/{README,harnesses,hosts,workers,placement,updates,protocol,storage}.md`,
       `docs/product/interaction-contract.md`, `docs/engineering/{structure,property-tests,gaps}.md`, `e2e/README.md`.
-      2026-12-24, for stage 1 as it is on every project.
+      2026-12-24. For scripts, the computer-use loop, desktops and what the coordinator sees:
+      `docs/product/agents/{coordinator,schedules,desktops}.md`,
+      `docs/product/infrastructure/{protocol,workers,updates,placement}.md` and the rest. 2026-12-25.
 - [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
-- [ ] F.3 Moved to `finished/`, row added. After stage 5.
+- [ ] F.3 Moved to `finished/`, row added. After P9.5.

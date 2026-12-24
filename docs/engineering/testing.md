@@ -20,6 +20,7 @@ so the repo keeps none.
 | **Property** | The rule a fixed bug broke, against generated inputs ([property-tests.md](property-tests.md)) | The same | With the unit tests |
 | **Integration** | Two or more packages of one module wired together, where no flow crosses: a handler and its store, the egress proxy and an upstream, a feature screen and a faked client | Only what lies outside the module | With the unit tests when it runs in process; `mise run integration` when it needs Postgres |
 | **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | `mise run e2e:go`, `mise run e2e:web`, `apple.yml` |
+| **Real programs** | What the fakes cannot tell: that an agent's own CLI goes on after a restart, a power cut, a switch and the loss of its computer, and refuses a step that nobody could be asked about ([below](#the-agents-own-programs)) | Nothing | `mise run e2e:real`, by hand |
 | **Speed** | The paths people wait on ([performance.md](performance.md)) | Nothing | `mise run perf`, by hand |
 | **Checked model** | Every order of events in the parts where order decides what is right: runs, delivery, subscriptions ([formal/README.md](formal/README.md)) | The code: a TLA+ model of its design | `mise run formal`, and in `mise run verify` when a model changed |
 
@@ -100,3 +101,11 @@ They are chosen by what the product does ([e2e/README.md](../../e2e/README.md)):
 gets one, at the layer that owns it (`e2e/go` for the broker and daemons, `apps/pwa/e2e` for the web app, `e2e/apple`
 for the Apple apps). Do not add a unit test for what an end-to-end test already pins; do add an end-to-end test when a
 change crosses a module boundary.
+
+### The agents' own programs
+
+`mise run e2e:real` runs `e2e/go/real`: a thread and a coordinator on the agent CLIs that are installed on this computer,
+signed in as you are. It is no part of `mise run verify`, because it costs some of your subscription (short prompts to
+each one's smallest model, a few minutes) and a model's words differ from run to run. Run it before a release that changes how
+agents run, or after one of the CLIs got a new version. `REAL=claude-code,opencode mise run e2e:real` takes only those.
+What is left out, and why, is in its first lines, and an agent that is at its limit fails its test: leave it out then.

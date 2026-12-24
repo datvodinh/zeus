@@ -2,6 +2,7 @@ package acp
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -145,7 +146,7 @@ func deviceLogin(ctx context.Context, cmd *exec.Cmd, urlRe, codeRe *regexp.Regex
 	select {
 	case d, ok := <-got:
 		if !ok {
-			return fmt.Errorf("%w: %v %s", harness.ErrNoDevice, <-exited, tail())
+			return fmt.Errorf("%w: %w %s", harness.ErrNoDevice, cmp.Or(<-exited, errors.New("it ended")), tail())
 		}
 		onCode(d)
 	case <-ctx.Done():

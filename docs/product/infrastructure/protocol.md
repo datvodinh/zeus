@@ -89,7 +89,7 @@ From a daemon:
 | `bucket.access_get` | This worker's own keys to the broker's bucket, which read the workspace's assets (it mounts them read only) and write only its own staging folder; each ask makes new keys and ends the ones before |
 | `agent.tool` | An agent's tool call, passed on by its daemon. With an id (`call`) it is carried out once, however often it is sent |
 | `usage.report`, `login.report`, `models.report` | A run's usage; a device sign-in on this computer, or its end; the CLI's model list |
-| `screen.frame`, `desktop.report`, `editor.report`, `diff.report`, `capability.result` | A JPEG frame (not stored); where a desktop stands; whether an editor is up; a thread's work against its base; a capability node's answer, capped and redacted |
+| `screen.frame`, `desktop.report`, `editor.report`, `diff.report`, `capability.result` | A JPEG frame (not stored); where a desktop stands, repeated while the answer is `unavailable` ([desktops](desktops.md#desktops-and-their-lifecycle)); whether an editor is up; a thread's work against its base; a capability node's answer, capped and redacted |
 | `snapshot.report` | Where the pictures of the computer's own screen stand (`on`, or `unavailable` with a reason); the picture itself is a `screen.frame` of `snapshot:<machine>` |
 | `settings.report` | What holds of the settings you chose for this computer, after each change; its hello carries the same ([workers](workers.md#settings)) |
 | `remote.report` | Where the computer's remote desktop stands (`ready` with its first still, `off`, `unavailable` with a reason) |
@@ -116,16 +116,16 @@ writes it, and the project keeps a copy, so the agent goes on from it whatever e
 
 | What | How |
 | --- | --- |
-| What is said to the agent | `RunAssigned.agent` and `RunInput.items` bring everything that waits, each with an id (`AgentItem`), and so does every answer to `run.lines`. It is sent again until a line of the journal shows it, so nothing is lost and nothing is done twice |
+| What is said to the agent | `RunAssigned.agent` and `RunInput.items` bring everything that waits, each with an id (`AgentItem`), and so does every answer to `run.lines`. It is sent again until a line of the journal shows it, so nothing is lost and nothing is done twice. `AgentItem.context` is what the app says beside it, such as how a project stands: it is told once, with the item, and is no part of the talk |
 | What the agent does | `run.lines` brings the lines after one that the project has. A line's event goes to the thread's stream when the line is stored, and lines that come again have to be the same ones, else `conflict`: the agent is somewhere else by now |
 | Its tools and questions | `agent.tool` and `approval.ask` carry an id. A tool is carried out once its line is here; asked again, both have the answer they had. An error says nothing of a call and it is asked again, so what a tool refuses is an answer too (`AgentToolResult.refused`) |
 | A connection that ends | Nothing ends with it. On the next one the computer asks how far the project has the journal and what waits (`run.lines` with no lines), and sends the rest. A daemon that has just started waits for that answer, ten seconds at most, before it starts a program: what you wrote while the computer was off is in the program's first turn |
 | A project's coordinator | It is such an agent too. Its runs are named after the project (`cs_<project>_…`) and are in no list of runs. Each wake is one thing said to it, given once the one before it is done, and its lines go to the project's chat |
+| A scheduled script | It has one as well. Its first item is its command, and nothing that is said later is ever run |
 
-These have none: a scheduled script, the computer-use agent, and an agent on a computer whose daemon does not say that it
-can keep one (`Machine.agents`, and `Machine.coordinators` for a coordinator), because it is older or was
-[told not to](workers.md#agents-that-outlive-the-daemon). They end with their daemon and use `run.events`, or `Wake`,
-`coord.events`, `coord.tool` and `wake.done`.
+An agent has none on a computer whose daemon does not say that it keeps them all (`Machine.all_agents`), because it is
+older or was [told not to](workers.md#agents-that-outlive-the-daemon). It ends with its daemon there and uses `run.events`,
+or for a coordinator `Wake`, `coord.events`, `coord.tool` and `wake.done`.
 
 ## Streams
 

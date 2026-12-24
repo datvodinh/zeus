@@ -39,7 +39,7 @@ type Program struct {
 	Binary, Home, Brief string
 	Env                 map[string]string
 	Timeout             time.Duration
-	// Tools are for an agent that has no tool server: CallTool answers them.
+	// Tools are for the agent that is our own code and needs no tool server for them.
 	Tools []harness.ToolDef
 	// Allowed are the tools it may use, by its own names. Nil is all of them.
 	Allowed []string

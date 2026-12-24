@@ -8,7 +8,7 @@ Agents in a project find each other, message each other (a notice, a question th
 into a running turn), start threads and wait on their results, through one set of tools every harness gets
 ([Sessions talking to each other](#sessions-talking-to-each-other)). Coordinators of different projects can message each
 other, and only they can: no other agent can find or message another project, so its context stays on its own
-project ([coordinator.md](coordinator.md#coordinators-messaging-each-other)). In the design every message is addressed to an agent, not only to a thread.
+project ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
 
 Whatever the pattern, the same rules hold:
 

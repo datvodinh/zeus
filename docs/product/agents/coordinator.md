@@ -11,10 +11,12 @@ no harness is locked in. The broker only passes the turns and the tool calls bet
 ## The coordinator
 
 Each project has one coordinator. It is where you talk by default: it answers short questions itself and turns work
-into threads, never doing the work itself ([Answer or delegate](#answer-or-delegate)). In the design it is an agent like the
-others, distinguished only by its permissions: starting and ending agents, being your default chat, curating project
-memory, merging into the integration branch, and managing schedules. Any of these except the chat can be granted to
-another agent, which is how a hierarchy forms.
+into threads, never doing the work itself ([Answer or delegate](#answer-or-delegate)).
+
+Agents end with their threads ([agents.md](agents.md#agents)), and the coordinator lasts with the project. So it is the one
+that keeps the project's progress and memory: it starts each new thread with what the work before it showed, curates
+what agents propose to the memory, and sees at any time how its machines and threads stand
+([What it sees](#what-it-sees)).
 
 ## What it does and cannot do
 
@@ -31,12 +33,6 @@ coordinator has no git checkout or shell of its own, so a conflict goes back: th
 coordinator asks the thread that opened the pull request to merge the integration branch into its branch, resolve
 and push, and then merges again.
 
-Designed, not built ([persistent agents](../../projects/persistent-agents/README.md#the-coordinators-workspace-2026-12-10),
-2026-12-10): the coordinator is an agent with a git workspace and a shell of its own, and handing task work to
-threads becomes a norm in its role. It resolves a small conflict itself and sends one that needs the change's author
-to the thread, and each time the default branch moves it merges it into the integration branch, so the pull request
-into the default branch never conflicts.
-
 It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage, the fleet and the connections, ask you to let the project use a computer
@@ -51,6 +47,27 @@ short notes), make or change an artifact (only worker threads publish them, [art
 starts a thread for one), or delete a schedule (yours only). An agent schedule it creates that names no connection is active at
 once and shows in the chat with Pause; one that runs a script or names a connection waits for you in the Inbox
 ([schedules.md](schedules.md#schedules)).
+
+## What it sees
+
+The coordinator knows how its project stands (`project/chat/now.go`):
+
+- **Its machines**: whether each is connected, or for how long it has been away; its role; how many agents run there and
+  how many more it takes; which agents it has, and what keeps one from starting there (not signed in, at its limit, no key).
+  Of a machine that the project has to ask for it sees the name, the system and whether it is connected.
+- **Its threads**: the state of each; whether its agent is alive, or why not, as in "no (mac-01 has been away for 40s)"; on
+  which agent, model and machine it runs; when it last did something, and what.
+
+| When | What it is told |
+| --- | --- |
+| A program that knows nothing yet begins | All of it, in its context pack |
+| You write, answer, edit or delete, or a machine is gone | How it stands right then, beside the event. Threads that are done are left out, and of many others those that changed last are told |
+| It asks | The tools `fleet` and `list_threads` answer with the same, and with the threads that are done |
+
+A machine is **gone** when it has been away for longer than `-move-after` (a minute), when you remove it, or when it takes no
+threads any more. The coordinator hears which threads were at work there. It starts nothing for them: each goes on by itself
+with a new agent, from what was saved last, as soon as a machine can take it
+([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
 
 ## Wakes
 
@@ -79,6 +96,7 @@ again for every wake, so each reply waits for it to start; nothing keeps it warm
 | `memory.upkeep` | The nightly memory upkeep found something that needs judgment | `coordinator` |
 | `artifact.proposal` | A thread published a version of another thread's artifact; the text names the proposal for `artifact_review` | `peer` |
 | `memory.changed` | Memory files were changed on the branch outside the app and wait for its review, never for you ([Project memory](#project-memory)) | `coordinator` |
+| `machine.gone` | A machine is gone and threads of the project were at work there; the text names them ([What it sees](#what-it-sees)) | `coordinator` |
 | `late.records` | A computer whose standby took its project over is back with work it wrote after the last copy; the thread it became holds `late-records.md` and the changed files (a text file it committed before the takeover is held on the branch instead: in the Inbox, or for its own review when it is memory), to merge and then resolve ([hosts](../infrastructure/hosts.md#the-late-records)) | `relay` |
 
 Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
@@ -119,7 +137,7 @@ sequenceDiagram
   10 seconds, and the keeper logs a warning.
 - The prompt is the envelope. What the host's session does not know of the journal comes before it, and a program
   without a session first gets a **context pack**: project name and
-  instructions, the memory brief ([Project memory](#project-memory)), every thread with its state and latest line, items waiting in the Inbox, and the last
+  instructions, the memory brief ([Project memory](#project-memory)), how the project stands ([What it sees](#what-it-sees)), items waiting in the Inbox, and the last
   50 chat messages (streamed replies folded into one message each). Another host is told 40,000 tokens of the journal at most.
 - After 5,000 lines the next wake begins a new journal, in the same session.
 - The host gets a fixed system brief (`Brief` in `worker/daemon/coordinator/service.go`): it answers or delegates, never does the work itself
@@ -156,7 +174,7 @@ whatever is stopped right then.
 
 ### On an older daemon
 
-A machine whose daemon cannot keep a coordinator's journal (`Machine.coordinators`,
+A machine whose daemon does not keep the journals of all its agents (`Machine.all_agents`,
 [protocol.md](../infrastructure/protocol.md#journals)) runs each wake as a process of its own, which ends with that daemon:
 
 - **The messages.** `Wake {id, attempt, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}` goes out,
@@ -168,7 +186,8 @@ A machine whose daemon cannot keep a coordinator's journal (`Machine.coordinator
 - **A turn that is gone is given out again.** Each heartbeat lists the turns its machine runs (`Heartbeat.wakes`). A turn
   left out of two in a row is lost there (`Reconcile`), and so is a wake that is running in the records and for nobody (`sweep`, every 30
   seconds).
-- **Its host** begins a turn in the saved session, or with the context pack; another host begins fresh.
+- **Its host** begins a turn in the saved session, or with the context pack; another host begins fresh. How the project
+  stands comes with that pack and from the tools, not with each of your messages.
 
 ### Answer or delegate
 
@@ -227,7 +246,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `forward_message` | Pass your chat message (`message`) to a thread word for word; both places show it as forwarded |
 | `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
-| `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools, checklist and what it published as artifacts (since a seq) |
+| `list_threads`, `read_thread` | Every thread and how it stands ([What it sees](#what-it-sees)); one thread's messages, tools, checklist and what it published as artifacts (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
 | `request_machine` | Ask you to let the project use 1 to 4 computers whose access is `ask` (`machines`, by name): a prompt in the chat and the Inbox with Allow Once, Always Allow and Don't Allow ([approvals.md](approvals.md#a-project-asks-to-use-a-machine)). The answer says which were asked and which were skipped and why; yours comes back as `decision.answered`. A machine you refused is not asked for again until you write in the chat |
@@ -244,7 +263,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `artifact_review` | `show`, `accept` or `reject` (with a `note`) a version a thread proposed for another thread's artifact (`proposal`, from the `artifact.proposal` wake): `show` compares it with the live version; accepted it is the next version, as that thread made it; one made from a version no longer live is never accepted, and that thread is asked to make its change again ([artifacts.md](../artifacts.md#proposals-review-and-retract)) |
 | `artifact_retract` | Take an artifact off every app (`artifact`, and `reason`: what you asked, in your words), only when you ask; its folder is deleted from the repository, whose history keeps it |
 | `files_review` | `show`, `accept` or `reject` (with a `note`) the files threads proposed (`ids`, separated by spaces): `show` gives a diff against the current version; an accepted one is written and committed; one made from a version the file has moved on from comes back `stale` with its text, and nothing is written; one the thread replaced with a later offer answers `replaced`, with the new id in its note |
-| `usage`, `fleet` | Usage meters; your computers and how the project stands with each (`access`: `always`, `once` or `ask`). One the project may use has its role, OS, apps, online state and activity, and where set its description, labels and hardware; one it must ask for has only its name, OS and online state |
+| `usage`, `fleet` | Usage meters; your computers and how the project stands with each (`access`: `always`, `once` or `ask`). One the project may use has its role, what runs there and for how many more there is room, its agents, the project's threads there and its apps, and where set its description, labels and hardware. One it must ask for has only its name, OS and whether it is connected or for how long it has been away |
 | `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) when it names some, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets`, that a person allows it once for the thread, and that the run reads the values while its transcript shows them redacted |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); an agent schedule naming no connection is active at once, shown in the chat with Pause; a script, or one naming a connection, waits for you in the Inbox |
 

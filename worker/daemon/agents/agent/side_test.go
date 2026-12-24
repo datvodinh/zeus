@@ -125,9 +125,6 @@ func (s *side) lines(c *pc, stay string, after uint64, lines []Line) {
 		c.back(func() {
 			if c.a != nil && c.a.State().Stay == stay {
 				c.did(c.a.Over("lost"))
-				if c.a != nil {
-					c.a.Offline()
-				}
 			}
 		})
 		return

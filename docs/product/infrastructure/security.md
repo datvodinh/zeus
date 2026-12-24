@@ -14,8 +14,9 @@ collected in [gaps.md](../../engineering/gaps.md).
 - **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; a step asked while its computer has no
-  connection to the broker waits for one (Claude Code's for at most 31 minutes, then it is refused); a step is refused
-  at once when the computer that holds its project is away; an unattended (scheduled) run is refused at once for any
+  connection to the broker waits for one (Claude Code's for at most 31 minutes, then it is refused); a step that nobody
+  can be asked about, because the program that asks does not run, is refused; so is one, at once, when the computer that
+  holds its project is away; an unattended (scheduled) run is refused at once for any
   step that would ask.
 - **Least access per process.** Each agent runs on its own computer's sign-in or key for its provider and gets
   only the secrets its thread names, a git token that only reads its task's repositories (its pushes pass the

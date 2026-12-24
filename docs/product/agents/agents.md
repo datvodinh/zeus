@@ -1,35 +1,32 @@
 # Agents
 
-An agent works in a project: what it is, its role, and what the daemon gives every worker session.
+What an agent is, and what the daemon gives every worker session.
 
-## Agents (Designed)
+## Agents
 
-An agent is a lasting member of a project. It has:
-
-- **a role**, in its own words: "you measure performance for this project", "you keep the billing service healthy";
-- **needs of a worker** (OS, hardware, apps, secrets) and, when there is a reason, a **pin** to one worker;
-- **permissions**, none unless granted;
-- **notes**: what it learned, written by it alone after each thread;
-- **a mailbox**: one place every message to it arrives.
-
-It lives as files in the repository, `.zeus/agents/<name>/`. An agent with no open thread is **idle** and costs
-nothing; a message, or an outside event it watches such as CI failing, wakes it for a short turn in which it answers,
-takes a note, or opens a thread for itself. It keeps what it learns across threads through its notes, never through
-one context that grows for ever. Agents are started and ended by the coordinator, or by an agent it has granted that
-permission; there is no cap on how many a project has.
+An agent is what works on one thread. It is there for that thread and ends with it: none lasts, and none has a role or
+notes of its own. What lasts belongs to the project, and each agent is handed it as it starts:
 
 ```mermaid
-stateDiagram-v2
-  [*] --> idle: started by the coordinator or an agent with spawn
-  idle --> turn: a message, or an outside event it watches
-  turn --> idle: answers or takes a note
-  turn --> threads: opens a thread for itself
-  threads --> idle: its threads end, it writes its notes
-  idle --> [*]: ended
+flowchart LR
+  subgraph lasts [What lasts]
+    m["The project's memory, instructions and files"]
+    r["Its repository"]
+    j["The thread: its goal, the person's own words, all that was said and done"]
+  end
+  a1["An agent"]
+  a2["The next one: another model, harness or worker, or the next thread"]
+  lasts -->|as it starts| a1
+  a1 -->|"journal, commits, memory_propose, file_propose"| lasts
+  lasts -->|as it starts| a2
 ```
 
-Today there is no such object: the acting unit is the thread, and "Agent" in Settings means a harness and model
-setting.
+So an agent can be replaced at any moment: by one on another model or harness, by one on another worker when its own is
+gone ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)), or by the agent of the next thread. What it
+learned that others should know it proposes to the project's memory, and the coordinator decides
+([coordinator.md](coordinator.md#project-memory)).
+
+"Agent" in Settings means a harness and model setting.
 
 ## Worker sessions
 

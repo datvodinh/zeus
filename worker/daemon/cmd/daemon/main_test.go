@@ -94,7 +94,7 @@ func TestRunFailsOnACommandsFileItCannotRead(t *testing.T) {
 
 func TestHookDeniesWithoutAnAnswer(t *testing.T) {
 	t.Parallel()
-	dir, err := os.MkdirTemp("", "hook")
+	dir, err := os.MkdirTemp("", "hook") //nolint:usetesting // t.TempDir is too long a path for a unix socket on macOS
 	if err != nil {
 		t.Fatal(err)
 	}

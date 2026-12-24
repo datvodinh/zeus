@@ -39,10 +39,15 @@ func Tell(log []Line, o *Options) string {
 		return t.command()
 	}
 	out := t.tell(log[len(log)-1].Takes)
-	if p := t.s.Program; o.Context != "" && p.Told == 0 && !p.Resumed {
+	if t.isNew() {
 		out = plain(o.Context) + "\n\n" + out
 	}
 	return out
+}
+
+// isNew says that the program hears the context, which also says how things stand.
+func (t *talk) isNew() bool {
+	return t.o.Context != "" && t.s.Program.Told == 0 && !t.s.Program.Resumed
 }
 
 // command is what the app itself said last to a script. Nothing that anybody else says is ever run.
@@ -74,7 +79,11 @@ func (t *talk) tell(takes []string) string {
 		if k := slices.IndexFunc(t.s.Open, is); k >= 0 {
 			old = append(old, t.s.Open[k])
 		} else if k := slices.IndexFunc(t.s.Waiting, is); k >= 0 && !isTalk(t.s.Waiting[k]) {
-			fresh = append(fresh, t.s.Waiting[k])
+			i := t.s.Waiting[k]
+			if t.isNew() {
+				i.Context = ""
+			}
+			fresh = append(fresh, i)
 		} else if k >= 0 && !t.s.wasThere() {
 			past = append(past, t.s.Waiting[k])
 		}

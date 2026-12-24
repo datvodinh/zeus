@@ -125,6 +125,9 @@ func more(m store.Machine, c *placement.Machine, as []*pb.Agent) *machineMore {
 		Role: m.Role, Agents: []string{}, Running: c.Running, Room: max(0, c.Capacity-c.Running), Apps: f.Apps,
 		Description: f.Description, Labels: f.Labels,
 	}
+	if !runsThreads(m.Role) {
+		o.Room = 0
+	}
 	for _, h := range agents.Usable(m, f.Harnesses, as) {
 		switch {
 		case h == "script":
@@ -143,6 +146,9 @@ func more(m store.Machine, c *placement.Machine, as []*pb.Agent) *machineMore {
 	}
 	return o
 }
+
+// runsThreads is not so for a machine that has coordinators only, or that only answers commands.
+func runsThreads(role string) bool { return role == "code" || role == "computer" }
 
 func active(t *store.ThreadsNowRow) bool {
 	return slices.Contains([]string{"queued", "starting", "running", "handing_off"}, t.RunState)
@@ -185,10 +191,10 @@ func (st *standing) brief() *standing {
 	return &standing{machines: st.machines, threads: open[:min(len(open), 20)]}
 }
 
-// machineGone is the event of a machine that is waited for no more.
+// machineGone is the event of a machine whose threads go elsewhere: it is waited for no more, or takes none now.
 const machineGone = "machine.gone"
 
-// MachineLost tells the coordinators that a machine is gone, each one which threads of its project were at work there.
+// MachineLost tells the coordinators of such a machine, each one which threads of its project were at work there.
 func (s *Coordinator) MachineLost(ctx context.Context, machine, why string, went []store.Thread) {
 	in := map[string][]string{}
 	for _, t := range went {
@@ -199,7 +205,7 @@ func (s *Coordinator) MachineLost(ctx context.Context, machine, why string, went
 	name := s.Hub.MachineName(ctx, machine)
 	for project, threads := range in {
 		s.Wake(ctx, project, machineGone, s.host.Envelope(machineGone, machine, "machine", "coordinator", name,
-			why+". These threads were at work there and go on with new agents, from what was saved last: "+strings.Join(threads, ", ")))
+			why+". These threads were at work there: "+strings.Join(threads, ", ")+". Each goes on with a new agent, from what was saved last, as soon as a machine can take it."))
 	}
 }
 
@@ -212,9 +218,11 @@ func (st *standing) String() string {
 		switch {
 		case m.Access == "ask":
 		case !m.Online:
-			fmt.Fprintf(&sb, "- %s (%s): away for %s\n", m.Name, m.OS, m.Away)
+			fmt.Fprintf(&sb, "- %s (%s, %s): away for %s\n", m.Name, m.OS, m.Role, m.Away)
+		case !runsThreads(m.Role):
+			fmt.Fprintf(&sb, "- %s (%s, %s): connected, takes no threads\n", m.Name, m.OS, m.Role)
 		default:
-			fmt.Fprintf(&sb, "- %s (%s): connected, %d running, room for %d more, agents: %s\n", m.Name, m.OS, m.Running, m.Room, strings.Join(m.Agents, ", "))
+			fmt.Fprintf(&sb, "- %s (%s, %s): connected, %d running, room for %d more, agents: %s\n", m.Name, m.OS, m.Role, m.Running, m.Room, strings.Join(m.Agents, ", "))
 		}
 	}
 	sb.WriteString("Threads:\n")

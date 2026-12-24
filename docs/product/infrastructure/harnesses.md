@@ -1,8 +1,9 @@
 # Harnesses
 
 A **harness** is an agent CLI the daemon drives (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), or one of two
-loops built into the daemon (the computer-use agent and the script runner). An **agent** in Settings is a harness plus
-a model and where it may run; it runs on what each worker is signed in with (Sign-ins and limits, below). The
+built into the daemon's program (the computer-use agent and the script runner). Each runs in the keeper of its run
+([workers.md](workers.md#agents-that-outlive-the-daemon)). An **agent** in Settings is a harness plus a model and where it
+may run; it runs on what each worker is signed in with (Sign-ins and limits, below). The
 coordinator also runs on these harnesses ([coordinator.md](../agents/coordinator.md)).
 
 Recorded protocol facts for each CLI are in [the harness CLI audit](../../audits/harness_cli_output_2026-11-23.md); the fakes in `e2e/go/fakes` replay
@@ -15,7 +16,7 @@ them in tests.
 ```go
 type Adapter interface {
     Name() string                // claude-code, codex, opencode, gemini-cli, grok-build, computer-use, script
-    Binary() string              // executable to detect on the machine ("" = built into the daemon)
+    Binary() string              // executable to detect on the machine ("" = built in)
     Start(ctx, Spec) (Process, error)
 }
 type Process interface {
@@ -53,7 +54,7 @@ script runner always, and the computer-use agent only while the computer offers 
 
 | Harness | Command | Stream | Approvals | Home it is kept in |
 | --- | --- | --- | --- | --- |
-| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1920 s) runs `daemon hook`, which refuses the step itself when it has no answer after 31 minutes, because Claude Code runs a step whose hook ran out of time: one shell command, and on Windows the program with its `args` and `onFailure: block`, since Claude Code runs a hook string in PowerShell there when Git Bash is missing | None: the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) |
+| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1920 s) runs `daemon hook`, which refuses the step itself when it has no answer after 31 minutes, because Claude Code runs a step whose hook ran out of time or failed: one shell command that ends with 2, which is a no, whenever the program does not come to an answer, and on Windows the program with its `args` and `onFailure: block`, since Claude Code runs a hook string in PowerShell there when Git Bash is missing | None: the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) |
 | Codex (`codex`) | `codex app-server` | JSON-RPC over stdio: `thread/start`, `turn/start`, `turn/steer`, `turn/interrupt` | Server requests `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (policy `untrusted`), and `mcpServer/elicitation/request` before an MCP tool runs (accepted for the session's own server only) | `CODEX_HOME=<state>/homes/codex`, or the machine's own Codex home when it is signed in; `<state>/homes/codex-key` on `OPENAI_API_KEY` |
 | OpenCode (`opencode`) | `opencode acp` | ACP | `session/request_permission` (bash, edit, webfetch set to `ask`) | XDG dirs under `<state>/homes/opencode`; config inline via `OPENCODE_CONFIG_CONTENT` |
 | Gemini CLI (`gemini-cli`) | `gemini --acp` | ACP | `session/request_permission` | `GEMINI_CLI_HOME=<state>/homes/gemini-cli`; telemetry and auto-update off |

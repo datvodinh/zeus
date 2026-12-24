@@ -29,9 +29,9 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | --- | --- | --- | --- |
 | Broker | `broker/cmd/broker`, `broker/internal/...`, `broker/pkg/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen frames |
 | Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, keeps the journal of each agent and coordinator that is there, answers their hooks and tools, checkpoints work, drives sandboxes, and runs the capture helper that sends the remote desktop to the media process |
-| Keepers | `daemon keep` (`worker/daemon/keeper`, `worker/daemon/doors`) | Beside the daemon, one process a run | Holds one harness session with its adapter, its tool socket and its egress proxy, so that it outlives the daemon ([workers.md](workers.md#agents-that-outlive-the-daemon)) |
-| Harness adapters | `worker/daemon/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside a keeper; the last two inside the daemon | Start one harness and map its native stream to protocol events |
-| Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; its frames reach the apps through the daemon and the broker. Holds no keys |
+| Keepers | `daemon keep` (`worker/daemon/keeper`, `worker/daemon/doors`), and for a desktop `daemon desk` (`worker/daemon/desktops/holder`) | Beside the daemon, one process a run and one a desktop | Holds one harness session with its adapter, its tool socket and its egress proxy, or the desktop it works on, so that it outlives the daemon ([workers.md](workers.md#agents-that-outlive-the-daemon)) |
+| Harness adapters | `worker/daemon/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside a keeper | Start one harness and map its native stream to protocol events |
+| Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, one a run, inside `daemon desk` | Boots a Cua desktop and drives it over stdio JSON-RPC; its frames reach the apps through the daemon and the broker. Holds no keys |
 | Client core | `apps/shared/client-core` (Rust), `apps/shared/ffi` (UniFFI), `apps/shared/wasm` | Inside every app | Folds stream events into state and builds view models |
 | Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by a web server of its own, reached through the broker's `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
@@ -136,7 +136,7 @@ every customer's data in the second. Features above them can stay generic and ch
 
 ### Git is the record; the git host is an adapter
 
-A project's lasting state, its agents' memory included, is a git repository. Which service hosts it is a choice the
+A project's lasting state, its memory included, is a git repository. Which service hosts it is a choice the
 product does not make for the team: GitHub today, GitLab or another host later. Two rules follow:
 
 - **On a worker, git.** Cloning, branches, commits and pushes go over git itself, with a short-lived token from

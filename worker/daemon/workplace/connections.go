@@ -108,8 +108,8 @@ func (p *Place) Doors(id string) doors.Config {
 }
 
 // jail is how the agent's program is kept in. Where bubblewrap works, an agent's gets its own network namespace whose
-// only way out is its proxy, so a tool that ignores HTTPS_PROXY cannot connect directly. The built-in computer-use
-// agent runs inside the daemon.
+// only way out is its proxy, so a tool that ignores HTTPS_PROXY cannot connect directly. The computer-use agent is our
+// own code and runs no commands, and a script that is let out of the sandbox is out of it.
 func (p *Place) jail() doors.Jail {
 	h := p.a.Run.Harness
 	switch {

@@ -86,11 +86,8 @@ memory is a project's.
 - **Results travel as pull requests.** Detailed reports, results and changes are a branch and a pull request, not a
   message and not a `report_output` file.
 - **The coordinator integrates.** Threads open pull requests against the project's integration branch, and the
-  coordinator decides whether each is merged there, by itself. Revised 2026-12-10: the coordinator is an agent with
-  a git workspace of its own ([persistent agents](../persistent-agents/README.md#the-coordinators-workspace-2026-12-10)).
-  It resolves a small conflict itself and sends one that needs the change's author back to the thread, and it
-  merges the default branch into the integration branch each time the default branch moves, so the pull request
-  into the default branch never conflicts.
+  coordinator decides whether each is merged there, by itself. It has no git of its own
+  ([durable-core](../durable-core/README.md) D5), so a conflict goes back to the thread that opened the pull request.
 - **The default branch is yours.** Only you merge into it, from an app, as today. "Answers only from you"
   ([infrastructure/security.md](../../product/infrastructure/security.md#principles)) and the short list that always asks are unchanged.
 

@@ -93,7 +93,7 @@ messages for this computer open with; on Windows both are `.dpapi` files only th
 release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
 for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
 `work/<thread id>` (thread folders and worktrees, kept between runs; beside each, `.base` holds the commit its branch started at, `.from` the checkpoint put into it, and `.making` stands there while it is being made; `work/repos/<owner>/<name>` is the daemon's own clone of a repository no `-repo` names, cloned with the run's read token and fetched for each new thread; `work/projects/<project>/<thread id>` is a run's copy of the project's files; a deleted project's go with `ProjectForget`, [hosts.md](hosts.md#deleting-a-project)), `records/` and `project/` on a computer that hosts a project
-([Records](#records)), `settings.json` (what you chose on the computer's page), `agents.db`, `boxes/`, `talks/` and `push.sock` for [the agents that are here](#agents-that-outlive-the-daemon), and markers such as `codex-login-offered`.
+([Records](#records)), `settings.json` (what you chose on the computer's page), `agents.db`, `boxes/`, `desks/`, `talks/` and `push.sock` for [the agents that are here](#agents-that-outlive-the-daemon), and markers such as `codex-login-offered`.
 
 ### Connection
 
@@ -122,32 +122,33 @@ app still waits (15 seconds).
 ### Agents that outlive the daemon
 
 The program of an agent is not a child of the daemon. A process of its own holds it, `daemon keep`, one a run: its keeper.
-And all that is said to the agent and all that it does is in its journal, on this computer's disk before anything follows
-from it, with a copy where the project's records are ([protocol.md](protocol.md#journals)). So whatever ends, the thread
-goes on, and so does the project's coordinator:
+Another, `daemon desk`, holds the desktop that an agent works on. And all that is said to the agent and all that it does is
+in its journal, on this computer's disk before anything follows from it, with a copy where the project's records are
+([protocol.md](protocol.md#journals)). So whatever ends, the thread goes on, and so do the project's coordinator, a
+scheduled script and the built-in computer-use agent:
 
 | What ends | What becomes of the agent |
 | --- | --- |
 | The connection, the broker, the project's computer | It works on. What it did meanwhile is sent when they are back |
-| The daemon, by a crash, a restart or an update | It works on. The next daemon goes on with the program that is there |
-| The program | The turn goes on in a new one, in the same session, which is told what became of the step that was cut off. One that does nothing for 30 minutes (3 hours in the middle of a step) is ended, and counts as one that ended by itself. After three in a row that came to nothing the thread fails, with Retry |
-| The computer, by a restart or a power cut | The same, from the journal. The agent is told that the last minute of its files may be missing |
-| The computer, for more than a minute | The thread goes on elsewhere, from the lines and the work that had left it ([placement.md](placement.md#moves-and-checkpoints)) |
+| The daemon, by a crash, a restart or an update | It works on, on its desktop too. The next daemon goes on with the program that is there |
+| The program | The turn goes on in a new one, in the same session, which is told what became of the step that was cut off. One that does nothing for 30 minutes (3 hours in the middle of a step) is ended, and counts as one that ended by itself. After three in a row that came to nothing the thread fails, with Retry. A script is not told anything: its command runs again |
+| The computer, by a restart or a power cut | The same, from the journal. The agent is told that the last minute of its files may be missing. Its next step on a screen boots a new desktop |
+| The computer, for more than a minute | A new agent goes on elsewhere, from the lines and the work that had left it ([placement.md](placement.md#moves-and-checkpoints)) |
 
 | On the computer | What |
 | --- | --- |
 | `agents.db` | The journal of every agent that is or was here, one SQLite file. A line is on the disk before anything follows from it. A journal of an agent that is gone is deleted after 7 days. A file that cannot be read is put aside (`agents.db.broken`), and the journals come from the project again |
 | `boxes/<box>/` | One keeper: what its harness has said, for a daemon that comes later. Values of connections are hidden in it. Deleted when the run is over |
+| `desks/<box>/` | One desktop of a run: whose it is and the command that boots it. Deleted when the run is over |
 | `talks/<thread id>.md` | The talk so far, where it is too long for the note that a new program begins with |
 | `push.sock` | Where the keepers ask whether a push may go out |
 
 What a harness needs from the daemon waits for the next one: a step to allow, one of its tools, a question, git's
-credentials. Only a sandbox desktop ends with the daemon, and the agent's next step on a screen starts a new one. So do a
-scheduled script and the computer-use agent, which are the daemon's own: their run starts again. A
-keeper that no daemon comes back to ends its harness and itself after an hour, and within a second when its folder is
-deleted. So after the service was stopped for good, an agent may work on for that hour: delete `boxes/` in the state
-folder to end them all at once. On Linux with systemd each keeper is a unit of its own beside the daemon's
-(`systemctl --user list-units 'apart-*'`), so a stop of the service does not end it.
+credentials. Only what shows the computer's real screen is the daemon's child: an agent's next step there starts it again.
+A keeper that no daemon comes back to ends its harness and itself after an hour, and within a second when its folder is
+deleted, and a desktop does the same. So after the service was stopped for good, an agent may work on for that hour: delete
+`boxes/` and `desks/` in the state folder to end them all at once. On Linux with systemd each of them is a unit of its own
+beside the daemon's (`systemctl --user list-units 'apart-*'`), so a stop of the service does not end it.
 
 **The way back.** With `AGENT_CORE=0` in its environment a daemon has its agents as its children, as before: they end with
 it, and their runs start again from the thread's last summary. A run that is under way ends as it began. For one project it is

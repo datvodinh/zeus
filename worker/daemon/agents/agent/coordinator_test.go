@@ -20,7 +20,9 @@ func itsBench(t *testing.T, session string) *bench {
 func TestACoordinatorHearsItsContext(t *testing.T) {
 	const context = "The project is a trip.\n\n"
 	first := func(b *bench) string {
-		b.say(person("m1", "We have 400 euros."))
+		asks := person("m1", "We have 400 euros.")
+		asks.Context = "The laptop is away." // which the context of the project says too
+		b.say(asks)
 		text := b.given()
 		b.hear(says("m:1", "Noted."), ends("completed", 5), state("idle"))
 		return text

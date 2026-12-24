@@ -233,9 +233,6 @@ func (a *Agent) Online() error {
 	return a.settle()
 }
 
-// Offline says that the connection is gone.
-func (a *Agent) Offline() { a.online = false }
-
 // Stored says that the project side has the journal up to a line, and that what waited there was taken. It can have less
 // than before: what holds its records now may be a copy that is behind.
 func (a *Agent) Stored(n uint64) error {

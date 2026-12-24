@@ -1,15 +1,13 @@
 # The durable core plan
 
 Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
-[deployment](deployment-checklist.md). Written 2026-12-23; the owner approved all of it that day and wants no stop
-between stages. This page plans stage 1 in full; each later stage gets its own section here before its first line of
-code.
+[deployment](deployment-checklist.md). Written 2026-12-23, the day the owner approved it. It is one stage: the ones
+that were to follow are dropped or not decided ([README](README.md#where-it-ends)).
 
 ## Constraints
 
 - **No flow changes.** [What the apps see](README.md#what-the-apps-see) is the contract. `apps/**` and `design/**`
-  belong to the new interface design; this project does not touch them before stage 4, and stage 4 starts after that
-  design is merged.
+  belong to the new interface design; this project does not touch them.
 - **Beside, not instead.** The old core stays until no project has needed it for a week, so a project can go back to it.
   P1 to P4 went to `main` switched off; the release with P5 to P7 and P9 turns the new core on for every project.
 - **The seam stays.** The project side and a computer keep talking in runs (`RunAssigned`, `RunInput`, `RunFinish`,
@@ -42,7 +40,7 @@ merged as it is.
 Not tried: Codex, Gemini CLI and Grok Build with their real programs, macOS, Windows. P2 runs its tests on GitHub's
 macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as they do today.
 
-## Parts of stage 1
+## Parts
 
 | Part | Work | Done when |
 | --- | --- | --- |
@@ -52,9 +50,9 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 | P4 | **Threads on the new core.** The journal in SQLite, the loop, the mailbox (`agent_mail`), the copy of the lines (`agent_lines`), the wire, the switch per project | The whole Go and web end-to-end suite passes with the new core on; T.14 to T.24 pass |
 | P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry, a folder that goes on from its newest work, and one place that says where a thread runs | T.25 to T.29 and T.49 to T.54 pass |
 | P6 | **At once.** A stay asks for all that it needs at the same time, over one connection; an update no longer waits for agents | T.30 to T.32 pass; the timings are in this plan |
-| P7 | **The coordinator** on the new core | T.33 to T.37 pass; its end-to-end tests pass with the new core on |
-| P8 | **Commands that outlive the harness.** The keeper owns the commands of a harness that lets it (Claude Code, OpenCode). [Not built yet](#p8-commands-that-outlive-the-harness) | T.38 and T.39 pass |
-| P9 | **Moving over.** On for every project, new and old, with what was said and done in its threads so far; then scripts and the computer-use loop too, and the old parts deleted | The old parts are gone from the code and the docs |
+| P7 | **The coordinator** on the new core. It sees how its computers and threads stand, and hears when a computer is gone | T.33 to T.37, T.55, T.56 and T.61 pass; its end-to-end tests pass with the new core on |
+| P8 | **Commands that outlive the harness.** [Left out](#p8-commands-that-outlive-the-harness) | |
+| P9 | **Moving over.** On for every project, new and old, with what was said and done in its threads so far; scripts, the computer-use loop and the agents' desktops too; then the old parts deleted | T.40, T.41 and T.57 to T.60 pass; the old parts are gone from the code and the docs |
 
 ### P1: the core
 
@@ -168,8 +166,7 @@ more, an order that was carried out, a program's end. Each has its number and th
   boot it was written down in. Everybody comes from the computer's first process, so that counts for nobody, whatever a
   file says. A look that fails says nothing: nobody is taken for gone.
 - **Who gives orders.** The socket is the person's own, and a process of the box is not heard there: it could answer its
-  own questions. Without control groups, one that has got rid of its parents is taken for somebody else; the wall
-  (stage 2) is what holds that.
+  own questions. Without control groups, one that has got rid of its parents is taken for somebody else.
 - **Hung.** The daemon asks every 3 seconds. After 20 questions without an answer it ends the box and hears the rest
   from the file. Questions are counted and not time, so that a computer that slept takes nobody for hung.
 - **Nobody comes.** A keeper that had no daemon and nothing new to write down for an hour ends itself; one that no
@@ -202,8 +199,8 @@ opens the place again.
 ### P4: threads on the new core
 
 An agent is a thread, and a stay is a run: the agent's id is the thread's, and the stay's is the run's. A run uses the
-new core when its project does, its computer has it, and it is no script and not the computer-use loop (P9). The next
-run of a thread can be one of today's core and the one after that a stay again, on another computer or the same.
+new core when its project does and its computer has it. The next run of a thread can be one of the old core and the one
+after that a stay again, on another computer or the same.
 
 The daemon's side is `worker/daemon/agents/`, around the core of P1, with a goroutine for each agent that is here:
 
@@ -229,11 +226,11 @@ question that is asked again):
 | `agent_calls` | The calls that an agent still wants, with their answers, so that one sent again is not carried out again. They outlive a stay |
 | `approvals.calls` | The questions that wait on a card, by their ids |
 
-The wire (contract v1.96):
+The wire (contract v1.96, and v1.98 for the first row):
 
 | Message | What for |
 | --- | --- |
-| `Machine.agents` in the hello | This daemon has the new core |
+| `Machine.all_agents` in the hello | This daemon keeps the journals of all its agents. Those of 1.28 and 1.29 say `agents`, which nobody listens to any more: they know no talk (P9), no scripts and no coordinator |
 | `RunAssigned.agent` (`AgentStay {lines, items}`) | The run is a stay: how many lines the project side has, and what waits for the agent |
 | `RunInput.items` | Everything that waits, each with its id. Sent again until a line shows it |
 | `RunLines {run, after, lines}`, `RunLinesAck {upto, items}` | The journal's next lines, and how far the project side has them, with what waits for the agent. Without lines it only asks |
@@ -243,7 +240,7 @@ The wire (contract v1.96):
 
 A line is opaque to everything but the agent's computer, but for its number, its run, the event it has for the apps,
 the id of the item or the call whose answer it shows as received (`got`), whether the agent has something to do now
-(`more`), and at a turn's end which results the agent still wants (`over.waits`). The rest is what stage 3 seals.
+(`more`), and at a turn's end which results the agent still wants (`over.waits`).
 
 How both sides keep one journal:
 
@@ -333,7 +330,7 @@ What a stay needs could also come with its assignment. That would save one more 
 event and into `agents.db`, and hold the thread while the broker is asked for them, so it is left.
 
 **An update.** A daemon waited until no agent worked. Now it waits for what would end with it, which is a run or a
-coordinator's turn of today's core, and a run's desktop (until P9). The agents of the new core go on.
+coordinator's turn of the old core. The agents of the new core go on, and so do their desktops (P9).
 
 | When | What happens |
 | --- | --- |
@@ -385,18 +382,30 @@ sequenceDiagram
 | The journal has more than 5,000 lines | The next wake begins a new one, with the session, and with what a new host is told of the project today |
 | The project's computer has an older daemon | It has the coordinator as today, and its journal is dropped: the next one begins with what a new host is told |
 
+What it knows of its computers and threads (`chat/now.go`). It is told all of it when it begins with a new journal or a
+new host, the open threads and all computers with each word of a person and when a computer is gone, and its tools
+`fleet` and `list_threads` answer with it at any time:
+
+| Of | It sees |
+| --- | --- |
+| Each computer that the project may use | Whether it is there or since when it is away, its role, how many agents run there and for how many more there is room, which of its threads are there, which agents a thread could start with and what keeps it from others: no key, a limit, no sign-in |
+| Each thread | Whether its agent is alive, starts, or rests between turns, or why there is none; where it is; when it did something last, and what |
+
+A computer that is given up (away for more than a minute, revoked, or kept for coordinators) wakes the coordinators of
+the projects whose threads were at work there (`machine.gone`), with the names of these threads. The project side knows
+since when a computer is away also after it was started again itself: the broker's mirror brings the time.
+
 A thread's end, and the wake by which the coordinator hears of it, are one transaction (`Hub.endTurn`). Before, the wake
 came after it and was lost when the project side was stopped in between: nobody told the coordinator that the thread was
 done, on either core.
 
 ### P8: commands that outlive the harness
 
-Not in the release with the other parts. Most of what it was for is there without it: a daemon that restarts, is
-updated or crashes leaves the harness and its commands alone (P2). What is left is a harness that dies by itself in the
-middle of a command. It takes the command with it, and the next program hears which step was cut off, looks, and does
-it again.
+Left out. Most of what it was for is there without it: a daemon that restarts, is updated or crashes leaves the harness
+and its commands alone (P2). What is left is a harness that dies by itself in the middle of a command. It takes the
+command with it, and the next program hears which step was cut off, looks, and does it again.
 
-| Way to keep the command | Why it waits |
+| Way to keep the command | Why not |
 | --- | --- |
 | The keeper runs every command, and the harness a stand-in that waits for it (a hook of Claude Code that rewrites the command, a plugin of OpenCode) | Every command of every thread runs another way for the sake of a rare case: its input, its time limit, how it is stopped and what of its output the agent reads would each have to stay as they are |
 | The command alone is left to run when its harness dies | The keeper has to know which of the harness's processes is the command of which step. No harness says so |
@@ -424,25 +433,35 @@ The way back, in case something is wrong with the new core. Each holds from a th
 | One computer | `AGENT_CORE=0` in its daemon's environment |
 | An older release | The projects first: that release has the new core too, but not all of these parts |
 
-What is left, for the release after it: scripts and the computer-use loop have no journal yet and run in the daemon, and
-an update still waits for them and for a run's desktop. They have to come over before the old parts can be deleted, and
-the old parts are the way back for now, so both wait for the same week.
+**What used to run in the daemon** came over too, so nothing of an agent ends with its daemon any more:
 
-### Later stages
+| What | How |
+| --- | --- |
+| A schedule's script | It is an agent whose program is one command: the last one that the app itself gave it. Nothing that anybody else says is ever run. It goes on over a restart, and starts from its beginning when its program is lost, as before |
+| The computer-use loop | It runs in the keeper as the other programs do. What it can do on the screen is given to it as data (`Opening.Offers`), and each step goes out as a call (`Spec.Call`) |
+| A run's desktop | A process of its own holds it (`daemon desk`, `worker/daemon/desktops/holder`), in a box under `desks/` in the state folder, as the keeper does with a program. The next daemon finds it (`desktops.Set`). It ends with its run, or by itself when no daemon came for an hour. A power cut ends it, and the agent's next step on the screen starts another |
+| What the broker knows of desktops | Each daemon says at every new connection which ones are up, and says it again while the project's computer is away; the answer says who watches. Before, a desktop that was up when a connection broke was shown nowhere until it changed, and who watched one saw a still picture after a restart of its daemon |
 
-| Stage | Starts when | First to settle |
-| --- | --- | --- |
-| 2. The wall | The new core is on for every project | A container's image and what it may see; what Windows and macOS get (D8 and D9 of [agent-sandboxes](../agent-sandboxes/README.md)) |
-| 3. The post office | Stage 2 is done | Whose key seals the lines, so that a new phone needs nobody's yes; the move of the records from Postgres to SQLite |
-| 4. Apps with a copy | Stage 3 is done and the new interface design is merged | What a copy holds and for how long, on a phone and in a browser |
-| 5. Lasting agents | Stage 4 is done | The [persistent agents](../persistent-agents/README.md) design, read again on the new core |
+**The old parts** are the way back, so they stay until no project has needed them for a week. Then they go in one pull
+request, provided that every computer of the workspace says `all_agents` and no run with `core = 0` is open:
+
+| Where | What goes |
+| --- | --- |
+| `worker/daemon` | `runner/`, `utils/spool/`; in `coordinator/` `run`, `turns.go` and `live.go`, after which `doc.go` and `forget.go` join what is left; in `workplace` what only `runner` uses (`SaveCheckpoint`, `Save` with no line, `CallTool`, `Prompt`, `Stream.Settle`, the second way to set up a folder); `RunSetModel` |
+| `project` | `threads/held.go`; `RunEvents` and what follows it in `threads/runs.go`; `resumePrompt` and the note of summary and checklist, which is written in three places (`threads/state.go`, twice in `threads/moves.go`); in `chat` the turns in `wakes.go`, `handWake`, `giveBack`, `Reconcile` and `sweep` |
+| Records and wire | `held.sql`, `projects.core`, `runs.core`, `AGENT_CORE`, `RunAssigned.prompt` and `.resume_session`, and that the tests run on both cores |
+| It stays | `threads/talk.go`: somebody can open a thread from before the journals at any time |
+
+One thing is the owner's to decide then, since a person sees it: a computer that was off for months comes back with a
+daemon that can run nothing any more until it is updated.
 
 ## Order
 
-P1, P2 and P3 do not depend on each other and are built in that order. P4 needs all three. P5, P6 and P7 need P4, and so
-does P8; P9 needs P5 to P7. P1 to P4 were pull requests of their own, switched off. From then on all that is ready goes
-out together, as one pull request and one release (the owner, 2026-12-24): P5 to P7 with P9's switch, then the rest of
-P9 with the next stage.
+P1, P2 and P3 do not depend on each other and are built in that order. P4 needs all three. P5, P6 and P7 need P4, and P9
+needs P5 to P7. P1 to P4 were pull requests of their own, switched off. All the rest goes out together, as one pull
+request and one release (the owner, 2026-12-24); only the old parts are deleted later. Right after it, a thread's folder
+is saved also during a long turn, every few minutes: until then a computer that is gone takes the work of the whole turn
+with it.
 
 ## Test design
 
@@ -503,16 +522,18 @@ no flow changed is the one that exists. It runs on the new core, and with `AGENT
 | T.37 | P7 | No host left, a limit and a turn that ran out of time show what they show today | the chat suite, unchanged |
 | T.55 | P7 | Whatever happens in between, a coordinator is done with each thing that woke it once, and the chat shows what it said once | `TestACoordinatorIsDoneWithEachThingOnce` |
 | T.56 | P7 | Whenever the project side is stopped, the coordinator hears once of a thread that is done | `TestTheCoordinatorHearsOnceOfAThreadThatIsDone` |
-| T.38 | P8 | The harness dies while a command runs: the command goes on, and the next program is told how it ended | `TestACommandOutlivesItsHarness` |
-| T.39 | P8 | Stopping a turn ends its command | `TestStopEndsTheCommand` |
+| T.61 | P7 | The coordinator sees its computers and whether agents are alive, and hears that a computer is gone, with the threads that go on elsewhere or wait | `TestTheCoordinatorSeesItsMachinesAndWhetherAgentsAreAlive`; `TestTheCoordinatorHearsThatAMachineIsGone` in `e2e/go/chat` |
 | T.40 | P9 | A project whose computers get the new version in the middle of its work: the turn under way ends as it began, each thread goes on in its session, and another harness knows the whole talk | `TestAProjectMovesOverInTheMiddleOfItsWork` in `e2e/go/agents` |
-| T.41 | P9 | The real Claude Code, Codex and OpenCode go on after a restart, a switch and a move, and know what was said | By hand, on the smallest models |
+| T.41 | P9 | The real Claude Code, Codex and OpenCode go on after a restart, a switch and a move, and know what was said | `mise run e2e:real`, by hand, on small models |
 | T.57 | P9 | What an agent from before the journal is told is what its thread shows, and it is told it once | `TestATalkSaysWhatTheThreadShows`, `TestTheTalkFromBeforeTheJournal`, `TestAThreadGoesFromOneCoreToTheOtherAndBack`; half of the made-up stories (T.1) begin with such an agent |
+| T.58 | P9 | A script goes on over a restart of its daemon, runs once, and runs nothing but its command | `TestAScriptAndARestart` in `e2e/go/agents`, `TestAScriptRunsUntilItsEnd`, `TestAScriptRunsNothingElse` |
+| T.59 | P9 | The computer-use agent goes on over a restart and a power cut | `TestTheComputerUseAgentAndARestart`, `TestTheComputerUseAgentAndAPowerCut` in `e2e/go/desktops` |
+| T.60 | P9 | An agent's desktop is there and shown after a restart, a crash and a time without a connection, and after a power cut there is another | `TestAnAgentsDesktopAndARestart` in `e2e/go/desktops`, `TestTheBrokerKnowsTheDesktopsThatAreUp`, `TestADaemonKnowsWhoWatches` |
 
 ## Release plan
 
 | Step | What changes | Old daemon or app against it | How it is verified | Rollback |
 | --- | --- | --- | --- | --- |
 | P1 to P4 to `main` | New code, switched off; new empty tables | Nothing uses it | The suite, once with the core off and once with it on | The release before |
-| P5 to P7 and P9's switch, in one release | On for every project, at a thread's next run | A computer with an older daemon runs its threads as today | The suite on both cores, T.40, T.41. Then on the owner's trial broker: threads, a restart in the middle of one, a switch, a move; its log of refused lines and failed stays, which has to stay empty | [The way back](#p9-moving-over), for one project, one computer or all |
+| P5 to P7 and P9, in one release | On for every project, at a thread's next run | A computer with an older daemon runs its threads as today | The suite on both cores, T.40, T.41. Then on the owner's trial broker: threads, a restart in the middle of one, a switch, a move; its log of refused lines and failed stays, which has to stay empty | [The way back](#p9-moving-over), for one project, one computer or all |
 | The old parts go | The runner, held messages, the notes, the coordinator's turns | A daemon that is too old for the new core is told to update, as today | The whole suite | None after it: the step before stays until no project used the old core for a week |

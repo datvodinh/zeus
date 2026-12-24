@@ -15,7 +15,8 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   Every broker the tests start checks its plain HTTP, and its clients', against `proto/openapi`, and a violation
   fails the test (`docs/engineering/openapi.md`); `mise run e2e:openapi` also checks that the suite drives every
   operation. Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
-  (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`).
+  (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`), and `go/real` drives the agents' own
+  programs, signed in as you are (`mise run e2e:real`, skipped without `REAL`; `docs/engineering/testing.md`).
 - `apps/pwa/e2e` (package `e2e-web`, outside this folder): Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.

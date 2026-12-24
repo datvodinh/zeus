@@ -1,10 +1,10 @@
 # The durable core
 
-> Status, 2026-12-24: In execution. The owner approved the design and its five decisions on 2026-12-23 and asked for
-> all of it, stage after stage. Stage 1 is built and on for every project, but for its part 8 and what the old parts
-> still do: scripts, the computer-use loop and a run's desktop.
-> Scope: `worker/daemon`, `project/`, `shared/`, `proto/`, `broker/`, `e2e/go`; the apps only in stage 4; contract
-> change: yes, additions only in stage 1; migrations: yes, in the records database.
+> Status, 2026-12-25: In execution, and near its end. The owner approved the design on 2026-12-23. All of it is built and
+> on for every project; what is left is to delete the old parts, once no project has needed them for a week. The stages
+> that were to follow are dropped, but for one that is not decided ([below](#where-it-ends)).
+> Scope: `worker/daemon`, `project/`, `shared/`, `proto/`, `broker/`, `e2e/go`; contract change: yes, additions only;
+> migrations: yes, in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
 
@@ -55,7 +55,7 @@ At `b82ca15c`. Line numbers are of that commit.
 - The harness adapters and what they send. `harness.Adapter` stays the contract.
 - Placement, checkpoints, project files, artifacts, desktops, connections, the Inbox, policy, sign-ins on each
   computer, pairing, secrets, schedules.
-- The project side and its records on the project's computer, until stage 3.
+- The project side and its records, in the Postgres of the project's computer.
 - The broker as a control plane. It runs no agent, and it keeps no harness sign-in.
 - The harnesses: Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, and the two loops built into the daemon.
 
@@ -175,7 +175,22 @@ something, the program is also told its last words that reached the app, so that
 
 What was open when the last program ended is told as it is. A call of one of our tools: done, with its result; under way,
 and its result comes as a message; or never made. A step of the harness's own may be done or not, so the agent is told to
-look first (part 8 gives those commands to the keeper, which knows).
+look first.
+
+### When a computer is gone
+
+Nobody keeps a copy of an agent, and none is carried over to another computer. What lasts is what the project has, and
+a new agent goes on from that. A thread waits a minute for a computer that went away; then it is placed on another one:
+
+| The new agent gets | It does not get |
+| --- | --- |
+| The goal, the checklist and what was said and done, up to the last line that the project has | What the old one did in its last moments, if the connection was gone before |
+| The project's instructions, memory and files | Changes to the project's files that were not proposed yet |
+| The thread's folder as it was saved last, at the end of a turn or of a stay | What was changed there since and not pushed; what is never saved: files that git ignores, files with secrets, a plain folder over 200 MB |
+
+It is told that what was done last is lost with the computer, so it looks before it relies on it, and does again what is
+missing. The coordinator hears that the computer is gone and which threads this happens to. When no computer can take a
+thread, it waits and says why, as before.
 
 ### Calls are carried out once
 
@@ -191,20 +206,25 @@ it the coordinator (one per project, no shell, writes only in the project's `.ze
 and gets what threads have: a turn that outlives a restart, one handoff, a program that stays open and takes your
 words first.
 
-### What each stage brings
+It knows how its project stands. Of each computer that the project may use: is it there or since when is it away, what
+runs on it, which agents could start on it. Of each thread: is its agent there or why not, where, and when did it do
+something last. That comes with what a person writes and when a computer is gone, and two of its tools answer with it
+(`project/chat/now.go`).
 
-| Stage | Brings | Replaces |
-| --- | --- | --- |
-| 1. The durable core | Journal, mailbox, keeper, one handoff, all five harnesses. Restarts, updates and switches lose nothing. Threads start at once | The runner, held messages, the coordinator's queue, seven notes |
-| 2. The wall | A container for each thread, one gate in front of every step, harness versions that were tested | Rules that read words, checks inside each tool |
-| 3. The post office | A sealed copy of every line on the broker, takeover in seconds, agents that talk without the project's computer. One SQLite file on each computer | The tunnel, the standby, moving a project's records, the sealed backup, Postgres on your computers |
-| 4. Apps with a copy of their own | Every screen is there at once and works offline | Asking the broker for every screen |
-| 5. Lasting agents | The [persistent agents](../persistent-agents/README.md) | |
+### Where it ends
 
-Stages 2 to 5 are planned in detail when each starts. Stage 2 builds what
-[agent-sandboxes](../agent-sandboxes/README.md) designed and stage 1 most of what
-[harness-adapters](../harness-adapters/README.md) did (its supervisor, its queue and its handoff); their answered
-questions stand where this page does not say otherwise.
+The journal, the mailbox, the keeper and the one handoff replace the runner, the held messages, the coordinator's queue
+and the seven notes. They also bring most of what [harness-adapters](../harness-adapters/README.md) designed: its
+supervisor, its queue and its handoff.
+
+Four more stages were planned after this one. On 2026-12-24 the owner dropped three of them, to keep the code small:
+
+| Stage | Answer |
+| --- | --- |
+| A container for each thread, and one gate in front of every step | Dropped. Every thread works in a folder and on a branch of its own, and that is enough |
+| A sealed copy of every line on the broker, takeover in seconds, and one SQLite file in place of Postgres on each computer | Dropped. A new agent goes on from the project's progress, memory and files; nobody needs the old one's copy |
+| Apps with a copy of their own, which work offline | Not decided |
+| Lasting agents | Dropped. An agent is there for its thread |
 
 ### Beside the old core
 
@@ -264,6 +284,7 @@ the new core on, unchanged. Event ids are what the apps merge by, so they keep t
   second start brings back.
 - A thread that says it works, works. One that hung is started again, or fails with Retry.
 - Two messages that waited for the same turn are read together by every harness, as Claude Code does today.
+- A desktop that an agent works on goes on over a restart too, and is shown again as soon as the connection is there.
 
 If a part cannot be built without changing a flow, it is left out and brought to the owner.
 
@@ -273,14 +294,18 @@ If a part cannot be built without changing a flow, it is left out and brought to
 | --- | --- | --- | --- | --- | --- | --- |
 | D1 | Build stage 1, the durable core? | Yes; small repairs of today's core only | Yes | 85%: a prototype ran 40,000 made-up stories and 2,478 random kills of real processes and lost nothing | Yes | Owner, 2026-12-23 |
 | D2 | Repair three faults of today's core first? | Now; with the new core | Now | 90%: each is small, and each can stop a thread or a coordinator today | Now | Owner, 2026-12-23 |
-| D3 | May the broker keep a sealed copy of every line? | Yes, sealed with the project's key; no copy | Yes | 80%: without it an agent waits for its computer; the broker cannot read it | Yes | Owner, 2026-12-23 |
-| D4 | What holds a project's records on a computer? | One SQLite file; Postgres as today | One SQLite file | 80%: one program less to install, start, update and back up | One SQLite file for each computer | Owner, 2026-12-23 |
+| D3 | May the broker keep a sealed copy of every line? | Yes, sealed with the project's key; no copy | Yes | 80%: without it an agent waits for its computer; the broker cannot read it | No copy. The answer of 2026-12-23 was yes | Owner, 2026-12-24 |
+| D4 | What holds a project's records on a computer? | One SQLite file; Postgres as today | One SQLite file | 80%: one program less to install, start, update and back up | Postgres as today: the move was a part of the stage that is dropped | Owner, 2026-12-24 |
 | D5 | Does the coordinator get a shell? | No; a workspace with git | No | 75%: it decides and delegates; what it writes goes through the project's one writer | No shell. This replaces D26 to D30 of [persistent-agents](../persistent-agents/README.md) | Owner, 2026-12-23 |
 | D6 | May a flow or a screen change with the core? | No; where it helps | No | Owner's rule | No. Only the new interface design changes them | Owner, 2026-12-23 |
+| D7 | Who goes on when a computer does not come back? | The same agent, from a copy; a new one, from a handoff | None asked for | Owner's rule | [A new one](#when-a-computer-is-gone): the coordinator and the project keep the progress, the memory and the files | Owner, 2026-12-24 |
+| D8 | Are there agents that last? | Yes; only for a thread | None asked for | Owner's rule | No. An agent is there for its thread and ends with it. This drops [persistent-agents](../persistent-agents/README.md) | Owner, 2026-12-24 |
+| D9 | Does each thread get a container? | Yes; a folder of its own | None asked for | Owner's rule | No. A worktree or a new folder on a branch of its own is enough, and a container makes the code harder. This drops the rest of [agent-sandboxes](../agent-sandboxes/README.md) | Owner, 2026-12-24 |
+| D10 | What does the coordinator know of machines and threads? | What it asks for; how all of them stand | None asked for | Owner's rule | How every machine of its project stands, and whether the agent of each thread is alive | Owner, 2026-12-24 |
 
 ## Out of scope
 
 - Looks, screens and flows. They belong to the new interface design.
-- Sign-in, pairing and recovery stay as they are, also in stage 3: a new phone or browser needs no other device.
+- Sign-in, pairing and recovery stay as they are.
 - More harnesses, an effort picker, accounts to fall back on at a limit.
 - Billing, limits on use.

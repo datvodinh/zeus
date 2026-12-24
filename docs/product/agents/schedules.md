@@ -64,7 +64,9 @@ flowchart TD
 
 The `script` harness (`adapters/script`) runs one shell command for a schedule: its output is streamed as one
 terminal tool call, its exit code decides the turn, and the time limit (default 600 s) ends it with exit 124
-(`timed_out`). Scripts run in the bubblewrap sandbox where the machine has one, or on the host where you allowed
+(`timed_out`). It runs beside the daemon as an agent does, so a restart or an update does not end it
+([workers.md](../infrastructure/workers.md#agents-that-outlive-the-daemon)); after a restart of the computer the command
+runs again from its beginning. Scripts run in the bubblewrap sandbox where the machine has one, or on the host where you allowed
 `host_scripts` ([sandbox.md](../infrastructure/sandbox.md#sandboxing)). Switching a schedule to the `host` runtime
 asks for no approval today ([gaps.md](../../engineering/gaps.md#machines-and-operations)). Script threads are hidden; their output is the schedule's
 run history.
