@@ -2,6 +2,8 @@
 
 import json
 import os
+import pathlib
+import shutil
 import signal
 import subprocess
 import time
@@ -11,6 +13,8 @@ from tool import APP, OUT, START, Skip, ad, look, note, picture, until
 
 # The design's pictures of the Mac are this large.
 SIZE = "1280x800"
+# Where the system leaves a report of an app that crashed.
+REPORTS = pathlib.Path.home() / "Library/Logs/DiagnosticReports"
 
 
 def running():
@@ -22,27 +26,64 @@ class App:
     def __init__(self, broker, **extra):
         env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie, "E2E_APPEARANCE": look[0],
                "E2E_WINDOW": SIZE, **extra}
-        cmd = ["open", "-g", "-n", "-a", str(APP)]
+        self.began = time.time()
+        self.words = OUT / f"app-{int(self.began - START)}.txt"
+        cmd = ["open", "-g", "-n", "-a", str(APP), "--stdout", str(self.words), "--stderr", str(self.words)]
         for k, v in env.items():
             cmd += ["--env", f"{k}={v}"]
         subprocess.run(cmd, check=True)
         self.pid = until("the app to start", 30, running)
-        self.window = until("the app's window", 40, lambda: next(iter(self.windows()), None))
-        self.ready()
+        try:
+            self.window = self.until("the app's window", 40, lambda: next(iter(self.windows()), None))
+            self.ready()
+        except Skip:
+            self.__exit__()
+            raise
 
     def __enter__(self):
         return self
 
     def __exit__(self, *_):
-        try:
-            os.kill(self.pid, signal.SIGTERM)
-        except OSError:
-            pass
+        if not self.alive():
+            self.ended()
+            return
+        self.words.unlink(missing_ok=True)
+        os.kill(self.pid, signal.SIGTERM)
         try:
             until("the app to quit", 15, lambda: running() != self.pid)
         except Skip:
             os.kill(self.pid, signal.SIGKILL)
             time.sleep(1)
+
+    def alive(self):
+        try:
+            os.kill(self.pid, 0)
+        except OSError:
+            return False
+        return True
+
+    def ended(self):
+        """The app ended by itself: what it wrote and the system's report of the crash stay beside the pictures."""
+        mine = lambda: [r for r in REPORTS.glob("*.ips") if r.stat().st_mtime > self.began and f'"pid" : {self.pid},' in r.read_text(errors="replace")]
+        try:
+            reports = until("the crash report", 60, mine)
+        except Skip:
+            reports = []
+        for report in reports:
+            shutil.copy(report, OUT / f"crash-{self.words.stem}.ips")
+        said = f'processID == {self.pid} AND (messageType == "error" OR messageType == "fault")'
+        log = subprocess.run(["log", "show", "--last", "3m", "--style", "compact", "--predicate", said], capture_output=True, text=True, check=False)
+        (OUT / f"{self.words.stem}.log").write_text("\n".join((log.stdout or log.stderr).splitlines()[-300:]) + "\n")
+        note(f"the app ended by itself after {int(time.time() - self.began)} s; reports: {len(reports)}; {self.words.name}")
+
+    def until(self, what, seconds, check):
+        """Waits as `until` does, and gives up at once when the app has ended."""
+        def step():
+            if not self.alive():
+                raise Skip(f"the app ended before {what}")
+            return check()
+
+        return until(what, seconds, step)
 
     def ready(self):
         """Waits until the window answers through accessibility. A slow start leaves what the app was doing
@@ -50,14 +91,14 @@ class App:
         began = time.time()
         answers = lambda: ad("snapshot", *self.scope(self.window), "-i", "--compact", "--timeout-ms", "20000", check=False).get("ok")
         try:
-            until("the window to answer", 20, answers)
+            self.until("the window to answer", 20, answers)
         except Skip:
             cpu = subprocess.run(["ps", "-o", "%cpu=,etime=", "-p", str(self.pid)], capture_output=True, text=True, check=False)
             note(f"slow window: {screen()}; cpu and age: {cpu.stdout.strip()}")
             subprocess.run(["sample", str(self.pid), "2", "-file", str(OUT / f"slow-{int(began - START)}.txt")],
                            capture_output=True, check=False, timeout=60)
             self.tree(f"slow-{int(began - START)}")
-            until("the window to answer", 160, answers)
+            self.until("the window to answer", 160, answers)
         note(f"window answers after {int(time.time() - began)} s")
 
     def windows(self):
@@ -90,7 +131,7 @@ class App:
 
     def wait(self, what, seconds, check):
         try:
-            return until(what, seconds, check)
+            return self.until(what, seconds, check)
         except Skip:
             self.tree(what.replace(" ", "-").replace("/", "-"))
             raise
