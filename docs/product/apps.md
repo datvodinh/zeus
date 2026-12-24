@@ -109,7 +109,7 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 
 | Part | Swift, `App/Sources/App/Desk` | Web, `apps/pwa/app/src/app/mac` |
 | --- | --- | --- |
-| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view, toolbar and inspector (`App/Mac/MacColumns.swift`); `MacColumnPin` puts a column's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and its inspector into one | `MacShell.tsx`, `side.ts`, `pane.ts`, `PaneEdge.tsx` |
+| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view and toolbar with the app's own pane beside the page (`App/Mac/MacColumns.swift`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one | `MacShell.tsx`, `side.ts`, `pane.ts`, `PaneEdge.tsx` |
 | The sidebar | `DeskSidebar.swift` | `MacSidebar.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `PaneColumn.swift` | `routes.tsx`, `paneMove.ts` |

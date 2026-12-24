@@ -29,8 +29,10 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
                     room: room, back: nil, hasButtons: adds, title: Segments(id, place: .pane, options: options, selection: $selection), buttons: buttons)
             } else {
                 BarLead(closes: false, side: host == .column && !nav.sideShown)
-                ToolbarItem(placement: .navigation) { Segments(id, place: .tabs, options: options, selection: $selection).modifier(Dims()) }
-                    .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .navigation) {
+                    Segments(id, place: .tabs, options: options, selection: $selection).padding(.leading, 4).modifier(Dims())
+                }
+                .sharedBackgroundVisibility(.hidden)
                 DeskBarCenter()
                 if adds { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
                 BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)

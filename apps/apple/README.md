@@ -71,11 +71,13 @@ and a screen is built from the parts below.
 - **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
   the sidebar tucks away instead of squeezing the page, and an iPad that changes width keeps its place (`Nav.lay`). The
   pane keeps its last three pages alive (`PanePages`), so going back shows a page as you left it.
-  - On the Mac they are the system's split view with its toolbar, and an inspector as the pane (`MacColumns`).
-    `MacColumnPin` keeps the widths you dragged. The pane's title and buttons are one toolbar item as wide as the pane
-    (`PaneItems`), because macOS 27 does not hold an inspector's own items over it.
+  - On the Mac the sidebar is the system's split view with its toolbar, and the pane is the app's own column beside the
+    page (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size. The
+    pane is as wide as you dragged it where the page beside it keeps its room (`DeskColumns.paneMax`), and
+    `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
+    (`PaneItems`), so they stand over it.
   - On an iPad the app lays the three columns out itself and draws their bars in them (`PadColumns`, `DeskBar`), because
-    iPadOS puts the bars of a split view and its inspector into one.
+    iPadOS puts the bars of a split view and an inspector into one.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
     measure the window again without end, and then it ends the app.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
@@ -86,7 +88,8 @@ and a screen is built from the parts below.
 ## The feed
 
 - `FeedView` turns the core's items into turns (`FeedRows`) and draws them in `FeedScroll`, which stands at the end,
-  stays there while you are there, and lays out a long conversation as you scroll (`FeedLaying`).
+  stays there while you are there, and lays out a long conversation as you scroll (`FeedLaying`). On the Mac a short
+  conversation is as high as its column too, because macOS draws a line above content that ends below the bar.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in

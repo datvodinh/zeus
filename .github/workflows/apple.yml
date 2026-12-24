@@ -72,6 +72,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FULL: ${{ inputs.full }}
+          ONLY: ${{ inputs.only }}
+          MAC_PICTURES: ${{ inputs.mac_pictures }}
           # Any other input asks for one thing alone.
           NARROW: ${{ inputs.only != '' || inputs.shots || inputs.mac_pictures || inputs.build_only || inputs.lint || inputs.unit }}
           RUN: ${{ github.run_number }}
@@ -79,6 +81,10 @@ jobs:
           classes="" count=1 ui=true checks=true
           if [ "$NARROW" = true ]; then
             checks=false
+            # Six names a part, like the classes below. The names of the Mac's pictures are one walk's flows.
+            n=$(wc -w <<< "$ONLY")
+            if [ "$n" -gt 6 ] && [ "$MAC_PICTURES" != true ]; then count=$(((n + 5) / 6)); fi
+            if [ "$count" -gt 4 ]; then count=4; fi
           elif [ "$FULL" = true ]; then
             classes="$(tools/affected/apple-tests.sh --all | tr '\n' ' ')"
             count=6
@@ -185,6 +191,12 @@ jobs:
       - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
         if: github.event.inputs.mac_pictures == 'true'
         run: python3 e2e/apple/mac/pictures.py --check
+      - name: This part's tests
+        run: |
+          # shellcheck disable=SC2086 # one word a class or a name
+          only="$(printf '%s\n' ${IN_ONLY:-$CLASSES} | awk -v s="$PART" -v n="$PARTS" 'NF && NR % n == s % n { printf " -only-testing:%s", $0 }')"
+          echo "Part $PART of $PARTS:$only"
+          echo "ONLY=$only" >> "$GITHUB_ENV"
       - uses: ./.github/actions/tools
       # Lint and the unit tests run here, in the first part: as jobs of their own each waited for a Mac as long as
       # the tests did. A failure is kept for the last step, so the build and the UI tests still run.
@@ -335,12 +347,7 @@ jobs:
           if xcrun simctl get_app_container "$PHONE" "$bundle" data > /dev/null 2>&1; then
             echo "::warning::The last run's app data is still on the simulator"
           fi
-          only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
-          if [ -z "$only" ] && [ -n "$CLASSES" ]; then
-            # shellcheck disable=SC2086 # one word a class
-            only=$(printf '%s\n' $CLASSES | awk -v s="$PART" -v n="$PARTS" 'NR % n == s % n { printf " -only-testing:%s", $0 }')
-            echo "Part $PART of $PARTS:$only"
-          fi
+          only="$ONLY"
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             [ -z "$only" ] && only="$SHOTS_ONLY"
@@ -397,8 +404,8 @@ jobs:
           set -o pipefail
           # A cold simulator's boot would count against the first test's time allowance.
           xcrun simctl bootstatus "$PAD" -b > /dev/null || echo "::warning::The iPad simulator did not boot before the tests"
-          only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
-          if [ -z "$only" ]; then
+          only="$ONLY"
+          if [ -z "$IN_ONLY" ]; then
             only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
             [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
           fi
@@ -450,7 +457,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && github.event.inputs.shots == 'true'
         with:
-          name: shots
+          name: shots${{ matrix.shard > 1 && format('-{0}', matrix.shard) || '' }}
           path: ${{ runner.temp }}/shots
           retention-days: 5
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -47,9 +47,8 @@ struct TrashList: View {
         }
         .contextMenu {
             Button("Restore") { restore(e) }.accessibilityIdentifier("hold-restore")
-            Section {
-                Button("Delete Now", role: .destructive) { model.remove(e, from: project) }.accessibilityIdentifier("hold-delete-now")
-            }
+            Divider()
+            Button("Delete Now", role: .destructive) { model.remove(e, from: project) }.accessibilityIdentifier("hold-delete-now")
         }
     }
 

@@ -42,7 +42,7 @@ func TestWritesOnlyFromTheProjectsComputer(t *testing.T) {
 		{"a merge", raw.Question("github.repo.merge", "", false, repo, "token", 1, "")},
 		{"a permit to push", raw.Question("github.push_permit", rogueID, true, repo, []string{"refs/heads/thread/rogue"})},
 	} {
-		if f := raw.Control(q.body); f.ErrorCode != "forbidden" || !strings.Contains(f.ErrorMessage, "only that computer writes") {
+		if f := raw.Control(q.body); f.ErrorCode != "forbidden" || !strings.Contains(f.ErrorMessage, "only that machine writes") {
 			t.Fatalf("%s from another computer: %q %q %s", q.what, f.ErrorCode, f.ErrorMessage, f.Body)
 		}
 	}

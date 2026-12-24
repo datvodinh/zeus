@@ -103,13 +103,12 @@ struct FilePage: View {
             }
             if let share = share(e) { share }
             if !locked, let e {
-                Section {
-                    Button("Delete", role: .destructive) {
-                        model.remove(e, from: project)
-                        leave()
-                    }
-                    .accessibilityIdentifier("file-delete")
+                Divider()
+                Button("Delete", role: .destructive) {
+                    model.remove(e, from: project)
+                    leave()
                 }
+                .accessibilityIdentifier("file-delete")
             }
         }
     }

@@ -136,7 +136,10 @@ private struct OpenItem: View {
             } else if !about.project.isEmpty {
                 Button("Open Project") { nav.open(.chat(about.project)) }.accessibilityIdentifier("item-project")
             }
-            if let remove { Section { Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete") } }
+            if let remove {
+                Divider()
+                Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete")
+            }
         }
         .disabled(remove == nil && about.project.isEmpty && about.thread.isEmpty)
     }

@@ -23,11 +23,17 @@ struct FeedScroll<Content: View>: View {
     @State private var settled = 0
     @State private var idle = true
     @State private var unfolding = 0
+    @State private var room: CGFloat = 0
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                column
+                column.frame(minHeight: room, alignment: .bottom)
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                Kit.pointer ? $0.size.height : 0
+            } action: {
+                room = $0
             }
             .modifier(TouchClosesKeyboard(alone: false))
             .screen()

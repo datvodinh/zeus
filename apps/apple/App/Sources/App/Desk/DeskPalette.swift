@@ -137,8 +137,8 @@ private struct PaletteRow: View {
                     Text(hit.kind == .new ? AttributedString(hit.title) : SearchHits.mark(hit.title, words))
                         .font(.role(.strong))
                         .foregroundStyle(Theme.text)
-                        .layoutPriority(1)
-                    Text(hit.sub).font(.role(.body)).foregroundStyle(Theme.text2)
+                        .layoutPriority(hit.kind == .message ? 0 : 1)
+                    Text(hit.sub).font(.role(.body)).foregroundStyle(Theme.text2).layoutPriority(hit.kind == .message ? 1 : 0)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)

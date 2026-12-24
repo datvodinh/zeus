@@ -47,7 +47,7 @@ struct DeskSidebar: View {
             .toolbar {
                 if nav.sideShown {
                     ToolbarSpacer(.flexible, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) { SideToggle().buttonStyle(BarIcon()) }.sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(placement: .primaryAction) { SideToggle().buttonStyle(BarIcon()).offset(x: 4) }.sharedBackgroundVisibility(.hidden)
                 }
             }
         #endif

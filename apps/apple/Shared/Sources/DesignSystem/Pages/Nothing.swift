@@ -54,8 +54,8 @@ public struct Nothing<Below: View>: View {
                 .padding(.top, Kit.pick(22, pad: 14, mac: 14))
             below.padding(.top, asForm ? 14 : 20)
         }
-        .padding(.top, asForm ? 8 : 0)
-        .padding(.bottom, asForm ? 12 : 0)
+        .padding(.top, asForm ? -12 : 0)
+        .padding(.bottom, asForm ? 26 : 0)
     }
 
     @ViewBuilder private var above: some View {

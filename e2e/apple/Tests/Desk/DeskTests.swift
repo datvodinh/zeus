@@ -25,7 +25,7 @@ final class DeskTests: AppCase {
         see(el("overview"))
         see(el("new-thread"))
         see(el("composer"))
-        XCTAssertTrue(el("side-inbox").isHittable, "1376 wide keeps the sidebar beside the chat and the pane")
+        XCTAssertTrue(el("side-inbox").isHittable, "on its side an iPad keeps the sidebar beside the chat and the pane")
         XCTAssertLessThan(el("project-name-capsule").frame.maxX, el("overview-threads").frame.minX, "the chat's bar and the pane's stand apart")
         XCTAssertGreaterThan(el("new-thread").frame.minX, el("composer").frame.maxX, "the pane's buttons stand over the pane")
 
@@ -68,7 +68,7 @@ final class DeskTests: AppCase {
     }
 
     #if os(iOS)
-        /// The 13-inch iPad is 1376 wide on its side and 1032 upright, either side of the 1100 that hides the sidebar.
+        /// The 11-inch iPad is 1210 wide on its side and 834 upright, either side of the 1100 that hides the sidebar.
         func testNarrowHidesTheSidebar() async throws {
             try await start()
             XCUIDevice.shared.orientation = .portrait
@@ -122,7 +122,8 @@ final class DeskTests: AppCase {
         XCTAssertFalse(last.exists && last.isHittable, "and leaves its end")
     }
 
-    /// With nothing open Escape does nothing.
+    /// With nothing open Escape does nothing. The pane's part is the Mac's: on GitHub's iPad simulator a key pressed
+    /// outside a text field never reaches the app.
     func testEscapeClosesThePaletteThenThePane() async throws {
         try await start()
         openChat("Billing web")
@@ -137,9 +138,11 @@ final class DeskTests: AppCase {
         escape()
         gone(el("palette"))
         see(el("pane"))
-        escape()
-        gone(el("pane"))
-        see(el("composer"))
+        #if os(macOS)
+            escape()
+            gone(el("pane"))
+            see(el("composer"))
+        #endif
     }
 
     private func escape() { app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: []) }

@@ -114,7 +114,7 @@ func TestScriptSandbox(t *testing.T) {
 		Project: pr.Id, Name: "Host", Every: "6h", Kind: "script", Run: probe, Runtime: "host", Notify: "never",
 		Egress: []string{"granted.localhost"},
 	})
-	if th := pausedFor(host); th.Reason != "No computer allows scripts outside a sandbox" {
+	if th := pausedFor(host); th.Reason != "No machine allows scripts outside a sandbox" {
 		t.Fatalf("host paused %q", th.Reason)
 	}
 	on := true

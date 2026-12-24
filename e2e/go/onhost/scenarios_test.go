@@ -31,7 +31,7 @@ const workerBasic = `{"rules":[
 ]}`
 
 const workerLong = `{"rules":[
- {"match":["start: long","another computer"],"steps":[{"text":"Picked up where it stopped."}]},
+ {"match":["start: long","another machine"],"steps":[{"text":"Picked up where it stopped."}]},
  {"match":["start: long"],"steps":[{"text":"Working on it."},{"sleep_ms":60000},{"text":"never"}]},
  {"match":["start: steady"],"steps":[
    {"text":"step one"},{"tool":"Bash","input":{"command":"echo one","description":"First"}},{"sleep_ms":4000},

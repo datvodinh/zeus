@@ -36,9 +36,9 @@ six parts.
 | Anything else of the apple lane ([ci.md](ci.md#lanes)): shared Swift, the core, `proto/`, the test base classes, the web stack | The smoke set: `SignInTests`, `ProjectsTests`, `ChatTests`, `ThreadTests`, `SettingsTests`, about ten minutes |
 | Docs (`*.md`) and the Shared package's unit tests | None: `build` only compiles |
 
-The classes go six to a part, in at most four parts. A change that can reach any screen (the core's contract, the
-design system) gets a run with `full` instead. A new feature whose tests carry another name gets a line in
-the script's `also` list.
+The classes go six to a part, in at most four parts, and so do the names given with `only`. A change that can reach
+any screen (the core's contract, the design system) gets a run with `full` instead. A new feature whose tests carry
+another name gets a line in the script's `also` list.
 
 A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures are
 a slow simulator, and the other way to try again is the whole job, with its build and its boot. xcodebuild repeats
@@ -94,8 +94,8 @@ which it was.
 | Input | Effect |
 | --- | --- |
 | `full` | The whole iPhone suite in six parts |
-| `only` | `-only-testing` filter, e.g. `AppUITests/InboxTests`: those tests on the iPhone, or with `pad` on the iPad alone. With `mac_pictures`, the boards to take: the files in `e2e/apple/mac/flows/`, e.g. `desk settings` |
-| `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner |
+| `only` | `-only-testing` filter, e.g. `AppUITests/InboxTests`: those tests on the iPhone, or with `pad` on the iPad alone. More than six names go to several Macs, in turn, so put the longest classes side by side in the list. With `mac_pictures`, the boards to take: the files in `e2e/apple/mac/flows/`, e.g. `desk settings` |
+| `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact, a second part's in `shots-2`); serial, one simulator. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner |
 | `pad` | Also runs the iPad's own tests (`DeskTests`, `WideTests` and `LiveScreenTests`), or its screenshots with `shots`. Without it only the iPhone suite runs |
 | `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests |
 | `mac_pictures` | Only the Mac app's pictures, every board in dark and in light, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The run installs agent-desktop when the runner lacks it and sets the display to 1920 by 1080 (a hosted runner starts at 1024 by 768, where the window loses its sidebar). It needs Accessibility and Screen Recording for the runner's process and stops before building when either is missing |

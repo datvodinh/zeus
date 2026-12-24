@@ -76,6 +76,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                     words
                         .environment(\.titleRoom, host == .column && nav.paneShown ? 240 : 360)
                         .frame(width: title.width, alignment: .leading)
+                        .padding(.leading, host == .column && (opens != nil || title.menu != nil) ? 4 : 0)
                         .modifier(Dims())
                 }
                 .sharedBackgroundVisibility(.hidden)
@@ -94,10 +95,10 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                         Button(action: back) { Image(systemName: "chevron.left") }.accessibilityLabel("Back").accessibilityIdentifier("pane-back")
                     }
                 }
-                ToolbarItem(placement: .navigation) { words.offset(y: 4).modifier(Dims()) }.sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .navigation) { words.offset(x: 2, y: 6).modifier(Dims()) }.sharedBackgroundVisibility(.hidden)
                 DeskBarCenter()
                 if hasButtons {
-                    ToolbarItem(placement: .primaryAction) { buttons.modifier(PanelTools()).modifier(Dims()).padding(.trailing, 8) }
+                    ToolbarItem(placement: .primaryAction) { buttons.modifier(PanelTools()).offset(x: -2).modifier(Dims()).padding(.trailing, 8) }
                         .sharedBackgroundVisibility(.hidden)
                 }
             } else {

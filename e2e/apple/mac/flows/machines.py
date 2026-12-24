@@ -28,7 +28,7 @@ def machine(app):
 def details(app):
     app.click("machines-tab-machines")
     app.click("machine-card", "mac-studio")
-    for row in ("setting-editor", "setting-desktops", "setting-idle", "checkout-add"):
+    for row in ("setting-editor", "setting-desktops", "setting-idle"):
         app.see(row)
     app.shot("machineDetails", 2)
     app.tree("machineDetails")

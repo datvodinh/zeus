@@ -50,9 +50,10 @@ Code: `broker/pkg/auth`.
   person as actor: `auth.sign_in` (a session starts with both factors; `method` passkey, email, github, apple or
   recovery, `ip`, `user_agent`), `auth.first_factor` (an email, GitHub or Apple sign-in that still owes the
   passkey), `auth.refused` (a wrong passkey, email code or device key for a known person, with `reason`),
-  `auth.step_up` (`method` passkey or device, `ip`) and `auth.sign_out` (`ip`). A try for nobody known writes
-  nothing, since it has no workspace. The address is the connection's own; the first `X-Forwarded-For` hop is
-  believed only from a proxy named in `-trusted-proxy`.
+  `auth.passkey_added` (one more passkey made in a browser that is signed in, whose session goes on; `ip`,
+  `user_agent`), `auth.step_up` (`method` passkey or device, `ip`) and `auth.sign_out` (`ip`). A try for nobody
+  known writes nothing, since it has no workspace. The address is the connection's own; the first
+  `X-Forwarded-For` hop is believed only from a proxy named in `-trusted-proxy`.
 - **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
   or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)); turning them off never does.
   Approving a new computer needs one (it is then trusted with runs and their secrets), and so does turning on or

@@ -15,10 +15,11 @@ public struct DeskColumns: Sendable, Equatable {
     public let pane: Double
     public let paneWide: Double
     public let paneMin: Double
+    public let lights: Double
     public let tight: Double
 
-    public static let mac = Self(sidebar: 240, sidebarMin: 200, sidebarMax: 320, pane: 400, paneWide: 560, paneMin: 320, tight: 1000)
-    public static let pad = Self(sidebar: 288, sidebarMin: 288, sidebarMax: 288, pane: 400, paneWide: 520, paneMin: 360, tight: 1100)
+    public static let mac = Self(sidebar: 240, sidebarMin: 200, sidebarMax: 320, pane: 400, paneWide: 560, paneMin: 320, lights: 72, tight: 1000)
+    public static let pad = Self(sidebar: 288, sidebarMin: 288, sidebarMax: 288, pane: 400, paneWide: 520, paneMin: 360, lights: 0, tight: 1100)
 
     public static func of(mac: Bool) -> Self { mac ? .mac : .pad }
 
@@ -26,7 +27,9 @@ public struct DeskColumns: Sendable, Equatable {
 
     public func sidebar(dragged: Double) -> Double { min(sidebarMax, max(sidebarMin, dragged)) }
 
-    public func paneMax(width: Double, sidebar: Double) -> Double { max(paneMin, width - sidebar - Desk.mainMin) }
+    public func paneMax(width: Double, sidebar: Double) -> Double { max(paneMin, width - max(sidebar, lights) - Desk.mainMin) }
+
+    public func pane(dragged: Double, most: Double) -> Double { min(max(paneMin, most), max(paneMin, dragged)) }
 }
 
 public enum Desk {

@@ -20,7 +20,7 @@ struct Acts: ViewModifier {
         let held =
             shown
             .padding(bleed)
-            .background { if bleed > 0 { Theme.rounded(radius).fill(ground.back) } }
+            .background { if bleed > 0, ground != .pane { Theme.rounded(radius).fill(ground.back) } }
             .previewShape(Theme.rounded(radius))
             .contextMenu { menu }
             .padding(-bleed)

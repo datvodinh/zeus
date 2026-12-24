@@ -27,7 +27,7 @@ struct Backup: View {
     }
 
     private var off: some View {
-        Nothing("A sealed copy of every project", mood: .sleep, size: 170) {
+        Nothing("A sealed copy of every project", mood: .sleep, size: Kit.pick(170, pad: 170, mac: 120)) {
             Button("Turn On Backup", action: make).buttonStyle(.main).accessibilityIdentifier("backup-on")
         }
         .screen()

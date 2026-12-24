@@ -71,7 +71,7 @@ func TestFirstRunReport(t *testing.T) {
 	}
 	for _, want := range []string{
 		"1 of 6", "✓ Stack up", "→ Claim the broker", b.URL + "/#setup=" + b.SetupToken(),
-		"· Add a passkey", "· Pair a computer", "· Add the GitHub App", "· Create a project",
+		"· Add a passkey", "· Pair a machine", "· Add the GitHub App", "· Create a project",
 		"No daemon downloads", "Mail: not set, so email sign-in is off",
 	} {
 		if !strings.Contains(out, want) {
@@ -90,7 +90,7 @@ func TestFirstRunReport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("firstrun after the claim: %v\n%s", err, out)
 	}
-	for _, want := range []string{"3 of 6", "✓ Claimed", "✓ Passkey", "→ Pair a computer", "Daemon downloads: linux-amd64"} {
+	for _, want := range []string{"3 of 6", "✓ Claimed", "✓ Passkey", "→ Pair a machine", "Daemon downloads: linux-amd64"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("claimed broker: %q missing from\n%s", want, out)
 		}

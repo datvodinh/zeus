@@ -58,7 +58,9 @@ struct OpensModels: ViewModifier {
                     ModelChoice(pick: pick).padding(12)
                 }
                 .scrollIndicators(.never)
-                .frame(width: 300, height: 420)
+                .frame(maxHeight: 420)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 300)
                 .environment(\.ground, .sheet)
                 .presentationBackground(Theme.sheet)
                 .region("model-popover")

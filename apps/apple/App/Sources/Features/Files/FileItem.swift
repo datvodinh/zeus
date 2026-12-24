@@ -74,9 +74,8 @@ struct FileMenu: View {
                     .accessibilityIdentifier("hold-share-file")
             }
             if !e.isFixed {
-                Section {
-                    Button("Delete", role: .destructive) { model.remove(e, from: project) }.accessibilityIdentifier("hold-delete-file")
-                }
+                Divider()
+                Button("Delete", role: .destructive) { model.remove(e, from: project) }.accessibilityIdentifier("hold-delete-file")
             }
         }
     }

@@ -48,12 +48,14 @@ struct PaneRow<Title: View, Buttons: View>: View {
         let buttons: Buttons
 
         var body: some ToolbarContent {
-            ToolbarItem {
+            ToolbarItem(placement: .primaryAction) {
                 PaneRow(room: room, end: 32, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
                     .overlay(alignment: .trailing) { PaneToggle().buttonStyle(BarIcon(on: true)) }
                     .padding(.trailing, 8)
                     .frame(width: room, height: 40)
                     .modifier(PanelTools())
+                    .offset(x: -2)
+                    .padding(.leading, 20)
                     .modifier(Dims())
             }
             .sharedBackgroundVisibility(.hidden)
@@ -62,7 +64,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
 
     struct PanelTools: ViewModifier {
         func body(content: Content) -> some View {
-            content.menuStyle(.button).buttonStyle(BarIcon()).offset(y: 4)
+            content.menuStyle(.button).buttonStyle(BarIcon()).offset(y: 6)
         }
     }
 #endif

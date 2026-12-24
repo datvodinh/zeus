@@ -47,6 +47,18 @@ struct DeskTests {
         #expect(DeskColumns.mac.paneMax(width: 900, sidebar: 240) == 320)
     }
 
+    @Test func withoutTheSidebarTheMacsMainColumnAlsoHoldsTheWindowsButtons() {
+        #expect(DeskColumns.mac.paneMax(width: 960, sidebar: 0) == 488)
+        #expect(DeskColumns.mac.paneMax(width: 800, sidebar: 0) == 328)
+    }
+
+    @Test func theMacsPaneIsAsWideAsYouDraggedItWhereItFits() {
+        #expect(DeskColumns.mac.pane(dragged: 460, most: 800) == 460)
+        #expect(DeskColumns.mac.pane(dragged: 120, most: 800) == 320)
+        #expect(DeskColumns.mac.pane(dragged: 900, most: 800) == 800)
+        #expect(DeskColumns.mac.pane(dragged: 460, most: 200) == 320)
+    }
+
     @Test func nextAndPreviousProjectStopAtTheEnds() {
         let all = ["a", "b", "c"]
         #expect(Desk.neighbor(of: "a", in: all, by: 1) == "b")

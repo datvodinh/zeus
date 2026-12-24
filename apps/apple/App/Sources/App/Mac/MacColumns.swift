@@ -20,13 +20,14 @@
                     }
                     .modifier(SideWidth(on: nav.sideShown))
             } detail: {
-                NavigationStack { DeskMain(chat: chat).steady().environment(\.barHost, .column) }
-                    .steady()
-                    .inspector(isPresented: Binding(get: { nav.paneShown }, set: { nav.pane = $0 })) {
-                        PaneColumn(project: chat)
-                            .steady()
-                            .modifier(PaneWidth(most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0)))
+                NavigationStack {
+                    HStack(spacing: 0) {
+                        DeskMain(chat: chat).steady().environment(\.barHost, .column)
+                        MacPane(project: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
                     }
+                    .steady()
+                }
+                .steady()
             }
             .navigationSplitViewStyle(.balanced)
         }
@@ -40,29 +41,62 @@
             let cols = DeskColumns.mac
             let range = CGFloat(cols.sidebarMin)...CGFloat(cols.sidebarMax)
             content
-                .background(MacColumnPin(width: CGFloat(cols.sidebar(dragged: wide)), range: range, on: on, key: "side") { wide = Double($0) })
+                .background(MacColumnPin(width: CGFloat(cols.sidebar(dragged: wide)), range: range, on: on) { wide = Double($0) })
                 .navigationSplitViewColumnWidth(min: range.lowerBound, ideal: CGFloat(cols.sidebar), max: range.upperBound)
                 .toolbar(removing: .sidebarToggle)
         }
     }
 
-    private struct PaneWidth: ViewModifier {
+    private struct MacPane: View {
         @Environment(Nav.self) private var nav
         @AppStorage("paneWidth") private var base = DeskColumns.mac.pane
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
+        @State private var began: Double?
+        @State private var leaves = false
+        let project: String?
         let most: Double
 
-        func body(content: Content) -> some View {
-            let range = CGFloat(DeskColumns.mac.paneMin)...CGFloat(most)
-            let width = min(max(CGFloat(nav.paneWide ? wide : base), range.lowerBound), range.upperBound)
-            content
-                .background(
-                    MacColumnPin(width: width, range: range, on: nav.paneShown, key: nav.paneWide ? "wide" : "base") { now in
-                        if nav.paneWide { wide = Double(now) } else { base = Double(now) }
-                    }
+        var body: some View {
+            let shown = nav.paneShown
+            let width = CGFloat(DeskColumns.mac.pane(dragged: nav.paneWide ? wide : base, most: most))
+            ZStack {
+                if shown || leaves {
+                    PaneColumn(project: project)
+                        .environment(\.paneRoom, width - 20)
+                        .overlay(alignment: .leading) { edge(Double(width)) }
+                }
+            }
+            .frame(width: width)
+            .frame(width: shown ? width : 0, alignment: .leading)
+            .accessibilityHidden(!shown)
+            .animation(.travel, value: shown)
+            .animation(.travel, value: nav.paneWide)
+            .task(id: shown) {
+                if !shown { try? await Task.sleep(for: .milliseconds(500)) }
+                if !Task.isCancelled { leaves = shown }
+            }
+        }
+
+        private func edge(_ width: Double) -> some View {
+            Color.clear
+                .frame(width: 8)
+                .contentShape(Rectangle())
+                .pointerStyle(.columnResize)
+                .gesture(
+                    DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                        .onChanged { drag in
+                            let from = began ?? width
+                            began = from
+                            keep(DeskColumns.mac.pane(dragged: from - Double(drag.translation.width), most: most))
+                        }
+                        .onEnded { _ in began = nil }
                 )
-                .inspectorColumnWidth(min: range.lowerBound, ideal: width, max: range.upperBound)
-                .environment(\.paneRoom, width - 20)
+                .offset(x: -4)
+                .accessibilityHidden(true)
+        }
+
+        private func keep(_ width: Double) {
+            if nav.paneWide { wide = width } else { base = width }
         }
     }
 #endif
