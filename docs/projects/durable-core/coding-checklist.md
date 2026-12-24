@@ -60,17 +60,28 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P4: threads on the new core
 
-- [ ] P4.1 Wire: `AgentLine`, `AgentItem`, `RunLines`, `JournalGet`, ids on calls, the daemon's fact.
-- [ ] P4.2 The journal: `agents.db`, one file, on the disk first. Tests: T.14, T.16.
-- [ ] P4.3 The loop: journal, keeper and project side of each agent that is here. Tests: T.14, T.15, T.20, T.21.
-- [ ] P4.4 The project side: `agent_mail`, `agent_lines`, `agent_calls`, `projects.core`. Tests: T.17 to T.19, T.22.
-- [ ] P4.5 Both cores side by side, and `AGENT_CORE` for test stacks. Tests: T.23, T.24, the whole suite.
+- [x] P4.1 Wire: `AgentLine`, `AgentItem`, `RunLines`, `JournalGet`, ids on calls, the daemon's fact. Contract v1.95.
+      2026-12-24.
+- [x] P4.2 The journal (`agents/disk`): `agents.db`, one file, on the disk first. SQLite written in Go, so there is
+      nothing to install and it builds for all six platforms; the daemon grows from 33 to 38 MB. Tests: T.14, T.16, and
+      `TestAJournalIsWhatWasWritten`. 2026-12-24.
+- [x] P4.3 The loop (`worker/daemon/agents`): journal, keeper and project side of each agent that is here. Tests: T.14,
+      T.15, T.20, T.21, and random stories, `TestAnAgentGoesOn`. 2026-12-24.
+- [x] P4.4 The project side: `agent_journals`, `agent_mail`, `agent_lines`, `agent_calls`, `projects.core`
+      (`project/journals`, `project/threads/journal.go`, `project/inbox/wait.go`). Tests: T.17 to T.19, T.22. Two faults
+      of today's core were found by its tests and are fixed for both: a thread that was put to rest while its agent said
+      something went back to work, and one that started as its computer came online did not run. 2026-12-24.
+- [x] P4.5 Both cores side by side, and `AGENT_CORE` for test stacks. Tests: T.23, T.24, the whole suite. 2026-12-24.
 
 ## P5: one handoff
 
 - [ ] P5.1 A switch of harness or model is an item. Tests: T.25.
 - [ ] P5.2 A move carries the journal. Tests: T.26, T.27.
 - [ ] P5.3 A limit and a retry go on with what was open. Tests: T.28, T.29.
+- [ ] P5.4 A folder goes on from its newest work. Found while P4 was built, and the same in today's core: saved work
+      that could not be fetched because a connection broke is given up, and the folder starts from the base branch; an
+      upload that ends late can become the newest one; a save that was under way when its daemon ended is not made
+      again. Tests: T.49, T.50.
 
 ## P6: at once
 
