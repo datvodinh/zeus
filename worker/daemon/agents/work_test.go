@@ -71,14 +71,16 @@ func (s *save) lacks(marks []string) []string {
 	return slices.DeleteFunc(slices.Clone(marks), func(m string) bool { return slices.Contains(s.marks, m) })
 }
 
-// brought: a run is over, so its work has to be here. One that ends before it began, on a computer that lost its
-// journals, does not know of any: that work stays in the folder there.
+// brought: a run is over, so its work has to be here. One that ends before it began does not know what a computer without
+// its journals, or a project side that fell back, has no word of: that work stays in the folder for the next one there.
 func (y *story) brought(run string) {
 	s := y.newest()
 	if s == nil {
 		s = &save{}
 	}
-	unknown := slices.ContainsFunc(y.pcs, func(c *pc) bool { return c.name == y.on[run] && c.old })
+	begun := slices.ContainsFunc(y.lines, func(l *pb.AgentLine) bool { return l.Run == run })
+	y.behind = y.behind && !begun
+	unknown := !begun && (y.behind || slices.ContainsFunc(y.pcs, func(c *pc) bool { return c.name == y.on[run] && c.old }))
 	if lacks := s.lacks(y.wrote(run, uint64(len(y.lines)))); len(lacks) > 0 && !y.lost && !unknown {
 		y.bad("run %s is over, and what it wrote is not here: %q", run, lacks)
 	}

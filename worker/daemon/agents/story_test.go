@@ -63,6 +63,7 @@ type story struct {
 	faults []string            // of the next requests about the work folder
 	late   func()              // comes before the answer to a save that is "late"
 	fell   bool                // some of the journal was lost
+	behind bool                // and no run brought it again since
 	lost   bool                // a save was, for good
 	wrong  []string
 	errors []string            // that a daemon logged
@@ -310,7 +311,7 @@ func (y *story) say(i *pb.AgentItem) {
 func (y *story) fall(lines int) {
 	y.mu.Lock()
 	defer y.mu.Unlock()
-	y.lines, y.fell = y.lines[:max(0, len(y.lines)-lines)], true
+	y.lines, y.fell, y.behind = y.lines[:max(0, len(y.lines)-lines)], true, true
 	y.saves = slices.DeleteFunc(y.saves, func(s *save) bool { return s.line > uint64(len(y.lines)) })
 	y.mail = slices.Clone(y.items)
 	for _, l := range y.lines {
