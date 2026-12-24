@@ -107,5 +107,5 @@ broker that runs now, and an older app is unaffected.
 
 | Step | What changes | Old daemon or app against it | How it is verified | Rollback |
 | --- | --- | --- | --- | --- |
-| Each phase merged to `main` | The iPhone and iPad app | No broker or daemon change; older apps keep working | Xcode Cloud builds it on the merge and uploads it to TestFlight; the commit status `App \| TestFlight` turns green in about ten minutes. Never dispatch `testflight.yml` after a merge | Expire the TestFlight build in App Store Connect; revert the commit and let Xcode Cloud build again |
+| Each phase merged to `main` | The iPhone and iPad app | No broker or daemon change; older apps keep working | In TestFlight when the owner has a release that holds it uploaded (`mise run testflight`) | Expire the TestFlight build in App Store Connect; revert the commit, release, and upload that version on the owner's word |
 | The Mac app | Same sources | | Installed on the owner's Mac with `apps/apple/mac-install.sh`; pictures already reviewed | Reinstall from the commit before |

@@ -37,6 +37,9 @@ function main(argv) {
   if (argv.includes("--check")) return console.log("Ready: mise run release starts it.");
   execFileSync("gh", ["workflow", "run", "release.yml", "--ref", "main"], { cwd: root, stdio: "inherit" });
   console.log("Started release.yml: gh run watch follows it.");
+  console.log(
+    "It leaves TestFlight alone: the iPhone app is uploaded only when the owner says so (mise run testflight).",
+  );
 }
 
 try {

@@ -69,7 +69,7 @@ Corrected against the audit:
 - The Mac window as built: split view, toolbar, the pane as the inspector, the palette, the live screen's windows,
   the menu bar extra.
 - No wire change and no broker change: every behavior here reads what the broker already sends.
-- Xcode Cloud for TestFlight; the rule that no run on the self-hosted Mac takes its screen; `MacUITests` on Xcode Cloud
+- TestFlight only on the owner's word (`mise run testflight`); the rule that no run on the self-hosted Mac takes its screen; `MacUITests` on Xcode Cloud
   only.
 
 ## Design

@@ -136,8 +136,8 @@ Four workflows, each started by hand (`workflow_dispatch`); no push, pull reques
 | --- | --- | --- |
 | `apple.yml` | `mise run verify:github --start` | Lint, the unit tests, the build of the iPhone, iPad and Mac apps, and the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
 | `native.yml` | `mise run verify:github --start` | The other code that is different on each system: the tests of the daemon's keeper, what it stands on and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
-| `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache each version saves and the next starts from, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. A failed job is run again alone |
-| `testflight.yml` | `release.yml` | The signed iPhone build, uploaded to TestFlight. By hand it is only the way around a failed upload; it refuses a commit Xcode Cloud has uploaded |
+| `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache each version saves and the next starts from, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. It uploads nothing to TestFlight. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. A failed job is run again alone |
+| `testflight.yml` | `mise run testflight`, only when the owner says so | The signed iPhone build of a released version, at its tag, uploaded to TestFlight ([development.md](development.md#testflight)) |
 
 ### One run, when the work is ready
 
@@ -164,14 +164,10 @@ They run once a release, and none of them is a test.
 
 ### Xcode Cloud
 
-Xcode Cloud is the one automatic build left. It builds the iPhone app on Apple's machines and the team's free compute
-hours: on a push to `main` that touches the app or the core it archives the app and hands it to internal
-TestFlight, at the version of the last release. It is not relied on: out of hours it queues a build and
-cancels it. The build that carries a version comes from the
-release's `testflight` job. It starts on a Mac as soon as the version is cut, and reads Xcode Cloud's status on the
-tag's commit only when the build is set up (`tools/release/xcode-cloud.sh`), so the two minutes a status may take
-to come pass while it works: no status by then means Xcode Cloud left the commit alone, a queued build is followed
-to its end, and the job uploads unless Xcode Cloud's build succeeded. Its workflow lives in App Store Connect, not in this repo; the repo carries only
+Xcode Cloud starts nothing by itself either. Its workflows live in App Store Connect, not in this repo, and each has
+only a manual start: until 2026-12-24 one of them archived the iPhone app on every push to `main` that touched it
+and uploaded it to TestFlight. App Store Connect's API did not take that condition away when it was cleared, so it
+now names a branch that does not exist (`manual-only-no-branch`): never create one. The repo carries only
 `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
 
 ## The Mac app's pictures
@@ -202,8 +198,8 @@ Every job runs on one of GitHub's standard runners, which are free because the r
 One macOS runner is always left for the release. The tests in `apple.yml` hold at most four: every job there takes
 one of four lanes (the concurrency groups `mac-tests-1` to `mac-tests-4`, one job in a lane at a time across every
 run and branch), and a lane's later jobs wait their turn in it. A run's first job, on Linux, gives each of its macOS
-jobs the lane with the fewest jobs in it. A release uses one macOS runner at a time, so the
-iPhone build of a version starts when it is cut, whatever is being tested. `native.yml`'s macOS job, a
+jobs the lane with the fewest jobs in it. A release uses one macOS runner, for the Mac app, so it starts when the
+version is cut, whatever is being tested; a TestFlight upload takes the same free runner. `native.yml`'s macOS job, a
 few minutes long, is always in `mac-tests-4`. A new macOS job outside a release takes one of the four lanes, never a
 fifth runner.
 

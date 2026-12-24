@@ -11,7 +11,7 @@ execution (following progress, answering and approving in the Inbox).
 
 | App | Code | Status |
 | --- | --- | --- |
-| iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority, for following work and answering the Inbox while it runs; on TestFlight at every version that changes the app |
+| iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority, for following work and answering the Inbox while it runs; on TestFlight at the versions the owner has uploaded |
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.1 ([The Mac window](#the-mac-window)); compiled by every run of `apple.yml` and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
 | Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; the desktop app runs it from the broker it chose |
 | Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A shell with one page of its own, Server: it opens the broker you choose and runs the web build that broker serves ([The desktop app](#the-desktop-app)); built, no installer released with it yet |
@@ -646,7 +646,7 @@ Another Broker:
 ## Apple apps
 
 Structure, look and navigation are in `apps/apple/README.md`. The iPhone and iPad apps reach people through
-TestFlight, uploaded by each release that changes them. The Mac app is a DMG on each GitHub release: download it, open it and drag the
+TestFlight, at the versions the owner chooses to upload (`mise run testflight`); a release uploads none. The Mac app is a DMG on each GitHub release: download it, open it and drag the
 app to Applications; it is signed with the team's Developer ID and notarized, so Gatekeeper opens it with no warning
 (`apps/apple/mac-release.sh`, the `apple` job of `release.yml`; not yet run: no Developer ID certificate in the
 repository secrets). A build for one Mac from a checkout is `apps/apple/mac-install.sh`. How they talk to the broker:

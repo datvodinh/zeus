@@ -1,35 +1,28 @@
 name: testflight
+run-name: "testflight: ${{ inputs.tag }}"
 
-# Signed App Store build of the iPhone app, uploaded to TestFlight. release.yml calls it at the tag of every version
-# that changes the app (docs/engineering/development.md, Releases), so never dispatch it after a merge "to ship".
-# By hand it is the way around a failed upload. It leaves alone a commit Xcode Cloud has uploaded.
+# Signed App Store build of a released version's iPhone app, uploaded to TestFlight. Only the owner's word starts it
+# (`mise run testflight`; docs/engineering/development.md, TestFlight): no merge and no release does.
 on:
   workflow_dispatch:
     inputs:
-      force:
-        description: Upload even though Xcode Cloud has uploaded this commit
-        type: boolean
-        default: false
-  workflow_call:
-    inputs:
-      ref:
-        description: The tag a release uploads
+      tag:
+        description: The released version to upload, as its tag (v1.2.3)
         type: string
         required: true
 
 permissions:
   contents: read
-  statuses: read
 
+# One upload at a time: each takes the build number after the last one uploaded.
 concurrency:
-  group: testflight-${{ github.ref }}
+  group: testflight
   cancel-in-progress: false
 
 jobs:
   testflight:
     runs-on: xcode-27
-    # Following a build Xcode Cloud queued can take half an hour before the upload starts.
-    timeout-minutes: 75
+    timeout-minutes: 60
     env:
       # xcpretty crashes on non-ASCII build output without a locale.
       LANG: en_US.UTF-8
@@ -41,7 +34,7 @@ jobs:
       DIST_P12_PASSWORD: ${{ secrets.APPLE_DIST_P12_PASSWORD }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with: { ref: "${{ inputs.ref }}" }
+        with: { ref: "refs/tags/${{ inputs.tag }}", persist-credentials: false }
       - uses: ./.github/actions/tools
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: core
@@ -88,18 +81,7 @@ jobs:
           mise exec -- tuist generate --no-open
       - name: Install fastlane
         run: command -v fastlane || brew install fastlane
-      # Xcode Cloud reports each build as the commit status "App | TestFlight". It is read here, after the minutes
-      # the steps above took, so a release never waits on a status that does not come.
-      - id: status
-        name: Leave the commit to Xcode Cloud when it uploaded it
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REF: ${{ inputs.ref || github.sha }}
-          FORCE: ${{ inputs.force }}
-          CALLED: ${{ inputs.ref != '' }}
-        run: tools/release/xcode-cloud.sh "$REF" >> "$GITHUB_OUTPUT"
       - name: Build and upload to TestFlight
-        if: steps.status.outputs.upload == 'true'
         working-directory: apps/apple
         run: fastlane ios beta
       - name: Remove signing files
