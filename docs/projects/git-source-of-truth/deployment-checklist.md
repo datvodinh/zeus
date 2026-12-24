@@ -2,7 +2,7 @@
 
 One production action per item, in order. Authoritative for deploy state. An item starts only when the item before
 it is verified, and only after a person confirms it. Every phase releases the broker and the daemon together
-(`release.yml`); the daemon updates itself, and Xcode Cloud uploads the iPhone app.
+(`release.yml`); the daemon updates itself, and the iPhone app goes to TestFlight when the owner says so.
 
 ## Phase 1: one repository a project
 

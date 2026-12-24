@@ -219,7 +219,7 @@ run.
 | Workflow | Does |
 | --- | --- |
 | `release.yml` | Cuts one version from everything merged since the last: writes it into `CHANGELOG.md` from `changes/`, tags it and opens its GitHub release, then builds the parts at the tag: the signed images on GHCR, the daemon's binaries, the Mac app's notarized DMG ([Releases](#releases)) |
-| `testflight.yml` | Called by `release.yml` when the app changed: the signed iPhone build, uploaded to TestFlight |
+| `testflight.yml` | The signed iPhone build of a released version, uploaded to TestFlight, only when the owner says so ([TestFlight](#testflight)) |
 | `apple.yml` | The Apple apps' lint, unit tests, builds and UI tests ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
 | `native.yml` | The daemon's keeper on macOS and Windows, and the Windows desktop shell |
 
@@ -298,12 +298,7 @@ version and the lines the next release would write.
    tip.
 2. `notes` opens the GitHub release `v<version>` with that version's lines as its notes.
 3. The other jobs build the parts at the tag ([ci.md](ci.md#what-github-still-runs)): the broker and web images, the
-   daemon's binaries and the Mac app's DMG.
-4. `testflight` uploads the iPhone app at that version to TestFlight (`testflight.yml`, at the tag) when the app, the
-   core, `proto/`, `design/` or `testflight.yml` changed since the version before. A version that changes none of
-   them uploads no build, so the newest build on TestFlight is the newest version that changed the app. It does not
-   wait behind the tests: they leave one macOS runner free ([ci.md](ci.md)). The Mac app's DMG is built after it, so
-   a release holds one macOS runner at a time.
+   daemon's binaries and the Mac app's DMG. The iPhone app is not one of them ([TestFlight](#testflight)).
 
 A job that fails is run again alone with Re-run failed jobs. A version that turns out broken is followed by the fix's
 version.
@@ -312,13 +307,29 @@ Releasing publishes, and installs nothing: a stack moves when its `.env` names t
 daemon updates once the release is signed with the offline key and put in the broker's downloads
 ([updates.md](../product/infrastructure/updates.md#self-update)).
 
+### TestFlight
+
+Nothing uploads the iPhone app by itself: no merge, no release, and no Xcode Cloud build. The owner says when a
+version goes to TestFlight, and only then does someone run:
+
+```sh
+mise run testflight --check    # the version it would upload
+mise run testflight            # the newest released version
+mise run testflight 1.29.0     # another one
+```
+
+`tools/release/testflight.mjs` starts `testflight.yml` for the version's tag, unless a run has uploaded that version
+already or is doing it. The app is built from the tag, so what waits on `main` is not in it. A release that changed
+the app is no reason to upload it, and neither is a finished change: ask first. The phones stay on the version of the
+last upload, so when a release is `breaking`, tell the owner that the app needs one too.
+
 ### Where the version shows
 
 | Part | Where |
 | --- | --- |
 | Broker and daemon | `broker -version` and `daemon version`, built in with `-ldflags` (`shared/common.Version`). The daemon's self-update takes only a newer one |
 | The stack's images | The tag: `ghcr.io/<owner>/<repo>/broker:<version>` and `web:<version>`, named by `BROKER_VERSION` in a stack's `.env` |
-| iPhone, iPad and Mac | The app's version. TestFlight lists a build as `<version> (<build>)`, uploaded by the release |
+| iPhone, iPad and Mac | The app's version. TestFlight lists a build as `<version> (<build>)`, uploaded [when the owner says so](#testflight) |
 | The Mac app's DMG | Its file name, on the GitHub release |
 
 The file starts at 1.0.4, the newest version anything carried before releases were cut this way (daemons built by

@@ -18,7 +18,7 @@ it is verified, and only after a person confirms it. The order and its reasons a
       Result:
 - [ ] R.4 Web app released. After: R.3. Confirmed by:
       Verify: watch an agent; no Take Over. Rollback: previous web build. Result:
-- [ ] R.5 Apple apps released through Xcode Cloud (never `testflight.yml`). After: R.4. Confirmed by:
+- [ ] R.5 Apple apps on TestFlight, when the owner says so (`mise run testflight`). After: R.4. Confirmed by:
       Verify: the TestFlight build watches an agent with no Control. Rollback: previous TestFlight build. Result:
 
 ## P2: the remote desktop on Linux X11
@@ -36,7 +36,7 @@ it is verified, and only after a person confirms it. The order and its reasons a
       appears within a minute. Rollback: previous release files; a failed trial rolls all three back. Result:
 - [ ] R.10 Web app released. After: R.9. Confirmed by:
       Verify: T.30 to T.32's steps on the released app. Rollback: previous web build. Result:
-- [ ] R.11 Apple apps released through Xcode Cloud. After: R.10. Confirmed by:
+- [ ] R.11 Apple apps on TestFlight, when the owner says so. After: R.10. Confirmed by:
       Verify: the TestFlight build watches and drives a Linux worker, with sound. Rollback: previous TestFlight
       build. Result:
 - [ ] R.12 Watch R.8 to R.11 for 7 days: no session open after its last viewer; media process memory flat; keyframe

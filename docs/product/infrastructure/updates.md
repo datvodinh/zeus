@@ -36,7 +36,7 @@ On GitHub the two darwin binaries are signed with the team's Developer ID Applic
 before `checksums.txt` is written, so `release sign` covers the signed bytes (`notarize` in
 `worker/daemon/.goreleaser.yaml`, quill, from Linux). The certificate (a base64 `.p12` and its password,
 `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`) and the App Store Connect key the TestFlight
-fallback already uses (`ASC_KEY_P8_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`) are repository secrets passed to that one
+upload already uses (`ASC_KEY_P8_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`) are repository secrets passed to that one
 step. Without them, as on a desk, the step is skipped and the binaries carry only the Go linker's ad hoc signature;
 with a certificate that does not chain to Apple the release fails rather than ship unsigned. A bare binary cannot be
 stapled, so Gatekeeper checks the notarization online the first time.

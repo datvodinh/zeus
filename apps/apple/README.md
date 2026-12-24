@@ -197,27 +197,23 @@ icon and the Dock's badge are checked by hand.
 ## Signing and TestFlight
 
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
-  Certificates and keys stay outside the repo; the release writes them from repository secrets into the job's temp folder.
-- Every version that changes the app is uploaded to TestFlight by its release (`docs/engineering/development.md`,
-  Releases): `release.yml` calls `testflight.yml` at the version's tag, which builds the signed iPhone app on GitHub's
-  `xcode-27` runner with the version as its marketing version. Don't dispatch anything after a merge to ship it.
-  `testflight.yml` sets the build up first and then, just before it archives, reads Xcode Cloud's commit status
-  (`App | TestFlight`, `tools/release/xcode-cloud.sh`): no status two minutes after the commit means Xcode Cloud left
-  it alone, a queued build is followed to its end (Xcode Cloud cancels its builds when it is out of hours), and
-  nothing is uploaded only when Xcode Cloud uploaded that commit; dispatched by hand it stops with an error there, and
-  the `force` input skips the check.
+  Certificates and keys stay outside the repo; the workflows write them from repository secrets into the job's temp folder.
+- The iPhone app goes to TestFlight only when the owner says so (`docs/engineering/development.md`, TestFlight):
+  `mise run testflight` starts `testflight.yml` for the newest released version, which builds the signed iPhone app at
+  the version's tag on GitHub's `xcode-27` runner, with the version as its marketing version. No merge and no release
+  uploads it.
 - `MARKETING_VERSION` in `Project.swift` is written by the release. Never change it by hand.
-- Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build it starts takes one, failed or not.
+- Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build started there takes one, failed or not.
   `testflight.yml` takes the latest uploaded number plus a minor step (124, then 124.1, 124.2), so a runner build
-  never takes the number Xcode Cloud uses next. App Store Connect rejects a build whose number is not higher than the
-  last upload ("The bundle version must be higher than the previously uploaded version"), which is what failed half of
-  Xcode Cloud's builds while both paths uploaded every merge with whole numbers.
+  never takes the number Xcode Cloud would use next. App Store Connect rejects a build whose number is not higher than
+  the last upload ("The bundle version must be higher than the previously uploaded version").
 
 ## Xcode Cloud
 
-Xcode Cloud (App Store Connect app "Zeus Agents") builds from this repo through the Xcode Cloud GitHub app, on Apple's
-machines and the team's free compute hours. Its workflow lives in App Store Connect, not in the repo: on every push to
-`main` it archives the iPhone app and hands the build to the internal TestFlight group.
+Xcode Cloud (App Store Connect app "Zeus Agents") can build this repo through the Xcode Cloud GitHub app, on Apple's
+machines and the team's free compute hours. Its workflows live in App Store Connect, not in the repo, and start only
+by hand (`docs/engineering/ci.md`, Xcode Cloud). The one named TestFlight archives the iPhone app and hands the build
+to the internal TestFlight group, so it too is started only when the owner says so.
 
 Neither the Xcode project nor `Shared/CoreFFI.xcframework` is committed, so `ci_scripts/ci_post_clone.sh` makes both
 after the clone: it installs only Rust and Tuist through mise, runs `cargo xtask apple`, then `tuist install` and

@@ -138,9 +138,10 @@ Pull request: none; committed on `main` (the owner's rule).
 - [x] P6.3 `e2e/apple/Tests/Access/AccessibilityTests.swift`. Tests: T.28. 2026-12-12: written (iOS only, the
       description and trait audits on Projects, a chat, a thread, Inbox, Machines and Settings); unrun and not
       type-checked: no XCTest on this Mac. It waits for T.28's dispatch.
-- [ ] P6.4 Docs: gaps.md (VoiceOver labels closed). Tests: T.6 rerun. 2026-12-12: the gaps.md row is rewritten, not
+- [x] P6.4 Docs: gaps.md (VoiceOver labels closed). Tests: T.6 rerun. 2026-12-12: the gaps.md row is rewritten, not
       closed: it closes with the New Project sheet's 4 findings and T.28's first run. apps/apple/README.md (lint on
       the Command Line Tools), the design system's Accessibility; `mise run docs`, `structure` and `lint` pass.
+      2026-12-24: closed, T.28 passes on the iPhone and the iPad (new-look).
 
 ## P7: the Mac's pictures
 

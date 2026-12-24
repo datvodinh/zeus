@@ -17,7 +17,8 @@ the fifth is free for a release; a test job waits when its lane is busy ([ci.md]
   tests do not stop the build: a failure there fails the job at its last step, after the UI tests ran.
 - `check` runs only with `lint` or `unit`.
 
-None of its jobs use a secret. `testflight.yml` builds and uploads when a release calls it, or when dispatched.
+None of its jobs use a secret. `testflight.yml` builds and uploads a released version's iPhone
+app, only when the owner says so (`mise run testflight`, [development.md](development.md#testflight)).
 
 ## Which UI tests a run takes
 
