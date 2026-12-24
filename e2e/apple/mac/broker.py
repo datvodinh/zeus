@@ -125,7 +125,7 @@ def world(broker):
 
 
 def schedules(broker, ids, all_):
-    zone = os.path.realpath("/etc/localtime").split("zoneinfo/")[-1]
+    zone = re.split(r"/zoneinfo[^/]*/", os.path.realpath("/etc/localtime"))[-1]
     scripts = []
     for s in all_:
         fields = {k: v for k, v in s.items() if k != "in"}

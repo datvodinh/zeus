@@ -20,7 +20,6 @@ struct ZoomPan: ViewModifier {
                 .simultaneousGesture(TapGesture(count: 2).onEnded { turn() }, including: on ? .all : .subviews)
         }
         .onChange(of: on) { _, on in if !on, zoom > 1 { turn() } }
-        .accessibilityIdentifier("zoom-pan")
     }
 
     private func pinches(_ room: CGSize) -> some Gesture {

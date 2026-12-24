@@ -43,7 +43,7 @@ final class ThreadBriefTests: AppCase {
         XCTAssertEqual(el(button).label, "Less")
         see(said(last))
         XCTAssertGreaterThan(el(id).frame.minY, feedBand().lowerBound - 2, "More leaves the first line in sight")
-        for _ in 0..<4 where !el(button).isHittable { app.swipeUp() }
+        reach(el(button))
         tap(button)
         try await eventually("Less folds it again") { abs(high() - folded) < 2 }
     }

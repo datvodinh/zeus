@@ -147,8 +147,14 @@ class AppCase: XCTestCase {
     /// Flips a switch at its knob, on the right of its row: a tap on a Toggle's label in a list does nothing.
     func flip(_ e: XCUIElement) {
         guard see(e) else { return }
+        reach(e)
         let knob = e.switches.firstMatch
         if knob.exists { knob.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+    }
+
+    /// Scrolls until a finger gets to it: the page is longer than the screen, and its foot lies over the last rows.
+    func reach(_ e: XCUIElement) {
+        for _ in 0..<6 where !Stop.on && !e.isHittable { app.swipeUp(velocity: .slow) }
     }
 
     /// Taps an element; one XCTest reports as not hittable (a glass control at the top of a sheet) gets the touch at its

@@ -12,7 +12,8 @@ final class WorkerSettingsTests: AppCase {
         try await deviceKey()
         machineMenu("machine-details")
 
-        reach("setting-idle-pick")
+        see(el("setting-idle-pick"), 60)
+        reach(el("setting-idle-pick"))
         pick("setting-idle-pick", "After 30 min")
         try await eventually("the machine closes idle sessions after 30 minutes") { (try await self.applied()["idleMinutes"] as? Int) == 30 }
 
@@ -25,7 +26,7 @@ final class WorkerSettingsTests: AppCase {
         try await eventually("its row says so") { self.el("setting-editor-pick").value as? String == "code-server" }
 
         // No runner has a repository of its own at /usr, so the machine refuses it in words of its own.
-        reach("checkout-add")
+        reach(el("checkout-add"))
         tap("checkout-add")
         see(el("checkout-sheet"))
         XCTAssertFalse(el("checkout-continue").isEnabled, "nothing to add yet")
@@ -41,11 +42,5 @@ final class WorkerSettingsTests: AppCase {
     private func applied() async throws -> JSON {
         let m = try await broker.machines().first { $0["name"] as? String == "linux-02" } ?? [:]
         return ((m["settings"] as? JSON)?["applied"] as? JSON) ?? [:]
-    }
-
-    /// The page is longer than the screen.
-    private func reach(_ id: String) {
-        see(el(id), 60)
-        for _ in 0..<6 where !el(id).isHittable { app.swipeUp(velocity: .slow) }
     }
 }

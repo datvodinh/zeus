@@ -107,7 +107,7 @@ final class DesktopTests: AppCase {
         try await eventually("the new thread is open; the bar says \(el("thread-capsule").label)") {
             self.el("thread-capsule").label.contains("Check the refund flow on Safari")
         }
-        see(text("Okay."), 60)
+        see(text("Patched: listen to pointerup only."), 60)
     }
 
     private var lies: Bool {
