@@ -1,0 +1,220 @@
+package agents
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"time"
+
+	"example.com/app/worker/daemon/agents/agent"
+	"example.com/app/worker/daemon/doors"
+	"example.com/app/worker/daemon/keeper"
+	"example.com/app/worker/daemon/workplace"
+)
+
+// back goes on in the place that an earlier daemon made ready. What the agent's connections give is not kept anywhere,
+// so it is asked for again.
+func (y *stay) back() {
+	k := &workplace.Kept{}
+	if err := json.Unmarshal(y.kept, k); err != nil {
+		y.log.Warn("an agent's place is made ready again", "err", err)
+		return
+	}
+	y.place.Back(k)
+	y.ready = true
+	y.s.works.Go(func() {
+		y.refused = y.insist(y.ctx, 0, func() error { return y.place.Lease(y.ctx) })
+		close(y.leased)
+	})
+}
+
+// Prepare makes a box, once there is a place for the agent's work (agent.World).
+func (l *life) Prepare(*agent.State) {
+	ctx, stop := context.WithCancel(l.ctx)
+	l.preparing = stop
+	l.works.Go(func() {
+		b, line, err := l.prepare(ctx)
+		l.do(func() error {
+			stop()
+			l.preparing = nil
+			if err != nil {
+				return l.core.Ready("", err.Error())
+			}
+			l.box = l.newBox(b, line)
+			return l.core.Ready(b.ID, "")
+		})
+	})
+}
+
+// prepare has the keeper made while the folder still is.
+func (l *life) prepare(ctx context.Context) (*keeper.Box, *keeper.Line, error) {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	ready := make(chan error, 1)
+	l.works.Go(func() { ready <- l.folder(ctx) })
+	b, line, err := l.keeper(ctx)
+	if err != nil {
+		stop()
+		<-ready
+		return nil, nil, err
+	}
+	if err := <-ready; err != nil {
+		line.Close()
+		l.s.remove(b)
+		return nil, nil, err
+	}
+	return b, line, nil
+}
+
+func (l *life) keeper(ctx context.Context) (b *keeper.Box, line *keeper.Line, err error) {
+	for n := range 3 {
+		if n > 0 {
+			l.log.Warn("no keeper for an agent", "err", err)
+			select {
+			case <-time.After(l.s.beats(2)):
+			case <-ctx.Done():
+				return nil, nil, ctx.Err()
+			}
+		}
+		if b, err = l.s.cfg.Keep(ctx, l.s.boxes(), l.agent, l.id); err != nil {
+			continue
+		}
+		if line, err = b.Open(ctx, 0); err == nil {
+			context.AfterFunc(l.ctx, line.Close)
+			return b, line, nil
+		}
+		l.s.remove(b)
+	}
+	return nil, nil, err
+}
+
+// folder is what the agent works in, made ready once for the stay.
+func (l *life) folder(ctx context.Context) error {
+	if l.ready {
+		return nil
+	}
+	if err := l.setUp(ctx); err != nil {
+		return err
+	}
+	if err := l.keepPlace(); err != nil {
+		return err
+	}
+	l.ready = true
+	close(l.leased)
+	if why := l.place.RestoreError(); why != "" {
+		l.tell("The work from the last computer could not be restored (" + why + "), so this folder starts from the base branch. " +
+			"Redo what your journal says was done.")
+	}
+	return nil
+}
+
+func (y *stay) makeReady(ctx context.Context) error {
+	p := y.place
+	if err := y.insist(ctx, y.s.beats(patience), func() error { return p.Folder(ctx) }); err != nil {
+		return err
+	}
+	if err := y.insist(ctx, y.s.beats(patience), func() error { return p.Lease(ctx) }); err != nil {
+		return err
+	}
+	d, err := doors.Open(ctx, p.Doors(y.id+".base"))
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return p.FromBase(ctx, d)
+}
+
+// setUpEarly begins to make a new stay's place ready before its journal is open: an editor can be opened on its folder
+// at once, however long the disk takes. over ends that, if it is not done, and waits until it has ended.
+func (y *stay) setUpEarly() (over func()) {
+	ctx, stop := context.WithCancel(y.ctx)
+	done := make(chan struct{})
+	var err error
+	y.s.works.Go(func() { defer close(done); err = y.makeReady(ctx) })
+	y.setUp = func(until context.Context) error {
+		y.setUp = y.makeReady // the next time from the beginning
+		unhook := context.AfterFunc(until, stop)
+		defer unhook()
+		<-done
+		return err
+	}
+	return func() { stop(); <-done }
+}
+
+// keepPlace writes down what the next daemon has to know of the place.
+func (l *life) keepPlace() error {
+	k, err := json.Marshal(l.place.Kept())
+	if err != nil {
+		return err
+	}
+	return l.disk.Place(k)
+}
+
+// tell says something to the agent that is ours to say. The same is said once in a stay.
+func (l *life) tell(text string) {
+	sum := sha256.Sum256([]byte(text))
+	id := fmt.Sprintf("say:%s:%x", l.id, sum[:8])
+	l.do(func() error { return l.core.Take(agent.Item{ID: id, From: agent.System, Text: text}) })
+}
+
+// opening is what a program is started with. It can wait for a person who has to sign in.
+func (l *life) opening(ctx context.Context, b *box, o *agent.Order) *keeper.Opening {
+	op, err := l.program(ctx, o)
+	if err != nil {
+		b.refuse(err.Error())
+		return &keeper.Opening{Refused: err.Error()}
+	}
+	l.do(func() error { l.keep(false); return nil })
+	return op
+}
+
+func (l *life) program(ctx context.Context, o *agent.Order) (*keeper.Opening, error) {
+	if err := l.lease(ctx); err != nil {
+		return nil, err
+	}
+	c, file := l.place.Doors(o.Program), ""
+	if c.File {
+		file = doors.File(o.Program)
+	}
+	p, err := l.place.Program(ctx, o.Model, o.Session, file)
+	if err != nil {
+		return nil, err
+	}
+	if err := l.keepPlace(); err != nil {
+		return nil, err
+	}
+	return &keeper.Opening{
+		Self: l.s.cfg.Self, Environ: os.Environ(), Binary: p.Binary, Cwd: l.place.Cwd(), Home: p.Home,
+		Brief: agent.Standing + "\n\n" + p.Brief, Env: p.Env, Timeout: p.Timeout, Computer: l.place.Desk(),
+		Jail: c.Jail, Given: c.Given, File: c.File, Push: gatePath(l.s.cfg.Dir),
+	}, nil
+}
+
+// keep has what the agent's connections give brought to its program for as long as this life lasts. A program that an
+// earlier daemon started may have less by now.
+func (l *life) keep(earlier bool) {
+	if l.keeping {
+		return
+	}
+	l.keeping = true
+	l.works.Go(func() {
+		if l.lease(l.ctx) != nil || !l.place.File() {
+			return
+		}
+		let := func(g doors.Given) error {
+			l.do(func() error {
+				if l.box != nil {
+					l.box.line.Let(g)
+				}
+				return nil
+			})
+			return nil
+		}
+		if earlier {
+			_ = let(l.place.Given())
+		}
+		l.place.Keep(l.ctx, l.ctx.Done(), let, l.tell)
+	})
+}

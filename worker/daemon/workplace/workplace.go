@@ -6,10 +6,12 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"sync"
 
+	"example.com/app/shared/common/modelkeys"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/desktops"
@@ -74,8 +76,8 @@ type Stream struct {
 	Settle func()
 }
 
-// Place is that of one agent, for one stay here. To start its program: Folder, Lease, Doors, FromBase and Program, in
-// this order.
+// Place is that of one agent, for one stay here. To start its program: Folder, SyncDown, Lease, Doors, FromBase and
+// Program, in this order.
 type Place struct {
 	d      *Places
 	a      *pb.RunAssigned
@@ -142,6 +144,39 @@ func (p *Place) Close() {
 		p.desk.Release(p.id)
 	} else if p.desk != nil {
 		p.d.desks.Drop(p.desk)
+	}
+}
+
+// Kept is what a daemon has to know of a place that an earlier one made ready for the same stay.
+type Kept struct {
+	Cwd     string `json:"cwd"`
+	Src     string `json:"src,omitempty"`
+	Restore string `json:"restore,omitempty"`
+	// Files: the agent has a copy of the project's files, and otherwise the project's assets, if anything.
+	Files   bool   `json:"files,omitempty"`
+	Assets  string `json:"assets,omitempty"`
+	Staging string `json:"staging,omitempty"`
+	Login   string `json:"login,omitempty"`
+}
+
+// Kept is that of this place, after Folder and again after Program.
+func (p *Place) Kept() *Kept {
+	return &Kept{Cwd: p.cwd, Src: p.src, Restore: p.restoreErr, Files: p.files != nil, Assets: p.assets, Staging: p.staging, Login: p.Login()}
+}
+
+// Back goes on in the place that an earlier daemon made ready.
+func (p *Place) Back(k *Kept) {
+	p.cwd, p.src, p.restoreErr, p.assets, p.staging = k.Cwd, k.Src, k.Restore, k.Assets, k.Staging
+	if k.Files {
+		p.files = p.copyOfFiles()
+	}
+	p.on(k.Login)
+	if k.Login == "api_key" {
+		for _, name := range modelkeys.ByHarness[p.a.Run.Harness] {
+			if key := os.Getenv(name); key != "" {
+				p.knows(key)
+			}
+		}
 	}
 }
 

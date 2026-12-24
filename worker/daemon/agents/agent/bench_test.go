@@ -2,6 +2,7 @@ package agent
 
 import (
 	"fmt"
+	"slices"
 
 	"pgregory.net/rapid"
 
@@ -46,7 +47,7 @@ func (b *bench) Prepare(*State)                  { b.wants = true }
 func (b *bench) Order(o Order)                   { b.orders = append(b.orders, o) }
 func (b *bench) Call(c Call)                     { b.calls = append(b.calls, c) }
 func (b *bench) Ship(after uint64, lines []Line) { b.way = append(b.way, parcel{after, lines}) }
-func (b *bench) Usage(*pb.Usage)                 {}
+func (b *bench) Usage(after uint64, _ *pb.Usage) { b.way = append(b.way, parcel{after: after}) }
 func (b *bench) Left(*State)                     { b.left++ }
 
 func (b *bench) must(err error) {
@@ -63,9 +64,17 @@ func (b *bench) stay(computer, harness string, theirs ...Line) {
 	if b.orders, b.wants = nil, false; theirs == nil {
 		b.d.stored = uint64(len(b.d.lines))
 	}
-	a, err := Begin(b.d, b, &b.opt, &Stay{ID: fmt.Sprintf("st%d", b.stays), Computer: computer, Harness: harness}, b.d.stored, theirs)
+	p := b.past(slices.Concat(b.d.lines[:b.d.stored], theirs))
+	a, err := Begin(b.d, b, &b.opt, &Stay{ID: fmt.Sprintf("st%d", b.stays), Computer: computer, Harness: harness}, p)
 	b.must(err)
 	b.a = a
+}
+
+func (b *bench) past(has []Line) *Past {
+	b.t.Helper()
+	p, err := past(b.d, has)
+	b.must(err)
+	return p
 }
 
 // load is another daemon that reads the journal. It does not know yet what is left of the box.

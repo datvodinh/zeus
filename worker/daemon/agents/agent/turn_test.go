@@ -187,6 +187,20 @@ func waits(b *bench, calls ...string) {
 	b.given()
 }
 
+// A turn that ends at a limit is read together with what was used: when that is over. What was said before that is there
+// before it too.
+func TestWhereInAJournalSomethingWasUsed(t *testing.T) {
+	b := newBench(t, "codex")
+	begins(b)
+	b.must(b.a.Online())
+	b.must(b.a.Stored(b.a.s.N))
+	b.way = nil
+	b.hear(says("m1", "Before it"), Record{Usage: &pb.Usage{Status: "limited"}}, ends("limited", 3))
+	if len(b.way) != 2 || b.way[0].lines != nil || b.way[0].after != b.way[1].after+1 || len(b.way[1].lines) != 2 {
+		t.Errorf("the project side is told %+v", b.way)
+	}
+}
+
 // A stop is for all that the agent was about to do. A message that wants to be first only ends the turn.
 func TestWhatAStopEnds(t *testing.T) {
 	stop, first := Item{ID: "s1", Do: Stop, From: Human}, Item{ID: "m2", From: Human, Text: "two", Now: true}
@@ -214,7 +228,7 @@ func TestWhatAStopEnds(t *testing.T) {
 	t.Run("a call that it dropped is not sent again", func(t *testing.T) {
 		b := newBench(t, "claude-code")
 		waits(b, "c1")
-		a, err := Begin(b.d, b, &b.opt, &Stay{ID: "st2", Computer: "A", Harness: "codex"}, uint64(len(b.d.lines)), nil, stop)
+		a, err := Begin(b.d, b, &b.opt, &Stay{ID: "st2", Computer: "A", Harness: "codex"}, b.past(b.d.lines), stop)
 		b.must(err)
 		b.a, b.calls = a, nil
 		if b.must(b.a.Online()); len(b.calls) > 0 {

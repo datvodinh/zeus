@@ -216,7 +216,7 @@ func TestAProgramWaitsForRoomOnTheDisk(t *testing.T) {
 	t.Parallel()
 	var said atomic.Int32
 	r := &rig{t: t}
-	r.begin(fake{said: func(_, _ string) { said.Add(1) }}, func(k *keeper) { k.recs.piece = 1 }) // a file for each
+	r.begin(fake{Said: func(_, _ string) { said.Add(1) }}, func(k *keeper) { k.recs.piece = 1 }) // a file for each
 	r.daemon = connect(t, r.b, 0)
 	steps := []step{{Do: "call", Text: "full"}}
 	want := []string{"call: go on"}

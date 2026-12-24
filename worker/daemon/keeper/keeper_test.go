@@ -14,7 +14,18 @@ import (
 	"example.com/app/shared/common/ids"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/harness"
+	"example.com/app/worker/daemon/harness/harnesstest"
 )
+
+type (
+	step     = harnesstest.Step
+	fake     = harnesstest.Fake
+	deafFake = harnesstest.Deaf
+)
+
+func script(steps ...step) string { return harnesstest.Script(steps...) }
+
+func say(text string) step { return harnesstest.Say(text) }
 
 const (
 	roleVar = "KEEPER_ROLE"

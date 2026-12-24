@@ -23,8 +23,9 @@ func TestNobodyWaitsForever(t *testing.T) {
 		then  Verb // "" when it goes on waiting
 	}{
 		{"a program that does not start", func(b *bench) {
+			inTurn(b)
 			b.wait(minute)
-			b.say(person("m1", "one"))
+			b.hear(over("exit status 1"))
 			b.next(Start)
 		}, Usual.Start, Kill},
 		{"a turn without a word", inTurn, Usual.Quiet, Kill},
@@ -93,6 +94,20 @@ func TestNobodyWaitsForever(t *testing.T) {
 			b.wait(Usual.Idle + minute)
 			b.hear(says("m:1", "done"), ends("completed", 5), state("idle"))
 		}, Usual.Idle, Kill},
+		{"nothing to do, and the program is over", func(b *bench) {
+			inTurn(b)
+			b.hear(says("m:1", "done"), ends("completed", 5), state("idle"))
+			b.wait(minute)
+			b.hear(over(""))
+		}, 0, Shut},
+		{"a result that is still to come, and the program is over", func(b *bench) {
+			inTurn(b)
+			b.hear(Record{Call: &Call{ID: "c1", Tool: "wait_for"}}, over("exit status 1"))
+			b.given()
+			b.hear(says("m:1", "I wait for it"), ends("completed", 5), state("idle"))
+			b.wait(minute)
+			b.hear(over(""))
+		}, Usual.Idle - minute, Shut},
 	} {
 		t.Run(c.what, func(t *testing.T) {
 			b := newBench(t, "claude-code")
@@ -105,6 +120,26 @@ func TestNobodyWaitsForever(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a person who changes how long it may have nothing to do", func(t *testing.T) {
+		b := newBench(t, "claude-code")
+		var may int64
+		b.opt.Idle = func() int64 { return may }
+		for id, c := range map[string]struct{ before, inTurn, later int64 }{
+			"m1": {30 * minute, 5 * minute, minute}, "m2": {5 * minute, 30 * minute, 60 * minute},
+		} {
+			may = c.before
+			b.stay("A", "claude-code")
+			b.say(person(id, "one"))
+			b.given()
+			may = c.inTurn
+			b.wait(1)
+			b.hear(says("m:1", "done"), ends("completed", 5), state("idle"))
+			may = c.later
+			if took := b.wait(never); took != c.inTurn {
+				t.Errorf("it waits for %d ms, not %d", took, c.inTurn)
+			}
+		}
+	})
 	t.Run("a computer that slept", func(t *testing.T) {
 		b := newBench(t, "claude-code")
 		inTurn(b)

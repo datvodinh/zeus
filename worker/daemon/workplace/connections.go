@@ -61,6 +61,9 @@ func (p *Place) hidden(s string) string {
 	return p.hide.String(s)
 }
 
+// Hidden is what one of our tools said without those values, also where JSON writes one in its own way.
+func (p *Place) Hidden(s string) string { return p.hidden(doors.Texts(s, p.hidden)) }
+
 // Given is what the last lease gave.
 func (p *Place) Given() doors.Given {
 	p.mu.Lock()
@@ -161,7 +164,7 @@ func (p *Place) Keep(ctx context.Context, over <-chan struct{}, let func(doors.G
 
 func (p *Place) ask(ctx context.Context, name string, over <-chan struct{}, let func(doors.Given) error, say func(text string)) {
 	ap := &pb.Approval{Action: "secret", Detail: name, Why: "Hand the connection " + name + " to this thread until it resolves"}
-	if ok, _ := p.Allow(ctx, ap); !ok {
+	if ok, _ := p.AllowAs(ctx, "keep:"+p.id+":"+name, ap); !ok {
 		return
 	}
 	if err := p.relet(ctx, over, let); err != nil {

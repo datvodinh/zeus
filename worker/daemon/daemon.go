@@ -23,6 +23,7 @@ import (
 	"example.com/app/shared/common/sealbox"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/agents"
 	"example.com/app/worker/daemon/bucket"
 	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/desktops"
@@ -98,8 +99,10 @@ type Daemon struct {
 	updater *update.Updater
 	// desks are the screens this computer runs.
 	desks *desktops.Set
-	// places are what the agents have on this computer, runner holds their runs.
+	// places are what the agents have on this computer. agents are those that go on when this daemon ends, runner holds
+	// the runs of the others.
 	places *workplace.Places
+	agents *agents.Service
 	runner *runner.Runner
 	// coord runs the coordinator turns of the projects this computer hosts.
 	coord *coordinator.Service
@@ -149,9 +152,9 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
 	}, log, d.logins, d.desks, d.Link)
-	d.runner = runner.New(runner.Config{
-		IdleAfter: d.settings.Idle, OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
-	}, log, d.places, d.Link)
+	onTurn := func(thread string) { d.editors.TurnChanged(thread) }
+	d.agents = agents.New(agents.Config{Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
+	d.runner = runner.New(runner.Config{IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
 		Clones: filepath.Join(st.Dir, "project", "repos"),
@@ -163,7 +166,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.host.Assets = keys
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
-	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return d.runner.Count() + d.coord.Count() })
+	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return len(d.runs()) + d.coord.Count() })
 	d.updater.UnderService = cfg.Service != ""
 	d.remote = d.newRemote()
 	d.snaps = d.newSnapshots()
@@ -183,7 +186,7 @@ func Facts(cfg Config) *pb.Machine {
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
-		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor),
+		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Agents: os.Getenv("AGENT_CORE") != "0",
 	}
 	for _, n := range adapters.Names() {
 		a, _ := adapters.Get(n)
@@ -240,6 +243,8 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if d.cfg.Rclone != "off" {
 		go d.mount.Run(ctx)
 	}
+	d.agents.Open(ctx)
+	defer d.agents.Close()
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -249,10 +254,12 @@ func (d *Daemon) Run(ctx context.Context) error {
 			break
 		}
 		if next != nil {
+			d.agents.Close() // the new version goes on with them
 			terr := d.updater.Trial(ctx, *next)
 			if errors.Is(terr, ErrUpdated) || errors.Is(terr, ErrRestart) {
 				return terr
 			}
+			d.agents.Open(ctx)
 			if terr != nil {
 				d.log.Error("update", "err", terr)
 			}
@@ -325,7 +332,11 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.hello(ctx, conn, k.Challenge.Nonce)
 	case *pb.Event_RunAssigned:
 		// Taken in order with what follows: a message for the run that comes next must find it.
-		d.runner.Start(ctx, k.RunAssigned)
+		if k.RunAssigned.Agent != nil {
+			d.agents.Assigned(k.RunAssigned)
+		} else {
+			d.runner.Start(ctx, k.RunAssigned)
+		}
 	case *pb.Event_Wake:
 		d.records.Ensure(d.Life())
 		d.coord.Take(d.Life(), k.Wake)
@@ -334,9 +345,13 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_HostFrame:
 		d.host.Got(ctx, k.HostFrame)
 	case *pb.Event_RunInput:
-		go d.runner.Input(k.RunInput)
+		if !d.agents.Input(k.RunInput) {
+			go d.runner.Input(k.RunInput)
+		}
 	case *pb.Event_RunCancel:
-		go d.runner.Cancel(k.RunCancel.Run, k.RunCancel.Reason)
+		if !d.agents.Cancel(k.RunCancel.Run, k.RunCancel.Reason) {
+			go d.runner.Cancel(k.RunCancel.Run, k.RunCancel.Reason)
+		}
 	case *pb.Event_RunSetModel:
 		go d.runner.SetModel(k.RunSetModel.Run, k.RunSetModel.Model)
 	case *pb.Event_RemoteSwitch:
@@ -366,7 +381,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 			go k2.Close()
 		}
 	case *pb.Event_RunPushBranch:
-		go d.runner.PushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
+		go d.pushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
 	case *pb.Event_DiffGet:
 		go d.places.Diff(context.WithoutCancel(ctx), k.DiffGet)
 	case *pb.Event_DaemonUpdate:
@@ -411,6 +426,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	// The broker knows no editor from before this connection.
 	d.editors.StopAll()
 	d.Connected(conn)
+	d.agents.Online()
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	if d.updater.MarkHealthy() {
 		if gone, err := keystore.Settle(d.st.Dir); err != nil {
@@ -430,7 +446,7 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 	defer t.Stop()
 	sent := setupKey(d.setup.now())
 	for {
-		hb := &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load(), SignIns: d.logins.Found(), Wakes: &pb.MachineWakes{Wakes: d.coord.Running()}}
+		hb := &pb.Heartbeat{Runs: d.runs(), Load: hardware.Load(), SignIns: d.logins.Found(), Wakes: &pb.MachineWakes{Wakes: d.coord.Running()}}
 		items := d.setup.now()
 		if setupKey(items) != sent {
 			hb.Setup = &pb.MachineSetup{Items: items}

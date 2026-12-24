@@ -150,7 +150,12 @@ func TestAStartThatFails(t *testing.T) {
 	if got := r.gone(bare).Err; got == "" {
 		t.Error("a start without an opening worked")
 	}
-	r.p = r.b.Stay + ".p3"
+	refused := r.b.Stay + ".p3"
+	r.l.Order(agent.Order{ID: "start:" + refused, Do: agent.Start, Program: refused, Harness: "fake"}, &Opening{Refused: "it has no key"})
+	if got := r.gone(refused).Err; got != "it has no key" {
+		t.Errorf("one that there cannot be is over with %q", got)
+	}
+	r.p = r.b.Stay + ".p4"
 	r.start(r.p, nil)
 	r.send(r.p, "turn:1", say("one"))
 	r.ended(1)
@@ -185,7 +190,7 @@ func TestAKillWhileItStarts(t *testing.T) {
 // The next program starts when the one before has written its end down: nobody has to tell them apart.
 func TestOneProgramAfterTheOther(t *testing.T) {
 	t.Parallel()
-	r := start(t, fake{ends: 300 * time.Millisecond})
+	r := start(t, fake{Ends: 300 * time.Millisecond})
 	r.start(r.p, nil)
 	r.send(r.p, "turn:1", say("one"), step{Do: "sleep", Ms: 60_000})
 	r.says("one")
@@ -208,7 +213,7 @@ type stubborn struct {
 }
 
 type stubbornProc struct {
-	*proc
+	harness.Reader
 	h *stubborn
 }
 
@@ -217,12 +222,12 @@ func (h *stubborn) Start(ctx context.Context, s harness.Spec) (harness.Process, 
 	if err != nil {
 		return nil, err
 	}
-	return stubbornProc{p.(*proc), h}, nil
+	return stubbornProc{p.(harness.Reader), h}, nil
 }
 
 func (p stubbornProc) Kill() {
 	time.Sleep(p.h.lives)
-	p.proc.Kill()
+	p.Reader.Kill()
 }
 
 func (p stubbornProc) SendAs(ctx context.Context, id, text string) error {
@@ -231,7 +236,7 @@ func (p stubbornProc) SendAs(ctx context.Context, id, text string) error {
 			return err
 		}
 	}
-	return p.proc.SendAs(ctx, id, text)
+	return p.Reader.SendAs(ctx, id, text)
 }
 
 func (p stubbornProc) SetModel(ctx context.Context, name string) error {
@@ -240,7 +245,7 @@ func (p stubbornProc) SetModel(ctx context.Context, name string) error {
 			return err
 		}
 	}
-	return p.proc.SetModel(ctx, name)
+	return p.Reader.SetModel(ctx, name)
 }
 
 // The model is changed before the text that wants another one. When that does not work the text still arrives, and the

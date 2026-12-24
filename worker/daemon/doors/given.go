@@ -39,8 +39,11 @@ func (g Given) split() (values map[string]string, keys map[string]any) {
 	return values, keys
 }
 
-// File is where a program finds the values of its connections.
-func (d *Doors) File() string { return d.path("av", ".env") }
+// File is where a program finds the values of its connections, when its doors have this id.
+func File(id string) string { return place("av", id, ".env") }
+
+// File is where this one does.
+func (d *Doors) File() string { return File(d.c.ID) }
 
 func (d *Doors) give() error {
 	d.mu.Lock()
@@ -50,7 +53,7 @@ func (d *Doors) give() error {
 		if err := d.serve(keys); err != nil {
 			return err
 		}
-		d.env["SSH_AUTH_SOCK"] = d.path("ak", ".sock")
+		d.env["SSH_AUTH_SOCK"] = d.sock("ak")
 	}
 	if !d.c.File {
 		maps.Copy(d.env, values)
@@ -75,7 +78,7 @@ func (d *Doors) Let(g Given) error {
 	if len(keys) > 0 {
 		if err = d.serve(keys); err == nil {
 			// The program keeps the environment that it started with, so the file names the agent too.
-			values["SSH_AUTH_SOCK"] = d.path("ak", ".sock")
+			values["SSH_AUTH_SOCK"] = d.sock("ak")
 		}
 	}
 	if werr := d.write(values, g.Until); werr != nil {
@@ -88,7 +91,7 @@ func (d *Doors) serve(keys map[string]any) (err error) {
 	if d.keys != nil {
 		return d.keys.Put(keys)
 	}
-	d.keys, err = runenv.StartAgent(d.path("ak", ".sock"), keys)
+	d.keys, err = runenv.StartAgent(d.sock("ak"), keys)
 	return err
 }
 

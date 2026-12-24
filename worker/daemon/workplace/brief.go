@@ -45,7 +45,7 @@ type Program struct {
 
 // Program waits until the agent is signed in, however long that takes. session is the one it goes on with, file where
 // its doors put the values of its connections, if they do.
-func (p *Place) Program(ctx context.Context, session, file string) (Program, error) {
+func (p *Place) Program(ctx context.Context, model, session, file string) (Program, error) {
 	h := p.a.Run.Harness
 	prog := Program{
 		Binary: p.d.cfg.HarnessBins[h], Brief: p.brief(ctx, file), Env: map[string]string{},
@@ -73,7 +73,7 @@ func (p *Place) Program(ctx context.Context, session, file string) (Program, err
 		prog.Env["PROJECT_STAGING"] = p.staging
 	}
 	var err error
-	prog.Home, err = p.signIn(ctx, prog.Env, session)
+	prog.Home, err = p.signIn(ctx, prog.Env, model, session)
 	return prog, err
 }
 

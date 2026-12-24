@@ -38,7 +38,7 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 		}
 		out.Thread = &t
 	case tunnel.SideThreadState:
-		t := sd.Hub.SetState(ctx, c.Thread, c.State, c.Reason, c.Fix)
+		t, _ := sd.Hub.Move(ctx, c.Thread, c.State, c.Reason, c.Fix)
 		out.Thread = &t
 	case tunnel.SideThreadSignIn:
 		t, err := q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: c.Thread, SignIn: c.SignIn})

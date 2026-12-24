@@ -79,9 +79,10 @@ type Line struct {
 	N     uint64          `json:"-"`
 	Stay  string          `json:"-"`
 	Event *pb.StreamEvent `json:"-"`
-	// More: the turn that ends here is followed by another at once. Waits are the calls whose results the agent still
-	// wants: it goes on when one comes, and no one waits for those of any other call that was made before.
-	More  bool     `json:"-"`
+	// More: the agent has something to do now.
+	More bool `json:"-"`
+	// Waits are the calls whose results the agent still wants when a turn ends: it goes on when one comes, and no one
+	// waits for those of any other call that was made before.
 	Waits []string `json:"-"`
 
 	Kind Kind `json:"kind"`
@@ -120,14 +121,21 @@ type Line struct {
 	Fresh bool `json:"fresh,omitempty"`
 }
 
-// Body is the part of a line that only the agent's computer reads.
-func (l *Line) Body() ([]byte, error) { return json.Marshal(l) }
+// Wire is a line as the project side gets it: what that reads of it, and in the body the rest.
+func (l *Line) Wire() (*pb.AgentLine, error) {
+	body, err := json.Marshal(l)
+	w := &pb.AgentLine{N: l.N, Run: l.Stay, Event: l.Event, Got: l.Got(), Body: body, More: l.More}
+	if l.Kind == KindEnd {
+		w.Over = &pb.AgentTurnOver{Waits: l.Waits}
+	}
+	return w, err
+}
 
-// Parse puts a line together again.
-func Parse(n uint64, stay string, ev *pb.StreamEvent, body []byte) (Line, error) {
+// Unwire puts a line together again.
+func Unwire(w *pb.AgentLine) (Line, error) {
 	l := Line{}
-	err := json.Unmarshal(body, &l)
-	l.N, l.Stay, l.Event = n, stay, ev
+	err := json.Unmarshal(w.Body, &l)
+	l.N, l.Stay, l.Event, l.More, l.Waits = w.N, w.Run, w.Event, w.More, w.GetOver().GetWaits()
 	return l, err
 }
 

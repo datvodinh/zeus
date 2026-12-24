@@ -4,6 +4,7 @@
 package keeper
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -43,7 +44,8 @@ type keeper struct {
 	program *program        // the last one
 	waits   map[string]*wait
 	ear     *ear // the daemon that hears it
-	closed  bool
+	closed  bool // it takes no more orders
+	deaf    bool // nor daemons
 }
 
 // Keep is the life of a keeper whose box is dir. It returns when the box is shut, when ctx ends, or when nobody comes.
@@ -58,6 +60,28 @@ func Keep(ctx context.Context, dir string, get func(harness string) (harness.Ada
 	}
 	k.mark = k.den.Mark()
 	return k.keep(ctx, b)
+}
+
+// Here is Make for a keeper that is a part of this process, for tests. It ends with ctx, and the channel is closed then.
+func Here(ctx context.Context, root, owner, stay string, get func(harness string) (harness.Adapter, error), log *slog.Logger) (*Box, <-chan struct{}, error) {
+	b, err := create(root, owner, stay)
+	if err != nil {
+		return nil, nil, err
+	}
+	var kept error
+	ends := make(chan struct{})
+	go func() {
+		defer close(ends)
+		kept = newKeeper(b, get, log).keep(ctx, b)
+	}()
+	for !b.answers() {
+		select {
+		case <-ends:
+			return nil, nil, cmp.Or(kept, ErrGone)
+		case <-time.After(time.Millisecond):
+		}
+	}
+	return b, ends, nil
 }
 
 func newKeeper(b *Box, get func(harness string) (harness.Adapter, error), log *slog.Logger) *keeper {
@@ -135,7 +159,7 @@ func (k *keeper) live(ctx context.Context) {
 func (k *keeper) finish() {
 	k.mu.Lock()
 	k.closed = true
-	p, e := k.program, k.ear
+	p := k.program
 	k.mu.Unlock()
 	if p != nil {
 		p.end()
@@ -146,9 +170,12 @@ func (k *keeper) finish() {
 		}
 	}
 	k.recs.close()
-	if e != nil {
-		_ = e.c.Close()
+	k.mu.Lock()
+	k.deaf = true
+	if k.ear != nil {
+		_ = k.ear.c.Close()
 	}
+	k.mu.Unlock()
 	_ = os.Remove(filepath.Join(k.dir, markFile))
 }
 

@@ -116,16 +116,17 @@ func Next(s *State, v *Env) Action {
 		// Given once more, it could be done twice: a program that is slow may still go on with it.
 		return Action{Do: Close, Why: "it did not go on with what it was handed", Failed: true}
 	}
-	work, some := s.work()
+	more := s.More()
 	switch {
-	case !some && v.Idle >= v.Limits.Idle && p.Open:
+	case !more && p.Open && v.Idle >= v.Limits.Idle:
 		return Action{Do: Close, Why: "idle"}
-	case !some && v.Idle >= v.Limits.Idle:
+	case !more && !p.Open && (len(s.Calls) == 0 || v.Idle >= v.Limits.Idle):
+		// Without a program there is nothing to come back to, unless a result is still to come.
 		return Action{Do: Leave, Why: "idle"}
-	case !some:
+	case !more:
 		return Action{Do: Wait, Why: "nothing to do", In: v.Limits.Idle - v.Idle}
 	case p.Open:
-		return Action{Do: Give, Items: work}
+		return Action{Do: Give, Items: s.work()}
 	case v.Refused != "":
 		return Action{Do: Leave, Failed: true, Why: "could not start " + s.Harness + ": " + v.Refused}
 	case s.Blanks >= MaxBlanks:
@@ -179,13 +180,13 @@ func (s *State) running() bool {
 	return s.InTurn && s.Program.Open && s.Turn.Program == s.Program.ID
 }
 
-// work is what the next turn takes: what one that did not come to its end had taken, then what waits.
-func (s *State) work() (items []Item, some bool) {
-	if !s.Limited && (s.InTurn || len(s.Waiting) > 0 || len(s.Open) > 0 && !s.Rest) {
-		return append(slices.Clone(s.Open), s.Waiting...), true
-	}
-	return nil, false
+// More says that there is something to do.
+func (s *State) More() bool {
+	return !s.Limited && (s.InTurn || len(s.Waiting) > 0 || len(s.Open) > 0 && !s.Rest)
 }
+
+// work is what the next turn takes: what one that did not come to its end had taken, then what waits.
+func (s *State) work() []Item { return append(slices.Clone(s.Open), s.Waiting...) }
 
 // resume is the session the next program goes on with. After a program that came to nothing it does without, in case
 // that was what was wrong.

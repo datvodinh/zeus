@@ -1,4 +1,6 @@
-package keeper
+// Package harnesstest is a harness whose programs do what the texts they are sent say, for the tests of what starts and
+// hears programs.
+package harnesstest
 
 import (
 	"bufio"
@@ -14,28 +16,34 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/protobuf/encoding/protojson"
+
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/harness/procgroup"
 )
 
-// step is one thing that a made-up program does. A text for it is a list of them.
-type step struct {
+// Step is one thing that a program does. A text for it is a list of them.
+type Step struct {
 	Do   string          `json:"do"`
 	Text string          `json:"text,omitempty"`
 	Args json.RawMessage `json:"args,omitempty"`
 	Ms   int             `json:"ms,omitempty"`
+	// Once has the first program that comes to it do it, and none after it.
+	Once string `json:"once,omitempty"`
 }
 
-func script(steps ...step) string {
+// Script is a text with those steps.
+func Script(steps ...Step) string {
 	b, _ := json.Marshal(steps)
 	return string(b)
 }
 
-func say(text string) step { return step{Do: "say", Text: text} }
+// Say is a step with a word for whoever listens.
+func Say(text string) Step { return Step{Do: "say", Text: text} }
 
-// toProgram is what a made-up program reads, fromProgram what it writes.
+// toProgram is what a program reads, fromProgram what it writes.
 type toProgram struct {
 	ID        string `json:"id,omitempty"`
 	Text      string `json:"text,omitempty"`
@@ -45,6 +53,7 @@ type toProgram struct {
 
 type fromProgram struct {
 	Event   json.RawMessage `json:"event,omitempty"`
+	Usage   *pb.Usage       `json:"usage,omitempty"`
 	Took    string          `json:"took,omitempty"`
 	Session string          `json:"session,omitempty"`
 }
@@ -66,7 +75,8 @@ type act struct {
 
 func (a *act) say(id string, ev *pb.StreamEvent) {
 	ev.Id = id
-	_ = a.out.Encode(fromProgram{Event: pack(ev)})
+	b, _ := protojson.Marshal(ev)
+	_ = a.out.Encode(fromProgram{Event: b})
 }
 
 func (a *act) state(s string) {
@@ -156,30 +166,42 @@ func (a *act) run() error {
 }
 
 // read is what a text wants done: every script in it that stands behind the app's own note.
-func read(text string) (steps []step) {
+func read(text string) (steps []Step) {
 	scripts := 0
 	for line := range strings.Lines(text[strings.LastIndex(text, "</app-note>")+1:]) {
-		var some []step
+		var some []Step
 		if json.Unmarshal([]byte(line), &some) == nil {
 			steps = append(steps, some...)
 			scripts++
 		}
 	}
 	if scripts == 0 {
-		steps = []step{say(text)}
+		steps = []Step{Say(text)}
 	}
 	return steps
 }
 
-func (a *act) do(s *step) (reason string, err error) {
+var once sync.Map
+
+func (a *act) do(s *Step) (reason string, err error) {
+	if _, did := once.LoadOrStore(s.Once, true); did && s.Once != "" {
+		return "", nil
+	}
 	switch s.Do {
 	case "say":
 		a.words(s.Text)
 	case "model":
 		a.words("model " + a.model)
+	case "usage":
+		u := &pb.Usage{Window: s.Text}
+		_ = json.Unmarshal(s.Args, &u.Status)
+		_ = a.out.Encode(fromProgram{Usage: u})
 	case "env":
 		a.words(os.Getenv(s.Text))
 	case "sleep":
+		if s.Text != "" {
+			a.words(s.Text)
+		}
 		for end := time.Now().Add(time.Duration(s.Ms) * time.Millisecond); time.Now().Before(end) && !a.cut; {
 			if !a.hears(time.Until(end)) {
 				return "", io.EOF
@@ -208,15 +230,9 @@ func (a *act) do(s *step) (reason string, err error) {
 		return s.Text, nil
 	case "die":
 		return "", errors.New(s.Text)
-	case "die once":
-		if _, again := died.LoadOrStore(s.Text, true); !again {
-			return "", errors.New("it dies of " + s.Text)
-		}
 	}
 	return "", nil
 }
-
-var died sync.Map
 
 // ask waits for an answer, and gives up when its turn is interrupted.
 func (a *act) ask(r toolsock.Request) toolsock.Response {
@@ -257,15 +273,30 @@ func newAct(in io.Reader, out io.Writer, sock string) *act {
 	return a
 }
 
-// fake is the adapter of made-up programs.
-type fake struct {
-	process bool
-	said    func(program, word string)
-	ends    time.Duration // it takes so long
+// Main is the life of a program that is a process, and Fake.Process has the test's binary call it. starts is what it
+// does for a step that leaves a trace in a folder, or starts something that does.
+func Main(starts func(what, dir string) error) error {
+	a := newAct(os.Stdin, os.Stdout, os.Getenv("DAEMON_SOCK"))
+	a.starts = starts
+	return a.run()
 }
 
-func (fake) Name() string   { return "fake" }
-func (fake) Binary() string { return "fake" }
+// Fake is its adapter.
+type Fake struct {
+	// Process is the entry in its environment that makes the test's binary a program. Without one a program is a
+	// goroutine.
+	Process string
+	// Said hears each word of such a goroutine.
+	Said func(program, word string)
+	// Ends is how long its end takes.
+	Ends time.Duration
+}
+
+// Name is that of a harness that no one has.
+func (Fake) Name() string { return "fake" }
+
+// Binary is not there either.
+func (Fake) Binary() string { return "fake" }
 
 type proc struct {
 	in    io.WriteCloser
@@ -276,10 +307,11 @@ type proc struct {
 	done  chan struct{}
 }
 
-func (f fake) Start(_ context.Context, s harness.Spec) (harness.Process, error) {
+// Start starts a program.
+func (f Fake) Start(_ context.Context, s harness.Spec) (harness.Process, error) {
 	p := &proc{items: make(chan harness.Item), done: make(chan struct{})}
-	if f.process {
-		err := p.process(&s)
+	if f.Process != "" {
+		err := p.process(&s, f.Process)
 		return p, err
 	}
 	inR, inW := io.Pipe()
@@ -287,22 +319,22 @@ func (f fake) Start(_ context.Context, s harness.Spec) (harness.Process, error) 
 	p.in, p.kill = inW, func() { _ = inR.CloseWithError(io.ErrClosedPipe); _ = outR.CloseWithError(io.ErrClosedPipe) }
 	over := make(chan error, 1)
 	a := newAct(inR, outW, s.Env["DAEMON_SOCK"])
-	if f.said != nil {
+	if f.Said != nil {
 		id := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(a.sock), "ad-"), ".sock")
-		a.said = func(word string) { f.said(id, word) }
+		a.said = func(word string) { f.Said(id, word) }
 	}
 	go func() {
 		err := a.run()
 		_, _ = inR.CloseWithError(io.ErrClosedPipe), outW.Close()
 		over <- err
 	}()
-	go p.read(outR, func() error { defer time.Sleep(f.ends); return <-over })
+	go p.read(outR, func() error { defer time.Sleep(f.Ends); return <-over })
 	return p, nil
 }
 
-func (p *proc) process(s *harness.Spec) error {
+func (p *proc) process(s *harness.Spec, role string) error {
 	cmd := exec.Command(os.Args[0])
-	cmd.Env = append(os.Environ(), roleVar+"=program")
+	cmd.Env = append(os.Environ(), role)
 	for name, v := range s.Env {
 		cmd.Env = append(cmd.Env, name+"="+v)
 	}
@@ -337,10 +369,10 @@ func (p *proc) read(out io.Reader, wait func() error) {
 	for sc.Scan() {
 		var m fromProgram
 		_ = json.Unmarshal(sc.Bytes(), &m)
-		it := harness.Item{Took: m.Took, Session: m.Session}
+		it := harness.Item{Took: m.Took, Session: m.Session, Usage: m.Usage}
 		if m.Event != nil {
 			it.Event = &pb.StreamEvent{}
-			_ = unpack(m.Event, it.Event)
+			_ = protojson.Unmarshal(m.Event, it.Event)
 		}
 		p.items <- it
 	}
@@ -368,13 +400,14 @@ func (p *proc) SetModel(_ context.Context, model string) error {
 }
 func (p *proc) Interrupt(context.Context) error { return p.write(toProgram{Interrupt: true}) }
 
-// deafFake is a harness that does not say when it has read something.
-type deafFake struct{ fake }
+// Deaf is a harness that does not say when it has read something.
+type Deaf struct{ Fake }
 
 type deafProc struct{ p harness.Process }
 
-func (d deafFake) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
-	p, err := d.fake.Start(ctx, s)
+// Start starts a program.
+func (d Deaf) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
+	p, err := d.Fake.Start(ctx, s)
 	if err != nil {
 		return nil, err
 	}

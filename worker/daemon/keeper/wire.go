@@ -61,6 +61,8 @@ type Opening struct {
 	File     bool        `json:"file,omitempty"`
 	// Push is the socket where the daemon takes what git sends to the push gate.
 	Push string `json:"push,omitempty"`
+	// Refused is why there cannot be this program. It is over before it begins then.
+	Refused string `json:"refused,omitempty"`
 }
 
 // Question is what a program asks before it goes on. A Reply answers it: for a step Failed is no, with the reason in

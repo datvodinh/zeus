@@ -100,7 +100,7 @@ func (p *Place) on(login string) {
 // signIn settles what the agent runs on, which is always this computer's own: the CLI's sign-in here, a provider key
 // from the daemon's environment, or the CLI's device sign-in raised in the Inbox and kept here. The broker sends none
 // of them. It gives the harness's home. session is the one it goes on with.
-func (p *Place) signIn(ctx context.Context, env map[string]string, session string) (home string, err error) {
+func (p *Place) signIn(ctx context.Context, env map[string]string, model, session string) (home string, err error) {
 	p.on("subscription")
 	h := p.a.Run.Harness
 	switch h {
@@ -140,7 +140,7 @@ func (p *Place) signIn(ctx context.Context, env map[string]string, session strin
 		}
 		return s.Home, p.ensureLogin(ctx, s)
 	case "opencode":
-		return p.d.logins.Home(h), p.openCodeSignIn(ctx, env)
+		return p.d.logins.Home(h), p.openCodeSignIn(ctx, env, model)
 	}
 	return "", nil
 }
@@ -155,9 +155,9 @@ func signedIn(ctx context.Context, s logins.Signer) (bool, error) {
 // openCodeSignIn: OpenCode takes any provider, named by the model ("openrouter/…"). An OpenAI model runs on the ChatGPT
 // sign-in OpenCode keeps here, or on OPENAI_API_KEY where that cannot work. Any other runs on its provider's key from
 // the daemon's environment, which the adapter writes to a file only the agent reads.
-func (p *Place) openCodeSignIn(ctx context.Context, env map[string]string) error {
-	provider, _, _ := strings.Cut(p.a.Run.Model, "/")
-	if p.a.Run.Model == "" {
+func (p *Place) openCodeSignIn(ctx context.Context, env map[string]string, model string) error {
+	provider, _, _ := strings.Cut(model, "/")
+	if model == "" {
 		// The CLI's own default model: every key this computer has, and the CLI picks.
 		for v := range logins.KeyEnv("opencode") {
 			p.useKey(env, v)
