@@ -28,16 +28,18 @@ private struct PanePages: View {
         var id: String { "\(depth) \(route)" }
     }
 
+    private static let alive = 3
+
     private var layers: [Layer] {
         let root = nav.tab == .projects ? project.map { [Route.overview($0)] } ?? [] : []
-        return (root + nav.current).enumerated().map { Layer(depth: $0, route: $1) }
+        return (root + nav.current).enumerated().map { Layer(depth: $0, route: $1) }.suffix(Self.alive)
     }
 
     var body: some View {
         let layers = layers
         ZStack {
             ForEach(layers) { layer in
-                let under = layer.depth < layers.count - 1
+                let under = layer.id != layers.last?.id
                 RouteView(route: layer.route)
                     .offset(x: under ? -24 : 0)
                     .opacity(under ? 0 : 1)
