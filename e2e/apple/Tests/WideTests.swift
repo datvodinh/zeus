@@ -32,11 +32,10 @@ final class WideTests: AppCase {
         try await launch()
         #if os(macOS)
             app.typeKey(",", modifierFlags: .command)
-            app.toolbars.buttons["Approvals"].firstMatch.tap()
         #else
             openSettings()
-            tap("go-approvals")
         #endif
+        tap("go-approvals")
         see(el("agent-mode"))
         tap("mode-ask_every")
         try await eventually("Ask every time is kept") { try await broker.settings()["agentMode"] as? String == "ask_every" }

@@ -8,26 +8,39 @@ final class DeskShotsTests: WorldCase {
         landscape()
     }
 
-    private func pane(_ thread: String) {
+    private func overview(_ tab: String = "threads") {
         if !one("overview").exists {
             if one("pane-back").exists { go("pane-back") } else { go("open-threads") }
         }
-        go("thread-card", thread)
+        go("overview-\(tab)")
+    }
+
+    private func thread(_ title: String) {
+        overview()
+        go("thread-card", title)
         comes("thread-feed")
     }
 
-    func test1ChatAndPane() async throws {
-        try await launch()
+    private func billing(_ look: String = "dark") async throws {
+        try await launch(appearance: look)
         comes("project-row", "", 60)
         go("project-row", "Billing web")
+    }
+
+    func test1ChatAndPane() async throws {
+        try await billing()
         shot("chat", after: 3)
-        if !one("overview").exists { go("open-threads") }
+        overview()
         shot("threads", after: 2)
-        pane("Prepare refunds")
+        thread("Prepare refunds")
         shot("thread", after: 2)
         go("thread-capsule")
         shot("plan")
         go("plan-close")
+        go("pane-back")
+        go("new-thread")
+        shot("newThread", after: 2)
+        go("pane-back")
         go("project-name-capsule")
         shot("projectSettings", after: 2)
         outside()
@@ -52,22 +65,52 @@ final class DeskShotsTests: WorldCase {
         shot("machines", after: 3)
         if go("machine-card", "mac-studio") { shot("machine", after: 2) }
         go("machines-tab-agents")
-        shot("agents", after: 2)
+        if go("agent-row", "Claude") { shot("agents", after: 2) }
         go("machines-tab-connections")
         shot("connections")
         go("side-account")
         shot("settings", after: 2)
+        go("go-appearance")
+        shot("settingsAppearance", after: 2)
     }
 
     func test3Upright() async throws {
         #if os(iOS)
             XCUIDevice.shared.orientation = .portrait
         #endif
-        try await launch(appearance: "light")
-        comes("project-row", "", 60)
-        go("project-row", "Billing web")
+        try await billing("light")
         shot("upright-light", after: 3)
         go("open-threads")
         shot("uprightPane-light", after: 2)
+        go("show-sidebar")
+        shot("uprightBoth-light", after: 2)
+    }
+
+    /// The pane at its wide size, the same page over the whole screen, and the sidebar put away.
+    func test4WideFullAndHidden() async throws {
+        try await billing("light")
+        overview("files")
+        shot("files-light", after: 2)
+        if go("file-row", "refund-plan") {
+            shot("file-light", after: 3)
+            if go("file-window") {
+                shot("fileFull-light", after: 3)
+                go("page-close")
+            }
+        }
+        thread("Rename the pay button")
+        if go("pull-row") { shot("change-light", after: 3) }
+        go("open-threads")
+        go("hide-sidebar")
+        shot("hidden-light", after: 2)
+        go("open-threads")
+        shot("hiddenPane-light", after: 2)
+        go("show-sidebar")
+        go("side-inbox")
+        shot("inbox-light", after: 2)
+        go("project-row", "Docs site")
+        go("composer")
+        skipKeyboardIntro()
+        shot("typing-light", after: 2)
     }
 }

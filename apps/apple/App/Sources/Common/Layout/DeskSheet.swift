@@ -26,6 +26,8 @@ struct DeskSheet: ViewModifier {
     private struct Edges: ViewModifier {
         let top: CGFloat
 
-        func body(content: Content) -> some View { content.padding(.trailing, 8).padding(.bottom, 8).padding(.top, top).ignoresSafeArea() }
+        func body(content: Content) -> some View {
+            content.padding(.trailing, 8).padding(.bottom, 8).padding(.top, top).ignoresSafeArea(edges: Kit.pointer ? .all : .bottom)
+        }
     }
 }
