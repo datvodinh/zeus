@@ -40,6 +40,8 @@ type world struct {
 	blobs  *blob.Store
 	online *computers.Online
 	side   *side.Side
+	its    *pgxpool.Pool // the project side's own, for a test that has a hook in its queries
+	hook   *inBetween
 	models *models
 	ctl    *control
 }
@@ -57,7 +59,7 @@ func newWorldWith(t *testing.T, cfg side.Config) *world {
 	}
 	w := &world{
 		t: t, ctx: context.Background(), pool: pool, q: store.New(pool), log: eventlog.New(pool), blobs: blobs,
-		online: computers.NewOnline(), models: &models{}, ctl: &control{},
+		online: computers.NewOnline(), its: pool, models: &models{}, ctl: &control{},
 	}
 	w.build(cfg)
 	return w
@@ -66,17 +68,20 @@ func newWorldWith(t *testing.T, cfg side.Config) *world {
 // build makes the project side over the world's records and computers; built again, it is a restarted one.
 func (w *world) build(cfg side.Config) {
 	w.side = side.New(cfg.WithDefaults(), side.Deps{
-		Pool: w.pool, Q: w.q, Log: w.log, Blobs: w.blobs, Online: w.online, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Pool: w.its, Q: store.New(w.its), Log: eventlog.New(w.its), Blobs: w.blobs, Online: w.online,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Leases: leases{}, Logins: logins{}, Credentials: credentials{}, Models: w.models, StepUp: stepUp{}, GitHub: gitHub{},
 		Control: w.ctl,
 	})
 }
 
-// inBetween does something right before one of the queries that are to come, or of those that write.
+// inBetween does something right before one of the queries that are to come, or of those that write. Once the project
+// side is stopped, no query comes to anything.
 type inBetween struct {
-	writes bool
-	left   atomic.Int64
-	do     func()
+	writes  bool
+	left    atomic.Int64
+	do      func()
+	stopped atomic.Bool
 }
 
 var writes = regexp.MustCompile(`(?m)^(INSERT|UPDATE|DELETE|WITH)\b`)
@@ -84,6 +89,11 @@ var writes = regexp.MustCompile(`(?m)^(INSERT|UPDATE|DELETE|WITH)\b`)
 func (h *inBetween) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
 	if (!h.writes || writes.MatchString(q.SQL)) && h.left.Add(-1) == 0 {
 		h.do()
+	}
+	if h.stopped.Load() {
+		gone, cancel := context.WithCancel(ctx)
+		cancel()
+		return gone
 	}
 	return ctx
 }
@@ -101,9 +111,29 @@ func (w *world) inBetween(cfg side.Config) *inBetween {
 		w.t.Fatal(err)
 	}
 	w.t.Cleanup(pool.Close)
-	w.pool, w.q, w.log = pool, store.New(pool), eventlog.New(pool)
+	w.its, w.hook = pool, hook
 	w.build(cfg)
 	return hook
+}
+
+// wrong says that something came to nothing, as the project side was stopped in the middle of it. Any other error fails
+// the test.
+func (w *world) wrong(err error, fail func(string, ...any)) bool {
+	if err != nil && (w.hook == nil || !w.hook.stopped.Load()) {
+		fail("%v", err)
+	}
+	return err != nil
+}
+
+// stopped has the project side stop right before the n-th query of what, and starts another one.
+func (w *world) stopped(cfg side.Config, n int, what func()) {
+	hook, pool := w.hook, w.its
+	hook.do = func() { hook.stopped.Store(true) }
+	hook.left.Store(int64(n))
+	what()
+	hook.stopped.Store(true)
+	w.inBetween(cfg)
+	go pool.Close() // waits for whoever still is at something
 }
 
 // before has do happen right before the n-th query of what, and says whether what has so many. what goes on after a

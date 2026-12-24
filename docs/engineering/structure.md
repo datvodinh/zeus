@@ -147,7 +147,7 @@ worker/
     pushgate/  bucket/  remote/  capture/  snapshots/  settings/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/, harnesstest/ (a made-up harness for tests)
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
-    utils/         hardware/  keystore/  spool/
+    utils/         again/ (tries again what the project side could not answer)  hardware/  keystore/  spool/
   sandbox/             the Python sandbox sidecar (not Go)
 ```
 

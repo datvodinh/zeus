@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/link/linktest"
@@ -67,14 +68,15 @@ func TestAThreadWithACheckpointStartsFreshAndSaysWhyWhenTheSavedWorkCannotBeRest
 		want   string
 	}{
 		{"the broker has none", http.StatusNotFound, " no checkpoint \n", "the saved work could not be fetched (no checkpoint)"},
-		{"a long refusal is cut", http.StatusBadGateway, strings.Repeat("x", 4096), "the saved work could not be fetched (" + strings.Repeat("x", 512) + ")"},
+		{"a long refusal is cut", http.StatusForbidden, strings.Repeat("x", 4096), "the saved work could not be fetched (" + strings.Repeat("x", 512) + ")"},
 		{"an archive that is not one", http.StatusOK, "not gzip", "the saved work could not be unpacked: "},
 		{"an empty archive", http.StatusOK, "", "the saved work could not be unpacked: "},
+		{"the broker cannot read it, however often it is asked", http.StatusInternalServerError, "a bad disk", "the saved work could not be fetched (a bad disk)"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			asked := make(chan string, 1)
+			asked := make(chan string, 1000)
 			b := &linktest.Broker{HTTP: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				asked <- r.Method + " " + r.URL.Path
 				w.WriteHeader(c.status)
@@ -82,7 +84,7 @@ func TestAThreadWithACheckpointStartsFreshAndSaysWhyWhenTheSavedWorkCannotBeRest
 			})}
 			a := assigned("r1", "codex")
 			a.Checkpoint = &pb.Checkpoint{}
-			p := newPlaces(t, b, Config{}).Open(a, Stream{})
+			p := newPlaces(t, b, Config{Beat: time.Millisecond}).Open(a, Stream{})
 			dir, err := p.workdir(t.Context())
 			if err != nil {
 				t.Fatal(err)
@@ -93,8 +95,8 @@ func TestAThreadWithACheckpointStartsFreshAndSaysWhyWhenTheSavedWorkCannotBeRest
 			if st, err := os.Stat(dir); err != nil || !st.IsDir() {
 				t.Fatalf("there is no folder to start in: %v", err)
 			}
-			if got := <-asked; got != "GET /v1/checkpoints/r1" {
-				t.Fatalf("the broker was asked %q", got)
+			if got := <-asked; got != "GET /v1/checkpoints/r1" || c.status != http.StatusInternalServerError && len(asked) > 0 {
+				t.Fatalf("the broker was asked %q, and %d times more", got, len(asked))
 			}
 		})
 	}

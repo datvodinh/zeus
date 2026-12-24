@@ -4,12 +4,16 @@ package threads_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
+
+	"google.golang.org/protobuf/proto"
 
 	"example.com/app/project/side"
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -144,5 +148,138 @@ func TestAThreadRunsWheneverItsComputerComes(t *testing.T) {
 			w.online.Remove(d)
 			w.act(th, "resolve")
 		}
+	}
+}
+
+// Bug: a thread that had something to do when the project's side was stopped, right before it had a run, stayed "working"
+// with nobody at work.
+func TestAThreadThatNobodyWorksOnIsPlaced(t *testing.T) {
+	const over = "finished"
+	const blue, open, waits, heard = `{"id":"i","text":"And blue"}`, "NULL, false", `'"yes"', false`, `'"yes"', true`
+	for name, c := range map[string]struct {
+		state  string
+		inTurn bool
+		run    string // the state of its last run, if it had one
+		item   string // what waits for its agent
+		call   string // of its last run: its answer, and whether the agent has heard it
+		placed [2]bool
+	}{
+		"in a turn":               {"working", true, over, "", "", [2]bool{true, true}},
+		"in a turn, it asked you": {"needs_you", true, over, "", "", [2]bool{true, true}},
+		"in a turn, and it runs":  {"working", true, "running", "", "", [2]bool{}},
+		"it never ran":            {"working", false, "", "", "", [2]bool{true, true}},
+		"between two turns":       {"working", false, over, "", "", [2]bool{}},
+		"a message waits":         {"working", false, over, blue, "", [2]bool{true, true}},
+		"a stop waits":            {"working", false, over, `{"id":"i","do":"stop"}`, "", [2]bool{}},
+		"an answer waits":         {"needs_you", false, over, "", waits, [2]bool{false, true}},
+		"it heard the answer":     {"needs_you", false, over, "", heard, [2]bool{}},
+		"it asked you":            {"needs_you", false, over, "", open, [2]bool{}},
+		"it is from elsewhere":    {"review_ready", false, "", "", "", [2]bool{}},
+		"paused":                  {"paused", false, over, blue, "", [2]bool{}},
+		"resolved":                {"done", false, over, blue, waits, [2]bool{}},
+		"failed":                  {"failed", false, over, "", waits, [2]bool{}},
+	} {
+		w := durableWorld(t)
+		w.durably("m1")
+		exec := func(sql string, args ...any) {
+			t.Helper()
+			if _, err := w.pool.Exec(w.ctx, sql, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for core, placed := range c.placed {
+			w.core(core)
+			id := fmt.Sprintf("th%d", core)
+			exec(`INSERT INTO threads (id, project_id, title, goal, state, in_turn, harness) VALUES ($1, 'p1', 'Pages', 'Make a page', $2, $3, 'claude-code')`, id, c.state, c.inTurn)
+			if c.run != "" {
+				exec(`INSERT INTO runs (id, thread_id, machine_id, state, harness, model, core) VALUES ('of ' || $1, $1, 'm1', $2, 'claude-code', '', $3)`, id, c.run, core)
+			}
+			exec(`INSERT INTO agent_journals (agent, project_id) VALUES ($1, 'p1')`, id)
+			if c.item != "" {
+				exec(`INSERT INTO agent_mail (agent, n, id, item) VALUES ($1, 1, 'i', $2)`, id, []byte(c.item))
+			}
+			if c.call != "" {
+				exec(`INSERT INTO agent_calls (agent, id, line, answer, got) VALUES ($1, 'c1', 1, `+c.call+`)`, id)
+			}
+			was := len(w.runs(id))
+			w.side.Hub.PlaceStrays(w.ctx)
+			if now := len(w.runs(id)); now > was != placed {
+				t.Errorf("%s, core %d: it had %d runs and has %d", name, core, was, now)
+			}
+		}
+	}
+}
+
+// Bug: the project's side was stopped right after a thread had changed, and its page or its card showed the old state from
+// then on.
+func TestAThreadThatWasShownWrongIsShownAgain(t *testing.T) {
+	w := newWorld(t)
+	w.project()
+	id := w.start("G") // paused, as there is no computer
+	for name, wrong := range map[string]func(*pb.Thread){
+		"its state":     func(th *pb.Thread) { th.State = "working" },
+		"its reason":    func(th *pb.Thread) { th.Reason = "" },
+		"in a turn":     func(th *pb.Thread) { th.Active = true },
+		"nothing wrong": nil,
+	} {
+		for stream, event := range map[string]string{eventlog.ThreadStream(id): "thread", eventlog.ChatStream("p1"): "card:" + id} {
+			is := threads.PB(w.thread(id))
+			shown := proto.CloneOf(is)
+			if wrong != nil {
+				wrong(shown)
+			}
+			w.side.Emit(w.ctx, stream, &pb.StreamEvent{Id: event, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: shown}}})
+			was := len(w.events(stream))
+			w.side.Hub.ShowThreads(w.ctx)
+			evs := w.events(stream)
+			if last := evs[len(evs)-1]; last.Id != event || !proto.Equal(last.GetThreadState().GetThread(), is) || len(evs) > was != (wrong != nil) {
+				t.Errorf("%s, %s: %d events more, the last one %v", event, name, len(evs)-was, last)
+			}
+		}
+	}
+}
+
+// Bug: the project's side was stopped right after a thread was done, and its question stayed in the Inbox.
+func TestAThreadThatIsDoneAsksNothing(t *testing.T) {
+	w := newWorld(t)
+	w.project()
+	for state, open := range map[string]int{"done": 0, "needs_you": 1} {
+		for _, sql := range []string{
+			`INSERT INTO threads (id, project_id, title, goal, state) VALUES ($1, 'p1', 'Pages', 'Make a page', $1)`,
+			`INSERT INTO questions (id, project_id, thread_id, source, body) VALUES ('of ' || $1, 'p1', $1, 'agent', jsonb_build_object('id', 'of ' || $1))`,
+		} {
+			if _, err := w.pool.Exec(w.ctx, sql, state); err != nil {
+				t.Fatal(err)
+			}
+		}
+		w.side.Hub.ShowThreads(w.ctx)
+		if n := w.count(`SELECT count(*) FROM questions WHERE thread_id = $1 AND state = 'open'`, state); n != open {
+			t.Errorf("a thread that is %q has %d open questions, want %d", state, n, open)
+		}
+	}
+}
+
+// A computer that may have a thread no more is told so at once, and on the durable core the next one begins with all that
+// the agent did there.
+func TestWhoMayHaveAThreadNoMoreBringsItsWork(t *testing.T) {
+	w := durableWorld(t)
+	th, c := w.agentAtWork()
+	next := w.durably("m2")
+	if _, err := w.pool.Exec(w.ctx, `UPDATE projects SET machines = '{}', coordinator_machine = 'm2'`); err != nil {
+		t.Fatal(err)
+	}
+	c.say("One more word.")
+	w.side.Hub.EndAccess(w.ctx, "p1", []string{"m1"}, nil)
+	for c.hear() {
+	}
+	if !c.left {
+		t.Error("its computer does not know that it may not go on")
+	}
+	if n := len(next.l.assigned()); n != 0 {
+		t.Fatalf("the next one was given it %d times, before all of it was there", n)
+	}
+	c.post(100, true)
+	if as := next.l.assigned(); len(as) != 1 || as[0].Thread.Id != th || int(as[0].Agent.Lines) != len(c.log) {
+		t.Errorf("the next one was given %v, of %d lines", as, len(c.log))
 	}
 }

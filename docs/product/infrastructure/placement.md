@@ -46,9 +46,10 @@ again with the paused ones.
 
 **Nothing fits:** the thread is `paused` with the most common reason and its fix. Paused threads are tried again
 whenever a place may have opened: a machine joins or changes scope, a turn ends, a run ends or is lost, a thread is
-paused or resolved, a computer's sign-in rows change, or a limit resets. Reasons and fixes include "No worker has a
-Gemini key" ("Set GEMINI_API_KEY in a worker's daemon environment"), "No agent login has room right now" ("It starts
-when a limit resets") and, for a missing secret, "Add \<names\> in Connections".
+paused or resolved, a computer's sign-in rows change, or a limit resets (also one that the project's computer was
+restarted before). Reasons and fixes include "No worker has a Gemini key" ("Set GEMINI_API_KEY in a worker's daemon
+environment"), "No agent login has room right now" ("It starts when a limit resets") and, for a missing secret, "Add
+\<names\> in Connections".
 
 ```mermaid
 flowchart LR
@@ -69,7 +70,9 @@ A thread moves to another machine **between runs**; a running sandbox is never m
 When moves happen today:
 
 - the machine misses two heartbeats (30 s) and stays away for `-move-after` (default 1 minute) without a break: coming
-  back and leaving again starts the wait over;
+  back and leaving again starts the wait over. From then on the broker names it in every
+  [mirror](workers.md#records), so its runs move also when the broker or the project's computer was off in that
+  minute, and a project that comes to another computer later has its runs moved there;
 - you remove (revoke) the machine;
 - a credential the run holds is revoked (a connection included).
 
@@ -91,7 +94,17 @@ sequenceDiagram
 
 **One active run per thread.** A thread never has two runs that are queued, starting, running or handing off:
 `Hub.Place` does nothing while one exists, and the `runs_one_active` unique index refuses a second one. A run that is
-`finished` or `failed` never changes state again (`SetRunState` matches no row for it).
+`finished` or `failed` never changes state again, and one that runs is not starting any more, however late that is
+said (`SetRunState` matches no row for it).
+
+**One at a time.** You can pause a thread, write to it or give it another agent in the very moment its machine speaks,
+goes away or is given up. Whoever gives a thread a run, moves or ends that, or puts the thread to rest has the thread
+for itself meanwhile (`Hub.alone`). How a run begins or ends and what becomes of its thread is one transaction.
+
+**A thread that was left behind.** The project's computer can be stopped at any point, also right before a thread gets
+its next run. Every 20 seconds the project side looks for threads that have something to do and no run, and places
+them (`Hub.PlaceStrays`). When it starts, it shows the apps each thread that they were last shown otherwise than it is
+(`Hub.ShowThreads`).
 
 **A message while the run's computer is away** (its socket dropped, and `-move-after` has not passed) is held for that
 run (`threads/held.go`), not placed as a second run. It goes in when the computer is back and a heartbeat lists the
@@ -120,17 +133,29 @@ These rules are model-checked in [`formal/Runs.tla`](../../engineering/formal/RE
 1. At every turn end the daemon archives the thread's folder: a git worktree becomes a work-in-progress commit of
    tracked and untracked, non-ignored files, carried as a git bundle against the base commit; a plain folder is a tar.
    Secret files are left out ([security.md](security.md#checkpoints)); if the branch's own history holds a secret,
-   the work is flattened onto the base.
-2. It uploads the archive (`PUT /v1/checkpoints/{run}` on the daemon listener). The broker seals it per project and
-   keeps the latest 3 per thread. Over 200 MB (`-checkpoint-max`) it refuses (413), and a git worktree is pushed to
-   origin as the work branch `thread/<id>` with a quiet line in the thread and no card (audited as
-   `checkpoint.push_branch`), so a move fetches it; a plain folder that large is not carried, and a move starts from
-   the summary.
+   the work is flattened onto the base. A file of a plain folder that grows meanwhile, as a log does, is saved as long
+   as it was, and one that is gone by then is not in it.
+2. It uploads the archive (`PUT /v1/checkpoints/{run}` on the daemon listener). One that breaks off on its way is not
+   kept. The project's computer seals it per project and keeps the latest 3 per thread. The latest is the one of the
+   thread's last run, so a machine that sends its work late does not take the thread back to it. Over 200 MB
+   (`-checkpoint-max`) it refuses (413), and a git worktree is pushed to origin as the work branch `thread/<id>` with
+   a quiet line in the thread and no card (audited as `checkpoint.push_branch`), so a move fetches it; a plain folder
+   that large is not carried, and a move starts from the summary.
 3. A run that starts on a different machine gets the checkpoint in `RunAssigned` and restores it first (fetch the
-   bundle, step back one commit so the changes are uncommitted again). If restoring fails, it starts from
-   `origin/HEAD` with the checklist and summary in the prompt and a quiet line in the thread. A folder a checkpoint was
-   put into names it (`<thread id>.from`), and that checkpoint is not put over the work done since.
+   bundle, step back one commit so the changes are uncommitted again). An archive that does not get through whole is
+   fetched again, up to ten times in about two minutes, not counting the time in which the project's computer is away.
+   If restoring fails, it starts from `origin/HEAD` with the checklist and summary in the prompt and a quiet line in
+   the thread. A folder a checkpoint was put into names it (`<thread id>.from`), and that checkpoint is not put over
+   the work done since.
 4. Checkpoints are deleted 7 days after the thread is resolved (`-checkpoint-keep`).
+
+**On the durable core** ([durable-core](../../projects/durable-core/README.md), switched off for every project so far)
+a thread takes its newest work along. Its next run waits until the machine that had the agent has brought the last
+lines of the journal and the work folder, at most a minute, and not at all when that machine is away (`Hub.give`,
+`Hub.letGo`). A save that does not arrive is sent again until it is here, and names the line of the journal it was
+made after, so that the newest one is known. An agent whose files are older than its journal is told so before it goes
+on. What a run that is moved in the middle of a turn changed in the project's own files since its last turn stays on
+its machine.
 
 **A worktree is whole, or it is made again** (`worker/daemon/checkpoint/making.go`). From before git starts until the
 files, the base branch and the saved work are there, `<thread id>.making` stands beside the folder. A run that finds

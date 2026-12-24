@@ -129,3 +129,38 @@ func TestAThreadIsInATurnWhileAMessageWaits(t *testing.T) {
 		}
 	}
 }
+
+// Another agent goes on with a thread at once when the last one had something to do, else with your next message. What
+// that one waited for is nothing to it.
+func TestAnotherAgentGoesOnWithAThread(t *testing.T) {
+	for name, c := range map[string]struct {
+		state, reason  string
+		inTurn, goesOn bool
+	}{
+		"in a turn":             {"working", "", true, true},
+		"it waited for a limit": {"paused", "Waiting for the limit reset at 15:04", false, true},
+		"you paused it":         {"paused", threads.PausedByYou, false, false},
+		"between two turns":     {"review_ready", "", false, false},
+	} {
+		w := durableWorld(t)
+		w.durably("m1")
+		for core := range 2 {
+			w.core(core)
+			id := fmt.Sprintf("th%d", core)
+			if _, err := w.pool.Exec(w.ctx, `INSERT INTO threads (id, project_id, title, goal, state, reason, in_turn, harness, sign_in)
+				VALUES ($1, 'p1', 'Pages', 'Make a page', $2, $3, $4, 'claude-code', 'login')`, id, c.state, c.reason, c.inTurn); err != nil {
+				t.Fatal(err)
+			}
+			if err := w.side.Hub.SetModel(w.ctx, id, "codex", "", "you"); err != nil {
+				t.Fatal(err)
+			}
+			state, reason, runs := c.state, c.reason, 0
+			if c.goesOn {
+				state, reason, runs = "working", "", 1
+			}
+			if row := w.thread(id); row.Harness != "codex" || row.SignIn != "" || row.State != state || row.Reason != reason || row.InTurn != c.goesOn || len(w.runs(id)) != runs {
+				t.Errorf("%s, core %d: %s has it, it is %s (%s), in a turn: %v, waits for %q, with %d runs", name, core, row.Harness, row.State, row.Reason, row.InTurn, row.SignIn, len(w.runs(id)))
+			}
+		}
+	}
+}

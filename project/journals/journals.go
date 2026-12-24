@@ -51,7 +51,7 @@ func New(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, host Host) *Se
 // Journal is what the project has of an agent's journal, and what waits for the agent.
 type Journal struct {
 	Agent string
-	// Run was given the agent last: nobody else adds to its journal.
+	// Run has the agent: nobody else adds to its journal. There is none when it let the agent go.
 	Run string
 	// N lines are here. The last turn that ended did so in line Ended, and then the agent still wanted the results of the
 	// calls Waits.
@@ -86,10 +86,11 @@ var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 // Read is an agent's journal as it is now. One that has none yet has an empty one.
 func (s *Service) Read(ctx context.Context, agent string) (*Journal, error) {
-	return read(ctx, s.q, agent)
+	return Read(ctx, s.q, agent)
 }
 
-func read(ctx context.Context, q *store.Queries, agent string) (*Journal, error) {
+// Read is the same in a transaction.
+func Read(ctx context.Context, q *store.Queries, agent string) (*Journal, error) {
 	r, err := q.GetJournal(ctx, agent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return &Journal{Agent: agent, Idle: true}, nil
@@ -124,6 +125,12 @@ func Open(ctx context.Context, q *store.Queries, project, agent string) (*Journa
 // Give lets run have the agent: from here on only that one adds to its journal. Changed has to follow the commit.
 func Give(ctx context.Context, q *store.Queries, agent, run string) error {
 	return q.GiveJournal(ctx, store.GiveJournalParams{Agent: agent, Run: run})
+}
+
+// LetGo says that run adds nothing more to its agent's journal. Nobody has the agent then, unless it is another one's.
+func (s *Service) LetGo(ctx context.Context, agent, run string) error {
+	defer s.Changed(agent)
+	return s.q.LetJournalGo(ctx, store.LetJournalGoParams{Agent: agent, Run: run})
 }
 
 // Say puts items at the end of what waits for an agent. One that is said twice waits once.
@@ -178,19 +185,6 @@ func Take(ctx context.Context, q *store.Queries, agent string, items ...*pb.Agen
 		ids[k] = i.Id
 	}
 	return q.DropMail(ctx, store.DropMailParams{Agent: agent, Ids: ids})
-}
-
-// Forget is Take for the items that is names.
-func (s *Service) Forget(ctx context.Context, agent string, is func(*pb.AgentItem) bool) ([]*pb.AgentItem, error) {
-	j, err := s.Read(ctx, agent)
-	if err != nil {
-		return nil, err
-	}
-	gone := slices.DeleteFunc(j.Mail, func(i *pb.AgentItem) bool { return !is(i) })
-	if len(gone) == 0 {
-		return nil, nil
-	}
-	return gone, Take(ctx, s.q, agent, gone...)
 }
 
 // Lock has the lines of an agent stored by one at a time, with what follows from them.

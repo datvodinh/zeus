@@ -175,6 +175,11 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 			b.hear(runs("t:1", "in_progress", `{"command":"make"}`, ""), runs("t:2", "in_progress", `{"command":"ls"}`, ""), runs("t:2", "completed", "", "a file"))
 			dies(b)
 		}, []string{`Nobody knows how this step ended, so look before you do it again: Bash {"command":"make"}`}, []string{`do it again: Bash {"command":"ls"}`}},
+		{"a step as it was written", func(b *bench) {
+			work(b)
+			b.hear(runs("t:1", "completed", `{"command":"ls > a.txt && echo \\u003c"}`, ""))
+			b.stay("A", "codex")
+		}, []string{`[the agent runs] Bash {"command":"ls > a.txt && echo \\u003c"}`}, nil},
 		{"calls of our tools", func(b *bench) {
 			work(b)
 			b.hear(

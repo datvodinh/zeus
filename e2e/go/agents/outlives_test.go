@@ -27,13 +27,33 @@ type durable struct {
 
 func newDurable(t *testing.T, o stack.MachineOpts) *durable {
 	t.Helper()
-	t.Setenv("AGENT_CORE", "1")
-	b := stack.StartBroker(t, stack.Options{MoveAfter: time.Minute})
+	return newDurableFor(t, time.Minute, o)
+}
+
+const theNewCore = "AGENT_CORE=1"
+
+// room lets as many of these tests run beside each other as the test Postgres has connections for.
+var room = make(chan struct{}, 4)
+
+// newDurableFor moves a thread to another computer when its own has been away for so long.
+func newDurableFor(t *testing.T, moveAfter time.Duration, o stack.MachineOpts) *durable {
+	t.Helper()
+	t.Parallel()
+	room <- struct{}{}
+	t.Cleanup(func() { <-room })
+	b := stack.StartBroker(t, stack.Options{MoveAfter: moveAfter})
 	br, app := b.Owner()
+	home := b.StartCoordinator(kit.CoordStart, theNewCore) // before the project, which is on the core that it has then
 	pr := kit.NewProject(t, app, "Durable")
-	home := b.StartCoordinator(kit.CoordStart)
-	o.Name, o.Role = "box", "code"
+	o.Name, o.Role, o.ExtraEnv = "box", "code", append(o.ExtraEnv, theNewCore)
 	return &durable{t: t, b: b, br: br, app: app, project: pr.Id, home: home, box: b.Pair(app, o)}
+}
+
+// starts is a thread of the project, and the person who started it.
+func (y *durable) starts(title string) (*pb.Thread, *person) {
+	y.t.Helper()
+	th := kit.StartThread(y.t, y.app, y.project, title)
+	return th, &person{y.t, y.app, y.project, th.Id}
 }
 
 // one is that its thread ran once, and says these things in this order.

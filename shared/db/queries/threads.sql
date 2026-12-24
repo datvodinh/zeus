@@ -11,6 +11,34 @@ SELECT * FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AN
 -- name: ListThreadsByState :many
 SELECT * FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at;
 
+-- name: StrayThreads :many
+-- The threads that have something to do and nobody who works on it, all of them or one: whoever was about to give them a
+-- run was stopped before that.
+SELECT t.* FROM threads t WHERE (sqlc.arg(id)::text = '' OR t.id = sqlc.arg(id)) AND t.state NOT IN ('paused', 'done', 'failed')
+  AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.thread_id = t.id AND r.state IN ('queued', 'starting', 'running', 'handing_off'))
+  AND (t.in_turn
+    OR t.state = 'working' AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.thread_id = t.id)
+    OR EXISTS (SELECT 1 FROM agent_mail m WHERE m.agent = t.id AND coalesce(m.item->>'do', '') IN ('', 'go on'))
+    OR EXISTS (SELECT 1 FROM agent_calls c WHERE c.agent = t.id AND c.answer IS NOT NULL AND NOT c.got)
+      AND (SELECT r.core FROM runs r WHERE r.thread_id = t.id ORDER BY r.created_at DESC LIMIT 1) = 1)
+ORDER BY t.created_at;
+
+-- name: ThreadsShownWrong :many
+-- The threads that the apps were last shown otherwise than they are, on their page or on their card: whoever changed one
+-- was stopped before it was shown.
+SELECT t.* FROM threads t WHERE EXISTS (
+  SELECT 1 FROM (VALUES ('thread:' || t.id, 'thread'), ('chat:' || t.project_id, 'card:' || t.id)) AS at (stream, id)
+  CROSS JOIN LATERAL (
+    SELECT coalesce(e.body->'threadState', e.body->'threadStarted')->'thread' AS thread FROM events e
+    WHERE e.stream = at.stream AND e.id = at.id ORDER BY e.seq DESC LIMIT 1) AS shown
+  WHERE (coalesce(shown.thread->>'state', ''), coalesce((shown.thread->>'active')::boolean, false), coalesce(shown.thread->>'reason', ''))
+    <> (t.state, t.in_turn, t.reason))
+ORDER BY t.created_at;
+
+-- name: DoneThreadsAsked :many
+-- The threads that are done and still have a question open.
+SELECT t.* FROM threads t WHERE t.state = 'done' AND EXISTS (SELECT 1 FROM questions q WHERE q.thread_id = t.id AND q.state = 'open');
+
 -- name: ThreadsWithEvent :many
 -- A project's threads whose stream holds an event with this id and this part in its body: the threads started for a
 -- chat message (their origin names it) and the threads that hold a forwarded copy of one.
@@ -36,6 +64,14 @@ UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1;
 -- name: SetThreadModel :one
 UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING *;
 
+-- name: SetThreadAgent :one
+-- Another agent has the thread, and goes on with it now or with the next message. How the last one was signed in, and
+-- what it waited for, is nothing to it.
+UPDATE threads SET harness = $2, provider = $3, model = $4, sign_in = '', in_turn = sqlc.arg(goes_on), updated_at = now(),
+  state = CASE WHEN sqlc.arg(goes_on) AND state = 'paused' THEN 'working' ELSE state END,
+  reason = CASE WHEN sqlc.arg(goes_on) THEN '' ELSE reason END, fix = CASE WHEN sqlc.arg(goes_on) THEN '' ELSE fix END
+WHERE id = $1 RETURNING *;
+
 -- name: CreateRun :one
 INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt, core) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
 
@@ -56,6 +92,9 @@ SELECT * FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1;
 -- name: ActiveRunsOnMachine :many
 SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off');
 
+-- name: ActiveRunsOnMachines :many
+SELECT * FROM runs WHERE machine_id = ANY(sqlc.arg(machines)::text[]) AND state IN ('queued', 'starting', 'running', 'handing_off') ORDER BY created_at;
+
 -- name: LastRunAtOnMachine :one
 -- When the machine's latest agent run or scheduled script ended (or started, while it runs); the epoch when it never ran one.
 SELECT coalesce(max(t), 'epoch'::timestamptz)::timestamptz AS at FROM (
@@ -75,11 +114,16 @@ SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
 WHERE r.machine_id = $1 AND r.state IN ('queued', 'starting', 'running', 'handing_off') AND t.in_turn;
 
 -- name: SetRunState :one
--- A finished or failed run never changes state again: no row comes back for one.
+-- A finished or failed run never changes state again, and one that runs is not on its way to its computer any more,
+-- whatever that was told twice: no row comes back.
 UPDATE runs SET state = $2,
   started_at = CASE WHEN $2 = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
   ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
-WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING *;
+WHERE id = $1 AND state NOT IN ('finished', 'failed') AND NOT (state = 'running' AND $2 IN ('queued', 'starting')) RETURNING *;
+
+-- name: GiveRun :one
+-- The run has its thread's agent now, and the words it was made with are in the mail of that. No row when it is over.
+UPDATE runs SET prompt = '' WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING *;
 
 -- name: SetRunNative :exec
 UPDATE runs SET native_session = $2 WHERE id = $1;

@@ -10,6 +10,7 @@ import (
 
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
+	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/workplace"
@@ -31,7 +32,7 @@ func (y *stay) back(here *disk.Stay) {
 	y.place.Back(k)
 	y.ready = true
 	y.s.works.Go(func() {
-		y.refused = y.insist(y.ctx, 0, func() error { return y.place.Lease(y.ctx) })
+		y.refused = y.s.pace().Insist(y.ctx, 0, func() error { return y.place.Lease(y.ctx) })
 		close(y.leased)
 	})
 }
@@ -49,6 +50,9 @@ func (l *life) Prepare(*agent.State) {
 				return l.core.Ready("", err.Error())
 			}
 			l.box = l.newBox(b, line)
+			if err := l.lacks(); err != nil {
+				return err
+			}
 			return l.core.Ready(b.ID, "")
 		})
 	})
@@ -118,10 +122,10 @@ func (l *life) folder(ctx context.Context) error {
 
 func (y *stay) makeReady(ctx context.Context) error {
 	p := y.place
-	if err := y.insist(ctx, y.s.beats(patience), func() error { return p.Folder(ctx) }); err != nil {
+	if err := y.s.pace().Insist(ctx, y.s.beats(patience), func() error { return p.Folder(ctx) }); err != nil {
 		return err
 	}
-	if err := y.insist(ctx, y.s.beats(patience), func() error { return p.Lease(ctx) }); err != nil {
+	if err := y.s.pace().Insist(ctx, y.s.beats(patience), func() error { return p.Lease(ctx) }); err != nil {
 		return err
 	}
 	d, err := doors.Open(ctx, p.Doors(y.id+".base"))
@@ -158,11 +162,26 @@ func (l *life) keepPlace() error {
 	return l.disk.Place(k)
 }
 
-// tell says something to the agent that is ours to say. The same is said once in a stay.
-func (l *life) tell(text string) {
+// ours is something that is ours to say to the agent. The same is said once in a stay.
+func (l *life) ours(text string) agent.Item {
 	sum := sha256.Sum256([]byte(text))
-	id := fmt.Sprintf("say:%s:%x", l.id, sum[:8])
-	l.do(func() error { return l.core.Take(agent.Item{ID: id, From: agent.System, Text: text}) })
+	return agent.Item{ID: fmt.Sprintf("say:%s:%x", l.id, sum[:8]), From: agent.System, Text: text}
+}
+
+func (l *life) tell(text string) { l.do(func() error { return l.core.Take(l.ours(text)) }) }
+
+// lacks tells the agent when what it did last is not in its folder: it was done on another computer, and never arrived.
+// It is not known of a checkpoint that does not say after which line it was made.
+func (l *life) lacks() error {
+	var saved checkpoint.Meta
+	if ck := l.a.Checkpoint; ck != nil && (json.Unmarshal([]byte(ck.MetaJson), &saved) != nil || saved.Line == 0) {
+		return nil
+	}
+	if l.place.RestoreError() != "" || !l.core.State().Lacks(saved.Line) {
+		return nil
+	}
+	return l.core.Take(l.ours("What you did last was done on another computer and is lost with it, so the files here are older than your journal. " +
+		"Look at them before you rely on what it says was done, and redo what is missing."))
 }
 
 // opening is what a program is started with. It can wait for a person who has to sign in.

@@ -75,13 +75,20 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P5: one handoff
 
-- [ ] P5.1 A switch of harness or model is an item. Tests: T.25.
-- [ ] P5.2 A move carries the journal. Tests: T.26, T.27.
-- [ ] P5.3 A limit and a retry go on with what was open. Tests: T.28, T.29.
-- [ ] P5.4 A folder goes on from its newest work. Found while P4 was built, and the same in today's core: saved work
-      that could not be fetched because a connection broke is given up, and the folder starts from the base branch; an
-      upload that ends late can become the newest one; a save that was under way when its daemon ended is not made
-      again. Tests: T.49, T.50.
+- [x] P5.1 A switch of harness is a stay, a switch of model an item. An agent that takes over reads each earlier step
+      the way it was written. Tests: T.25. 2026-12-24.
+- [x] P5.2 A move carries the journal: a thread's next run waits for the computer that had the agent, at most a minute
+      (`Hub.give`, `Hub.letGo`). Tests: T.26, T.27, T.51. 2026-12-24.
+- [x] P5.3 A limit and a retry go on with what was open. Tests: T.28, T.29. 2026-12-24: P4 had built it.
+- [x] P5.4 A folder goes on from its newest work (`agents/saves.go`, `workplace/checkpoints.go`,
+      `project/threads/checkpoints.go`). Found while P4 was built, and the same in today's core: saved work that could
+      not be fetched because a connection broke was given up, and the folder started from the base branch; an upload
+      that ended late could become the newest one, and one that broke off was kept as whole; a save that was under way
+      when its daemon ended was not made again; a folder that changed while it was saved was not saved. Today's core
+      still makes a save once, at each turn's end. Tests: T.49, T.50. 2026-12-24.
+- [x] P5.5 One at a time says where a thread runs, a run's begin and end are one step with its thread's state, and a
+      thread that was left behind is picked up again. Not planned: the random stories found it, in today's core too.
+      Tests: T.52, T.53, T.54. 2026-12-24.
 
 ## P6: at once
 

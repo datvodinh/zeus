@@ -48,6 +48,12 @@ type Mark struct {
 	N  uint64
 }
 
+// Spot is a line in which a program said or did something, and the computer whose folder has what came of it.
+type Spot struct {
+	N  uint64
+	On string
+}
+
 // unsure is how much of a session may be missing at its end, in milliseconds. A harness writes it a little after the
 // fact, and a power cut takes from any file what was written less than half a minute before.
 const unsure = minute
@@ -74,6 +80,7 @@ type State struct {
 	Cuts            int                // programs lost in the running turn
 	Blanks, Empties int                // programs, and turns, in a row that came to nothing
 	Why             string             // the last program ended, or the last turn failed
+	Did, Ended      Spot               // the last one of all, and of the turns that are over
 	Sessions        map[string]Session // by computer and harness
 	Calls           []Call             // of the running turn and those promised, without an answer yet
 	Answers         map[string]Answer  // to calls of the running turn, for a program that may not have heard them
@@ -255,7 +262,10 @@ func (s *State) take(taken []string) {
 }
 
 // worked: the program has read its turn by now, or it could not have said or done anything.
-func (s *State) worked() { s.Turn.Worked, s.Program.Worked, s.Blanks = true, true, 0 }
+func (s *State) worked() {
+	s.Turn.Worked, s.Program.Worked, s.Blanks = true, true, 0
+	s.Did = Spot{s.N, s.Computer}
+}
 
 func (s *State) event(ev *pb.StreamEvent) {
 	switch {
@@ -314,6 +324,7 @@ func (s *State) end(l *Line) {
 	s.take(l.Takes)
 	s.InTurn, s.Stop, s.Drops, s.Cuts = false, "", nil, 0
 	s.Answers, s.Turn.Steps = map[string]Answer{}, nil
+	s.Ended = s.Did
 	s.Rest, s.Limited = l.Outcome == Failed, l.Outcome == Limited
 	switch l.Outcome {
 	case Done, Stopped:
@@ -354,3 +365,19 @@ func ids(items []Item) []string {
 	}
 	return out
 }
+
+// Work is the line that the work folder here is to be saved after: the last one in which something was done, once its
+// turn is over or the stay is. It is 0 when that was on another computer.
+func (s *State) Work() uint64 {
+	last := s.Ended
+	if s.Left != "" {
+		last = s.Did
+	}
+	if last.On != s.Computer {
+		return 0
+	}
+	return last.N
+}
+
+// Lacks says that a folder which another computer saved after a line lacks something of the turns that are over.
+func (s *State) Lacks(line uint64) bool { return s.Ended.On != s.Computer && line < s.Ended.N }

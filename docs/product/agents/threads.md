@@ -57,7 +57,7 @@ stateDiagram-v2
   turns.
 
 Run states (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
-one live run.
+one live run. `handing_off` is how `run.moved` shows the run that a thread leaves; its record has ended by then.
 
 The card's "2 of 5" is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
 `post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they change

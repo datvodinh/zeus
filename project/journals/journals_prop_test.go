@@ -101,9 +101,13 @@ func (b *book) sayFirst() {
 func (b *book) forget() {
 	do := rapid.SampledFrom([]string{"", Stop, Model}).Draw(b.T, "forget")
 	of := func(i *pb.AgentItem) bool { return i.Do == do }
-	if _, err := b.s.Forget(bg, b.is.Agent, of); err != nil {
-		b.Fatal(err)
-	}
+	b.in(func(q *store.Queries) error {
+		j, err := Read(bg, q, b.is.Agent)
+		if err != nil {
+			return err
+		}
+		return Take(bg, q, b.is.Agent, slices.DeleteFunc(j.Mail, func(i *pb.AgentItem) bool { return !of(i) })...)
+	})
 	b.is.Mail = slices.DeleteFunc(b.is.Mail, of)
 }
 

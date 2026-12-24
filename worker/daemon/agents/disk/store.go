@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS stays (
 CREATE TABLE IF NOT EXISTS lines (agent TEXT NOT NULL, n INTEGER NOT NULL, line BLOB NOT NULL, PRIMARY KEY (agent, n));
 CREATE TABLE IF NOT EXISTS shots (agent TEXT NOT NULL, n INTEGER NOT NULL, shot BLOB NOT NULL, PRIMARY KEY (agent, n));`
 
+// later are the columns of stays that a file of an earlier daemon does not have.
+var later = map[string]string{"saved": "INTEGER NOT NULL DEFAULT 0"}
+
 // Store is that file. One daemon at a time has it.
 type Store struct {
 	db   *sql.DB
@@ -126,6 +129,9 @@ func open(path, sync string) (*Store, error) {
 	db.SetMaxOpenConns(8)
 	s := &Store{db: db, news: make(chan struct{}, 1), over: make(chan struct{})}
 	if _, err = db.Exec(schema); err == nil {
+		err = s.extend()
+	}
+	if err == nil {
 		err = s.read()
 	}
 	if err != nil {
@@ -133,6 +139,20 @@ func open(path, sync string) (*Store, error) {
 		return nil, err
 	}
 	return s, nil
+}
+
+func (s *Store) extend() error {
+	for name, kind := range later {
+		var has bool
+		err := s.db.QueryRow(`SELECT EXISTS (SELECT 1 FROM pragma_table_info('stays') WHERE name = ?)`, name).Scan(&has)
+		if err == nil && !has {
+			_, err = s.db.Exec(`ALTER TABLE stays ADD COLUMN ` + name + ` ` + kind)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // read says whether everything can be read that the next daemon goes on with.

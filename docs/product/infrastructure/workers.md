@@ -306,7 +306,8 @@ flowchart LR
   computer says hello to the broker when its project side starts and each time it connects, and the broker sends
   it a copy: at hello, when a computer connects or leaves, at once when you change a computer, the settings or an agent
   (added, changed or removed) in an app, so a thread started right after runs where the agent may, and within a second of any other change
-  (`broker/internal/gateway/homes`). The copy also says which computers are connected.
+  (`broker/internal/gateway/homes`). The copy also says which computers are connected, and which have been away for
+  longer than `-move-after`: what runs on one of those moves ([placement.md](placement.md#moves-and-checkpoints)).
   The broker's fleet decides which computers the records have (`host.mirrorFleet`): a row that holds one of its keys
   under another id, left by an earlier pairing or another broker, gives the key up, and a row the
   fleet does not have goes, or stays as a removed computer while a run still names it.
@@ -319,7 +320,7 @@ sequenceDiagram
     participant H as Computer with records
     participant B as Broker
     H->>B: host_frame hello {schema}
-    B->>H: host_frame mirror {machines, settings, online, paces}
+    B->>H: host_frame mirror {machines, settings, online, away, paces}
     H->>H: write the rows into its records
     Note over B: a computer is paired, changed, connects or leaves, or a setting changes
     B->>H: host_frame mirror (only when it differs from the last one taken)

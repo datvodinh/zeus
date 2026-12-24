@@ -103,7 +103,7 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 	write(t, checkpoint.BaseFile(first), start)
 	saved := func(thread string) []byte {
 		var out bytes.Buffer
-		if _, err := checkpoint.Save(first, thread, "web", checkpoint.Scanner{}, &out); err != nil {
+		if _, err := checkpoint.Save(first, thread, "web", 0, checkpoint.Scanner{}, &out); err != nil {
 			t.Fatal(err)
 		}
 		return out.Bytes()

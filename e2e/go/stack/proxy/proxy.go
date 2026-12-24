@@ -13,6 +13,9 @@ import (
 type Proxy struct {
 	mu    sync.Mutex
 	lines map[*line]bool
+	shut  bool
+	most  int           // what a connection may carry one way until it is cut, 0 for all
+	cut   chan struct{} // closed when one was
 }
 
 // line is one connection through the proxy; held says it carries nothing any more, and neither end is told, and mute
@@ -45,8 +48,15 @@ func Start(t testing.TB, port, target int) *Proxy {
 			}
 			ln := &line{down: down, up: up, held: make(chan struct{}), mute: make(chan struct{})}
 			p.mu.Lock()
-			p.lines[ln] = true
+			shut := p.shut
+			if !shut {
+				p.lines[ln] = true
+			}
 			p.mu.Unlock()
+			if shut {
+				_, _ = down.Close(), up.Close()
+				continue
+			}
 			go p.carry(ln, down, up, ln.held)
 			go p.carry(ln, up, down, ln.mute)
 		}
@@ -55,9 +65,12 @@ func Start(t testing.TB, port, target int) *Proxy {
 }
 
 func (p *Proxy) carry(ln *line, from, to net.Conn, until chan struct{}) {
-	buf := make([]byte, 32<<10)
+	buf, sum := make([]byte, 32<<10), 0
 	for {
 		n, err := from.Read(buf)
+		if sum += n; p.cuts(sum) {
+			n, err = 0, net.ErrClosed
+		}
 		select {
 		case <-until:
 			_, _ = io.Copy(io.Discard, from)
@@ -110,6 +123,40 @@ func (p *Proxy) Mute() {
 	for ln := range p.lines {
 		stop(ln.mute)
 	}
+}
+
+// Shut ends every connection there is and lets nobody through until Open, as a network that is down.
+func (p *Proxy) Shut() {
+	p.mu.Lock()
+	p.shut = true
+	p.mu.Unlock()
+	p.Cut()
+}
+
+// Open lets who comes through again.
+func (p *Proxy) Open() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.shut = false
+}
+
+// CutAt ends the first connection that has carried so many bytes one way, and only that one. The channel is closed then.
+func (p *Proxy) CutAt(most int) <-chan struct{} {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.most, p.cut = most, make(chan struct{})
+	return p.cut
+}
+
+func (p *Proxy) cuts(sum int) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.most == 0 || sum < p.most {
+		return false
+	}
+	p.most = 0
+	close(p.cut)
+	return true
 }
 
 func stop(c chan struct{}) {

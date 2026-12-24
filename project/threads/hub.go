@@ -51,6 +51,7 @@ type Hub struct {
 	runLogin sync.Map   // run id -> subscription | api_key (what its computer said with its usage)
 	stateMu  sync.Mutex // one thread record goes out at a time
 	placeMu  sync.Mutex // one re-placement pass at a time
+	threads  sync.Map   // thread id -> *sync.Mutex (alone)
 	turns    sync.Map   // run id -> *turnState
 	batches  sync.Map   // run id -> *sync.Mutex: one batch of a run's events is stored at a time
 }
@@ -98,6 +99,14 @@ func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, online *com
 		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		missing: map[string]int{},
 	}
+}
+
+// alone has one at a time say whether a thread runs, and where: who gives it a run, moves or ends that, or puts the
+// thread to rest. Whoever holds it calls nothing that can come back here for this thread or for another one.
+func (s *Hub) alone(thread string) (free func()) {
+	mu, _ := s.threads.LoadOrStore(thread, &sync.Mutex{})
+	mu.(*sync.Mutex).Lock()
+	return mu.(*sync.Mutex).Unlock
 }
 
 // ReleaseWhenStopped marks a run whose thread is placed again when the run stops (its credential was revoked).
@@ -184,8 +193,11 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 		model = s.ModelFor(ctx, a.Harness)
 	}
 	needs, _ := jsonOut.Marshal(a.Needs)
+	id := ids.New("th")
+	free := s.alone(id)
+	defer free()
 	t, err := s.q.CreateThread(ctx, store.CreateThreadParams{
-		ID: ids.New("th"), ProjectID: a.Project, ParentID: pgval.PText(a.Parent), Title: a.Title, Goal: a.Goal, State: "working",
+		ID: id, ProjectID: a.Project, ParentID: pgval.PText(a.Parent), Title: a.Title, Goal: a.Goal, State: "working",
 		Needs: needs, Harness: a.Harness, Provider: "", Model: model, ScheduleLabel: a.Label,
 	})
 	if err != nil {
@@ -200,7 +212,7 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	if a.ScheduleRun != "" {
 		_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: a.ScheduleRun, State: "running", ThreadID: pgval.PText(t.ID)})
 	}
-	s.Place(ctx, t, nil, "")
+	s.place(ctx, t, nil, "")
 	t, _ = s.q.GetThread(ctx, t.ID)
 	return PB(t), nil
 }

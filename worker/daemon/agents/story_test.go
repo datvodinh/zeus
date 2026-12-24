@@ -52,6 +52,13 @@ type story struct {
 	away   int               // so many requests are not answered: the project side is away
 	before func(req *pb.Request) error
 	gives  map[string]string // what the agent's connections give
+	on     map[string]string // the computer of each run
+	had    string            // the last run that was ended here, until its computer says that it is over
+	hadAt  time.Time
+	saves  []*save
+	based  map[string][]string // what was in the folder that a run began with
+	faults []string            // of the next requests about the work folder
+	lost   bool                // some of the journal, or a save, was
 	wrong  []string
 	errors []string            // that a daemon logged
 	said   map[string][]string // by program
@@ -84,7 +91,7 @@ func newStory(t rapid.TB, v *server, limits agent.Limits, computers int) *story 
 	}
 	y := &story{
 		t: t, v: v, thread: &pb.Thread{Id: ids.New("th"), Title: "A thread", Goal: "do it"}, limits: limits, harness: "fake", login: "subscription",
-		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{},
+		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{}, on: map[string]string{}, based: map[string][]string{},
 	}
 	for k := range computers {
 		dir, err := os.MkdirTemp(root, "ag")
@@ -145,6 +152,7 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 	switch p := req.Params.(type) {
 	case *pb.Request_LeaseGet:
 		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{Env: y.gives}}}, nil
+	case *pb.Request_RunEvents: // it is here
 	case *pb.Request_RunAccept:
 		if err := mine(p.RunAccept.Run); err != nil {
 			return nil, err
@@ -175,9 +183,15 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 		y.take(p.RunLines.Lines)
 		return &pb.Response{Result: &pb.Response_RunLinesAck{RunLinesAck: &pb.RunLinesAck{Upto: uint64(len(y.lines)), Items: y.mail}}}, nil
 	case *pb.Request_RunFinish:
+		if y.had == p.RunFinish.Run {
+			y.had = ""
+			y.brought(p.RunFinish.Run)
+			break
+		}
 		if err := mine(p.RunFinish.Run); err != nil {
 			return nil, err
 		}
+		y.brought(p.RunFinish.Run)
 		if y.run = nil; !y.runsOn && y.ran() {
 			y.bad("run %s is over, and nobody knew that it ran", p.RunFinish.Run)
 		}
@@ -283,7 +297,8 @@ func (y *story) say(i *pb.AgentItem) {
 func (y *story) fall(lines int) {
 	y.mu.Lock()
 	defer y.mu.Unlock()
-	y.lines = y.lines[:max(0, len(y.lines)-lines)]
+	y.lines, y.lost = y.lines[:max(0, len(y.lines)-lines)], true
+	y.saves = slices.DeleteFunc(y.saves, func(s *save) bool { return s.line > uint64(len(y.lines)) })
 	y.mail = slices.Clone(y.items)
 	for _, l := range y.lines {
 		y.got(l)
@@ -307,10 +322,11 @@ func (y *story) waits() bool {
 // tend is what the project side does whenever something changed, and with each heartbeat: it has a run for an agent that
 // has something to do, sends what waits, and ends what is not wanted any more.
 func (y *story) tend() {
-	if y.run == nil && y.waits() {
+	if y.run == nil && y.waits() && !y.leaves() {
 		id := ids.New("r")
-		y.runs, y.runsOn = append(y.runs, id), false
+		y.runs, y.runsOn, y.had, y.on[id] = append(y.runs, id), false, "", y.at.name
 		y.run = &pb.RunAssigned{Run: &pb.Run{Id: id, Harness: y.harness, Machine: y.at.name}, Thread: y.thread}
+		y.run.Checkpoint = y.checkpoint(y.run.Run)
 	}
 	for _, c := range y.pcs {
 		if d := c.now; d != nil && c.up {
@@ -360,6 +376,9 @@ func (y *story) later(do func()) {
 // stop ends the run, as the project side does when a person pauses the thread or moves it.
 func (y *story) stop(why string) {
 	run, c := y.run, y.at
+	if run != nil {
+		y.had, y.hadAt = run.Run.Id, time.Now()
+	}
 	if y.run = nil; run != nil && c.up {
 		y.later(func() { c.now.s.Cancel(run.Run.Id, why) })
 	}

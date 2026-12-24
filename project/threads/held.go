@@ -100,17 +100,22 @@ func (s *Hub) hold(ctx context.Context, run string, in input) error {
 
 // takeHeld takes the messages held for a run, in the order they came; each is taken once, whoever asks.
 func (s *Hub) takeHeld(ctx context.Context, run string) []input {
-	rows, err := s.q.TakeHeldInputs(ctx, run)
+	ins, err := takeHeld(ctx, s.q, run)
 	if err != nil {
 		s.logger.Error("take held messages", "run", run, "err", err)
-		return nil
 	}
+	return ins
+}
+
+// takeHeld is the same in a transaction.
+func takeHeld(ctx context.Context, q *store.Queries, run string) ([]input, error) {
+	rows, err := q.TakeHeldInputs(ctx, run)
 	slices.SortFunc(rows, func(a, b store.HeldInput) int { return cmp.Compare(a.N, b.N) })
 	ins := make([]input, len(rows))
 	for i, r := range rows {
 		ins[i] = input{text: r.Text, trust: r.Trust, steer: r.Steer}
 	}
-	return ins
+	return ins, err
 }
 
 // sendHeld gives a run that is alive on d the messages held for it, in order.

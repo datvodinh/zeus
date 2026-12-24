@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"example.com/app/shared/common/modelkeys"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -19,6 +20,7 @@ import (
 	"example.com/app/worker/daemon/link"
 	"example.com/app/worker/daemon/logins"
 	"example.com/app/worker/daemon/runenv"
+	"example.com/app/worker/daemon/utils/again"
 )
 
 // Config is what this computer has for its agents.
@@ -43,6 +45,8 @@ type Config struct {
 	// Stage puts a file an agent left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
 	// the bucket as p of project for thread: its name there and its size.
 	Stage func(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error)
+	// Beat is another in tests (again.Beat).
+	Beat time.Duration
 }
 
 // Places are those of the agents that are here.
@@ -61,6 +65,9 @@ type Places struct {
 
 // New has none yet.
 func New(cfg Config, log *slog.Logger, signIns *logins.Service, desks *desktops.Set, l *link.Link) *Places {
+	if cfg.Beat == 0 {
+		cfg.Beat = again.Beat
+	}
 	return &Places{cfg: cfg, log: log, logins: signIns, desks: desks, link: l}
 }
 

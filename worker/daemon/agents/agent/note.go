@@ -107,7 +107,7 @@ func lateAnswer(c Call, l *Line) string {
 	if l.Failed {
 		how = "Your earlier step failed: "
 	}
-	return how + c.Tool + " " + cut(c.Args, stepMax) + "\n" + answer(l).Text
+	return how + deed(c.Tool, c.Args) + "\n" + answer(l).Text
 }
 
 // unknown is the talk after what the program knows: from its session, or because it was there.
@@ -205,7 +205,7 @@ func (t *talk) away() string {
 	var b strings.Builder
 	for _, c := range t.s.Calls {
 		if c.Program != t.s.Program.ID {
-			b.WriteString("This step is under way, and its result comes as a message. Do not do it again: " + cut(c.Tool+" "+c.Args, stepMax) + "\n")
+			b.WriteString("This step is under way, and its result comes as a message. Do not do it again: " + deed(c.Tool, c.Args) + "\n")
 		}
 	}
 	return b.String()

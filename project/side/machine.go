@@ -2,6 +2,7 @@ package side
 
 import (
 	"context"
+	"slices"
 
 	"example.com/app/project/chat"
 	"example.com/app/project/desktops"
@@ -113,7 +114,20 @@ func (s *Side) MachineGone(ctx context.Context, machine string) {
 
 // MachineLost is a computer that stayed away: its runs move to another.
 func (s *Side) MachineLost(ctx context.Context, machine, why string) {
-	s.Hub.MoveRunsOff(ctx, machine, why)
+	s.Hub.MoveRunsOff(ctx, why, machine)
+}
+
+// StayAway names the computers that are waited for no more. What runs on one moves now, or once it comes here with its
+// project (Tick).
+func (s *Side) StayAway(ctx context.Context, machines []string) {
+	s.away.Store(&machines)
+	go s.leaveAway(ctx)
+}
+
+func (s *Side) leaveAway(ctx context.Context) {
+	if away := s.away.Load(); away != nil {
+		s.Hub.MoveRunsOff(ctx, "the computer went offline", slices.DeleteFunc(slices.Clone(*away), s.online.Is)...)
+	}
 }
 
 // ViewerGone is an app connection ending: its screens stop, and what it drove goes back after the grace time unless

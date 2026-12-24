@@ -31,9 +31,13 @@ type life struct {
 	looking   bool               // for what is left of the last box
 	preparing context.CancelFunc // another one
 	asks      map[string]context.CancelFunc
-	keeping   bool // what its connections give up to date
-	finished  bool // the project side knows that the stay is over
-	well      bool // it heard something of its program
+	keeping   bool          // what its connections give up to date
+	saving    bool          // its folder
+	wanted    try           // the last one at that that there was a reason for
+	known     uint64        // the line that the project side has to have first
+	over      *pb.RunFinish // what the project side is told last
+	finished  bool          // it knows that
+	well      bool          // it heard something of its program
 
 	todo sync.Mutex // for next
 	next []func() error
@@ -104,6 +108,9 @@ func (l *life) run() error {
 				err = l.core.Tick(now.Sub(last).Milliseconds())
 			}
 			last = now
+		}
+		if err == nil {
+			err = l.saves()
 		}
 		if err != nil {
 			return err
@@ -430,11 +437,10 @@ func (l *life) Usage(after uint64, u *pb.Usage) {
 	l.post.use(used{after, &pb.UsageReport{Run: l.id, Usage: u}})
 }
 
-// Left tells the project side that the stay is over.
+// Left has the project side told that the stay is over, after its folder is saved (agent.World).
 func (l *life) Left(s *agent.State) {
-	f := &pb.RunFinish{Run: l.id, State: "finished", NativeSession: s.Program.Session}
+	l.over = &pb.RunFinish{Run: l.id, State: "finished", NativeSession: s.Program.Session}
 	if s.Left == agent.Failed {
-		f.State, f.Error = "failed", s.Reason
+		l.over.State, l.over.Error = "failed", s.Reason
 	}
-	l.post.finish(f)
 }

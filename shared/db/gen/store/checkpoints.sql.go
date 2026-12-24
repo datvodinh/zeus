@@ -90,9 +90,11 @@ func (q *Queries) ExpiredCheckpoints(ctx context.Context, cutoff pgtype.Timestam
 }
 
 const latestCheckpoint = `-- name: LatestCheckpoint :one
-SELECT id, thread_id, run_id, machine_id, size, meta, created_at FROM checkpoints WHERE thread_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1
+SELECT c.id, c.thread_id, c.run_id, c.machine_id, c.size, c.meta, c.created_at FROM checkpoints c LEFT JOIN runs r ON r.id = c.run_id WHERE c.thread_id = $1
+ORDER BY r.created_at DESC NULLS LAST, coalesce((c.meta->>'line')::bigint, 0) DESC, c.created_at DESC, c.id DESC LIMIT 1
 `
 
+// The first of ListCheckpoints.
 func (q *Queries) LatestCheckpoint(ctx context.Context, threadID string) (Checkpoint, error) {
 	row := q.db.QueryRow(ctx, latestCheckpoint, threadID)
 	var i Checkpoint
@@ -109,9 +111,12 @@ func (q *Queries) LatestCheckpoint(ctx context.Context, threadID string) (Checkp
 }
 
 const listCheckpoints = `-- name: ListCheckpoints :many
-SELECT id, thread_id, run_id, machine_id, size, meta, created_at FROM checkpoints WHERE thread_id = $1 ORDER BY created_at DESC, id DESC
+SELECT c.id, c.thread_id, c.run_id, c.machine_id, c.size, c.meta, c.created_at FROM checkpoints c LEFT JOIN runs r ON r.id = c.run_id WHERE c.thread_id = $1
+ORDER BY r.created_at DESC NULLS LAST, coalesce((c.meta->>'line')::bigint, 0) DESC, c.created_at DESC, c.id DESC
 `
 
+// The newest work first: that of the last run, after the last line of its agent's journal. A computer can send its work
+// long after another one has gone on.
 func (q *Queries) ListCheckpoints(ctx context.Context, threadID string) ([]Checkpoint, error) {
 	rows, err := q.db.Query(ctx, listCheckpoints, threadID)
 	if err != nil {

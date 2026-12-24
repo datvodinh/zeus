@@ -165,8 +165,9 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	s.Project.MachineGone(ctx, d.ID)
 	s.Homes.MachineGone(ctx, d)
 	go s.Homes.Sync(context.WithoutCancel(ctx))
-	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
-	// meanwhile is waited for from its latest leaving, by that leaving's own timer.
+	// Runs on it move once it has been away for MoveAfter without a break, by the timer of its latest leaving. The mirror
+	// names it from then on too, for whoever is not here in that moment (homes.snapshot): this is for the project sides
+	// that do not read that yet.
 	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
 		time.Sleep(s.cfg.MoveAfter)
 		if away, ok := s.online.AwayFor(d.ID); ok && away >= s.cfg.MoveAfter {

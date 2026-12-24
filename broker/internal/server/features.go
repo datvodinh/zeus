@@ -152,6 +152,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep, ApprovalTTL: cfg.ApprovalTTL,
 		ScheduleJitter: cfg.ScheduleJitter, ScheduleRetry: cfg.ScheduleRetryBackoff,
 	}
+	f.homes.MoveAfter = cfg.MoveAfter
 	f.homes.Scrub(context.Background())
 	if s.signer == nil {
 		s.signer = content.NewSigner()

@@ -88,7 +88,7 @@ func TestSaveAndRestoreOfAPlainFolderCarryItsFilesWithoutSecrets(t *testing.T) {
 	write(t, dir, "sub/id_rsa", "key")
 	write(t, dir, ".git/config", "not carried")
 	var buf bytes.Buffer
-	m, err := Save(dir, "t1", "", Scanner{}, &buf)
+	m, err := Save(dir, "t1", "", 7, Scanner{}, &buf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,11 +101,11 @@ func TestSaveAndRestoreOfAPlainFolderCarryItsFilesWithoutSecrets(t *testing.T) {
 	}
 	out := filepath.Join(t.TempDir(), "restored")
 	write(t, out, "stale.txt", "from an earlier stay")
-	got, err := Restore(&buf, out, "", "t1", "ck_1")
+	got, err := Restore(bytes.NewReader(buf.Bytes()), out, "", "t1", "ck_1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Kind != "files" || !slices.Equal(got.Dropped, m.Dropped) {
+	if got.Kind != "files" || got.Line != 7 || m.Line != 7 || !slices.Equal(got.Dropped, m.Dropped) {
 		t.Fatalf("restored meta %+v", got)
 	}
 	if read(t, out, "notes.txt") != "hello" || read(t, out, "deep/er/data.json") != "{}" || read(t, out, "empty.txt") != "" {
@@ -121,7 +121,7 @@ func TestSaveAndRestoreOfAPlainFolderCarryItsFilesWithoutSecrets(t *testing.T) {
 func TestSaveOfAMissingFolderFails(t *testing.T) {
 	t.Parallel()
 	var buf bytes.Buffer
-	if _, err := Save(filepath.Join(t.TempDir(), "missing"), "t1", "", Scanner{}, &buf); err == nil {
+	if _, err := Save(filepath.Join(t.TempDir(), "missing"), "t1", "", 7, Scanner{}, &buf); err == nil {
 		t.Fatal("no error")
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -15,7 +14,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
-	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/workplace"
 )
@@ -43,7 +41,8 @@ type stay struct {
 	// leased is closed when it is known what its connections give it, or that nobody gives it anything any more.
 	leased  chan struct{}
 	refused error
-	saves   chan struct{} // its work folder is to be saved
+	vain    try           // the last one at saving its folder that came to nothing
+	tried   atomic.Uint64 // the line after which its folder is saved, or was to be
 
 	mu    sync.Mutex
 	items []agent.Item      // all that the project side said last that waits
@@ -57,7 +56,7 @@ type stay struct {
 func (s *Service) stay(a *pb.RunAssigned) *stay {
 	y := &stay{
 		s: s, a: a, id: a.Run.Id, agent: a.Thread.Id, log: s.log.With("run", a.Run.Id),
-		gone: make(chan struct{}), leased: make(chan struct{}), saves: make(chan struct{}, 1), early: func() {},
+		gone: make(chan struct{}), leased: make(chan struct{}), early: func() {},
 	}
 	y.ctx, y.end = context.WithCancel(s.life)
 	y.busy.Store(true) // until it is known
@@ -87,9 +86,7 @@ func (y *stay) live() {
 	}
 	y.before = nil
 	y.place = y.s.places.Open(y.a, workplace.Stream{Tell: y.say, Settle: func() {}})
-	saved := make(chan struct{})
-	y.s.works.Go(func() { defer close(saved); y.saver() })
-	defer func() { close(y.saves); <-saved; y.place.Close() }()
+	defer y.place.Close()
 	defer y.leave()
 	y.setUp = y.makeReady
 	if !y.begun {
@@ -202,58 +199,11 @@ func (y *stay) fail(err error) {
 
 // ask is for what the project side has to answer. An error is its own.
 func (y *stay) ask(ctx context.Context, req *pb.Request) (res *pb.Response, err error) {
-	err = y.insist(ctx, 0, func() error {
+	err = y.s.pace().Insist(ctx, 0, func() error {
 		res, err = y.s.link.Call(ctx, req)
 		return err
 	})
 	return res, err
-}
-
-// insist does something again for as long as the project side is away. One that is there and cannot do it has so long,
-// unless that is 0.
-func (y *stay) insist(ctx context.Context, most time.Duration, do func() error) error {
-	var since time.Time
-	for pause := time.Duration(0); ; {
-		err := do()
-		switch {
-		case err == nil || !away(err):
-			return err
-		case absent(err):
-			since = time.Time{}
-		case since.IsZero():
-			since = time.Now()
-		case most > 0 && time.Since(since) > most:
-			return err
-		}
-		pause = y.s.later(pause, err)
-		select {
-		case <-time.After(pause):
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-	}
-}
-
-// later is how long to wait before the next try. A project side that is away is asked more often than one that cannot do
-// it: once it is back, people look at what comes.
-func (s *Service) later(pause time.Duration, err error) time.Duration {
-	most := 30 * time.Second
-	if absent(err) {
-		most = s.beats(10)
-	}
-	return min(2*pause+s.cfg.Beat/2, most)
-}
-
-// away says that the project side was not reached, or could not do it right then.
-func away(err error) bool {
-	e, is := errors.AsType[*wire.Error](err)
-	return is && (e.Code == "unavailable" || e.Code == "internal")
-}
-
-// absent says that it was not reached. Until it is, nobody sees its threads, and nobody could be told why one fails.
-func absent(err error) bool {
-	e, is := errors.AsType[*wire.Error](err)
-	return is && e.Code == "unavailable" && slices.Contains([]string{"away", "timeout", "moving"}, e.Reason)
 }
 
 // lost says that the project side knows nothing of the run, or gave the agent to another one.
@@ -288,17 +238,24 @@ func items(all []*pb.AgentItem) []agent.Item {
 	return out
 }
 
-// cancel: the project side ended it. One that has not begun is gone without a word.
+// cancel: the project side ended it. One that has not begun is over at once. Whoever is to have the agent next may wait to
+// hear that, unless it is here.
 func (y *stay) cancel(why string) {
 	y.mu.Lock()
 	y.why = why
-	begun := y.begun
+	begun, moved := y.begun, y.moved
 	y.mu.Unlock()
-	if !begun {
+	switch {
+	case begun:
+		y.do((*life).ends)
+	case moved:
 		y.end()
-		return
+	default:
+		y.end()
+		y.s.works.Go(func() {
+			_, _ = y.ask(y.s.life, &pb.Request{Params: &pb.Request_RunFinish{RunFinish: &pb.RunFinish{Run: y.id, State: "finished"}}})
+		})
 	}
-	y.do((*life).ends)
 }
 
 // replaced: another run has the agent, or its project is gone.
@@ -344,22 +301,6 @@ func (y *stay) row() (*disk.Stay, error) {
 	return &disk.Stay{Agent: y.agent, Project: y.a.Thread.Project, Run: y.id, Assigned: a}, err
 }
 
-// save has the work folder saved, after what is being saved now.
-func (y *stay) save() {
-	select {
-	case y.saves <- struct{}{}:
-	default:
-	}
-}
-
-func (y *stay) saver() {
-	for range y.saves {
-		if y.lease(y.ctx) == nil {
-			y.place.SaveCheckpoint(y.ctx)
-		}
-	}
-}
-
 // lease waits until it is known what the agent's connections give it. An error is that nobody says so any more.
 func (y *stay) lease(ctx context.Context) error {
 	select {
@@ -368,18 +309,4 @@ func (y *stay) lease(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-}
-
-// push pushes its work as a branch, through doors of its own.
-func (y *stay) push(ctx context.Context, b *pb.RunPushBranch) {
-	if y.lease(y.ctx) != nil {
-		return
-	}
-	d, err := doors.Open(ctx, y.place.Doors(y.id+".push"))
-	if err != nil {
-		y.log.Warn("push the work branch", "err", err)
-		return
-	}
-	defer d.Close()
-	y.place.PushBranch(ctx, b, d)
 }

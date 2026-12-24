@@ -32,21 +32,6 @@ const workerMoves = `{"rules":[
    {"text":"Made a big file."}]}
 ]}`
 
-// blobFiles are the sealed objects in the broker's blob store.
-// blobFiles are the blobs the project's computer keeps.
-func blobFiles(t *testing.T, host *stack.Coordinator) []string {
-	t.Helper()
-	dir := filepath.Join(host.State, "project", "blobs", "objects")
-	ents, _ := os.ReadDir(dir)
-	var out []string
-	for _, e := range ents {
-		if !strings.HasPrefix(e.Name(), ".") {
-			out = append(out, filepath.Join(dir, e.Name()))
-		}
-	}
-	return out
-}
-
 func lastToolOutput(app *stack.App, thread string) string {
 	if tc := kit.ToolBy(app, thread, "Bash"); tc != nil {
 		return tc.Output
@@ -73,8 +58,8 @@ func TestMoveCarriesTheWork(t *testing.T) {
 	if !strings.Contains(lastToolOutput(app, th.Id), "written") {
 		t.Fatalf("worker did not write: %q", lastToolOutput(app, th.Id))
 	}
-	stack.Eventually(t, 20*time.Second, "first checkpoint", func() bool { return len(blobFiles(t, host)) == 1 })
-	raw, _ := os.ReadFile(blobFiles(t, host)[0])
+	stack.Eventually(t, 20*time.Second, "first checkpoint", func() bool { return len(kit.Blobs(host)) == 1 })
+	raw, _ := os.ReadFile(kit.Blobs(host)[0])
 	if !strings.HasPrefix(string(raw), "BLB1") || strings.Contains(string(raw), "new feature") || strings.Contains(string(raw), "Readme line") {
 		t.Fatal("the checkpoint is not sealed")
 	}
@@ -132,12 +117,12 @@ func TestMoveCarriesTheWork(t *testing.T) {
 		kit.WaitIdle(t, app, pr.Id, th.Id)
 	}
 	time.Sleep(2 * time.Second)
-	if n := len(blobFiles(t, host)); n != 3 {
+	if n := len(kit.Blobs(host)); n != 3 {
 		t.Fatalf("%d checkpoints kept", n)
 	}
 	// Resolved, its checkpoints go once the keep time has passed.
 	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "resolve"}})
-	stack.Eventually(t, 30*time.Second, "checkpoints deleted after resolve", func() bool { return len(blobFiles(t, host)) == 0 })
+	stack.Eventually(t, 30*time.Second, "checkpoints deleted after resolve", func() bool { return len(kit.Blobs(host)) == 0 })
 }
 
 // Work over the size a move carries is pushed as the thread's own work branch, with a quiet line and no card; a move
@@ -166,7 +151,7 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 	stack.Eventually(t, 30*time.Second, "work branch on origin", func() bool {
 		return gitOutOK(bare, "rev-parse", "--verify", "-q", "refs/heads/thread/"+th.Id)
 	})
-	stack.Eventually(t, 20*time.Second, "pointer checkpoint", func() bool { return len(blobFiles(t, host)) == 1 })
+	stack.Eventually(t, 20*time.Second, "pointer checkpoint", func() bool { return len(kit.Blobs(host)) == 1 })
 
 	beta := b.Pair(app, stack.MachineOpts{Name: "beta", Role: "code", Scenario: workerMoves, Repos: map[string]string{"acme/web": co["b"]}})
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "continue the tests"}})
@@ -185,9 +170,9 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 
 	// The saved work is lost (the blob is gone) and beta dies between turns: gamma starts from origin's main.
 	kit.WaitIdle(t, app, pr.Id, th.Id)
-	stack.Eventually(t, 20*time.Second, "beta's checkpoint", func() bool { return len(blobFiles(t, host)) >= 1 })
+	stack.Eventually(t, 20*time.Second, "beta's checkpoint", func() bool { return len(kit.Blobs(host)) >= 1 })
 	time.Sleep(time.Second)
-	for _, f := range blobFiles(t, host) {
+	for _, f := range kit.Blobs(host) {
 		_ = os.Remove(f)
 	}
 	gamma := b.Pair(app, stack.MachineOpts{Name: "gamma", Role: "code", Scenario: workerMoves, Repos: map[string]string{"acme/web": co["c"]}})

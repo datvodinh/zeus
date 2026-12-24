@@ -6,8 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
+	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -87,17 +90,23 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		Kind    string   `json:"kind"`
 		Pushed  string   `json:"pushed"`
 		Dropped []string `json:"dropped"`
+		// Line is the last one in the journal of the thread's agent whose work this has; 0 for an agent without one.
+		Line int64 `json:"line"`
 		// Counts are what the work changes; a checkpoint whose work went to a branch has none.
 		Files     int32 `json:"changed_files"`
 		Additions int32 `json:"additions"`
 		Deletions int32 `json:"deletions"`
 	}
-	if json.Unmarshal(raw, &meta) != nil || (meta.Kind != "git" && meta.Kind != "files") {
+	if json.Unmarshal(raw, &meta) != nil || (meta.Kind != "git" && meta.Kind != "files") || meta.Line < 0 {
 		http.Error(w, "bad checkpoint meta", http.StatusBadRequest)
 		return
 	}
 	id := ids.New("ck")
 	n, err := s.blobs.Put(t.ProjectID, id, r.Body, s.limits().MaxBytes)
+	if err == nil && r.ContentLength >= 0 && n != r.ContentLength {
+		// A broker of an earlier version passes an upload that broke off on as if it were whole.
+		err = errors.Join(fmt.Errorf("%d bytes came of %d", n, r.ContentLength), s.blobs.Delete(id))
+	}
 	if errors.Is(err, blob.ErrTooBig) {
 		s.tooBig(context.WithoutCancel(ctx), t, run, meta.Kind)
 		http.Error(w, "checkpoint is over the size limit", http.StatusRequestEntityTooLarge)
@@ -113,15 +122,12 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not keep the checkpoint", http.StatusInternalServerError)
 		return
 	}
-	if meta.Kind == "git" && meta.Pushed == "" {
+	rows, _ := s.q.ListCheckpoints(ctx, t.ID)
+	if len(rows) > 0 && rows[0].ID == id && meta.Kind == "git" && meta.Pushed == "" {
 		s.keepChanges(ctx, t, &pb.Changes{Files: meta.Files, Additions: meta.Additions, Deletions: meta.Deletions, AsOfMs: time.Now().UnixMilli()})
 	}
-	if rows, err := s.q.ListCheckpoints(ctx, t.ID); err == nil {
-		for i, c := range rows {
-			if i >= keepCheckpoints {
-				s.drop(ctx, c)
-			}
-		}
+	for _, c := range rows[min(keepCheckpoints, len(rows)):] {
+		s.drop(ctx, c)
 	}
 	s.host.Audit(ctx, mid, "checkpoint.put", map[string]any{"thread": t.ID, "run": run.ID, "bytes": n, "kind": meta.Kind, "pushed": meta.Pushed, "left_out": len(meta.Dropped)})
 	w.Header().Set("Content-Type", "application/json")
@@ -169,11 +175,33 @@ func (s *Checkpoints) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this thread has no checkpoint", http.StatusNotFound)
 		return
 	}
+	// Whoever gets less of it than this knows that it is not whole.
 	w.Header().Set("Content-Type", "application/gzip")
-	if err := s.blobs.Get(t.ProjectID, c.ID, w); err != nil {
+	w.Header().Set("Content-Length", strconv.FormatInt(c.Size, 10))
+	sent := &begun{Writer: w}
+	if err := s.blobs.Get(t.ProjectID, c.ID, sent); err != nil {
 		s.logger.Error("checkpoint get", "checkpoint", c.ID, "err", err)
+		switch {
+		case sent.has:
+		case errors.Is(err, os.ErrNotExist):
+			http.Error(w, "the checkpoint is not there any more", http.StatusNotFound)
+		default:
+			http.Error(w, "could not read the checkpoint", http.StatusInternalServerError)
+		}
+		return
 	}
 	s.host.Audit(ctx, mid, "checkpoint.get", map[string]string{"thread": t.ID, "run": run.ID, "checkpoint": c.ID})
+}
+
+// begun says whether something was written.
+type begun struct {
+	io.Writer
+	has bool
+}
+
+func (b *begun) Write(p []byte) (int, error) {
+	b.has = true
+	return b.Writer.Write(p)
 }
 
 // For is the checkpoint a new run restores: the latest one, when it was made on another machine.

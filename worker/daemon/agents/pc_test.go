@@ -69,6 +69,14 @@ func newServer(t *testing.T) *server {
 	v := &server{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id, is := strings.CutPrefix(r.URL.Path, "/socket/")
+		if from, path, is := strings.Cut(strings.TrimPrefix(r.URL.Path, "/of/"), "/v1/"); is {
+			r.URL.Path = "/v1/" + path
+			d, _ := v.all.Load(from)
+			if run, is := strings.CutPrefix(path, "checkpoints/"); is {
+				d.(*daemon).c.y.folder(w, r, d.(*daemon), run)
+				return
+			}
+		}
 		if !is {
 			if hear, is := v.all.Load("http"); is {
 				hear.(func(r *http.Request))(r)
@@ -110,12 +118,13 @@ func (c *pc) boot() {
 	y := c.y
 	d := &daemon{c: c, id: ids.New("d")}
 	y.v.all.Store(d.id, d)
-	d.link = link.New(y.v.url, func() (*tls.Config, error) { return nil, nil })
+	d.link = link.New(y.v.url+"/of/"+d.id, func() (*tls.Config, error) { return nil, nil })
 	log := slog.New(slog.NewTextHandler(logged{y, d}, &slog.HandlerOptions{Level: slog.LevelError}))
-	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon"}, log,
+	const beat = 2 * time.Millisecond
+	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon", Beat: beat}, log,
 		logins.New(c.dir, nil, log, d.link), desktops.New(nil, nil, log, d.link), d.link)
 	d.s = New(Config{
-		Dir: c.dir, Self: "/opt/daemon", Limits: y.limits, Beat: 2 * time.Millisecond, Reads: func(string) bool { return true }, Keep: c.keep,
+		Dir: c.dir, Self: "/opt/daemon", Limits: y.limits, Beat: beat, Reads: func(string) bool { return true }, Keep: c.keep,
 	}, log, places, d.link)
 	d.s.Open(context.Background())
 	y.mu.Lock()

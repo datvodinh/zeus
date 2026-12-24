@@ -76,6 +76,7 @@ type act struct {
 	in    chan toProgram
 	out   *json.Encoder
 	sock  string // of its tools
+	cwd   string
 	next  []toProgram
 	model string
 	cut   bool
@@ -211,6 +212,11 @@ func (a *act) do(s *Step) (reason string, err error) {
 		_ = a.out.Encode(fromProgram{Usage: u})
 	case "env":
 		a.words(os.Getenv(s.Text))
+	case "write":
+		if err := a.write(s.Text); err != nil {
+			return "", err
+		}
+		a.words("wrote " + s.Text)
 	case "sleep":
 		if s.Text != "" {
 			a.words(s.Text)
@@ -256,6 +262,18 @@ func (a *act) do(s *Step) (reason string, err error) {
 		return "", errors.New(s.Text)
 	}
 	return "", nil
+}
+
+// Work is the file in its folder that a program writes to, a line for each step that does.
+const Work = "work.txt"
+
+func (a *act) write(line string) error {
+	f, err := os.OpenFile(filepath.Join(a.cwd, Work), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(line + "\n")
+	return errors.Join(err, f.Close())
 }
 
 // ask waits for an answer, and gives up when its turn is interrupted.
@@ -343,6 +361,7 @@ func (f Fake) Start(_ context.Context, s harness.Spec) (harness.Process, error) 
 	p.in, p.kill = inW, func() { _ = inR.CloseWithError(io.ErrClosedPipe); _ = outR.CloseWithError(io.ErrClosedPipe) }
 	over := make(chan error, 1)
 	a := newAct(inR, outW, s.Env["DAEMON_SOCK"])
+	a.cwd = s.Cwd
 	if f.Said != nil {
 		id := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(a.sock), "ad-"), ".sock")
 		a.said = func(word string) { f.Said(id, word) }

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestRestoreRefusesAnArchiveThatIsNotOne(t *testing.T) {
+func TestAnArchiveThatIsNotOneIsRefusedAndTheFolderStaysAsItIs(t *testing.T) {
 	t.Parallel()
 	whole := archive(t, entry{"meta.json", `{"kind":"files"}`}, entry{"files/a.txt", strings.Repeat("a", 4096)})
 	cases := map[string][]byte{
@@ -24,8 +24,13 @@ func TestRestoreRefusesAnArchiveThatIsNotOne(t *testing.T) {
 	for name, in := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := Restore(bytes.NewReader(in), filepath.Join(t.TempDir(), "out"), "", "t1", "ck_1"); err == nil {
+			out := filepath.Join(t.TempDir(), "out")
+			write(t, out, "mine.txt", "from an earlier stay")
+			if _, err := Restore(bytes.NewReader(in), out, "", "t1", "ck_1"); err == nil {
 				t.Fatal("no error")
+			}
+			if exists(out, "a.txt") || read(t, out, "mine.txt") != "from an earlier stay" {
+				t.Fatal("the folder is another")
 			}
 		})
 	}
@@ -100,16 +105,16 @@ func TestGitWorkSavedOnOneComputerComesBackUncommittedOnAnother(t *testing.T) {
 	write(t, first, "loose.go", "l\n")
 	write(t, first, ".env", "TOKEN=1\n")
 	var buf bytes.Buffer
-	saved, err := Save(first, "t1", "acme/web", Scanner{}, &buf)
+	saved, err := Save(first, "t1", "acme/web", 7, Scanner{}, &buf)
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "worktree")
-	m, err := Restore(&buf, dir, second, "t1", "ck_1")
+	m, err := Restore(bytes.NewReader(buf.Bytes()), dir, second, "t1", "ck_1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.Base != base || m.WIP != saved.WIP || m.Repo != "acme/web" {
+	if m.Base != base || m.WIP != saved.WIP || m.Repo != "acme/web" || m.Line != 7 {
 		t.Fatalf("meta %+v", m)
 	}
 	if read(t, dir, "a.go") != "one\ntwo\n" || read(t, dir, "loose.go") != "l\n" || read(t, dir, "committed.go") != "c\n" {

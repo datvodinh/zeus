@@ -14,9 +14,9 @@ import (
 	"example.com/app/worker/daemon/harness/harnesstest"
 )
 
-// Property: a thread's agent answers every message in order, whatever ends at any moment, wherever the thread moves and
-// whichever journals are lost, unreadable or put back. The project side knows of every program that ran and has each of
-// its words once and in order, each call is carried out once, and nothing is left on a computer but the same journal.
+// Property: whatever ends at any moment, wherever a thread moves and whichever journals are lost or put back, every message
+// is answered in order and each call carried out once. The project side has every word once and in order, and all of the
+// work, with which the next computer goes on. Nothing is left on a computer but the same journal.
 func TestAnAgentGoesOn(t *testing.T) {
 	t.Parallel()
 	v := newServer(t)
@@ -36,11 +36,11 @@ func TestAnAgentGoesOn(t *testing.T) {
 		for n := range rapid.IntRange(1, 12).Draw(rt, "things") {
 			id, last, c := fmt.Sprintf("i%d", n), fmt.Sprintf("done %d", n), y.at
 			var steps []step
-			switch rapid.IntRange(0, 18).Draw(rt, "thing") {
+			switch rapid.IntRange(0, 20).Draw(rt, "thing") {
 			case 0, 1, 2, 3, 4, 5:
 				for k := range rapid.IntRange(0, 4).Draw(rt, "steps") {
 					mark := fmt.Sprintf("%d.%d", n, k)
-					switch rapid.IntRange(0, 7).Draw(rt, "step") {
+					switch rapid.IntRange(0, 9).Draw(rt, "step") {
 					case 0, 1:
 						steps = append(steps, harnesstest.Say(mark))
 					case 2, 3:
@@ -54,6 +54,8 @@ func TestAnAgentGoesOn(t *testing.T) {
 							steps, again = append(steps, step{Do: "die", Text: "of " + mark, Once: y.thread.Id + mark}), true
 							ends--
 						}
+					case 8, 9:
+						steps = append(steps, step{Do: "write", Text: mark})
 					}
 				}
 				steps = append(steps, harnesstest.Say(last))
@@ -128,6 +130,11 @@ func TestAnAgentGoesOn(t *testing.T) {
 				if breaks--; breaks >= 0 {
 					c.unplug()
 				}
+			case 19, 20:
+				faults := rapid.SliceOfN(rapid.SampledFrom([]string{"500", "503", "cut", "half"}), 1, 4).Draw(rt, "faults")
+				y.mu.Lock()
+				y.faults = faults
+				y.mu.Unlock()
 			}
 			if len(steps) > 0 {
 				want = append(want, last)
@@ -138,10 +145,14 @@ func TestAnAgentGoesOn(t *testing.T) {
 			}
 		}
 		y.settle()
+		here := y.here()
 		y.end()
 
 		if y.failed != "" {
 			rt.Errorf("it gave up: %s", y.failed)
+		}
+		if s := y.newest(); s != nil && here != nil && slices.ContainsFunc(s.marks, func(m string) bool { return !slices.Contains(here, m) }) {
+			rt.Errorf("the last folder has %q, and the project side %q", here, s.marks)
 		}
 		words, by := y.words()
 		for p, said := range y.said {

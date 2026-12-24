@@ -63,7 +63,7 @@ func (p *Place) workdir(ctx context.Context) (string, error) {
 	}
 	if ck := p.a.Checkpoint; ck != nil && !p.script() && !checkpoint.Holds(base, ck.Id) {
 		_ = os.MkdirAll(filepath.Dir(base), 0o700)
-		p.restoreErr, err = p.restore(base)
+		p.restoreErr, err = p.restore(ctx, base)
 		if err != nil {
 			return "", err
 		}

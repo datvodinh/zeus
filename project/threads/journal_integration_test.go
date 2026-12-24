@@ -172,7 +172,7 @@ func TestAThreadGoesFromOneCoreToTheOtherAndBack(t *testing.T) {
 	c := w.durably("m2")
 	w.online.Remove(old)
 	w.message(th, "In blue")
-	same(t, "its runs so far had no journal", c.l.told(t), "past: Earlier in this thread: The page is made.", "human: In blue")
+	same(t, "its runs so far had no journal", c.l.told(t), "goal: Earlier in this thread: The page is made.", "human: In blue")
 	for c.hear() {
 	}
 	c.say("It is blue.")
@@ -235,11 +235,14 @@ func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
 	c.log[len(c.log)-1].Over.Waits = []string{"c1"}
 	c.post(100, true)
 
-	first, answer := c.run, make(chan string)
+	first, asked, answer := c.run, make(chan struct{}), make(chan string)
 	ask := func(run string, do func(context.Context) (string, error)) (*pb.AgentToolResult, error) {
 		return w.side.Journals.Call(w.ctx, th, run, "c1", call.N, do)
 	}
-	go func() { _, _ = ask(first, func(context.Context) (string, error) { return <-answer, nil }) }()
+	go func() {
+		_, _ = ask(first, func(context.Context) (string, error) { close(asked); return <-answer, nil })
+	}()
+	<-asked
 	c.leave("")
 	c.post(100, true)
 	if th := w.thread(th); th.InTurn || len(c.l.assigned()) != 1 {
@@ -347,6 +350,28 @@ func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
 	if err != nil || len(j.Mail) != 1 || j.Mail[0].Id != id {
 		t.Errorf("what waits for the agent: %v, %v", j.Mail, err)
 	}
+}
+
+// Bug: a thread that waited for a limit stayed paused after the reset when the project's side was started again before
+// that.
+func TestAThreadGoesOnAtTheResetAlsoAfterARestart(t *testing.T) {
+	w := durableWorld(t)
+	w.inBetween(side.Config{Core: 1})
+	th, c := w.agentAtWork()
+	w.side.Hub.UsageReport(w.ctx, &pb.UsageReport{Run: c.run, Usage: &pb.Usage{
+		Login: "claude-code:subscription", Provider: "anthropic", Status: "limited", ResetsMs: time.Now().Add(time.Second).UnixMilli(),
+	}})
+	c.end("limited")
+	c.post(100, true)
+	w.stopped(side.Config{Core: 1}, 0, func() {})
+	ctx, stop := context.WithCancel(w.ctx)
+	defer stop()
+	w.side.Start(ctx)
+	w.side.MachineOnline(w.ctx, c.d)
+	if th := w.thread(th); th.State != "paused" {
+		t.Fatalf("before the reset the thread is %s", th.State)
+	}
+	until(t, "the thread goes on", func() bool { return w.thread(th).InTurn && len(w.runs(th)) == 2 })
 }
 
 func TestStopIsRefusedWhenNothingRuns(t *testing.T) {

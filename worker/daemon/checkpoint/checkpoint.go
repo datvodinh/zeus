@@ -39,6 +39,8 @@ type Meta struct {
 	// Pushed: the work is on origin under this branch instead of in the bundle.
 	Pushed  string   `json:"pushed,omitempty"`
 	Dropped []string `json:"dropped,omitempty"`
+	// Line is the last line of the agent's journal whose work is in it for sure; 0 without a journal.
+	Line uint64 `json:"line,omitempty"`
 	// What the work changes against the base.
 	Files     int32 `json:"changed_files,omitempty"`
 	Additions int32 `json:"additions,omitempty"`
@@ -157,8 +159,8 @@ func historyNamesSecret(dir, base, head string) bool {
 	return false
 }
 
-// Save writes the archive of the work folder to w.
-func Save(dir, thread, repo string, sc Scanner, w io.Writer) (Meta, error) {
+// Save writes the archive of the work folder to w, as it is after a line of the agent's journal.
+func Save(dir, thread, repo string, line uint64, sc Scanner, w io.Writer) (Meta, error) {
 	gz := gzip.NewWriter(w)
 	tw := tar.NewWriter(gz)
 	var m Meta
@@ -167,7 +169,7 @@ func Save(dir, thread, repo string, sc Scanner, w io.Writer) (Meta, error) {
 		if err != nil {
 			return meta, err
 		}
-		m, m.Repo = meta, repo
+		m, m.Repo, m.Line = meta, repo, line
 		ref := "refs/checkpoints/" + thread
 		if _, err := git(dir, nil, "update-ref", ref, wip); err != nil {
 			return m, err
@@ -197,10 +199,13 @@ func Save(dir, thread, repo string, sc Scanner, w io.Writer) (Meta, error) {
 			return m, err
 		}
 	} else {
-		m = Meta{Kind: "files"}
+		m = Meta{Kind: "files", Line: line}
 		var files []string
 		err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-			if err != nil {
+			switch {
+			case d != nil && errors.Is(err, fs.ErrNotExist):
+				return nil // it was removed by now
+			case err != nil:
 				return err
 			}
 			if d.IsDir() && d.Name() == ".git" {
@@ -225,7 +230,7 @@ func Save(dir, thread, repo string, sc Scanner, w io.Writer) (Meta, error) {
 			return m, err
 		}
 		for _, rel := range files {
-			if err := addFile(tw, filepath.Join(dir, filepath.FromSlash(rel)), "files/"+rel); err != nil {
+			if err := addFile(tw, filepath.Join(dir, filepath.FromSlash(rel)), "files/"+rel); err != nil && !errors.Is(err, fs.ErrNotExist) {
 				return m, err
 			}
 		}
@@ -284,14 +289,25 @@ func addFile(tw *tar.Writer, p, name string) error {
 	if err := tw.WriteHeader(&tar.Header{Name: name, Mode: int64(st.Mode().Perm()), Size: st.Size(), Typeflag: tar.TypeReg, ModTime: st.ModTime()}); err != nil {
 		return err
 	}
-	_, err = io.Copy(tw, f)
+	// What is added to it by now is not in it.
+	_, err = io.CopyN(tw, f, st.Size())
 	return err
 }
 
 // Restore puts the archive's work into dir and notes that it is the work of the checkpoint id. For git work, src is this
 // computer's checkout of the repo; dir becomes a worktree of it on the thread's branch with the work uncommitted, as it was.
-func Restore(r io.Reader, dir, src, thread, id string) (Meta, error) {
+// An archive that is not whole changes nothing.
+func Restore(r io.ReadSeeker, dir, src, thread, id string) (Meta, error) {
 	gz, err := gzip.NewReader(r)
+	if err == nil {
+		_, err = io.Copy(io.Discard, gz) //nolint:gosec // G110: as below
+	}
+	if err == nil {
+		_, err = r.Seek(0, io.SeekStart)
+	}
+	if err == nil {
+		err = gz.Reset(r)
+	}
 	if err != nil {
 		return Meta{}, err
 	}

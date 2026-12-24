@@ -21,6 +21,7 @@ import (
 	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/link"
+	"example.com/app/worker/daemon/utils/again"
 	"example.com/app/worker/daemon/workplace"
 )
 
@@ -81,7 +82,7 @@ func New(cfg Config, log *slog.Logger, places *workplace.Places, l *link.Link) *
 		cfg.Limits = usual(log)
 	}
 	if cfg.Beat == 0 {
-		cfg.Beat = time.Second / 2
+		cfg.Beat = again.Beat
 	}
 	if cfg.Reads == nil {
 		cfg.Reads = adapters.Reads
@@ -107,6 +108,8 @@ func usual(log *slog.Logger) agent.Limits {
 }
 
 func (s *Service) beats(n int) time.Duration { return time.Duration(n) * s.cfg.Beat }
+
+func (s *Service) pace() again.Pace { return again.Pace(s.cfg.Beat) }
 
 func (s *Service) journals() string { return filepath.Join(s.cfg.Dir, "agents.db") }
 func (s *Service) boxes() string    { return filepath.Join(s.cfg.Dir, "boxes") }

@@ -6,15 +6,13 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -24,7 +22,12 @@ func (s *Hub) RunAccepted(ctx context.Context, d *computers.Machine, a *pb.RunAc
 	if err != nil {
 		return err
 	}
-	if r.State == "finished" || r.State == "failed" {
+	free := s.alone(r.ThreadID)
+	defer free()
+	if r, err = s.host.OwnRun(ctx, d, a.Run); err != nil {
+		return err
+	}
+	if isOver(r) {
 		return wire.Errf("conflict", "run already ended")
 	}
 	if a.NativeSession != "" {
@@ -43,7 +46,7 @@ func (s *Hub) RunAccepted(ctx context.Context, d *computers.Machine, a *pb.RunAc
 	if err != nil {
 		return err
 	}
-	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name())}}})
+	s.emitRun(ctx, r, d.Name())
 	s.sendHeld(ctx, d, r.ID)
 	if r.Core == durable {
 		s.sendMail(ctx, r)
@@ -223,14 +226,21 @@ func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t
 // afterRunEvents keeps the thread in step with a run that has no journal.
 func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
 	t, ends, err := s.follow(ctx, r, evs)
-	if err != nil {
+	if err != nil || len(ends) == 0 {
 		return
 	}
+	free := s.alone(t.ID)
+	tell := s.turnsOver(ctx, r, t, ends)
+	free()
+	tell()
+}
+
+func (s *Hub) turnsOver(ctx context.Context, r store.Run, t store.Thread, ends []string) (tell func()) {
 	done, reason := false, ""
 	for _, why := range ends {
 		if why == "limited" {
 			s.limited(ctx, r, t)
-			return
+			return func() {}
 		}
 		ts := s.turnOf(r.ID)
 		ts.mu.Lock()
@@ -243,95 +253,83 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 		ts.mu.Unlock()
 		done, reason = !more, why
 	}
-	if done {
-		s.turnDone(ctx, r, t, r.ID, reason)
+	if !done {
+		return func() {}
 	}
-}
-
-// limited: the sign-in or key the run was on ran out mid-turn. The thread pauses until the reset and then resumes
-// in the same session; nothing else is tried in its place.
-func (s *Hub) limited(ctx context.Context, r store.Run, t store.Thread) {
-	if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "limit"}}})
-	}
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
-	_, _ = s.SetRunState(ctx, r.ID, "finished")
-	u, err := s.q.GetUsage(ctx, r.Harness+":"+s.runOn(ctx, r))
-	reset := time.Now().Add(time.Hour)
-	if err == nil && u.ResetsAt.Valid {
-		reset = u.ResetsAt.Time
-	}
-	s.Move(ctx, t.ID, "paused", "Waiting for the limit reset at "+reset.Format("15:04"), "It goes on by itself when the limit resets")
-	time.AfterFunc(time.Until(reset)+time.Second, func() { s.ReplacePaused(context.Background()) })
-}
-
-// runOn is what a run is on, subscription or api_key: what its computer said with its usage, else what that
-// computer's daemon found for the harness (a key in its environment is api_key).
-func (s *Hub) runOn(ctx context.Context, r store.Run) string {
-	if v, ok := s.runLogin.Load(r.ID); ok && v == "api_key" {
-		return "api_key"
-	} else if ok {
-		return "subscription"
-	}
-	if m, err := s.q.GetMachine(ctx, pgval.Text(r.MachineID)); err == nil {
-		if computers.SignIn(computers.FactsOf(m).SignIns, r.Harness).GetKind() == "api_key" {
-			return "api_key"
-		}
-	}
-	return "subscription"
+	return s.turnDone(ctx, r, t, r.ID, reason)
 }
 
 // turnDone: the agent finished its turn, in the run by. The thread is idle (between turns) until someone writes to it;
-// it is done only when resolved.
-func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, by, reason string) {
+// it is done only when resolved. tell has everyone else hear of it, once the thread is free.
+func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, by, reason string) (tell func()) {
 	// A turn cut short by pause, resolve or a move belongs to a run we already ended; the thread keeps its state.
-	if cur, err := s.q.GetRun(ctx, r.ID); err == nil && (cur.State == "finished" || cur.State == "failed") && reason != "exit" {
-		return
+	if cur, err := s.q.GetRun(ctx, r.ID); err == nil && isOver(cur) {
+		return func() {}
 	}
 	if cur, err := s.q.GetThread(ctx, t.ID); err == nil && (cur.State == "paused" || cur.State == "done") {
-		return
+		return func() {}
 	}
-	proposals := s.Memory.TakeProposals(by)
-	summary := s.LastAgentText(ctx, t.ID, by)
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
-	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, by), false)
-	state, kind := "", "thread.idle"
-	var ended bool
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, by)})
+	t, err := endTurn(ctx, s.q, t.ID, s.afterTurn(ctx, t, reason))
+	if err != nil {
+		return func() {}
+	}
+	return s.turnEnded(ctx, r, t, by)
+}
+
+// afterTurn is the state of a thread when a turn of it ended for that reason.
+func (s *Hub) afterTurn(ctx context.Context, t store.Thread, reason string) string {
 	switch {
 	case reason == "error":
-		state, kind = "failed", "thread.failed"
-		t, ended = s.Move(ctx, t.ID, state, "", "")
+		return "failed"
 	case t.Harness == "script":
-		// A script has no conversation to come back to: its run is the whole thread.
-		state, kind = "done", "thread.done"
-		t, ended = s.Move(ctx, t.ID, state, "", "")
-	default:
-		nt, err := s.q.EndTurn(ctx, store.EndTurnParams{ID: t.ID, State: s.IdleState(ctx, t.ID)})
-		if t, ended = nt, err == nil; ended {
-			s.EmitState(ctx, t)
-		}
+		return "done" // it has no conversation to come back to: its run is the whole thread
 	}
-	if !ended {
-		return
+	return s.IdleState(ctx, t.ID)
+}
+
+// endTurn has a thread be in the state after a turn. No row comes back for one that was put to rest meanwhile.
+func endTurn(ctx context.Context, q *store.Queries, id, state string) (store.Thread, error) {
+	if rests(state) {
+		return q.MoveThread(ctx, store.MoveThreadParams{ID: id, State: state, InTurn: pgtype.Bool{Valid: true}})
 	}
+	return q.EndTurn(ctx, store.EndTurnParams{ID: id, State: state})
+}
+
+// turnEnded shows the apps that a thread's turn is over, and tell says it to everyone else.
+func (s *Hub) turnEnded(ctx context.Context, r store.Run, t store.Thread, by string) (tell func()) {
+	kind := "thread.idle"
+	if rests(t.State) {
+		kind = "thread." + t.State
+	}
+	proposals, summary := s.Memory.TakeProposals(by), s.LastAgentText(ctx, t.ID, by)
+	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, by), false)
+	s.EmitState(ctx, t)
 	s.emitFinished(ctx, t, r.ID, kind, summary)
-	s.host.SessionFinished(ctx, t, summary, true)
-	s.Schedules.ThreadEnded(ctx, t, state == "failed", false)
-	if t.Harness != "script" {
-		env := s.host.Envelope(kind, t.ID, "thread", "relay", t.Title, summary)
-		// The ids to review, space separated, so any harness can read them without parsing JSON arrays.
-		if len(proposals) > 0 {
-			env = strings.TrimSuffix(env, "}") + `,"proposals":"` + strings.Join(proposals, " ") + `"}`
+	return func() {
+		s.host.SessionFinished(ctx, t, summary, true)
+		s.Schedules.ThreadEnded(ctx, t, t.State == "failed", false)
+		if t.Harness != "script" {
+			s.wakeOf(ctx, t, by, kind, summary, proposals)
 		}
-		if s.Files != nil {
-			if fps := s.Files.RunProposals(ctx, t.ProjectID, by); len(fps) > 0 {
-				env = strings.TrimSuffix(env, "}") + `,"file_proposals":"` + strings.Join(fps, " ") + `"}`
-			}
-		}
-		s.host.Wake(ctx, t.ProjectID, kind, env)
+		// A subscription slot or machine slot just freed up.
+		go s.ReplacePaused(context.WithoutCancel(ctx))
 	}
-	// A subscription slot or machine slot just freed up.
-	go s.ReplacePaused(context.WithoutCancel(ctx))
+}
+
+// wakeOf tells the coordinator that a turn of a thread is over, with the ids of what the run by left it to review: space
+// separated, so any harness can read them without parsing JSON arrays.
+func (s *Hub) wakeOf(ctx context.Context, t store.Thread, by, kind, summary string, proposals []string) {
+	env := s.host.Envelope(kind, t.ID, "thread", "relay", t.Title, summary)
+	if len(proposals) > 0 {
+		env = strings.TrimSuffix(env, "}") + `,"proposals":"` + strings.Join(proposals, " ") + `"}`
+	}
+	if s.Files != nil {
+		if fps := s.Files.RunProposals(ctx, t.ProjectID, by); len(fps) > 0 {
+			env = strings.TrimSuffix(env, "}") + `,"file_proposals":"` + strings.Join(fps, " ") + `"}`
+		}
+	}
+	s.host.Wake(ctx, t.ProjectID, kind, env)
 }
 
 // LastAgentText is the last message of a run.
@@ -397,71 +395,89 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 	if err != nil {
 		return err
 	}
-	if r.State == "finished" || r.State == "failed" {
-		return nil
+	free := s.alone(r.ThreadID)
+	tell, err := s.finished(ctx, d, f)
+	free()
+	tell()
+	return err
+}
+
+func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinish) (tell func(), err error) {
+	tell = func() {}
+	r, err := s.host.OwnRun(ctx, d, f.Run)
+	if err != nil {
+		return tell, err
 	}
-	defer s.batches.Delete(r.ID)
-	state := f.State
-	if state != "failed" {
-		state = "finished"
+	if err := s.letGo(ctx, r); err != nil || isOver(r) {
+		return tell, err
 	}
-	if r.Core == durable {
-		f.Summary = s.LastAgentText(ctx, r.ThreadID, r.ID)
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return tell, err
 	}
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: f.Summary, Native: f.NativeSession})
-	r, err = s.SetRunState(ctx, r.ID, state)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil // it was ended here meanwhile
-	} else if err != nil {
-		return err
-	}
-	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name())}}})
 	for _, o := range f.Outputs {
 		if o.Id == "" {
 			o.Id = ids.New("out")
 		}
 		s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
 	}
-	t, err := s.q.GetThread(ctx, r.ThreadID)
-	if err != nil {
-		return nil
+	end := runEnd{state: "finished", summary: f.Summary, native: f.NativeSession}
+	if f.State == "failed" {
+		end.state = "failed"
 	}
-	goesOn := !rests(t.State) && (state != "failed" || s.Journals.Began(ctx, t.ID, r.ID))
-	fails := state == "failed" && (t.State == "working" || r.Core == durable && !rests(t.State))
-	if fails {
-		t, fails = s.Move(ctx, t.ID, "failed", f.Error, "")
+	if r.Core == durable {
+		end.summary = s.LastAgentText(ctx, r.ThreadID, r.ID)
 	}
-	if fails {
-		s.emitFinished(ctx, t, r.ID, "thread.failed", f.Error)
-		s.Schedules.ThreadEnded(ctx, t, true, true)
-		if t.Harness != "script" {
-			s.host.Wake(ctx, t.ProjectID, "thread.failed", s.host.Envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
-		}
-	}
-	// Messages that were waiting for this run start the next one.
-	if held := s.takeHeld(ctx, r.ID); len(held) > 0 && t.State != "paused" && t.State != "done" {
-		for _, in := range held {
-			s.Deliver(context.WithoutCancel(ctx), t.ID, in.text, in.trust, in.steer)
-		}
-		return nil
-	}
+	failed := end.state == "failed"
 	s.mu.Lock()
-	again := s.release[r.ID] && t.State == "working"
+	again := s.release[r.ID] && t.State == "working" && !failed
 	delete(s.release, r.ID)
 	s.mu.Unlock()
 	// What the agent has not heard yet starts its next stay. One that failed before it could hear anything is not
 	// tried again by itself.
-	if again || goesOn && s.waits(ctx, r) {
-		s.placeMu.Lock()
-		s.Place(context.WithoutCancel(ctx), t, nil, s.goOn(ctx, t))
-		s.placeMu.Unlock()
-		return nil
+	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && s.waits(ctx, r)
+	fails := failed && (t.State == "working" || r.Core == durable && !rests(t.State))
+	ends := !failed && !goesOn && t.InTurn && (t.State == "working" || t.State == "needs_you")
+	idle := s.afterTurn(ctx, t, "exit")
+	var held []input // what waited for this run starts the next one
+	r, err = s.endRun(ctx, r, end, func(q *store.Queries) (err error) {
+		if held, err = takeHeld(ctx, q, r.ID); err != nil {
+			return err
+		}
+		if ends = ends && len(held) == 0; ends {
+			t, err = endTurn(ctx, q, t.ID, idle)
+		} else if fails {
+			t, err = q.MoveThread(ctx, store.MoveThreadParams{ID: t.ID, State: "failed", Reason: f.Error, InTurn: pgtype.Bool{Valid: true}})
+		}
+		return err
+	})
+	if err != nil {
+		return tell, err
 	}
-	if state != "failed" && t.InTurn && (t.State == "working" || t.State == "needs_you") {
-		s.turns.Delete(r.ID)
-		s.turnDone(ctx, r, t, r.ID, "exit")
-		return nil
+	s.batches.Delete(r.ID)
+	s.turns.Delete(r.ID)
+	s.emitRun(ctx, r, d.Name())
+	if fails {
+		s.EmitState(ctx, t)
+		s.emitFinished(ctx, t, r.ID, "thread.failed", f.Error)
+		tell = func() {
+			s.Schedules.ThreadEnded(ctx, t, true, true)
+			if t.Harness != "script" {
+				s.host.Wake(ctx, t.ProjectID, "thread.failed", s.host.Envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
+			}
+		}
 	}
-	go s.ReplacePaused(context.WithoutCancel(ctx))
-	return nil
+	switch {
+	case len(held) > 0 && t.State != "paused" && t.State != "done":
+		for _, in := range held {
+			s.deliver(context.WithoutCancel(ctx), t, in)
+		}
+	case goesOn:
+		s.place(context.WithoutCancel(ctx), t, nil, s.goOn(ctx, t))
+	case ends:
+		return s.turnEnded(ctx, r, t, r.ID), nil
+	default:
+		go s.ReplacePaused(context.WithoutCancel(ctx))
+	}
+	return tell, nil
 }

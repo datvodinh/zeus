@@ -104,8 +104,9 @@ lost. A run no computer holds is cancelled, but only once every computer that ho
 run is not its own (`homes.Whose`). The broker remembers no owner across a restart, so right after one, or while a
 project's computer is away, nobody can say whose a run is: it is left to work, and a later heartbeat decides. A
 computer you removed is not waited for. Until its project's computer is back, such a run's steps that ask the
-project's rules are refused and its events wait in the daemon's spool. When
-a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
+project's rules are refused and its events wait in the daemon's spool. When a computer stays away too long the broker
+tells every such computer (`machine.lost`), and each moves its own runs. Every mirror names it from then on too, so one
+that was not there in that moment, or was stopped in the middle of it, moves them later.
 The coordinator turns a heartbeat lists go the same way: each computer hears of those of its own projects, and of the
 ones nobody is found for now. What a run or such a turn sends is `unavailable`, with reason `away`, while its project's
 computer may only be away, so that its own computer keeps it and tries again, and `not_found` once no computer holds

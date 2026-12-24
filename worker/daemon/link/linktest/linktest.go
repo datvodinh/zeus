@@ -85,17 +85,20 @@ func (b *Broker) serve(_ context.Context, req *pb.Request) (*pb.Response, error)
 	case b.seen <- struct{}{}:
 	default:
 	}
-	if ev := req.GetRunEvents(); ev != nil {
-		upto := ev.GetFirstDseq() + uint64(len(ev.GetEvents())) - 1
-		if b.Ack != nil {
-			upto = b.Ack(ev)
-		}
-		return &pb.Response{Ok: true, Result: &pb.Response_RunEventsAck{RunEventsAck: &pb.RunEventsAck{UptoDseq: upto}}}, nil
-	}
+	ev := req.GetRunEvents()
 	if answer != nil {
-		return answer(req)
+		if res, err := answer(req); err != nil || ev == nil {
+			return res, err
+		}
 	}
-	return nil, nil
+	if ev == nil {
+		return nil, nil
+	}
+	upto := ev.GetFirstDseq() + uint64(len(ev.GetEvents())) - 1
+	if b.Ack != nil {
+		upto = b.Ack(ev)
+	}
+	return &pb.Response{Ok: true, Result: &pb.Response_RunEventsAck{RunEventsAck: &pb.RunEventsAck{UptoDseq: upto}}}, nil
 }
 
 // Answers changes what it answers from now on.

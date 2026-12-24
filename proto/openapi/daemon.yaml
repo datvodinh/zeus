@@ -157,7 +157,7 @@ paths:
         - name: X-Checkpoint-Meta
           in: header
           required: true
-          description: 'Base64 of JSON: kind (git or files), pushed, dropped, changed_files, additions, deletions'
+          description: 'Base64 of JSON: kind (git or files), pushed, dropped, changed_files, additions, deletions, line (the last one in the journal of the thread''s agent whose work this has; 0 for an agent without one)'
           schema:
             type: string
       requestBody:
@@ -187,7 +187,7 @@ paths:
         - $ref: "#/components/parameters/Run"
       responses:
         "200":
-          description: The checkpoint
+          description: The checkpoint. One that ends before its Content-Length did not come whole
           content:
             application/gzip: {}
         default:

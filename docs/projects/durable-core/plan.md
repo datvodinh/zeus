@@ -50,7 +50,7 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 | P2 | **The keeper.** `daemon keep`: hosts a harness adapter, its tool socket, its way out and its SSH agent; numbered records, orders with ids; a control group on Linux, a session on macOS, a job on Windows | T.7 to T.13 pass on Linux, macOS and Windows |
 | P3 | **What a stay has on its computer** comes out of `runner`: folder, lease, env file, project files, way out, sign-in, desktops, briefs, tools, checkpoints, used by both cores | The daemon's tests and the end-to-end suite pass, unchanged |
 | P4 | **Threads on the new core.** The journal in SQLite, the loop, the mailbox (`agent_mail`), the copy of the lines (`agent_lines`), the wire, the switch per project | The whole Go and web end-to-end suite passes with the new core on; T.14 to T.24 pass |
-| P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry, and a folder that goes on from its newest work | T.25 to T.29, T.49 and T.50 pass |
+| P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry, a folder that goes on from its newest work, and one place that says where a thread runs | T.25 to T.29 and T.49 to T.54 pass |
 | P6 | **At once.** What a stay asks for comes with its assignment; a program is opened before its folder's slow parts where it can be; an update no longer waits for agents | T.30 to T.32 pass; the timings of `mise run perf` are in this plan |
 | P7 | **The coordinator** on the new core | T.33 to T.37 pass; its end-to-end tests pass with the new core on |
 | P8 | **Commands that outlive the harness.** The keeper owns the commands of a harness that lets it (Claude Code, OpenCode) | T.38 and T.39 pass |
@@ -102,7 +102,7 @@ Found by the stories. Each is a rule of the part that is named.
 | Daemon | A box is heard to its last record before the agent is told that it is lost, and before it is told that it was found again |
 | Daemon | When it starts it ends and removes every box but the last one of the journal. A box that cannot be opened is over: it is ended, heard to its end, lost, and removed. What is open is told to the agent (`Found`) only for a box that another daemon made |
 | Daemon | An older stay on the same computer ends first, its box heard to the end, and only then the next one begins; again and again while the disk is full |
-| Daemon | A folder goes back to what the journal says when a stay begins `Fresh`: another computer went on, so what was done here since is not the agent's |
+| Daemon | A folder goes on from the newest work that was saved, when that is another computer's. Its own folder is never put back to an older save of its own. An agent whose files lack something that its journal says was done is told so before it goes on ([P5](#p5-one-handoff)) |
 | Daemon | The project's files are written out before a turn is given, staged when it ended, and a checkpoint follows |
 | Daemon | `Prepare` always ends in `Ready`, and a `Shut` in `Lost`. Lines that did not arrive are sent again with `Online`. When a stay cannot begin, the project side is asked for it again |
 | Daemon | A call that is carried out on this computer and cannot be made twice, and that this daemon did not hear itself (`Call.Old`), is answered with "nobody knows whether this was done: look first" |
@@ -268,6 +268,51 @@ call can turn back; what a tool says has the name of the variable.
 unless its own `AGENT_CORE` is 0. `DAEMON_AGENT_LIMITS` changes the limits of [P1](#p1-the-core) for an end-to-end
 test, as JSON in milliseconds.
 
+### P5: one handoff
+
+A move is a new stay on another computer, and so is a switch of harness, on the same computer or another one. A switch
+of model is an item (`model`). There is one way to hand an agent over, and it is always the same: the old stay ends,
+its computer brings what is not here yet, and the next stay begins with the journal and the newest work.
+
+```mermaid
+sequenceDiagram
+  participant A as Computer that has the agent
+  participant P as Project side
+  participant B as Next computer
+  P->>P: the run is over, the next one is made and waits
+  P->>A: RunCancel
+  A->>P: the last lines of the journal
+  A->>P: the work folder as it is after them
+  A->>P: RunFinish: nothing more comes
+  P->>B: RunAssigned, with the journal and the newest work
+```
+
+| When | What happens |
+| --- | --- |
+| The computer that has the agent is there | The next run is made at once and stays `queued` until that computer says that its stay is over: with that it has brought the last lines, and after them the work folder (`Hub.give`, `Hub.letGo`) |
+| That computer is away, goes away, or takes longer than a minute | The next run begins with what is here. A heartbeat of either of the two looks again |
+| It knows nothing of the stay any more | Two heartbeats without it let the agent go |
+| The next stay is on the same computer | It waits for nothing: journal and folder are there |
+| A folder is saved | after each turn, and when a stay is over also in the middle of one, but only once the project side has the lines up to it. It is sent again until it is kept, by the next daemon too (`agents/saves.go`). One that is refused, as one that is too large, is not sent again before more was done |
+| Saves arrive in any order | The newest is that of the thread's last run, and of one run that after the later line of the journal: each says after which line it was made (`line` in the checkpoint's description) |
+| It cannot be fetched whole | It is fetched again, ten times in two minutes, not counting the time in which the project side is away |
+| The files are older than the journal, or could not be restored | The agent is told so once, as an item of ours, before it goes on |
+| A turn was cut off | The next program gets the turn again, with all that was said and done in it, and hears why it was cut off |
+
+One place says where a thread runs, and that holds for both cores:
+
+| What can happen | Rule |
+| --- | --- |
+| You do something in the moment a computer speaks, goes away or is given up | Whoever gives a thread a run, moves or ends that, or puts the thread to rest has the thread for itself meanwhile (`Hub.alone`). What others are told of it comes after |
+| The project side is stopped in the middle | How a run begins or ends and what becomes of its thread is one transaction, and so is a message or a new model with what the agent is told of it. A thread with something to do and no run is found and placed, every 20 seconds (`Hub.PlaceStrays`) |
+| It is stopped right after | At its start it shows the apps each thread that they were last shown otherwise (`Hub.ShowThreads`), and waits for the limits that threads wait for (`Hub.AwaitResets`) |
+| A computer is gone for good | Each mirror of the broker names the computers that have been away for `-move-after`, so a restart in that minute does not lose it (`Side.StayAway`) |
+
+Left as it is: what follows once from a thread's new state (the coordinator's wake, a schedule's end, a thread that
+asked another one) is lost when the project side is stopped right after it. P7 stores it with the state. What a turn
+that is cut off by a move changed in the project's own files stays on its computer: only a turn that ended sends them.
+Work over 200 MB goes to its branch once, so a later move starts from that.
+
 ### Later stages
 
 | Stage | Starts when | First to settle |
@@ -327,7 +372,11 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.28 | P5 | The limit resets: the thread goes on with what was open | `TestTheLimitResets` |
 | T.29 | P5 | Retry goes on where it stopped | `TestRetryGoesOn` |
 | T.49 | P5 | Saved work that could not be fetched because a connection broke is fetched again | `TestSavedWorkIsFetchedAgain` |
-| T.50 | P5 | Whichever save of a folder ends last and whenever a daemon ends, a thread goes on from its newest work | `TestTheNewestWorkIsWhatGoesOn` |
+| T.50 | P5 | Whichever save of a folder ends last and whenever a daemon ends, a thread goes on from its newest work | `TestTheNewestWorkIsWhatGoesOn`, `TestNothingDoneIsLeftBehind`, `TestAThreadGoesOnWithItsNewestWork` |
+| T.51 | P5 | A thread that leaves a computer in the middle of a turn takes all of its work along | `TestAThreadTakesItsNewestWorkAlong` |
+| T.52 | P5 | Whatever you do in the moment a computer speaks, goes away or is given up, a thread is where its agent is | `TestAThreadIsWhereItsAgentIs`, `TestAPersonAndAComputerAtOnce` |
+| T.53 | P5 | Whenever the project side is stopped in the middle of something, everything goes on once there is another | `TestTheProjectsSideIsStoppedInTheMiddle` |
+| T.54 | P5 | A computer that is gone for good is missed, also when the broker or the project's computer was started again since | `TestAComputerThatIsGoneForGoodIsMissed` in `e2e/go/threads`, `TestEveryProjectKnowsWhichComputersStayAway` |
 | T.30 | P6 | A thread's program starts without waiting for the broker | `TestAThreadStartsAtOnce` |
 | T.31 | P6 | An update is taken while agents work, and they do not notice | `TestAnUpdateWhileAgentsWork` in `e2e/go/onhost` |
 | T.32 | P6 | An update that does not hold goes back, and the agents still work | `TestAnUpdateThatFailsWhileAgentsWork` |

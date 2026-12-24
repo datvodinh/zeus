@@ -10,7 +10,9 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
+	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/link/linktest"
@@ -87,6 +89,36 @@ func TestACheckpointTheBrokerRefusesIsNotSentAgain(t *testing.T) {
 	}
 }
 
+// An archive can be large, so it is not sent again and again to a project side that is away. Once that is back it is.
+func TestAnArchiveWaitsForAProjectSideThatIsAway(t *testing.T) {
+	t.Parallel()
+	s := &vault{status: http.StatusServiceUnavailable}
+	asked := 0
+	b := &linktest.Broker{HTTP: s, Answer: func(*pb.Request) (*pb.Response, error) {
+		if asked++; asked < 30 {
+			return nil, &wire.Error{Code: "unavailable", Reason: "away"}
+		}
+		if n := len(s.all()); n != 1 {
+			t.Errorf("%d uploads while nobody is there", n)
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.status = 0
+		return nil, nil
+	}}
+	p := newPlaces(t, b, Config{Beat: time.Millisecond}).Open(assigned("r1", "codex"), Stream{})
+	p.cwd = t.TempDir()
+	write(t, filepath.Join(p.cwd, "notes.txt"), "what was done")
+	w, err := p.Save(7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Drop()
+	if err := w.Send(t.Context()); err != nil || len(s.all()) != 2 {
+		t.Errorf("%d uploads: %v", len(s.all()), err)
+	}
+}
+
 // pushing is a run on a worktree of a clone, with work in it, whose broker keeps checkpoints in s.
 func pushing(t *testing.T, s *vault) (*Place, string) {
 	t.Helper()
@@ -103,7 +135,9 @@ func TestPushingABranchPutsTheWorkOnOriginAndUploadsOnlyAPointerToIt(t *testing.
 	t.Parallel()
 	s := &vault{}
 	p, origin := pushing(t, s)
-	p.PushBranch(t.Context(), &pb.RunPushBranch{Run: "r1", Branch: "wip/th_r1"}, opened(t, p))
+	if err := p.PushBranch(t.Context(), &pb.RunPushBranch{Run: "r1", Branch: "wip/th_r1"}, opened(t, p), 7); err != nil {
+		t.Fatal(err)
+	}
 	if got := git(t, origin, "show", "wip/th_r1:work.txt"); got != "too big to carry" {
 		t.Fatalf("origin's branch holds %q", got)
 	}
@@ -112,7 +146,7 @@ func TestPushingABranchPutsTheWorkOnOriginAndUploadsOnlyAPointerToIt(t *testing.
 		t.Fatalf("%d uploads, want one", len(puts))
 	}
 	up := puts[0]
-	if up.path != "PUT /v1/checkpoints/r1" || up.meta.Pushed != "wip/th_r1" || up.meta.Repo != "web" || up.meta.Kind != "git" {
+	if up.path != "PUT /v1/checkpoints/r1" || up.meta.Pushed != "wip/th_r1" || up.meta.Line != 7 || up.meta.Repo != "web" || up.meta.Kind != "git" {
 		t.Fatalf("upload = %s, meta %+v", up.path, up.meta)
 	}
 	if bytes.Contains(up.body, []byte("too big to carry")) || len(up.body) > 4096 {
@@ -125,9 +159,9 @@ func TestABranchThatCannotBePushedUploadsNothing(t *testing.T) {
 	s := &vault{}
 	p, _ := pushing(t, s)
 	git(t, p.cwd, "config", "remote.origin.pushurl", filepath.Join(t.TempDir(), "nowhere"))
-	p.PushBranch(t.Context(), &pb.RunPushBranch{Run: "r1", Branch: "wip/th_r1"}, opened(t, p))
-	if n := len(s.all()); n != 0 {
-		t.Fatalf("%d uploads for work that is not on origin", n)
+	err := p.PushBranch(t.Context(), &pb.RunPushBranch{Run: "r1", Branch: "wip/th_r1"}, opened(t, p), 7)
+	if n := len(s.all()); n != 0 || err == nil {
+		t.Fatalf("%d uploads for work that is not on origin, and the error %v", n, err)
 	}
 }
 
