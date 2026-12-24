@@ -10,11 +10,6 @@ extension AppCase {
     func dismissSheet() { leave() }
     func back() { leave() }
     func hideKeyboard() { keyboardAway() }
-    func landscape() {
-        #if os(iOS)
-            if wide { XCUIDevice.shared.orientation = .landscapeLeft }
-        #endif
-    }
     func seed() async throws {
         _ = try await broker.project("Billing web")
         _ = try await broker.project("Docs site")

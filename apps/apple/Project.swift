@@ -52,8 +52,8 @@ let appInfo: [String: Plist.Value] = [
     "NSAppTransportSecurity": ["NSAllowsLocalNetworking": true],
     // The chat composer's + takes a photo to send; live screens only play video and never turn the camera on.
     "NSCameraUsageDescription": "The camera is on only while you take a photo to send in a chat.",
-    // The composer's + shows your recent photos to pick from.
-    "NSPhotoLibraryUsageDescription": "Your recent photos show in the chat's + so you can send them.",
+    // The chat composer's + picks photos to send, through the system's own picker.
+    "NSPhotoLibraryUsageDescription": "The photos you pick are sent in the chat.",
     // Dictation in the chat composer.
     "NSMicrophoneUsageDescription": "The microphone is on only while you dictate a message.",
     "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into the message you send.",

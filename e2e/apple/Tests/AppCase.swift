@@ -309,6 +309,13 @@ class AppCase: XCTestCase {
         all("thread-card").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }
 
+    /// iPad: turned on its side, as it stands on a desk.
+    func landscape() {
+        #if os(iOS)
+            if wide { XCUIDevice.shared.orientation = .landscapeLeft }
+        #endif
+    }
+
     /// The photo library prompt the composer's + asks once: full access.
     func allowPhotos() {
         #if os(iOS)
