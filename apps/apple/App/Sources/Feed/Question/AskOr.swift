@@ -62,7 +62,7 @@ struct AskOr<Asking: View, Box: View>: View {
 }
 
 extension AnyTransition {
-    fileprivate static var dock: AnyTransition {
+    @MainActor fileprivate static var dock: AnyTransition {
         .asymmetric(insertion: .opacity.animation(.settle.delay(0.07)), removal: .opacity.animation(.easeOut(duration: 0.06)))
     }
 }
