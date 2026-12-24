@@ -50,12 +50,13 @@ private struct PanePages: View {
             }
         }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
+        .environment(\.paneArrives, !stands)
         .modifier(Arrives(by: 0))
         .id(nav.home)
         .task(id: nav.paneShown) {
             stands = false
             guard nav.paneShown else { return }
-            try? await Task.sleep(for: .milliseconds(450))
+            try? await Task.sleep(for: .milliseconds(Int(450 * Animation.slow)))
             if !Task.isCancelled { stands = true }
         }
     }

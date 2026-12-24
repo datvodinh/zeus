@@ -4,6 +4,7 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var paneRoom: CGFloat = 380
     @Entry var titleRoom: CGFloat = 360
+    @Entry var paneArrives = false
 }
 
 struct PaneRow<Title: View, Buttons: View>: View {
@@ -58,8 +59,22 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     .offset(x: -2)
                     .padding(.leading, 15)
                     .modifier(Dims())
+                    .modifier(WithThePane(by: room))
             }
             .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    private struct WithThePane: ViewModifier {
+        @Environment(\.paneArrives) private var arrives
+        @State private var here = ProcessInfo.processInfo.environment["E2E_ROW"] != "1"
+        let by: CGFloat
+
+        func body(content: Content) -> some View {
+            content
+                .offset(x: here || !arrives ? 0 : by)
+                .opacity(here || arrives ? 1 : 0)
+                .onAppear { withAnimation(.travel) { here = true } }
         }
     }
 
