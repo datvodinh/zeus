@@ -27,14 +27,14 @@ One test run per item. Authoritative for test state. Files and commands are in t
 
 - [x] T.15 A checkout from the page is used. Result: pass, 2026-12-24.
 - [x] T.16 The paths that are refused. Result: pass, 2026-12-24.
-- [ ] T.17 A sandboxed script sees the checkout only. Result: written; this computer has no bubblewrap, so it runs in CI.
+- [x] T.17 A sandboxed script sees the checkout only. Result: pass in CI (#313), where a missing sandbox fails it, 2026-12-24.
 - [x] T.18 Desktops follow the page. Result: pass, 2026-12-24.
 - [x] T.19 The passkey to add a checkout. Result: pass, 2026-12-24.
 - [x] T.20 Checkouts on the web. Result: pass, 2026-12-24.
 
 ## P4
 
-- [ ] T.21 A setting changed from the iPhone. Result:
+- [x] T.21 A setting changed from the iPhone. Result: pass on a simulator in CI, 2026-12-24.
 - [ ] T.22 The rows on the Mac. Result:
 
 ## P5

@@ -2,7 +2,7 @@
 
 > Status, 2026-12-24: In execution. The owner answered D1 to D16 and approved the spec, the prototype and the plan on
 > 2026-12-23 (G.1 to G.3). P1 (the wire, the broker, the daemon, the passkey on Run Outside the Sandbox) is released
-> in 1.25.0. P2 (the web page), P3 (checkouts, agent desktops) and P4 (Apple) are built; P5 waits for the remote desktop's viewer.
+> in 1.25.0. P2 (the web page), P3 (checkouts, agent desktops) and P4 (Apple) are released; no worker of the server runs them yet (R.2). P5 waits for the remote desktop's viewer.
 > Scope: `proto/`, `shared/computers`, `broker/` (gateway, fleet), `worker/daemon`, `apps/pwa`, `apps/apple`, `e2e/`;
 > contract change yes (one event, one report, fields on `MachineDecide` and `Machine`); migration none (a computer's
 > facts are JSON).
