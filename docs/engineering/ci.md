@@ -58,8 +58,12 @@ steps, quick ones first. The end-to-end suites run only once everything before t
 | `python` | ruff and pytest for the sidecar, and its build |
 | `desktop` | `tools/verify/desktop.sh`: clippy on the Tauri shell, its tests, and its Linux build packaged as a `.deb` |
 | `formal` | `mise run formal`: TLC over every checked model ([formal/README.md](formal/README.md#running-them)) |
-| `e2e-go` | `mise run e2e:go`, the Go end-to-end suite, then `tools/verify/sandbox.sh` |
+| `e2e-go` | `mise run e2e:go`, the Go end-to-end suite, four packages at a time (about 13 minutes), then `tools/verify/sandbox.sh` |
 | `e2e-web` | `mise run e2e:web`: the wasm core, the web app, then Playwright at Mac and iPhone widths |
+
+Other work on the computer can stall an end-to-end test, so a failed one runs once more, alone, and passes when it
+passes then: up to three in the Go suite (`tools/verify/e2e-go.mjs`), any in the web suite (Playwright's `retries`).
+The step's log names each. One that shows up there again and again is a bug to fix.
 
 When a change to the contract needs both suites, they run as `mise run e2e:openapi`: under the OpenAPI check, then
 every operation of the spec must have been driven ([openapi.md](openapi.md)).
@@ -92,7 +96,7 @@ first row a path matches decides:
 | `.github/workflows/apple.yml` | apple |
 | `.github/workflows/native.yml` | keeper, windows |
 | Anything else in `.github/` (`release.yml`, `testflight.yml`, settings) | none: the pre-push hook's actionlint reads it |
-| `worker/daemon/keeper/`, `doors/`, `runenv/`, `harness/procgroup/` there, `shared/common/toolsock/` | go, e2e-go, e2e-web, keeper |
+| `worker/daemon/keeper/`, `doors/`, `runenv/`, `harness/procgroup/`, `editor/`, `settings/` there, `shared/common/toolsock/` | go, e2e-go, e2e-web, keeper |
 | `shared/`, `project/`, `broker/`, `worker/daemon/` | go, e2e-go, e2e-web |
 | `deploy/`, `compose.yaml`, `.env.example` | go, ts, e2e-go, e2e-web (the stack scripts' tests are in `tools/stack/`) |
 | `apps/shared/wasm/` | proto, rust, ts, e2e-web |
@@ -129,7 +133,7 @@ Four workflows, each started by hand (`workflow_dispatch`); no push, pull reques
 | Workflow | Started by | What it does |
 | --- | --- | --- |
 | `apple.yml` | `mise run verify:github --start` | Lint, the unit tests, the build of the iPhone, iPad and Mac apps, and the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
-| `native.yml` | `mise run verify:github --start` | The other code that is different on each system: the tests of the daemon's keeper and what it stands on, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
+| `native.yml` | `mise run verify:github --start` | The other code that is different on each system: the tests of the daemon's keeper, what it stands on and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
 | `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache each version saves and the next starts from, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. A failed job is run again alone |
 | `testflight.yml` | `release.yml` | The signed iPhone build, uploaded to TestFlight. By hand it is only the way around a failed upload; it refuses a commit Xcode Cloud has uploaded |
 

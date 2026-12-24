@@ -129,6 +129,9 @@ function runStep(root, logs, lane, [name, command], at) {
   const took = minutes(Date.now() - started);
   if (r.status === 0) {
     console.log(`verify[${lane}]: ${name}, ok (${took})`);
+    for (const line of readFileSync(log, "utf8").split("\n"))
+      if (/^Passed on the second try|^\s+\d+ flaky/.test(line))
+        console.log(`verify[${lane}]: ${line.trim()} (${log})`);
     return true;
   }
   const tail = readFileSync(log, "utf8").trimEnd().split("\n").slice(-60).join("\n");

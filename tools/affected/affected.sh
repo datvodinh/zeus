@@ -20,7 +20,7 @@ lanes_of() {
     .github/workflows/apple.yml) row="apple" ;;
     .github/workflows/native.yml) row="keeper windows" ;;
     .github/*) ;;
-    worker/daemon/keeper/*|worker/daemon/doors/*|worker/daemon/runenv/*|worker/daemon/harness/procgroup/*|shared/common/toolsock/*)
+    worker/daemon/keeper/*|worker/daemon/doors/*|worker/daemon/runenv/*|worker/daemon/harness/procgroup/*|worker/daemon/editor/*|worker/daemon/settings/*|shared/common/toolsock/*)
       row="go e2e-go e2e-web keeper" ;;
     shared/*|project/*|broker/*|worker/daemon/*) row="go e2e-go e2e-web" ;;
     deploy/*|compose.yaml|.env.example) row="go ts e2e-go e2e-web" ;;

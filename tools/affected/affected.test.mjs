@@ -31,6 +31,7 @@ const TABLE = [
   ["docs/engineering/formal/Runs.tla", ["formal"]],
   ["tools/formal/check.sh", ["formal"]],
   ["worker/daemon/keeper/keeper.go", ["go", ...E2E, "keeper"]],
+  ["worker/daemon/editor/editor.go", ["go", ...E2E, "keeper"]],
   ["shared/common/toolsock/sock.go", ["go", ...E2E, "keeper"]],
   ["shared/db/db.go", ["go", ...E2E]],
   ["project/threads/threads.go", ["go", ...E2E]],

@@ -68,7 +68,8 @@ test.each<[string, S | undefined, M, string[]]>([
     ["Editor | Not set up on the server", idle],
   ],
   ["no editor there", { ...usual, editors: [] }, {}, ["Editor | Not installed", idle]],
-  ["Windows", { ...usual, editors: [] }, { os: "windows" }, ["Editor | Not available on Windows", idle]],
+  ["Windows with VS Code", { ...usual, editors: ["vscode"] }, { os: "windows" }, ["Editor | Off ⌄", idle]],
+  ["Windows without", { ...usual, editors: [] }, { os: "windows" }, ["Editor | Not installed", idle]],
   [
     "flags hold both, one time off the list",
     {
@@ -261,5 +262,13 @@ test("a path the broker refuses stays on the sheet with its words", async () => 
   await user.click(screen.getByTestId("checkout-continue"));
   await waitFor(() =>
     expect(screen.getByTestId("checkout-sheet").textContent).toContain("give the whole path"),
+  );
+});
+
+test("a Windows worker without an editor says how to install one there", async () => {
+  const { user } = await show({ ...usual, editors: [] }, { os: "windows" });
+  await user.click(await screen.findByTestId("setting-editor"));
+  expect(screen.getByTestId("editor-install").textContent).toContain(
+    "winget install Microsoft.VisualStudioCode",
   );
 });

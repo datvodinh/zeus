@@ -1,5 +1,3 @@
-//go:build !windows
-
 package editor
 
 import (
@@ -60,7 +58,7 @@ func TestTheWorkspaceNamesEachTreeByItsTitleAndLeavesOutWhatIsNotHere(t *testing
 		}
 	}
 	ro, _ := ws.Settings["files.readonlyInclude"].(map[string]any)
-	if len(ro) != 1 || ro[filepath.Join(work, "th_b")+"/**"] != true {
+	if len(ro) != 1 || ro[filepath.ToSlash(filepath.Join(work, "th_b"))+"/**"] != true {
 		t.Fatalf("read-only = %v, want only th_b's tree", ro)
 	}
 	if ws.Settings["chat.disableAIFeatures"] != true || ws.Settings["security.workspace.trust.banner"] != "never" || ws.Settings["security.workspace.trust.enabled"] != true {

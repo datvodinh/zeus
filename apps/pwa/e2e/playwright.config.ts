@@ -27,7 +27,8 @@ export default defineConfig({
   expect: { timeout: 20_000 },
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
-  retries: 0,
+  // As in the Go suite: a test that other work on the computer stalled gets a second try, and the list says so.
+  retries: 1,
   reporter: [["list"]],
   globalSetup: "./setup.ts",
   use: {

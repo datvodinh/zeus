@@ -201,8 +201,7 @@ run = ["mise run e2e:go", "mise run e2e:web"]
 
 [tasks."e2e:go"]
 description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
-dir = "e2e/go"
-run = "go test -count=1 -p 4 -timeout 20m ./..."
+run = "node tools/verify/e2e-go.mjs"
 
 [tasks."e2e:openapi"]
 description = "End-to-end under the OpenAPI check, then fail if any operation in proto/openapi went undriven (docs/engineering/openapi.md)"
