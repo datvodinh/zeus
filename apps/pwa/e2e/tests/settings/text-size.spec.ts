@@ -12,7 +12,7 @@ test("Text size has five steps, applies live, survives a reload, and a right-cli
   await expect(slider).toHaveValue("1");
   const zoom = () => app.evaluate(() => document.documentElement.style.zoom);
   const sizeRow = app.getByTestId("text-size-row");
-  const before = (await sizeRow.boundingBox())?.height ?? 0;
+  const before = await sizeRow.evaluate((row: HTMLElement) => row.offsetHeight);
 
   await slider.fill("4");
   expect(await zoom()).toBe("1.47");
