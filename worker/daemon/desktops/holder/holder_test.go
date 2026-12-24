@@ -110,6 +110,11 @@ func TestAHolderEndsWhenNobodyComes(t *testing.T) {
 	t.Run("and its box is removed", func(t *testing.T) {
 		t.Parallel()
 		b, over := held(t, "", func(*holder) {})
+		c, err := b.Desktop(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.Leave()
 		if err := b.Remove(); err != nil {
 			t.Fatal(err)
 		}

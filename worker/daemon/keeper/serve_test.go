@@ -159,6 +159,7 @@ func TestAKeeperThatNobodyNeedsEnds(t *testing.T) {
 		t.Parallel()
 		r := &rig{t: t}
 		r.begin(fake{}, func(*keeper) {})
+		connect(t, r.b, 0).next()
 		if err := r.b.Remove(); err != nil {
 			t.Fatal(err)
 		}
