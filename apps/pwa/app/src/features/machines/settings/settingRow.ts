@@ -1,7 +1,7 @@
 import type { Machine } from "@app/protocol";
 
 /** The settings the page changes, by the names a daemon uses for them. */
-export type Setting = "editor" | "idle";
+export type Setting = "editor" | "desktops" | "idle";
 
 /** How a machine's row for a setting stands: yours to change, on its way, or not from here. */
 export type Standing = "open" | "applying" | "offline" | "failed" | "local" | "locked";
@@ -9,9 +9,14 @@ export type Standing = "open" | "applying" | "offline" | "failed" | "local" | "l
 /** What you chose for a setting, undefined where you never did, and what holds on the machine. */
 export function values(m: Machine, key: Setting) {
   const { chosen, applied } = m.settings ?? {};
-  return key === "editor"
-    ? { chosen: chosen?.editor, applied: applied?.editor ?? "off" }
-    : { chosen: chosen?.idleMinutes, applied: applied?.idleMinutes ?? 10 };
+  switch (key) {
+    case "editor":
+      return { chosen: chosen?.editor, applied: applied?.editor ?? "off" };
+    case "desktops":
+      return { chosen: chosen?.desktops, applied: applied?.desktops ?? false };
+    case "idle":
+      return { chosen: chosen?.idleMinutes, applied: applied?.idleMinutes ?? 10 };
+  }
 }
 
 export function standing(m: Machine, key: Setting): Standing {

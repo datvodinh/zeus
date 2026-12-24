@@ -1,11 +1,11 @@
 import type { Machine } from "@app/protocol";
 import { Button, Icon, IconButton } from "@app/ui";
 import { useState } from "react";
-import { AgentRow } from "../../components/agents/AgentRow.tsx";
-import { SignInSheet, signsIn } from "../../components/agents/SignInSheet.tsx";
-import { readyOn } from "../../components/agents/signs.ts";
-import { useMachines } from "../../hooks/machines/useMachines.ts";
-import { harnessName, pickHarnesses } from "../../lib/names.ts";
+import { AgentRow } from "../../../components/agents/AgentRow.tsx";
+import { SignInSheet, signsIn } from "../../../components/agents/SignInSheet.tsx";
+import { readyOn } from "../../../components/agents/signs.ts";
+import { useMachines } from "../../../hooks/machines/useMachines.ts";
+import { harnessName, pickHarnesses } from "../../../lib/names.ts";
 
 interface Found {
   harness: string;

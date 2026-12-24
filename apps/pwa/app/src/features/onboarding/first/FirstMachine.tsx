@@ -1,5 +1,5 @@
 import { Button } from "@app/ui";
-import { Intro } from "./Intro.tsx";
+import { Intro } from "../Intro.tsx";
 
 export function FirstMachine({
   joined,

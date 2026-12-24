@@ -40,7 +40,7 @@ func harnessesOf(cfg Config) []string {
 }
 
 func (d *Daemon) harnessesNow() []string {
-	now := harnessesOf(d.cfg)
+	now := d.Facts().Harnesses
 	if d.had != nil && !slices.Equal(now, d.had) {
 		d.setup.look(d.cfg)
 	}

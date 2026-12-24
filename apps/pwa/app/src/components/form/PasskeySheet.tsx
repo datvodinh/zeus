@@ -5,14 +5,16 @@ import { type ReactNode, useState } from "react";
 export function PasskeySheet({
   title,
   question,
-  note,
+  children,
+  ready = true,
   testId,
   send,
   onClose,
 }: {
   title: string;
   question: string;
-  note?: ReactNode;
+  children?: ReactNode;
+  ready?: boolean;
   testId: string;
   send: () => Promise<unknown>;
   onClose: () => void;
@@ -38,13 +40,23 @@ export function PasskeySheet({
       width={360}
       testId={`${testId}-sheet`}
       foot={
-        <Button main wide onClick={() => void go()} disabled={busy} testId={`${testId}-continue`}>
+        <Button main wide onClick={() => void go()} disabled={busy || !ready} testId={`${testId}-continue`}>
           Continue with Passkey
         </Button>
       }
     >
       <p className="q asks">{question}</p>
-      {note && <p className="note center-text">{note}</p>}
+      {children && (
+        <form
+          className="joins"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (ready && !busy) void go();
+          }}
+        >
+          {children}
+        </form>
+      )}
       {err && <p className="note red center-text">{err}</p>}
     </Sheet>
   );

@@ -14,7 +14,7 @@ func TestDiffReportsWhatAThreadsWorktreeChanges(t *testing.T) {
 	t.Parallel()
 	repo := gitRepo(t)
 	b := &linktest.Broker{}
-	d := newPlaces(t, b, Config{Repos: map[string]string{"web": repo}})
+	d := newPlaces(t, b, Config{Repos: fixed(map[string]string{"web": repo})})
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	dir, err := d.Open(a, Stream{}).workdir(t.Context())

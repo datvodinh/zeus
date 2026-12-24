@@ -17,7 +17,7 @@ import (
 func TestNoKeySaysWhichVariableToSetOnWhichComputer(t *testing.T) {
 	t.Parallel()
 	p := (&Places{}).Open(assigned("r1", "gemini-cli"), Stream{})
-	if got := p.noKey("Gemini", "GEMINI_API_KEY").Error(); got != "No Gemini key on this computer: set GEMINI_API_KEY in the daemon's environment" {
+	if got := p.noKey("Gemini", "GEMINI_API_KEY").Error(); got != "No Gemini key on this machine: set GEMINI_API_KEY in the daemon's environment" {
 		t.Errorf("noKey = %q", got)
 	}
 	p.a.Run.MachineName = "studio"
@@ -41,8 +41,8 @@ func TestSignInOfAHarnessThatRunsOnAKeyNeedsTheKey(t *testing.T) {
 	keyless(t)
 	d := newPlaces(t, &linktest.Broker{}, Config{})
 	cases := []struct{ harness, variable, want string }{
-		{"computer-use", "ANTHROPIC_API_KEY", "No Anthropic key on this computer: set ANTHROPIC_API_KEY in the daemon's environment"},
-		{"gemini-cli", "GEMINI_API_KEY", "No Gemini key on this computer: set GEMINI_API_KEY in the daemon's environment"},
+		{"computer-use", "ANTHROPIC_API_KEY", "No Anthropic key on this machine: set ANTHROPIC_API_KEY in the daemon's environment"},
+		{"gemini-cli", "GEMINI_API_KEY", "No Gemini key on this machine: set GEMINI_API_KEY in the daemon's environment"},
 	}
 	for _, c := range cases {
 		p := d.Open(assigned("r-"+c.harness, c.harness), Stream{})
@@ -75,7 +75,7 @@ func TestOpenCodeRunsOnTheKeyOfItsModelsProvider(t *testing.T) {
 		{"a free model needs nothing", "opencode/big-pickle", map[string]string{"OPENROUTER_API_KEY": "or-1"}, map[string]string{}, ""},
 		{"a provider with no known variable", "bedrock/claude", nil, map[string]string{}, ""},
 		{"a provider whose key is here", "openrouter/x/y", map[string]string{"OPENROUTER_API_KEY": "or-1", "GROQ_API_KEY": "gq"}, map[string]string{"OPENROUTER_API_KEY": "or-1"}, ""},
-		{"a provider whose key is missing", "groq/llama", map[string]string{"OPENROUTER_API_KEY": "or-1"}, map[string]string{}, "No groq key on this computer: set GROQ_API_KEY in the daemon's environment"},
+		{"a provider whose key is missing", "groq/llama", map[string]string{"OPENROUTER_API_KEY": "or-1"}, map[string]string{}, "No groq key on this machine: set GROQ_API_KEY in the daemon's environment"},
 		{"the default model takes every key here", "", map[string]string{"OPENROUTER_API_KEY": "or-1", "GROQ_API_KEY": "gq"}, map[string]string{"OPENROUTER_API_KEY": "or-1", "GROQ_API_KEY": "gq"}, ""},
 	}
 	for _, c := range cases {
@@ -115,7 +115,7 @@ func TestAnOpenAIModelOnOpenCodeFallsBackToTheKeyOnceTheSignInIsKnownNotToWork(t
 	a.Run.Model = "openai/gpt-x"
 	p := d.Open(a, Stream{})
 	env := map[string]string{}
-	if err := p.openCodeSignIn(t.Context(), env); err == nil || err.Error() != "No openai key on this computer: set OPENAI_API_KEY in the daemon's environment" {
+	if err := p.openCodeSignIn(t.Context(), env); err == nil || err.Error() != "No openai key on this machine: set OPENAI_API_KEY in the daemon's environment" {
 		t.Fatalf("with no key: %v", err)
 	}
 	t.Setenv("OPENAI_API_KEY", "sk-openai-1")
@@ -128,7 +128,7 @@ func TestEnsureLoginRefusesAHarnessThatIsNotInstalled(t *testing.T) {
 	t.Parallel()
 	p := newPlaces(t, &linktest.Broker{}, Config{}).Open(assigned("r1", "codex"), Stream{})
 	err := p.ensureLogin(t.Context(), logins.Signer{Harness: "codex"})
-	if err == nil || err.Error() != "codex is not installed on this computer" {
+	if err == nil || err.Error() != "codex is not installed on this machine" {
 		t.Fatalf("ensureLogin = %v", err)
 	}
 }

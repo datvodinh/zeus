@@ -20,11 +20,14 @@
   -webkit-appearance: none;
 }
 .popup:has(select:disabled),
-.rows > .going > .popup {
+.rows > .going > :is(.popup, .grow:has(+ .ib)) {
   opacity: 0.5;
 }
-.rows > .going > .popup {
+.rows > .going > * {
   transition-delay: 0.3s;
+}
+.rows .one:has(> .in-full) {
+  white-space: normal;
 }
 .rows > :has(> .popup > select:focus-visible) {
   outline: 2px solid var(--t1);
@@ -282,6 +285,9 @@
   margin: 14px auto 0;
 }
 
+.rows > .k-word > .grow {
+  transition: opacity var(--fade);
+}
 .rows > .k-word > .ib {
   margin: -8px -14px -8px 0;
   color: var(--t3);

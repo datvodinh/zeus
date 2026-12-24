@@ -1,9 +1,10 @@
 import type { Machine, MachineSettingsSchema } from "@app/protocol";
-import { Row, Rows } from "@app/ui";
+import { Row, Rows, Toggle } from "@app/ui";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { Popup } from "../../../components/form/Popup.tsx";
 import { useClient } from "../../../hooks/useClient.ts";
 import { toast } from "../../../lib/toast.ts";
+import { Checkouts } from "./Checkouts.tsx";
 import { EditorRow } from "./EditorRow.tsx";
 import { SettingCell } from "./SettingCell.tsx";
 import { idleName, idleTimes, standing, values } from "./settingRow.ts";
@@ -25,11 +26,37 @@ export function WorkerSettings({ m, reload }: { m: Machine; reload: () => void }
   };
   const set = (settings: Change) => void send(settings).catch((e: Error) => toast(e.message));
   return (
-    <Rows head="Settings" testId="machine-settings">
-      <EditorRow m={m} send={send} set={set} />
-      <IdleRow m={m} set={set} />
-      {m.settings.locked && <Row label="Locked on the machine itself" testId="setting-locked" />}
-    </Rows>
+    <>
+      <Rows head="Settings" testId="machine-settings">
+        <EditorRow m={m} send={send} set={set} />
+        <DesktopsRow m={m} set={set} />
+        <IdleRow m={m} set={set} />
+        {m.settings.locked && <Row label="Locked on the machine itself" testId="setting-locked" />}
+      </Rows>
+      <Checkouts m={m} send={send} set={set} />
+    </>
+  );
+}
+
+function DesktopsRow({ m, set }: { m: Machine; set: (s: Change) => void }) {
+  if (m.settings?.applied?.desktops === undefined) return null;
+  const { chosen, applied } = values(m, "desktops");
+  const row = standing(m, "desktops");
+  const mine = row !== "local" && row !== "locked";
+  const label = "Agent desktops";
+  if (mine && !m.settings.desktopsFound && !chosen)
+    return <Row label={label} value="Not installed" testId="setting-desktops" />;
+  return (
+    <SettingCell
+      label={label}
+      standing={row}
+      error={m.settings.errors.desktops}
+      value={applied ? "On" : "Off"}
+      testId="setting-desktops"
+      control={
+        <Toggle on={Boolean(chosen ?? applied)} label={label} onChange={(desktops) => set({ desktops })} />
+      }
+    />
   );
 }
 

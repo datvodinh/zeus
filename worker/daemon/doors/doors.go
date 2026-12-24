@@ -83,7 +83,7 @@ func (d *Doors) open(ctx context.Context) error {
 	proxySock := ""
 	if d.c.Jail.Kind != Free {
 		if SandboxBin() == "" {
-			return errors.New("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
+			return errors.New("this machine cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
 		}
 		proxySock = d.path("ae", ".sock")
 		_ = os.Remove(proxySock)

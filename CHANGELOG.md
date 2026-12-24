@@ -5,6 +5,18 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.27.0 (2026-12-24)
+
+### Web and desktop
+
+- A worker's page turns agent desktops on and off, and lists the checkouts its threads work in: add a folder with your
+  passkey, or remove one.
+
+### Daemon
+
+- A worker with the sandbox sidecar installed and Docker or Podman running offers agents desktops without `-sidecar`.
+  Turn them off on its page, or start the daemon with `-sidecar ""`.
+
 ## 1.26.0 (2026-12-24)
 
 ### Web and desktop

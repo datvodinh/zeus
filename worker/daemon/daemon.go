@@ -141,12 +141,12 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
 	d.settings = d.newSettings()
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
-	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, d.Link)
+	d.desks = desktops.New(d.settings.Sidecar, cfg.HostScreenCmd, log, d.Link)
 	d.mount = d.newMount()
 	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
 	d.places = workplace.New(workplace.Config{
-		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
-		Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
+		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: d.settings.Checkouts, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
+		Sandboxes: func() bool { return len(d.settings.Sidecar()) > 0 }, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
 	}, log, d.logins, d.desks, d.Link)
 	d.runner = runner.New(runner.Config{
 		IdleAfter: d.settings.Idle, OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
@@ -171,7 +171,9 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 
 // Facts describes this machine to the broker, with what is left to finish on it.
 func (d *Daemon) Facts() *pb.Machine {
-	m := Facts(d.cfg)
+	cfg := d.cfg
+	cfg.SidecarCmd, cfg.Repos = d.settings.Sidecar(), d.settings.Checkouts()
+	m := Facts(cfg)
 	m.Setup, m.Settings, m.Editor = d.setup.now(), d.settings.State(), d.editors.Available()
 	return m
 }

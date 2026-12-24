@@ -451,7 +451,9 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
 - **A worker's settings** (`features/machines/settings/WorkerSettings.tsx`): the Settings group on a worker's page, in
   place of its daemon's flags ([infrastructure/workers.md](infrastructure/workers.md#settings)). Editor is a menu of
   Off and the editors the worker found; on asks for your passkey, and for VS Code says that you accept Microsoft's
-  license. Close Idle Sessions is after 5, 10 or 30 minutes or 1 hour. A row shows what the worker says holds: dots
+  license. Agent Desktops is a switch, or "Not installed". Close Idle Sessions is after 5, 10 or 30 minutes or 1 hour.
+  Under it, **Checkouts** (`Checkouts.tsx`) lists the folders threads work in, each with the repository the worker found
+  there or its reason for refusing it, and Remove; Add Checkout takes a path and your passkey. A row shows what the worker says holds: dots
   while a change is on its way, "When it is back online" for a worker that is away, "Set on this computer" where a flag
   holds it, the worker's words when it failed. Editor says "Not installed" or "Not set up on the server" and opens what
   to run there, and "Not available on Windows". A worker that takes no settings adds "Locked on this computer", and a

@@ -1454,11 +1454,11 @@ type MachineSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The editor it offers you: code-server | openvscode-server | vscode | off. A name, never a command.
 	Editor *string `protobuf:"bytes,1,opt,name=editor,proto3,oneof" json:"editor,omitempty"`
-	// Its agents may have desktops of their own. Not taken yet: refused with reason version.
+	// Its agents may have desktops of their own. Unset is on where desktops_found.
 	Desktops *bool `protobuf:"varint,2,opt,name=desktops,proto3,oneof" json:"desktops,omitempty"`
 	// Close an agent's idle session after this many minutes: 5 | 10 | 30 | 60.
 	IdleMinutes *int32 `protobuf:"varint,3,opt,name=idle_minutes,json=idleMinutes,proto3,oneof" json:"idle_minutes,omitempty"`
-	// The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
+	// The checkouts threads may work in, replacing the ones it has. In a choice only path is read: the daemon says the repo.
 	Checkouts     *MachineCheckouts `protobuf:"bytes,4,opt,name=checkouts,proto3" json:"checkouts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1633,7 +1633,7 @@ type MachineSettingsState struct {
 	Local []string `protobuf:"bytes,5,rep,name=local,proto3" json:"local,omitempty"`
 	// Its daemon runs with -lock-settings: it takes none from the page.
 	Locked bool `protobuf:"varint,6,opt,name=locked,proto3" json:"locked,omitempty"`
-	// Why a chosen setting does not hold, in the daemon's words, by the names in local.
+	// Why a chosen setting does not hold, in the daemon's words, by the names in local; one checkout's by checkouts:<path>.
 	Errors map[string]string `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The broker has an address to show editors on; the broker fills it.
 	EditorAddress bool `protobuf:"varint,8,opt,name=editor_address,json=editorAddress,proto3" json:"editor_address,omitempty"`

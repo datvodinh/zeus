@@ -23,7 +23,8 @@ acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_
 
 ### Desktops and their lifecycle
 
-A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_SIDECAR`); it reports that as
+A computer runs desktops when the daemon has the sidecar, found by itself or given with `-sidecar`, and you did not
+turn them off on the computer's page ([workers.md](workers.md#settings)); it reports that as
 `Machine.screen.sandbox`. The daemon's desktop manager (`worker/daemon/desktops/`) keeps one sidecar per
 **desktop**, by id:
 
@@ -53,7 +54,7 @@ stateDiagram-v2
 ```
 
 - **One desktop per run.** When a computer run starts (or another agent first calls a computer tool), the daemon starts the sandbox sidecar
-  (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project worker/sandbox python -m sandbox cua`) in the background.
+  (`sandbox-sidecar cua`, or `-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project worker/sandbox python -m sandbox cua`) in the background.
   The sidecar boots an ephemeral Cua Linux desktop: `Sandbox.ephemeral(Image.linux(), kind="container")` on the
   `runc` runtime, or gVisor with `SANDBOX_RUNTIME=runsc` where it is installed. The first pull takes about 2 minutes;
   a tool call waits up to 10 minutes for it. Cua telemetry is turned off.

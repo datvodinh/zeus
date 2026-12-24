@@ -76,11 +76,14 @@ export function EditorRow({
         <PasskeySheet
           title={m.name}
           question="Turn on the editor?"
-          note={asking === "vscode" && "You accept Microsoft’s license for the VS Code server."}
           testId="editor-on"
           send={() => send({ editor: asking })}
           onClose={() => setAsking("")}
-        />
+        >
+          {asking === "vscode" && (
+            <p className="note">You accept Microsoft’s license for the VS Code server.</p>
+          )}
+        </PasskeySheet>
       )}
     </>
   );

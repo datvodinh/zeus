@@ -44,7 +44,7 @@ func makeFolder(ctx context.Context, job folderJob) (*Place, error) {
 		return nil, err
 	}
 	l := link.New(job.Broker, func() (*tls.Config, error) { return nil, nil })
-	d := New(Config{WorkDir: job.Work, Repos: map[string]string{"web": job.Checkout}}, slog.New(slog.DiscardHandler), nil, nil, l)
+	d := New(Config{WorkDir: job.Work, Repos: fixed(map[string]string{"web": job.Checkout})}, slog.New(slog.DiscardHandler), nil, nil, l)
 	p := d.Open(a, Stream{})
 	if err := p.Folder(ctx); err != nil {
 		return nil, err

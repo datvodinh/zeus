@@ -27,7 +27,14 @@ export function SettingCell({
     case "offline":
       return <Row label={label} sub="When it is back online" right={control} testId={testId} />;
     case "failed":
-      return <Row label={label} sub={<span className="red">{error}</span>} right={control} testId={testId} />;
+      return (
+        <Row
+          label={label}
+          sub={<span className="red in-full">{error}</span>}
+          right={control}
+          testId={testId}
+        />
+      );
     case "open":
       return <Row label={label} right={control} testId={testId} />;
   }

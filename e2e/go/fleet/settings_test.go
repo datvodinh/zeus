@@ -45,7 +45,7 @@ func TestAFlagWinsOverThePage(t *testing.T) {
 	code, five := "code-server", int32(5)
 
 	m := settingsOf(t, app, "flag-box")
-	if !m.Editor || m.Settings.GetApplied().GetEditor() != "openvscode-server" || !slices.Equal(m.Settings.GetLocal(), []string{"editor", "idle"}) {
+	if !m.Editor || m.Settings.GetApplied().GetEditor() != "openvscode-server" || !slices.Equal(m.Settings.GetLocal(), []string{"editor", "desktops", "idle"}) {
 		t.Fatalf("flag-box: editor %v, settings %v", m.Editor, m.Settings)
 	}
 	for _, s := range []*pb.MachineSettings{{Editor: &code}, {IdleMinutes: &five}} {

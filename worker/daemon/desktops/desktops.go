@@ -21,17 +21,18 @@ var standingIdle = 30 * time.Minute
 
 // Set holds this computer's desktops by id.
 type Set struct {
-	sidecarCmd, hostCmd []string
-	log                 *slog.Logger
-	link                *link.Link
+	sidecarCmd func() []string
+	hostCmd    []string
+	log        *slog.Logger
+	link       *link.Link
 
 	mu    sync.Mutex
 	desks map[string]*Desktop
 }
 
-// New makes the set. sidecarCmd starts a sandbox desktop's sidecar, hostCmd the one on the computer's real screen;
-// an empty command means the computer has none of that kind.
-func New(sidecarCmd, hostCmd []string, log *slog.Logger, l *link.Link) *Set {
+// New makes the set. sidecarCmd says what starts a sandbox desktop's sidecar now, and a desktop keeps the one it was
+// made with; hostCmd starts the one on the computer's real screen. An empty command means it has none of that kind.
+func New(sidecarCmd func() []string, hostCmd []string, log *slog.Logger, l *link.Link) *Set {
 	return &Set{sidecarCmd: sidecarCmd, hostCmd: hostCmd, log: log, link: l}
 }
 
@@ -74,11 +75,13 @@ func (d *Set) Get(id, run string) *Desktop {
 		return k
 	}
 	k := &Desktop{
-		d: d, id: id, run: run, kind: "sandbox", cmd: d.sidecarCmd, state: "off", cover: run != "",
+		d: d, id: id, run: run, kind: "sandbox", state: "off", cover: run != "",
 		reports: make(chan *pb.Desktop, 32), gone: make(chan struct{}),
 	}
 	if strings.HasPrefix(id, "host:") {
 		k.kind, k.standing, k.cmd = "host", true, d.hostCmd
+	} else if d.sidecarCmd != nil {
+		k.cmd = d.sidecarCmd()
 	}
 	d.desks[id] = k
 	go k.sendReports()
