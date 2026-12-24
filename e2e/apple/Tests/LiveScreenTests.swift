@@ -1,53 +1,50 @@
 import XCTest
 
-/// A computer thread's live screen: frames over the socket, only watched. No Take Over reaches an agent's desktop;
-/// the desktop page offers Open Thread but no Control.
+/// A thread's live screen: frames over the socket, only watched. Nothing takes control of an agent's desktop; its
+/// page fills the display, floats as a picture in picture, and leads back to the thread.
 final class LiveScreenTests: AppCase {
     func testTheLiveScreenIsFramesAndOnlyWatched() async throws {
-        #if os(iOS)
-            if wide { XCUIDevice.shared.orientation = .landscapeLeft }
-        #endif
+        landscape()
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("mac-studio", scenario: Scenarios.screenWorker)
         try await launch()
         openChat("Billing web")
         send("start: screen check")
-        openThread(el("thread-chip"))
-        see(el("live-screen"), 150)
-        see(el("live-frame"), 60)
-        XCTAssertFalse(el("take-over").exists)
-        if onMac {
-            // The Mac opens the screen and picture in picture in windows of their own.
-            see(text("LIVE"))
-            return
-        }
-        // The iPad's desk shows the thread in the pane with the iPhone's strip, Full Screen and picture in picture.
+        openThread(threadLink())
+        see(el("open-screen"), 150)
         tap("open-screen")
-        see(el("frame-pip"))
-        tap("thread-more")
-        XCTAssertFalse(button("Take Over").exists)
-        app.tap()
+        #if os(macOS)
+            see(el("page-window"))
+            XCTAssertGreaterThan(app.windows.count, 1, "the Mac opens the screen in a window of its own")
+        #else
+            see(el("live-frame"), 60)
+            XCTAssertFalse(el("desktop-control").exists, "an agent's own desktop is only watched")
+            see(el("desktop-thread"))
+            if !wide {
+                tap("control-more")
+                tap("control-full")
+                try await eventually("the screen lies on its side") { self.lies }
+                tap("control-more")
+                see(button("Leave Full Screen"))
+                tap("control-full")
+                try await eventually("the page stands again") { !self.lies }
+            }
 
-        // The frame's circles: the screen full size, then floating over the chat in picture in picture.
-        tap("frame-full")
-        see(el("full-screen"))
-        tap("full-screen-close")
-        gone(el("full-screen"))
-        tap("frame-pip")
-        gone(el("thread-capsule"))
-        see(el("pip"))
-        see(el("composer"))
-        tap("pip")
-        see(el("thread-feed"))
-        gone(el("pip"))
+            tap("control-more")
+            tap("frame-pip")
+            gone(el("desktop-page"))
+            XCTAssertFalse(el("pip").exists, "the thread's own page shows its screen already")
+            if wide { tap("open-threads") } else { leave() }
+            see(el("pip"))
+            tap("pip")
+            see(el("thread-feed"))
+            gone(el("pip"))
+        #endif
     }
 
-    private var onMac: Bool {
-        #if os(macOS)
-            true
-        #else
-            false
-        #endif
+    private var lies: Bool {
+        let size = app.windows.firstMatch.frame
+        return size.width > size.height
     }
 }

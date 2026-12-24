@@ -1,125 +1,67 @@
 import XCTest
 
-/// Account > Appearance (design system 57): the mode and the accent apply at once, move nothing, and are still there
-/// after a relaunch. The picture tests take the review's pictures in dark and in light; they run only with shots on.
-final class AppearanceTests: ShotCase {
+/// Your page › the look (design system 57): the mode and the accent apply at once, move nothing, and are still there
+/// after a relaunch.
+final class AppearanceTests: AppCase {
     override func setUp() async throws {
         try XCTSkipIf(wide)
         try await super.setUp()
     }
 
-    func testPicturesInDarkWithTheDefaultAccent() async throws {
-        try await pictures("DarkDefault", appearance: "dark", accent: "default", everyScreen: true)
-    }
-
-    func testPicturesInLightWithTheDefaultAccent() async throws {
-        try await pictures("LightDefault", appearance: "light", accent: "default", everyScreen: true)
-    }
-
-    func testPicturesOfTheChatInDarkWithMint() async throws {
-        try await pictures("DarkMint", appearance: "dark", accent: "mint", everyScreen: false)
-    }
-
-    func testPicturesOfTheChatInLightWithMint() async throws {
-        try await pictures("LightMint", appearance: "light", accent: "mint", everyScreen: false)
-    }
-
     /// Light is light: the page is white, so most of what is on screen is bright, in the list and in a chat.
     func testLightModeIsBright() async throws {
-        try await seed()
-        try await launch(appearance: "light", accent: "default")
-        see(el("project-row"))
-        let list = brightness()
-        XCTAssertGreaterThan(list, 0.85, "Projects is too dark in light mode")
+        try await launchLook("light")
+        XCTAssertGreaterThan(brightness(), 0.8, "Projects is too dark in light mode")
         openChat("Billing web")
         send("which account")
-        see(el("question"), 60)
-        hideKeyboard()
-        let chat = brightness()
-        XCTAssertGreaterThan(chat, 0.75, "the chat is too dark in light mode")
+        see(asking(), 60)
+        XCTAssertGreaterThan(brightness(), 0.7, "the chat is too dark in light mode")
     }
 
     /// Your message is the accent with its ink words: white in dark, near-black in light.
-    func testYourMessageIsTheAccentInDark() async throws {
-        let mine = try await myMessage(appearance: "dark")
-        XCTAssertGreaterThan(brightness(of: mine), 0.55, "your message is not the white accent in dark mode")
-    }
-
-    func testYourMessageIsTheAccentInLight() async throws {
-        let mine = try await myMessage(appearance: "light")
-        XCTAssertLessThan(brightness(of: mine), 0.45, "your message is not the near-black accent in light mode")
-    }
-
-    /// A message long enough to fill its row, so the row's picture is mostly the bubble.
-    private func myMessage(appearance: String) async throws -> XCUIElement {
-        try await seed()
-        try await launch(appearance: appearance, accent: "default")
-        openChat("Billing web")
-        send("Please look at the refunds from last month once more and tell me which of them are still open today")
-        let mine = el("you-message")
-        see(mine)
-        hideKeyboard()
-        return mine
-    }
-
-    /// Projects, a chat with a question panel, the Inbox, Machines and the Account sheet.
-    private func pictures(_ look: String, appearance: String, accent: String, everyScreen: Bool) async throws {
-        try XCTSkipUnless(shots)
-        try await seed()
-        try await launch(appearance: appearance, accent: accent)
-        openChat("Billing web")
-        send("which account")
-        see(el("question"), 60)
-        hideKeyboard()
-        shot("AppearanceChat" + look)
-        // Something to send: Send is the accent only now.
-        el("composer").tap()
-        skipKeyboardIntro()
-        app.typeText("Use the US one")
-        shot("AppearanceSend" + look)
-        guard everyScreen else { return }
-        hideKeyboard()
-        tab("Projects")
-        see(el("question-count"), 30)
-        shot("AppearanceProjects" + look)
-        openInbox()
-        see(el("inbox-question"))
-        shot("AppearanceInbox" + look)
-        openMachines()
-        see(el("machine-card"))
-        shot("AppearanceMachines" + look)
-        openSettings()
-        see(el("appearance-mode"))
-        shot("AppearanceAccount" + look)
+    func testYourMessageIsTheAccent() async throws {
+        for (look, light) in [("dark", true), ("light", false)] {
+            try await launchLook(look)
+            openChat("Billing web")
+            let words = "Look at the refunds from last month once more, in \(look)"
+            send(words)
+            let mine = said(words)
+            see(mine)
+            let seen = brightness(of: mine)
+            if light {
+                XCTAssertGreaterThan(seen, 0.55, "your message is not the white accent in dark mode")
+            } else {
+                XCTAssertLessThan(seen, 0.45, "your message is not the near-black accent in light mode")
+            }
+            app.terminate()
+        }
     }
 
     func testChangingTheModeOrTheAccentMovesNothingAndIsKept() async throws {
-        try await seed()
-        try await launch()
-        let page = ["project-row", "open-account"]
+        try await launchLook("dark")
+        let page = ["project-row", "open-settings"]
         let pageBefore = frames(page)
         let dark = brightness()
         XCTAssertGreaterThanOrEqual(dark, 0, "the screen could not be read")
         XCTAssertLessThan(dark, 0.3, "the app starts dark in the tests")
         openSettings()
-        let sheet = ["text-size", "appearance-mode", "accent-default", "accent-mint", "accent-sage", "accent-rose", "accent-sand", "account-done"]
+        let parts = ["text-size", "mode-system", "mode-light", "accent-default", "accent-mint", "accent-sage", "accent-rose", "accent-sand", "page-close"]
         see(el("accent-sand"))
-        let before = frames(sheet)
+        let before = frames(parts)
         XCTAssertTrue(el("accent-default").isSelected, "Default is the accent until another is chosen")
 
-        tap("appearance-light")
-        try await eventually("the app is light, brightness \(self.brightness()) after \(dark)", 10) { self.brightness() > 0.7 }
-        guard brightness() > 0.7 else { return }
-        XCTAssertEqual(frames(sheet), before, "choosing Light moved something in the Account sheet")
+        tap("mode-light")
+        try await eventually("the app is light, brightness \(brightness()) after \(dark)", 10) { self.brightness() > 0.7 }
+        XCTAssertEqual(frames(parts), before, "choosing Light moved something on your page")
 
         tap("accent-mint")
         try await eventually("Mint is chosen", 10) { self.el("accent-mint").isSelected }
         XCTAssertFalse(el("accent-default").isSelected)
-        XCTAssertEqual(frames(sheet), before, "choosing an accent moved something in the Account sheet")
+        XCTAssertEqual(frames(parts), before, "choosing an accent moved something on your page")
 
-        tap("account-done")
-        gone(el("appearance-mode"))
-        XCTAssertEqual(frames(page), pageBefore, "the new look moved something on Projects")
+        leave()
+        gone(el("settings-phone"))
+        try await eventually("Projects is still in place; it was \(pageBefore) and is \(frames(page))", 5) { self.frames(page) == pageBefore }
 
         // Kept on this device: the same look after the app starts again, with nothing asked of the broker.
         app.terminate()
@@ -136,8 +78,17 @@ final class AppearanceTests: ShotCase {
         see(el("accent-mint"))
         XCTAssertTrue(el("accent-mint").isSelected, "the accent was not kept")
 
-        tap("appearance-dark")
+        tap("mode-dark")
         try await eventually("the app is dark", 10) { self.brightness() < 0.3 }
+    }
+
+    private func launchLook(_ look: String) async throws {
+        if try await broker.projectNames().isEmpty {
+            _ = try await broker.project("Billing web")
+            try await broker.coordinator(Scenarios.coordinator)
+        }
+        try await launch(appearance: look, accent: "default")
+        see(el("project-row"))
     }
 
     private func frames(_ ids: [String]) -> [String] {

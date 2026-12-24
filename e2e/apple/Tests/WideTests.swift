@@ -1,63 +1,59 @@
 import XCTest
 
-/// iPad and Mac: the desk's sidebar, a thread in the pane beside the chat, and the one-column Inbox.
+/// iPad and Mac: a question answered in the Inbox beside its list, the settings, and a machine beside the grid.
 final class WideTests: AppCase {
-    func testSidebarChatThreadPaneAndInboxApprove() async throws {
+    func testAStepAllowedInTheInbox() async throws {
         try XCTSkipUnless(wide)
-        #if os(iOS)
-            XCUIDevice.shared.orientation = .landscapeLeft
-        #endif
+        landscape()
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02")
         try await launch()
-        see(el("sidebar"))
         openChat("Billing web")
         send("start: push the branch")
-        see(needsYou(), 60)
-        // A thread that asks shows its connector line in place of the chip.
-        let chip = threadLink()
-        see(chip)
-        openThread(chip)
-        see(el("pane"))
-        see(el("thread-more"))
+        see(asking(), 60)
+        see(el("inbox-badge"))
 
         openInbox()
-        let row = el("inbox-question")
-        see(row)
-        row.tap()
-        see(el("item-head"))
-        tap("approve")
-        try await eventually("approved", 30) { try await broker.approvals().isEmpty }
+        see(el("inbox-row"))
+        see(el("approval-detail"))
+        XCTAssertFalse(el("open-threads").exists, "the Inbox has no pane to open")
+        press(option("Allow"))
+        see(el("toast-action"))
+        see(el("inbox-clear"))
+        try await eventually("allowed", 30) { try await broker.approvals().isEmpty }
+        gone(el("inbox-badge"))
     }
 
-    func testSettingsApprovalsSaveAndRulesShow() async throws {
+    func testSettingsApprovalsSave() async throws {
         try XCTSkipUnless(wide)
+        landscape()
         try await broker.onboarded()
         try await launch()
         #if os(macOS)
             app.typeKey(",", modifierFlags: .command)
-            let tab = text("Approvals")
-            see(tab)
-            tab.tap()
-            see(el("agent-mode"))
-            see(el("workspace-inbound"))
+            app.toolbars.buttons["Approvals"].firstMatch.tap()
         #else
-            // The iPad's account row opens the iPhone's Account sheet: what agents ask before is set on the Mac only.
             openSettings()
-            see(el("settings-phone"))
+            tap("go-approvals")
         #endif
+        see(el("agent-mode"))
+        tap("mode-ask_every")
+        try await eventually("Ask every time is kept") { try await broker.settings()["agentMode"] as? String == "ask_every" }
+        see(el("workspace-inbound"))
     }
 
     func testMachinesGridAndDetail() async throws {
         try XCTSkipUnless(wide)
+        landscape()
         try await broker.onboarded()
         try await broker.machine("linux-02")
         try await launch()
-        tap("side-machines")
+        openMachines()
         see(el("machine-card"))
-        el("machine-card").tap()
+        tap("machine-card")
+        see(el("pane"))
         see(el("machine-detail"))
-        see(text("linux-02"))
+        see(el("machine-card"))
     }
 }

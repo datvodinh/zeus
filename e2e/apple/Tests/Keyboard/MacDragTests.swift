@@ -21,7 +21,7 @@ final class MacDragTests: AppCase {
             NSWorkspace.shared.open(from)
             let file = finder.descendants(matching: .any).matching(NSPredicate(format: "label == 'rates.csv' OR value == 'rates.csv'")).firstMatch
             see(file)
-            file.press(forDuration: 0.6, thenDragTo: el("chat-feed"))
+            file.press(forDuration: 0.6, thenDragTo: el("composer"))
             see(el("tray-item"), 30)
             tap("send")
             see(el("sent-file"), 30)
