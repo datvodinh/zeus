@@ -1,5 +1,6 @@
 /* Every stylesheet of the page, in the order the cascade needs. */
 @import "./base.css";
+@import "./glass.css";
 @import "./nav.css";
 @import "./hero.css";
 @import "./story.css";

@@ -53,7 +53,7 @@ export function App() {
         eyebrow="Scale"
         title="Start with one machine. Grow a network."
         counters={["computers", "brokers"]}
-        label="An animated network. It starts as a phone, a MacBook and a server joined through one broker, shown as Mochi the cat. More computers join, then more brokers, each with its own cluster, until dotted links span the whole width and messages travel between machines through the brokers."
+        label="An animated network. It starts as a phone, a MacBook and a server joined through one broker, shown as Mochi, a cat made of clear glass. More computers join, then more brokers, each with its own cluster, until dotted links span the whole width and messages travel between machines through the brokers."
       />
       <Story title="One message in. Finished work out." steps={STEPS} />
       <Turn />

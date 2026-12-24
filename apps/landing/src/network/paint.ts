@@ -30,25 +30,6 @@ function mark(
   ctx.restore();
 }
 
-/** A broker: the mascot in a white ring. */
-function paintHub(ctx: CanvasRenderingContext2D, mascot: HTMLImageElement) {
-  ctx.scale(1.45, 1.45);
-  ctx.beginPath();
-  ctx.arc(0, 0, 21, 0, TAU);
-  ctx.fillStyle = "#fafafa";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, 0, 18.2, 0, TAU);
-  ctx.fillStyle = "#2f2f33";
-  ctx.fill();
-  if (mascot.complete && mascot.naturalWidth > 0) {
-    ctx.save();
-    ctx.clip();
-    ctx.drawImage(mascot, -18.2, -18.2, 36.4, 36.4);
-    ctx.restore();
-  }
-}
-
 /** The phone: an iPhone with its side buttons, Dynamic Island, a short chat and the home bar. */
 function paintPhone(ctx: CanvasRenderingContext2D) {
   const pill = (x: number, y: number, w: number, h: number, r: number, fill: string) => {
@@ -114,15 +95,13 @@ export interface NodePaint {
   /** Lit white: under the pointer, or asking the phone. */
   lit: boolean;
   logos: Logos;
-  mascot: HTMLImageElement;
 }
 
 export function paintNode(ctx: CanvasRenderingContext2D, node: GraphNode, paint: NodePaint) {
   ctx.save();
   ctx.translate(paint.x, paint.y);
   ctx.scale(paint.scale, paint.scale);
-  if (node.kind === "hub") paintHub(ctx, paint.mascot);
-  else if (node.kind === "phone") paintPhone(ctx);
+  if (node.kind === "phone") paintPhone(ctx);
   else if (node.kind === "machine") paintMachine(ctx, node, paint.lit, paint.logos);
   else paintAgent(ctx, node, paint.lit, paint.logos);
   ctx.restore();
@@ -134,7 +113,7 @@ export function paintLabel(
   text: string,
   at: { x: number; y: number; scale: number },
 ) {
-  const y = at.y + 49 * at.scale;
+  const y = at.y + 53 * at.scale;
   ctx.font = `600 ${Math.round(13.5 * at.scale)}px Geist,system-ui,sans-serif`;
   ctx.textAlign = "center";
   ctx.lineJoin = "round";

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Glass } from "../../glass/Glass.tsx";
 import { product } from "../../product.ts";
 import { MEDIA } from "../content.ts";
 import { Mark, type MarkName } from "./Marks.tsx";
@@ -82,7 +83,7 @@ export function Overnight() {
               <i className="nhd" id="nhd" />
             </div>
             <div className="ntoast" id="ntoast">
-              <img src="img/mochi-icon.webp" alt="" width={34} height={34} />
+              <Glass theme="light" mood="done" />
               <span>
                 <b>Good morning.</b>
                 {` ${JOBS.length} finished. 1 question for you.`}

@@ -35,37 +35,11 @@
   top: -2px;
 }
 .vm {
-  position: relative;
-  width: clamp(96px, 11vw, 132px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #2f2f33;
-  box-shadow:
-    0 0 0 3px var(--hi),
-    0 0 80px -6px rgb(255 255 255 / 0.34);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.16), transparent);
 }
-.vm img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-}
-.vm::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--hi);
-  animation: vring 2.8s var(--ease) infinite;
-}
-@keyframes vring {
-  0% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.55);
-  }
+.vm .glass {
+  --s: clamp(170px, 18vw, 220px);
+  display: block;
 }
 .vn {
   font-size: clamp(24px, 2.8vw, 34px);
@@ -182,11 +156,5 @@
   }
   .pcs {
     max-width: 340px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vm::after {
-    animation: none;
-    opacity: 0;
   }
 }
