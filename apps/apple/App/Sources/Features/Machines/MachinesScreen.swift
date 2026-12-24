@@ -21,7 +21,7 @@ struct MachinesScreen: View {
             }
         }
         .screen()
-        .modifier(SegmentBar(id: "machines-tab", options: options, selection: $nav.part, adds: nav.part != .agents) { plus })
+        .modifier(SegmentBar(id: "machines-tab", options: options, selection: $nav.part, name: "Machines", adds: nav.part != .agents) { plus })
         .tabPage()
         .modifier(WatchesMachines())
     }

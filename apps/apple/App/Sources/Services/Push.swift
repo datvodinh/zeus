@@ -96,7 +96,7 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
             Task { await resolve(id, action) }
             return
         }
-        nav?.select(.approval(id))
+        nav?.select(.inboxItem(id))
     }
 
     /// Allow or Deny from the notification (non-production items only; the broker re-checks).
@@ -132,6 +132,8 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
     }
 #else
     final class AppDelegate: NSObject, NSApplicationDelegate {
+        private var left = false
+
         func applicationDidFinishLaunching(_ notification: Notification) {
             _ = Push.shared
         }
@@ -141,6 +143,25 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         }
 
         func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+
+        func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            guard !left, Later.shared.anyWaits else { return .terminateNow }
+            Task {
+                await Later.shared.sendAll()
+                leave(sender)
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                leave(sender)
+            }
+            return .terminateLater
+        }
+
+        private func leave(_ app: NSApplication) {
+            guard !left else { return }
+            left = true
+            app.reply(toApplicationShouldTerminate: true)
+        }
     }
 #endif
 
@@ -152,7 +173,7 @@ enum Links {
             let parts = url.pathComponents.filter { $0 != "/" }
             switch url.host() {
             case "inbox": nav.select(.inbox)
-            case "approval": if let id = parts.first { nav.select(.approval(id)) }
+            case "approval": if let id = parts.first { nav.select(.inboxItem(id)) }
             case "thread": if let id = parts.first { nav.open(.thread(id)) }
             default: break
             }
@@ -176,9 +197,10 @@ enum Links {
         guard p.count >= 1 else { return }
         switch p[0] {
         case "p" where p.count >= 2:
-            if p.count >= 3, p[2] == "threads" { nav.select(.threads(p[1])) } else { nav.select(.chat(p[1])) }
+            nav.select(.chat(p[1]))
+            if p.count >= 3, let tab = OverviewTab(rawValue: p[2].capitalized) { nav.openOverview(p[1], tab) }
         case "t" where p.count >= 2: nav.open(.thread(p[1]))
-        case "inbox": if p.count >= 2 { nav.select(.approval(p[1])) } else { nav.select(.inbox) }
+        case "inbox": nav.select(p.count >= 2 ? .inboxItem(p[1]) : .inbox)
         default: break
         }
     }

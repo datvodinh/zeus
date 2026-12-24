@@ -6,9 +6,6 @@ struct ThreadMore: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    #if os(macOS)
-        @Environment(\.openWindow) private var openWindow
-    #endif
     let id: String
 
     var body: some View {
@@ -24,8 +21,8 @@ struct ThreadMore: View {
             Button("New Thread") { after { nav.newThreadFrom = id } }.accessibilityIdentifier("new-thread")
             Button("Details") { after { nav.threadDetails = id } }.accessibilityIdentifier("toggle-details")
             #if os(macOS)
-                if tv.screen?.live == true {
-                    Button("Open Screen in New Window") { openWindow(id: MacScenes.screen, value: id) }.accessibilityIdentifier("open-in-new-window")
+                if let screen = tv.screen, screen.live {
+                    Button("Open Screen in New Window") { nav.open(.desktop(client.desktop(of: screen.run))) }.accessibilityIdentifier("open-in-new-window")
                 }
             #else
                 Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen") { Follows.shared.toggle(id) }

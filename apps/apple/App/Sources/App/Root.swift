@@ -12,11 +12,8 @@ struct Root: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             page.background(Theme.bg.ignoresSafeArea())
-            if !nav.account, !nav.saysInSettings { UndoCapsule() }
+            if !nav.account, nav.saysIn == nil { UndoCapsule() }
         }
-        .tint(Theme.text)
-        .toggleStyle(.app)
-        .foregroundStyle(Theme.text)
     }
 
     @ViewBuilder private var page: some View {

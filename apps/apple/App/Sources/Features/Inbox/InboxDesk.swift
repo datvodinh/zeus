@@ -51,6 +51,7 @@ struct InboxDesk: View {
             return .handled
         }
         .onAppear { focused = Kit.pointer }
+        .modifier(TopFade())
         .region("inbox-list")
         .bar(BarName(name: "Inbox", plain: true, width: width < 620 ? nil : Self.list))
     }
@@ -117,6 +118,7 @@ private struct OpenItem: View {
             }
         }
         .id(item.id)
+        .modifier(TopFade())
         .modifier(DeskSheet())
         .environment(\.barPlace, .panel)
         .transition(.opacity)

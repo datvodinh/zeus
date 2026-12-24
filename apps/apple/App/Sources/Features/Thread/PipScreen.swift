@@ -20,13 +20,7 @@ struct PipScreen: View {
                 } else {
                     Rectangle().fill(Theme.bg3).aspectRatio(16 / 10, contentMode: .fit)
                 }
-                HStack(spacing: 6) {
-                    Text(words(tv)).foregroundStyle(Theme.text).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                    if let step = tv.step { Text(step.short).monospacedDigit().foregroundStyle(Theme.text3) }
-                }
-                .font(.role(.small, .semibold))
-                .padding(.horizontal, 12)
-                .frame(height: 34)
+                PipLine(tv: tv)
             }
             .frame(width: 184)
             .floating(18)
@@ -44,12 +38,6 @@ struct PipScreen: View {
         .onChange(of: tv.loaded && tv.screen == nil) { _, over in if over { nav.pip = nil } }
     }
 
-    private func words(_ tv: ThreadView) -> String {
-        guard let t = tv.thread else { return "" }
-        let caption = tv.screen?.caption ?? ""
-        return caption.isEmpty ? Now.thread(tv, t, asks: false, beside: false).words : caption
-    }
-
     private func moves(_ size: CGSize) -> some Gesture {
         DragGesture()
             .onChanged { drag = $0.translation }
@@ -61,5 +49,25 @@ struct PipScreen: View {
                     drag = .zero
                 }
             }
+    }
+}
+
+struct PipLine: View {
+    let tv: ThreadView
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(words).foregroundStyle(Theme.text).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            if let step = tv.step { Text(step.short).monospacedDigit().foregroundStyle(Theme.text3) }
+        }
+        .font(.role(.small, .semibold))
+        .padding(.horizontal, 12)
+        .frame(height: 34)
+    }
+
+    private var words: String {
+        guard let t = tv.thread else { return "" }
+        let caption = tv.screen?.caption ?? ""
+        return caption.isEmpty ? Now.thread(tv, t, asks: false, beside: false).words : caption
     }
 }

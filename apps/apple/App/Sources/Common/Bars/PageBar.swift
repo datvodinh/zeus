@@ -10,6 +10,8 @@ extension EnvironmentValues {
 
 struct PageBar<Line: View, Buttons: View>: ViewModifier {
     @Environment(\.barPlace) private var place
+    @Environment(\.barHost) private var host
+    @Environment(\.covered) private var covered
     @Environment(\.connecting) private var connecting
     @Environment(Nav.self) private var nav
     let title: BarName
@@ -19,16 +21,17 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationTitle(title.plain && says ? "Connecting" : title.name)
+            .modifier(BarWords(name: title.plain && says ? "Connecting" : title.name))
             .inlineTitle()
             .modifier(OwnBack(on: title.back != nil || closes))
             .overlay(alignment: .top) { if connecting, place == .page { Color.clear.frame(width: 1, height: 1).region("offline") } }
-            .toolbar { items }
+            .toolbar { if !covered { items } }
     }
 
     private var hasButtons: Bool { Buttons.self != EmptyView.self }
     private var closes: Bool { title.closes && place == .page && !Kit.wide }
     private var says: Bool { connecting && place == .page && !Kit.wide }
+    private var side: Bool { host == .column && !nav.sideShown }
 
     private var opens: (() -> Void)? {
         if let action { return action }
@@ -38,6 +41,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     @ToolbarContentBuilder private var items: some ToolbarContent {
         if place == .page, Kit.wide {
+            BarLead(closes: host == .cover, side: side)
             ToolbarItem(placement: .navigation) {
                 BarTitle(title: title, place: place, action: opens, line: line).frame(width: title.width, alignment: .leading)
             }
@@ -49,6 +53,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             }
             beside
             if hasButtons { ToolbarItem(placement: .primaryAction) { buttons } }
+            BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
         } else if place == .page {
             if closes { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
             if !title.plain {
@@ -57,6 +62,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             beside
             if hasButtons { ToolbarItem(placement: .primaryAction) { buttons } }
         } else if place == .panel {
+            BarLead(closes: false, side: side && title.back != nil)
             if let back = title.back {
                 ToolbarItem(placement: .navigation) {
                     Button(action: back) { Image(systemName: "chevron.left") }.accessibilityLabel("Back").accessibilityIdentifier("pane-back")

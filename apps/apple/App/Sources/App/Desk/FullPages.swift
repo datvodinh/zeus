@@ -1,0 +1,42 @@
+import AppRules
+import DesignSystem
+import SwiftUI
+
+struct FullBody: View {
+    @Environment(Nav.self) private var nav
+    @Binding var page: FullPage
+
+    var body: some View {
+        content.modifier(TopFade()).environment(\.barPlace, .page).environment(\.replaces, swap)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch page {
+        case .screen(let desktop): ScreenPage(desktop: desktop)
+        case .file(let spot): FilePage(spot: spot).id(spot.path)
+        case .artifact(let project, let name): ArtifactPage(project: project, name: name)
+        case .change(let target): ChangePage(target: target)
+        }
+    }
+
+    private func swap(_ old: Route, _ new: Route) {
+        if case .file(let was) = page, old == .file(was), case .file(let now) = new { page = .file(now) }
+        nav.replace(old, with: new)
+    }
+}
+
+#if os(iOS)
+    struct FullCover: View {
+        @State private var page: FullPage
+
+        init(page: FullPage) {
+            _page = State(initialValue: page)
+        }
+
+        var body: some View {
+            NavigationStack { FullBody(page: $page) }
+                .environment(\.barHost, .cover)
+                .overlay(alignment: .bottom) { UndoCapsule() }
+        }
+    }
+#endif

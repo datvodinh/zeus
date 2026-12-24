@@ -68,6 +68,8 @@ final class Later {
         stages[id] = nil
     }
 
+    var anyWaits: Bool { stages.values.contains(.waits) }
+
     func sendAll() async {
         let waiting = stages.filter { $0.value == .waits }.map(\.key)
         guard !waiting.isEmpty else { return }

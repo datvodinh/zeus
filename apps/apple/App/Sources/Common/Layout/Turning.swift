@@ -2,7 +2,7 @@ import DesignSystem
 import SwiftUI
 
 @MainActor
-private final class Way {
+final class Way {
     private(set) var sign: CGFloat = 1
     private var at: Int?
 

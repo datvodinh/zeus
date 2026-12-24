@@ -6,7 +6,6 @@
     struct MacSettings: View {
         @Environment(AppModel.self) private var model
         @Environment(Nav.self) private var nav
-        @Environment(\.controlActiveState) private var active
         @AppStorage("settingsTab") private var page = SettingsPage.accounts
 
         var body: some View {
@@ -23,15 +22,13 @@
             .environment(\.asForm, true)
             .environment(\.ground, .sheet)
             .containerBackground(Theme.sheet, for: .window)
-            .overlay(alignment: .bottom) { if nav.saysInSettings { UndoCapsule() } }
+            .modifier(SaysHere(id: "settings"))
             .task { await model.loadSettings() }
             .onChange(of: nav.settingsPath, initial: true) { _, path in
                 guard let asked = path.last else { return }
                 page = asked
                 nav.settingsPath = []
             }
-            .onChange(of: active, initial: true) { _, state in nav.saysInSettings = state == .key }
-            .onDisappear { nav.saysInSettings = false }
             .region("settings")
         }
 

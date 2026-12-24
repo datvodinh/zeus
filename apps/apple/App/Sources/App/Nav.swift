@@ -45,7 +45,7 @@ final class Nav {
 
     var account = false
     var settingsPath: [SettingsPage] = []
-    var saysInSettings = false
+    var saysIn: String?
     var newProject = false
     var addMachine = false
     var newSchedule: ScheduleDraftIn?
@@ -57,6 +57,7 @@ final class Nav {
     var pip: String?
     var control: String?
     var addConnection = false
+    var showsKeys = false
 
     var found: FoundMessage?
     var target: ThreadTarget?
@@ -67,10 +68,14 @@ final class Nav {
 
     private(set) var desk = Nav.onMac
     var lastProject: String?
+    private(set) var sideShown = true
+    private(set) var sideKept = true
+    @ObservationIgnored private var tight = false
     private var panes: [PhoneTab: Bool] = [:]
     @ObservationIgnored private var kept: [String: Kept] = [:]
-    @ObservationIgnored private var offers: [String: Route] = [:]
+    private var offers: [String: Route] = [:]
     @ObservationIgnored var projectOf: (String) -> String? = { _ in nil }
+    @ObservationIgnored var fronts: (() -> Void)?
 
     private struct Kept {
         var pages: [Route]
@@ -128,6 +133,7 @@ final class Nav {
 
     func open(_ r: Route, from source: String? = nil) {
         zooms[r] = source
+        if case .desktop = r {} else { comeForward() }
         if goes(to: r) { return }
         account = false
         if case .thread(let id) = r {
@@ -144,6 +150,7 @@ final class Nav {
 
     func openOverview(_ project: String, _ tab: OverviewTab) {
         if desk {
+            comeForward()
             land(on: project)
             projectsPath = []
             overviewTab = tab
@@ -161,7 +168,13 @@ final class Nav {
 
     func returnTo(_ r: Route) {
         if desk, case .chat = r { return open(r) }
+        comeForward()
         if !stacks.returnTo(r) { open(r) }
+    }
+
+    private func comeForward() {
+        if full != nil { full = nil }
+        fronts?()
     }
 
     func replaceTop(with r: Route) {
@@ -211,7 +224,22 @@ extension Nav {
 
     var paneShown: Bool { !archived && Desk.paneShown(tab: tab, chat: lastProject, open: pane, pages: current) }
 
-    private var home: String {
+    var hasPane: Bool {
+        switch tab {
+        case .projects: lastProject != nil && !archived
+        case .agenda, .machines: !current.isEmpty || offers[home] != nil
+        case .inbox, .search: false
+        }
+    }
+
+    var paneWide: Bool {
+        switch current.last {
+        case .change, .file, .artifact: true
+        default: false
+        }
+    }
+
+    var home: String {
         switch tab {
         case .projects: lastProject ?? ""
         case .inbox, .search: "inbox"
@@ -229,7 +257,7 @@ extension Nav {
         overviewTab = was?.tab ?? .threads
     }
 
-    private func land(on project: String) {
+    func land(on project: String) {
         guard tab != .projects || lastProject != project || archived else { return }
         if let found, !found.kept(opening: project) { self.found = nil }
         move {
@@ -283,13 +311,27 @@ extension Nav {
 
     var paneGoesBack: Bool { tab == .projects ? !current.isEmpty : current.count > 1 }
 
-    func offer(_ r: Route?, for home: String) { offers[home] = r }
+    func offer(_ r: Route?, for home: String) { if offers[home] != r { offers[home] = r } }
+
+    func showSide(_ on: Bool) {
+        if sideShown != on { sideShown = on }
+        if !tight, sideKept != on { sideKept = on }
+    }
+
+    func tighten(_ on: Bool) {
+        guard on != tight else { return }
+        tight = on
+        let shown = !on && sideKept
+        if sideShown != shown { sideShown = shown }
+    }
 
     func togglePane() {
         if paneShown { return pane = false }
         if tab != .projects, current.isEmpty, let first = offers[home] { stacks.current = [first] }
         pane = true
     }
+
+    var escapes: Bool { EscapeStep.next(searching: searching, pane: paneShown) != .nothing }
 
     func escape() {
         switch EscapeStep.next(searching: searching, pane: paneShown) {

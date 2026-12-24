@@ -70,25 +70,23 @@ final class GlanceWriter {
     private func write() {
         guard let model, let client = model.client else { return }
         let inbox = client.inbox()
-        let count = inbox.needsYou
+        let count = inbox.waiting
         Push.shared.setBadge(count)
-        let top = inbox.pending.first.map { a in
-            Glance.Item(id: a.id, title: a.isMono ? (a.consequence.isEmpty ? a.action : a.consequence) : a.actionText, detail: a.threadWord)
-        }
+        let top = inbox.items.last.map { Glance.Item(id: $0.id, title: $0.about.ask, detail: $0.about.from) }
         let working = model.allThreads().filter { $0.state == "working" }.sorted { $0.updatedMs > $1.updatedMs }.prefix(3)
         let threads = working.map { t -> Glance.Thread in
             var frame: String?
             if let run = client.thread(t.id).runs.last?.id, let f = client.lastFrame(run) {
                 frame = GlanceStore.writeFrame(f.jpeg, thread: t.id)
             }
-            return Glance.Thread(id: t.id, title: t.title, state: t.state, line: t.stateLine, frame: frame)
+            return Glance.Thread(id: t.id, title: t.title, state: t.state, line: t.line(), frame: frame)
         }
         var g = Glance(inboxCount: count, top: top, threads: Array(threads))
         if var l = last {
             l.updated = g.updated
             if l == g { return }
         }
-        g.updated = .now
+        g.updated = Date()
         last = g
         GlanceStore.write(g)
         WidgetCenter.shared.reloadAllTimelines()
@@ -109,8 +107,8 @@ final class GlanceWriter {
             for t in want {
                 let plan = client.thread(t.id).plan
                 let st = ThreadActivity.ContentState(
-                    state: t.state, step: plan.first { $0.state == "now" }?.text ?? t.stateLine,
-                    done: plan.filter { $0.state == "done" }.count, total: plan.count, line: t.stateLine
+                    state: t.state, step: plan.first { $0.state == "now" }?.text ?? t.line(),
+                    done: plan.count { $0.state == "done" }, total: plan.count, line: t.line()
                 )
                 let content = ActivityContent(state: st, staleDate: nil)
                 let id = t.id

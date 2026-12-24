@@ -190,7 +190,7 @@ struct ScreenPage: View {
     private func float(_ thread: String) {
         #if os(macOS)
             openWindow(id: MacScenes.pip, value: thread)
-            dismissWindow(id: MacScenes.screen, value: desktop)
+            dismissWindow(id: MacScenes.page, value: FullPage.screen(desktop))
         #else
             nav.pip = thread
             if nav.desk { nav.full = nil } else { nav.leave(.desktop(desktop)) }

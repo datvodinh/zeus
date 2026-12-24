@@ -20,7 +20,19 @@ struct AppLook: ViewModifier {
     }
 
     @MainActor
-    static func choose(_ mode: AppearanceMode, from spot: CGPoint) {
+    static func isShown(_ mode: AppearanceMode) -> Bool {
+        let chosen = Appearance.shared.mode
+        guard chosen == .system else { return chosen == mode }
+        #if os(iOS)
+            let dark = UITraitCollection.current.userInterfaceStyle == .dark
+        #else
+            let dark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        #endif
+        return mode == (dark ? .dark : .light)
+    }
+
+    @MainActor
+    static func choose(_ mode: AppearanceMode, from spot: CGPoint?) {
         let change = {
             Appearance.shared.mode = mode
             apply(mode)
@@ -28,7 +40,7 @@ struct AppLook: ViewModifier {
         #if os(iOS)
             let window = AppInfo.anchor
             guard let scene = window.windowScene, window.traitCollection.userInterfaceStyle != style(mode, in: scene) else { return change() }
-            Ripple.open(window, from: spot, change)
+            Ripple.open(window, from: spot ?? CGPoint(x: window.bounds.midX, y: window.bounds.minY), change)
         #else
             change()
         #endif

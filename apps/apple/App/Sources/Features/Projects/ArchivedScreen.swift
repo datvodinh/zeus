@@ -23,7 +23,7 @@ struct ArchivedScreen: View {
             }
         }
         .screen()
-        .titled("Archived")
+        .bar(BarName(name: "Archived", plain: true))
         .sheet(isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             if let p = deleting { DeleteProjectSheet(project: p) }
         }
