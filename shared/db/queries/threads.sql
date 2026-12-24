@@ -19,7 +19,13 @@ SELECT t.* FROM threads t WHERE t.project_id = sqlc.arg(project)
 ORDER BY t.created_at, t.id;
 
 -- name: SetThreadState :one
-UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', updated_at = now() WHERE id = $1 RETURNING *;
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce(sqlc.narg(in_turn), in_turn), updated_at = now()
+WHERE id = $1 RETURNING *;
+
+-- name: MoveThread :one
+-- What comes of a thread's agent. No row comes back for a thread that was paused or resolved meanwhile: it stays so.
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce(sqlc.narg(in_turn), in_turn), updated_at = now()
+WHERE id = $1 AND state NOT IN ('paused', 'done') RETURNING *;
 
 -- name: SetThreadSignIn :one
 UPDATE threads SET sign_in = $2, updated_at = now() WHERE id = $1 RETURNING *;
@@ -31,7 +37,7 @@ UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1;
 UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING *;
 
 -- name: CreateRun :one
-INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *;
+INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt, core) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
 
 -- name: GetRun :one
 SELECT * FROM runs WHERE id = $1;
@@ -90,9 +96,6 @@ UPDATE runs SET last_dseq = $2, prompt = '' WHERE id = $1 AND last_dseq < $2;
 
 -- name: SetRunModel :exec
 UPDATE runs SET model = $2 WHERE id = $1;
-
--- name: SetThreadInTurn :one
-UPDATE threads SET in_turn = $2, updated_at = now() WHERE id = $1 RETURNING *;
 
 -- name: SetThreadPlan :one
 UPDATE threads SET plan_now = $2, plan_total = $3, plan_step = $4 WHERE id = $1 RETURNING *;

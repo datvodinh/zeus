@@ -36,6 +36,7 @@ type fake struct {
 	recMu   sync.Mutex
 	// interrupt is signalled by a control_request interrupt from stdin.
 	interrupt chan struct{}
+	lines     chan []byte // from stdin, but for interrupts
 	turn      int
 	env       map[string]any
 	last      map[string]any
@@ -137,12 +138,13 @@ func main() {
 	in := bufio.NewScanner(os.Stdin)
 	in.Buffer(make([]byte, 1<<20), 16<<20)
 	// stdin is read alongside the turn, so an interrupt lands while a step is still sleeping.
-	lines := make(chan []byte, 64)
+	f.lines = make(chan []byte, 64)
 	go func() {
 		for in.Scan() {
 			b := append([]byte(nil), in.Bytes()...)
 			var l struct {
 				Type    string `json:"type"`
+				UUID    string `json:"uuid"`
 				Request struct {
 					Subtype string `json:"subtype"`
 				} `json:"request"`
@@ -157,24 +159,13 @@ func main() {
 				}
 				continue
 			}
-			lines <- b
+			f.lifecycle(l.UUID, "queued")
+			f.lines <- b
 		}
-		close(lines)
+		close(f.lines)
 	}()
-	for b := range lines {
-		var l struct {
-			Type    string `json:"type"`
-			Request struct {
-				Subtype string `json:"subtype"`
-				Model   string `json:"model"`
-			} `json:"request"`
-			RequestID string `json:"request_id"`
-			Message   struct {
-				Content []struct {
-					Text string `json:"text"`
-				} `json:"content"`
-			} `json:"message"`
-		}
+	for b := range f.lines {
+		var l line
 		if json.Unmarshal(b, &l) != nil {
 			continue
 		}
@@ -194,15 +185,62 @@ func main() {
 			}
 			f.emit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": l.RequestID}})
 		case "user":
-			var sb strings.Builder
-			for _, c := range l.Message.Content {
-				sb.WriteString(c.Text)
-			}
-			f.runTurn(sb.String())
+			f.lifecycle(l.UUID, "started")
+			f.runTurn(l.text())
+			f.lifecycle(l.UUID, "completed")
 		}
 	}
 	if f.mcp != nil {
 		_ = f.mcp.Close()
+	}
+}
+
+// line is one of stdin.
+type line struct {
+	Type    string `json:"type"`
+	UUID    string `json:"uuid"`
+	Request struct {
+		Subtype string `json:"subtype"`
+		Model   string `json:"model"`
+	} `json:"request"`
+	RequestID string `json:"request_id"`
+	Message   struct {
+		Content []struct {
+			Text string `json:"text"`
+		} `json:"content"`
+	} `json:"message"`
+}
+
+func (l *line) text() string {
+	var sb strings.Builder
+	for _, c := range l.Message.Content {
+		sb.WriteString(c.Text)
+	}
+	return sb.String()
+}
+
+// reads answers every message that waits, in the turn that runs.
+func (f *fake) reads() {
+	for {
+		select {
+		case b := <-f.lines:
+			var l line
+			if json.Unmarshal(b, &l) == nil && l.Type == "user" {
+				f.lifecycle(l.UUID, "started")
+				f.record("read", map[string]any{"text": l.text()})
+				f.text("Read: " + l.text())
+				f.lifecycle(l.UUID, "completed")
+			}
+		default:
+			return
+		}
+	}
+}
+
+// lifecycle says what becomes of a message that was sent with an id.
+func (f *fake) lifecycle(id, state string) {
+	if id != "" {
+		f.emit(map[string]any{"type": "command_lifecycle", "command_uuid": id, "state": state})
 	}
 }
 

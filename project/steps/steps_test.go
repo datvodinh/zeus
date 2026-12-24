@@ -1,4 +1,4 @@
-package threads
+package steps
 
 import (
 	"bytes"
@@ -13,7 +13,7 @@ import (
 // The thread's count is already known here, so numbering reads no stream.
 func TestNumberGivesStepsTheirPlaceAcrossRuns(t *testing.T) {
 	t.Parallel()
-	s := NewSteps(nil, nil, nil, quietLogger())
+	s := New(nil, nil, nil, nil)
 	s.n["th_1"] = 7
 	first, second := &pb.Step{Label: "Click", AtMs: 42}, &pb.Step{Label: "Type"}
 	evA, evB := &pb.StreamEvent{}, &pb.StreamEvent{Id: "daemon-id"}
@@ -36,7 +36,7 @@ func TestNumberGivesStepsTheirPlaceAcrossRuns(t *testing.T) {
 
 func TestNumberDropsAnOversizedScreenshotAndNeverPassesBytesOn(t *testing.T) {
 	t.Parallel()
-	s := NewSteps(nil, nil, nil, quietLogger())
+	s := New(nil, nil, nil, nil)
 	s.n["th_1"] = 0
 	st := &pb.Step{Screenshot: bytes.Repeat([]byte{1}, 4<<20+1)}
 	s.Number(context.Background(), store.Run{ThreadID: "th_1"}, &pb.StreamEvent{}, st)

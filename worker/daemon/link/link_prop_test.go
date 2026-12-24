@@ -65,7 +65,7 @@ func (b *slowBroker) came(call string) int {
 
 // Bug: a request sent again on a new connection kept its number, which could be another call's: they swapped answers.
 // Property: whenever connections end, each call gets the answer to its own request; a tool call without a number of its
-// own reaches the broker at most once and its caller is told, and a coordinator's call with one is always answered.
+// own reaches the broker at most once and its caller is told, and a call with one is always answered.
 func TestACallGetsItsOwnAnswerWhateverConnectionsEnd(t *testing.T) {
 	t.Parallel()
 	b := newSlowBroker(t)
@@ -89,12 +89,14 @@ func TestACallGetsItsOwnAnswerWhateverConnectionsEnd(t *testing.T) {
 			calls++
 			name := strconv.Itoa(calls)
 			req := &pb.Request{Params: &pb.Request_ApprovalAsk{ApprovalAsk: &pb.ApprovalAsk{Approval: &pb.Approval{Detail: name}}}}
-			tool := what != "step" && what != "numbered call"
+			tool := what == "agent's call" || what == "call without a number"
 			switch what {
 			case "agent's call":
 				req = &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{ArgsJson: name}}}
 			case "call without a number":
 				req = &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{ArgsJson: name}}}
+			case "journal's call":
+				req = &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{ArgsJson: name, Call: name}}}
 			case "numbered call":
 				req = &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{ArgsJson: name, Call: int64(calls)}}}
 			}
@@ -113,7 +115,7 @@ func TestACallGetsItsOwnAnswerWhateverConnectionsEnd(t *testing.T) {
 				}
 			})
 		}
-		for _, step := range rapid.SliceOfN(rapid.SampledFrom([]string{"step", "agent's call", "call without a number", "numbered call", "line", "wait"}), 2, 30).Draw(rt, "steps") {
+		for _, step := range rapid.SliceOfN(rapid.SampledFrom([]string{"step", "agent's call", "journal's call", "call without a number", "numbered call", "line", "wait"}), 2, 30).Draw(rt, "steps") {
 			switch step {
 			case "line":
 				if end != nil {

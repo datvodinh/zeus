@@ -89,10 +89,10 @@ func (l *Link) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) 
 	}
 }
 
-// onceOnly says whether a request could be carried out twice when it is sent twice: an agent's tool call, and a
-// coordinator's without the number its project side knows it by.
+// onceOnly says whether a request could be carried out twice when it is sent twice: a tool call of an agent or of a
+// coordinator without what its project side knows it by.
 func onceOnly(req *pb.Request) bool {
-	return req.GetAgentTool() != nil || req.GetCoordTool() != nil && req.GetCoordTool().GetCall() == 0
+	return req.GetAgentTool() != nil && req.GetAgentTool().GetCall() == "" || req.GetCoordTool() != nil && req.GetCoordTool().GetCall() == 0
 }
 
 // HTTPClient talks to the broker's daemon port with this machine's certificate; the string is the base URL.

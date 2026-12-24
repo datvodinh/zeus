@@ -55,6 +55,10 @@ func (p *Place) projectFiles() *projFiles {
 		p.assets, p.staging = dir, p.stagingDir()
 		return nil
 	}
+	return p.copyOfFiles()
+}
+
+func (p *Place) copyOfFiles() *projFiles {
 	root := filepath.Join(p.d.cfg.WorkDir, "projects", p.a.Thread.GetProject())
 	return &projFiles{dir: filepath.Join(root, p.a.Thread.Id), state: filepath.Join(root, p.a.Thread.Id+".sync.json")}
 }

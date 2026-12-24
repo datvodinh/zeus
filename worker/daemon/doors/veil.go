@@ -13,7 +13,7 @@ func (d *Doors) Veil(args json.RawMessage, call string) string {
 		return string(args)
 	}
 	red = red.In(call)
-	return texts(string(args), func(s string) string {
+	return Texts(string(args), func(s string) string {
 		return red.String(strings.ReplaceAll(s, " in "+call+"]", " in "+call+" ]"))
 	})
 }
@@ -26,18 +26,19 @@ func (g Given) Unveil(args, call string) json.RawMessage {
 	for name, v := range values {
 		pairs = append(pairs, "[redacted "+name+" in "+call+"]", v)
 	}
-	return json.RawMessage(texts(args, strings.NewReplacer(pairs...).Replace))
+	return json.RawMessage(Texts(args, strings.NewReplacer(pairs...).Replace))
 }
 
-// texts replaces every text in a JSON value, the names of its fields too, by what do makes of it. Where that changes
-// nothing the JSON stays as it is.
-func texts(raw string, do func(string) string) string {
+// Texts replaces every text in a JSON value, the names of its fields too, by what do makes of it. Where that changes
+// nothing the JSON stays as it is. What is no JSON is one text.
+func Texts(raw string, do func(string) string) string {
+	if !json.Valid([]byte(raw)) {
+		return do(raw)
+	}
 	dec := json.NewDecoder(strings.NewReader(raw))
 	dec.UseNumber()
 	var v any
-	if err := dec.Decode(&v); err != nil {
-		return do(raw)
-	}
+	_ = dec.Decode(&v)
 	changed := false
 	v = each(v, func(s string) string {
 		out := do(s)

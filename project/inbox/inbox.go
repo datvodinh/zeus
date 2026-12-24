@@ -82,6 +82,9 @@ type Service struct {
 	questionWaits map[string]chan *pb.Question
 	policy        policyFiles
 
+	// asks is held while a question finds its card: the one that it waited on before, or that others wait on, or a new one.
+	asks sync.Mutex
+
 	// out is held while a card and its question go out, and while its end does. A card can be answered the moment it is
 	// there, and the answer has to be the last that the apps hear of both.
 	out sync.Mutex

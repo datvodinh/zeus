@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -28,6 +30,9 @@ func (s *Hub) RunAccepted(ctx context.Context, d *computers.Machine, a *pb.RunAc
 	if a.NativeSession != "" {
 		_ = s.q.SetRunNative(ctx, store.SetRunNativeParams{ID: r.ID, NativeSession: a.NativeSession})
 	}
+	if r.Core == durable && r.State == "running" {
+		return nil // said again, as the first answer was lost
+	}
 	if a.RestoreError != "" {
 		s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "restore:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
 			Text: "The work from the last computer could not be restored, so this run started from the base branch with the checklist and summary",
@@ -40,6 +45,9 @@ func (s *Hub) RunAccepted(ctx context.Context, d *computers.Machine, a *pb.RunAc
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name())}}})
 	s.sendHeld(ctx, d, r.ID)
+	if r.Core == durable {
+		s.sendMail(ctx, r)
+	}
 	return nil
 }
 
@@ -72,20 +80,7 @@ func (s *Hub) RunEvents(ctx context.Context, d *computers.Machine, b *pb.RunEven
 		return uint64(r.LastDseq), nil
 	}
 	evs := b.Events[skip:]
-	// The first computer step announces the run's live screen (the app shows it and can watch frames).
-	for _, ev := range evs {
-		if ev.GetCuStep() == nil {
-			continue
-		}
-		s.mu.Lock()
-		first := !s.screens[r.ID]
-		s.screens[r.ID] = true
-		s.mu.Unlock()
-		if first {
-			s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: r.ID + ":screen", Body: &pb.StreamEvent_Screen{Screen: &pb.ScreenInfo{Run: r.ID, Live: true, Driving: "agent"}}})
-		}
-		break
-	}
+	s.showScreen(ctx, r, evs)
 	for _, ev := range evs {
 		ev.Stream, ev.Seq = "", 0
 		if st := ev.GetStep(); st != nil {
@@ -117,6 +112,20 @@ func (s *Hub) RunEvents(ctx context.Context, d *computers.Machine, b *pb.RunEven
 	s.afterRunEvents(ctx, r, evs)
 	s.host.CaptionScreen(ctx, r, evs)
 	return upto, nil
+}
+
+// showScreen announces a run's live screen at its first computer step: the app shows it and can watch frames.
+func (s *Hub) showScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
+	if !slices.ContainsFunc(evs, func(ev *pb.StreamEvent) bool { return ev.GetCuStep() != nil }) {
+		return
+	}
+	s.mu.Lock()
+	first := !s.screens[r.ID]
+	s.screens[r.ID] = true
+	s.mu.Unlock()
+	if first {
+		s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: r.ID + ":screen", Body: &pb.StreamEvent_Screen{Screen: &pb.ScreenInfo{Run: r.ID, Live: true, Driving: "agent"}}})
+	}
 }
 
 // planCounts is the card's "2 of 5": the step in progress (else the steps done) and how many there are, and the
@@ -166,14 +175,13 @@ func (s *Hub) KeepPlan(ctx context.Context, t store.Thread, steps []*pb.Checklis
 	return nt
 }
 
-// afterRunEvents keeps the card's latest line and state in step with the run.
-func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
-	t, err := s.q.GetThread(ctx, r.ThreadID)
-	if err != nil {
-		return
+// follow keeps the card's latest line, the plan and the state in step with a run. ends has a reason for each turn that
+// ended in these events.
+func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t store.Thread, ends []string, err error) {
+	if t, err = s.q.GetThread(ctx, r.ThreadID); err != nil {
+		return t, nil, err
 	}
 	latest := ""
-	var ends []string // one reason per turn that ended in this batch
 	for _, ev := range evs {
 		switch b := ev.Body.(type) {
 		case *pb.StreamEvent_ToolCall:
@@ -198,9 +206,9 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 			}
 		case *pb.StreamEvent_SessionState:
 			if b.SessionState.State == "blocked" && t.State == "working" {
-				t = s.SetState(ctx, t.ID, "needs_you", "", "")
+				t, _ = s.Move(ctx, t.ID, "needs_you", "", "")
 			} else if b.SessionState.State == "running" && t.State == "needs_you" {
-				t = s.SetState(ctx, t.ID, "working", "", "")
+				t, _ = s.Move(ctx, t.ID, "working", "", "")
 			}
 		}
 	}
@@ -208,6 +216,15 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 		_ = s.q.SetThreadLatest(ctx, store.SetThreadLatestParams{ID: t.ID, Latest: latest})
 		t.Latest = latest
 		s.latest(ctx, t, func(t store.Thread) { s.emitCard(ctx, t) })
+	}
+	return t, ends, nil
+}
+
+// afterRunEvents keeps the thread in step with a run that has no journal.
+func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
+	t, ends, err := s.follow(ctx, r, evs)
+	if err != nil {
+		return
 	}
 	done, reason := false, ""
 	for _, why := range ends {
@@ -227,7 +244,7 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 		done, reason = !more, why
 	}
 	if done {
-		s.turnDone(ctx, r, t, reason)
+		s.turnDone(ctx, r, t, r.ID, reason)
 	}
 }
 
@@ -244,7 +261,7 @@ func (s *Hub) limited(ctx context.Context, r store.Run, t store.Thread) {
 	if err == nil && u.ResetsAt.Valid {
 		reset = u.ResetsAt.Time
 	}
-	s.SetState(ctx, t.ID, "paused", "Waiting for the limit reset at "+reset.Format("15:04"), "It goes on by itself when the limit resets")
+	s.Move(ctx, t.ID, "paused", "Waiting for the limit reset at "+reset.Format("15:04"), "It goes on by itself when the limit resets")
 	time.AfterFunc(time.Until(reset)+time.Second, func() { s.ReplacePaused(context.Background()) })
 }
 
@@ -264,10 +281,9 @@ func (s *Hub) runOn(ctx context.Context, r store.Run) string {
 	return "subscription"
 }
 
-// turnDone: the agent finished its turn. The thread is done until someone writes to it again.
-// turnDone: the agent finished its turn. The thread is idle (between turns) until someone writes to it; it is done
-// only when resolved.
-func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason string) {
+// turnDone: the agent finished its turn, in the run by. The thread is idle (between turns) until someone writes to it;
+// it is done only when resolved.
+func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, by, reason string) {
 	// A turn cut short by pause, resolve or a move belongs to a run we already ended; the thread keeps its state.
 	if cur, err := s.q.GetRun(ctx, r.ID); err == nil && (cur.State == "finished" || cur.State == "failed") && reason != "exit" {
 		return
@@ -275,26 +291,28 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 	if cur, err := s.q.GetThread(ctx, t.ID); err == nil && (cur.State == "paused" || cur.State == "done") {
 		return
 	}
-	proposals := s.Memory.TakeProposals(r.ID)
-	summary := s.LastAgentText(ctx, t.ID, r.ID)
+	proposals := s.Memory.TakeProposals(by)
+	summary := s.LastAgentText(ctx, t.ID, by)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
-	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, r.ID), false)
+	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, by), false)
 	state, kind := "", "thread.idle"
+	var ended bool
 	switch {
 	case reason == "error":
 		state, kind = "failed", "thread.failed"
-		t = s.SetState(ctx, t.ID, state, "", "")
+		t, ended = s.Move(ctx, t.ID, state, "", "")
 	case t.Harness == "script":
 		// A script has no conversation to come back to: its run is the whole thread.
 		state, kind = "done", "thread.done"
-		t = s.SetState(ctx, t.ID, state, "", "")
+		t, ended = s.Move(ctx, t.ID, state, "", "")
 	default:
 		nt, err := s.q.EndTurn(ctx, store.EndTurnParams{ID: t.ID, State: s.IdleState(ctx, t.ID)})
-		if err != nil {
-			return
+		if t, ended = nt, err == nil; ended {
+			s.EmitState(ctx, t)
 		}
-		t = nt
-		s.EmitState(ctx, t)
+	}
+	if !ended {
+		return
 	}
 	s.emitFinished(ctx, t, r.ID, kind, summary)
 	s.host.SessionFinished(ctx, t, summary, true)
@@ -306,7 +324,7 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 			env = strings.TrimSuffix(env, "}") + `,"proposals":"` + strings.Join(proposals, " ") + `"}`
 		}
 		if s.Files != nil {
-			if fps := s.Files.RunProposals(ctx, t.ProjectID, r.ID); len(fps) > 0 {
+			if fps := s.Files.RunProposals(ctx, t.ProjectID, by); len(fps) > 0 {
 				env = strings.TrimSuffix(env, "}") + `,"file_proposals":"` + strings.Join(fps, " ") + `"}`
 			}
 		}
@@ -387,9 +405,14 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 	if state != "failed" {
 		state = "finished"
 	}
+	if r.Core == durable {
+		f.Summary = s.LastAgentText(ctx, r.ThreadID, r.ID)
+	}
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: f.Summary, Native: f.NativeSession})
 	r, err = s.SetRunState(ctx, r.ID, state)
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // it was ended here meanwhile
+	} else if err != nil {
 		return err
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name())}}})
@@ -403,8 +426,12 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 	if err != nil {
 		return nil
 	}
-	if state == "failed" && t.State == "working" {
-		t = s.SetState(ctx, t.ID, "failed", f.Error, "")
+	goesOn := !rests(t.State) && (state != "failed" || s.Journals.Began(ctx, t.ID, r.ID))
+	fails := state == "failed" && (t.State == "working" || r.Core == durable && !rests(t.State))
+	if fails {
+		t, fails = s.Move(ctx, t.ID, "failed", f.Error, "")
+	}
+	if fails {
 		s.emitFinished(ctx, t, r.ID, "thread.failed", f.Error)
 		s.Schedules.ThreadEnded(ctx, t, true, true)
 		if t.Harness != "script" {
@@ -419,10 +446,12 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 		return nil
 	}
 	s.mu.Lock()
-	again := s.release[r.ID]
+	again := s.release[r.ID] && t.State == "working"
 	delete(s.release, r.ID)
 	s.mu.Unlock()
-	if again && t.State == "working" {
+	// What the agent has not heard yet starts its next stay. One that failed before it could hear anything is not
+	// tried again by itself.
+	if again || goesOn && s.waits(ctx, r) {
 		s.placeMu.Lock()
 		s.Place(context.WithoutCancel(ctx), t, nil, s.goOn(ctx, t))
 		s.placeMu.Unlock()
@@ -430,7 +459,7 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 	}
 	if state != "failed" && t.InTurn && (t.State == "working" || t.State == "needs_you") {
 		s.turns.Delete(r.ID)
-		s.turnDone(ctx, r, t, "exit")
+		s.turnDone(ctx, r, t, r.ID, "exit")
 		return nil
 	}
 	go s.ReplacePaused(context.WithoutCancel(ctx))

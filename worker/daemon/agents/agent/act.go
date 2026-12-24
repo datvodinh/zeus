@@ -14,8 +14,8 @@ func (a *Agent) write(l *Line) {
 		l.Stay = a.s.Stay
 	}
 	a.s.Read(l)
+	l.More = a.s.More()
 	if l.Kind == KindEnd {
-		_, l.More = a.s.work()
 		for _, c := range a.s.Calls {
 			l.Waits = append(l.Waits, c.ID)
 		}
@@ -63,7 +63,7 @@ func (a *Agent) step() bool {
 	}
 	s, v, p := a.s, &a.v, &a.s.Program
 	if s.InTurn {
-		v.Idle = 0
+		a.idle()
 	}
 	v.Asks = len(a.waits)
 	act := Next(s, v)

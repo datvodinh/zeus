@@ -42,6 +42,11 @@ func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *p
 	return ev
 }
 
+func (h *fakeHost) EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, _ func(*store.Queries) error) error {
+	h.Emit(ctx, stream, ev)
+	return nil
+}
+
 func (h *fakeHost) Audit(_ context.Context, actor, action string, detail any) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

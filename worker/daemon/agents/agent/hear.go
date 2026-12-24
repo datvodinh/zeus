@@ -35,7 +35,7 @@ func (a *Agent) hear(l *Line, r *Record) {
 	case r.Event != nil:
 		a.said(l, r.Event)
 	case r.Usage != nil:
-		a.then(func() { a.world.Usage(r.Usage) })
+		a.world.Usage(a.s.N, r.Usage)
 	case r.Session != "" && r.Session != p.Session:
 		l.Kind, l.Session = KindSession, r.Session
 		a.write(l)

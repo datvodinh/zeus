@@ -221,6 +221,8 @@ message Machine {
   repeated SetupItem setup = 30;
   // What you set for it on its page. Unset for a daemon too old to take any.
   MachineSettingsState settings = 31;
+  // Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
+  bool agents = 32;
 }
 
 // SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.

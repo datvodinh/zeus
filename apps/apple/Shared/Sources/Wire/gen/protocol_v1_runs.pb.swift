@@ -10,6 +10,11 @@
 
 // Runs between the broker and a daemon.
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
+import Foundation
+#endif
 import SwiftProtobuf
 
 // If the compiler emits an error on this type, it is because this file
@@ -99,11 +104,127 @@ public nonisolated struct Protocol_V1_RunAssigned: @unchecked Sendable {
     set {_uniqueStorage()._baseBranch = newValue}
   }
 
+  /// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+  public var agent: Protocol_V1_AgentStay {
+    get {_storage._agent ?? Protocol_V1_AgentStay()}
+    set {_uniqueStorage()._agent = newValue}
+  }
+  /// Returns true if `agent` has been explicitly set.
+  public var hasAgent: Bool {_storage._agent != nil}
+  /// Clears the value of `agent`. Subsequent reads from it will return its default value.
+  public mutating func clearAgent() {_uniqueStorage()._agent = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// AgentStay is what a computer needs to go on with an agent: how much of its journal the project has, and everything
+/// that was said to it and is in no line of that yet, in order.
+public nonisolated struct Protocol_V1_AgentStay: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var lines: UInt64 = 0
+
+  public var items: [Protocol_V1_AgentItem] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
+public nonisolated struct Protocol_V1_AgentItem: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
+  /// work is over). Empty: a text to read and act on.
+  public var `do`: String = String()
+
+  /// human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
+  public var from: String = String()
+
+  public var text: String = String()
+
+  /// The running turn stops first.
+  public var now: Bool = false
+
+  /// do "model": the model from the next turn on.
+  public var model: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
+/// computer that has the agent.
+public nonisolated struct Protocol_V1_AgentLine: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// From 1, without a gap, over all of the agent's runs.
+  public var n: UInt64 = 0
+
+  /// The run that wrote it.
+  public var run: String = String()
+
+  /// What the apps are shown of it, if anything.
+  public var event: Protocol_V1_StreamEvent {
+    get {_event ?? Protocol_V1_StreamEvent()}
+    set {_event = newValue}
+  }
+  /// Returns true if `event` has been explicitly set.
+  public var hasEvent: Bool {self._event != nil}
+  /// Clears the value of `event`. Subsequent reads from it will return its default value.
+  public mutating func clearEvent() {self._event = nil}
+
+  /// Set when a turn ends here.
+  public var over: Protocol_V1_AgentTurnOver {
+    get {_over ?? Protocol_V1_AgentTurnOver()}
+    set {_over = newValue}
+  }
+  /// Returns true if `over` has been explicitly set.
+  public var hasOver: Bool {self._over != nil}
+  /// Clears the value of `over`. Subsequent reads from it will return its default value.
+  public mutating func clearOver() {self._over = nil}
+
+  /// The id of the item, or of the call whose answer, that this line shows as received.
+  public var got: String = String()
+
+  public var body: Data = Data()
+
+  /// The agent has something to do now.
+  public var more: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _event: Protocol_V1_StreamEvent? = nil
+  fileprivate var _over: Protocol_V1_AgentTurnOver? = nil
+}
+
+public nonisolated struct Protocol_V1_AgentTurnOver: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The calls whose results the agent still wants. Nobody waits for any other that was made before.
+  public var waits: [String] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
@@ -190,6 +311,70 @@ public nonisolated struct Protocol_V1_RunEventsAck: Sendable {
   public init() {}
 }
 
+/// RunLines brings the journal's next lines, those that follow line after. Without lines it asks how far the project has
+/// the journal, as at each new connection. Refused (conflict) once the agent has a newer run.
+public nonisolated struct Protocol_V1_RunLines: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var run: String = String()
+
+  public var after: UInt64 = 0
+
+  public var lines: [Protocol_V1_AgentLine] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// RunLinesAck says how far the project has the journal, which can be less than it said before, and all that waits there
+/// for the agent.
+public nonisolated struct Protocol_V1_RunLinesAck: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var upto: UInt64 = 0
+
+  public var items: [Protocol_V1_AgentItem] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// JournalGet asks for the lines of the run's agent after one, a page at a time.
+public nonisolated struct Protocol_V1_JournalGet: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var run: String = String()
+
+  public var after: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// AgentLines answers JournalGet. more: there are others after these.
+public nonisolated struct Protocol_V1_AgentLines: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var lines: [Protocol_V1_AgentLine] = []
+
+  public var more: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// RunFinish ends a run.
 public nonisolated struct Protocol_V1_RunFinish: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -229,6 +414,10 @@ public nonisolated struct Protocol_V1_RunInput: Sendable {
 
   /// Stop the current turn first, then continue with this message.
   public var steer: Bool = false
+
+  /// To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
+  /// again until a line shows each as received.
+  public var items: [Protocol_V1_AgentItem] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -277,6 +466,12 @@ public nonisolated struct Protocol_V1_AgentToolCall: Sendable {
 
   public var argsJson: String = String()
 
+  /// Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
+  /// what came of it and not carried out again.
+  public var call: String = String()
+
+  public var line: UInt64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -290,6 +485,10 @@ public nonisolated struct Protocol_V1_AgentToolResult: Sendable {
 
   public var resultJson: String = String()
 
+  /// What the tool said no with, to a call that has an id (v1.96). A response that is an error itself says nothing of
+  /// such a call, and it is sent again.
+  public var refused: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -301,7 +500,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunAssigned"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{4}\u{2}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0\u{1}desktop\0\u{3}base_branch\0\u{b}task_token\0\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{4}\u{2}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0\u{1}desktop\0\u{3}base_branch\0\u{1}agent\0\u{b}task_token\0\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _run: Protocol_V1_Run? = nil
@@ -314,6 +513,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
     var _checkpoint: Protocol_V1_Checkpoint? = nil
     var _desktop: String = String()
     var _baseBranch: String = String()
+    var _agent: Protocol_V1_AgentStay? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -334,6 +534,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       _checkpoint = source._checkpoint
       _desktop = source._desktop
       _baseBranch = source._baseBranch
+      _agent = source._agent
     }
   }
 
@@ -362,6 +563,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._checkpoint) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._desktop) }()
         case 11: try { try decoder.decodeSingularStringField(value: &_storage._baseBranch) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._agent) }()
         default: break
         }
       }
@@ -404,6 +606,9 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       if !_storage._baseBranch.isEmpty {
         try visitor.visitSingularStringField(value: _storage._baseBranch, fieldNumber: 11)
       }
+      try { if let v = _storage._agent {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -423,10 +628,195 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         if _storage._checkpoint != rhs_storage._checkpoint {return false}
         if _storage._desktop != rhs_storage._desktop {return false}
         if _storage._baseBranch != rhs_storage._baseBranch {return false}
+        if _storage._agent != rhs_storage._agent {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_AgentStay: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentStay"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lines\0\u{1}items\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.lines) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.items) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.lines != 0 {
+      try visitor.visitSingularUInt64Field(value: self.lines, fieldNumber: 1)
+    }
+    if !self.items.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.items, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_AgentStay, rhs: Protocol_V1_AgentStay) -> Bool {
+    if lhs.lines != rhs.lines {return false}
+    if lhs.items != rhs.items {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_AgentItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentItem"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}do\0\u{1}from\0\u{1}text\0\u{1}now\0\u{1}model\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.`do`) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.from) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.now) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.model) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.`do`.isEmpty {
+      try visitor.visitSingularStringField(value: self.`do`, fieldNumber: 2)
+    }
+    if !self.from.isEmpty {
+      try visitor.visitSingularStringField(value: self.from, fieldNumber: 3)
+    }
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 4)
+    }
+    if self.now != false {
+      try visitor.visitSingularBoolField(value: self.now, fieldNumber: 5)
+    }
+    if !self.model.isEmpty {
+      try visitor.visitSingularStringField(value: self.model, fieldNumber: 6)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_AgentItem, rhs: Protocol_V1_AgentItem) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.`do` != rhs.`do` {return false}
+    if lhs.from != rhs.from {return false}
+    if lhs.text != rhs.text {return false}
+    if lhs.now != rhs.now {return false}
+    if lhs.model != rhs.model {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_AgentLine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentLine"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}n\0\u{1}run\0\u{1}event\0\u{1}over\0\u{1}got\0\u{1}body\0\u{1}more\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.n) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.run) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._event) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._over) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.got) }()
+      case 6: try { try decoder.decodeSingularBytesField(value: &self.body) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.more) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.n != 0 {
+      try visitor.visitSingularUInt64Field(value: self.n, fieldNumber: 1)
+    }
+    if !self.run.isEmpty {
+      try visitor.visitSingularStringField(value: self.run, fieldNumber: 2)
+    }
+    try { if let v = self._event {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    try { if let v = self._over {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    if !self.got.isEmpty {
+      try visitor.visitSingularStringField(value: self.got, fieldNumber: 5)
+    }
+    if !self.body.isEmpty {
+      try visitor.visitSingularBytesField(value: self.body, fieldNumber: 6)
+    }
+    if self.more != false {
+      try visitor.visitSingularBoolField(value: self.more, fieldNumber: 7)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_AgentLine, rhs: Protocol_V1_AgentLine) -> Bool {
+    if lhs.n != rhs.n {return false}
+    if lhs.run != rhs.run {return false}
+    if lhs._event != rhs._event {return false}
+    if lhs._over != rhs._over {return false}
+    if lhs.got != rhs.got {return false}
+    if lhs.body != rhs.body {return false}
+    if lhs.more != rhs.more {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_AgentTurnOver: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentTurnOver"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}waits\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedStringField(value: &self.waits) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.waits.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.waits, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_AgentTurnOver, rhs: Protocol_V1_AgentTurnOver) -> Bool {
+    if lhs.waits != rhs.waits {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -622,6 +1012,151 @@ nonisolated extension Protocol_V1_RunEventsAck: SwiftProtobuf.Message, SwiftProt
   }
 }
 
+nonisolated extension Protocol_V1_RunLines: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RunLines"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}after\0\u{1}lines\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.after) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.lines) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.run.isEmpty {
+      try visitor.visitSingularStringField(value: self.run, fieldNumber: 1)
+    }
+    if self.after != 0 {
+      try visitor.visitSingularUInt64Field(value: self.after, fieldNumber: 2)
+    }
+    if !self.lines.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.lines, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_RunLines, rhs: Protocol_V1_RunLines) -> Bool {
+    if lhs.run != rhs.run {return false}
+    if lhs.after != rhs.after {return false}
+    if lhs.lines != rhs.lines {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_RunLinesAck: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RunLinesAck"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}upto\0\u{1}items\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.upto) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.items) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.upto != 0 {
+      try visitor.visitSingularUInt64Field(value: self.upto, fieldNumber: 1)
+    }
+    if !self.items.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.items, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_RunLinesAck, rhs: Protocol_V1_RunLinesAck) -> Bool {
+    if lhs.upto != rhs.upto {return false}
+    if lhs.items != rhs.items {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_JournalGet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".JournalGet"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}after\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.after) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.run.isEmpty {
+      try visitor.visitSingularStringField(value: self.run, fieldNumber: 1)
+    }
+    if self.after != 0 {
+      try visitor.visitSingularUInt64Field(value: self.after, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_JournalGet, rhs: Protocol_V1_JournalGet) -> Bool {
+    if lhs.run != rhs.run {return false}
+    if lhs.after != rhs.after {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_AgentLines: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".AgentLines"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lines\0\u{1}more\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.lines) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.more) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.lines.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.lines, fieldNumber: 1)
+    }
+    if self.more != false {
+      try visitor.visitSingularBoolField(value: self.more, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_AgentLines, rhs: Protocol_V1_AgentLines) -> Bool {
+    if lhs.lines != rhs.lines {return false}
+    if lhs.more != rhs.more {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension Protocol_V1_RunFinish: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunFinish"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}state\0\u{1}summary\0\u{1}outputs\0\u{3}native_session\0\u{1}error\0")
@@ -679,7 +1214,7 @@ nonisolated extension Protocol_V1_RunFinish: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_RunInput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunInput"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}text\0\u{1}trust\0\u{1}steer\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}text\0\u{1}trust\0\u{1}steer\0\u{1}items\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -691,6 +1226,7 @@ nonisolated extension Protocol_V1_RunInput: SwiftProtobuf.Message, SwiftProtobuf
       case 2: try { try decoder.decodeSingularStringField(value: &self.text) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.trust) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.steer) }()
+      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.items) }()
       default: break
       }
     }
@@ -709,6 +1245,9 @@ nonisolated extension Protocol_V1_RunInput: SwiftProtobuf.Message, SwiftProtobuf
     if self.steer != false {
       try visitor.visitSingularBoolField(value: self.steer, fieldNumber: 4)
     }
+    if !self.items.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.items, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -717,6 +1256,7 @@ nonisolated extension Protocol_V1_RunInput: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.text != rhs.text {return false}
     if lhs.trust != rhs.trust {return false}
     if lhs.steer != rhs.steer {return false}
+    if lhs.items != rhs.items {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -794,7 +1334,7 @@ nonisolated extension Protocol_V1_RunSetModel: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_AgentToolCall: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AgentToolCall"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}tool\0\u{3}args_json\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}tool\0\u{3}args_json\0\u{1}call\0\u{1}line\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -805,6 +1345,8 @@ nonisolated extension Protocol_V1_AgentToolCall: SwiftProtobuf.Message, SwiftPro
       case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.tool) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.argsJson) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.call) }()
+      case 5: try { try decoder.decodeSingularUInt64Field(value: &self.line) }()
       default: break
       }
     }
@@ -820,6 +1362,12 @@ nonisolated extension Protocol_V1_AgentToolCall: SwiftProtobuf.Message, SwiftPro
     if !self.argsJson.isEmpty {
       try visitor.visitSingularStringField(value: self.argsJson, fieldNumber: 3)
     }
+    if !self.call.isEmpty {
+      try visitor.visitSingularStringField(value: self.call, fieldNumber: 4)
+    }
+    if self.line != 0 {
+      try visitor.visitSingularUInt64Field(value: self.line, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -827,6 +1375,8 @@ nonisolated extension Protocol_V1_AgentToolCall: SwiftProtobuf.Message, SwiftPro
     if lhs.run != rhs.run {return false}
     if lhs.tool != rhs.tool {return false}
     if lhs.argsJson != rhs.argsJson {return false}
+    if lhs.call != rhs.call {return false}
+    if lhs.line != rhs.line {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -834,7 +1384,7 @@ nonisolated extension Protocol_V1_AgentToolCall: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_AgentToolResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AgentToolResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}result_json\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}result_json\0\u{1}refused\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -843,6 +1393,7 @@ nonisolated extension Protocol_V1_AgentToolResult: SwiftProtobuf.Message, SwiftP
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.resultJson) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.refused) }()
       default: break
       }
     }
@@ -852,11 +1403,15 @@ nonisolated extension Protocol_V1_AgentToolResult: SwiftProtobuf.Message, SwiftP
     if !self.resultJson.isEmpty {
       try visitor.visitSingularStringField(value: self.resultJson, fieldNumber: 1)
     }
+    if !self.refused.isEmpty {
+      try visitor.visitSingularStringField(value: self.refused, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_AgentToolResult, rhs: Protocol_V1_AgentToolResult) -> Bool {
     if lhs.resultJson != rhs.resultJson {return false}
+    if lhs.refused != rhs.refused {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

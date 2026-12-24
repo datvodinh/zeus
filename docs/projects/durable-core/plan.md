@@ -14,7 +14,7 @@ code.
   back as long as the old one is there.
 - **The seam stays.** The project side and a computer keep talking in runs (`RunAssigned`, `RunInput`, `RunFinish`,
   `Heartbeat.runs`). Additions only, so an older daemon and an older broker go on working. Contract numbers are taken
-  at the merge: the interface design has v1.94.
+  at the merge: P4 has v1.96.
 - **Every computer.** Linux, macOS and Windows. What was not run on one is said so, here and in
   [gaps.md](../../engineering/gaps.md).
 - **No secret on disk that is not there today.** The keeper gets the program's environment, its keys and what to hide
@@ -50,7 +50,7 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 | P2 | **The keeper.** `daemon keep`: hosts a harness adapter, its tool socket, its way out and its SSH agent; numbered records, orders with ids; a control group on Linux, a session on macOS, a job on Windows | T.7 to T.13 pass on Linux, macOS and Windows |
 | P3 | **What a stay has on its computer** comes out of `runner`: folder, lease, env file, project files, way out, sign-in, desktops, briefs, tools, checkpoints, used by both cores | The daemon's tests and the end-to-end suite pass, unchanged |
 | P4 | **Threads on the new core.** The journal in SQLite, the loop, the mailbox (`agent_mail`), the copy of the lines (`agent_lines`), the wire, the switch per project | The whole Go and web end-to-end suite passes with the new core on; T.14 to T.24 pass |
-| P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry | T.25 to T.29 pass |
+| P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry, and a folder that goes on from its newest work | T.25 to T.29, T.49 and T.50 pass |
 | P6 | **At once.** What a stay asks for comes with its assignment; a program is opened before its folder's slow parts where it can be; an update no longer waits for agents | T.30 to T.32 pass; the timings of `mise run perf` are in this plan |
 | P7 | **The coordinator** on the new core | T.33 to T.37 pass; its end-to-end tests pass with the new core on |
 | P8 | **Commands that outlive the harness.** The keeper owns the commands of a harness that lets it (Claude Code, OpenCode) | T.38 and T.39 pass |
@@ -109,7 +109,7 @@ Found by the stories. Each is a rule of the part that is named.
 | Daemon | One daemon at a time has the journals and the boxes. An update's trial runs beside the daemon that it replaces, so that one lets go of them first, and takes them back when the trial fails |
 | Project side | A stay is assigned with everything that waits. A stay that only heard of it later could be over before it did, and the next one too |
 | Project side | Whenever something is said, everything that waits goes out, in order, in one message: one item alone could overtake an older one that was lost |
-| Project side | At every hello of a computer it says how far it has the journal. That can be less than before |
+| Project side | It says how far it has the journal and what waits whenever it is asked, and it is at every connection. It can have less of the journal than before |
 | Project side | Lines of a stay that is not the latest are refused. A call is carried out once its line is there, for the latest stay, once for each id, and not at all when a turn has ended since whose end does not list it |
 | Project side | It keeps a call and its answer until a line has the answer (`Got`) or the end of a turn does not list it (`Waits`). When the thread is on no computer by then, or leaves the one it is on, it is given one again |
 | Project side | When a stay is over it forgets a waiting change of model, since the next begins with it, and a waiting stop of a thread that is idle. A turn that ends with `More`, or with something in the mailbox, leaves the thread working |
@@ -201,33 +201,72 @@ opens the place again.
 
 ### P4: threads on the new core
 
-The daemon's side, `worker/daemon/agents/`, around the core of P1: one file `agents.db` in the state folder (SQLite in
-WAL mode, every write on the disk before it counts), one journal for each agent, one goroutine for each agent that is
-here.
+An agent is a thread, and a stay is a run: the agent's id is the thread's, and the stay's is the run's. A run uses the
+new core when its project does, its computer has it, and it is no script and not the computer-use loop (P9). The next
+run of a thread can be one of today's core and the one after that a stay again, on another computer or the same.
 
-The project side:
+The daemon's side is `worker/daemon/agents/`, around the core of P1, with a goroutine for each agent that is here:
+
+| File | What it does |
+| --- | --- |
+| `agents.go` | The stays that are here. A daemon that starts goes on with those of the last one, and ends the boxes that belong to none |
+| `stay.go` | One stay, from its assignment until nothing is left to do: one life after another, the next where the last could not go on |
+| `life.go` | A core that has read the journal: what it orders is done beside it, and what comes of that is told to it one after another |
+| `ready.go`, `box.go`, `calls.go` | The place and the keeper that it works with, the orders over the line, our tools and the questions |
+| `post.go` | What the project side is told, in its order: that the program runs, the lines, what a turn used between the lines before and after it, and last that the stay is over |
+| `gate.go` | The push gate for programs that outlived the daemon they were started by |
+| `disk/` | `agents.db` in the state folder, SQLite in WAL mode: every write is on the disk before it counts. A journal goes a week after its agent's last stay |
+
+The project side is `project/threads/journal.go` with `project/journals` (the tables) and `project/inbox/wait.go` (a
+question that is asked again):
 
 | Table | Holds |
 | --- | --- |
-| `projects.core` | 0 or 1: which core the project's agents use |
-| `agent_mail` | What was said to an agent and is in no line of its journal yet: id, agent, order, item |
-| `agent_lines` | The copy of each journal: agent, number, stay, line |
+| `projects.core`, `runs.core` | 0 or 1: which core a project's agents use from their next run on, and which one a run uses |
+| `agent_journals` | How far the copy of each journal is, which run may add to it, and what the last turn's end said |
+| `agent_lines` | The copy: agent, number, run, line |
+| `agent_mail` | What was said to an agent and is in no line of its journal yet, in order |
 | `agent_calls` | The calls that an agent still wants, with their answers, so that one sent again is not carried out again. They outlive a stay |
+| `approvals.calls` | The questions that wait on a card, by their ids |
 
-The wire, additions to `runs.proto` and `frames.proto`:
+The wire (contract v1.96):
 
 | Message | What for |
 | --- | --- |
-| `DaemonHello` fact `agents` | This daemon has the new core |
-| `RunAssigned.core`, `.lines`, `.items` | Use the new core; how far the project side has the journal; what waits for the agent |
-| `JournalGet` {run, after} | A computer asks for the lines it does not have |
-| `RunInput.items` | Everything that waits, each with its id. Sent again until its line is here |
-| `RunLines` {run, after, lines} | The journal's new lines. Answered with the last number stored |
-| `call` on `AgentToolCall`, `ApprovalAsk`, `LeaseGet`, `GitCredentialGet` | The call's id |
+| `Machine.agents` in the hello | This daemon has the new core |
+| `RunAssigned.agent` (`AgentStay {lines, items}`) | The run is a stay: how many lines the project side has, and what waits for the agent |
+| `RunInput.items` | Everything that waits, each with its id. Sent again until a line shows it |
+| `RunLines {run, after, lines}`, `RunLinesAck {upto, items}` | The journal's next lines, and how far the project side has them, with what waits for the agent. Without lines it only asks |
+| `JournalGet {run, after}`, `AgentLines {lines, more}` | The lines that a computer does not have, a page at a time |
+| `AgentToolCall.call`, `.line`, `AgentToolResult.refused` | The call's id and the line that shows it. `refused` is the tool's own no, which is an answer; an error is none |
+| `ApprovalAsk.call` | The question's id |
 
-A line is opaque to everything but the agent's computer, but for its number, its stay, the event it has for the apps,
-the id of the item or answer it shows as received (`Got`), and at a turn's end whether another turn follows (`More`) and
-which results the agent still wants (`Waits`). The rest is what stage 3 seals.
+A line is opaque to everything but the agent's computer, but for its number, its run, the event it has for the apps,
+the id of the item or the call whose answer it shows as received (`got`), whether the agent has something to do now
+(`more`), and at a turn's end which results the agent still wants (`over.waits`). The rest is what stage 3 seals.
+
+How both sides keep one journal:
+
+| When | What happens |
+| --- | --- |
+| A stay begins | The computer asks for the lines from the last one that the project side was known to have, and compares. What it has beyond them stays, unless others came since |
+| Its folder and its keeper | are made meanwhile, beside each other, so that a thread starts as fast as today and an editor can be opened on it at once |
+| Lines come twice | They have to be the ones that are there: with others the computer has another journal, as after its disk was put back, and loses the agent (`conflict`). So how far the project side says it is counts only up to the last line that was sent |
+| A computer loses its journals while it has an agent | The project side gives it the same run once more. It begins with the lines from there, in a program with the next number |
+| The project side gave a run up that was still there | Its lines are taken all the same, until the agent has a newer run |
+| The project side is away | The agent works on. It is asked every few seconds with nothing first, since what waits can be megabytes; a stay that has to begin waits without an end, since nobody could be told why it fails |
+| The project side has fewer lines than before, as after a move to its standby | The computer asks at each connection how many there are, and sends the rest again |
+| You write while the computer is off | The next daemon makes the box at once, and starts a program in it when the project side has said what waits, or after ten seconds: later it would come in the middle of a turn, and not every harness reads it there. A program that is still there goes on at once |
+| A program asks for a yes | The card comes after what the agent said before: the question waits for those lines to get there, for two seconds at most |
+| You write as a turn ends | The mail is read again before the thread counts as idle and right after, so either the thread stays in a turn or the message puts it in one |
+| Nothing is left to do | With a program the stay waits for more, as long as its computer closes idle sessions after (ten minutes, or what you set). Without one it is over at once, unless the answer of a call is still to come |
+
+No line has the value of a connection. What a program calls a tool with has a mark in its place, which only this very
+call can turn back; what a tool says has the name of the variable.
+
+`AGENT_CORE=1` in the environment of the project side gives new projects the new core. A daemon says that it has it
+unless its own `AGENT_CORE` is 0. `DAEMON_AGENT_LIMITS` changes the limits of [P1](#p1-the-core) for an end-to-end
+test, as JSON in milliseconds.
 
 ### Later stages
 
@@ -271,7 +310,7 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.12 | P2 | A leased value is in no record and in no file of the box | `TestNoValueIsWrittenDown` |
 | T.13 | P2 | It outlives a restart of the service it was started from | `TestItOutlivesTheService` (systemd, launchd, Windows' task scheduler) |
 | T.48 | P2 | The core on a real keeper: every message is answered while daemons, programs and keepers end at any moment | `TestAnAgentAndItsKeeper` |
-| T.14 | P4 | A daemon is stopped, killed or updated in the middle of a command: the command ends once, the thread's stream has no gap, nothing twice and no line about it | `TestARestartInTheMiddleOfACommand` in `e2e/go/threads` |
+| T.14 | P4 | A daemon is stopped or killed in the middle of a command (an update is T.31): the command ends once, the thread's stream has no gap, nothing twice and no line about it | `TestARestartInTheMiddleOfACommand` in `e2e/go/agents` |
 | T.15 | P4 | The harness is killed in the middle of a turn: the thread goes on by itself | `TestAHarnessThatDies` |
 | T.16 | P4 | Keeper and harness are gone after a power cut: the thread goes on from its journal | `TestAPowerCut` |
 | T.17 | P4 | The broker goes away and comes back: messages sent meanwhile arrive once, what the agent did meanwhile is all there | `TestTheBrokerGoesAway` |
@@ -287,6 +326,8 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.27 | P5 | The computer comes back: it ends its box, and what it did late is not taken for the agent's | `TestTheOldComputerComesBack` |
 | T.28 | P5 | The limit resets: the thread goes on with what was open | `TestTheLimitResets` |
 | T.29 | P5 | Retry goes on where it stopped | `TestRetryGoesOn` |
+| T.49 | P5 | Saved work that could not be fetched because a connection broke is fetched again | `TestSavedWorkIsFetchedAgain` |
+| T.50 | P5 | Whichever save of a folder ends last and whenever a daemon ends, a thread goes on from its newest work | `TestTheNewestWorkIsWhatGoesOn` |
 | T.30 | P6 | A thread's program starts without waiting for the broker | `TestAThreadStartsAtOnce` |
 | T.31 | P6 | An update is taken while agents work, and they do not notice | `TestAnUpdateWhileAgentsWork` in `e2e/go/onhost` |
 | T.32 | P6 | An update that does not hold goes back, and the agents still work | `TestAnUpdateThatFailsWhileAgentsWork` |

@@ -175,6 +175,9 @@ message Request {
     SnapshotReport snapshot_report = 186;
     // daemon: what holds of its settings, after each change; its hello carries the same
     MachineSettingsState settings_report = 187;
+    // daemon: an agent's journal, to the project and back
+    RunLines run_lines = 188;
+    JournalGet journal_get = 189;
   }
 }
 
@@ -242,6 +245,8 @@ message Response {
     ArtifactRowList artifact_rows = 77;
     ArtifactRowResult artifact_row = 78;
     ArtifactEdited artifact_edited = 79;
+    RunLinesAck run_lines_ack = 80;
+    AgentLines agent_lines = 81;
   }
 }
 

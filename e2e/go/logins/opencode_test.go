@@ -24,10 +24,10 @@ const coordOpenCode = `{"rules":[
 ]}`
 
 const workerOpenCode = `{"rules":[
- {"match":["push it"],"steps":[{"cmd":"git push origin main"},{"text":"The push was refused."}]},
- {"match":["wait long"],"steps":[{"text":"Waiting."},{"sleep_ms":20000},{"text":"Never said."}]},
- {"match":["say hi"],"steps":[{"text":"Hi after the steer."}]},
  {"match":["again"],"steps":[{"text":"Back in the same session."}]},
+ {"match":["say hi"],"steps":[{"text":"Hi after the steer."}]},
+ {"match":["wait long"],"steps":[{"text":"Waiting."},{"sleep_ms":20000},{"text":"Never said."}]},
+ {"match":["push it"],"steps":[{"cmd":"git push origin main"},{"text":"The push was refused."}]},
  {"match":["start: oc chatgpt"],"steps":[{"text":"Done on ChatGPT."}]},
  {"match":["start: oc router"],"steps":[
    {"todo":[{"content":"Build it","status":"in_progress"},{"content":"Write notes","status":"pending"}]},

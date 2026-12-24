@@ -54,6 +54,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `daemon run` | Connect and take work |
 | `daemon version` | Print the version |
 | `daemon hook`, `daemon mcp`, `daemon git-credential`, `daemon egress-bridge` | Helpers each harness session starts; they call back on the run's unix socket. Not for people |
+| `daemon keep` | Holds the program of one agent of the [durable core](#agents-that-outlive-the-daemon). The daemon starts it. Not for people |
 
 `run` flags:
 
@@ -92,7 +93,7 @@ messages for this computer open with; on Windows both are `.dpapi` files only th
 release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
 for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
 `work/<thread id>` (thread folders and worktrees, kept between runs; beside each, `.base` holds the commit its branch started at, `.from` the checkpoint put into it, and `.making` stands there while it is being made; `work/repos/<owner>/<name>` is the daemon's own clone of a repository no `-repo` names, cloned with the run's read token and fetched for each new thread; `work/projects/<project>/<thread id>` is a run's copy of the project's files; a deleted project's go with `ProjectForget`, [hosts.md](hosts.md#deleting-a-project)), `records/` and `project/` on a computer that hosts a project
-([Records](#records)), `settings.json` (what you chose on the computer's page), and markers such as `codex-login-offered`.
+([Records](#records)), `settings.json` (what you chose on the computer's page), `agents.db`, `boxes/`, `talks/` and `push.sock` for [agents of the durable core](#agents-that-outlive-the-daemon), and markers such as `codex-login-offered`.
 
 ### Connection
 
@@ -118,6 +119,27 @@ again (`link.ErrMaybeDone`). A coordinator's turn numbers its calls, so those ar
 
 An app's question that reaches the computer just before its connection ends is answered on the next one, as long as the
 app still waits (15 seconds).
+
+### Agents that outlive the daemon
+
+A harness is a child of the daemon and ends with it, so its run starts again ([above](#connection)). An agent of the
+[durable core](../../projects/durable-core/README.md), which no project uses yet
+([protocol.md](protocol.md#journals)), is held by a process of its own instead, `daemon keep`, one a run: its keeper.
+A daemon that stops, crashes or is replaced leaves both at work, and the next one goes on with them.
+
+| On the computer | What |
+| --- | --- |
+| `agents.db` | The journal of every agent that is or was here, one SQLite file. A line is on the disk before anything follows from it. A journal of an agent that is gone is deleted after 7 days. A file that cannot be read is put aside (`agents.db.broken`), and the journals come from the project again |
+| `boxes/<box>/` | One keeper: what its harness has said, for a daemon that comes later. Values of connections are hidden in it. Deleted when the run is over |
+| `talks/<thread id>.md` | The talk so far, where it is too long for the note that a new program begins with |
+| `push.sock` | Where the keepers ask whether a push may go out |
+
+What a harness needs from the daemon waits for the next one: a step to allow, one of its tools, a question, git's
+credentials. Only a sandbox desktop ends with the daemon, and the agent's next step on a screen starts a new one. A
+keeper that no daemon comes back to ends its harness and itself after an hour, and within a second when its folder is
+deleted. So after the service was stopped for good, an agent may work on for that hour: delete `boxes/` in the state
+folder to end them all at once. On Linux with systemd each keeper is a unit of its own beside the daemon's
+(`systemctl --user list-units 'apart-*'`), so a stop of the service does not end it.
 
 ### What it reports
 

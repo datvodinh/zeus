@@ -29,9 +29,9 @@ type story struct {
 	pauses          []int // before each item, in ticks
 	given           int
 	done            map[string]agent.Answer // calls that were carried out
-	over            bool
-	kill            context.CancelFunc // the last keeper
-	wait            func()             // until that is over
+	here, over      bool                    // the stay
+	kill            context.CancelFunc      // the last keeper
+	wait            func()                  // until that is over
 
 	mu   sync.Mutex
 	said map[string][]string // by program
@@ -41,6 +41,13 @@ func (y *story) hears(program, word string) {
 	y.mu.Lock()
 	defer y.mu.Unlock()
 	y.said[program] = append(y.said[program], word)
+}
+
+// waits says that something was not heard yet.
+func (y *story) waits() bool {
+	return slices.ContainsFunc(y.items, func(i agent.Item) bool {
+		return !slices.ContainsFunc(y.lines, func(l agent.Line) bool { return l.Item != nil && l.Item.ID == i.ID })
+	})
 }
 
 // shell is a daemon with that one agent. It ends after so many things that it did, whatever it was about to do next.
@@ -87,21 +94,13 @@ func (s *shell) Prepare(*agent.State) {
 	if s.ends() {
 		return
 	}
-	b, err := create(s.root, "a1", s.stay)
+	ctx, kill := context.WithCancel(context.Background())
+	b, over, err := Here(ctx, s.root, "a1", s.stay, one(fake{Said: s.hears}), slog.New(slog.DiscardHandler))
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	ctx, kill := context.WithCancel(context.Background())
-	over := make(chan struct{})
 	s.kill, s.wait = kill, func() { <-over }
-	go func() {
-		defer close(over)
-		_ = newKeeper(b, one(fake{said: s.hears}), slog.New(slog.DiscardHandler)).keep(ctx, b)
-	}()
 	s.then = append(s.then, func() error {
-		for !b.answers() {
-			time.Sleep(time.Millisecond)
-		}
 		if err := s.open(b); err != nil {
 			return err
 		}
@@ -141,8 +140,8 @@ func (s *shell) Ship(after uint64, lines []agent.Line) {
 	}
 }
 
-func (s *shell) Usage(*pb.Usage)   {}
-func (s *shell) Left(*agent.State) { s.over = !s.ends() }
+func (s *shell) Usage(uint64, *pb.Usage) {}
+func (s *shell) Left(*agent.State)       { s.over = !s.ends() }
 
 func (s *shell) open(b *Box) error {
 	l, err := b.Open(context.Background(), s.a.After(b.ID))
@@ -235,10 +234,18 @@ func (s *shell) begin() (err error) {
 		Now:    func() int64 { return time.Now().UnixMilli() }, Boot: "boot",
 		Reads: func(string) bool { return true }, Room: agent.Room, File: func(string) string { return "" },
 	}
-	if len(s.lines) == 0 {
-		s.a, err = agent.Begin(s, s, opt, &agent.Stay{ID: s.stay, Computer: "here", Harness: "fake"}, 0, nil)
-	} else if s.a, err = agent.Load(s, s, opt); err == nil {
-		err = s.look()
+	if s.here {
+		if s.a, err = agent.Load(s, s, opt); err == nil {
+			err = s.look()
+		}
+	} else {
+		s.given = min(s.given+1, len(s.items))
+		var past *agent.Past
+		past, err = agent.Common(s, s.stored, func(after uint64) ([]agent.Line, error) { return s.lines[after:s.stored], nil })
+		if err == nil {
+			s.a, err = agent.Begin(s, s, opt, &agent.Stay{ID: s.stay, Computer: "here", Harness: "fake"}, past, s.items[:s.given]...)
+		}
+		s.here = err == nil
 	}
 	if err == nil {
 		err = s.a.Online()
@@ -304,7 +311,7 @@ func (y *story) String() string {
 func TestAnAgentAndItsKeeper(t *testing.T) {
 	t.Parallel()
 	rapid.Check(t, func(rt *rapid.T) {
-		y := &story{stay: ids.New("s"), root: shortDir(t), cwd: t.TempDir(), done: map[string]agent.Answer{}, said: map[string][]string{}}
+		y := &story{stay: ids.New("s"), root: shortDir(t), cwd: t.TempDir(), wait: func() {}, done: map[string]agent.Answer{}, said: map[string][]string{}}
 		var want []string // the last word of every message that nothing stops
 		// More than two programs in a row that come to nothing, and the agent gives up.
 		stops, dies, ends := false, false, 2
@@ -326,7 +333,7 @@ func TestAnAgentAndItsKeeper(t *testing.T) {
 					steps = append(steps, step{Do: "call", Text: "do", Args: json.RawMessage(fmt.Sprintf("%q", mark))})
 				case 6:
 					if ends > 0 {
-						steps, dies = append(steps, step{Do: "die once", Text: y.stay + mark}), true
+						steps, dies = append(steps, step{Do: "die", Text: "of " + mark, Once: y.stay + mark}), true
 						ends--
 					}
 				}
@@ -337,10 +344,17 @@ func TestAnAgentAndItsKeeper(t *testing.T) {
 		}
 		lives := rapid.SliceOfN(rapid.IntRange(0, 60), 0, 8).Draw(rt, "daemons")
 		killed := false
-		for k, life := range append(lives, 1_000_000) {
-			s := &shell{story: y, t: rt, left: life}
+		for k := 0; !y.over || y.waits(); k++ {
+			if y.over {
+				// What it did not hear is for another stay.
+				y.stay, y.here, y.over = ids.New("s"), false, false
+			}
+			s := &shell{story: y, t: rt, left: 1_000_000}
+			if k < len(lives) {
+				s.left = lives[k]
+			}
 			if s.run(); y.over {
-				break
+				continue
 			}
 			if y.kill != nil && k < len(lives) && ends > 0 && rapid.IntRange(0, 5).Draw(rt, "the keeper too") == 0 {
 				y.kill()

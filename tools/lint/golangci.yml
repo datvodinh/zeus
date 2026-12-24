@@ -189,6 +189,8 @@ linters:
             - "**/broker/pkg/models/**"
             - "**/project/nodes/**"
             - "**/project/forge/**"
+            - "**/project/journals/**"
+            - "**/project/steps/**"
           deny:
             - pkg: example.com/app/broker/internal/server
               desc: a feature package never imports another feature; use its Host interface
@@ -217,6 +219,10 @@ linters:
             - pkg: example.com/app/project/nodes
               desc: a feature package never imports another feature; use its Host interface
             - pkg: example.com/app/project/forge
+              desc: a feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/project/journals
+              desc: a feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/project/steps
               desc: a feature package never imports another feature; use its Host interface
             - pkg: example.com/app/project/sessions
               desc: a feature package never imports another feature; use its Host interface

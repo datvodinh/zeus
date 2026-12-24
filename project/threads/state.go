@@ -6,7 +6,10 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
+	"example.com/app/project/journals"
+	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -16,16 +19,42 @@ import (
 	"example.com/app/shared/seam"
 )
 
+// rests: nothing goes on by itself in a thread in this state.
+func rests(state string) bool { return state == "paused" || state == "done" || state == "failed" }
+
+// SetState moves a thread for a person, or for the one who places its runs.
 func (s *Hub) SetState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	if state == "paused" || state == "done" || state == "failed" {
-		_, _ = s.q.SetThreadInTurn(ctx, store.SetThreadInTurnParams{ID: id, InTurn: false})
+	return s.set(ctx, store.SetThreadStateParams{ID: id, State: state, Reason: reason, Fix: fix, InTurn: pgtype.Bool{Valid: rests(state)}})
+}
+
+func (s *Hub) set(ctx context.Context, p store.SetThreadStateParams) store.Thread {
+	t, err := s.q.SetThreadState(ctx, p)
+	if err == nil {
+		s.EmitState(ctx, t)
 	}
-	t, err := s.q.SetThreadState(ctx, store.SetThreadStateParams{ID: id, State: state, Reason: reason, Fix: fix})
+	return t
+}
+
+// Move is SetState for what comes of a thread's agent. One that was paused or resolved meanwhile stays as it is, and
+// false comes back with it.
+func (s *Hub) Move(ctx context.Context, id, state, reason, fix string) (store.Thread, bool) {
+	t, err := s.q.MoveThread(ctx, store.MoveThreadParams{ID: id, State: state, Reason: reason, Fix: fix, InTurn: pgtype.Bool{Valid: rests(state)}})
 	if err != nil {
-		return t
+		t, _ = s.q.GetThread(ctx, id)
+		return t, false
 	}
 	s.EmitState(ctx, t)
-	return t
+	return t, true
+}
+
+// works has a thread be in a turn, as its agent has something to do, unless it was paused or resolved meanwhile.
+func (s *Hub) works(ctx context.Context, id string) {
+	if t, err := s.q.GetThread(ctx, id); err != nil || t.InTurn && t.State == "working" && t.Reason == "" && t.Fix == "" {
+		return
+	}
+	if t, err := s.q.MoveThread(ctx, store.MoveThreadParams{ID: id, State: "working", InTurn: pgtype.Bool{Bool: true, Valid: true}}); err == nil {
+		s.EmitState(ctx, t)
+	}
 }
 
 // EmitState tells the apps how a thread stands.
@@ -70,10 +99,7 @@ func (s *Hub) SetTurn(ctx context.Context, id, state string, inTurn bool) store.
 	if prev.InTurn == inTurn && prev.State == state && prev.Reason == "" && prev.Fix == "" {
 		return prev
 	}
-	if prev.InTurn != inTurn {
-		_, _ = s.q.SetThreadInTurn(ctx, store.SetThreadInTurnParams{ID: id, InTurn: inTurn})
-	}
-	return s.SetState(ctx, id, state, "", "")
+	return s.set(ctx, store.SetThreadStateParams{ID: id, State: state, InTurn: pgtype.Bool{Bool: inTurn, Valid: true}})
 }
 
 // IdleState is what a thread between turns shows: needs_you when its turn ended with a question open, review_ready
@@ -105,6 +131,7 @@ func (s *Hub) Resolve(ctx context.Context, id string) (store.Thread, error) {
 		n.Granted = nil
 		s.setNeeds(ctx, t.ID, n)
 	}
+	s.settle(ctx, t)
 	s.CloseRun(ctx, t, "resolved")
 	if s.Credentials != nil {
 		s.Credentials.Release(ctx, seam.ConnectionAt{Project: t.ProjectID, Thread: t.ID})
@@ -188,7 +215,11 @@ func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
 		um.Marks = &pb.MessageMarks{Reply: reply}
 		agentText = "(Replying to your message: \"" + reply.Excerpt + "\") " + agentText
 	}
-	ev := s.host.Emit(ctx, stream, &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: um}})
+	ev := &pb.StreamEvent{Id: ids.New("ev"), Body: &pb.StreamEvent_UserMessage{UserMessage: um}}
+	if s.mailed(ctx, t) {
+		return ev.Id, s.say(ctx, t, input{text: agentText, trust: trust, steer: m.Steer}, ev)
+	}
+	s.host.Emit(ctx, stream, ev)
 	s.Deliver(ctx, t.ID, agentText, trust, m.Steer)
 	return ev.Id, nil
 }
@@ -199,6 +230,12 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 	if err != nil {
 		return
 	}
+	if s.mailed(ctx, t) {
+		if err := s.say(ctx, t, input{text: msg, trust: trust, steer: steer}, nil); err != nil {
+			s.logger.Error("give a thread a message", "thread", t.ID, "err", err)
+		}
+		return
+	}
 	// Twice at most: a run that appears while a new one is being placed for this message takes the message.
 	for range 2 {
 		if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
@@ -207,20 +244,8 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 		}
 		// No live process: a new run resumes the thread (same machine preferred through the resume session).
 		prompt := msg
-		prev, err := s.q.LastRunForThread(ctx, t.ID)
-		switch {
-		case errors.Is(err, pgx.ErrNoRows):
-			// It never ran: the message must not take the place of what the thread is for.
-			prompt = t.Goal + s.startedFor(ctx, t) + "\n\nNew message: " + msg
-		case err == nil && prev.Prompt != "":
-			// Its agent never began on what the last run was given.
-			prompt = prev.Prompt + "\n\nNew message: " + msg
-		case err == nil && prev.Summary != "":
-			prompt = "Earlier in this thread: " + prev.Summary
-			if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
-				prompt += "\n\nYour checklist so far:\n" + cl
-			}
-			prompt += "\n\nNew message: " + msg
+		if before := s.before(ctx, t); before != "" {
+			prompt = before + "\n\nNew message: " + msg
 		}
 		if !s.place(ctx, t, nil, prompt) {
 			return
@@ -228,9 +253,29 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 	}
 }
 
+// before is what a thread's new run is told ahead of the message that starts it.
+func (s *Hub) before(ctx context.Context, t store.Thread) string {
+	prev, err := s.q.LastRunForThread(ctx, t.ID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		// It never ran: the message must not take the place of what the thread is for.
+		return t.Goal + s.startedFor(ctx, t)
+	case err == nil && prev.Prompt != "":
+		// Its agent never began on what the last run was given.
+		return prev.Prompt
+	case err == nil && prev.Summary != "":
+		out := "Earlier in this thread: " + prev.Summary
+		if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
+			out += "\n\nYour checklist so far:\n" + cl
+		}
+		return out
+	}
+	return ""
+}
+
 // toRun gives a message to a thread's active run, now or when the run is on its computer.
 func (s *Hub) toRun(ctx context.Context, t store.Thread, run store.Run, in input) {
-	s.SetTurn(ctx, t.ID, "working", true)
+	s.works(ctx, t.ID)
 	// Only a run its computer said it has (running) takes a message directly. One that is starting is on its way
 	// there: a message sent now could pass the assignment and reach a computer that does not know the run yet,
 	// which drops it.
@@ -274,6 +319,9 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
 	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil && model != "" {
 		_ = s.q.SetRunModel(ctx, store.SetRunModelParams{ID: run.ID, Model: model})
+		if run.Core == durable {
+			return s.tell(ctx, run, t, &pb.AgentItem{Do: journals.Model, Model: model})
+		}
 		if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunSetModel{RunSetModel: &pb.RunSetModel{Run: run.ID, Model: model}}})
 		}
@@ -290,7 +338,9 @@ func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running [
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
 			continue
 		}
-		if r.State == "running" {
+		if r.Core == durable {
+			s.tend(ctx, r)
+		} else if r.State == "running" {
 			s.sendHeld(ctx, d, r.ID)
 		}
 	}
@@ -343,6 +393,12 @@ func (s *Hub) Act(ctx context.Context, id, action string) error {
 		run, err := s.q.ActiveRunForThread(ctx, t.ID)
 		if err != nil {
 			return bad("the thread is not running")
+		}
+		if run.Core == durable {
+			if !t.InTurn || !s.online.Is(pgval.Text(run.MachineID)) {
+				return bad("no turn is running")
+			}
+			return s.tell(ctx, run, t, &pb.AgentItem{Do: journals.Stop})
 		}
 		ts := s.turnOf(run.ID)
 		ts.mu.Lock()

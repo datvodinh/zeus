@@ -97,7 +97,12 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 			b.now += 2 * minute
 			leaves(b)
 		}, []string{noteOpen, "[the person] Add a door.", "because the program stopped (paused)", unread, "Lock it.", "Paint it."}, []string{"shed", "[the agent]"}},
-		{"a program that died between two turns", func(b *bench) { done(b); dies(b) }, []string{noteOpen, unread, "Paint it."}, []string{cutOff}},
+		{"a program that died between two turns", func(b *bench) {
+			done(b)
+			dies(b)
+			b.next(Shut)
+			b.stay("A", "claude-code")
+		}, []string{noteOpen, unread, "Paint it."}, []string{cutOff}},
 		{"a program that may have read a text and said something", func(b *bench) {
 			work(b)
 			b.say(person("m2", "Add a door."))
@@ -295,6 +300,29 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 			}
 		})
 	}
+	t.Run("a word to go on is said once", func(t *testing.T) {
+		goOn, said := Item{ID: "g1", Do: GoOn, From: Human}, "Go on where you stopped."
+		for _, c := range []struct {
+			what   string
+			happen func(b *bench)
+			text   func(text string) bool
+		}{
+			{"alone", func(b *bench) { done(b); b.say(goOn) }, func(text string) bool { return text == said }},
+			{"with a message", func(b *bench) { done(b); b.say(goOn, person("p1", "Paint it.")) }, func(text string) bool { return text == "Paint it." }},
+			{"to another harness", func(b *bench) { done(b); b.stay("A", "codex"); b.say(goOn) }, func(text string) bool {
+				return strings.HasSuffix(text, noteClose+"\n\nThis is new:\n\n"+said)
+			}},
+			{"after a failure", func(b *bench) { work(b); b.hear(ends("error", 0)); b.say(goOn) }, func(text string) bool {
+				return strings.Contains(text, "Go on where it stopped.") && !strings.Contains(text, said) && !strings.Contains(text, "This is new")
+			}},
+		} {
+			b := newBench(t, "claude-code")
+			c.happen(b)
+			if text := b.given(); !c.text(text) {
+				t.Errorf("%s: the text is:\n%s", c.what, text)
+			}
+		}
+	})
 	t.Run("a computer whose last work was left behind", func(t *testing.T) {
 		b := newBench(t, "claude-code")
 		done(b)

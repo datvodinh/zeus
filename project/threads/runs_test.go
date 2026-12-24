@@ -12,7 +12,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func steps(states ...string) []*pb.ChecklistStep {
+func plan(states ...string) []*pb.ChecklistStep {
 	out := make([]*pb.ChecklistStep, 0, len(states))
 	for i, s := range states {
 		out = append(out, &pb.ChecklistStep{State: s, Text: s + string(rune('1'+i))})
@@ -30,12 +30,12 @@ func TestPlanCountsIsTheCardsStepOfTotal(t *testing.T) {
 		whyItIsSo string
 	}{
 		{"no plan", nil, 0, 0, "", "nothing to count"},
-		{"nothing started", steps("todo", "todo"), 0, 2, "todo1", "the next step to do"},
-		{"a step in progress", steps("done", "now", "todo"), 2, 3, "now2", "the step in progress"},
-		{"two in progress", steps("now", "now"), 1, 2, "now1", "the first one in progress"},
-		{"between steps", steps("done", "done", "todo"), 2, 3, "todo3", "the steps done, and the next"},
-		{"all done", steps("done", "done"), 2, 2, "done2", "the last one done"},
-		{"an unknown state counts as to do", steps("done", "later"), 1, 2, "later2", "anything not done or now is to do"},
+		{"nothing started", plan("todo", "todo"), 0, 2, "todo1", "the next step to do"},
+		{"a step in progress", plan("done", "now", "todo"), 2, 3, "now2", "the step in progress"},
+		{"two in progress", plan("now", "now"), 1, 2, "now1", "the first one in progress"},
+		{"between steps", plan("done", "done", "todo"), 2, 3, "todo3", "the steps done, and the next"},
+		{"all done", plan("done", "done"), 2, 2, "done2", "the last one done"},
+		{"an unknown state counts as to do", plan("done", "later"), 1, 2, "later2", "anything not done or now is to do"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

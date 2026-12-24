@@ -85,7 +85,7 @@ func (d *Doors) open(ctx context.Context) error {
 		if SandboxBin() == "" {
 			return errors.New("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
 		}
-		proxySock = d.path("ae", ".sock")
+		proxySock = d.sock("ae")
 		_ = os.Remove(proxySock)
 	}
 	var err error
@@ -99,7 +99,7 @@ func (d *Doors) open(ctx context.Context) error {
 		out = egress.EnvFor("http://" + bridgeAddr)
 	}
 	maps.Copy(d.env, out)
-	sock := d.path("ad", ".sock")
+	sock := d.sock("ad")
 	// The program's own scripts reach its artifact tools the way it does: "$DAEMON_BIN" artifact ...
 	d.env["DAEMON_SOCK"], d.env["DAEMON_BIN"] = sock, d.c.Self
 	if d.c.Jail.Kind != Files {
@@ -109,9 +109,9 @@ func (d *Doors) open(ctx context.Context) error {
 	return err
 }
 
-func (d *Doors) path(kind, ext string) string {
-	return filepath.Join(os.TempDir(), kind+"-"+d.c.ID+ext)
-}
+func (d *Doors) sock(kind string) string { return place(kind, d.c.ID, ".sock") }
+
+func place(kind, id, ext string) string { return filepath.Join(os.TempDir(), kind+"-"+id+ext) }
 
 // git has git ask us for credentials: a short-lived token that reads the agent's repositories, and for a push a permit
 // for the broker's gate, which it reaches through the proxy. Helpers of the person's own config are cleared first.

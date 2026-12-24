@@ -35,6 +35,9 @@ func Get(name string) (harness.Adapter, error) {
 	return a, nil
 }
 
+// Reads says that a harness reads what it is sent in the middle of a turn: its process is a harness.Reader.
+func Reads(name string) bool { return name == (claudecode.Adapter{}).Name() }
+
 // Names lists the harnesses, sorted.
 func Names() []string {
 	out := make([]string, 0, len(all))

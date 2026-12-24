@@ -178,7 +178,7 @@ func (q *Queries) CountUnread(ctx context.Context, arg CountUnreadParams) (int32
 }
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
+INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from, core
 `
 
 type CreateProjectParams struct {
@@ -211,12 +211,13 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.StandbyFor,
 		&i.Repository,
 		&i.PolicyFrom,
+		&i.Core,
 	)
 	return i, err
 }
 
 const createProjectScoped = `-- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, session_visibility, icon, color, avatar, repository) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
+INSERT INTO projects (id, name, instructions, repos, machines, session_visibility, icon, color, avatar, repository, core) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from, core
 `
 
 type CreateProjectScopedParams struct {
@@ -230,6 +231,7 @@ type CreateProjectScopedParams struct {
 	Color             string
 	Avatar            string
 	Repository        string
+	Core              int32
 }
 
 func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScopedParams) (Project, error) {
@@ -244,6 +246,7 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		arg.Color,
 		arg.Avatar,
 		arg.Repository,
+		arg.Core,
 	)
 	var i Project
 	err := row.Scan(
@@ -267,12 +270,13 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		&i.StandbyFor,
 		&i.Repository,
 		&i.PolicyFrom,
+		&i.Core,
 	)
 	return i, err
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from FROM projects WHERE id = $1
+SELECT id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from, core FROM projects WHERE id = $1
 `
 
 func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
@@ -299,6 +303,7 @@ func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
 		&i.StandbyFor,
 		&i.Repository,
 		&i.PolicyFrom,
+		&i.Core,
 	)
 	return i, err
 }
@@ -384,7 +389,7 @@ func (q *Queries) ListProjectRepositories(ctx context.Context) ([]ListProjectRep
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.session_visibility, p.icon, p.color, p.avatar, p.pinned, p.muted, p.archived, p.read_seq, p.coordinator_machine, p.coordinator_standby, p.standby_for, p.repository, p.policy_from, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
+SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.session_visibility, p.icon, p.color, p.avatar, p.pinned, p.muted, p.archived, p.read_seq, p.coordinator_machine, p.coordinator_standby, p.standby_for, p.repository, p.policy_from, p.core, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
 FROM projects p ORDER BY p.created_at
 `
 
@@ -409,6 +414,7 @@ type ListProjectsRow struct {
 	StandbyFor         string
 	Repository         string
 	PolicyFrom         string
+	Core               int32
 	NeedsYou           int32
 }
 
@@ -442,6 +448,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 			&i.StandbyFor,
 			&i.Repository,
 			&i.PolicyFrom,
+			&i.Core,
 			&i.NeedsYou,
 		); err != nil {
 			return nil, err
@@ -548,7 +555,7 @@ func (q *Queries) ProjectsHostedOn(ctx context.Context, coordinatorMachine strin
 
 const revokeProjectMachines = `-- name: RevokeProjectMachines :one
 UPDATE projects SET machines = ARRAY(SELECT m FROM unnest(machines) m WHERE NOT (m = ANY ($1::text[])))
-WHERE id = $2 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
+WHERE id = $2 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from, core
 `
 
 type RevokeProjectMachinesParams struct {
@@ -580,6 +587,7 @@ func (q *Queries) RevokeProjectMachines(ctx context.Context, arg RevokeProjectMa
 		&i.StandbyFor,
 		&i.Repository,
 		&i.PolicyFrom,
+		&i.Core,
 	)
 	return i, err
 }
@@ -628,7 +636,7 @@ func (q *Queries) SetProjectCoordinatorStandby(ctx context.Context, arg SetProje
 }
 
 const setProjectFlags = `-- name: SetProjectFlags :one
-UPDATE projects SET pinned = $2, muted = $3, archived = $4 WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
+UPDATE projects SET pinned = $2, muted = $3, archived = $4 WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from, core
 `
 
 type SetProjectFlagsParams struct {
@@ -667,6 +675,7 @@ func (q *Queries) SetProjectFlags(ctx context.Context, arg SetProjectFlagsParams
 		&i.StandbyFor,
 		&i.Repository,
 		&i.PolicyFrom,
+		&i.Core,
 	)
 	return i, err
 }
@@ -701,7 +710,7 @@ func (q *Queries) SetProjectRead(ctx context.Context, arg SetProjectReadParams) 
 
 const setProjectRepository = `-- name: SetProjectRepository :one
 UPDATE projects SET repository = $1, repos = ARRAY[$1]::text[]
-WHERE id = $2 AND repository = '' RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
+WHERE id = $2 AND repository = '' RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from, core
 `
 
 type SetProjectRepositoryParams struct {
@@ -734,13 +743,14 @@ func (q *Queries) SetProjectRepository(ctx context.Context, arg SetProjectReposi
 		&i.StandbyFor,
 		&i.Repository,
 		&i.PolicyFrom,
+		&i.Core,
 	)
 	return i, err
 }
 
 const updateProject = `-- name: UpdateProject :one
 UPDATE projects SET name = $2, instructions = $3, repos = $4, session_visibility = $5, icon = $6, color = $7
-WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from
+WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq, coordinator_machine, coordinator_standby, standby_for, repository, policy_from, core
 `
 
 type UpdateProjectParams struct {
@@ -785,6 +795,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		&i.StandbyFor,
 		&i.Repository,
 		&i.PolicyFrom,
+		&i.Core,
 	)
 	return i, err
 }

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -24,6 +25,7 @@ import (
 	"example.com/app/project/files"
 	"example.com/app/project/forge"
 	"example.com/app/project/inbox"
+	"example.com/app/project/journals"
 	"example.com/app/project/late"
 	"example.com/app/project/memory"
 	"example.com/app/project/nodes"
@@ -31,6 +33,7 @@ import (
 	"example.com/app/project/schedules"
 	"example.com/app/project/sessions"
 	"example.com/app/project/state"
+	"example.com/app/project/steps"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
@@ -55,6 +58,8 @@ type Config struct {
 	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
 	// otherwise.
 	PullPoll, PullIdle time.Duration
+	// Core is the core that the agents of a new project use: 1 for the durable one (docs/projects/durable-core).
+	Core int32
 }
 
 // WithDefaults fills what is unset with the usual timings and limits.
@@ -75,6 +80,9 @@ func (c Config) WithDefaults() Config {
 	set(&c.ScheduleRetryBackoff, 30*time.Second)
 	if c.CheckpointMaxBytes == 0 {
 		c.CheckpointMaxBytes = 200 << 20
+	}
+	if c.Core == 0 && os.Getenv("AGENT_CORE") == "1" {
+		c.Core = 1
 	}
 	return c
 }
@@ -140,10 +148,11 @@ type Side struct {
 	Artifacts   *artifacts.Service
 	Desktops    *desktops.Service
 	Inbox       *inbox.Service
+	Journals    *journals.Service
 	Projects    *projects.Service
 	Agents      *agents.Service
 	Covers      *threads.Covers
-	Steps       *threads.Steps
+	Steps       *steps.Service
 	Checkpoints *threads.Checkpoints
 	Nodes       *nodes.Service
 	Forge       *forge.Service
@@ -192,16 +201,17 @@ func New(cfg Config, d Deps) *Side {
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
 	s.Inbox.UsePolicyFiles(s.State)
 	s.keepers()
-	s.Projects = projects.New(q, d.Log, projectsHost{s})
+	s.Projects = projects.New(q, d.Log, projectsHost{s}, cfg.Core)
 	s.Agents = agents.New(q, agentsHost{s})
 	s.Covers = threads.NewCovers(q, d.Blobs, d.Logger)
-	s.Steps = threads.NewSteps(q, d.Log, d.Blobs, d.Logger)
+	s.Steps = steps.New(q, d.Log, d.Blobs, d.Logger)
 	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})
 	s.Nodes = nodes.New(q, online, nodesHost{s})
 	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Log, online, d.Blobs, d.Logger, forgeHost{threadsHost{s}})
+	s.Journals = journals.New(q, pool, d.Log, journalsHost{s})
 	s.Hub = threads.NewHub(q, pool, d.Log, online, d.Logger, threads.Parts{
 		Agents: s.Agents, Checkpoints: s.Checkpoints, Credentials: d.Credentials,
-		Desktops: s.Desktops, Files: s.Files, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes,
+		Desktops: s.Desktops, Files: s.Files, Forge: s.Forge, Inbox: s.Inbox, Journals: s.Journals, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes,
 		Schedules: s.Schedules, State: s.State, Steps: s.Steps,
 	}, hubHost{threadsHost{s}})
 	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
@@ -286,16 +296,22 @@ var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 // Emit appends an event to a stream; a chat event also refreshes its project's row.
 func (s *Side) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
-	out, err := s.log.Append(ctx, stream, ev)
-	if err != nil {
+	if err := s.emitWith(ctx, stream, ev, nil); err != nil {
 		s.logger.Error("append event", "stream", stream, "err", err)
-		return ev
+	}
+	return ev
+}
+
+// emitWith is Emit with what also writes: both are stored or neither.
+func (s *Side) emitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	if _, err := s.log.AppendManyWith(ctx, stream, []*pb.StreamEvent{ev}, also); err != nil {
+		return err
 	}
 	if project, ok := strings.CutPrefix(stream, "chat:"); ok && ev.GetPullRequestChanged() == nil {
 		s.Projects.Changed(ctx, project, false)
 	}
-	s.Forge.Seen(ctx, stream, out)
-	return out
+	s.Forge.Seen(ctx, stream, ev)
+	return nil
 }
 
 // OwnRun checks a run belongs to this machine.

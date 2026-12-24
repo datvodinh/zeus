@@ -12,7 +12,7 @@ import (
 )
 
 const activeRunForThread = `-- name: ActiveRunForThread :one
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE thread_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE thread_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
 ORDER BY created_at DESC LIMIT 1
 `
 
@@ -33,12 +33,13 @@ func (q *Queries) ActiveRunForThread(ctx context.Context, threadID string) (Run,
 		&i.EndedAt,
 		&i.CreatedAt,
 		&i.Prompt,
+		&i.Core,
 	)
 	return i, err
 }
 
 const activeRunsOnMachine = `-- name: ActiveRunsOnMachine :many
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
 `
 
 func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text) ([]Run, error) {
@@ -64,6 +65,7 @@ func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text
 			&i.EndedAt,
 			&i.CreatedAt,
 			&i.Prompt,
+			&i.Core,
 		); err != nil {
 			return nil, err
 		}
@@ -132,7 +134,7 @@ func (q *Queries) CountOpenStarted(ctx context.Context, parentID pgtype.Text) (i
 }
 
 const createRun = `-- name: CreateRun :one
-INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt
+INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt, core) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core
 `
 
 type CreateRunParams struct {
@@ -143,6 +145,7 @@ type CreateRunParams struct {
 	Harness   string
 	Model     string
 	Prompt    string
+	Core      int32
 }
 
 func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, error) {
@@ -154,6 +157,7 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 		arg.Harness,
 		arg.Model,
 		arg.Prompt,
+		arg.Core,
 	)
 	var i Run
 	err := row.Scan(
@@ -170,6 +174,7 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 		&i.EndedAt,
 		&i.CreatedAt,
 		&i.Prompt,
+		&i.Core,
 	)
 	return i, err
 }
@@ -279,7 +284,7 @@ func (q *Queries) EndTurn(ctx context.Context, arg EndTurnParams) (Thread, error
 }
 
 const getRun = `-- name: GetRun :one
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE id = $1
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE id = $1
 `
 
 func (q *Queries) GetRun(ctx context.Context, id string) (Run, error) {
@@ -299,6 +304,7 @@ func (q *Queries) GetRun(ctx context.Context, id string) (Run, error) {
 		&i.EndedAt,
 		&i.CreatedAt,
 		&i.Prompt,
+		&i.Core,
 	)
 	return i, err
 }
@@ -355,7 +361,7 @@ func (q *Queries) LastRunAtOnMachine(ctx context.Context, machineID pgtype.Text)
 }
 
 const lastRunForThread = `-- name: LastRunForThread :one
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1
 `
 
 func (q *Queries) LastRunForThread(ctx context.Context, threadID string) (Run, error) {
@@ -375,12 +381,13 @@ func (q *Queries) LastRunForThread(ctx context.Context, threadID string) (Run, e
 		&i.EndedAt,
 		&i.CreatedAt,
 		&i.Prompt,
+		&i.Core,
 	)
 	return i, err
 }
 
 const listRuns = `-- name: ListRuns :many
-SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.last_dseq, r.started_at, r.ended_at, r.created_at, r.prompt, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
+SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.last_dseq, r.started_at, r.ended_at, r.created_at, r.prompt, r.core, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
 WHERE r.thread_id = $1 ORDER BY r.created_at
 `
 
@@ -398,6 +405,7 @@ type ListRunsRow struct {
 	EndedAt       pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
 	Prompt        string
+	Core          int32
 	MachineName   string
 }
 
@@ -424,6 +432,7 @@ func (q *Queries) ListRuns(ctx context.Context, threadID string) ([]ListRunsRow,
 			&i.EndedAt,
 			&i.CreatedAt,
 			&i.Prompt,
+			&i.Core,
 			&i.MachineName,
 		); err != nil {
 			return nil, err
@@ -621,6 +630,57 @@ func (q *Queries) ListThreadsByState(ctx context.Context, dollar_1 []string) ([]
 	return items, nil
 }
 
+const moveThread = `-- name: MoveThread :one
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce($5, in_turn), updated_at = now()
+WHERE id = $1 AND state NOT IN ('paused', 'done') RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
+`
+
+type MoveThreadParams struct {
+	ID     string
+	State  string
+	Reason string
+	Fix    string
+	InTurn pgtype.Bool
+}
+
+// What comes of a thread's agent. No row comes back for a thread that was paused or resolved meanwhile: it stays so.
+func (q *Queries) MoveThread(ctx context.Context, arg MoveThreadParams) (Thread, error) {
+	row := q.db.QueryRow(ctx, moveThread,
+		arg.ID,
+		arg.State,
+		arg.Reason,
+		arg.Fix,
+		arg.InTurn,
+	)
+	var i Thread
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.ParentID,
+		&i.Title,
+		&i.Goal,
+		&i.State,
+		&i.Reason,
+		&i.Fix,
+		&i.Latest,
+		&i.Needs,
+		&i.Harness,
+		&i.Provider,
+		&i.Model,
+		&i.ScheduleLabel,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Inbound,
+		&i.InTurn,
+		&i.SignIn,
+		&i.PlanNow,
+		&i.PlanTotal,
+		&i.PlanStep,
+		&i.Changes,
+	)
+	return i, err
+}
+
 const setRunModel = `-- name: SetRunModel :exec
 UPDATE runs SET model = $2 WHERE id = $1
 `
@@ -653,7 +713,7 @@ const setRunState = `-- name: SetRunState :one
 UPDATE runs SET state = $2,
   started_at = CASE WHEN $2 = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
   ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
-WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt
+WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core
 `
 
 type SetRunStateParams struct {
@@ -679,6 +739,7 @@ func (q *Queries) SetRunState(ctx context.Context, arg SetRunStateParams) (Run, 
 		&i.EndedAt,
 		&i.CreatedAt,
 		&i.Prompt,
+		&i.Core,
 	)
 	return i, err
 }
@@ -699,46 +760,6 @@ type SetRunSummaryParams struct {
 func (q *Queries) SetRunSummary(ctx context.Context, arg SetRunSummaryParams) error {
 	_, err := q.db.Exec(ctx, setRunSummary, arg.Summary, arg.Native, arg.ID)
 	return err
-}
-
-const setThreadInTurn = `-- name: SetThreadInTurn :one
-UPDATE threads SET in_turn = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
-`
-
-type SetThreadInTurnParams struct {
-	ID     string
-	InTurn bool
-}
-
-func (q *Queries) SetThreadInTurn(ctx context.Context, arg SetThreadInTurnParams) (Thread, error) {
-	row := q.db.QueryRow(ctx, setThreadInTurn, arg.ID, arg.InTurn)
-	var i Thread
-	err := row.Scan(
-		&i.ID,
-		&i.ProjectID,
-		&i.ParentID,
-		&i.Title,
-		&i.Goal,
-		&i.State,
-		&i.Reason,
-		&i.Fix,
-		&i.Latest,
-		&i.Needs,
-		&i.Harness,
-		&i.Provider,
-		&i.Model,
-		&i.ScheduleLabel,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Inbound,
-		&i.InTurn,
-		&i.SignIn,
-		&i.PlanNow,
-		&i.PlanTotal,
-		&i.PlanStep,
-		&i.Changes,
-	)
-	return i, err
 }
 
 const setThreadLatest = `-- name: SetThreadLatest :exec
@@ -883,7 +904,8 @@ func (q *Queries) SetThreadSignIn(ctx context.Context, arg SetThreadSignInParams
 }
 
 const setThreadState = `-- name: SetThreadState :one
-UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce($5, in_turn), updated_at = now()
+WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
 `
 
 type SetThreadStateParams struct {
@@ -891,6 +913,7 @@ type SetThreadStateParams struct {
 	State  string
 	Reason string
 	Fix    string
+	InTurn pgtype.Bool
 }
 
 func (q *Queries) SetThreadState(ctx context.Context, arg SetThreadStateParams) (Thread, error) {
@@ -899,6 +922,7 @@ func (q *Queries) SetThreadState(ctx context.Context, arg SetThreadStateParams) 
 		arg.State,
 		arg.Reason,
 		arg.Fix,
+		arg.InTurn,
 	)
 	var i Thread
 	err := row.Scan(

@@ -92,6 +92,12 @@ func (s *side) hello(c *pc) {
 		}
 	})
 	s.send()
+	has := uint64(len(s.log))
+	c.back(func() {
+		if c.a != nil && c.a.State().Stay == p.ID {
+			c.did(c.a.Stored(has))
+		}
+	})
 }
 
 // assign tells a computer that it has the agent, and what waits for it: a stay that only got that later could be over

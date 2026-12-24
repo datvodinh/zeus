@@ -93,6 +93,14 @@ func (f *fake) runTurn(prompt string) {
 			f.rateLimit("rejected", 1)
 			f.result(start, true, "Claude usage limit reached. Your limit will reset at 5pm.")
 			return
+		case s.Reads:
+			f.reads()
+		case s.Empty:
+			f.ends(start, false, "", 0)
+			return
+		case s.Error != "":
+			f.result(start, true, s.Error)
+			return
 		case s.Fail != "":
 			fmt.Fprintln(os.Stderr, s.Fail)
 			_ = f.out.Flush()
@@ -169,6 +177,7 @@ func (f *fake) allowed(name string, input map[string]any, id string) (bool, stri
 		return true, ""
 	}
 	in, _ := json.Marshal(map[string]any{"session_id": f.session, "cwd": f.cwd, "hook_event_name": "PreToolUse", "tool_name": name, "tool_input": input, "tool_use_id": id, "permission_mode": "bypassPermissions"})
+	f.record("asks", map[string]any{"tool": name})
 	cmd := exec.Command("sh", "-c", f.hook)
 	cmd.Stdin = strings.NewReader(string(in))
 	cmd.Stderr = os.Stderr
@@ -243,10 +252,12 @@ func (f *fake) aborted(start time.Time) {
 	})
 }
 
-func (f *fake) result(start time.Time, isErr bool, msg string) {
+func (f *fake) result(start time.Time, isErr bool, msg string) { f.ends(start, isErr, msg, 20) }
+
+func (f *fake) ends(start time.Time, isErr bool, msg string, tokens int) {
 	r := map[string]any{
 		"type": "result", "subtype": "success", "is_error": isErr, "duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": 0.01,
-		"session_id": f.session, "terminal_reason": "completed", "result": msg, "usage": map[string]any{"input_tokens": 10, "output_tokens": 20},
+		"session_id": f.session, "terminal_reason": "completed", "result": msg, "usage": map[string]any{"input_tokens": 10, "output_tokens": tokens},
 	}
 	if isErr {
 		r["subtype"] = "error_during_execution"

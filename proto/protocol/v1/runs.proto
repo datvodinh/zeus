@@ -32,6 +32,53 @@ message RunAssigned {
   // The branch of the thread's repository its work starts from: the project's integration branch when the thread
   // works in the project's repository. Empty: the checkout's own HEAD.
   string base_branch = 11;
+  // Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+  AgentStay agent = 12;
+}
+
+// AgentStay is what a computer needs to go on with an agent: how much of its journal the project has, and everything
+// that was said to it and is in no line of that yet, in order.
+message AgentStay {
+  uint64 lines = 1;
+  repeated AgentItem items = 2;
+}
+
+// AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
+message AgentItem {
+  string id = 1;
+  // What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
+  // work is over). Empty: a text to read and act on.
+  string do = 2;
+  // human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
+  string from = 3;
+  string text = 4;
+  // The running turn stops first.
+  bool now = 5;
+  // do "model": the model from the next turn on.
+  string model = 6;
+}
+
+// AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
+// computer that has the agent.
+message AgentLine {
+  // From 1, without a gap, over all of the agent's runs.
+  uint64 n = 1;
+  // The run that wrote it.
+  string run = 2;
+  // What the apps are shown of it, if anything.
+  StreamEvent event = 3;
+  // Set when a turn ends here.
+  AgentTurnOver over = 4;
+  // The id of the item, or of the call whose answer, that this line shows as received.
+  string got = 5;
+  bytes body = 6;
+  // The agent has something to do now.
+  bool more = 7;
+}
+
+message AgentTurnOver {
+  // The calls whose results the agent still wants. Nobody waits for any other that was made before.
+  repeated string waits = 1;
 }
 
 // Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
@@ -70,6 +117,33 @@ message RunEventsAck {
   uint64 upto_dseq = 1;
 }
 
+// RunLines brings the journal's next lines, those that follow line after. Without lines it asks how far the project has
+// the journal, as at each new connection. Refused (conflict) once the agent has a newer run.
+message RunLines {
+  string run = 1;
+  uint64 after = 2;
+  repeated AgentLine lines = 3;
+}
+
+// RunLinesAck says how far the project has the journal, which can be less than it said before, and all that waits there
+// for the agent.
+message RunLinesAck {
+  uint64 upto = 1;
+  repeated AgentItem items = 2;
+}
+
+// JournalGet asks for the lines of the run's agent after one, a page at a time.
+message JournalGet {
+  string run = 1;
+  uint64 after = 2;
+}
+
+// AgentLines answers JournalGet. more: there are others after these.
+message AgentLines {
+  repeated AgentLine lines = 1;
+  bool more = 2;
+}
+
 // RunFinish ends a run.
 message RunFinish {
   string run = 1;
@@ -89,6 +163,9 @@ message RunInput {
   string trust = 3;
   // Stop the current turn first, then continue with this message.
   bool steer = 4;
+  // To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
+  // again until a line shows each as received.
+  repeated AgentItem items = 5;
 }
 
 // RunCancel stops a run.
@@ -108,9 +185,16 @@ message AgentToolCall {
   // message_coordinator | post_progress | ...
   string tool = 2;
   string args_json = 3;
+  // Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
+  // what came of it and not carried out again.
+  string call = 4;
+  uint64 line = 5;
 }
 
 // AgentToolResult answers AgentToolCall.
 message AgentToolResult {
   string result_json = 1;
+  // What the tool said no with, to a call that has an id (v1.96). A response that is an error itself says nothing of
+  // such a call, and it is sent again.
+  string refused = 2;
 }

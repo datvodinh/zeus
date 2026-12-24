@@ -21,3 +21,12 @@ func (d *Daemon) newSettings() *settings.Service {
 		},
 	})
 }
+
+// Facts describes this machine to the broker, with what is left to finish on it.
+func (d *Daemon) Facts() *pb.Machine {
+	cfg := d.cfg
+	cfg.SidecarCmd, cfg.Repos = d.settings.Sidecar(), d.settings.Checkouts()
+	m := Facts(cfg)
+	m.Setup, m.Settings, m.Editor = d.setup.now(), d.settings.State(), d.editors.Available()
+	return m
+}

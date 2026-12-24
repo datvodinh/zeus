@@ -423,13 +423,11 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 	return r.Local.FromMachine(ctx, d, req)
 }
 
-// nowhere is the answer about a thing no connected computer holds. A coordinator turn keeps what it has to say until
-// its project hears it, so it is told whether the project can still come back.
+// nowhere is the answer about a thing no connected computer holds. An agent keeps what it has to say until its project
+// hears it, so it is told whether the project can still come back.
 func (r *Routed) nowhere(ctx context.Context, kind, id string) error {
-	if kind == "wake" {
-		if _, nobodys := r.Homes.Whose(ctx, kind, id); !nobodys {
-			return &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
-		}
+	if _, nobodys := r.Homes.Whose(ctx, kind, id); !nobodys {
+		return &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
 	}
 	return notFound(kind)
 }

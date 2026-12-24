@@ -2,6 +2,7 @@ package agent
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -116,4 +117,23 @@ func TestTheNextDaemonGoesOn(t *testing.T) {
 			t.Error("its program is taken for lost")
 		}
 	})
+}
+
+// What was said while there was no daemon is in the first turn of the program that the next one starts: in the middle of
+// that turn not every harness would read it. Until the project side has told it only the box is made.
+func TestWhatWasSaidMeanwhile(t *testing.T) {
+	b := newBench(t, "codex")
+	begins(b)
+	b.load()
+	b.must(b.a.Lost("box1", "this machine was started again"))
+	b.ready()
+	b.must(b.a.Tick(Usual.Word / 2))
+	if len(b.orders) > 0 {
+		t.Errorf("it does not wait: %+v", b.orders)
+	}
+	b.say(person("m2", "two"))
+	b.must(b.a.Stored(b.d.stored))
+	if text := b.given(); !strings.Contains(text, "one") || !strings.Contains(text, "two") {
+		t.Errorf("the program is told %q", text)
+	}
 }
