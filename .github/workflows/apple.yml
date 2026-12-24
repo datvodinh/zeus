@@ -187,7 +187,7 @@ jobs:
       IN_ONLY: ${{ github.event.inputs.only }}
       IN_SHOTS: ${{ github.event.inputs.shots }}
       IN_MAC_PICTURES: ${{ github.event.inputs.mac_pictures }}
-      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/AddMachineShotsTests -only-testing:AppUITests/FilesShotsTests -only-testing:AppUITests/DeskShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/PhoneShotsTests -only-testing:AppUITests/StateShotsTests -only-testing:AppUITests/FirstRunShotsTests -only-testing:AppUITests/DeskShotsTests
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Mac pictures need agent-desktop (a GitHub runner starts without it)

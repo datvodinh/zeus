@@ -1,0 +1,108 @@
+import XCTest
+
+/// Pictures for the design review: `P<board>` on iPhone, `D<board>` on iPad, each kept with the run. Only with
+/// E2E_SHOTS=1. A walk goes on past what it cannot find, so one run brings back every other picture.
+class ShotCase: AppCase {
+    override var codeHost: Bool { true }
+
+    override func setUp() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["E2E_SHOTS"] == "1")
+        try await super.setUp()
+    }
+
+    override nonisolated func record(_ issue: XCTIssue) { print("SHOTS: \(issue.compactDescription)") }
+
+    func rest(_ seconds: TimeInterval) { Thread.sleep(forTimeInterval: seconds) }
+
+    func shot(_ board: String, after: TimeInterval = 1) {
+        rest(after)
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = (wide ? "D" : "P") + board
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    func film(_ board: String, _ seconds: TimeInterval = 5) {
+        print("RECORD:\(board)")
+        rest(seconds)
+    }
+
+    func one(_ id: String, _ label: String = "") -> XCUIElement {
+        label.isEmpty ? el(id) : all(id).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+    }
+
+    @discardableResult
+    func comes(_ id: String, _ label: String = "", _ timeout: TimeInterval = 10) -> Bool {
+        if one(id, label).waitForExistence(timeout: timeout) { return true }
+        print("SHOTS: no \(id) \(label) on screen: \(screen())")
+        return false
+    }
+
+    @discardableResult
+    func go(_ id: String, _ label: String = "", _ timeout: TimeInterval = 10) -> Bool {
+        guard comes(id, label, timeout) else { return false }
+        press(one(id, label))
+        return true
+    }
+
+    func hold(_ id: String, _ label: String = "") {
+        guard comes(id, label) else { return }
+        one(id, label).press(forDuration: 0.9)
+    }
+
+    func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+
+    /// Closes an open menu.
+    func outside() {
+        at(0.5, 0.03).tap()
+        rest(0.6)
+    }
+
+    /// Goes back until the tab bar shows, as many times as the walk is deep.
+    func home(_ name: String) {
+        let button = app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        for _ in 0..<6 {
+            if button.exists, button.isHittable { break }
+            leave()
+            rest(0.7)
+        }
+        if button.exists { button.tap() } else { print("SHOTS: no tab \(name): \(screen())") }
+        rest(0.6)
+    }
+
+    func words(_ id: String, _ words: String) {
+        guard go(id) else { return }
+        skipKeyboardIntro()
+        if app.keyboards.firstMatch.waitForExistence(timeout: 5) { app.typeText(words) } else { print("SHOTS: no keyboard for \(id)") }
+    }
+}
+
+/// The walks of one class share one seeded broker: seeding it takes over a minute.
+class WorldCase: ShotCase {
+    private struct Kept {
+        let broker: Broker
+        let cookie: String
+        let world: World
+    }
+
+    private static var kept: Kept?
+    var world: World { Self.kept?.world ?? World() }
+
+    override func setUp() async throws {
+        if let kept = Self.kept {
+            Stop.clear()
+            broker = kept.broker
+            cookie = kept.cookie
+            return
+        }
+        try await super.setUp()
+        guard let broker else { return }
+        Self.kept = Kept(broker: broker, cookie: cookie, world: try await broker.world())
+    }
+
+    override func tearDown() async throws {
+        app?.terminate()
+        broker = nil
+        try await super.tearDown()
+    }
+}

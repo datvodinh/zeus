@@ -148,7 +148,7 @@ final class ArtifactKindsTests: AppCase {
         see(el("comment-anchor"))
         XCTAssertFalse(el("artifact-composer").exists, "on the desk the composer opens under the slide")
         type("comment-text", "Measure it against Q3")
-        hideKeyboard()
+        keysAway()
         el("comment-send-agent").tap()
         see(el("comment"))
         let answer = el("comment-answer")
@@ -199,7 +199,7 @@ final class ArtifactKindsTests: AppCase {
     private func said(_ e: XCUIElement) -> String { e.value as? String ?? "" }
 
     /// The iPad's keyboard covers the composer's buttons under a slide low on the screen.
-    private func hideKeyboard() {
+    private func keysAway() {
         #if os(iOS)
             let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
             if hide.exists { hide.tap() }

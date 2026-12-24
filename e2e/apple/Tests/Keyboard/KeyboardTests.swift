@@ -5,7 +5,7 @@ import XCTest
 final class KeyboardTests: AppCase {
     func testFindInChat() async throws {
         try XCTSkipUnless(wide)
-        try await seed()
+        try await seedChat()
         try await launch()
         openChat("Billing web")
         send("Fix the currency rounding first.")
@@ -37,7 +37,7 @@ final class KeyboardTests: AppCase {
 
     func testNumberKeysAnswer() async throws {
         try XCTSkipUnless(wide)
-        try await seed()
+        try await seedChat()
         try await launch()
         openChat("Billing web")
         send("which account for refunds?")
@@ -60,7 +60,7 @@ final class KeyboardTests: AppCase {
 
     func testUpEditsTheLastMessage() async throws {
         try XCTSkipUnless(wide)
-        try await seed()
+        try await seedChat()
         try await launch()
         openChat("Billing web")
         send("Keep the old handler for Safari")
@@ -88,7 +88,7 @@ final class KeyboardTests: AppCase {
         see(el("message-marks"))
     }
 
-    private func seed() async throws {
+    private func seedChat() async throws {
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
     }

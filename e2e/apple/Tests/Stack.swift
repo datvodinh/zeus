@@ -101,7 +101,7 @@ final class Broker: @unchecked Sendable {
     func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
 
     /// A new project in a new private repository; with no computer named, the coordinator's is paired first.
-    func project(_ name: String, on machine: String = "") async throws -> String {
+    func project(_ name: String, on machine: String = "", extra: JSON = [:]) async throws -> String {
         if machine.isEmpty {
             _ = try await Stack.call("/broker/\(id)/coordinator", ["scenario": #"{"rules":[]}"#, "keep": true])
         }
@@ -109,7 +109,7 @@ final class Broker: @unchecked Sendable {
         let repository = "acme/\(slug.isEmpty ? "project" : slug)-\(UInt32.random(in: 0..<0xFFFFFF))"
         var create: JSON = ["name": name, "repository": repository, "makeRepository": true]
         if !machine.isEmpty { create["coordinatorMachine"] = machine }
-        let r = try await self.do(["projectCreate": create])
+        let r = try await self.do(["projectCreate": create.merging(extra) { _, new in new }])
         try await allow()
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
     }
@@ -195,7 +195,11 @@ final class Broker: @unchecked Sendable {
         _ = try await Stack.call("/broker/\(self.id)/stepup", ["off": true])
         for _ in 0..<200 {
             if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {
-                if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "hostScripts": true]]) }
+                if hostScripts {
+                    try await stepUp()
+                    try await self.do(["machineDecide": ["machine": id, "decision": "update", "hostScripts": true]])
+                    _ = try await Stack.call("/broker/\(self.id)/stepup", ["off": true])
+                }
                 try await allow()
                 return id
             }

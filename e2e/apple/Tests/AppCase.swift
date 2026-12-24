@@ -77,7 +77,7 @@ class AppCase: XCTestCase {
     }
 
     /// The first launch on a fresh simulator can reach the broker before the simulator's network is up and land on
-    /// "Can't reach server"; Try Again until it gets through. "Connecting to your machines" shows until it knows.
+    /// "Can't reach your server"; Try Again until it gets through. "Connecting" shows until it knows.
     private func settle() async throws {
         let connecting = el("connecting")
         for _ in 0..<30 {
@@ -86,10 +86,9 @@ class AppCase: XCTestCase {
             try await Task.sleep(for: .seconds(1))
         }
         let off = el("offline")
-        for _ in 0..<10 {
+        for _ in 0..<20 {
             guard off.exists else { break }
-            off.tap()
-            try await Task.sleep(for: .seconds(2))
+            try await Task.sleep(for: .seconds(1))
         }
         let cold = el("cold-offline")
         for _ in 0..<6 {
@@ -102,21 +101,11 @@ class AppCase: XCTestCase {
 
     func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
-    /// A chat's thread: its chip, or the connector above the question it asks (which stands in for the chip).
-    func threadLink() -> XCUIElement {
-        app.descendants(matching: .any).matching(
-            NSPredicate(
-                format: "identifier == 'thread-chip' OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")
-        ).firstMatch
-    }
+    /// A chat's thread: its row under the message that started it.
+    func threadLink() -> XCUIElement { el("thread-chip") }
 
-    /// A chat's waiting thread: its connector line, which says it needs you.
-    func needsYou() -> XCUIElement {
-        app.descendants(matching: .any).matching(
-            NSPredicate(
-                format: "(identifier == 'thread-chip' AND label CONTAINS[c] 'needs you') OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")
-        ).firstMatch
-    }
+    /// The question on the page, waiting for an answer.
+    func asking() -> XCUIElement { all("question").matching(NSPredicate(format: "value == 'open'")).firstMatch }
 
     func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
 
@@ -233,7 +222,7 @@ class AppCase: XCTestCase {
     }
 
     /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere; `until` shows the chat is open.
-    func openChat(_ name: String, until: String = "composer") {
+    func openChat(_ name: String, until: String = "chat-feed") {
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         guard see(row) else { return }
         row.tap()
@@ -245,101 +234,79 @@ class AppCase: XCTestCase {
         all("question-option").matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
-    /// iPhone: goes back until the tab bar shows (chat, thread and approval screens hide it), then picks a tab.
+    /// One step back from a page or a sheet, as a person goes back.
+    func leave() {
+        for id in ["sheet-back", "sheet-close", "page-close"] where el(id).exists {
+            press(el(id))
+            return
+        }
+        let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+        if back.exists { press(back) }
+    }
+
+    /// iPhone: goes back until the tab bar shows (every opened page hides it), then picks a tab.
     func tab(_ name: String) {
         let b = app.tabBars.buttons[name].firstMatch
         var n = 0
-        while !Stop.on, !(b.exists && b.isHittable), n < 5 {
-            let back = app.navigationBars.buttons.firstMatch
-            if el("thread-back").exists { el("thread-back").tap() } else if back.exists { back.tap() }
+        while !Stop.on, !(b.exists && b.isHittable), n < 6 {
+            leave()
             Thread.sleep(forTimeInterval: 0.6)
             n += 1
         }
         if see(b) { b.tap() }
     }
 
-    /// The Inbox: its tab on iPhone, the sidebar row elsewhere.
+    /// The Inbox: its tab on iPhone, the sidebar's row elsewhere.
     func openInbox() {
-        if wide {
-            tap("side-inbox")
-        } else {
-            tab("Inbox")
-        }
-        see(el("inbox-list"))
+        if wide { tap("side-inbox") } else { tab("Inbox") }
+        see(el("inbox"))
     }
 
-    /// iPhone: the Machines tab, or its Agents page, or the Connections page from the plus menu.
+    /// The page of the machines, the agents or the connections: the Machines tab on iPhone, the sidebar's row elsewhere.
     func openMachines(_ page: String = "machines") {
-        tab("Machines")
-        if page == "credentials" { openConnections() } else if page != "machines" { tap("open-\(page)") }
-    }
-
-    /// iPhone: the plus menu's Connections, from the Machines tab.
-    func openConnections() {
-        tap("machines-plus")
-        tap("open-credentials")
-    }
-
-    /// Opens the Add Machine sheet: the plus menu on iPhone, the plus on the desk.
-    func addMachine() {
-        if wide {
-            tap("add-machine")
+        if wide { tap("side-machines") } else { tab("Machines") }
+        if page == "connections", !wide {
+            tap("machines-tab-agents")
+            tap("open-connections")
         } else {
-            tap("machines-plus")
-            tap("menu-add-machine")
+            tap("machines-tab-\(page)")
         }
     }
 
-    /// A machine's page: an item of its ••• menu on iPhone, a row on the desk.
+    /// An item of a machine's ••• menu.
     func machineMenu(_ item: String) {
-        if !wide { tap("machine-menu") }
+        tap("machine-more")
         tap(item)
     }
 
-    /// Picks a segment of the segmented control on screen.
-    func segment(_ name: String) {
-        let s = app.segmentedControls.buttons[name]
-        if see(s) { s.tap() }
-    }
-
-    /// iPhone: a project's Overview from the chat's threads button, on Threads, Files or Schedules; Settings opens from
-    /// the chat's title capsule.
+    /// A project's Threads, Files or Schedules from its chat's button, or its settings from the chat's title.
     func openOverview(_ page: String = "threads") {
         if page == "settings" {
             tap("project-name-capsule")
             see(el("project-settings"))
             return
         }
-        tap("open-threads")
+        if !el("overview").exists { tap("open-threads") }
         see(el("overview"))
-        if page != "threads" { panelTab(page.prefix(1).uppercased() + page.dropFirst()) }
+        if page != "threads" { tap("overview-\(page)") }
     }
 
-    /// The Overview's segmented control: Threads, Files, Schedules.
-    func panelTab(_ name: String) {
-        let b = app.segmentedControls.buttons[name].firstMatch
-        if see(b) { b.tap() }
-    }
-
-    /// Settings: the account menu at the foot of the sidebar (Mac and iPad, "Settings…"), the Account sheet from the
-    /// Projects avatar (iPhone).
+    /// Settings: your row at the foot of the sidebar, your face at the top of the tab pages on iPhone.
     func openSettings() {
         if wide {
-            tap("account-menu")
-            let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
-            if see(item) { item.tap() }
+            tap("side-account")
+            see(el("settings"))
             return
         }
         if Stop.on { return }
-        if !(el("open-account").exists && el("open-account").isHittable) { tab("Projects") }
-        tap("open-account")
+        if !(el("open-settings").exists && el("open-settings").isHittable) { tab("Projects") }
+        tap("open-settings")
         see(el("settings-phone"))
     }
 
-    /// Back from the screen with this title.
-    func backFrom(_ title: String) {
-        let b = app.navigationBars[title].buttons["BackButton"].firstMatch
-        if see(b) { b.tap() }
+    /// Whether a project's Threads list or a chat shows this thread's row.
+    func threadRow(_ title: String) -> XCUIElement {
+        all("thread-card").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }
 
     /// The photo library prompt the composer's + asks once: full access.
