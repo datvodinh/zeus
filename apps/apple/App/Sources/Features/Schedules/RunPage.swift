@@ -22,7 +22,11 @@ struct RunPage: View {
             } else if loaded, store.list(project) != nil {
                 Gone(what: .run).bar(BarName(name: "Run", plain: true))
             } else {
-                Loading(ready: false) { EmptyView() } skeleton: { RowBones(groups: [2]) }.screen()
+                Loading(ready: false) {
+                    EmptyView()
+                } skeleton: {
+                    RowBones(groups: [2])
+                }.screen()
             }
         }
         .modifier(LoadsSchedules(project: project))

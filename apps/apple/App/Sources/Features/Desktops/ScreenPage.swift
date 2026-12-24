@@ -45,7 +45,11 @@ struct ScreenPage: View {
                 Gone(what: .screen)
             }
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { lies = !Kit.wide && $0 }
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width > $0.size.height
+        } action: {
+            lies = !Kit.wide && $0
+        }
         .safeAreaBar(edge: .bottom, spacing: 0) { if let d, !lost { foot(d, shut: d.isLocked(fleet.machines)) } }
         .bar(title(name, d, lost: lost)) {
             Text(control.on ? "You have control" : d?.doing ?? "")
@@ -79,9 +83,11 @@ struct ScreenPage: View {
         if lies { title = BarName(name: "", plain: true, closes: true) }
         guard Kit.wide, let d else { return title }
         #if os(macOS)
-            title.beside.append(AnyView(ScreenButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "control-full") {
-                NSApp.keyWindow?.toggleFullScreen(nil)
-            }))
+            title.beside.append(
+                AnyView(
+                    ScreenButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "control-full") {
+                        NSApp.keyWindow?.toggleFullScreen(nil)
+                    }))
         #else
             if control.on, !lost {
                 title.beside.append(AnyView(ScreenButton(icon: "keyboard", label: "Keyboard", id: "control-keyboard", action: turnKeys)))

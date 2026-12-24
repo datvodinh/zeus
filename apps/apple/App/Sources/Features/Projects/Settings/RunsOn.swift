@@ -69,7 +69,8 @@ struct RunsOn: View {
     private func rest(_ at: RunsAt) -> some View {
         ForEach(at.others, id: \.id) { m in
             let off = at.isOff(m)
-            Cell(m.name, sub: m.online ? [Fmt.system(m.os), m.arch].filter { !$0.isEmpty }.joined(separator: ", ") : "Offline",
+            Cell(
+                m.name, sub: m.online ? [Fmt.system(m.os), m.arch].filter { !$0.isEmpty }.joined(separator: ", ") : "Offline",
                 value: at.going == m.id ? (at.restores ? "Restoring" : "Moving") : ""
             ) {
                 if at.restores { restoreTo = m } else { move(m) }

@@ -29,7 +29,11 @@ struct PlanPanel: View {
                     ForEach(Array(tv.plan.enumerated()), id: \.offset) { i, step in row(step, i) }
                 }
                 .padding(Kit.pick(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0), pad: inset, mac: inset))
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { high = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    high = $0
+                }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
@@ -43,7 +47,11 @@ struct PlanPanel: View {
             .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))
             .region("plan-panel")
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            room = $0
+        }
         .onExit(close)
     }
 

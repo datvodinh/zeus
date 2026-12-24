@@ -25,7 +25,8 @@ public struct Nothing<Below: View>: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            Face(look, mood: mood, size: size ?? (look == nil ? Kit.pick(200, pad: 170, mac: 150) : Kit.pick(128, pad: 120, mac: 110)),
+            Face(
+                look, mood: mood, size: size ?? (look == nil ? Kit.pick(200, pad: 170, mac: 150) : Kit.pick(128, pad: 120, mac: 110)),
                 seat: look == nil ? .large : .whole, item: item)
             Text(words)
                 .words(.name)

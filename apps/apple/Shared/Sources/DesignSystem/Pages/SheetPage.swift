@@ -50,7 +50,11 @@ public struct SheetPage<Content: View, Foot: View>: View {
                     .padding(.horizontal, 18)
                     .padding(.bottom, hasFoot ? 0 : 28)
                     .frame(maxWidth: .infinity)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { high = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        high = $0
+                    }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
@@ -59,7 +63,11 @@ public struct SheetPage<Content: View, Foot: View>: View {
                     .padding(.horizontal, 18)
                     .padding(.top, 14)
                     .padding(.bottom, 18)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { low = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        low = $0
+                    }
             }
         }
         .padding(.top, 70)
@@ -107,7 +115,11 @@ public struct SheetPage<Content: View, Foot: View>: View {
             ScrollView {
                 VStack(spacing: Kit.now.gap) { content }
                     .frame(maxWidth: .infinity)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { high = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        high = $0
+                    }
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: size == .tall ? 460 : min(max(high, 1), 560))

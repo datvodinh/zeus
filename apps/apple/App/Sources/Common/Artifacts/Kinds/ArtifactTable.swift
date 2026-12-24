@@ -36,7 +36,11 @@ struct ArtifactTable: View {
                     .accessibilityIdentifier("table-all")
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            room = $0
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("table")
     }

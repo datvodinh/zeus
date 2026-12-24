@@ -99,7 +99,11 @@ struct ProjectSettingsPopover: View {
                 .id(part)
                 .transition(.asymmetric(insertion: .offset(x: part == .main ? -24 : 24).combined(with: .opacity), removal: .opacity))
                 .padding(EdgeInsets(top: Kit.pointer ? 16 : 20, leading: 12, bottom: 12, trailing: 12))
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { high = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    high = $0
+                }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)

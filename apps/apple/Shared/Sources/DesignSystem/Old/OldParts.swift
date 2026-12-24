@@ -47,7 +47,11 @@ public struct Sec<Content: View>: View {
     }
 
     public var body: some View {
-        Section { content } header: { if let head { Text(head).textCase(nil) } }
+        Section {
+            content
+        } header: {
+            if let head { Text(head).textCase(nil) }
+        }
     }
 }
 

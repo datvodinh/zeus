@@ -21,7 +21,11 @@ struct ArtifactPage: View {
                     picked = v.version < live.version
                 }
             } else {
-                Loading(ready: chat.loaded) { Gone(what: .file) } skeleton: { DocBones().screen() }.bar(BarName(name: "File", plain: true))
+                Loading(ready: chat.loaded) {
+                    Gone(what: .file)
+                } skeleton: {
+                    DocBones().screen()
+                }.bar(BarName(name: "File", plain: true))
             }
         }
         .region("artifact-viewer")

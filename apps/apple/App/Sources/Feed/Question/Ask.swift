@@ -58,7 +58,11 @@ struct Ask: View {
             if !Kit.wide, q.allowText { field.padding(.top, 8) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
     }
 
     private var keyed: Bool { takesKeys && Kit.wide && AnswerKeys.shared.keyboard }

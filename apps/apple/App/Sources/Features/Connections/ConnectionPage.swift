@@ -16,7 +16,11 @@ struct ConnectionPage: View {
             } else if list != nil {
                 Gone(what: .connection).bar(BarName(name: "Connection", plain: true))
             } else {
-                Loading(ready: false) { EmptyView() } skeleton: { RowBones(groups: [1, 2, 2]) }.screen().bar(BarName(name: key, plain: true))
+                Loading(ready: false) {
+                    EmptyView()
+                } skeleton: {
+                    RowBones(groups: [1, 2, 2])
+                }.screen().bar(BarName(name: key, plain: true))
             }
         }
         .keeps(Stores.credentials)

@@ -29,7 +29,8 @@ struct AgendaDaysTests {
                 .init(id: "a", name: "Report", state: "active", runs: [.init(id: "2", state: "succeeded", at: now - hour), .init(id: "1", state: "failed", at: now - 2 * hour)]),
                 .init(id: "b", name: "Late", state: "active", runs: [.init(id: "3", state: "failed", at: now - 16 * hour)]),
                 .init(id: "c", name: "Old", state: "active", runs: [.init(id: "4", state: "failed", at: now - 3 * day)]),
-                .init(id: "d", name: "Mended", state: "active", runs: [.init(id: "6", state: "succeeded", at: now - 40 * hour), .init(id: "5", state: "failed", at: now - 16 * hour)]),
+                .init(
+                    id: "d", name: "Mended", state: "active", runs: [.init(id: "6", state: "succeeded", at: now - 40 * hour), .init(id: "5", state: "failed", at: now - 16 * hour)]),
                 .init(id: "e", name: "Live", state: "active", runs: [.init(id: "7", state: "running", at: now - 30 * hour, started: now - 5 * hour)])
             ], now: now)
         #expect(agenda.past.map(\.run) == ["3", "7", "2"])

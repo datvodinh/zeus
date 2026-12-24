@@ -59,12 +59,13 @@ final class ScheduleStore {
 extension AppModel {
     @discardableResult
     func act(on s: Schedule, _ action: String, said: String = "") async -> Bool {
-        let done = await run(
-            .scheduleAct(
-                .with {
-                    $0.id = s.id
-                    $0.action = action
-                })) != nil
+        let done =
+            await run(
+                .scheduleAct(
+                    .with {
+                        $0.id = s.id
+                        $0.action = action
+                    })) != nil
         guard done, let client else { return false }
         await ScheduleStore.shared.reload(client)
         if !said.isEmpty { show(said) }

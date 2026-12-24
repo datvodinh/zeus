@@ -22,7 +22,11 @@ struct SchedulePage: View {
             } else if store.list(project) != nil {
                 Gone(what: .schedule).bar(BarName(name: "Schedule", plain: true))
             } else {
-                Loading(ready: false) { EmptyView() } skeleton: { RowBones(groups: [1, 4, 1]) }.screen()
+                Loading(ready: false) {
+                    EmptyView()
+                } skeleton: {
+                    RowBones(groups: [1, 4, 1])
+                }.screen()
             }
         }
         .modifier(LoadsSchedules(project: project))

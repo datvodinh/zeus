@@ -99,7 +99,11 @@ private struct ConnectionTable: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 40)
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width < 732 } action: { narrow = $0 }
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width < 732
+        } action: {
+            narrow = $0
+        }
         .region("connection-list")
     }
 

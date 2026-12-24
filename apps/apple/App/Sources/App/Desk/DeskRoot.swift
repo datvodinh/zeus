@@ -18,7 +18,11 @@ struct DeskRoot: View {
         let cols = DeskColumns.of(mac: Kit.pointer)
         NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
             DeskSidebar(project: nav.archived ? nil : chat)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { side = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    side = $0
+                }
                 .modifier(SideWidth(on: nav.sideShown))
         } detail: {
             NavigationStack { DeskMain(chat: chat).environment(\.barHost, .column) }
@@ -31,7 +35,11 @@ struct DeskRoot: View {
         .background(Theme.bg.ignoresSafeArea())
         .overlay { if nav.searching { DeskPalette().transition(.opacity) } }
         .animation(.fade, value: nav.searching)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .onChange(of: cols.sidebarHidden(paneOpen: nav.paneShown, width: Double(width)), initial: true) { _, tight in
             withAnimation(.travel) { nav.tighten(tight) }
         }

@@ -204,7 +204,7 @@ struct Head {
         }
         let rest = [
             tool.y / 200, tool.roll / 3, hat.y.value, hat.roll, tool.grown.value * 0.3, (leaving?.grown ?? 0) * 0.3, hat.on.value * 0.2,
-            aside / 400, body.sy.value, body.lean.value, body.roll.value, body.ears.value, lift, dim, flat,
+            aside / 400, body.sy.value, body.lean.value, body.roll.value, body.ears.value, lift, dim, flat
         ]
         for value in rest { into.combine(Int(whole(value * q))) }
         into.combine(Int(hat.spin))

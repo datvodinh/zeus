@@ -21,7 +21,11 @@ struct MachinePage: View {
             } else if fleet.loaded {
                 Gone(what: .machine).bar(BarName(name: "Machine", plain: true))
             } else {
-                Loading(ready: false) { EmptyView() } skeleton: { RowBones(groups: [3, 3]) }.screen().bar(BarName(name: "Machine", plain: true))
+                Loading(ready: false) {
+                    EmptyView()
+                } skeleton: {
+                    RowBones(groups: [3, 3])
+                }.screen().bar(BarName(name: "Machine", plain: true))
             }
         }
         .modifier(WatchesMachines())

@@ -26,7 +26,11 @@ struct InboxDesk: View {
                     .padding(.leading, tight ? 8 : 0)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
     }
 
     private var list: some View {

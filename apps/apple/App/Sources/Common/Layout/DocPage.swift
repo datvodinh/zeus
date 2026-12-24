@@ -19,7 +19,11 @@ struct DocPage<Content: View>: View {
                     .frame(maxWidth: main ? 776 : .infinity)
                     .frame(maxWidth: .infinity)
             }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 40 } action: { _, now in past = now }
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top > 40
+            } action: { _, now in
+                past = now
+            }
             .task(id: at) {
                 guard let at else { return }
                 try? await Task.sleep(for: .milliseconds(60))

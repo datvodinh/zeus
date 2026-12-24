@@ -14,7 +14,11 @@ struct UpTo<Content: View>: View {
         ScrollView {
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { high = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    high = $0
+                }
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)

@@ -47,10 +47,14 @@ struct ScreenStage: View {
 
     private var hand: some View {
         #if os(iOS)
-            Hand(size: d.pixels, at: at, direct: Kit.wide) { control.at = $0 } send: { control.send($0, model) }
-                .accessibilityElement()
-                .accessibilityLabel("Trackpad")
-                .accessibilityIdentifier("trackpad")
+            Hand(size: d.pixels, at: at, direct: Kit.wide) {
+                control.at = $0
+            } send: {
+                control.send($0, model)
+            }
+            .accessibilityElement()
+            .accessibilityLabel("Trackpad")
+            .accessibilityIdentifier("trackpad")
         #else
             MouseHand(size: d.pixels) { control.send($0, model) }
                 .accessibilityElement()

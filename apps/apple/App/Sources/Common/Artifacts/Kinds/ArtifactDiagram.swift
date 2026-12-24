@@ -22,7 +22,11 @@ struct ArtifactDiagram: View {
         }
         .scrollDisabled(whole || d.width * k <= width)
         .scrollClipDisabled(whole || d.width * k <= width)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("diagram")
     }

@@ -16,9 +16,13 @@ struct AgentPage: View {
             } else if all != nil {
                 Gone(what: .agent).bar(BarName(name: "Agent", plain: true))
             } else {
-                Loading(ready: false) { EmptyView() } skeleton: { RowBones(groups: [3, 2, 3]) }
-                    .screen()
-                    .bar(BarName(name: Fmt.harness(id), plain: true))
+                Loading(ready: false) {
+                    EmptyView()
+                } skeleton: {
+                    RowBones(groups: [3, 2, 3])
+                }
+                .screen()
+                .bar(BarName(name: Fmt.harness(id), plain: true))
             }
         }
         .modifier(WatchesAgents())

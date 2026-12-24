@@ -26,7 +26,8 @@ struct NewThreadPage: View {
         .safeAreaBar(edge: .bottom, spacing: 0) { Dock { box } }
         .screen()
         .bar(
-            BarName(name: Kit.wide ? "New Thread" : "New thread", look: Kit.wide ? nil : model.look(project), id: "thread-capsule"))
+            BarName(name: Kit.wide ? "New Thread" : "New thread", look: Kit.wide ? nil : model.look(project), id: "thread-capsule")
+        )
         .region("new-thread-page")
         .onAppear {
             words = nav.threadWords

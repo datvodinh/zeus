@@ -35,7 +35,11 @@ struct StepAsk: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .padding(Kit.pick(10, pad: 12, mac: 12))
         .environment(\.ground, .card)
         .answerKeys(OpenAsk(id: a.id, createdMs: a.createdMs, options: 0), on: true) { key in

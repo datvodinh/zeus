@@ -45,8 +45,9 @@ public enum RepoSearch {
     }
 
     public static func link(_ text: String) -> String {
-        guard let m = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .firstMatch(of: #/(?i)github\.com[/:]([\w.\-]+)/([\w.\-]+?)(?:\.git)?(?:[/?#].*)?$/#)
+        guard
+            let m = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                .firstMatch(of: #/(?i)github\.com[/:]([\w.\-]+)/([\w.\-]+?)(?:\.git)?(?:[/?#].*)?$/#)
         else { return "" }
         return "\(m.output.1)/\(m.output.2)"
     }

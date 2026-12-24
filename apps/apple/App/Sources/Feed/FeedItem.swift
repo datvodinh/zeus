@@ -41,7 +41,8 @@ struct FeedItem: View, Equatable {
             if !text.isEmpty {
                 Says(
                     m: ref(id, text), marks: marks,
-                    speaker: author == "thread" ? place.inThread || continued ? nil : speaker(thread, title, .report, id, ts)
+                    speaker: author == "thread"
+                        ? place.inThread || continued ? nil : speaker(thread, title, .report, id, ts)
                         : author == "peer" ? Speaker(words: "From \(name)") : nil,
                     id: author == "thread" ? "thread-post" : "coordinator-message")
             }

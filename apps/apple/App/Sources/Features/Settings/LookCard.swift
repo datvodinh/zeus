@@ -98,7 +98,11 @@ private struct ModeChoice: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { box = $0 }
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: {
+            box = $0
+        }
         .accessibilityLabel(mode.name)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("mode-\(mode.rawValue)")

@@ -20,7 +20,11 @@ struct Brief: View {
             VStack(spacing: 0) {
                 MarkdownText(text)
                     .fixedSize(horizontal: false, vertical: true)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { whole = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        whole = $0
+                    }
                     .frame(height: cut ? cap : long && whole > 0 ? whole : nil, alignment: .top)
                     .clipped()
                     .mask { fade(cut) }

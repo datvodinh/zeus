@@ -51,7 +51,11 @@ struct SettingsRows<Content: View>: View {
                 VStack(spacing: 14) { content }
                     .padding(.top, 8)
                     .padding(.bottom, 24)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { high = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        high = $0
+                    }
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: min(max(high, 60), 560))
