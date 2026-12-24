@@ -31,9 +31,9 @@
 .wall .cl img {
   width: 100%;
   height: auto;
-  aspect-ratio: 393 / 852;
+  aspect-ratio: 402 / 874;
   border-radius: 13% / 6%;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16);
 }
 @keyframes wl {
   from {
@@ -86,7 +86,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  box-shadow: var(--lit);
 }
 .imagine h3 {
   font-size: clamp(24px, 2.8vw, 36px);
@@ -113,7 +113,7 @@
   position: absolute;
   inset: 0 0 auto 0;
   height: clamp(560px, 70vw, 900px);
-  opacity: 0.5;
+  opacity: 0.65;
   pointer-events: none;
 }
 .close .wall {

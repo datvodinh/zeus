@@ -36,7 +36,7 @@ export function Trust() {
           <div className="vz">
             <span className="vl">You, anywhere</span>
             <figure className="phone">
-              <img loading="lazy" src={`${MEDIA}img/p-chat.webp`} width={786} height={1704} alt="" />
+              <img loading="lazy" src={`${MEDIA}img/p-chat.webp`} width={804} height={1748} alt="" />
             </figure>
           </div>
           <div className="wire">

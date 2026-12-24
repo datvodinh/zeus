@@ -18,7 +18,7 @@ artwork is not part of the code's license (`NOTICE`).
 | The app icon | The head over flat `#232326` | |
 
 The landing page shows the new Mochi, a cat of clear glass with pixel eyes, drawn live
-([The landing page](../apps.md#the-landing-page)). Its screens and films are of the apps, so they show the cat above.
+([The landing page](../apps.md#the-landing-page)). Its screens and films show the apps' new design, so they show the new Mochi too.
 
 ## Motion
 

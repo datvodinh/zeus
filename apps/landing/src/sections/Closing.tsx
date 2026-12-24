@@ -27,8 +27,8 @@ export function Closing({ title, wall, media = "", children }: ClosingProps) {
                     key={i}
                     loading="lazy"
                     src={`${media}img/p-${name}.webp`}
-                    width={786}
-                    height={1704}
+                    width={804}
+                    height={1748}
                     alt=""
                   />
                 ))}

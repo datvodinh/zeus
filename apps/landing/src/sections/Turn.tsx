@@ -12,26 +12,26 @@ export function Turn() {
             <figure className="phone tp">
               <img
                 loading="lazy"
-                src="img/p-watch.webp"
-                width={786}
-                height={1704}
-                alt="Watching the screen of a MacBook from an iPhone"
+                src="img/p-live.webp"
+                width={804}
+                height={1748}
+                alt="Watching the screen of a Mac from an iPhone"
               />
             </figure>
             <figure className="phone land tw">
               <img
                 loading="lazy"
                 src="img/p-full.webp"
-                width={1704}
-                height={786}
-                alt="The same desktop in full screen on an iPhone held sideways"
+                width={1748}
+                height={804}
+                alt="The same screen filling an iPhone held sideways, with you in control"
               />
             </figure>
           </div>
         </div>
         <span className="tcap" id="tcap">
           <i />
-          <span>macbook-pro · Fix currency · Claude Code</span>
+          <span>mac-studio · Fix Safari checkout · Claude Code</span>
         </span>
       </div>
     </section>

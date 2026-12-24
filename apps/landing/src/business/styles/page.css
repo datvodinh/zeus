@@ -28,7 +28,7 @@
   align-items: center;
   gap: clamp(12px, 1.6vw, 20px);
   min-width: 0;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  box-shadow: var(--lit);
 }
 .os svg {
   width: clamp(40px, 6vw, 76px);
