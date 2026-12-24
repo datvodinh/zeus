@@ -85,9 +85,17 @@ func TestWhatTheProjectSideHears(t *testing.T) {
 				y.at.connect()
 			}
 			y.settle()
+			saved := "PUT /v1/checkpoints/<run>"
+			is := func() bool {
+				y.mu.Lock()
+				defer y.mu.Unlock()
+				return slices.Contains(y.heard, saved)
+			}
+			for k := 0; k < 5000 && !is(); k++ {
+				time.Sleep(time.Millisecond) // a daemon that ends takes its upload with it
+			}
 			y.end()
 			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "AgentTool" })
-			saved := "PUT /v1/checkpoints/<run>"
 			if last := y.heard[len(y.heard)-1]; last != "RunFinish" && last != saved {
 				t.Errorf("the last thing is %s", last)
 			}
