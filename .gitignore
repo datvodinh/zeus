@@ -11,6 +11,7 @@ __pycache__/
 broker/bin/
 worker/daemon/bin/
 apps/pwa/packages/client/wasm/
+apps/pwa/desktop/src-tauri/gen/schemas/linux-schema.json
 # Apple: Tuist generates the project
 apps/apple/*.xcodeproj
 apps/apple/*.xcworkspace

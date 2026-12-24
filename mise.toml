@@ -1,4 +1,4 @@
-# Pins every tool for every machine and CI runner. `mise install` once, then `mise run <task>`.
+# Pins every tool for every machine and GitHub runner. `mise install` once, then `mise run <task>`.
 # Folder tasks live in each top folder's mise.toml and run as `mise run //broker:check`.
 monorepo_root = true
 
@@ -110,6 +110,18 @@ run = [
   "actionlint",
 ]
 
+[tasks.verify]
+description = "The tests your change needs, by lane, on this computer: build, unit, integration and end-to-end. What passed is remembered, so the push that follows is quick (--list, --all, --since <ref>, or lanes by name; E2E=0 leaves the end-to-end suites out)"
+run = "node tools/verify/verify.mjs"
+
+[tasks."verify:github"]
+description = "Which Mac and Windows runs on GitHub the work still needs; --start starts them once, for the pushed commit"
+run = "node tools/verify/github.mjs"
+
+[tasks.release]
+description = "Release what is on main since the last version: tests it here, checks the Mac and Windows runs, then starts release.yml (--check starts nothing)"
+run = "node tools/release/start.mjs"
+
 [tasks.structure]
 description = "Structure rules: file and folder size, no stub packages, generated code named as generated (docs/engineering/structure.md)"
 run = "node tools/structure/check.mjs"
@@ -131,7 +143,7 @@ description = "Changelog check: CHANGELOG.md's shape, the version it names and t
 run = "node tools/release/changelog.mjs check"
 
 [tasks."changelog:next"]
-description = "The version the next push to main would release, and the lines it would write, from changes/ and the commits with no file there"
+description = "The version the next release would have, and the lines it would write, from changes/ and the commits with no file there"
 run = "node tools/release/changelog.mjs next"
 
 [tasks.lint]
@@ -143,7 +155,7 @@ description = "Rewrite what the formatters and linters can fix, in every languag
 run = "tools/lint/lint.sh --fix"
 
 [tasks.hooks]
-description = "Use the repo's git hooks: pre-commit (frozen docs, format and fast lint of staged lanes), pre-push (structure, docs, full lint)"
+description = "Use the repo's git hooks: pre-commit (frozen docs, format and fast lint of staged lanes), pre-push (structure, docs, full lint, then mise run verify)"
 run = "git config core.hooksPath .githooks"
 
 [vars]
@@ -151,7 +163,7 @@ run = "git config core.hooksPath .githooks"
 generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
 
 [tasks."gen:verify"]
-description = "Fail if generated code is out of date or was never committed (CI)"
+description = "Fail if generated code is out of date or was never committed"
 run = [
   "mise run gen",
   "git diff --exit-code -- {{vars.generated}}",
@@ -190,7 +202,7 @@ run = ["mise run e2e:go", "mise run e2e:web"]
 [tasks."e2e:go"]
 description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
 dir = "e2e/go"
-run = "go test -count=1 -p 1 -timeout 20m ./..."
+run = "go test -count=1 -p 4 -timeout 20m ./..."
 
 [tasks."e2e:openapi"]
 description = "End-to-end under the OpenAPI check, then fail if any operation in proto/openapi went undriven (docs/engineering/openapi.md)"
@@ -217,12 +229,12 @@ run = [
 
 [tasks.formal]
 description = "TLC over every checked model: each .cfg passes, each .before.cfg fails with a violation (docs/engineering/formal/README.md)"
-# Java only here, not in [tools]: every CI job runs `mise install`, and only this task needs it.
+# Java only here, not in [tools]: only this task needs it.
 tools = { java = "temurin-25.0.5.1+2.0.LTS" }
 run = "tools/formal/check.sh"
 
 [tasks.affected]
-description = "Print the lanes a diff touches"
+description = "Print the lanes a diff touches (docs/engineering/ci.md)"
 run = "tools/affected/affected.sh"
 
 [tasks."publish:check"]

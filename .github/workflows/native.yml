@@ -1,32 +1,30 @@
-name: keeper
+name: native
+run-name: "native:${{ inputs.keeper && ' keeper' || '' }}${{ inputs.desktop && ' desktop' || '' }}"
 
-# The keeper on macOS and Windows (docs/engineering/ci.md): what runs a program apart from the daemon and ends all that
-# it started is other code on each system. On Linux ci.yml's go job runs the same tests.
+# What only macOS and Windows can test beside the Apple apps: the daemon's keeper, which is other code on each system,
+# and the Windows desktop shell. Started by hand, once, when the work is ready (docs/engineering/ci.md).
 on:
-  pull_request:
-    paths: &keeper
-      - "worker/daemon/keeper/**"
-      - "worker/daemon/doors/**"
-      - "worker/daemon/runenv/**"
-      - "worker/daemon/harness/procgroup/**"
-      - "shared/common/toolsock/**"
-      - ".github/workflows/keeper.yml"
-  push:
-    branches: [main]
-    paths: *keeper
-  schedule:
-    - cron: "30 20 * * 0"
   workflow_dispatch:
+    inputs:
+      keeper:
+        description: "The keeper's tests, on macOS and Windows"
+        type: boolean
+        default: true
+      desktop:
+        description: "The Windows desktop shell: clippy, tests and its installers"
+        type: boolean
+        default: true
 
 concurrency:
-  group: keeper-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'head' }}
+  group: native-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  macos:
+  keeper-macos:
+    if: inputs.keeper
     runs-on: macos-latest
     timeout-minutes: 30
     # One of the four lanes that tests on a Mac take turns in (apple.yml).
@@ -55,8 +53,23 @@ jobs:
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
-  windows:
+  keeper-windows:
+    if: inputs.keeper
     runs-on: windows-latest
     timeout-minutes: 30
     env: *go
     steps: *steps
+  desktop-windows:
+    if: inputs.desktop
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: ./.github/actions/tools
+      - run: pnpm --dir apps/pwa install --frozen-lockfile
+      - run: cargo clippy -p desktop -- -D warnings
+        working-directory: apps/shared
+      - run: cargo test -p desktop
+        working-directory: apps/shared
+      # Unsigned until signing is set up (Trusted Signing).
+      - run: pnpm --dir apps/pwa --filter desktop build
