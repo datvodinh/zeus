@@ -757,7 +757,7 @@ public nonisolated struct Protocol_V1_MachineSettings: Sendable {
   /// Clears the value of `editor`. Subsequent reads from it will return its default value.
   public mutating func clearEditor() {self._editor = nil}
 
-  /// Its agents may have desktops of their own. Not taken yet: refused with reason version.
+  /// Its agents may have desktops of their own. Unset is on where desktops_found.
   public var desktops: Bool {
     get {_desktops ?? false}
     set {_desktops = newValue}
@@ -777,7 +777,7 @@ public nonisolated struct Protocol_V1_MachineSettings: Sendable {
   /// Clears the value of `idleMinutes`. Subsequent reads from it will return its default value.
   public mutating func clearIdleMinutes() {self._idleMinutes = nil}
 
-  /// The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
+  /// The checkouts threads may work in, replacing the ones it has. In a choice only path is read: the daemon says the repo.
   public var checkouts: Protocol_V1_MachineCheckouts {
     get {_checkouts ?? Protocol_V1_MachineCheckouts()}
     set {_checkouts = newValue}
@@ -861,7 +861,7 @@ public nonisolated struct Protocol_V1_MachineSettingsState: Sendable {
   /// Its daemon runs with -lock-settings: it takes none from the page.
   public var locked: Bool = false
 
-  /// Why a chosen setting does not hold, in the daemon's words, by the names in local.
+  /// Why a chosen setting does not hold, in the daemon's words, by the names in local; one checkout's by checkouts:<path>.
   public var errors: Dictionary<String,String> = [:]
 
   /// The broker has an address to show editors on; the broker fills it.

@@ -65,7 +65,7 @@ func atDesk(t *testing.T, b *linktest.Broker, s Stream, harness, label string) (
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := newPlaces(t, b, Config{Sandboxes: true}, "env", fakeSidecarVar+"="+journal, fakeLabelVar+"="+label, self)
+	d := newPlaces(t, b, Config{Sandboxes: func() bool { return true }}, "env", fakeSidecarVar+"="+journal, fakeLabelVar+"="+label, self)
 	p = d.Open(assigned("r1", harness), s)
 	t.Cleanup(func() { p.desk.Close() })
 	return p, func() []string {

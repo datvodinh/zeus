@@ -16,7 +16,7 @@ func TestTheFolderIsAWorktreeOfTheNamedRepositoryOnTheThreadsBranch(t *testing.T
 	t.Parallel()
 	repo := gitRepo(t)
 	plain := t.TempDir()
-	d := &Places{cfg: Config{WorkDir: filepath.Join(t.TempDir(), "work"), Repos: map[string]string{"web": repo, "docs": plain}}}
+	d := &Places{cfg: Config{WorkDir: filepath.Join(t.TempDir(), "work"), Repos: fixed(map[string]string{"web": repo, "docs": plain})}}
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	p := inFolder(t, d.Open(a, Stream{}))
@@ -50,7 +50,7 @@ func TestThereIsNoFolderWhenTheWorktreeCannotBeMade(t *testing.T) {
 	repo := gitRepo(t)
 	work := filepath.Join(t.TempDir(), "work")
 	write(t, filepath.Join(work, "th_r1", "in-the-way.txt"), "not a worktree")
-	d := &Places{cfg: Config{WorkDir: work, Repos: map[string]string{"web": repo}}}
+	d := &Places{cfg: Config{WorkDir: work, Repos: fixed(map[string]string{"web": repo})}}
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	if dir, err := d.Open(a, Stream{}).workdir(t.Context()); err == nil || !strings.HasPrefix(err.Error(), "git worktree: ") {

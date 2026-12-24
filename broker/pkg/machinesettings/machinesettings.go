@@ -6,8 +6,11 @@ package machinesettings
 import (
 	"context"
 	"encoding/json"
+	"regexp"
 	"slices"
+	"strings"
 	"sync"
+	"unicode"
 
 	"google.golang.org/protobuf/proto"
 
@@ -24,6 +27,8 @@ type Host interface {
 	Audit(ctx context.Context, actor, action string, detail any)
 	// The apps get the computer's current row from Changed.
 	Changed(ctx context.Context, machine string)
+	// ReplacePaused looks again for the threads that wait for a computer.
+	ReplacePaused(ctx context.Context)
 	// CloseEditors ends the editors open on a computer.
 	CloseEditors(machine string)
 }
@@ -86,17 +91,26 @@ func (s *Service) Set(ctx context.Context, id who.Identity, machine string, want
 	if want.IdleMinutes != nil {
 		now.IdleMinutes = want.IdleMinutes
 	}
+	if want.Desktops != nil {
+		now.Desktops = want.Desktops
+	}
+	if want.Checkouts != nil {
+		now.Checkouts = paths(want.Checkouts)
+	}
 	if proto.Equal(old, now) {
 		return nil
 	}
 	changed := old.GetEditor() != now.GetEditor()
-	if changed && on(now) && !s.auth.SteppedUp(ctx, id) {
-		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to turn on the editor on " + m.Name, Reason: "passkey"}
+	if what := reaches(old, now); what != "" && !s.auth.SteppedUp(ctx, id) {
+		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to " + what + " on " + m.Name, Reason: "passkey"}
 	}
 	patch := map[string]any{"settings": now}
+	// Refused and placed elsewhere from here on, before the daemon has said that it stopped.
 	if changed && !on(now) {
-		// Refused from here on, before the daemon has said that it stopped.
 		patch["editor"] = false
+	}
+	if now.Desktops != nil && !*now.Desktops && f.Desktops {
+		patch["desktops"], patch["harnesses"] = false, withDesktops(f.Harnesses, false)
 	}
 	if err := s.merge(ctx, machine, patch); err != nil {
 		return err
@@ -107,7 +121,39 @@ func (s *Service) Set(ctx context.Context, id who.Identity, machine string, want
 		s.host.CloseEditors(machine)
 	}
 	s.host.Changed(ctx, machine)
+	go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	return nil
+}
+
+// reaches is what a change turns on that reaches the computer itself, which asks for a passkey; "" for none.
+func reaches(old, now *pb.MachineSettings) string {
+	if on(now) && old.GetEditor() != now.GetEditor() {
+		return "turn on the editor"
+	}
+	for _, c := range now.GetCheckouts().GetCheckouts() {
+		if !slices.ContainsFunc(old.GetCheckouts().GetCheckouts(), func(o *pb.MachineCheckout) bool { return o.Path == c.Path }) {
+			return "add a checkout"
+		}
+	}
+	return ""
+}
+
+// paths keeps only the folders: the daemon says which repository each one is.
+func paths(in *pb.MachineCheckouts) *pb.MachineCheckouts {
+	out := &pb.MachineCheckouts{}
+	for _, c := range in.GetCheckouts() {
+		out.Checkouts = append(out.Checkouts, &pb.MachineCheckout{Path: c.Path})
+	}
+	return out
+}
+
+// withDesktops is a computer's agents with the computer-use agent, which needs a desktop to drive, or without it.
+func withDesktops(harnesses []string, on bool) []string {
+	out := slices.DeleteFunc(slices.Clone(harnesses), func(h string) bool { return h == "computer-use" })
+	if on {
+		out = append(out, "computer-use")
+	}
+	return out
 }
 
 func on(s *pb.MachineSettings) bool {
@@ -122,6 +168,16 @@ func audited(m store.Machine, want *pb.MachineSettings) map[string]any {
 	if want.IdleMinutes != nil {
 		d["idle_minutes"] = *want.IdleMinutes
 	}
+	if want.Desktops != nil {
+		d["desktops"] = *want.Desktops
+	}
+	if want.Checkouts != nil {
+		all := []string{}
+		for _, c := range want.Checkouts.Checkouts {
+			all = append(all, c.Path)
+		}
+		d["checkouts"] = all
+	}
 	return d
 }
 
@@ -135,16 +191,19 @@ func check(m store.Machine, f computers.Facts, want *pb.MachineSettings) error {
 	switch {
 	case m.Role == "capability":
 		return wire.Errf("bad_request", "a capability node has no settings")
-	case want.Desktops != nil || want.Checkouts != nil:
-		return refuse("unavailable", "version", "this broker does not take that setting yet")
-	case said == nil:
+	case said == nil, want.Desktops != nil && said.GetApplied().Desktops == nil, want.Checkouts != nil && said.GetApplied().Checkouts == nil:
 		return refuse("unavailable", "version", m.Name+" takes settings after its daemon's next update")
 	case said.Locked:
 		return refuse("conflict", "locked", "settings are locked on "+m.Name)
-	case want.Editor != nil && slices.Contains(said.Local, "editor"), want.IdleMinutes != nil && slices.Contains(said.Local, "idle"):
+	case want.Editor != nil && slices.Contains(said.Local, "editor"), want.IdleMinutes != nil && slices.Contains(said.Local, "idle"),
+		want.Desktops != nil && slices.Contains(said.Local, "desktops"), want.Checkouts != nil && slices.Contains(said.Local, "checkouts"):
 		return refuse("conflict", "local", "that is set on "+m.Name+" itself")
 	case want.IdleMinutes != nil && !slices.Contains(computers.IdleMinutes, *want.IdleMinutes):
 		return wire.Errf("bad_request", "idle sessions close after 5, 10, 30 or 60 minutes")
+	case want.GetDesktops() && !said.DesktopsFound:
+		return refuse("unavailable", "missing", "desktops need the sandbox sidecar, and Docker or Podman running, on "+m.Name)
+	case want.Checkouts != nil && !plausible(want.Checkouts):
+		return wire.Errf("bad_request", "give the whole path of each folder, once, and at most %d", computers.MaxCheckouts)
 	case want.Editor == nil || *want.Editor == computers.EditorOff:
 		return nil
 	case !slices.Contains(computers.Editors, *want.Editor):
@@ -154,6 +213,22 @@ func check(m store.Machine, f computers.Facts, want *pb.MachineSettings) error {
 	}
 	return nil
 }
+
+// plausible says that every checkout is a whole path of Linux, macOS or Windows; its daemon checks what is there.
+func plausible(in *pb.MachineCheckouts) bool {
+	seen := map[string]bool{}
+	for _, c := range in.Checkouts {
+		p := c.GetPath()
+		whole := strings.HasPrefix(p, "/") || wholeOnWindows.MatchString(p)
+		if !whole || seen[p] || len([]rune(p)) > computers.MaxPath || strings.ContainsFunc(p, unicode.IsControl) {
+			return false
+		}
+		seen[p] = true
+	}
+	return len(in.Checkouts) <= computers.MaxCheckouts
+}
+
+var wholeOnWindows = regexp.MustCompile(`^[A-Za-z]:[\\/]`)
 
 func (s *Service) tell(ctx context.Context, machine string, all *pb.MachineSettings) {
 	if d := s.online.Get(machine); d != nil {
@@ -183,11 +258,25 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, said *pb.Mac
 		return
 	}
 	f, now := computers.FactsOf(m), computers.CheckedSettings(said)
-	offers := on(now.GetApplied())
-	if f.Editor == offers && proto.Equal(f.SettingsSaid, now) {
+	patch := map[string]any{"settingsSaid": now, "editor": on(now.GetApplied())}
+	desks, repos := f.Desktops, f.Repos
+	if a := now.GetApplied(); a.GetCheckouts() != nil {
+		repos = []string{}
+		for _, c := range a.Checkouts.Checkouts {
+			repos = append(repos, c.Repo)
+		}
+		patch["repos"] = repos
+	}
+	if a := now.GetApplied(); a != nil && a.Desktops != nil {
+		if desks = *a.Desktops; desks != f.Desktops {
+			patch["desktops"], patch["harnesses"] = desks, withDesktops(f.Harnesses, desks)
+		}
+	}
+	if f.Editor == patch["editor"] && f.Desktops == desks && slices.Equal(f.Repos, repos) && proto.Equal(f.SettingsSaid, now) {
 		return
 	}
-	if err := s.merge(ctx, d.ID, map[string]any{"settingsSaid": now, "editor": offers}); err == nil {
+	if err := s.merge(ctx, d.ID, patch); err == nil {
 		s.host.Changed(ctx, d.ID)
+		go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	}
 }

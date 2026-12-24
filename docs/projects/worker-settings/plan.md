@@ -35,7 +35,7 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
 | --- | --- | --- | --- | --- | --- |
 | S1 | The daemon as a service finds code-server and VS Code by name on its `PATH`, and each starts with only the arguments the daemon has for it | A usual install is not on the service's `PATH` (then the daemon also looks in the usual folders), or one needs an argument only the person knows | This server (code-server 4.137.0, Linux, `ad29edf0`); a Mac (VS Code) | 2026-12-23, half run: with the installed service's own `PATH` code-server is found in `/usr/bin` and answers 200 on its socket with only the daemon's arguments. VS Code on a Mac not run | None |
-| S2 | `sandbox-sidecar` on the `PATH` is enough to say desktops are found | It answers although Docker is missing or not allowed (then the daemon also asks Docker) | This server, the sidecar installed with `uv tool install` in a scratch home | | |
+| S2 | `sandbox-sidecar` on the `PATH` is enough to say desktops are found | It answers although Docker is missing or not allowed (then the daemon also asks Docker) | This server, `python -m sandbox cua` from the checkout | 2026-12-24, disproved: it starts and answers without asking Docker for anything, and `main()` never checks | The daemon says found only when Docker or Podman answers `info` too |
 
 ## Phases
 
@@ -74,7 +74,7 @@ Each phase is one pull request and can stay the last one shipped.
 | P2 | Run Outside the Sandbox asks with the sheet | a case in `machines/machines.spec.ts` | e2e:web | `mise run e2e:web` |
 | P3 | A checkout added on the page is where the thread works; removed, the next thread uses the clone | `TestACheckoutAddedOnThePageIsUsed` in `e2e/go/fleet` | e2e:go | `mise run e2e:go` |
 | P3 | A path that is relative, missing, a home folder, inside a repository, a link out of it or another user's is refused with words | a table in `worker/daemon/settings` | unit | `mise run //worker/daemon:check` |
-| P3 | A sandboxed script sees an added checkout and nothing beside it | a case in `e2e/go/desktops/sandbox_test.go` | e2e:go | `mise run e2e:go` |
+| P3 | A sandboxed script sees an added checkout and nothing beside it | `TestASandboxedScriptSeesACheckoutFromThePageOnly` in `e2e/go/desktops/settings_test.go` | e2e:go | `mise run e2e:go` |
 | P3 | Desktops are on where the sidecar is found, off once you say so, and a run that has one keeps it | `TestDesktopsFollowThePage` in `e2e/go/desktops` | e2e:go | same |
 | P3 | Adding a checkout without a fresh passkey is refused | a case in `e2e/go/fleet/stepup_test.go` | e2e:go | same |
 | P3 | Adding and removing a checkout on the page | `machines/settings/settings.spec.ts` | e2e:web | `mise run e2e:web` |

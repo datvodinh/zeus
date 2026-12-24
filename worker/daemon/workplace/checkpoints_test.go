@@ -91,7 +91,7 @@ func TestACheckpointTheBrokerRefusesIsNotSentAgain(t *testing.T) {
 func pushing(t *testing.T, s *vault) (*Place, string) {
 	t.Helper()
 	checkout := cloned(t)
-	d := newPlaces(t, &linktest.Broker{HTTP: s}, Config{Repos: map[string]string{"web": checkout}})
+	d := newPlaces(t, &linktest.Broker{HTTP: s}, Config{Repos: fixed(map[string]string{"web": checkout})})
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	p := d.Open(a, Stream{})

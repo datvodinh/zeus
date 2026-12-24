@@ -6,6 +6,7 @@ package settings
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -40,6 +41,11 @@ type Local struct {
 	EditorSet bool
 	Idle      time.Duration
 	IdleSet   bool
+	// Sidecar starts an agent's desktop; it holds when SidecarSet says that its flag was given.
+	Sidecar    []string
+	SidecarSet bool
+	// Checkouts are the named ones flags gave. With one, the page's are not used.
+	Checkouts map[string]string
 	// Lock takes no setting from the page.
 	Lock bool
 }
@@ -51,6 +57,8 @@ type Config struct {
 	File string
 	// Has says whether a program is on this computer; nil looks on the PATH.
 	Has func(program string) bool
+	// Engine says whether containers run here; nil asks Docker and Podman.
+	Engine func() bool
 	// EditorOff ends the editors that are open.
 	EditorOff func()
 	// Report tells the broker what holds. It may wait for the connection.
@@ -65,6 +73,9 @@ type Service struct {
 	mu     sync.Mutex
 	chosen *pb.MachineSettings
 	found  []string
+	// desks: desktops can run here. held and refused are what the chosen checkouts came to.
+	desks         bool
+	held, refused map[string]string
 
 	// telling sends one report at a time, so the broker never ends with an older one; said is the last it got.
 	telling sync.Mutex
@@ -75,6 +86,9 @@ type Service struct {
 func New(cfg Config) *Service {
 	if cfg.Has == nil {
 		cfg.Has = func(program string) bool { _, err := exec.LookPath(program); return err == nil }
+	}
+	if cfg.Engine == nil {
+		cfg.Engine = engineAnswers
 	}
 	s := &Service{cfg: cfg, chosen: &pb.MachineSettings{}}
 	if b, err := os.ReadFile(cfg.File); err == nil && !cfg.Local.Lock {
@@ -90,8 +104,9 @@ func New(cfg Config) *Service {
 // Take holds everything the broker says you chose, from now on. It never waits for the broker.
 func (s *Service) Take(ctx context.Context, all *pb.MachineSettings) {
 	if !s.cfg.Local.Lock {
+		held, refused := s.checkouts(all.GetCheckouts())
 		s.mu.Lock()
-		s.chosen = proto.CloneOf(all)
+		s.chosen, s.held, s.refused = proto.CloneOf(all), held, refused
 		off := s.editor() == nil
 		s.mu.Unlock()
 		if err := s.keep(all); err != nil {
@@ -152,9 +167,18 @@ func (s *Service) look() {
 			}
 		}
 	}
+	desks := s.cfg.Has(sidecar) && s.cfg.Engine()
 	s.mu.Lock()
-	s.found = found
+	chosen := s.chosen
 	s.mu.Unlock()
+	held, refused := s.checkouts(chosen.GetCheckouts())
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.found, s.desks = found, desks
+	// A choice taken meanwhile was looked at when it came.
+	if s.chosen == chosen {
+		s.held, s.refused = held, refused
+	}
 }
 
 // Editor is the command of the editor this computer offers now, nil for none.
@@ -200,15 +224,33 @@ func (s *Service) State() *pb.MachineSettingsState {
 	defer s.mu.Unlock()
 	name := s.editorName()
 	minutes := int32((s.idle() + time.Minute - 1) / time.Minute)
+	desks := len(s.sidecar()) > 0
 	st := &pb.MachineSettingsState{
-		Applied: &pb.MachineSettings{Editor: &name, IdleMinutes: &minutes},
-		Editors: slices.Clone(s.found), Locked: s.cfg.Local.Lock, Errors: map[string]string{},
+		Applied: &pb.MachineSettings{Editor: &name, IdleMinutes: &minutes, Desktops: &desks, Checkouts: &pb.MachineCheckouts{}},
+		Editors: slices.Clone(s.found), DesktopsFound: s.desks, Locked: s.cfg.Local.Lock, Errors: map[string]string{},
 	}
 	if s.cfg.Local.EditorSet {
 		st.Local = append(st.Local, "editor")
 	}
 	if s.cfg.Local.IdleSet {
 		st.Local = append(st.Local, "idle")
+	}
+	if s.cfg.Local.SidecarSet {
+		st.Local = append(st.Local, "desktops")
+	}
+	held := s.held
+	if len(s.cfg.Local.Checkouts) > 0 {
+		st.Local, held = append(st.Local, "checkouts"), s.cfg.Local.Checkouts
+	} else {
+		for p, why := range s.refused {
+			st.Errors["checkouts:"+p] = why
+		}
+	}
+	for _, repo := range slices.Sorted(maps.Keys(held)) {
+		st.Applied.Checkouts.Checkouts = append(st.Applied.Checkouts.Checkouts, &pb.MachineCheckout{Repo: repo, Path: held[repo]})
+	}
+	if !s.cfg.Local.SidecarSet && s.chosen.GetDesktops() && !s.desks {
+		st.Errors["desktops"] = "this computer needs the sandbox sidecar, and Docker or Podman running"
 	}
 	if e := s.chosen.GetEditor(); !s.cfg.Local.EditorSet && e != "" && e != computers.EditorOff && !slices.Contains(s.found, e) {
 		st.Errors["editor"] = e + " was not found on this computer"
