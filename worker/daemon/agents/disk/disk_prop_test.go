@@ -90,8 +90,8 @@ func (f *file) same(rt *rapid.T) {
 			want = k.stay.Run
 			here = append(here, fmt.Sprintf("%+v", k.stay))
 		}
-		if run, err := k.d.Run(); err != nil || run != want {
-			rt.Fatalf("%s is here with %q (%v), not %q", id, run, err, want)
+		if y, err := k.d.Stay(); err != nil || y.Run != want {
+			rt.Fatalf("%s is here with %q (%v), not %q", id, y.Run, err, want)
 		}
 		if has, err := f.s.Has(id); err != nil || has != (k.stay.Run != "") {
 			rt.Fatalf("the journal of %s is here: %v (%v)", id, has, err)

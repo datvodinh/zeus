@@ -43,6 +43,19 @@ func Script(steps ...Step) string {
 // Say is a step with a word for whoever listens.
 func Say(text string) Step { return Step{Do: "say", Text: text} }
 
+// Wait is a step that is over once the test lets it go on, for programs that are goroutines.
+func Wait(name string) Step { return Step{Do: "wait", Text: name} }
+
+// Go lets every program go on that waits for that name, now or later.
+func Go(name string) { close(gate(name)) }
+
+var gates sync.Map
+
+func gate(name string) chan struct{} {
+	g, _ := gates.LoadOrStore(name, make(chan struct{}))
+	return g.(chan struct{})
+}
+
 // toProgram is what a program reads, fromProgram what it writes.
 type toProgram struct {
 	ID        string `json:"id,omitempty"`
@@ -205,6 +218,17 @@ func (a *act) do(s *Step) (reason string, err error) {
 		for end := time.Now().Add(time.Duration(s.Ms) * time.Millisecond); time.Now().Before(end) && !a.cut; {
 			if !a.hears(time.Until(end)) {
 				return "", io.EOF
+			}
+		}
+	case "wait":
+		for open := gate(s.Text); open != nil && !a.cut; {
+			select {
+			case <-open:
+				open = nil
+			case <-time.After(time.Millisecond):
+				if !a.hears(0) {
+					return "", io.EOF
+				}
 			}
 		}
 	case "call":

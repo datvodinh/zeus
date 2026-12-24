@@ -34,10 +34,10 @@ func message(id string, steps ...step) *pb.AgentItem {
 	return &pb.AgentItem{Id: id, From: "human", Text: harnesstest.Script(steps...)}
 }
 
-// refuse has the project side take no lines of a run, or of any.
+// refuse has the project side take no lines of a run.
 func refuse(run string, err error) func(*pb.Request) error {
 	return func(req *pb.Request) error {
-		if slices.ContainsFunc(req.GetRunLines().GetLines(), func(l *pb.AgentLine) bool { return run == "" || l.Run == run }) {
+		if slices.ContainsFunc(req.GetRunLines().GetLines(), func(l *pb.AgentLine) bool { return l.Run == run }) {
 			return err
 		}
 		return nil
@@ -86,14 +86,7 @@ func TestWhatTheProjectSideHears(t *testing.T) {
 			}
 			y.settle()
 			saved := "PUT /v1/checkpoints/<run>"
-			is := func() bool {
-				y.mu.Lock()
-				defer y.mu.Unlock()
-				return slices.Contains(y.heard, saved)
-			}
-			for k := 0; k < 5000 && !is(); k++ {
-				time.Sleep(time.Millisecond) // a daemon that ends takes its upload with it
-			}
+			eventually(t, "saved", func() bool { return y.count(saved) > 0 }) // a daemon that ends takes its upload with it
 			y.end()
 			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "AgentTool" })
 			if last := y.heard[len(y.heard)-1]; last != "RunFinish" && last != saved {
@@ -135,20 +128,20 @@ func TestWhatIsToldInItsPlace(t *testing.T) {
 				case req.GetUsageReport() != nil:
 					u := req.GetUsageReport().Usage
 					there[u.Status+" "+u.Window] = y.text()
-				case req.GetRunLines() != nil && away && there["question"] == "" && y.text() != "":
+				case away && there["question"] == "" && slices.ContainsFunc(req.GetRunLines().GetLines(), func(l *pb.AgentLine) bool { return l.Event.GetAgentMessage().GetText() == "four" }):
 					return isAway
 				case req.GetRunLines() != nil:
 					time.Sleep(10 * time.Millisecond)
 				}
 				return nil
 			}
-			y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 40}, harnesstest.Say("two"), used("allowed", "5h"), used("limited", "5h"),
+			y.say(message("i1", harnesstest.Say("one"), harnesstest.Say("two"), used("allowed", "5h"), used("limited", "5h"),
 				harnesstest.Say("three"), used("limited", "week"), harnesstest.Say("four"), step{Do: "sleep", Ms: 5}, step{Do: "step", Text: "yes"}))
 			y.settle()
 			y.end()
 			want := map[string]string{"allowed 5h": "one, two", "limited 5h": "one, two", "limited week": "one, two, three", "question": "one, two, three, four"}
 			if away {
-				want["question"] = "one"
+				want["question"] = "one, two, three"
 			}
 			if !maps.Equal(there, want) {
 				t.Errorf("the project side had %q, not %q", there, want)
@@ -211,11 +204,10 @@ func TestAProgramThatThereCannotBe(t *testing.T) {
 func TestAJournalThatIsRefused(t *testing.T) {
 	t.Parallel()
 	y := one(t)
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 20}, harnesstest.Say("two")))
+	y.say(message("i1", harnesstest.Say("one"), y.wait("refused"), harnesstest.Say("two")))
 	y.until("one")
-	y.mu.Lock()
-	y.before = refuse(y.runs[0], wire.Errf("bad_request", "it is no journal"))
-	y.mu.Unlock()
+	y.first(refuse(y.runs[0], wire.Errf("bad_request", "it is no journal")))
+	y.goOn("refused")
 	y.settle()
 	if stays, err := y.at.now.s.db.Stays(); len(stays) > 0 || err != nil || len(y.at.boxes()) > 0 {
 		t.Errorf("left are %d stays (%v) and %v", len(stays), err, y.at.boxes())
@@ -238,17 +230,20 @@ func TestAJournalThatIsRefused(t *testing.T) {
 func TestADeletedThread(t *testing.T) {
 	t.Parallel()
 	y := one(t)
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 20}, harnesstest.Say("two"), step{Do: "sleep", Ms: 60_000}))
+	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 60_000}))
 	y.until("one")
+	y.first(func(req *pb.Request) error {
+		if req.GetRunLines() != nil {
+			return wire.Errf("not_found", "no such run")
+		}
+		return nil
+	})
 	y.mu.Lock()
-	y.before = refuse("", wire.Errf("not_found", "no such run"))
 	y.paused = true
 	y.mu.Unlock()
-	for end := time.Now().Add(10 * time.Second); len(y.at.now.s.IDs()) > 0; time.Sleep(time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatal("its agent goes on")
-		}
-	}
+	y.at.drop()
+	y.at.connect()
+	y.gone(t)
 	y.lines = nil
 	y.end()
 	if y.failed != "" || slices.Contains(y.heard, "RunFinish") {
@@ -278,11 +273,7 @@ func TestAnotherAgentsBox(t *testing.T) {
 		t.Error("its keeper was ended")
 	}
 	c.next(false) // nobody has it now
-	for end := time.Now().Add(5 * time.Second); other.Alive(); time.Sleep(time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatal("nobody ends it")
-		}
-	}
+	eventually(t, "ended", func() bool { return !other.Alive() })
 	y.end()
 }
 
@@ -292,9 +283,7 @@ func TestADeletedProject(t *testing.T) {
 	y := one(t)
 	s, talks := y.at.now.s, filepath.Join(y.at.dir, "talks")
 	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 60_000}))
-	for !strings.Contains(y.text(), "one") {
-		time.Sleep(time.Millisecond)
-	}
+	y.until("one")
 	d := s.db.Agent("other")
 	d.Begins(&disk.Stay{Project: "p2", Run: "r1", Assigned: []byte("it")})
 	err := errors.Join(d.Replace(0, []agent.Line{{N: 1, Stay: "r1", Kind: agent.KindStay}}), d.Over(), os.MkdirAll(talks, 0o700))
@@ -357,7 +346,7 @@ func TestALongJournalComesInPieces(t *testing.T) {
 	y.say(message("i2", harnesstest.Say("then")))
 	y.settle()
 	y.end()
-	if len(y.runs) != 2 || !y.has(2, "LeaseGet") || !strings.HasSuffix(y.text(), "39, then") {
+	if len(y.runs) != 2 || y.count("LeaseGet") != 2 || !strings.HasSuffix(y.text(), "39, then") {
 		t.Errorf("after %d runs it has said %q", len(y.runs), y.text())
 	}
 }

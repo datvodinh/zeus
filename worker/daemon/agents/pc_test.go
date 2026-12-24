@@ -111,11 +111,12 @@ func (c *pc) boot() {
 	d := &daemon{c: c, id: ids.New("d")}
 	y.v.all.Store(d.id, d)
 	d.link = link.New(y.v.url, func() (*tls.Config, error) { return nil, nil })
-	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon"}, y.log,
-		logins.New(c.dir, nil, y.log, d.link), desktops.New(nil, nil, y.log, d.link), d.link)
+	log := slog.New(slog.NewTextHandler(logged{y, d}, &slog.HandlerOptions{Level: slog.LevelError}))
+	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon"}, log,
+		logins.New(c.dir, nil, log, d.link), desktops.New(nil, nil, log, d.link), d.link)
 	d.s = New(Config{
 		Dir: c.dir, Self: "/opt/daemon", Limits: y.limits, Beat: 2 * time.Millisecond, Reads: func(string) bool { return true }, Keep: c.keep,
-	}, y.log, places, d.link)
+	}, log, places, d.link)
 	d.s.Open(context.Background())
 	y.mu.Lock()
 	c.now = d
@@ -239,6 +240,36 @@ func (c *pc) inside(do func(l *life)) {
 	c.y.t.Fatalf("the agent does nothing")
 }
 
+// unplug has the line to the keeper break, if there is one.
+func (c *pc) unplug() {
+	for _, id := range c.now.s.IDs() {
+		if y := c.now.s.find(id); y != nil {
+			y.do(func(l *life) error {
+				if l.box != nil {
+					l.box.line.Close()
+				}
+				return nil
+			})
+		}
+	}
+}
+
+// breaks does so when there is one, and waits until that ended the life that had it.
+func (c *pc) breaks() {
+	var last *life
+	c.inside(func(l *life) { last = l; l.box.line.Close() })
+	<-last.ctx.Done()
+}
+
+// kept: a keeper here has written down a word, and nobody has heard it yet.
+func (c *pc) kept(word string) (yes bool) {
+	all, _ := keeper.Boxes(filepath.Join(c.dir, "boxes"))
+	for _, b := range all {
+		_ = b.Rest(0, func(r *agent.Record) error { yes = yes || r.Event.GetAgentMessage().GetText() == word; return nil })
+	}
+	return yes
+}
+
 // boxes are those that are there.
 func (c *pc) boxes() (names []string) {
 	es, _ := os.ReadDir(filepath.Join(c.dir, "boxes"))
@@ -254,7 +285,7 @@ func (c *pc) left() {
 	if left := c.boxes(); len(left) > 0 {
 		t.Errorf("left of the boxes on %s: %v", c.name, left)
 	}
-	db, err := disk.Open(context.Background(), filepath.Join(c.dir, "agents.db"), c.y.log)
+	db, err := disk.Open(context.Background(), filepath.Join(c.dir, "agents.db"), slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("%v", err)
 	}

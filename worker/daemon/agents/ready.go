@@ -9,19 +9,25 @@ import (
 	"time"
 
 	"example.com/app/worker/daemon/agents/agent"
+	"example.com/app/worker/daemon/agents/disk"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/workplace"
 )
 
-// back goes on in the place that an earlier daemon made ready. What the agent's connections give is not kept anywhere,
-// so it is asked for again.
-func (y *stay) back() {
+// back goes on with what the journal's file says of the stay. An earlier daemon can have made its place ready. What the
+// agent's connections give is not kept anywhere, so it is asked for again.
+func (y *stay) back(here *disk.Stay) {
+	y.accepted = here.Accepted
+	if y.ready || here.Place == nil {
+		return
+	}
 	k := &workplace.Kept{}
-	if err := json.Unmarshal(y.kept, k); err != nil {
+	if err := json.Unmarshal(here.Place, k); err != nil {
 		y.log.Warn("an agent's place is made ready again", "err", err)
 		return
 	}
+	y.early()
 	y.place.Back(k)
 	y.ready = true
 	y.s.works.Go(func() {
@@ -127,8 +133,8 @@ func (y *stay) makeReady(ctx context.Context) error {
 }
 
 // setUpEarly begins to make a new stay's place ready before its journal is open: an editor can be opened on its folder
-// at once, however long the disk takes. over ends that, if it is not done, and waits until it has ended.
-func (y *stay) setUpEarly() (over func()) {
+// at once, however long the disk takes.
+func (y *stay) setUpEarly() {
 	ctx, stop := context.WithCancel(y.ctx)
 	done := make(chan struct{})
 	var err error
@@ -140,7 +146,7 @@ func (y *stay) setUpEarly() (over func()) {
 		<-done
 		return err
 	}
-	return func() { stop(); <-done }
+	y.early = func() { stop(); <-done }
 }
 
 // keepPlace writes down what the next daemon has to know of the place.
@@ -162,6 +168,9 @@ func (l *life) tell(text string) {
 // opening is what a program is started with. It can wait for a person who has to sign in.
 func (l *life) opening(ctx context.Context, b *box, o *agent.Order) *keeper.Opening {
 	op, err := l.program(ctx, o)
+	if ctx.Err() != nil {
+		return &keeper.Opening{Refused: "it was ended before it began"} // it can still be tried again
+	}
 	if err != nil {
 		b.refuse(err.Error())
 		return &keeper.Opening{Refused: err.Error()}
@@ -203,18 +212,19 @@ func (l *life) keep(earlier bool) {
 		if l.lease(l.ctx) != nil || !l.place.File() {
 			return
 		}
-		let := func(g doors.Given) error {
-			l.do(func() error {
-				if l.box != nil {
-					l.box.line.Let(g)
-				}
-				return nil
-			})
-			return nil
-		}
 		if earlier {
-			_ = let(l.place.Given())
+			l.give()
 		}
-		l.place.Keep(l.ctx, l.ctx.Done(), let, l.tell)
+		l.place.Keep(l.ctx, l.ctx.Done(), func(doors.Given) error { l.give(); return nil }, l.tell)
+	})
+}
+
+// give has the program that is there find what its connections give by now.
+func (l *life) give() {
+	l.do(func() error {
+		if l.box != nil {
+			l.box.line.Let(l.place.Given())
+		}
+		return nil
 	})
 }

@@ -180,13 +180,13 @@ func (d *Disk) SetStored(n uint64) error {
 	return err
 }
 
-// Run is that of the agent's stay here, "" when none lasts.
-func (d *Disk) Run() (run string, err error) {
-	err = d.s.db.QueryRow(`SELECT run FROM stays WHERE agent = ? AND NOT over`, d.agent).Scan(&run)
-	if errors.Is(err, sql.ErrNoRows) {
-		err = nil
+// Stay is the agent's here, without a run when none lasts.
+func (d *Disk) Stay() (y Stay, err error) {
+	all, err := d.s.stays(`AND agent = ?`, d.agent)
+	if len(all) > 0 {
+		y = all[0]
 	}
-	return run, err
+	return y, err
 }
 
 // Place keeps what was made ready for the stay. It may be called beside everything else, as Accepted and Over may.

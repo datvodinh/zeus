@@ -36,7 +36,7 @@ type stay struct {
 	// These are for its own goroutine, and for the one that prepares.
 	place    *workplace.Place
 	setUp    func(context.Context) error // makes its place ready
-	kept     []byte                      // what an earlier daemon made ready
+	early    func()                      // ends what is done of that before it is known what is there
 	ready    bool                        // its folder is
 	accepted bool                        // the project side knows that its program runs
 	breaks   int                         // so many lines to its keeper broke without a word
@@ -57,7 +57,7 @@ type stay struct {
 func (s *Service) stay(a *pb.RunAssigned) *stay {
 	y := &stay{
 		s: s, a: a, id: a.Run.Id, agent: a.Thread.Id, log: s.log.With("run", a.Run.Id),
-		gone: make(chan struct{}), leased: make(chan struct{}), saves: make(chan struct{}, 1),
+		gone: make(chan struct{}), leased: make(chan struct{}), saves: make(chan struct{}, 1), early: func() {},
 	}
 	y.ctx, y.end = context.WithCancel(s.life)
 	y.busy.Store(true) // until it is known
@@ -92,12 +92,10 @@ func (y *stay) live() {
 	defer func() { close(y.saves); <-saved; y.place.Close() }()
 	defer y.leave()
 	y.setUp = y.makeReady
-	if y.kept != nil {
-		y.back()
-	} else if !y.begun {
-		over := y.setUpEarly()
-		defer over()
+	if !y.begun {
+		y.setUpEarly()
 	}
+	defer func() { y.early() }()
 	var since time.Time // the first in a row that came to nothing
 	for pause := time.Duration(0); ; pause = min(2*pause+y.s.beats(2), time.Minute) {
 		select {

@@ -16,16 +16,6 @@ import (
 	"example.com/app/worker/daemon/harness/harnesstest"
 )
 
-// until waits for a word of the agent.
-func (y *story) until(word string) {
-	y.t.Helper()
-	for end := time.Now().Add(10 * time.Second); !strings.Contains(y.text(), word); time.Sleep(time.Millisecond) {
-		if time.Now().After(end) {
-			y.t.Fatalf("%q is never said in\n%s", word, y)
-		}
-	}
-}
-
 // programs is how many the agent has had.
 func (y *story) programs() (n int) {
 	y.mu.Lock()
@@ -42,21 +32,23 @@ func (y *story) programs() (n int) {
 // A keeper whose lines break again and again without a word is ended, and the next program does what that one did not.
 func TestALineThatBreaks(t *testing.T) {
 	t.Parallel()
-	for name, c := range map[string]struct{ times, programs int }{"once": {1, 1}, "again and again": {3, 2}} {
+	for name, c := range map[string]struct {
+		times, programs int
+		wait            func(y *story) step
+	}{
+		"once":            {1, 1, func(y *story) step { return y.wait("then") }},
+		"again and again": {3, 2, func(y *story) step { return step{Do: "sleep", Ms: 60_000, Once: y.thread.Id} }},
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			y := one(t)
-			ms := 60_000
-			if c.programs == 1 {
-				ms = 300
-			}
-			y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: ms, Once: y.thread.Id}, step{Do: "call", Text: "do", Args: []byte(`"it"`)}, harnesstest.Say("two")))
+			y.say(message("i1", harnesstest.Say("one"), c.wait(y), step{Do: "call", Text: "do", Args: []byte(`"it"`)}, harnesstest.Say("two")))
 			y.until("one")
 			for range c.times {
-				y.at.inside(func(l *life) { l.box.line.Close() })
-				y.at.stay().say(&pb.StreamEvent{Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "beside"}}})
-				time.Sleep(20 * time.Millisecond)
+				y.at.breaks()
+				y.at.stay().say(beside("beside"))
 			}
+			y.goOn("then")
 			y.settle()
 			y.end()
 			if n := y.programs(); n != c.programs {
@@ -80,6 +72,36 @@ func leases(first func() error) func(*pb.Request) error {
 	}
 }
 
+// waiting is a story in which a program waits for what it is started with, until held is closed.
+func waiting(t *testing.T, limits agent.Limits) (y *story, held chan struct{}) {
+	t.Helper()
+	y, held = newStory(t, newServer(t), limits, 1), make(chan struct{})
+	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 60_000, Once: y.thread.Id}, harnesstest.Say("two")))
+	y.until("one")
+	y.at.stop(false)
+	y.at.lasts[len(y.at.lasts)-1]()
+	n := y.programs()
+	y.first(leases(func() error { <-held; return nil }))
+	y.at.boot()
+	eventually(t, "begun", func() bool { return y.programs() > n })
+	return y, held
+}
+
+// Another order that ends a program before it was started says nothing against it: it is tried again.
+func TestAStartThatIsEnded(t *testing.T) {
+	t.Parallel()
+	y, held := waiting(t, quick)
+	n := y.programs()
+	y.at.inside(func(l *life) { l.Order(agent.Order{ID: "end it", Do: agent.Kill, Program: l.core.State().Program.ID}) })
+	eventually(t, "tried again", func() bool { return y.programs() > n })
+	close(held)
+	y.settle()
+	y.end()
+	if words := y.text(); y.failed != "" || !strings.HasSuffix(words, "two") {
+		t.Errorf("it says %q, and failed with %q", words, y.failed)
+	}
+}
+
 // What a program is started with can take as long as it takes: a person may have to sign in. The person can end that.
 func TestAStartThatWaits(t *testing.T) {
 	t.Parallel()
@@ -87,22 +109,10 @@ func TestAStartThatWaits(t *testing.T) {
 		t.Run(fmt.Sprintf("paused %v", paused), func(t *testing.T) {
 			t.Parallel()
 			limits := quick
-			limits.Start = 40
-			y := newStory(t, newServer(t), limits, 1)
+			limits.Start = 200
+			y, held := waiting(t, limits)
 			c := y.at
-			y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 50}, harnesstest.Say("two")))
-			y.until("one")
-			c.stop(false)
-			c.lasts[0]()
-			held := make(chan struct{})
-			y.mu.Lock()
-			y.before = leases(func() error { <-held; return nil })
-			y.mu.Unlock()
-			c.boot()
-			for y.programs() < 2 {
-				time.Sleep(time.Millisecond)
-			}
-			time.Sleep(5 * time.Duration(limits.Start) * time.Millisecond)
+			time.Sleep(3 * time.Duration(limits.Start) * time.Millisecond)
 			y.mu.Lock()
 			if last := agentLine(y.lines[len(y.lines)-1]); last.Kind != agent.KindOpen {
 				t.Errorf("it does not wait:\n%s", y)
@@ -181,9 +191,10 @@ func TestAProjectSideThatGoesAway(t *testing.T) {
 		}
 		return isAway
 	})
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 50}, harnesstest.Say("two")))
+	y.say(message("i1", harnesstest.Say("one"), y.wait("away"), harnesstest.Say("two")))
 	y.until("one")
 	away.Store(true)
+	y.goOn("away")
 	eventually(t, "asked again", func() bool { return asked.Load() > 20 })
 	away.Store(false)
 	y.settle()
@@ -277,7 +288,7 @@ func TestJournalsThatCanBeReadLater(t *testing.T) {
 					return nil
 				})
 			}
-			y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 200}))
+			y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 50}, harnesstest.Say("two")))
 			if eventually(t, "said", y.says("one")); heard {
 				y.until("one")
 			}
@@ -292,17 +303,17 @@ func TestJournalsThatCanBeReadLater(t *testing.T) {
 			}
 			y.quiet() // with a heartbeat it is known that nobody has the run
 			y.quiet()
-			time.Sleep(20 * time.Millisecond)
+			eventually(t, "said", y.says("two")) // its turn is over then, and its end is told like any other
 			if err := os.Chmod(path, 0o600); err != nil {
 				t.Fatal(err)
 			}
 			y.first(nil)
-			y.say(message("i2", harnesstest.Say("two"), step{Do: "sleep", Ms: 60_000}))
-			y.until("two")
+			y.say(message("i2", harnesstest.Say("three"), step{Do: "sleep", Ms: 60_000}))
+			y.until("three")
 			y.pause()
 			y.settle()
 			y.end()
-			if words := y.text(); !strings.HasSuffix(words, "one, two") || y.given != 2 || len(y.runs) != runs {
+			if words := y.text(); !strings.HasSuffix(words, "one, two, three") || y.given != 2 || len(y.runs) != runs {
 				t.Errorf("after %d assignments of %d runs it says %q", y.given, len(y.runs), words)
 			}
 		})

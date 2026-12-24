@@ -146,7 +146,7 @@ func (l *life) begin() error {
 		return err
 	}
 	l.disk = db.Agent(l.agent)
-	run, err := l.disk.Run()
+	here, err := l.disk.Stay()
 	if err != nil {
 		return err
 	}
@@ -157,13 +157,15 @@ func (l *life) begin() error {
 	if after := l.s.cfg.IdleAfter; after != nil {
 		opt.Idle = func() int64 { return after().Milliseconds() }
 	}
-	if run != l.id {
+	if here.Run != l.id {
 		return l.first(opt)
 	}
 	l.begins()
+	l.back(&here)
 	if l.core, err = agent.Load(l.disk, l, opt); err != nil {
 		return err
 	}
+	l.ran()
 	l.post.probe() // what waits, or no program is started for a while
 	for _, next := range []func() error{l.look, l.core.Online, l.mail, l.says, l.ends} {
 		if err := next(); err != nil {
@@ -262,6 +264,13 @@ func (l *life) runs(session string) {
 	}
 }
 
+// ran says so when the session was heard before this life.
+func (l *life) ran() {
+	if p := l.core.State().Program; p.Worked {
+		l.runs(p.Session)
+	}
+}
+
 // look finds out what is left of the box that the journal ends with.
 func (l *life) look() error {
 	last := l.core.State().Box
@@ -333,10 +342,7 @@ func (l *life) heard(id string, rs []agent.Record) error {
 	if err := l.core.Heard(id, rs...); err != nil {
 		return err
 	}
-	if p := l.core.State().Program; p.Worked {
-		// A daemon before this one heard its session.
-		l.runs(p.Session)
-	}
+	l.ran()
 	return nil
 }
 

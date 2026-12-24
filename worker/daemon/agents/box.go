@@ -18,7 +18,7 @@ type box struct {
 	line  *keeper.Line
 	since time.Time
 	shut  bool        // it was told to end
-	waits atomic.Bool // for what a program is started with: that can be a person
+	waits atomic.Bool // a program was ordered, for what it is started with: that can be a person
 	ctx   context.Context
 	stop  context.CancelFunc
 
@@ -54,7 +54,9 @@ func (l *life) Order(o agent.Order) {
 	case agent.Shut:
 		b.shut = true
 		time.AfterFunc(l.s.beats(shutWait), b.line.Close)
-	case agent.Start, agent.Send, agent.Interrupt, agent.Kill:
+	case agent.Start:
+		b.waits.Store(true)
+	case agent.Send, agent.Interrupt, agent.Kill:
 	}
 	b.mu.Lock()
 	b.orders = append(b.orders, o)
@@ -105,7 +107,6 @@ func (l *life) carry(b *box) {
 		var op *keeper.Opening
 		switch o.Do {
 		case agent.Start:
-			b.waits.Store(true)
 			op = l.opening(ctx, b, &o)
 		case agent.Send:
 			if ctx.Err() == nil && l.s.link.Up() {
@@ -117,7 +118,10 @@ func (l *life) carry(b *box) {
 			return
 		}
 		b.line.Order(o, op)
-		b.waits.Store(false)
+		if op != nil {
+			b.waits.Store(false)
+			l.give() // more than when it was made ready
+		}
 	}
 }
 

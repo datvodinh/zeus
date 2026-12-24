@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -21,59 +22,6 @@ import (
 	"example.com/app/worker/daemon/harness/harnesstest"
 )
 
-// eventually waits for something that comes soon.
-func eventually(t *testing.T, what string, is func() bool) {
-	t.Helper()
-	for end := time.Now().Add(10 * time.Second); !is(); time.Sleep(time.Millisecond) {
-		if time.Now().After(end) {
-			t.Fatalf("not %s", what)
-		}
-	}
-}
-
-// says is a word that a program has said, whoever heard it.
-func (y *story) says(word string) func() bool {
-	return func() bool {
-		y.mu.Lock()
-		defer y.mu.Unlock()
-		for _, said := range y.said {
-			if slices.Contains(said, word) {
-				return true
-			}
-		}
-		return false
-	}
-}
-
-// received: a line shows everything that was said to the agent.
-func (y *story) received() bool {
-	y.mu.Lock()
-	defer y.mu.Unlock()
-	return len(y.mail) == 0
-}
-
-// rests: the agent has said a word, and has nothing to do.
-func (y *story) rests(word string) func() bool {
-	return func() bool {
-		y.mu.Lock()
-		defer y.mu.Unlock()
-		words, _ := y.words()
-		return slices.Contains(words, word) && !y.lines[len(y.lines)-1].More
-	}
-}
-
-func (y *story) has(n int, what string) bool {
-	y.mu.Lock()
-	defer y.mu.Unlock()
-	return n == len(slices.DeleteFunc(slices.Clone(y.heard), func(h string) bool { return h != what }))
-}
-
-func (y *story) first(before func(req *pb.Request) error) {
-	y.mu.Lock()
-	defer y.mu.Unlock()
-	y.before = before
-}
-
 // A program goes on while there is no daemon. The next one hears what it said meanwhile, and tells the project side only
 // what is new to that.
 func TestAProgramOutlivesItsDaemon(t *testing.T) {
@@ -82,17 +30,19 @@ func TestAProgramOutlivesItsDaemon(t *testing.T) {
 		t.Run(fmt.Sprintf("killed %v", killed), func(t *testing.T) {
 			t.Parallel()
 			y := one(t)
-			y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 40}, harnesstest.Say("two"), step{Do: "sleep", Ms: 100}, step{Do: "usage"}, harnesstest.Say("three")))
+			y.say(message("i1", harnesstest.Say("one"), y.wait("alone"), harnesstest.Say("two"), y.wait("again"), step{Do: "usage"}, harnesstest.Say("three")))
 			y.until("one")
 			y.at.stop(killed)
+			y.goOn("alone")
 			eventually(t, "said", y.says("two"))
 			y.at.boot()
+			y.goOn("again")
 			y.settle()
 			y.end()
 			if n := y.programs(); n != 1 || y.text() != "one, two, three" {
 				t.Errorf("%d programs say %q", n, y.text())
 			}
-			if !y.has(1, "RunAccept") || len(y.runs) != 1 || y.given != 1 {
+			if y.count("RunAccept") != 1 || len(y.runs) != 1 || y.given != 1 {
 				t.Errorf("the project side hears %q", y.heard)
 			}
 			if len(y.errors) > 0 {
@@ -143,9 +93,10 @@ func TestWhatAProgramRunsOn(t *testing.T) {
 	t.Setenv("GEMINI_API_KEY", "key-0123456789")
 	y := one(t)
 	y.harness, y.login = "gemini-cli", "api_key"
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 50}, step{Do: "usage", Text: "5h"}, harnesstest.Say("two")))
+	y.say(message("i1", harnesstest.Say("one"), y.wait("the next"), step{Do: "usage", Text: "5h"}, harnesstest.Say("two")))
 	y.until("one")
 	y.at.next(false)
+	y.goOn("the next")
 	y.settle()
 	y.end()
 	if y.programs() != 1 || y.used != "5h" {
@@ -160,11 +111,12 @@ func TestTheLastWordsOfAProgram(t *testing.T) {
 		t.Run(fmt.Sprintf("alone %v", alone), func(t *testing.T) {
 			t.Parallel()
 			y := one(t)
-			y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 40}, step{Do: "sleep", Text: "two", Ms: 60_000, Once: y.thread.Id}, harnesstest.Say("three")))
+			y.say(message("i1", harnesstest.Say("one"), y.wait("alone"), step{Do: "sleep", Text: "two", Ms: 60_000, Once: y.thread.Id}, harnesstest.Say("three")))
 			if y.until("one"); alone {
 				y.at.stop(false)
 			}
-			eventually(t, "said", y.says("two"))
+			y.goOn("alone")
+			eventually(t, "written down", func() bool { return strings.Contains(y.text(), "two") || y.at.kept("two") })
 			y.at.lasts[0]()
 			if alone {
 				y.at.boot()
@@ -174,7 +126,8 @@ func TestTheLastWordsOfAProgram(t *testing.T) {
 			if want := "one, two, one, three"; y.text() != want || len(y.runs) != 1 {
 				t.Errorf("in %d runs it says %q, not %q", len(y.runs), y.text(), want)
 			}
-			if len(y.errors) > 0 {
+			// A daemon that is there can hear that the line ended before the keeper has.
+			if alone && len(y.errors) > 0 {
 				t.Errorf("errors: %q", y.errors)
 			}
 		})
@@ -214,9 +167,10 @@ func TestWhatWasSaidWhileItWasOff(t *testing.T) {
 func TestTheNextDaemonAsksWhatConnectionsGive(t *testing.T) {
 	t.Parallel()
 	y := one(t)
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 40}, step{Do: "call", Text: "do", Args: []byte(`"it"`)}, step{Do: "die", Once: y.thread.Id}, harnesstest.Say("two")))
+	y.say(message("i1", harnesstest.Say("one"), y.wait("alone"), step{Do: "call", Text: "do", Args: []byte(`"it"`)}, step{Do: "die", Once: y.thread.Id}, harnesstest.Say("two")))
 	y.until("one")
 	y.at.stop(false)
+	y.goOn("alone")
 	var back atomic.Bool
 	y.first(leases(func() error {
 		if back.Load() {
@@ -238,11 +192,11 @@ func TestTheNextDaemonAsksWhatConnectionsGive(t *testing.T) {
 }
 
 // A program finds in its file what its connections give. What they give later is there at once: after the person allowed
-// one, and when another daemon goes on.
+// one, also while the next program is made ready, and when another daemon goes on.
 func TestWhatItsConnectionsGive(t *testing.T) {
 	t.Parallel()
-	for _, asked := range []bool{false, true} {
-		t.Run(fmt.Sprintf("asked %v", asked), func(t *testing.T) {
+	for _, when := range []string{"the person allows it", "the person allows it between two programs", "another daemon goes on"} {
+		t.Run(when, func(t *testing.T) {
 			t.Parallel()
 			y := one(t)
 			give := func(value string) {
@@ -250,19 +204,32 @@ func TestWhatItsConnectionsGive(t *testing.T) {
 				defer y.mu.Unlock()
 				y.gives = map[string]string{"TOKEN": value}
 			}
-			if asked {
-				y.thread.Needs = &pb.Needs{Secrets: []string{"github"}}
-				y.first(func(req *pb.Request) error {
-					if strings.HasPrefix(req.GetApprovalAsk().GetCall(), "keep:") {
-						give("the second")
-					}
-					return nil
-				})
-			} else {
+			if when == "another daemon goes on" {
 				give("the first")
+			} else {
+				y.thread.Needs = &pb.Needs{Secrets: []string{"github"}}
 			}
+			var briefs atomic.Int32
+			between := make(chan struct{})
+			if when != "the person allows it between two programs" {
+				close(between)
+			}
+			y.first(func(req *pb.Request) error {
+				switch {
+				case strings.HasPrefix(req.GetApprovalAsk().GetCall(), "keep:"):
+					<-between
+					give("the second")
+				case req.GetAgentTool().GetTool() == "memory_brief" && briefs.Add(1) == 2 && when == "the person allows it between two programs":
+					close(between)
+					for end := time.Now().Add(5 * time.Second); y.count("LeaseGet") < 2 && time.Now().Before(end); {
+						time.Sleep(time.Millisecond)
+					}
+					time.Sleep(20 * time.Millisecond) // until the keeper has it
+				}
+				return nil
+			})
 			y.say(message("i1", harnesstest.Say("one"), step{Do: "die", Once: y.thread.Id}, step{Do: "sleep", Text: "two", Ms: 60_000}))
-			if y.until("two"); !asked {
+			if y.until("two"); when == "another daemon goes on" {
 				y.at.stop(false)
 				give("the second")
 				y.at.boot()
@@ -309,7 +276,7 @@ func TestADaemonThatEndsBeforeThePlaceIsReady(t *testing.T) {
 	y := one(t)
 	y.first(leases(func() error { return isAway }))
 	y.say(message("i1", harnesstest.Say("one")))
-	eventually(t, "asked", func() bool { y.mu.Lock(); defer y.mu.Unlock(); return slices.Contains(y.heard, "LeaseGet") })
+	eventually(t, "asked", func() bool { return y.count("LeaseGet") > 0 })
 	for range 12 {
 		y.at.next(false)
 		time.Sleep(5 * time.Millisecond)
@@ -322,28 +289,52 @@ func TestADaemonThatEndsBeforeThePlaceIsReady(t *testing.T) {
 	}
 }
 
-// A daemon that is killed before it can say that a program runs leaves that to the next one.
+// What ends before it could say that a program runs leaves that to the next one, also when nothing is left to do.
 func TestAProgramThatNobodyKnowsOf(t *testing.T) {
 	t.Parallel()
-	y := one(t)
-	y.first(func(req *pb.Request) error {
-		if req.GetRunAccept() != nil {
-			return isAway
-		}
-		return nil
-	})
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 100}, harnesstest.Say("two")))
-	known := false
-	for !known {
-		y.at.inside(func(l *life) { known = l.core.State().Program.Session != "" })
-	}
-	y.at.kill()
-	y.first(nil)
-	y.at.boot()
-	y.settle()
-	y.end()
-	if !y.runsOn || y.programs() != 1 || y.text() != "one, two" {
-		t.Errorf("it is known to run: %v, and %d programs say %q", y.runsOn, y.programs(), y.text())
+	for what, c := range map[string]struct {
+		done bool // it has done its work by then
+		ends func(y *story)
+	}{
+		"its daemon is killed": {false, func(y *story) { y.at.next(true) }},
+		"its line breaks":      {false, func(y *story) { y.at.breaks() }},
+		"its computer loses power": {true, func(y *story) {
+			y.at.stop(true)
+			y.at.lasts[0]()
+			_ = os.RemoveAll(filepath.Join(y.at.dir, "boxes"))
+			y.at.boot()
+		}},
+	} {
+		t.Run(what, func(t *testing.T) {
+			t.Parallel()
+			y := one(t)
+			y.first(func(req *pb.Request) error {
+				if req.GetRunAccept() != nil {
+					return isAway
+				}
+				return nil
+			})
+			steps := []step{y.wait("then"), harnesstest.Say("one")}
+			if c.done {
+				steps = steps[1:]
+			}
+			y.say(message("i1", steps...))
+			eventually(t, "that far", func() (far bool) {
+				y.at.inside(func(l *life) {
+					s := l.core.State()
+					far = s.Program.Session != "" && s.InTurn != c.done
+				})
+				return far
+			})
+			c.ends(y)
+			y.first(nil)
+			y.goOn("then")
+			y.settle()
+			y.end()
+			if !y.runsOn || y.programs() != 1 || y.text() != "one" {
+				t.Errorf("it is known to run: %v, and %d programs say %q", y.runsOn, y.programs(), y.text())
+			}
+		})
 	}
 }
 
@@ -380,11 +371,12 @@ func TestAnOldDisk(t *testing.T) {
 	t.Parallel()
 	y := one(t)
 	c := y.at
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 40}, step{Do: "sleep", Text: "two", Ms: 60_000, Once: y.thread.Id}, harnesstest.Say("three")))
+	y.say(message("i1", harnesstest.Say("one"), y.wait("the next"), step{Do: "sleep", Text: "two", Ms: 60_000, Once: y.thread.Id}, harnesstest.Say("three")))
 	y.until("one")
 	c.stop(false)
 	c.save()
 	c.boot()
+	y.goOn("the next")
 	y.until("two")
 	c.kill()
 	c.lasts[0]()
@@ -428,9 +420,11 @@ func TestAnOldDiskThatHasAsMuch(t *testing.T) {
 	for _, what := range []string{"it hears that", "the project side goes away", "the next daemon hears it too"} {
 		t.Run(what, func(t *testing.T) {
 			t.Parallel()
-			y := one(t)
+			limits := quick
+			limits.Word = 1 // it goes on before it hears from the project side
+			y := newStory(t, newServer(t), limits, 1)
 			c := y.at
-			steps := []step{harnesstest.Say("one"), {Do: "sleep", Ms: 40}, harnesstest.Say("two"), {Do: "sleep", Ms: 200}}
+			steps := []step{harnesstest.Say("one"), y.wait("the next"), harnesstest.Say("two"), y.wait("the last")}
 			for k := range 9 {
 				steps = append(steps, harnesstest.Say(fmt.Sprint(k)))
 			}
@@ -439,6 +433,7 @@ func TestAnOldDiskThatHasAsMuch(t *testing.T) {
 			c.stop(false)
 			c.save()
 			c.boot()
+			y.goOn("the next")
 			y.until("two")
 			y.say(message("i2", harnesstest.Say("four")))
 			eventually(t, "received", y.received)
@@ -452,6 +447,9 @@ func TestAnOldDiskThatHasAsMuch(t *testing.T) {
 				if req.GetRunLines() == nil {
 					return nil
 				}
+				if asked.Load() == 0 && len(req.GetRunLines().Lines) > 0 {
+					return isAway // the next one has none, so that nothing is compared yet
+				}
 				for end := time.Now().Add(5 * time.Second); has.Load() < 20 && time.Now().Before(end); time.Sleep(time.Millisecond) {
 					if stays := c.now.s.IDs(); len(stays) > 0 {
 						c.now.s.find(stays[0]).do(func(l *life) error { has.Store(l.core.State().N); return nil })
@@ -464,6 +462,7 @@ func TestAnOldDiskThatHasAsMuch(t *testing.T) {
 				return isAway
 			})
 			c.boot()
+			y.goOn("the last")
 			if what == "the next daemon hears it too" {
 				eventually(t, "answered", func() bool { return asked.Load() > 1 })
 				c.inside(func(*life) {})

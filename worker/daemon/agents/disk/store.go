@@ -253,8 +253,10 @@ type Stay struct {
 }
 
 // Stays are those that are not over.
-func (s *Store) Stays() (all []Stay, err error) {
-	rows, err := s.db.Query(`SELECT agent, project, run, assigned, place, accepted FROM stays WHERE NOT over ORDER BY at`)
+func (s *Store) Stays() (all []Stay, err error) { return s.stays(`ORDER BY at`) }
+
+func (s *Store) stays(which string, args ...any) (all []Stay, err error) {
+	rows, err := s.db.Query(`SELECT agent, project, run, assigned, place, accepted FROM stays WHERE NOT over `+which, args...) //nolint:gosec // it is a constant of this package
 	if err != nil {
 		return nil, err
 	}

@@ -34,19 +34,15 @@ func (y *story) gone(t *testing.T) {
 func TestWhatComesBetweenTwoLives(t *testing.T) {
 	t.Parallel()
 	y := one(t)
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 100}, harnesstest.Say("two")))
+	y.say(message("i1", harnesstest.Say("one"), y.wait("later"), harnesstest.Say("two")))
 	y.until("one")
 	here := y.at.stay()
 	here.say(beside("at once"))
 	y.until("at once")
-	if strings.Contains(y.text(), "two") {
-		t.Error("it is there only after the next word of the program")
-	}
-	var last *life
-	y.at.inside(func(l *life) { last = l; l.box.line.Close() })
-	<-last.ctx.Done()
+	y.at.breaks()
 	here.take([]*pb.AgentItem{message("i2", harnesstest.Say("three"))})
 	here.say(beside("later"))
+	y.goOn("later")
 	y.settle()
 	y.end()
 	if words := y.text(); words != "one, at once, later, two, three" {
@@ -58,11 +54,12 @@ func TestWhatComesBetweenTwoLives(t *testing.T) {
 func TestAnAssignmentThatComesAgain(t *testing.T) {
 	t.Parallel()
 	y := one(t)
-	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 20}))
+	y.say(message("i1", harnesstest.Say("one"), y.wait("again")))
 	y.until("one")
 	again := proto.CloneOf(y.run)
 	again.Agent = &pb.AgentStay{Items: []*pb.AgentItem{message("i2", harnesstest.Say("two"))}}
 	y.at.now.s.Assigned(again)
+	y.goOn("again")
 	y.settle()
 	y.end()
 	if words := y.text(); words != "one, two" {
@@ -116,8 +113,8 @@ func TestAFolderThatALifeLeftUnmade(t *testing.T) {
 	held := make(chan struct{})
 	y.first(leases(func() error { <-held; return nil }))
 	y.say(message("i1", harnesstest.Say("one")))
-	eventually(t, "asked", func() bool { return y.has(1, "LeaseGet") && y.received() })
-	journals, err := sql.Open("sqlite", filepath.Join(y.at.dir, "agents.db"))
+	eventually(t, "asked", func() bool { return y.count("LeaseGet") > 0 && y.received() })
+	journals, err := sql.Open("sqlite", filepath.Join(y.at.dir, "agents.db")+"?_busy_timeout=5000")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,10 +144,13 @@ func TestARunThatIsOver(t *testing.T) {
 	t.Parallel()
 	y := one(t)
 	y.first(func(req *pb.Request) error {
-		if req.GetRunAccept() != nil {
-			return wire.Errf("conflict", "the run has ended")
+		if req.GetRunAccept() == nil {
+			return nil
 		}
-		return nil
+		y.mu.Lock()
+		defer y.mu.Unlock()
+		y.runsOn = true
+		return wire.Errf("conflict", "the run has ended")
 	})
 	y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 60_000}))
 	eventually(t, "begun", func() bool { return len(y.at.now.s.IDs()) > 0 })
@@ -168,7 +168,7 @@ func TestAStayThatEndsBeforeItsPlaceIsReady(t *testing.T) {
 	y := one(t)
 	y.first(leases(func() error { return isAway }))
 	y.say(message("i1", harnesstest.Say("one")))
-	eventually(t, "asked", func() bool { return y.has(2, "LeaseGet") })
+	eventually(t, "asked", func() bool { return y.count("LeaseGet") > 1 })
 	y.pause()
 	y.gone(t)
 	y.end()
@@ -226,12 +226,15 @@ func TestALineThatBreaksNowAndThen(t *testing.T) {
 	y := one(t)
 	var steps []step
 	for k := range 6 {
-		steps = append(steps, harnesstest.Say(fmt.Sprint("word ", k)), step{Do: "sleep", Ms: 40})
+		word := fmt.Sprint("word ", k)
+		steps = append(steps, harnesstest.Say(word), y.wait(word))
 	}
 	y.say(message("i1", steps...))
-	for k := range 5 {
-		y.until(fmt.Sprint("word ", k))
-		y.at.inside(func(l *life) { l.box.line.Close() })
+	for k := range 6 {
+		word := fmt.Sprint("word ", k)
+		y.until(word)
+		y.at.breaks()
+		y.goOn(word)
 	}
 	y.settle()
 	y.end()
@@ -306,11 +309,11 @@ func TestAStayWaitsForTheOneBefore(t *testing.T) {
 	})
 	y.say(message("i1", harnesstest.Say("one")))
 	<-made
-	eventually(t, "told", func() bool { return y.has(1, "RunLines") })
+	eventually(t, "told", func() bool { return y.count("RunLines") > 0 })
 	y.move(y.at)
 	y.settle()
 	y.end()
-	if both || !y.has(1, "JournalGet") || y.text() != "one" {
+	if both || y.count("JournalGet") != 1 || y.text() != "one" {
 		t.Errorf("both at once %v, the agent says %q and the project side hears %q", both, y.text(), y.heard)
 	}
 }

@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log/slog"
 	"os"
 	"slices"
 	"strings"
@@ -28,7 +27,6 @@ type step = harnesstest.Step
 type story struct {
 	t       rapid.TB
 	v       *server
-	log     *slog.Logger
 	thread  *pb.Thread
 	harness string
 	login   string // what its programs run on
@@ -62,13 +60,18 @@ type story struct {
 	ends  time.Duration // how long the end of a program takes
 }
 
-// logged has the errors that a daemon logs in its story.
-type logged struct{ y *story }
+// logged has the errors that a daemon logs in its story, until it is killed.
+type logged struct {
+	y *story
+	d *daemon
+}
 
 func (l logged) Write(line []byte) (int, error) {
 	l.y.mu.Lock()
 	defer l.y.mu.Unlock()
-	l.y.errors = append(l.y.errors, string(line))
+	if !l.d.dead {
+		l.y.errors = append(l.y.errors, string(line))
+	}
 	return len(line), nil
 }
 
@@ -83,7 +86,6 @@ func newStory(t rapid.TB, v *server, limits agent.Limits, computers int) *story 
 		t: t, v: v, thread: &pb.Thread{Id: ids.New("th"), Title: "A thread", Goal: "do it"}, limits: limits, harness: "fake", login: "subscription",
 		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{},
 	}
-	y.log = slog.New(slog.NewTextHandler(logged{y}, &slog.HandlerOptions{Level: slog.LevelError}))
 	for k := range computers {
 		dir, err := os.MkdirTemp(root, "ag")
 		if err != nil {
@@ -176,7 +178,9 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 		if err := mine(p.RunFinish.Run); err != nil {
 			return nil, err
 		}
-		y.run = nil
+		if y.run = nil; !y.runsOn && y.ran() {
+			y.bad("run %s is over, and nobody knew that it ran", p.RunFinish.Run)
+		}
 		if p.RunFinish.State == "failed" {
 			y.failed = p.RunFinish.Error
 		}
@@ -412,6 +416,17 @@ func (y *story) words() (all []string, by map[string][]string) {
 		}
 	}
 	return all, by
+}
+
+// ran: its last program has said something.
+func (y *story) ran() bool {
+	_, by := y.words()
+	for _, w := range slices.Backward(y.lines) {
+		if l := agentLine(w); l.Kind == agent.KindOpen {
+			return l.Stay == y.runs[len(y.runs)-1] && len(by[l.Program]) > 0
+		}
+	}
+	return false
 }
 
 // text is all those words.

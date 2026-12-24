@@ -172,7 +172,7 @@ func (s *Service) goOn(db *disk.Store) error {
 		}
 		here[all[k].Agent] = true
 		y := s.stay(a)
-		y.begun, y.kept, y.accepted = true, all[k].Place, all[k].Accepted
+		y.begun = true
 		s.add(y)
 	}
 	for _, b := range boxes {

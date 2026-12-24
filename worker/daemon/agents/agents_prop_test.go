@@ -15,8 +15,8 @@ import (
 )
 
 // Property: a thread's agent answers every message in order, whatever ends at any moment, wherever the thread moves and
-// whichever journals are lost, unreadable or put back. The project side has every word of a program once and in order,
-// each call is carried out once, and nothing is left on a computer but the same journal.
+// whichever journals are lost, unreadable or put back. The project side knows of every program that ran and has each of
+// its words once and in order, each call is carried out once, and nothing is left on a computer but the same journal.
 func TestAnAgentGoesOn(t *testing.T) {
 	t.Parallel()
 	v := newServer(t)
@@ -29,13 +29,14 @@ func TestAnAgentGoesOn(t *testing.T) {
 		stops, again, cut, ends := false, false, false, 2
 		twice := false // a journal that was lost had programs that the next ones are named like
 		fell := false  // the project side lost lines too, so nobody may know in which order some of it was said
+		breaks := 2    // of a line to a keeper: after more in a row that one is ended
 		ms := func(name string, some ...int) time.Duration {
 			return time.Duration(rapid.SampledFrom(some).Draw(rt, name)) * time.Millisecond
 		}
 		for n := range rapid.IntRange(1, 12).Draw(rt, "things") {
 			id, last, c := fmt.Sprintf("i%d", n), fmt.Sprintf("done %d", n), y.at
 			var steps []step
-			switch rapid.IntRange(0, 17).Draw(rt, "thing") {
+			switch rapid.IntRange(0, 18).Draw(rt, "thing") {
 			case 0, 1, 2, 3, 4, 5:
 				for k := range rapid.IntRange(0, 4).Draw(rt, "steps") {
 					mark := fmt.Sprintf("%d.%d", n, k)
@@ -123,6 +124,10 @@ func TestAnAgentGoesOn(t *testing.T) {
 					again, cut, twice = true, true, true
 				}
 				c.boot()
+			case 18:
+				if breaks--; breaks >= 0 {
+					c.unplug()
+				}
 			}
 			if len(steps) > 0 {
 				want = append(want, last)
