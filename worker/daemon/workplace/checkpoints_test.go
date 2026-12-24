@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -110,13 +112,67 @@ func TestAnArchiveWaitsForAProjectSideThatIsAway(t *testing.T) {
 	p := newPlaces(t, &linktest.Broker{HTTP: s}, Config{Beat: time.Millisecond}).Open(assigned("r1", "codex"), Stream{There: there})
 	p.cwd = t.TempDir()
 	write(t, filepath.Join(p.cwd, "notes.txt"), "what was done")
-	w, err := p.Save(7)
+	w, err := p.Save(7, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer w.Drop()
-	if err := w.Send(t.Context()); err != nil || len(s.all()) != 2 {
+	if _, err := w.Send(t.Context()); err != nil || len(s.all()) != 2 {
 		t.Errorf("%d uploads: %v", len(s.all()), err)
+	}
+}
+
+// Midway in a turn a folder is sent only when it is not as it was sent last, and not in the middle of a rebase, which has
+// its commits on no branch. At the end of a turn it always is.
+func TestWhatIsSentMidwayInATurn(t *testing.T) {
+	t.Parallel()
+	for _, repo := range []bool{true, false} {
+		t.Run(fmt.Sprintf("a repo %v", repo), func(t *testing.T) {
+			t.Parallel()
+			s := &vault{}
+			p, _ := pushing(t, s)
+			if !repo {
+				p = newPlaces(t, &linktest.Broker{HTTP: s}, Config{}).Open(assigned("r1", "codex"), Stream{})
+				p.cwd = t.TempDir()
+			}
+			save := func(midway bool) error {
+				w, err := p.Save(7, midway)
+				if err != nil {
+					return err
+				}
+				defer w.Drop()
+				_, err = w.Send(t.Context())
+				return err
+			}
+			notes := filepath.Join(p.cwd, "notes.txt")
+			write(t, notes, "one")
+			s.status = http.StatusRequestEntityTooLarge
+			if save(true) == nil {
+				t.Error("it is refused, and that is no error")
+			}
+			s.status, s.puts = 0, nil
+			errs := []error{save(true), save(true)}
+			write(t, notes, "two")
+			errs = append(errs, save(true), save(false), save(true))
+			want := []bool{true, true, false}
+			if repo {
+				git(t, p.cwd, "add", "-A")
+				git(t, p.cwd, "commit", "-q", "-m", "two")
+				errs, want = append(errs, save(true)), append(want, true)
+				git(t, p.cwd, "checkout", "-q", "--detach")
+				if save(true) == nil {
+					t.Error("it is on no branch, and that is no error")
+				}
+				errs, want = append(errs, save(false)), append(want, false)
+			}
+			var got []bool
+			for _, u := range s.all() {
+				got = append(got, u.meta.Midway)
+			}
+			if err := errors.Join(errs...); err != nil || !slices.Equal(got, want) {
+				t.Errorf("sent midway or not: %v, want %v (%v)", got, want, err)
+			}
+		})
 	}
 }
 

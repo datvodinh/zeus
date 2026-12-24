@@ -51,7 +51,7 @@ func TestTheCoordinatorHearsThatAMachineIsGone(t *testing.T) {
 
 	say(t, app, pr.Id, "how is it going")
 	answered(t, app, pr.Id, "It is at it.")
-	has("turn", "prompt", "how is it going", "- first (linux): connected, 1 running", "- second (linux): connected, 0 running",
+	has("turn", "prompt", "how is it going", "- first (linux, code): connected, 1 running", "- second (linux, code): connected, 0 running",
 		fmt.Sprintf("- %s \"Write the report\" [working] alive: yes, claude-code on first", th))
 
 	first.PowerCut()

@@ -83,6 +83,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
       a person and a computer at once, 45,000 short ones of any two things at once.
 - [x] T.53 The project side is stopped in the middle. Result: 2026-12-24, 10,000 stories.
 - [x] T.54 A computer that is gone for good is missed. Result: 2026-12-24, on both cores.
+- [x] T.62 A long turn is saved on its way. Result: 2026-12-25, passes, also with 3,000 made-up stories (T.1) in which
+      every third saves after 2 ms.
 
 ## P6: at once
 

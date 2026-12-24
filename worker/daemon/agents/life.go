@@ -33,6 +33,9 @@ type life struct {
 	asks      map[string]context.CancelFunc
 	keeping   bool          // what its connections give up to date
 	saving    bool          // its folder
+	fell      bool          // the project side lost lines meanwhile, and maybe the folder
+	breakOff  func()        // ends that when it is for the middle of a turn
+	mid       midway        // what is known of those
 	wanted    try           // the last one at that that there was a reason for
 	known     uint64        // the line that the project side has to have first
 	over      *pb.RunFinish // what the project side is told last
@@ -51,7 +54,7 @@ const coordinatorRoom = 40_000
 const ended = "it was ended from outside"
 
 func (y *stay) life() *life {
-	l := &life{stay: y, news: make(chan struct{}, 1), asks: map[string]context.CancelFunc{}}
+	l := &life{stay: y, news: make(chan struct{}, 1), asks: map[string]context.CancelFunc{}, breakOff: func() {}}
 	l.ctx, l.stop = context.WithCancel(y.ctx)
 	l.post = &post{l: l, news: make(chan struct{}, 1)}
 	y.mu.Lock()

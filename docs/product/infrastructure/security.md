@@ -170,8 +170,8 @@ Every call is audited and listed under the node's Recent calls.
 
 ## Checkpoints
 
-At each turn end the daemon archives the thread's folder for moves (see [threads.md](../agents/threads.md)). Before anything
-leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
+At each turn end, and every few minutes in a long turn, the daemon archives the thread's folder for moves
+([placement.md](placement.md#moves-and-checkpoints)). Before anything leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
 `credentials.json`, `*.tfstate`, ...), files whose text matches known token shapes (private keys, Anthropic, OpenAI,
 OpenRouter and GitHub tokens) and files containing any value this run was leased. If the branch's own history holds a
 secret, the work is flattened onto the base. The broker seals each archive with a per-project key derived from

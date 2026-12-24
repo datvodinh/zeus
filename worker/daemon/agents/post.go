@@ -289,6 +289,11 @@ func (p *post) send(lines []agent.Line) error {
 		if err := p.l.core.Take(waits...); err != nil {
 			return err
 		}
+		had, err := p.l.disk.Stored()
+		if err != nil {
+			return err
+		}
+		p.l.fell = p.l.fell || sure < had
 		if has > p.l.core.State().N {
 			sure = has // more than there is here, so the core gives up
 		}

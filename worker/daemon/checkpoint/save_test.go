@@ -71,6 +71,24 @@ func TestWIPCommitLeavesOutASecretFileWrittenAgainAsItIsChecked(t *testing.T) {
 	}
 }
 
+func TestARebaseIsOnNoBranchUntilItIsOver(t *testing.T) {
+	dir, seed := repo(t, map[string]string{"a.txt": "a"})
+	write(t, dir, "a.txt", "theirs")
+	theirs := commit(t, dir, "theirs")
+	gitRun(t, dir, "checkout", "-q", "-b", "thread/t1", seed)
+	write(t, dir, "a.txt", "ours")
+	commit(t, dir, "ours")
+	if !OnBranch(dir) {
+		t.Error("it is on its branch")
+	}
+	if _, err := git(dir, who, "rebase", theirs); err == nil || OnBranch(dir) {
+		t.Errorf("it is in the middle of a rebase (%v), and on a branch: %v", err, OnBranch(dir))
+	}
+	if gitRun(t, dir, "rebase", "--abort"); !OnBranch(dir) {
+		t.Error("the rebase is over, and it is on no branch")
+	}
+}
+
 func TestWIPCommitFailsOutsideARepository(t *testing.T) {
 	t.Parallel()
 	if _, _, err := WIPCommit(t.TempDir(), "t1", Scanner{}); err == nil {

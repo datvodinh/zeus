@@ -16,12 +16,14 @@ import (
 // files, and no folder is saved. A daemon that knows no coordinators cannot take the stay for one of a thread.
 func TestACoordinatorsStay(t *testing.T) {
 	t.Parallel()
-	y := one(t)
+	limits := quick
+	limits.Save = 2
+	y := newStory(t, newServer(t), limits, 1)
 	y.wake = "wk_1"
 	call := func(tool, mark string) []step {
 		return []step{{Do: "calling", Text: tool}, {Do: "call", Text: tool, Args: json.RawMessage(`"` + mark + `"`)}}
 	}
-	first := append(call("fleet", "a"), harnesstest.Wait("the next daemon of a coordinator"), step{Do: "git", Args: json.RawMessage(`{"host":"a"}`)})
+	first := append(call("fleet", "a"), y.wait("next"), step{Do: "git", Args: json.RawMessage(`{"host":"a"}`)})
 	y.say(message("i1", append(first, call("list_threads", "b")...)...))
 	y.until("call: did a")
 	stays, err := y.at.now.s.db.Stays()
@@ -29,7 +31,7 @@ func TestACoordinatorsStay(t *testing.T) {
 		t.Errorf("another daemon can read %d stays (%v)", len(stays), err)
 	}
 	y.at.next(true)
-	harnesstest.Go("the next daemon of a coordinator")
+	y.goOn("next")
 	y.settle()
 	y.end()
 	if got := y.text(); got != "call: did a, git: 0 unknown op, call: did b" {

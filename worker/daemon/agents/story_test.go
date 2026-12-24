@@ -61,7 +61,9 @@ type story struct {
 	saves  []*save
 	based  map[string][]string // what was in the folder that a run began with
 	faults []string            // of the next requests about the work folder
-	lost   bool                // some of the journal, or a save, was
+	late   func()              // comes before the answer to a save that is "late"
+	fell   bool                // some of the journal was lost
+	lost   bool                // a save was, for good
 	wrong  []string
 	errors []string            // that a daemon logged
 	said   map[string][]string // by program
@@ -121,7 +123,7 @@ func (y *story) hears(program, word string) {
 }
 
 // quick are limits that no test waits for, but for the end of a stay that has nothing to do.
-var quick = agent.Limits{Start: 100_000, Quiet: 100_000, Step: 100_000, Cut: 50_000, End: 50_000, Hand: 100_000, Idle: 60, Word: 100_000}
+var quick = agent.Limits{Start: 100_000, Quiet: 100_000, Step: 100_000, Cut: 50_000, End: 50_000, Hand: 100_000, Idle: 60, Word: 100_000, Save: 100_000}
 
 func (y *story) bad(format string, args ...any) {
 	y.wrong = append(y.wrong, fmt.Sprintf(format, args...))
@@ -308,7 +310,7 @@ func (y *story) say(i *pb.AgentItem) {
 func (y *story) fall(lines int) {
 	y.mu.Lock()
 	defer y.mu.Unlock()
-	y.lines, y.lost = y.lines[:max(0, len(y.lines)-lines)], true
+	y.lines, y.fell = y.lines[:max(0, len(y.lines)-lines)], true
 	y.saves = slices.DeleteFunc(y.saves, func(s *save) bool { return s.line > uint64(len(y.lines)) })
 	y.mail = slices.Clone(y.items)
 	for _, l := range y.lines {

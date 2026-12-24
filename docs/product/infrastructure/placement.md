@@ -86,7 +86,7 @@ sequenceDiagram
   participant M1 as Old worker
   participant P as Project side
   participant M2 as New worker
-  M1->>P: the journal's lines as they come, and the work after each turn
+  M1->>P: the journal's lines as they come, and the work after each turn and every five minutes in one
   M1--xP: misses two heartbeats (30 s)
   Note over P: waits move-after (1 minute) without a break
   P->>P: a run mid-turn is marked failed
@@ -150,6 +150,13 @@ Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets 
    folder a checkpoint was put into names it (`<thread id>.from`), and that checkpoint is not put over the work done
    since.
 4. Checkpoints are deleted 7 days after the thread is resolved (`-checkpoint-keep`).
+
+**A turn that lasts** is saved on its way, every five minutes, so a machine that does not come back takes no more than that
+with it (`worker/daemon/agents/saves.go`). Nobody sees such a save: the changes on the thread's card and the work branch
+wait for the end of the turn, when the folder is saved in any case. After a large one the next comes later, so that no
+more than 100 MB go up in an hour. One is left out when nothing has changed since the last, while the agent waits for a
+person, and while git is in the middle of a rebase, which has the commits it did not pick yet on no branch. A schedule's
+script is not saved on its way: it begins again from its beginning.
 
 **A worktree is whole, or it is made again** (`worker/daemon/checkpoint/making.go`). From before git starts until the
 files, the base branch and the saved work are there, `<thread id>.making` stands beside the folder. A run that finds

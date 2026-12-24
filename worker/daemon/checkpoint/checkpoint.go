@@ -41,6 +41,10 @@ type Meta struct {
 	Dropped []string `json:"dropped,omitempty"`
 	// Line is the last line of the agent's journal whose work is in it for sure; 0 without a journal.
 	Line uint64 `json:"line,omitempty"`
+	// Midway: it is from the middle of a turn, for whoever goes on when this computer does not come back.
+	Midway bool `json:"midway,omitempty"`
+	// Same is the same for two saves of the same work. It stays here.
+	Same string `json:"-"`
 	// What the work changes against the base.
 	Files     int32 `json:"changed_files,omitempty"`
 	Additions int32 `json:"additions,omitempty"`
@@ -142,8 +146,15 @@ func wipCommit(dir, thread string, sc fileScanner) (string, Meta, error) {
 	if err != nil {
 		return "", m, err
 	}
-	m.WIP = wip
+	m.WIP, m.Same = wip, parent+" "+tree
 	return wip, m, nil
+}
+
+// OnBranch says that a worktree is on a branch. In the middle of a rebase it is on none, and has nowhere the commits that
+// are still to be picked.
+func OnBranch(dir string) bool {
+	_, err := git(dir, nil, "symbolic-ref", "-q", "HEAD")
+	return err == nil
 }
 
 func historyNamesSecret(dir, base, head string) bool {
@@ -221,6 +232,9 @@ func Save(dir, thread, repo string, line uint64, sc Scanner, w io.Writer) (Meta,
 				return nil
 			}
 			files = append(files, rel)
+			if i, err := d.Info(); err == nil {
+				m.Same += fmt.Sprintf("%q %d %d\n", rel, i.Size(), i.ModTime().UnixNano())
+			}
 			return nil
 		})
 		if err != nil {

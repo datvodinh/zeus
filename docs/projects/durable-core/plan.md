@@ -291,6 +291,7 @@ sequenceDiagram
 | It knows nothing of the stay any more | Two heartbeats without it let the agent go |
 | The next stay is on the same computer | It waits for nothing: journal and folder are there |
 | A folder is saved | after each turn, and when a stay is over also in the middle of one, but only once the project side has the lines up to it. It is sent again until it is kept, by the next daemon too (`agents/saves.go`). One that is refused, as one that is too large, is not sent again before more was done |
+| A turn lasts | The folder is saved every five minutes too, from an index of its own, so that nothing of the agent's is touched. That save is for a computer that does not come back: it shows nowhere, and the one at the end of the turn is made in any case. It is broken off when that one is due |
 | Saves arrive in any order | The newest is that of the thread's last run, and of one run that after the later line of the journal: each says after which line it was made (`line` in the checkpoint's description) |
 | It cannot be fetched whole | It is fetched again, ten times in two minutes, not counting the time in which the project side is away |
 | The files are older than the journal, or could not be restored | The agent is told so once, as an item of ours, before it goes on |
@@ -459,9 +460,7 @@ daemon that can run nothing any more until it is updated.
 
 P1, P2 and P3 do not depend on each other and are built in that order. P4 needs all three. P5, P6 and P7 need P4, and P9
 needs P5 to P7. P1 to P4 were pull requests of their own, switched off. All the rest goes out together, as one pull
-request and one release (the owner, 2026-12-24); only the old parts are deleted later. Right after it, a thread's folder
-is saved also during a long turn, every few minutes: until then a computer that is gone takes the work of the whole turn
-with it.
+request and one release (the owner, 2026-12-24); only the old parts are deleted later.
 
 ## Test design
 
@@ -512,6 +511,7 @@ no flow changed is the one that exists. It runs on the new core, and with `AGENT
 | T.52 | P5 | Whatever you do in the moment a computer speaks, goes away or is given up, a thread is where its agent is | `TestAThreadIsWhereItsAgentIs`, `TestAPersonAndAComputerAtOnce`, `TestTwoThingsAtOnce` |
 | T.53 | P5 | Whenever the project side is stopped in the middle of something, everything goes on once there is another | `TestTheProjectsSideIsStoppedInTheMiddle` |
 | T.54 | P5 | A computer that is gone for good is missed, also when the broker or the project's computer was started again since | `TestAComputerThatIsGoneForGoodIsMissed` in `e2e/go/threads`, `TestEveryProjectKnowsWhichComputersStayAway` |
+| T.62 | P5 | The computer of an agent goes away for good in a long turn: the next one has what was done until a few minutes before | `TestAMoveInTheMiddleOfATurn`, `TestALongTurnIsSavedOnItsWay`, `TestWhatIsSentMidwayInATurn`, `TestWorkMidwayInATurnIsNeverPushed` |
 | T.30 | P6 | A thread's program starts after three round trips to the broker at most, however much there is to ask | `TestAThreadStartsAtOnce` in `e2e/go/agents` |
 | T.31 | P6 | An update is taken while agents work, and they do not notice | `TestAnUpdateWhileAgentsWork` in `e2e/go/agents` |
 | T.32 | P6 | An update that does not hold goes back, and the agents still work | `TestAnUpdateThatFailsWhileAgentsWork` |

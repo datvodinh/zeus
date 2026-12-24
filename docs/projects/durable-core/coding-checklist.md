@@ -89,6 +89,8 @@ with its date and a note on what was done, or why its shape changed.
 - [x] P5.5 One at a time says where a thread runs, a run's begin and end are one step with its thread's state, and a
       thread that was left behind is picked up again. Not planned: the random stories found it, in today's core too.
       Tests: T.52, T.53, T.54. 2026-12-24.
+- [x] P5.6 A long turn is saved on its way (`agents/saves.go`, `Limits.Save`, `Meta.Midway`). Not planned: without it a
+      computer that is gone took the work of the whole turn with it. Tests: T.62. 2026-12-25.
 
 ## P6: at once
 

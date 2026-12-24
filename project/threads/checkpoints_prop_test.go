@@ -62,11 +62,13 @@ func TestAThreadGoesOnWithItsNewestWork(t *testing.T) {
 		runs := []store.Run{run("a", "m1", "finished"), run("b", "m2", "finished"), run("c", "m1", "finished")}
 		next := run("d", "m3", "running")
 		var newest struct{ run, line, work int }
+		seen := 0 // the work whose changes the apps show
 		for work := 1; work <= rapid.IntRange(1, 6).Draw(rt, "saves"); work++ {
 			from, line := rapid.IntRange(0, len(runs)-1).Draw(rt, "run"), rapid.IntRange(0, 3).Draw(rt, "line")
-			meta, body := fmt.Sprintf(`{"kind":"git","changed_files":%d}`, work), "work "+strconv.Itoa(work)
+			midway, body := rapid.Bool().Draw(rt, "midway"), "work "+strconv.Itoa(work)
+			meta := fmt.Sprintf(`{"kind":"git","changed_files":%d,"midway":%v}`, work, midway)
 			if line > 0 {
-				meta = fmt.Sprintf(`{"kind":"git","line":%d,"changed_files":%d}`, line, work)
+				meta = fmt.Sprintf(`{"kind":"git","line":%d,"changed_files":%d,"midway":%v}`, line, work, midway)
 			}
 			if rapid.IntRange(0, 3).Draw(rt, "breaks off") == 0 {
 				if got := w.ask(http.MethodPut, runs[from], meta, body, len(body)+1); got.Code != http.StatusInternalServerError {
@@ -78,7 +80,9 @@ func TestAThreadGoesOnWithItsNewestWork(t *testing.T) {
 				rt.Fatalf("it is not kept: %d %s", got.Code, got.Body)
 			}
 			if newest.work == 0 || from > newest.run || from == newest.run && line >= newest.line {
-				newest.run, newest.line, newest.work = from, line, work
+				if newest.run, newest.line, newest.work = from, line, work; !midway {
+					seen = work
+				}
 			}
 		}
 		if newest.work == 0 {
@@ -97,24 +101,55 @@ func TestAThreadGoesOnWithItsNewestWork(t *testing.T) {
 			rt.Fatalf("it is told of %v, and the newest is of line %d", ck, newest.line)
 		}
 		shown := &pb.Changes{}
-		if err := json.Unmarshal(w.thread(th.ID).Changes, shown); err != nil || int(shown.Files) != newest.work {
-			rt.Fatalf("the apps show the changes %v, and those of the newest work are %d", shown, newest.work)
+		if err := json.Unmarshal(w.thread(th.ID).Changes, shown); err != nil || int(shown.Files) != seen {
+			rt.Fatalf("the apps show the changes %v, and those of the newest turn that is over are %d", shown, seen)
 		}
 	})
+}
+
+// goes is the run of a thread of its own.
+func (w *world) goes(thread, run, machine string) store.Run {
+	w.t.Helper()
+	_, err := w.q.CreateThread(w.ctx, store.CreateThreadParams{ID: thread, ProjectID: "p1", Title: "T", Goal: "G", State: "working", Needs: []byte("{}")})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	r, err := w.q.CreateRun(w.ctx, store.CreateRunParams{ID: run, ThreadID: thread, MachineID: pgval.PText(machine), State: "running", Harness: "codex"})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return r
+}
+
+// Work that is too big is pushed as a branch, and its thread says so, once its turn is over.
+func TestWorkMidwayInATurnIsNeverPushed(t *testing.T) {
+	w := newWorld(t)
+	w.project()
+	w.machine("m1", computers.Facts{})
+	_, l := w.connect("m1")
+	run := w.goes("t1", "r1", "m1")
+	w.side.Checkpoints.SetLimits(3, 0)
+	for _, midway := range []bool{true, false} {
+		if got := w.ask(http.MethodPut, run, fmt.Sprintf(`{"kind":"git","midway":%v}`, midway), "work", 4); got.Code != http.StatusRequestEntityTooLarge {
+			t.Errorf("midway %v: %d", midway, got.Code)
+		}
+		pushes := 0
+		for _, ev := range l.events() {
+			if ev.GetRunPushBranch() != nil {
+				pushes++
+			}
+		}
+		if said := len(w.events("thread:t1")) > 0; said == midway || (pushes > 0) == midway {
+			t.Errorf("midway %v: the thread says so %v, %d branches are pushed", midway, said, pushes)
+		}
+	}
 }
 
 func TestACheckpointThatIsGoneIsNotFound(t *testing.T) {
 	w := newWorld(t)
 	w.project()
 	w.machine("m1", computers.Facts{})
-	th, err := w.q.CreateThread(w.ctx, store.CreateThreadParams{ID: "t1", ProjectID: "p1", Title: "T", Goal: "G", State: "working", Needs: []byte("{}")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	run, err := w.q.CreateRun(w.ctx, store.CreateRunParams{ID: "r1", ThreadID: th.ID, MachineID: pgval.PText("m1"), State: "running", Harness: "codex"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	run := w.goes("t1", "r1", "m1")
 	for _, meta := range []string{`{"kind":"git","line":-1}`, `{"kind":"git","line":1.5}`, `{"kind":"git","line":"1"}`, `{"kind":"all"}`, `{`} {
 		if got := w.ask(http.MethodPut, run, meta, "work", 4); got.Code != http.StatusBadRequest {
 			t.Errorf("%s: %d", meta, got.Code)

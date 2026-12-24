@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"example.com/app/shared/common/modelkeys"
@@ -135,6 +136,7 @@ type Place struct {
 	early memory
 
 	ckMu sync.Mutex
+	sent atomic.Value // what the folder was like when it was sent last (checkpoint.Meta.Same)
 }
 
 // Open is the place for an assigned stay. Nothing is made yet.

@@ -186,7 +186,7 @@ a new agent goes on from that. A thread waits a minute for a computer that went 
 | --- | --- |
 | The goal, the checklist and what was said and done, up to the last line that the project has | What the old one did in its last moments, if the connection was gone before |
 | The project's instructions, memory and files | Changes to the project's files that were not proposed yet |
-| The thread's folder as it was saved last, at the end of a turn or of a stay | What was changed there since and not pushed; what is never saved: files that git ignores, files with secrets, a plain folder over 200 MB |
+| The thread's folder as it was saved last: at the end of a turn, and every five minutes in a long one | What was changed there since and not pushed; what is never saved: files that git ignores, files with secrets, a plain folder over 200 MB |
 
 It is told that what was done last is lost with the computer, so it looks before it relies on it, and does again what is
 missing. The coordinator hears that the computer is gone and which threads this happens to. When no computer can take a

@@ -41,7 +41,7 @@ type CheckpointConfig struct {
 	Keep     time.Duration
 }
 
-// Checkpoints keeps a thread's work at each turn end, so a run can go on from it on another computer.
+// Checkpoints keeps a thread's work, so a run can go on from it on another computer.
 type Checkpoints struct {
 	cfg     CheckpointConfig
 	q       *store.Queries
@@ -67,7 +67,8 @@ func NewCheckpoints(cfg CheckpointConfig, q *store.Queries, log *eventlog.Log, b
 // keepCheckpoints is how many checkpoints a thread keeps; older ones are deleted as new ones arrive.
 const keepCheckpoints = 3
 
-// Put takes a thread's work at a turn end from the machine running it, sealed with the project's key.
+// Put takes a thread's work from the machine running it, sealed with the project's key: at a turn end, or midway in a turn
+// that lasts. Nobody sees anything of that one unless the machine does not come back.
 func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 	mid, code, why := s.pairing.CertMachine(r)
 	if code != 0 {
@@ -91,7 +92,8 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		Pushed  string   `json:"pushed"`
 		Dropped []string `json:"dropped"`
 		// Line is the last one in the journal of the thread's agent whose work this has; 0 for an agent without one.
-		Line int64 `json:"line"`
+		Line   int64 `json:"line"`
+		Midway bool  `json:"midway"`
 		// Counts are what the work changes; a checkpoint whose work went to a branch has none.
 		Files     int32 `json:"changed_files"`
 		Additions int32 `json:"additions"`
@@ -108,7 +110,9 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		err = errors.Join(fmt.Errorf("%d bytes came of %d", n, r.ContentLength), s.blobs.Delete(id))
 	}
 	if errors.Is(err, blob.ErrTooBig) {
-		s.tooBig(context.WithoutCancel(ctx), t, run, meta.Kind)
+		if !meta.Midway {
+			s.tooBig(context.WithoutCancel(ctx), t, run, meta.Kind)
+		}
 		http.Error(w, "checkpoint is over the size limit", http.StatusRequestEntityTooLarge)
 		return
 	}
@@ -123,7 +127,7 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, _ := s.q.ListCheckpoints(ctx, t.ID)
-	if len(rows) > 0 && rows[0].ID == id && meta.Kind == "git" && meta.Pushed == "" {
+	if len(rows) > 0 && rows[0].ID == id && meta.Kind == "git" && meta.Pushed == "" && !meta.Midway {
 		s.keepChanges(ctx, t, &pb.Changes{Files: meta.Files, Additions: meta.Additions, Deletions: meta.Deletions, AsOfMs: time.Now().UnixMilli()})
 	}
 	for _, c := range rows[min(keepCheckpoints, len(rows)):] {

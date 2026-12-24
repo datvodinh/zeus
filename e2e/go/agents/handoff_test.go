@@ -75,6 +75,20 @@ func (y *durable) saved(n int) {
 	stack.Eventually(y.t, 30*time.Second, "saved work", func() bool { return len(kit.Blobs(y.home)) >= n })
 }
 
+// savedSince waits for so many saves that were not there yet.
+func (y *durable) savedSince(n int) {
+	y.t.Helper()
+	seen := map[string]bool{}
+	look := func() int {
+		for _, f := range kit.Blobs(y.home) {
+			seen[f] = true
+		}
+		return len(seen)
+	}
+	all := look() + n
+	stack.Eventually(y.t, 30*time.Second, "newer saves", func() bool { return look() >= all })
+}
+
 // has is a file of the thread's folder on a computer, or "" when it is not there.
 func has(m *stack.Machine, th *pb.Thread, name string) string {
 	b, _ := os.ReadFile(filepath.Join(m.State, "work", th.Id, name))
@@ -119,32 +133,43 @@ const workerMoves = `{"rules":[
  {"match":["and the second","another computer"],"steps":[{"text":"I go on here."}]},
  {"match":["and the second"],"steps":[
    {"text":"Halfway there."},{"tool":"Bash","input":{"command":"echo two > second.txt; echo wrote two","description":"Write it"}},
-   {"sleep_ms":60000},{"text":"never"}]},
+   {"tool":"Bash","input":{"command":"for n in $(seq 600); do echo $n > count.txt; sleep 0.1; done","description":"Count"}},{"text":"never"}]},
  {"match":["start: move"],"steps":[
    {"tool":"Bash","input":{"command":"echo one > first.txt","description":"Write it"}},{"text":"The first is there."}]}
 ]}`
 
 // The computer of an agent goes away for good in the middle of a turn. The next one is told all that was said and done,
-// and has the work of the last turn that ended.
+// and has the work as it was saved last: at the end of the turn before, or in the middle of this one once that has lasted.
 func TestAMoveInTheMiddleOfATurn(t *testing.T) {
-	y := newDurableFor(t, 2*time.Second, stack.MachineOpts{Scenario: workerMoves})
-	th, p := y.starts("start: move")
-	p.waits(1)
-	y.saved(1)
-	other := y.other(workerMoves)
-	p.sends("and the second")
-	p.did("wrote two")
-	y.box.PowerCut()
-	p.reads("I go on here.")
-	y.says(th, 2, "The first is there.", "Halfway there.", "I go on here.")
-	knows(t, "the next one", told(other)[0],
-		"start: move", "echo one > first.txt", "The first is there.", "and the second", "Halfway there.", "wrote two\n")
-	if has(other, th, "first.txt") != "one\n" || has(other, th, "second.txt") != "" {
-		t.Errorf("its files are %q and %q", has(other, th, "first.txt"), has(other, th, "second.txt"))
-	}
-	moved := y.app.Wait("thread:"+th.Id, time.Second, "the move", func(ev *pb.StreamEvent) bool { return ev.GetRunMoved() != nil }).GetRunMoved()
-	if moved.From.MachineName != "box" || moved.To.MachineName != "other" {
-		t.Errorf("it moved from %s to %s", moved.From.MachineName, moved.To.MachineName)
+	for name, saves := range map[string]bool{"soon": false, "after a while": true} {
+		t.Run(name, func(t *testing.T) {
+			o, second := stack.MachineOpts{Scenario: workerMoves}, ""
+			if saves {
+				o.ExtraEnv, second = []string{`DAEMON_AGENT_LIMITS={"Save":500}`}, "two\n"
+			}
+			y := newDurableFor(t, 2*time.Second, o)
+			th, p := y.starts("start: move")
+			p.waits(1)
+			y.saved(1)
+			other := y.other(workerMoves)
+			p.sends("and the second")
+			p.did("wrote two")
+			if saves {
+				y.savedSince(2) // the first of them can have begun before
+			}
+			y.box.PowerCut()
+			p.reads("I go on here.")
+			y.says(th, 2, "The first is there.", "Halfway there.", "I go on here.")
+			knows(t, "the next one", told(other)[0],
+				"start: move", "echo one > first.txt", "The first is there.", "and the second", "Halfway there.", "wrote two\n")
+			if has(other, th, "first.txt") != "one\n" || has(other, th, "second.txt") != second {
+				t.Errorf("its files are %q and %q", has(other, th, "first.txt"), has(other, th, "second.txt"))
+			}
+			moved := y.app.Wait("thread:"+th.Id, time.Second, "the move", func(ev *pb.StreamEvent) bool { return ev.GetRunMoved() != nil }).GetRunMoved()
+			if moved.From.MachineName != "box" || moved.To.MachineName != "other" {
+				t.Errorf("it moved from %s to %s", moved.From.MachineName, moved.To.MachineName)
+			}
+		})
 	}
 }
 

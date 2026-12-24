@@ -23,6 +23,7 @@ func TestAnAgentGoesOn(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		limits := quick
 		limits.Idle = int64(rapid.SampledFrom([]int{10, 30, 90}).Draw(rt, "idle"))
+		limits.Save = int64(rapid.SampledFrom([]int{2, 10, 100_000}).Draw(rt, "save"))
 		y := newStory(rt, v, limits, 2)
 		var want []string // the last word of every message that nothing stops
 		// More than two programs in a row that come to nothing, and the agent gives up.
@@ -131,9 +132,10 @@ func TestAnAgentGoesOn(t *testing.T) {
 					c.unplug()
 				}
 			case 19, 20:
-				faults := rapid.SliceOfN(rapid.SampledFrom([]string{"500", "503", "cut", "half"}), 1, 4).Draw(rt, "faults")
+				faults := rapid.SliceOfN(rapid.SampledFrom([]string{"500", "503", "cut", "half", "late"}), 1, 4).Draw(rt, "faults")
+				late := ms("late", 1, 5, 20)
 				y.mu.Lock()
-				y.faults = faults
+				y.faults, y.late = faults, func() { time.Sleep(late) }
 				y.mu.Unlock()
 			}
 			if len(steps) > 0 {
@@ -181,5 +183,28 @@ func TestAnAgentGoesOn(t *testing.T) {
 		if rt.Failed() {
 			t.Logf("stops %v, again %v, cut %v in\n%s", stops, again, cut, y)
 		}
+	})
+}
+
+// Bug: a folder counted as kept when the answer to it came after the project side had lost it.
+// Property: whenever the project side loses lines, and what was saved after them, and however late it answers, it has all
+// that an agent wrote when the stay is over.
+func TestAFolderThatIsLostIsSavedAgain(t *testing.T) {
+	t.Parallel()
+	v := newServer(t)
+	rapid.Check(t, func(rt *rapid.T) {
+		y := newStory(rt, v, quick, 1)
+		ms := func(name string) time.Duration { return time.Duration(rapid.IntRange(0, 30).Draw(rt, name)) * time.Millisecond }
+		y.fault(slices.Repeat([]string{"late"}, 100)...)
+		y.late = func(late time.Duration) func() { return func() { time.Sleep(late) } }(ms("late"))
+		for n := range rapid.IntRange(1, 3).Draw(rt, "messages") {
+			y.say(message(fmt.Sprintf("i%d", n), write(fmt.Sprint(n))))
+			time.Sleep(ms("works"))
+			y.fall(rapid.IntRange(1, 9).Draw(rt, "lines"))
+			y.at.drop()
+			y.at.connect()
+		}
+		y.settle()
+		y.end()
 	})
 }

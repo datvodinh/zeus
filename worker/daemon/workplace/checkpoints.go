@@ -170,15 +170,21 @@ func (p *Place) savedWork(ctx context.Context, method string, archive *os.File, 
 type Saved struct {
 	p    *Place
 	path string
+	size int64
 	meta checkpoint.Meta
 }
 
-// Save puts the work folder in an archive, as it is after a line of the agent's journal, or after 0 without one. One at a
-// time.
-func (p *Place) Save(line uint64) (*Saved, error) {
+// Save puts the work folder in an archive, as it is after a line of the agent's journal, or after 0 without one, midway in
+// a turn or not. One at a time.
+func (p *Place) Save(line uint64, midway bool) (*Saved, error) {
 	repo, _ := p.repoSrc()
+	if midway && repo != "" && !checkpoint.OnBranch(p.cwd) {
+		return nil, errors.New("it is on no branch, as in the middle of a rebase, so some commits would be missing")
+	}
 	return p.archive(func(f *os.File) (checkpoint.Meta, error) {
-		return checkpoint.Save(p.cwd, p.a.Thread.Id, repo, line, p.scanner(), f)
+		m, err := checkpoint.Save(p.cwd, p.a.Thread.Id, repo, line, p.scanner(), f)
+		m.Midway = midway
+		return m, err
 	})
 }
 
@@ -188,7 +194,9 @@ func (p *Place) archive(write func(f *os.File) (checkpoint.Meta, error)) (*Saved
 		return nil, err
 	}
 	s := &Saved{p: p, path: f.Name()}
-	s.meta, err = write(f)
+	if s.meta, err = write(f); err == nil {
+		s.size, err = f.Seek(0, io.SeekEnd)
+	}
 	if err = errors.Join(err, f.Close()); err != nil {
 		s.Drop()
 		return nil, err
@@ -196,9 +204,16 @@ func (p *Place) archive(write func(f *os.File) (checkpoint.Meta, error)) (*Saved
 	return s, nil
 }
 
-// Send uploads it.
-func (s *Saved) Send(ctx context.Context) error {
-	return s.p.again(ctx, func() error { return s.once(ctx) })
+// Send uploads it, so many bytes. Midway in a turn nobody needs it when the folder is as it was sent last.
+func (s *Saved) Send(ctx context.Context) (sent int64, err error) {
+	if s.meta.Midway && s.p.sent.Load() == s.meta.Same {
+		return 0, nil
+	}
+	if err := s.p.again(ctx, func() error { return s.once(ctx) }); err != nil {
+		return 0, err
+	}
+	s.p.sent.Store(s.meta.Same)
+	return s.size, nil
 }
 
 func (s *Saved) once(ctx context.Context) error {
@@ -225,7 +240,7 @@ func (p *Place) SaveCheckpoint(ctx context.Context) {
 	}
 	p.ckMu.Lock()
 	defer p.ckMu.Unlock()
-	s, err := p.Save(0)
+	s, err := p.Save(0, false)
 	if err == nil {
 		defer s.Drop()
 		err = s.once(ctx)
@@ -251,7 +266,8 @@ func (p *Place) PushBranch(ctx context.Context, b *pb.RunPushBranch, d *doors.Do
 		return err
 	}
 	defer s.Drop()
-	return s.Send(ctx)
+	_, err = s.Send(ctx)
+	return err
 }
 
 // pushEnv is the agent's git environment for a push the daemon makes itself: through the agent's proxy, which takes it

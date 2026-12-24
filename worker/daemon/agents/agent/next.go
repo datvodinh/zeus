@@ -5,7 +5,7 @@ import (
 	"slices"
 )
 
-// Limits are how long an agent waits for what may never come, in milliseconds.
+// Limits are how long an agent waits for what may never come, in milliseconds. Save is for whoever keeps its folder.
 type Limits struct {
 	Start int64 // for a program to say that it runs
 	Quiet int64 // for a word in the middle of a turn: a model can think for many minutes and say nothing
@@ -15,12 +15,13 @@ type Limits struct {
 	Hand  int64 // for a program to go on by itself with what it was handed
 	Idle  int64 // for something to do, before the stay ends
 	Word  int64 // for the project side to say what was said meanwhile, before the next daemon starts a program
+	Save  int64 // for the end of a turn, before the folder is saved in the middle of it
 }
 
 const minute = 60_000
 
 // Usual are the limits outside of tests.
-var Usual = Limits{Start: 5 * minute, Quiet: 30 * minute, Step: 180 * minute, Cut: minute / 4, End: minute, Hand: minute / 6, Idle: 10 * minute, Word: minute / 6}
+var Usual = Limits{Start: 5 * minute, Quiet: 30 * minute, Step: 180 * minute, Cut: minute / 4, End: minute, Hand: minute / 6, Idle: 10 * minute, Word: minute / 6, Save: 5 * minute}
 
 // MaxBlanks is how many programs in a row may end before a word until the agent fails; MaxCuts how many may be lost in
 // one turn, so that a program that dies of its work does not do so forever.

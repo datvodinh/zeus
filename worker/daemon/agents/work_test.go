@@ -108,6 +108,10 @@ func (y *story) folder(w http.ResponseWriter, r *http.Request, from *daemon, run
 	}
 	if r.Method == http.MethodGet {
 		s := y.newest()
+		if s == nil {
+			http.NotFound(w, r) // it was lost with some lines
+			return
+		}
 		if fault == "half" {
 			_, _ = w.Write(s.raw[:len(s.raw)/2])
 			_ = http.NewResponseController(w).Flush()
@@ -126,15 +130,18 @@ func (y *story) folder(w http.ResponseWriter, r *http.Request, from *daemon, run
 		y.bad("a folder is saved after no line: %s (%v)", head, err)
 	}
 	s.line, s.marks = meta.Line, y.open(raw)
-	if s.line > uint64(len(y.lines)) && !y.lost {
+	if s.line > uint64(len(y.lines)) && !y.fell {
 		y.bad("a folder is saved after line %d, and there are only %d", s.line, len(y.lines))
 	}
 	if lacks := s.lacks(append(y.wrote(run, s.line), y.based[run]...)); len(lacks) > 0 {
 		y.bad("a folder that is saved after line %d lacks %q", s.line, lacks)
 	}
 	y.saves = append(y.saves, s)
-	if fault == "half" {
+	switch fault {
+	case "half":
 		panic(http.ErrAbortHandler) // it is kept, and the daemon does not hear that
+	case "late":
+		y.later(y.late)
 	}
 }
 
@@ -195,146 +202,6 @@ func (y *story) here() (marks []string) {
 		}
 	}
 	return marks
-}
-
-// A folder that does not get to the project side is sent again until it does, and the stay is over only then.
-func TestAFolderIsSavedUntilItIsKept(t *testing.T) {
-	t.Parallel()
-	for what, faults := range map[string][]string{
-		"it breaks off":              {"cut", "cut", "cut", "cut"},
-		"the project side cannot":    {"500", "503", "500", "503"},
-		"it is kept, and not said":   {"half"},
-		"everything, more than once": {"half", "cut", "500", "half", "503", "cut"},
-	} {
-		t.Run(what, func(t *testing.T) {
-			t.Parallel()
-			y := one(t)
-			y.fault(faults...)
-			y.say(message("i1", write("a"), write("b")))
-			y.settle()
-			y.end()
-			if s := y.newest(); s == nil || !slices.Equal(s.marks, []string{"a", "b"}) || len(y.faults) > 0 {
-				t.Errorf("after %q the project side has %+v", y.heard, s)
-			}
-		})
-	}
-}
-
-// One that is refused is not sent again until more was done. One that never gets through, though the project side is there,
-// is given up, and tried a last time when the stay is over.
-func TestAFolderThatNobodyTakes(t *testing.T) {
-	t.Parallel()
-	for no, c := range map[string]struct{ each, last int }{"413": {1, 0}, "500": {10, 10}, "503": {10, 10}} {
-		t.Run(no, func(t *testing.T) {
-			t.Parallel()
-			y, sent := one(t), 0
-			y.lost = true
-			y.at.now.s.cfg.Limits.Idle = 100_000
-			y.fault(slices.Repeat([]string{no}, 100)...)
-			for _, mark := range []string{"a", "b"} {
-				y.say(message("i"+mark, write(mark)))
-				sent += c.each
-				eventually(t, "sent", func() bool { return y.count("PUT of the work "+no) == sent })
-			}
-			y.pause()
-			y.settle()
-			y.end()
-			if n := y.count("PUT of the work " + no); n != sent+c.last {
-				t.Errorf("it is sent %d times: %q", n, y.heard)
-			}
-		})
-	}
-}
-
-// What a daemon did not get to the project side the next one does, also when the stay was over by then.
-func TestTheNextDaemonSavesTheFolder(t *testing.T) {
-	t.Parallel()
-	for _, over := range []bool{false, true} {
-		for _, killed := range []bool{false, true} {
-			t.Run(fmt.Sprintf("over %v, killed %v", over, killed), func(t *testing.T) {
-				t.Parallel()
-				y := one(t)
-				y.fault(slices.Repeat([]string{"503"}, 1000)...)
-				if over {
-					y.say(message("i1", write("a"), step{Do: "sleep", Ms: 60_000}))
-					y.until("wrote a")
-					y.pause()
-				} else {
-					y.at.now.s.cfg.Limits.Idle = 100_000
-					y.say(message("i1", write("a")))
-				}
-				eventually(t, "tried", func() bool { return y.count("PUT of the work 503") > 0 })
-				y.at.stop(killed)
-				y.fault()
-				y.at.boot()
-				eventually(t, "saved", func() bool { return y.count("PUT of the work") > 0 })
-				y.pause()
-				y.settle()
-				y.end()
-				if s := y.newest(); s == nil || !slices.Equal(s.marks, []string{"a"}) {
-					t.Errorf("the project side has %+v", s)
-				}
-			})
-		}
-	}
-}
-
-// A stay that is over before it had its folder does not wait for ever for work that the one before it could not save. The
-// next one saves it.
-func TestAStayWithoutItsFolder(t *testing.T) {
-	t.Parallel()
-	y := one(t)
-	y.lost = true
-	y.fault("413")
-	y.say(message("i1", write("a")))
-	y.settle()
-	held := make(chan struct{})
-	y.first(leases(func() error { <-held; return nil }))
-	y.say(message("i2", harnesstest.Say("one")))
-	eventually(t, "asked", func() bool { return y.count("LeaseGet") > 1 })
-	y.pause()
-	y.settle()
-	close(held)
-	y.resume("i3")
-	y.settle()
-	y.end()
-	if s := y.newest(); s == nil || !slices.Equal(s.marks, []string{"a"}) || y.text() != "wrote a, one" {
-		t.Errorf("the project side has %+v after %q", s, y.text())
-	}
-}
-
-// A folder that the project side has is not sent once more, by the next daemon or the next stay.
-func TestAFolderIsSavedOnce(t *testing.T) {
-	t.Parallel()
-	y := one(t)
-	y.say(message("i1", write("a")))
-	y.settle()
-	y.at.next(false)
-	y.say(message("i2", step{Do: "end", Text: "completed"}))
-	y.settle()
-	y.end()
-	if n := y.count("PUT of the work"); n != 1 || len(y.runs) != 2 {
-		t.Errorf("in %d runs it is sent %d times", len(y.runs), n)
-	}
-}
-
-// A project side that lost lines may have lost what was saved after them, so that is sent again.
-func TestAProjectSideThatLostTheFolder(t *testing.T) {
-	t.Parallel()
-	y := one(t)
-	y.at.now.s.cfg.Limits.Idle = 100_000
-	y.say(message("i1", write("a")))
-	eventually(t, "saved", func() bool { return y.count("PUT of the work") > 0 })
-	y.fall(1000)
-	y.at.drop()
-	y.at.connect()
-	eventually(t, "saved again", func() bool { return y.count("PUT of the work") > 1 })
-	y.pause()
-	y.settle()
-	y.end()
-	if s := y.newest(); s == nil || !slices.Equal(s.marks, []string{"a"}) {
-		t.Errorf("the project side has %+v", s)
-	}
 }
 
 // A thread that leaves a computer in the middle of a turn has all of its work on the next one. An agent whose last work

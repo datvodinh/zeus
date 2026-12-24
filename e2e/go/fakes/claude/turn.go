@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"example.com/app/e2e/fakes/about"
 )
 
 func (f *fake) emit(v any) {
@@ -37,6 +39,7 @@ func (f *fake) runTurn(prompt string) {
 		}
 	}
 	f.emit(map[string]any{"type": "system", "subtype": "init", "cwd": f.cwd, "session_id": f.session, "model": f.model, "tools": []string{"Bash", "Read", "Write", "Edit"}, "permissionMode": "bypassPermissions"})
+	event := about.Event(prompt)
 	var rule *Rule
 	for i := range f.scen.Rules {
 		r := &f.scen.Rules[i]
@@ -45,7 +48,7 @@ func (f *fake) runTurn(prompt string) {
 		}
 		ok := true
 		for _, m := range r.Match {
-			if !strings.Contains(prompt, m) {
+			if !strings.Contains(event, m) {
 				ok = false
 				break
 			}
