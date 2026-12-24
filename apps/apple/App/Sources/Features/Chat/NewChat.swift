@@ -24,7 +24,7 @@ struct NewChat: View {
         .padding(.horizontal, Kit.pick(16, pad: 28, mac: 28))
         .padding(.bottom, Kit.pick(5, pad: 10, mac: 10))
         .contentShape(Rectangle())
-        .modifier(TouchClosesKeyboard())
+        .modifier(TouchClosesKeyboard(alone: false))
         .region("new-chat")
     }
 

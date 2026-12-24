@@ -36,6 +36,7 @@ public struct Segments<Value: Hashable>: View {
                 .font(.role(font, .semibold))
                 .foregroundStyle(on ? Theme.text : place == .tabs || place == .pane ? Theme.text3 : Theme.text2)
                 .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .padding(.horizontal, side)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Capsule())

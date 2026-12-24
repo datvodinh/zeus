@@ -22,7 +22,11 @@ final class FilesTests: AppCase {
         see(el("files-root"))
         XCTAssertFalse(el("files-deleted").exists, "a project kept in git has no Recently Deleted")
         openFolder("Uploads")
+        let day = all("file-folder").matching(NSPredicate(format: "label MATCHES %@", #"\d{4}-\d\d-\d\d.*"#)).firstMatch
+        if see(day) { day.tap() }
         see(file("stripe-dashboard.png"))
+        leave()
+        see(day)
         leave()
         openFolder("Outputs")
         see(file("refunds.csv"))
