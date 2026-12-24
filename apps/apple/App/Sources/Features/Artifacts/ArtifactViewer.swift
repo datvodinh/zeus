@@ -135,9 +135,10 @@ struct ArtifactViewer: View {
 
     private var versionRows: some View {
         ForEach(versions.isEmpty ? [live] : versions, id: \.version) { v in
-            Toggle(isOn: Binding(get: { v.version == a.version }, set: { _ in show(v) })) {
-                Text("v\(v.version)")
-                Text([v.note, Fmt.mark(v.updatedMs)].filter { !$0.isEmpty }.joined(separator: ", "))
+            MenuTick(
+                title: "v\(v.version)", sub: [v.note, Fmt.mark(v.updatedMs)].filter { !$0.isEmpty }.joined(separator: ", "), on: v.version == a.version
+            ) {
+                show(v)
             }
             .accessibilityIdentifier("artifact-version-row")
         }

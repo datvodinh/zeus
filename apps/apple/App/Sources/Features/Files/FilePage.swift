@@ -79,9 +79,8 @@ struct FilePage: View {
 
     private func versionRows(_ e: Protocol_V1_FileEntry?, _ v: Int32) -> some View {
         ForEach(versions, id: \.version) { x in
-            Toggle(isOn: Binding(get: { x.version == v }, set: { _ in version = x.version == e?.version ? 0 : x.version })) {
-                Text("v\(x.version)")
-                Text(Fmt.dayTime(x.atMs))
+            MenuTick(title: "v\(x.version)", sub: Fmt.dayTime(x.atMs), on: x.version == v) {
+                version = x.version == e?.version ? 0 : x.version
             }
             .accessibilityIdentifier("file-version")
         }

@@ -16,3 +16,18 @@ struct MoreMenu<Items: View>: View {
         .accessibilityIdentifier(id)
     }
 }
+
+struct MenuTick: View {
+    let title: String
+    let sub: String
+    let on: Bool
+    let pick: () -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { on }, set: { _ in pick() })) {
+            Text(title)
+            Text(sub)
+        }
+        .toggleStyle(.automatic)
+    }
+}
