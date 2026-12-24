@@ -1,8 +1,8 @@
 # The durable core
 
-> Status, 2026-12-25: In execution, and near its end. The owner approved the design on 2026-12-23. All of it is built and
-> on for every project; what is left is to delete the old parts, once no project has needed them for a week. The stages
-> that were to follow are dropped, but for one that is not decided ([below](#where-it-ends)).
+> Status, 2026-12-25: In execution, and near its end. The owner approved the design on 2026-12-23. All of it is released
+> as 1.30.0 and on for every project; what is left is to delete the old parts, once no project has needed them for a week.
+> The stages that were to follow are dropped, but for one that is not decided ([below](#where-it-ends)).
 > Scope: `worker/daemon`, `project/`, `shared/`, `proto/`, `broker/`, `e2e/go`; contract change: yes, additions only;
 > migrations: yes, in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
