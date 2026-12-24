@@ -180,6 +180,9 @@ public nonisolated struct Protocol_V1_ApprovalAsk: Sendable {
   /// Clears the value of `approval`. Subsequent reads from it will return its default value.
   public mutating func clearApproval() {self._approval = nil}
 
+  /// The question's id (v1.95): asked again with the same one, it is the same card.
+  public var call: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -503,7 +506,7 @@ nonisolated extension Protocol_V1_Rules: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_ApprovalAsk: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ApprovalAsk"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}approval\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}approval\0\u{1}call\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -513,6 +516,7 @@ nonisolated extension Protocol_V1_ApprovalAsk: SwiftProtobuf.Message, SwiftProto
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._approval) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.call) }()
       default: break
       }
     }
@@ -529,12 +533,16 @@ nonisolated extension Protocol_V1_ApprovalAsk: SwiftProtobuf.Message, SwiftProto
     try { if let v = self._approval {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
+    if !self.call.isEmpty {
+      try visitor.visitSingularStringField(value: self.call, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_ApprovalAsk, rhs: Protocol_V1_ApprovalAsk) -> Bool {
     if lhs.run != rhs.run {return false}
     if lhs._approval != rhs._approval {return false}
+    if lhs.call != rhs.call {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

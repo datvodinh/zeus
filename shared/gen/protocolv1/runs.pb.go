@@ -44,7 +44,9 @@ type RunAssigned struct {
 	Desktop string `protobuf:"bytes,10,opt,name=desktop,proto3" json:"desktop,omitempty"`
 	// The branch of the thread's repository its work starts from: the project's integration branch when the thread
 	// works in the project's repository. Empty: the checkout's own HEAD.
-	BaseBranch    string `protobuf:"bytes,11,opt,name=base_branch,json=baseBranch,proto3" json:"base_branch,omitempty"`
+	BaseBranch string `protobuf:"bytes,11,opt,name=base_branch,json=baseBranch,proto3" json:"base_branch,omitempty"`
+	// Set, the run is a stay of an agent whose journal its computer keeps (v1.95); prompt and resume_session are empty.
+	Agent         *AgentStay `protobuf:"bytes,12,opt,name=agent,proto3" json:"agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -149,6 +151,302 @@ func (x *RunAssigned) GetBaseBranch() string {
 	return ""
 }
 
+func (x *RunAssigned) GetAgent() *AgentStay {
+	if x != nil {
+		return x.Agent
+	}
+	return nil
+}
+
+// AgentStay is what a computer needs to go on with an agent: how much of its journal the project has, and everything
+// that was said to it and is in no line of that yet, in order.
+type AgentStay struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Lines         uint64                 `protobuf:"varint,1,opt,name=lines,proto3" json:"lines,omitempty"`
+	Items         []*AgentItem           `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentStay) Reset() {
+	*x = AgentStay{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentStay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentStay) ProtoMessage() {}
+
+func (x *AgentStay) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentStay.ProtoReflect.Descriptor instead.
+func (*AgentStay) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AgentStay) GetLines() uint64 {
+	if x != nil {
+		return x.Lines
+	}
+	return 0
+}
+
+func (x *AgentStay) GetItems() []*AgentItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+// AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
+type AgentItem struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
+	// work is over). Empty: a text to read and act on.
+	Do string `protobuf:"bytes,2,opt,name=do,proto3" json:"do,omitempty"`
+	// human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
+	From string `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	Text string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	// The running turn stops first.
+	Now bool `protobuf:"varint,5,opt,name=now,proto3" json:"now,omitempty"`
+	// do "model": the model from the next turn on.
+	Model         string `protobuf:"bytes,6,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentItem) Reset() {
+	*x = AgentItem{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentItem) ProtoMessage() {}
+
+func (x *AgentItem) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentItem.ProtoReflect.Descriptor instead.
+func (*AgentItem) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AgentItem) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AgentItem) GetDo() string {
+	if x != nil {
+		return x.Do
+	}
+	return ""
+}
+
+func (x *AgentItem) GetFrom() string {
+	if x != nil {
+		return x.From
+	}
+	return ""
+}
+
+func (x *AgentItem) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *AgentItem) GetNow() bool {
+	if x != nil {
+		return x.Now
+	}
+	return false
+}
+
+func (x *AgentItem) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+// AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
+// computer that has the agent.
+type AgentLine struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// From 1, without a gap, over all of the agent's runs.
+	N uint64 `protobuf:"varint,1,opt,name=n,proto3" json:"n,omitempty"`
+	// The run that wrote it.
+	Run string `protobuf:"bytes,2,opt,name=run,proto3" json:"run,omitempty"`
+	// What the apps are shown of it, if anything.
+	Event *StreamEvent `protobuf:"bytes,3,opt,name=event,proto3" json:"event,omitempty"`
+	// Set when a turn ends here.
+	Over *AgentTurnOver `protobuf:"bytes,4,opt,name=over,proto3" json:"over,omitempty"`
+	// The id of the item, or of the call whose answer, that this line shows as received.
+	Got  string `protobuf:"bytes,5,opt,name=got,proto3" json:"got,omitempty"`
+	Body []byte `protobuf:"bytes,6,opt,name=body,proto3" json:"body,omitempty"`
+	// The agent has something to do now.
+	More          bool `protobuf:"varint,7,opt,name=more,proto3" json:"more,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentLine) Reset() {
+	*x = AgentLine{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentLine) ProtoMessage() {}
+
+func (x *AgentLine) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentLine.ProtoReflect.Descriptor instead.
+func (*AgentLine) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *AgentLine) GetN() uint64 {
+	if x != nil {
+		return x.N
+	}
+	return 0
+}
+
+func (x *AgentLine) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
+func (x *AgentLine) GetEvent() *StreamEvent {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *AgentLine) GetOver() *AgentTurnOver {
+	if x != nil {
+		return x.Over
+	}
+	return nil
+}
+
+func (x *AgentLine) GetGot() string {
+	if x != nil {
+		return x.Got
+	}
+	return ""
+}
+
+func (x *AgentLine) GetBody() []byte {
+	if x != nil {
+		return x.Body
+	}
+	return nil
+}
+
+func (x *AgentLine) GetMore() bool {
+	if x != nil {
+		return x.More
+	}
+	return false
+}
+
+type AgentTurnOver struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The calls whose results the agent still wants. Nobody waits for any other that was made before.
+	Waits         []string `protobuf:"bytes,1,rep,name=waits,proto3" json:"waits,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentTurnOver) Reset() {
+	*x = AgentTurnOver{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentTurnOver) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentTurnOver) ProtoMessage() {}
+
+func (x *AgentTurnOver) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentTurnOver.ProtoReflect.Descriptor instead.
+func (*AgentTurnOver) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *AgentTurnOver) GetWaits() []string {
+	if x != nil {
+		return x.Waits
+	}
+	return nil
+}
+
 // Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
 type Checkpoint struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -163,7 +461,7 @@ type Checkpoint struct {
 
 func (x *Checkpoint) Reset() {
 	*x = Checkpoint{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[1]
+	mi := &file_protocol_v1_runs_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -175,7 +473,7 @@ func (x *Checkpoint) String() string {
 func (*Checkpoint) ProtoMessage() {}
 
 func (x *Checkpoint) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[1]
+	mi := &file_protocol_v1_runs_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -188,7 +486,7 @@ func (x *Checkpoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Checkpoint.ProtoReflect.Descriptor instead.
 func (*Checkpoint) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{1}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Checkpoint) GetId() string {
@@ -231,7 +529,7 @@ type RunPushBranch struct {
 
 func (x *RunPushBranch) Reset() {
 	*x = RunPushBranch{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[2]
+	mi := &file_protocol_v1_runs_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -243,7 +541,7 @@ func (x *RunPushBranch) String() string {
 func (*RunPushBranch) ProtoMessage() {}
 
 func (x *RunPushBranch) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[2]
+	mi := &file_protocol_v1_runs_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -256,7 +554,7 @@ func (x *RunPushBranch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunPushBranch.ProtoReflect.Descriptor instead.
 func (*RunPushBranch) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{2}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RunPushBranch) GetRun() string {
@@ -286,7 +584,7 @@ type RunAccept struct {
 
 func (x *RunAccept) Reset() {
 	*x = RunAccept{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[3]
+	mi := &file_protocol_v1_runs_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -298,7 +596,7 @@ func (x *RunAccept) String() string {
 func (*RunAccept) ProtoMessage() {}
 
 func (x *RunAccept) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[3]
+	mi := &file_protocol_v1_runs_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -311,7 +609,7 @@ func (x *RunAccept) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunAccept.ProtoReflect.Descriptor instead.
 func (*RunAccept) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{3}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RunAccept) GetRun() string {
@@ -347,7 +645,7 @@ type RunEvents struct {
 
 func (x *RunEvents) Reset() {
 	*x = RunEvents{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[4]
+	mi := &file_protocol_v1_runs_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +657,7 @@ func (x *RunEvents) String() string {
 func (*RunEvents) ProtoMessage() {}
 
 func (x *RunEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[4]
+	mi := &file_protocol_v1_runs_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +670,7 @@ func (x *RunEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunEvents.ProtoReflect.Descriptor instead.
 func (*RunEvents) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{4}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RunEvents) GetRun() string {
@@ -406,7 +704,7 @@ type RunEventsAck struct {
 
 func (x *RunEventsAck) Reset() {
 	*x = RunEventsAck{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[5]
+	mi := &file_protocol_v1_runs_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -418,7 +716,7 @@ func (x *RunEventsAck) String() string {
 func (*RunEventsAck) ProtoMessage() {}
 
 func (x *RunEventsAck) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[5]
+	mi := &file_protocol_v1_runs_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -431,7 +729,7 @@ func (x *RunEventsAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunEventsAck.ProtoReflect.Descriptor instead.
 func (*RunEventsAck) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{5}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RunEventsAck) GetUptoDseq() uint64 {
@@ -439,6 +737,219 @@ func (x *RunEventsAck) GetUptoDseq() uint64 {
 		return x.UptoDseq
 	}
 	return 0
+}
+
+// RunLines brings the journal's next lines, those that follow line after. Without lines it asks how far the project has
+// the journal, as at each new connection. Refused (conflict) once the agent has a newer run.
+type RunLines struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	After         uint64                 `protobuf:"varint,2,opt,name=after,proto3" json:"after,omitempty"`
+	Lines         []*AgentLine           `protobuf:"bytes,3,rep,name=lines,proto3" json:"lines,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunLines) Reset() {
+	*x = RunLines{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunLines) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunLines) ProtoMessage() {}
+
+func (x *RunLines) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunLines.ProtoReflect.Descriptor instead.
+func (*RunLines) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RunLines) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
+func (x *RunLines) GetAfter() uint64 {
+	if x != nil {
+		return x.After
+	}
+	return 0
+}
+
+func (x *RunLines) GetLines() []*AgentLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+// RunLinesAck says how far the project has the journal. That can be less than it said before.
+type RunLinesAck struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Upto          uint64                 `protobuf:"varint,1,opt,name=upto,proto3" json:"upto,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunLinesAck) Reset() {
+	*x = RunLinesAck{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunLinesAck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunLinesAck) ProtoMessage() {}
+
+func (x *RunLinesAck) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunLinesAck.ProtoReflect.Descriptor instead.
+func (*RunLinesAck) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RunLinesAck) GetUpto() uint64 {
+	if x != nil {
+		return x.Upto
+	}
+	return 0
+}
+
+// JournalGet asks for the lines of the run's agent after one, a page at a time.
+type JournalGet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	After         uint64                 `protobuf:"varint,2,opt,name=after,proto3" json:"after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JournalGet) Reset() {
+	*x = JournalGet{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JournalGet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JournalGet) ProtoMessage() {}
+
+func (x *JournalGet) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JournalGet.ProtoReflect.Descriptor instead.
+func (*JournalGet) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *JournalGet) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
+func (x *JournalGet) GetAfter() uint64 {
+	if x != nil {
+		return x.After
+	}
+	return 0
+}
+
+// AgentLines answers JournalGet. more: there are others after these.
+type AgentLines struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Lines         []*AgentLine           `protobuf:"bytes,1,rep,name=lines,proto3" json:"lines,omitempty"`
+	More          bool                   `protobuf:"varint,2,opt,name=more,proto3" json:"more,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentLines) Reset() {
+	*x = AgentLines{}
+	mi := &file_protocol_v1_runs_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentLines) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentLines) ProtoMessage() {}
+
+func (x *AgentLines) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_runs_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentLines.ProtoReflect.Descriptor instead.
+func (*AgentLines) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *AgentLines) GetLines() []*AgentLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+func (x *AgentLines) GetMore() bool {
+	if x != nil {
+		return x.More
+	}
+	return false
 }
 
 // RunFinish ends a run.
@@ -457,7 +968,7 @@ type RunFinish struct {
 
 func (x *RunFinish) Reset() {
 	*x = RunFinish{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[6]
+	mi := &file_protocol_v1_runs_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -469,7 +980,7 @@ func (x *RunFinish) String() string {
 func (*RunFinish) ProtoMessage() {}
 
 func (x *RunFinish) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[6]
+	mi := &file_protocol_v1_runs_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -482,7 +993,7 @@ func (x *RunFinish) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunFinish.ProtoReflect.Descriptor instead.
 func (*RunFinish) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{6}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RunFinish) GetRun() string {
@@ -535,14 +1046,17 @@ type RunInput struct {
 	// human | coordinator | peer
 	Trust string `protobuf:"bytes,3,opt,name=trust,proto3" json:"trust,omitempty"`
 	// Stop the current turn first, then continue with this message.
-	Steer         bool `protobuf:"varint,4,opt,name=steer,proto3" json:"steer,omitempty"`
+	Steer bool `protobuf:"varint,4,opt,name=steer,proto3" json:"steer,omitempty"`
+	// To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
+	// again until a line shows each as received.
+	Items         []*AgentItem `protobuf:"bytes,5,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RunInput) Reset() {
 	*x = RunInput{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[7]
+	mi := &file_protocol_v1_runs_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -554,7 +1068,7 @@ func (x *RunInput) String() string {
 func (*RunInput) ProtoMessage() {}
 
 func (x *RunInput) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[7]
+	mi := &file_protocol_v1_runs_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -567,7 +1081,7 @@ func (x *RunInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunInput.ProtoReflect.Descriptor instead.
 func (*RunInput) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{7}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RunInput) GetRun() string {
@@ -598,6 +1112,13 @@ func (x *RunInput) GetSteer() bool {
 	return false
 }
 
+func (x *RunInput) GetItems() []*AgentItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
 // RunCancel stops a run.
 type RunCancel struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -609,7 +1130,7 @@ type RunCancel struct {
 
 func (x *RunCancel) Reset() {
 	*x = RunCancel{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[8]
+	mi := &file_protocol_v1_runs_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -621,7 +1142,7 @@ func (x *RunCancel) String() string {
 func (*RunCancel) ProtoMessage() {}
 
 func (x *RunCancel) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[8]
+	mi := &file_protocol_v1_runs_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -634,7 +1155,7 @@ func (x *RunCancel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunCancel.ProtoReflect.Descriptor instead.
 func (*RunCancel) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{8}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RunCancel) GetRun() string {
@@ -662,7 +1183,7 @@ type RunSetModel struct {
 
 func (x *RunSetModel) Reset() {
 	*x = RunSetModel{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[9]
+	mi := &file_protocol_v1_runs_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -674,7 +1195,7 @@ func (x *RunSetModel) String() string {
 func (*RunSetModel) ProtoMessage() {}
 
 func (x *RunSetModel) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[9]
+	mi := &file_protocol_v1_runs_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -687,7 +1208,7 @@ func (x *RunSetModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunSetModel.ProtoReflect.Descriptor instead.
 func (*RunSetModel) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{9}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RunSetModel) GetRun() string {
@@ -708,15 +1229,19 @@ type AgentToolCall struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Run   string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	// message_coordinator | post_progress | ...
-	Tool          string `protobuf:"bytes,2,opt,name=tool,proto3" json:"tool,omitempty"`
-	ArgsJson      string `protobuf:"bytes,3,opt,name=args_json,json=argsJson,proto3" json:"args_json,omitempty"`
+	Tool     string `protobuf:"bytes,2,opt,name=tool,proto3" json:"tool,omitempty"`
+	ArgsJson string `protobuf:"bytes,3,opt,name=args_json,json=argsJson,proto3" json:"args_json,omitempty"`
+	// Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
+	// what came of it and not carried out again.
+	Call          string `protobuf:"bytes,4,opt,name=call,proto3" json:"call,omitempty"`
+	Line          uint64 `protobuf:"varint,5,opt,name=line,proto3" json:"line,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AgentToolCall) Reset() {
 	*x = AgentToolCall{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[10]
+	mi := &file_protocol_v1_runs_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -728,7 +1253,7 @@ func (x *AgentToolCall) String() string {
 func (*AgentToolCall) ProtoMessage() {}
 
 func (x *AgentToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[10]
+	mi := &file_protocol_v1_runs_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -741,7 +1266,7 @@ func (x *AgentToolCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentToolCall.ProtoReflect.Descriptor instead.
 func (*AgentToolCall) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{10}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *AgentToolCall) GetRun() string {
@@ -765,17 +1290,34 @@ func (x *AgentToolCall) GetArgsJson() string {
 	return ""
 }
 
+func (x *AgentToolCall) GetCall() string {
+	if x != nil {
+		return x.Call
+	}
+	return ""
+}
+
+func (x *AgentToolCall) GetLine() uint64 {
+	if x != nil {
+		return x.Line
+	}
+	return 0
+}
+
 // AgentToolResult answers AgentToolCall.
 type AgentToolResult struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ResultJson    string                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ResultJson string                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
+	// What the tool said no with, to a call that has an id (v1.95). A response that is an error itself says nothing of
+	// such a call, and it is sent again.
+	Refused       string `protobuf:"bytes,2,opt,name=refused,proto3" json:"refused,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AgentToolResult) Reset() {
 	*x = AgentToolResult{}
-	mi := &file_protocol_v1_runs_proto_msgTypes[11]
+	mi := &file_protocol_v1_runs_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -787,7 +1329,7 @@ func (x *AgentToolResult) String() string {
 func (*AgentToolResult) ProtoMessage() {}
 
 func (x *AgentToolResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_runs_proto_msgTypes[11]
+	mi := &file_protocol_v1_runs_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -800,7 +1342,7 @@ func (x *AgentToolResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentToolResult.ProtoReflect.Descriptor instead.
 func (*AgentToolResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{11}
+	return file_protocol_v1_runs_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *AgentToolResult) GetResultJson() string {
@@ -810,11 +1352,18 @@ func (x *AgentToolResult) GetResultJson() string {
 	return ""
 }
 
+func (x *AgentToolResult) GetRefused() string {
+	if x != nil {
+		return x.Refused
+	}
+	return ""
+}
+
 var File_protocol_v1_runs_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\n" +
-	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\x8d\x03\n" +
+	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\xbb\x03\n" +
 	"\vRunAssigned\x12\"\n" +
 	"\x03run\x18\x01 \x01(\v2\x10.protocol.v1.RunR\x03run\x12+\n" +
 	"\x06thread\x18\x02 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12\x16\n" +
@@ -829,8 +1378,29 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\adesktop\x18\n" +
 	" \x01(\tR\adesktop\x12\x1f\n" +
 	"\vbase_branch\x18\v \x01(\tR\n" +
-	"baseBranchJ\x04\b\x05\x10\x06R\n" +
-	"task_token\"p\n" +
+	"baseBranch\x12,\n" +
+	"\x05agent\x18\f \x01(\v2\x16.protocol.v1.AgentStayR\x05agentJ\x04\b\x05\x10\x06R\n" +
+	"task_token\"O\n" +
+	"\tAgentStay\x12\x14\n" +
+	"\x05lines\x18\x01 \x01(\x04R\x05lines\x12,\n" +
+	"\x05items\x18\x02 \x03(\v2\x16.protocol.v1.AgentItemR\x05items\"{\n" +
+	"\tAgentItem\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
+	"\x02do\x18\x02 \x01(\tR\x02do\x12\x12\n" +
+	"\x04from\x18\x03 \x01(\tR\x04from\x12\x12\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12\x10\n" +
+	"\x03now\x18\x05 \x01(\bR\x03now\x12\x14\n" +
+	"\x05model\x18\x06 \x01(\tR\x05model\"\xc5\x01\n" +
+	"\tAgentLine\x12\f\n" +
+	"\x01n\x18\x01 \x01(\x04R\x01n\x12\x10\n" +
+	"\x03run\x18\x02 \x01(\tR\x03run\x12.\n" +
+	"\x05event\x18\x03 \x01(\v2\x18.protocol.v1.StreamEventR\x05event\x12.\n" +
+	"\x04over\x18\x04 \x01(\v2\x1a.protocol.v1.AgentTurnOverR\x04over\x12\x10\n" +
+	"\x03got\x18\x05 \x01(\tR\x03got\x12\x12\n" +
+	"\x04body\x18\x06 \x01(\fR\x04body\x12\x12\n" +
+	"\x04more\x18\a \x01(\bR\x04more\"%\n" +
+	"\rAgentTurnOver\x12\x14\n" +
+	"\x05waits\x18\x01 \x03(\tR\x05waits\"p\n" +
 	"\n" +
 	"Checkpoint\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
@@ -850,32 +1420,50 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"first_dseq\x18\x02 \x01(\x04R\tfirstDseq\x120\n" +
 	"\x06events\x18\x03 \x03(\v2\x18.protocol.v1.StreamEventR\x06events\"+\n" +
 	"\fRunEventsAck\x12\x1b\n" +
-	"\tupto_dseq\x18\x01 \x01(\x04R\buptoDseq\"\xb9\x01\n" +
+	"\tupto_dseq\x18\x01 \x01(\x04R\buptoDseq\"`\n" +
+	"\bRunLines\x12\x10\n" +
+	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
+	"\x05after\x18\x02 \x01(\x04R\x05after\x12,\n" +
+	"\x05lines\x18\x03 \x03(\v2\x16.protocol.v1.AgentLineR\x05lines\"!\n" +
+	"\vRunLinesAck\x12\x12\n" +
+	"\x04upto\x18\x01 \x01(\x04R\x04upto\"4\n" +
+	"\n" +
+	"JournalGet\x12\x10\n" +
+	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
+	"\x05after\x18\x02 \x01(\x04R\x05after\"N\n" +
+	"\n" +
+	"AgentLines\x12,\n" +
+	"\x05lines\x18\x01 \x03(\v2\x16.protocol.v1.AgentLineR\x05lines\x12\x12\n" +
+	"\x04more\x18\x02 \x01(\bR\x04more\"\xb9\x01\n" +
 	"\tRunFinish\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12\x18\n" +
 	"\asummary\x18\x03 \x01(\tR\asummary\x12-\n" +
 	"\aoutputs\x18\x04 \x03(\v2\x13.protocol.v1.OutputR\aoutputs\x12%\n" +
 	"\x0enative_session\x18\x05 \x01(\tR\rnativeSession\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\"\\\n" +
+	"\x05error\x18\x06 \x01(\tR\x05error\"\x8a\x01\n" +
 	"\bRunInput\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
 	"\x05trust\x18\x03 \x01(\tR\x05trust\x12\x14\n" +
-	"\x05steer\x18\x04 \x01(\bR\x05steer\"5\n" +
+	"\x05steer\x18\x04 \x01(\bR\x05steer\x12,\n" +
+	"\x05items\x18\x05 \x03(\v2\x16.protocol.v1.AgentItemR\x05items\"5\n" +
 	"\tRunCancel\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"5\n" +
 	"\vRunSetModel\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\"R\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\"z\n" +
 	"\rAgentToolCall\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x12\n" +
 	"\x04tool\x18\x02 \x01(\tR\x04tool\x12\x1b\n" +
-	"\targs_json\x18\x03 \x01(\tR\bargsJson\"2\n" +
+	"\targs_json\x18\x03 \x01(\tR\bargsJson\x12\x12\n" +
+	"\x04call\x18\x04 \x01(\tR\x04call\x12\x12\n" +
+	"\x04line\x18\x05 \x01(\x04R\x04line\"L\n" +
 	"\x0fAgentToolResult\x12\x1f\n" +
 	"\vresult_json\x18\x01 \x01(\tR\n" +
-	"resultJsonB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
+	"resultJson\x12\x18\n" +
+	"\arefused\x18\x02 \x01(\tR\arefusedB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_runs_proto_rawDescOnce sync.Once
@@ -889,36 +1477,51 @@ func file_protocol_v1_runs_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_runs_proto_rawDescData
 }
 
-var file_protocol_v1_runs_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_protocol_v1_runs_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_protocol_v1_runs_proto_goTypes = []any{
 	(*RunAssigned)(nil),     // 0: protocol.v1.RunAssigned
-	(*Checkpoint)(nil),      // 1: protocol.v1.Checkpoint
-	(*RunPushBranch)(nil),   // 2: protocol.v1.RunPushBranch
-	(*RunAccept)(nil),       // 3: protocol.v1.RunAccept
-	(*RunEvents)(nil),       // 4: protocol.v1.RunEvents
-	(*RunEventsAck)(nil),    // 5: protocol.v1.RunEventsAck
-	(*RunFinish)(nil),       // 6: protocol.v1.RunFinish
-	(*RunInput)(nil),        // 7: protocol.v1.RunInput
-	(*RunCancel)(nil),       // 8: protocol.v1.RunCancel
-	(*RunSetModel)(nil),     // 9: protocol.v1.RunSetModel
-	(*AgentToolCall)(nil),   // 10: protocol.v1.AgentToolCall
-	(*AgentToolResult)(nil), // 11: protocol.v1.AgentToolResult
-	(*Run)(nil),             // 12: protocol.v1.Run
-	(*Thread)(nil),          // 13: protocol.v1.Thread
-	(*StreamEvent)(nil),     // 14: protocol.v1.StreamEvent
-	(*Output)(nil),          // 15: protocol.v1.Output
+	(*AgentStay)(nil),       // 1: protocol.v1.AgentStay
+	(*AgentItem)(nil),       // 2: protocol.v1.AgentItem
+	(*AgentLine)(nil),       // 3: protocol.v1.AgentLine
+	(*AgentTurnOver)(nil),   // 4: protocol.v1.AgentTurnOver
+	(*Checkpoint)(nil),      // 5: protocol.v1.Checkpoint
+	(*RunPushBranch)(nil),   // 6: protocol.v1.RunPushBranch
+	(*RunAccept)(nil),       // 7: protocol.v1.RunAccept
+	(*RunEvents)(nil),       // 8: protocol.v1.RunEvents
+	(*RunEventsAck)(nil),    // 9: protocol.v1.RunEventsAck
+	(*RunLines)(nil),        // 10: protocol.v1.RunLines
+	(*RunLinesAck)(nil),     // 11: protocol.v1.RunLinesAck
+	(*JournalGet)(nil),      // 12: protocol.v1.JournalGet
+	(*AgentLines)(nil),      // 13: protocol.v1.AgentLines
+	(*RunFinish)(nil),       // 14: protocol.v1.RunFinish
+	(*RunInput)(nil),        // 15: protocol.v1.RunInput
+	(*RunCancel)(nil),       // 16: protocol.v1.RunCancel
+	(*RunSetModel)(nil),     // 17: protocol.v1.RunSetModel
+	(*AgentToolCall)(nil),   // 18: protocol.v1.AgentToolCall
+	(*AgentToolResult)(nil), // 19: protocol.v1.AgentToolResult
+	(*Run)(nil),             // 20: protocol.v1.Run
+	(*Thread)(nil),          // 21: protocol.v1.Thread
+	(*StreamEvent)(nil),     // 22: protocol.v1.StreamEvent
+	(*Output)(nil),          // 23: protocol.v1.Output
 }
 var file_protocol_v1_runs_proto_depIdxs = []int32{
-	12, // 0: protocol.v1.RunAssigned.run:type_name -> protocol.v1.Run
-	13, // 1: protocol.v1.RunAssigned.thread:type_name -> protocol.v1.Thread
-	1,  // 2: protocol.v1.RunAssigned.checkpoint:type_name -> protocol.v1.Checkpoint
-	14, // 3: protocol.v1.RunEvents.events:type_name -> protocol.v1.StreamEvent
-	15, // 4: protocol.v1.RunFinish.outputs:type_name -> protocol.v1.Output
-	5,  // [5:5] is the sub-list for method output_type
-	5,  // [5:5] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	20, // 0: protocol.v1.RunAssigned.run:type_name -> protocol.v1.Run
+	21, // 1: protocol.v1.RunAssigned.thread:type_name -> protocol.v1.Thread
+	5,  // 2: protocol.v1.RunAssigned.checkpoint:type_name -> protocol.v1.Checkpoint
+	1,  // 3: protocol.v1.RunAssigned.agent:type_name -> protocol.v1.AgentStay
+	2,  // 4: protocol.v1.AgentStay.items:type_name -> protocol.v1.AgentItem
+	22, // 5: protocol.v1.AgentLine.event:type_name -> protocol.v1.StreamEvent
+	4,  // 6: protocol.v1.AgentLine.over:type_name -> protocol.v1.AgentTurnOver
+	22, // 7: protocol.v1.RunEvents.events:type_name -> protocol.v1.StreamEvent
+	3,  // 8: protocol.v1.RunLines.lines:type_name -> protocol.v1.AgentLine
+	3,  // 9: protocol.v1.AgentLines.lines:type_name -> protocol.v1.AgentLine
+	23, // 10: protocol.v1.RunFinish.outputs:type_name -> protocol.v1.Output
+	2,  // 11: protocol.v1.RunInput.items:type_name -> protocol.v1.AgentItem
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_runs_proto_init() }
@@ -934,7 +1537,7 @@ func file_protocol_v1_runs_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_runs_proto_rawDesc), len(file_protocol_v1_runs_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

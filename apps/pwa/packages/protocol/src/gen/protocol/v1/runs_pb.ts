@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/runs.proto.
  */
 export const file_protocol_v1_runs: GenFile = /*@__PURE__*/
-  fileDesc("ChZwcm90b2NvbC92MS9ydW5zLnByb3RvEgtwcm90b2NvbC52MSKgAgoLUnVuQXNzaWduZWQSHQoDcnVuGAEgASgLMhAucHJvdG9jb2wudjEuUnVuEiMKBnRocmVhZBgCIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBIOCgZwcm9tcHQYAyABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBCABKAkSHAoUcHJvamVjdF9pbnN0cnVjdGlvbnMYBiABKAkSEQoJdGltZW91dF9zGAcgASgFEg8KB3NhbmRib3gYCCABKAgSKwoKY2hlY2twb2ludBgJIAEoCzIXLnByb3RvY29sLnYxLkNoZWNrcG9pbnQSDwoHZGVza3RvcBgKIAEoCRITCgtiYXNlX2JyYW5jaBgLIAEoCUoECAUQBlIKdGFza190b2tlbiJPCgpDaGVja3BvaW50EgoKAmlkGAEgASgJEhEKCW1ldGFfanNvbhgCIAEoCRIMCgRzaXplGAMgASgDEhQKDGZyb21fbWFjaGluZRgEIAEoCSIsCg1SdW5QdXNoQnJhbmNoEgsKA3J1bhgBIAEoCRIOCgZicmFuY2gYAiABKAkiRwoJUnVuQWNjZXB0EgsKA3J1bhgBIAEoCRIWCg5uYXRpdmVfc2Vzc2lvbhgCIAEoCRIVCg1yZXN0b3JlX2Vycm9yGAMgASgJIlYKCVJ1bkV2ZW50cxILCgNydW4YASABKAkSEgoKZmlyc3RfZHNlcRgCIAEoBBIoCgZldmVudHMYAyADKAsyGC5wcm90b2NvbC52MS5TdHJlYW1FdmVudCIhCgxSdW5FdmVudHNBY2sSEQoJdXB0b19kc2VxGAEgASgEIoUBCglSdW5GaW5pc2gSCwoDcnVuGAEgASgJEg0KBXN0YXRlGAIgASgJEg8KB3N1bW1hcnkYAyABKAkSJAoHb3V0cHV0cxgEIAMoCzITLnByb3RvY29sLnYxLk91dHB1dBIWCg5uYXRpdmVfc2Vzc2lvbhgFIAEoCRINCgVlcnJvchgGIAEoCSJDCghSdW5JbnB1dBILCgNydW4YASABKAkSDAoEdGV4dBgCIAEoCRINCgV0cnVzdBgDIAEoCRINCgVzdGVlchgEIAEoCCIoCglSdW5DYW5jZWwSCwoDcnVuGAEgASgJEg4KBnJlYXNvbhgCIAEoCSIpCgtSdW5TZXRNb2RlbBILCgNydW4YASABKAkSDQoFbW9kZWwYAiABKAkiPQoNQWdlbnRUb29sQ2FsbBILCgNydW4YASABKAkSDAoEdG9vbBgCIAEoCRIRCglhcmdzX2pzb24YAyABKAkiJgoPQWdlbnRUb29sUmVzdWx0EhMKC3Jlc3VsdF9qc29uGAEgASgJQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common, file_protocol_v1_events]);
+  fileDesc("ChZwcm90b2NvbC92MS9ydW5zLnByb3RvEgtwcm90b2NvbC52MSLHAgoLUnVuQXNzaWduZWQSHQoDcnVuGAEgASgLMhAucHJvdG9jb2wudjEuUnVuEiMKBnRocmVhZBgCIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBIOCgZwcm9tcHQYAyABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBCABKAkSHAoUcHJvamVjdF9pbnN0cnVjdGlvbnMYBiABKAkSEQoJdGltZW91dF9zGAcgASgFEg8KB3NhbmRib3gYCCABKAgSKwoKY2hlY2twb2ludBgJIAEoCzIXLnByb3RvY29sLnYxLkNoZWNrcG9pbnQSDwoHZGVza3RvcBgKIAEoCRITCgtiYXNlX2JyYW5jaBgLIAEoCRIlCgVhZ2VudBgMIAEoCzIWLnByb3RvY29sLnYxLkFnZW50U3RheUoECAUQBlIKdGFza190b2tlbiJBCglBZ2VudFN0YXkSDQoFbGluZXMYASABKAQSJQoFaXRlbXMYAiADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0iWwoJQWdlbnRJdGVtEgoKAmlkGAEgASgJEgoKAmRvGAIgASgJEgwKBGZyb20YAyABKAkSDAoEdGV4dBgEIAEoCRILCgNub3cYBSABKAgSDQoFbW9kZWwYBiABKAkinwEKCUFnZW50TGluZRIJCgFuGAEgASgEEgsKA3J1bhgCIAEoCRInCgVldmVudBgDIAEoCzIYLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50EigKBG92ZXIYBCABKAsyGi5wcm90b2NvbC52MS5BZ2VudFR1cm5PdmVyEgsKA2dvdBgFIAEoCRIMCgRib2R5GAYgASgMEgwKBG1vcmUYByABKAgiHgoNQWdlbnRUdXJuT3ZlchINCgV3YWl0cxgBIAMoCSJPCgpDaGVja3BvaW50EgoKAmlkGAEgASgJEhEKCW1ldGFfanNvbhgCIAEoCRIMCgRzaXplGAMgASgDEhQKDGZyb21fbWFjaGluZRgEIAEoCSIsCg1SdW5QdXNoQnJhbmNoEgsKA3J1bhgBIAEoCRIOCgZicmFuY2gYAiABKAkiRwoJUnVuQWNjZXB0EgsKA3J1bhgBIAEoCRIWCg5uYXRpdmVfc2Vzc2lvbhgCIAEoCRIVCg1yZXN0b3JlX2Vycm9yGAMgASgJIlYKCVJ1bkV2ZW50cxILCgNydW4YASABKAkSEgoKZmlyc3RfZHNlcRgCIAEoBBIoCgZldmVudHMYAyADKAsyGC5wcm90b2NvbC52MS5TdHJlYW1FdmVudCIhCgxSdW5FdmVudHNBY2sSEQoJdXB0b19kc2VxGAEgASgEIk0KCFJ1bkxpbmVzEgsKA3J1bhgBIAEoCRINCgVhZnRlchgCIAEoBBIlCgVsaW5lcxgDIAMoCzIWLnByb3RvY29sLnYxLkFnZW50TGluZSIbCgtSdW5MaW5lc0FjaxIMCgR1cHRvGAEgASgEIigKCkpvdXJuYWxHZXQSCwoDcnVuGAEgASgJEg0KBWFmdGVyGAIgASgEIkEKCkFnZW50TGluZXMSJQoFbGluZXMYASADKAsyFi5wcm90b2NvbC52MS5BZ2VudExpbmUSDAoEbW9yZRgCIAEoCCKFAQoJUnVuRmluaXNoEgsKA3J1bhgBIAEoCRINCgVzdGF0ZRgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJEiQKB291dHB1dHMYBCADKAsyEy5wcm90b2NvbC52MS5PdXRwdXQSFgoObmF0aXZlX3Nlc3Npb24YBSABKAkSDQoFZXJyb3IYBiABKAkiagoIUnVuSW5wdXQSCwoDcnVuGAEgASgJEgwKBHRleHQYAiABKAkSDQoFdHJ1c3QYAyABKAkSDQoFc3RlZXIYBCABKAgSJQoFaXRlbXMYBSADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0iKAoJUnVuQ2FuY2VsEgsKA3J1bhgBIAEoCRIOCgZyZWFzb24YAiABKAkiKQoLUnVuU2V0TW9kZWwSCwoDcnVuGAEgASgJEg0KBW1vZGVsGAIgASgJIlkKDUFnZW50VG9vbENhbGwSCwoDcnVuGAEgASgJEgwKBHRvb2wYAiABKAkSEQoJYXJnc19qc29uGAMgASgJEgwKBGNhbGwYBCABKAkSDAoEbGluZRgFIAEoBCI3Cg9BZ2VudFRvb2xSZXN1bHQSEwoLcmVzdWx0X2pzb24YASABKAkSDwoHcmVmdXNlZBgCIAEoCUIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common, file_protocol_v1_events]);
 
 /**
  * RunAssigned pushes a run to a machine.
@@ -89,6 +89,13 @@ export type RunAssigned = Message<"protocol.v1.RunAssigned"> & {
    * @generated from field: string base_branch = 11;
    */
   baseBranch: string;
+
+  /**
+   * Set, the run is a stay of an agent whose journal its computer keeps (v1.95); prompt and resume_session are empty.
+   *
+   * @generated from field: protocol.v1.AgentStay agent = 12;
+   */
+  agent?: AgentStay | undefined;
 };
 
 /**
@@ -97,6 +104,165 @@ export type RunAssigned = Message<"protocol.v1.RunAssigned"> & {
  */
 export const RunAssignedSchema: GenMessage<RunAssigned> = /*@__PURE__*/
   messageDesc(file_protocol_v1_runs, 0);
+
+/**
+ * AgentStay is what a computer needs to go on with an agent: how much of its journal the project has, and everything
+ * that was said to it and is in no line of that yet, in order.
+ *
+ * @generated from message protocol.v1.AgentStay
+ */
+export type AgentStay = Message<"protocol.v1.AgentStay"> & {
+  /**
+   * @generated from field: uint64 lines = 1;
+   */
+  lines: bigint;
+
+  /**
+   * @generated from field: repeated protocol.v1.AgentItem items = 2;
+   */
+  items: AgentItem[];
+};
+
+/**
+ * Describes the message protocol.v1.AgentStay.
+ * Use `create(AgentStaySchema)` to create a new message.
+ */
+export const AgentStaySchema: GenMessage<AgentStay> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 1);
+
+/**
+ * AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
+ *
+ * @generated from message protocol.v1.AgentItem
+ */
+export type AgentItem = Message<"protocol.v1.AgentItem"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
+   * work is over). Empty: a text to read and act on.
+   *
+   * @generated from field: string do = 2;
+   */
+  do: string;
+
+  /**
+   * human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
+   *
+   * @generated from field: string from = 3;
+   */
+  from: string;
+
+  /**
+   * @generated from field: string text = 4;
+   */
+  text: string;
+
+  /**
+   * The running turn stops first.
+   *
+   * @generated from field: bool now = 5;
+   */
+  now: boolean;
+
+  /**
+   * do "model": the model from the next turn on.
+   *
+   * @generated from field: string model = 6;
+   */
+  model: string;
+};
+
+/**
+ * Describes the message protocol.v1.AgentItem.
+ * Use `create(AgentItemSchema)` to create a new message.
+ */
+export const AgentItemSchema: GenMessage<AgentItem> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 2);
+
+/**
+ * AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
+ * computer that has the agent.
+ *
+ * @generated from message protocol.v1.AgentLine
+ */
+export type AgentLine = Message<"protocol.v1.AgentLine"> & {
+  /**
+   * From 1, without a gap, over all of the agent's runs.
+   *
+   * @generated from field: uint64 n = 1;
+   */
+  n: bigint;
+
+  /**
+   * The run that wrote it.
+   *
+   * @generated from field: string run = 2;
+   */
+  run: string;
+
+  /**
+   * What the apps are shown of it, if anything.
+   *
+   * @generated from field: protocol.v1.StreamEvent event = 3;
+   */
+  event?: StreamEvent | undefined;
+
+  /**
+   * Set when a turn ends here.
+   *
+   * @generated from field: protocol.v1.AgentTurnOver over = 4;
+   */
+  over?: AgentTurnOver | undefined;
+
+  /**
+   * The id of the item, or of the call whose answer, that this line shows as received.
+   *
+   * @generated from field: string got = 5;
+   */
+  got: string;
+
+  /**
+   * @generated from field: bytes body = 6;
+   */
+  body: Uint8Array;
+
+  /**
+   * The agent has something to do now.
+   *
+   * @generated from field: bool more = 7;
+   */
+  more: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.AgentLine.
+ * Use `create(AgentLineSchema)` to create a new message.
+ */
+export const AgentLineSchema: GenMessage<AgentLine> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 3);
+
+/**
+ * @generated from message protocol.v1.AgentTurnOver
+ */
+export type AgentTurnOver = Message<"protocol.v1.AgentTurnOver"> & {
+  /**
+   * The calls whose results the agent still wants. Nobody waits for any other that was made before.
+   *
+   * @generated from field: repeated string waits = 1;
+   */
+  waits: string[];
+};
+
+/**
+ * Describes the message protocol.v1.AgentTurnOver.
+ * Use `create(AgentTurnOverSchema)` to create a new message.
+ */
+export const AgentTurnOverSchema: GenMessage<AgentTurnOver> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 4);
 
 /**
  * Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
@@ -132,7 +298,7 @@ export type Checkpoint = Message<"protocol.v1.Checkpoint"> & {
  * Use `create(CheckpointSchema)` to create a new message.
  */
 export const CheckpointSchema: GenMessage<Checkpoint> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 1);
+  messageDesc(file_protocol_v1_runs, 5);
 
 /**
  * RunPushBranch asks the daemon to push the thread's work to origin (a checkpoint too big to carry, approved in the
@@ -157,7 +323,7 @@ export type RunPushBranch = Message<"protocol.v1.RunPushBranch"> & {
  * Use `create(RunPushBranchSchema)` to create a new message.
  */
 export const RunPushBranchSchema: GenMessage<RunPushBranch> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 2);
+  messageDesc(file_protocol_v1_runs, 6);
 
 /**
  * RunAccept confirms the daemon started the run.
@@ -188,7 +354,7 @@ export type RunAccept = Message<"protocol.v1.RunAccept"> & {
  * Use `create(RunAcceptSchema)` to create a new message.
  */
 export const RunAcceptSchema: GenMessage<RunAccept> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 3);
+  messageDesc(file_protocol_v1_runs, 7);
 
 /**
  * RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
@@ -217,7 +383,7 @@ export type RunEvents = Message<"protocol.v1.RunEvents"> & {
  * Use `create(RunEventsSchema)` to create a new message.
  */
 export const RunEventsSchema: GenMessage<RunEvents> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 4);
+  messageDesc(file_protocol_v1_runs, 8);
 
 /**
  * RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
@@ -236,7 +402,104 @@ export type RunEventsAck = Message<"protocol.v1.RunEventsAck"> & {
  * Use `create(RunEventsAckSchema)` to create a new message.
  */
 export const RunEventsAckSchema: GenMessage<RunEventsAck> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 5);
+  messageDesc(file_protocol_v1_runs, 9);
+
+/**
+ * RunLines brings the journal's next lines, those that follow line after. Without lines it asks how far the project has
+ * the journal, as at each new connection. Refused (conflict) once the agent has a newer run.
+ *
+ * @generated from message protocol.v1.RunLines
+ */
+export type RunLines = Message<"protocol.v1.RunLines"> & {
+  /**
+   * @generated from field: string run = 1;
+   */
+  run: string;
+
+  /**
+   * @generated from field: uint64 after = 2;
+   */
+  after: bigint;
+
+  /**
+   * @generated from field: repeated protocol.v1.AgentLine lines = 3;
+   */
+  lines: AgentLine[];
+};
+
+/**
+ * Describes the message protocol.v1.RunLines.
+ * Use `create(RunLinesSchema)` to create a new message.
+ */
+export const RunLinesSchema: GenMessage<RunLines> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 10);
+
+/**
+ * RunLinesAck says how far the project has the journal. That can be less than it said before.
+ *
+ * @generated from message protocol.v1.RunLinesAck
+ */
+export type RunLinesAck = Message<"protocol.v1.RunLinesAck"> & {
+  /**
+   * @generated from field: uint64 upto = 1;
+   */
+  upto: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.RunLinesAck.
+ * Use `create(RunLinesAckSchema)` to create a new message.
+ */
+export const RunLinesAckSchema: GenMessage<RunLinesAck> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 11);
+
+/**
+ * JournalGet asks for the lines of the run's agent after one, a page at a time.
+ *
+ * @generated from message protocol.v1.JournalGet
+ */
+export type JournalGet = Message<"protocol.v1.JournalGet"> & {
+  /**
+   * @generated from field: string run = 1;
+   */
+  run: string;
+
+  /**
+   * @generated from field: uint64 after = 2;
+   */
+  after: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.JournalGet.
+ * Use `create(JournalGetSchema)` to create a new message.
+ */
+export const JournalGetSchema: GenMessage<JournalGet> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 12);
+
+/**
+ * AgentLines answers JournalGet. more: there are others after these.
+ *
+ * @generated from message protocol.v1.AgentLines
+ */
+export type AgentLines = Message<"protocol.v1.AgentLines"> & {
+  /**
+   * @generated from field: repeated protocol.v1.AgentLine lines = 1;
+   */
+  lines: AgentLine[];
+
+  /**
+   * @generated from field: bool more = 2;
+   */
+  more: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.AgentLines.
+ * Use `create(AgentLinesSchema)` to create a new message.
+ */
+export const AgentLinesSchema: GenMessage<AgentLines> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_runs, 13);
 
 /**
  * RunFinish ends a run.
@@ -282,7 +545,7 @@ export type RunFinish = Message<"protocol.v1.RunFinish"> & {
  * Use `create(RunFinishSchema)` to create a new message.
  */
 export const RunFinishSchema: GenMessage<RunFinish> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 6);
+  messageDesc(file_protocol_v1_runs, 14);
 
 /**
  * RunInput delivers your message (or the coordinator's) to a running thread.
@@ -313,6 +576,14 @@ export type RunInput = Message<"protocol.v1.RunInput"> & {
    * @generated from field: bool steer = 4;
    */
   steer: boolean;
+
+  /**
+   * To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
+   * again until a line shows each as received.
+   *
+   * @generated from field: repeated protocol.v1.AgentItem items = 5;
+   */
+  items: AgentItem[];
 };
 
 /**
@@ -320,7 +591,7 @@ export type RunInput = Message<"protocol.v1.RunInput"> & {
  * Use `create(RunInputSchema)` to create a new message.
  */
 export const RunInputSchema: GenMessage<RunInput> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 7);
+  messageDesc(file_protocol_v1_runs, 15);
 
 /**
  * RunCancel stops a run.
@@ -344,7 +615,7 @@ export type RunCancel = Message<"protocol.v1.RunCancel"> & {
  * Use `create(RunCancelSchema)` to create a new message.
  */
 export const RunCancelSchema: GenMessage<RunCancel> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 8);
+  messageDesc(file_protocol_v1_runs, 16);
 
 /**
  * RunSetModel applies at the next turn boundary.
@@ -368,7 +639,7 @@ export type RunSetModel = Message<"protocol.v1.RunSetModel"> & {
  * Use `create(RunSetModelSchema)` to create a new message.
  */
 export const RunSetModelSchema: GenMessage<RunSetModel> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 9);
+  messageDesc(file_protocol_v1_runs, 17);
 
 /**
  * @generated from message protocol.v1.AgentToolCall
@@ -390,6 +661,19 @@ export type AgentToolCall = Message<"protocol.v1.AgentToolCall"> & {
    * @generated from field: string args_json = 3;
    */
   argsJson: string;
+
+  /**
+   * Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
+   * what came of it and not carried out again.
+   *
+   * @generated from field: string call = 4;
+   */
+  call: string;
+
+  /**
+   * @generated from field: uint64 line = 5;
+   */
+  line: bigint;
 };
 
 /**
@@ -397,7 +681,7 @@ export type AgentToolCall = Message<"protocol.v1.AgentToolCall"> & {
  * Use `create(AgentToolCallSchema)` to create a new message.
  */
 export const AgentToolCallSchema: GenMessage<AgentToolCall> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 10);
+  messageDesc(file_protocol_v1_runs, 18);
 
 /**
  * AgentToolResult answers AgentToolCall.
@@ -409,6 +693,14 @@ export type AgentToolResult = Message<"protocol.v1.AgentToolResult"> & {
    * @generated from field: string result_json = 1;
    */
   resultJson: string;
+
+  /**
+   * What the tool said no with, to a call that has an id (v1.95). A response that is an error itself says nothing of
+   * such a call, and it is sent again.
+   *
+   * @generated from field: string refused = 2;
+   */
+  refused: string;
 };
 
 /**
@@ -416,5 +708,5 @@ export type AgentToolResult = Message<"protocol.v1.AgentToolResult"> & {
  * Use `create(AgentToolResultSchema)` to create a new message.
  */
 export const AgentToolResultSchema: GenMessage<AgentToolResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_runs, 11);
+  messageDesc(file_protocol_v1_runs, 19);
 

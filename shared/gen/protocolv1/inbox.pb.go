@@ -475,9 +475,11 @@ func (x *Rules) GetRules() []*RuleInfo {
 
 // ApprovalAsk blocks until the policy or you decide.
 type ApprovalAsk struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
-	Approval      *Approval              `protobuf:"bytes,2,opt,name=approval,proto3" json:"approval,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Run      string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	Approval *Approval              `protobuf:"bytes,2,opt,name=approval,proto3" json:"approval,omitempty"`
+	// The question's id (v1.95): asked again with the same one, it is the same card.
+	Call          string `protobuf:"bytes,3,opt,name=call,proto3" json:"call,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -524,6 +526,13 @@ func (x *ApprovalAsk) GetApproval() *Approval {
 		return x.Approval
 	}
 	return nil
+}
+
+func (x *ApprovalAsk) GetCall() string {
+	if x != nil {
+		return x.Call
+	}
+	return ""
 }
 
 // ApprovalDecision answers ApprovalAsk.
@@ -654,10 +663,11 @@ const file_protocol_v1_inbox_proto_rawDesc = "" +
 	"RuleDelete\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
 	"\x05Rules\x12+\n" +
-	"\x05rules\x18\x01 \x03(\v2\x15.protocol.v1.RuleInfoR\x05rules\"R\n" +
+	"\x05rules\x18\x01 \x03(\v2\x15.protocol.v1.RuleInfoR\x05rules\"f\n" +
 	"\vApprovalAsk\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x121\n" +
-	"\bapproval\x18\x02 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"F\n" +
+	"\bapproval\x18\x02 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\x12\x12\n" +
+	"\x04call\x18\x03 \x01(\tR\x04call\"F\n" +
 	"\x10ApprovalDecision\x12\x1a\n" +
 	"\bdecision\x18\x01 \x01(\tR\bdecision\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"@\n" +
