@@ -32,6 +32,9 @@
                 .steady()
             }
             .navigationSplitViewStyle(.balanced)
+            #if DEBUG
+                .overlay(alignment: .bottomTrailing) { Drive() }
+            #endif
         }
     }
 
@@ -73,7 +76,7 @@
             .frame(width: shown ? width : 0, alignment: .leading)
             .accessibilityHidden(true, isEnabled: !shown)
             .task(id: shown) {
-                if !shown { try? await Task.sleep(for: .milliseconds(500)) }
+                if !shown { try? await Task.sleep(for: .milliseconds(Int(500 * Animation.slow))) }
                 if !Task.isCancelled { leaves = shown }
             }
         }
@@ -92,6 +95,7 @@
                         }
                         .onEnded { _ in began = nil }
                 )
+                .onTapGesture(count: 2) { keep(nav.paneWide ? DeskColumns.mac.paneWide : DeskColumns.mac.pane) }
                 .offset(x: -4)
                 .accessibilityHidden(true)
         }
