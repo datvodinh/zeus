@@ -85,7 +85,10 @@ struct RepositoryList: View {
 
     private func enter(_ found: RepoSearch.Found, _ marked: Int) {
         let i = max(marked, !query.isEmpty && !found.free.isEmpty ? found.make.count : 0)
-        if found.make.indices.contains(i) { return fresh?.make(found.make[i]) ?? () }
+        if found.make.indices.contains(i) {
+            fresh?.make(found.make[i])
+            return
+        }
         let own = i - found.make.count
         if found.free.indices.contains(own) { take(found.free[own].name) }
     }

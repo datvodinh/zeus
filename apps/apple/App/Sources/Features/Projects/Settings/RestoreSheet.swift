@@ -81,7 +81,10 @@ struct RestoreSheet: View {
 
     private func go(_ words: String) {
         guard !busy else { return }
-        guard opens(words) else { return wrong = "These words don\u{2019}t open the backup." }
+        guard opens(words) else {
+            wrong = "These words don\u{2019}t open the backup."
+            return
+        }
         busy = true
         Task {
             defer { busy = false }

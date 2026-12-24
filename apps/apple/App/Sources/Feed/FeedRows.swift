@@ -36,7 +36,7 @@ enum Turn: Identifiable, Equatable {
         return isRunning
     }
 
-    func follows(_ before: Turn?) -> Bool {
+    func follows(_ before: Self?) -> Bool {
         guard case .item(.message(_, _, "thread", _, _, _, _, _, _, _, let thread, _, _)) = self,
             case .item(.message(_, _, "thread", _, _, _, _, _, _, _, let last, _, _))? = before
         else { return false }

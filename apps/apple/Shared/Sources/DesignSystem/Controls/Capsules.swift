@@ -12,11 +12,11 @@ public struct Capsules: ButtonStyle {
     var isSmall = false
     var isTall = false
 
-    public var wide: Capsules { with { $0.fills = true } }
-    public var small: Capsules { with { $0.isSmall = true } }
-    public var tall: Capsules { with { $0.isTall = true } }
+    public var wide: Self { with { $0.fills = true } }
+    public var small: Self { with { $0.isSmall = true } }
+    public var tall: Self { with { $0.isTall = true } }
 
-    private func with(_ change: (inout Capsules) -> Void) -> Capsules {
+    private func with(_ change: (inout Self) -> Void) -> Self {
         var copy = self
         change(&copy)
         return copy

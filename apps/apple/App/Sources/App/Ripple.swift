@@ -6,7 +6,10 @@
     @MainActor
     enum Ripple {
         static func open(_ window: UIWindow, from spot: CGPoint, _ change: () -> Void) {
-            guard !UIAccessibility.isReduceMotionEnabled, let old = window.snapshotView(afterScreenUpdates: false) else { return change() }
+            guard !UIAccessibility.isReduceMotionEnabled, let old = window.snapshotView(afterScreenUpdates: false) else {
+                change()
+                return
+            }
             let box = window.bounds
             let far = hypot(max(spot.x, box.width - spot.x), max(spot.y, box.height - spot.y))
             let hole = CAShapeLayer()

@@ -41,7 +41,8 @@ final class FileLoad {
     private(set) var error = ""
     @ObservationIgnored private var shown: Int32 = -1
 
-    func load(_ client: Client, _ project: String, _ path: String, version: Int32, latest: Int32, mime: String) async {
+    func load(_ client: Client, _ spot: FileSpot, version: Int32, latest: Int32, mime: String) async {
+        let (project, path) = (spot.project, spot.path)
         let v = version > 0 ? version : latest
         if data != nil, v > 0, shown == v || (shown == 0 && version == 0) {
             if shown == 0, let data { FileCopies.keep(data, at: FileCopies.place(client, project, path, version: v)) }
@@ -50,7 +51,10 @@ final class FileLoad {
         }
         error = ""
         let copy = FileCopies.place(client, project, path, version: v)
-        if v > 0, let kept = try? Data(contentsOf: copy) { return show(kept, path, mime, v) }
+        if v > 0, let kept = try? Data(contentsOf: copy) {
+            show(kept, path, mime, v)
+            return
+        }
         guard let url = FileLink.raw(client.base, project, path, version: version) else { return }
         do {
             let (got, answer) = try await URLSession.shared.data(from: url)
@@ -60,9 +64,9 @@ final class FileLoad {
             show(got, path, mime.isEmpty ? answer.mimeType ?? "" : mime, v)
         } catch is CancellationError {
             return
-        } catch let failure {
+        } catch {
             guard !Task.isCancelled else { return }
-            error = (failure as? BrokerError)?.message ?? "The server isn\u{2019}t responding."
+            self.error = (error as? BrokerError)?.message ?? "The server isn\u{2019}t responding."
         }
     }
 

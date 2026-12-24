@@ -39,7 +39,10 @@ struct AppLook: ViewModifier {
         }
         #if os(iOS)
             let window = AppInfo.anchor
-            guard let scene = window.windowScene, window.traitCollection.userInterfaceStyle != style(mode, in: scene) else { return change() }
+            guard let scene = window.windowScene, window.traitCollection.userInterfaceStyle != style(mode, in: scene) else {
+                change()
+                return
+            }
             Ripple.open(window, from: spot ?? CGPoint(x: window.bounds.midX, y: window.bounds.minY), change)
         #else
             change()

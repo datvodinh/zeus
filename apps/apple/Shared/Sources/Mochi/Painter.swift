@@ -45,10 +45,10 @@ struct Painter {
             if let fit { wear(sheet, stands, hat, fit) } else { top(sheet, page, hat, tall) }
         }
         if let going = head.leaving, let image = dress.leaving {
-            hold(sheet, page, going.item, image, grown: going.grown, y: going.y, roll: going.roll)
+            hold(sheet, page, Held(name: going.item, image: image, grown: going.grown, y: going.y, roll: going.roll))
         }
         if let item = dress.item {
-            hold(sheet, page, head.look.item, item, grown: head.tool.grown.value, y: head.tool.y, roll: head.tool.roll)
+            hold(sheet, page, Held(name: head.look.item, image: item, grown: head.tool.grown.value, y: head.tool.y, roll: head.tool.roll))
         }
     }
 
@@ -73,7 +73,7 @@ struct Painter {
     private func pool(_ context: GraphicsContext, _ page: CGAffineTransform, _ wide: Double) {
         let high = 1 - min(0.55, head.lift * 1.5)
         let reach = mix(104, 138, head.flat) * wide * (0.72 + 0.28 * high)
-        let pair = Places.pools[head.look.color] ?? Places.pools["clear"]!
+        guard let pair = Places.pools[head.look.color] ?? Places.pools["clear"] else { return }
         let strong = (dark ? 0.3 : 0.34) * high * (1 - 0.5 * head.dim)
         shade(
             context, page.translatedBy(x: Self.middle, y: Places.floor + 1).scaledBy(x: 1, y: 0.085), reach, dark ? pair.dark : pair.light,
@@ -147,14 +147,20 @@ struct Painter {
         draw(context, at, image, Self.sheetBox, faded * clamp(on * 1.6, 0, 1))
     }
 
-    private func hold(
-        _ context: GraphicsContext, _ page: CGAffineTransform, _ name: String, _ image: CGImage, grown: Double, y: Double, roll: Double
-    ) {
-        guard let spot = Places.spots[name], grown >= 0.01 else { return }
-        let size = 176 * spot.scale * grown
+    private struct Held {
+        let name: String
+        let image: CGImage
+        let grown: Double
+        let y: Double
+        let roll: Double
+    }
+
+    private func hold(_ context: GraphicsContext, _ page: CGAffineTransform, _ it: Held) {
+        guard let spot = Places.spots[it.name], it.grown >= 0.01 else { return }
+        let size = 176 * spot.scale * it.grown
         let x = spot.x + (spot.x > 300 ? 16 : 146) * head.flat
-        let rise = spot.floats ? y + (name == "balloon" ? 34 : 48) * head.flat : 0
-        let strength = faded * min(1, grown * 1.5)
+        let rise = spot.floats ? it.y + (it.name == "balloon" ? 34 : 48) * head.flat : 0
+        let strength = faded * min(1, it.grown * 1.5)
         if !spot.floats {
             let under = dark ? Places.shades.dark : Places.shades.light
             shade(
@@ -162,7 +168,7 @@ struct Painter {
                 [(0, under.strength.0 * strength), (0.6, under.strength.1 * strength), (1, 0)])
         }
         var at = page.translatedBy(x: x, y: spot.y + rise)
-        if spot.floats { at = at.rotated(by: roll) }
-        draw(context, at, image, CGRect(x: -spot.hold.x * size, y: -spot.hold.y * size, width: size, height: size), strength)
+        if spot.floats { at = at.rotated(by: it.roll) }
+        draw(context, at, it.image, CGRect(x: -spot.hold.x * size, y: -spot.hold.y * size, width: size, height: size), strength)
     }
 }

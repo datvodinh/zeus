@@ -13,20 +13,20 @@ struct Outline {
     private static let edge = 0.036
     private static let round = 2.25
 
-    static let closed: Outline = {
+    static let closed: Self = {
         let dots = (0...half).map { i -> Dot in
             let u = Double(i) / Double(half) * 2 - 1
             return Dot(x: 0.17 * u, z: 0.045 - 0.11 * (1 - u * u))
         }
-        return Outline(dots: dots + dots.reversed(), stroke: 0.058)
+        return Self(dots: dots + dots.reversed(), stroke: 0.058)
     }()
 
-    static func line(_ reach: Double) -> Outline {
+    static func line(_ reach: Double) -> Self {
         let dots = (0...half).map { Dot(x: -reach + 2 * reach * Double($0) / Double(half), z: 0) }
-        return Outline(dots: dots + dots.reversed(), stroke: 0.045)
+        return Self(dots: dots + dots.reversed(), stroke: 0.045)
     }
 
-    static func heart(_ size: Double) -> Outline {
+    static func heart(_ size: Double) -> Self {
         let last = 2 * half + 1
         let k = 0.0122 * size
         let dots = (0...last).map { i -> Dot in
@@ -35,12 +35,12 @@ struct Outline {
             let z = k * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a) + 2.5)
             return Dot(x: x * 1.06, z: z * 1.04 - 0.085 * exp(-pow(a / 0.42, 2)))
         }
-        return Outline(dots: dots, stroke: 0.012)
+        return Self(dots: dots, stroke: 0.012)
     }
 
     static func lids(
         rx: Double = 0.2, rz: Double = 0.245, top: Double = 1.2, slant: Double = 0, cheek: Double = 2.2
-    ) -> Outline {
+    ) -> Self {
         let a = rx - edge
         let b = rz - edge
         let soft = 0.06
@@ -64,6 +64,6 @@ struct Outline {
             upper[i] = corner
             lower[i] = corner
         }
-        return Outline(dots: upper + lower.reversed(), stroke: edge)
+        return Self(dots: upper + lower.reversed(), stroke: edge)
     }
 }

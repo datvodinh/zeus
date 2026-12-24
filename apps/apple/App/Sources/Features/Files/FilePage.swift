@@ -62,7 +62,7 @@ struct FilePage: View {
         .region("file-viewer")
         .loads(query)
         .task(id: "\(version) \(e?.version ?? 0) \(tries)") {
-            await load.load(client, project, path, version: version, latest: e?.version ?? 0, mime: e?.mime ?? "")
+            await load.load(client, FileSpot(project: project, path: path), version: version, latest: e?.version ?? 0, mime: e?.mime ?? "")
         }
         .task(id: "\(kept) \(e?.version ?? 0)") { await loadVersions(e?.version ?? 0) }
         .sheet(isPresented: $moving) { MoveSheet(project: project, path: path) { folder in Task { await move(to: folder) } } }
@@ -151,7 +151,10 @@ struct FilePage: View {
     private func leave() { if place == .pane { nav.back() } else { dismiss() } }
 
     private func loadVersions(_ latest: Int32) async {
-        guard kept, latest > 1 else { return versions = [] }
+        guard kept, latest > 1 else {
+            versions = []
+            return
+        }
         let got = try? await client.call(
             .fileVersions(
                 .with {

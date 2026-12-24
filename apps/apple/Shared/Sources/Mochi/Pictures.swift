@@ -47,7 +47,7 @@ final class Pictures {
         return image
     }
 
-    private nonisolated static func decode(_ file: String) -> CGImage? {
+    nonisolated private static func decode(_ file: String) -> CGImage? {
         guard let url = Bundle.module.resourceURL?.appending(path: "Pictures/\(file).webp"),
             let source = CGImageSourceCreateWithURL(url as CFURL, nil)
         else { return nil }
@@ -92,8 +92,9 @@ final class Pictures {
     }
 
     private static func sheet(_ side: Int) -> CGContext? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
         let sheet = CGContext(
-            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: space,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         sheet?.interpolationQuality = .high
         return sheet

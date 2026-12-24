@@ -90,7 +90,7 @@ const files = execFileSync(
 const allowed = [
   /\.gen\.(swift|ts|css)$/,
   /\/gen\//,
-  /DesignSystem\/(Theme\/Theme|Old\/Old)\.swift$/,
+  /DesignSystem\/Theme\/Theme\.swift$/,
   /Tokens\/Palette\.swift$/,
   /Mochi\/Painter\.swift$/,
   /styles\/theme\.css$/,

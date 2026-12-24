@@ -55,8 +55,7 @@ struct MessageBox: View {
         .animation(.settle, value: tray.map(\.id))
         .animation(.settle, value: editing?.id)
         .animation(.settle, value: replying?.id)
-        .contentShape(Rectangle())
-        .onTapGesture { focused = true }
+        .tapTypes($focused)
         .modifier(BoxFocus(stream: stream, thread: thread, here: here, focused: $focused))
         .modifier(Arrived(here: $here))
         .onChange(of: editing?.id, initial: true) { _, _ in if let editing { edited = editing.text } }

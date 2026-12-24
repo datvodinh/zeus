@@ -40,7 +40,7 @@ public struct Kit: Sendable {
     public let rowTop: CGFloat
     public let bar: CGFloat
 
-    public static let phone = Kit(
+    public static let phone = Self(
         title: Letters(Tokens.nativePhoneTitle, Tokens.nativePhoneTitleLine),
         name: Letters(Tokens.nativePhoneName, Tokens.nativePhoneNameLine),
         body: Letters(Tokens.nativePhoneBody, Tokens.nativePhoneBodyLine),
@@ -56,7 +56,7 @@ public struct Kit: Sendable {
         gap: Tokens.nativePhoneGap, press: Tokens.nativePhonePress, button: Tokens.nativePhoneButton, smallButton: 36,
         row: Tokens.nativePhoneRow, rowSide: 18, rowTop: 8, bar: Tokens.nativePhoneBar)
 
-    public static let pad = Kit(
+    public static let pad = Self(
         title: Letters(Tokens.nativePadTitle, Tokens.nativePadTitleLine),
         name: Letters(Tokens.nativePadName, Tokens.nativePadNameLine),
         body: Letters(Tokens.nativePadBody, Tokens.nativePadBodyLine),
@@ -72,7 +72,7 @@ public struct Kit: Sendable {
         gap: 12, press: Tokens.nativePadControl, button: Tokens.nativePadButton, smallButton: 36,
         row: Tokens.nativePadRow, rowSide: 16, rowTop: 7, bar: Tokens.nativePadBar)
 
-    public static let mac = Kit(
+    public static let mac = Self(
         title: Letters(Tokens.nativeMacTitle, Tokens.nativeMacTitleLine),
         name: Letters(Tokens.nativeMacName, Tokens.nativeMacNameLine),
         body: Letters(Tokens.nativeMacBody, Tokens.nativeMacBodyLine),

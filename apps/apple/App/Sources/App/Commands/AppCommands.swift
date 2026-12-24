@@ -66,7 +66,10 @@ private struct UndoCommands: View {
     }
 
     private func undo() {
-        if let typed { return typed.undo() }
+        if let typed {
+            typed.undo()
+            return
+        }
         guard let toast = model.toast, toast.action != nil else { return }
         toast.onAction?()
         model.toast = nil

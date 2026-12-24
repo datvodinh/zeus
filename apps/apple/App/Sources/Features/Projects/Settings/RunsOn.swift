@@ -96,7 +96,10 @@ struct RunsOn: View {
     }
 
     private func change(_ set: @escaping (inout Protocol_V1_ProjectUpdate) -> Void) {
-        guard let p = model.project(project) else { return asked = "" }
+        guard let p = model.project(project) else {
+            asked = ""
+            return
+        }
         var update = Protocol_V1_ProjectUpdate(p)
         set(&update)
         let params = Params.projectUpdate(update)

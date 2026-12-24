@@ -63,8 +63,7 @@ struct NewThreadPage: View {
         .padding(.top, Kit.pick(12, pad: 14, mac: 12))
         .padding(.bottom, Kit.pick(5, pad: 8, mac: 10))
         .padding(.trailing, Kit.pick(-7, pad: 0, mac: 0))
-        .contentShape(Rectangle())
-        .onTapGesture { focused = true }
+        .tapTypes($focused)
     }
 
     private var said: String { words.trimmingCharacters(in: .whitespacesAndNewlines) }

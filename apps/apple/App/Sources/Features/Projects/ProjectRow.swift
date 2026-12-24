@@ -46,7 +46,7 @@ struct ProjectBones: View {
                     VStack(alignment: .leading, spacing: 9) {
                         Bone(width: [118, 96, 132, 104, 88, 122][i], height: 16)
                         Bone(width: [236, 208, 180, 224, 196, 160][i])
-                        if i % 3 == 0 { Bone(width: 90) }
+                        if i.isMultiple(of: 3) { Bone(width: 90) }
                     }
                     Spacer(minLength: 0)
                 }

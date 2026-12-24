@@ -5,6 +5,12 @@ import SwiftUI
     import WebKit
 #endif
 
+extension View {
+    func tapTypes(_ focused: FocusState<Bool>.Binding) -> some View {
+        contentShape(Rectangle()).onTapGesture { focused.wrappedValue = true }
+    }
+}
+
 enum Keyboard {
     @MainActor static var inPage: Bool {
         #if os(iOS)

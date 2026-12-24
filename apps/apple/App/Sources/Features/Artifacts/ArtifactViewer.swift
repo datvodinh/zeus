@@ -117,7 +117,7 @@ struct ArtifactViewer: View {
             Image(systemName: "text.bubble").overlay(alignment: .topTrailing) { if count > 0 { Tally(count: count) } }
         }
         .help(count == 0 ? "Comment" : "Comments")
-        .popover(isPresented: Binding(get: { Kit.wide && at?.anchor == "" }, set: { if !$0 { at = nil } }), arrowEdge: .bottom) {
+        .popover(isPresented: Binding(get: { Kit.wide && at?.anchor.isEmpty == true }, set: { if !$0 { at = nil } }), arrowEdge: .bottom) {
             if let at { panel(talks, at) }
         }
         .accessibilityLabel(count == 0 ? "Comment" : Fmt.count(count, "comment"))
@@ -190,7 +190,10 @@ struct ArtifactViewer: View {
     }
 
     private func loadVersions() async {
-        guard live.version > 1 else { return versions = [] }
+        guard live.version > 1 else {
+            versions = []
+            return
+        }
         let got = try? await client.call(
             .artifactVersions(
                 .with {

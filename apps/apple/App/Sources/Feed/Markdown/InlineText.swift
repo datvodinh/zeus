@@ -63,7 +63,10 @@ enum InlineWords {
         func flush(_ end: AttributedString.Index) {
             guard start < end else { return }
             let piece = Text(AttributedString(words[start..<end]))
-            guard code else { return out.append(piece) }
+            guard code else {
+                out.append(piece)
+                return
+            }
             n += 1
             let mark = Boxed(n: n, code: true)
             let side = Text(verbatim: "\u{2007}").font(.system(size: points * 0.41)).customAttribute(mark)

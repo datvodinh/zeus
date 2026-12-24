@@ -41,7 +41,7 @@ struct SavedWords: View {
             .lineLimit(lines)
             .field(lines: true)
             .focused($typing)
-            .onTapGesture { typing = true }
+            .tapTypes($typing)
             .modifier(Keeps(text: $text, value: value, typing: typing, needed: needed, save: save))
             .accessibilityLabel(label)
             .accessibilityIdentifier(id)

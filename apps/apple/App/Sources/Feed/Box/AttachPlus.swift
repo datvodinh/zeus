@@ -39,6 +39,7 @@ struct AttachPlus: View {
                 .foregroundStyle(Kit.pointer ? Theme.text2 : Theme.text)
                 .frame(width: side, height: side)
                 .contentShape(Circle())
+                .accessibilityHidden(true)
         }
         .menuOrder(.fixed)
         .menuStyle(.button)

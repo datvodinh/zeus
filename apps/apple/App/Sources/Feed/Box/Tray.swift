@@ -48,7 +48,7 @@ private struct TrayTile: View {
 
     @ViewBuilder private func art(_ shown: PlatformImage?) -> some View {
         if let shown {
-            Image(platform: shown).resizable().scaledToFill().frame(width: 92, height: 69)
+            Image(platform: shown).resizable().scaledToFill().frame(width: 92, height: 69).accessibilityHidden(true)
         } else if item.path.isEmpty {
             Paper { BlankPaper(name: item.name) }
         } else {

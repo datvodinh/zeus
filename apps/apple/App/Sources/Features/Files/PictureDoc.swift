@@ -20,6 +20,7 @@ struct PictureDoc: View {
             if let image {
                 Image(platform: image)
                     .resizable()
+                    .accessibilityHidden(true)
                     .aspectRatio(contentMode: fill ? .fill : .fit)
                     .frame(width: box.size.width, height: box.size.height)
                     .clipped()

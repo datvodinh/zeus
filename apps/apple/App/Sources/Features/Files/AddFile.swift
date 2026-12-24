@@ -27,7 +27,10 @@ struct AddFile: View {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        guard Int64(size) <= Attachments.maxBytes else { return model.show(Attachments.tooBig) }
+        guard Int64(size) <= Attachments.maxBytes else {
+            model.show(Attachments.tooBig)
+            return
+        }
         do {
             let data = try Data(contentsOf: url)
             let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"

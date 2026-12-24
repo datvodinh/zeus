@@ -48,7 +48,10 @@
 
         override func mouseUp(with event: NSEvent) {
             let end = place(event)
-            if hypot(end.x - start.x, end.y - start.y) < 4 { return click(end) }
+            if hypot(end.x - start.x, end.y - start.y) < 4 {
+                click(end)
+                return
+            }
             let (a, b) = (pixel(start), pixel(end))
             hand.send(ScreenInputEvent(action: "drag", x: Int(a.x), y: Int(a.y), toX: Int(b.x), toY: Int(b.y)))
         }
@@ -81,7 +84,10 @@
                 .filter { flags.contains($0.0) }
                 .map(\.1)
             let named = event.keyCode == 53 ? "esc" : event.specialKey.flatMap { Self.names[$0] }
-            if let named { return hand.send(ScreenInputEvent(action: "key", text: named, mods: mods)) }
+            if let named {
+                hand.send(ScreenInputEvent(action: "key", text: named, mods: mods))
+                return
+            }
             if !flags.contains(.control), !flags.contains(.command) {
                 if let text = event.characters, !text.isEmpty { hand.send(ScreenInputEvent(action: "type", text: text)) }
             } else if let key = event.charactersIgnoringModifiers, !key.isEmpty {

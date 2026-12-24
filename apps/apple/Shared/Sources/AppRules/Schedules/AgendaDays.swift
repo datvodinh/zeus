@@ -113,13 +113,13 @@ public struct DayMark: Equatable, Sendable {
         Int64(Calendar.current.startOfDay(for: Fmt.date(ms)).timeIntervalSince1970 * 1000)
     }
 
-    public static func marks(_ item: AgendaDays.Item, now: Int64) -> [DayMark] {
+    public static func marks(_ item: AgendaDays.Item, now: Int64) -> [Self] {
         let start = dayStart(now)
         let end = dayStart(start + 30 * 3_600_000)
         let at = { (ms: Int64) in Double(ms - start) / Double(end - start) }
-        let ran = item.runs.filter { !$0.isLive && $0.at >= start && $0.at <= now }.map { DayMark(at: at($0.at), kind: $0.isBad ? .bad : .done) }
+        let ran = item.runs.filter { !$0.isLive && $0.at >= start && $0.at <= now }.map { Self(at: at($0.at), kind: $0.isBad ? .bad : .done) }
         guard item.state == "active" else { return ran }
-        let due = coming(item, now, end).enumerated().map { DayMark(at: at($0.element), kind: $0.offset == 0 ? .next : .later) }
+        let due = coming(item, now, end).enumerated().map { Self(at: at($0.element), kind: $0.offset == 0 ? .next : .later) }
         return ran + due
     }
 

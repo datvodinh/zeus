@@ -92,8 +92,8 @@
                 guard watched !== split else { return }
                 if let token { NotificationCenter.default.removeObserver(token) }
                 watched = split
-                token = NotificationCenter.default.addObserver(forName: NSSplitView.didResizeSubviewsNotification, object: split, queue: .main) {
-                    [weak self] note in
+                let center = NotificationCenter.default
+                token = center.addObserver(forName: NSSplitView.didResizeSubviewsNotification, object: split, queue: .main) { [weak self] note in
                     let byHand = note.userInfo?["NSSplitViewUserResizeKey"] != nil
                     MainActor.assumeIsolated { self?.resized(byHand) }
                 }
@@ -122,7 +122,10 @@
                 let wide = column.width
                 if drags {
                     drags = false
-                    if placed == wanted.key, range.contains(wide) { return wanted.dragged(wide) }
+                    if placed == wanted.key, range.contains(wide) {
+                        wanted.dragged(wide)
+                        return
+                    }
                 }
                 guard placed != wanted.key || wide < range.lowerBound - 0.5 || wide > range.upperBound + 0.5 else { return }
                 spent += 1
@@ -145,7 +148,10 @@
             }
 
             @objc private func step(_ link: CADisplayLink) {
-                guard let slide, let column else { return stop() }
+                guard let slide, let column else {
+                    stop()
+                    return
+                }
                 let time = link.targetTimestamp - slide.start
                 let spring = Spring(duration: 0.33, bounce: 0)
                 let by = spring.value(target: slide.to - slide.from, initialVelocity: 0, time: max(0, time))

@@ -6,9 +6,10 @@ final class Way {
     private(set) var sign: CGFloat = 1
     private var at: Int?
 
-    func turn(to index: Int) {
+    func turned(to index: Int) -> Way {
         if let at, at != index { sign = index < at ? -1 : 1 }
         at = index
+        return self
     }
 }
 
@@ -29,7 +30,7 @@ struct Turning<Key: Hashable, Page: View>: View {
     @State private var way = Way()
 
     var body: some View {
-        let _ = way.turn(to: index)
+        let way = way.turned(to: index)
         ZStack { page.id(key).transition(Turns(way: way, by: by)) }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.travel, value: key)

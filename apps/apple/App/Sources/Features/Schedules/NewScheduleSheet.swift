@@ -83,7 +83,7 @@ struct NewScheduleSheet: View {
                 .autocorrectionDisabled(script)
                 .field(lines: true, high: Kit.pick(104, pad: 96, mac: 84))
                 .focused($typing)
-                .onTapGesture { typing = true }
+                .tapTypes($typing)
                 .accessibilityIdentifier("schedule-what")
             Rows {
                 RhythmCells(rhythm: $draft.rhythm)

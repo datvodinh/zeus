@@ -22,14 +22,14 @@ struct Hit: Identifiable {
     var icon = ""
     let opens: Opens
 
-    var bare: Hit {
+    var bare: Self {
         var copy = self
         copy.sub = ""
         copy.mark = ""
         return copy
     }
 
-    func marked(_ words: String) -> Hit {
+    func marked(_ words: String) -> Self {
         var copy = self
         copy.mark = words
         return copy

@@ -83,7 +83,7 @@ private struct SentPicture: View {
         Group {
             if alone {
                 if let image {
-                    Fitted(high: 280) { Image(platform: image).resizable() }.pictured(Kit.now.radius.card)
+                    Fitted(high: 280) { Image(platform: image).resizable().accessibilityHidden(true) }.pictured(Kit.now.radius.card)
                 } else {
                     Theme.rounded(Kit.now.radius.card).fill(Theme.bg2).frame(width: 210, height: 280)
                 }
@@ -91,7 +91,7 @@ private struct SentPicture: View {
                 Color.clear
                     .frame(width: 148, height: 111)
                     .overlay {
-                        if let image { Image(platform: image).resizable().scaledToFill() } else { Theme.bg2 }
+                        if let image { Image(platform: image).resizable().scaledToFill().accessibilityHidden(true) } else { Theme.bg2 }
                     }
                     .pictured()
             }

@@ -116,9 +116,18 @@ struct ThreadScreen: View {
     }
 
     private func press(_ tv: ThreadView) {
-        if inbox != nil { return nav.open(.thread(id)) }
-        if details { return nav.threadDetails = nil }
-        guard !tv.plan.isEmpty else { return nav.threadDetails = id }
+        if inbox != nil {
+            nav.open(.thread(id))
+            return
+        }
+        if details {
+            nav.threadDetails = nil
+            return
+        }
+        guard !tv.plan.isEmpty else {
+            nav.threadDetails = id
+            return
+        }
         withAnimation(.travel) { nav.threadPlan = nav.threadPlan == id ? nil : id }
     }
 }

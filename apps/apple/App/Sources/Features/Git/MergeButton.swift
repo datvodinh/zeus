@@ -57,7 +57,10 @@ struct MergeButton: View {
     }
 
     private func press() {
-        if stage == .waits { return Later.shared.undo(pull.mergeId) }
+        if stage == .waits {
+            Later.shared.undo(pull.mergeId)
+            return
+        }
         guard stage == .ready else { return }
         let (model, client, change, pull) = (model, client, change, pull)
         Later.shared.hold(pull.mergeId, "", model: model) {

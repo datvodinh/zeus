@@ -25,8 +25,7 @@ struct AnswerField: View {
         }
         .padding(Kit.pointer ? EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 2) : EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2))
         .background(Theme.well, in: Theme.rounded(Kit.pick(24, pad: 22, mac: 14)))
-        .contentShape(Theme.rounded(14))
-        .onTapGesture { focused = true }
+        .tapTypes($focused)
         .accessibilityElement(children: .contain)
         .onAppear { if focuses { focused = true } }
         .onDisappear { if dictation.on { dictation.cancel() } }

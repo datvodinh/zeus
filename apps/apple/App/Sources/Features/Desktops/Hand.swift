@@ -59,7 +59,10 @@
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
             guard let p = middle else { return }
-            if let wheel { return roll(from: wheel, to: p) }
+            if let wheel {
+                roll(from: wheel, to: p)
+                return
+            }
             guard var g = grip, !g.done else { return }
             if hypot(p.x - g.start.x, p.y - g.start.y) >= Self.slip { g.still = false }
             if !hand.direct {
@@ -108,8 +111,14 @@
             grip = nil
             if fingers.isEmpty { wheel = nil }
             guard let g, !g.done, counts else { return }
-            if g.still { return act("click", g.at) }
-            guard hand.direct, let end else { return act("move", g.at) }
+            if g.still {
+                act("click", g.at)
+                return
+            }
+            guard hand.direct, let end else {
+                act("move", g.at)
+                return
+            }
             let to = pixel(end)
             hand.send(ScreenInputEvent(action: "drag", x: Int(g.at.x), y: Int(g.at.y), toX: Int(to.x), toY: Int(to.y)))
         }

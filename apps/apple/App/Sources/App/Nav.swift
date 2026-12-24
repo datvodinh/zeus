@@ -121,7 +121,10 @@ final class Nav {
     func top(_ r: Route) -> Bool { current.last == r && (!desk || paneShown) }
 
     func select(_ r: Route) {
-        if desk { return open(r) }
+        if desk {
+            open(r)
+            return
+        }
         if goes(to: r) { return }
         account = false
         switch r {
@@ -167,7 +170,10 @@ final class Nav {
     }
 
     func returnTo(_ r: Route) {
-        if desk, case .chat = r { return open(r) }
+        if desk, case .chat = r {
+            open(r)
+            return
+        }
         comeForward()
         if !stacks.returnTo(r) { open(r) }
     }
@@ -326,7 +332,10 @@ extension Nav {
     }
 
     func togglePane() {
-        if paneShown { return pane = false }
+        if paneShown {
+            pane = false
+            return
+        }
         if tab != .projects, current.isEmpty, let first = offers[home] { stacks.current = [first] }
         pane = true
     }

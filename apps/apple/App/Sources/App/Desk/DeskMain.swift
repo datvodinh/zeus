@@ -10,8 +10,7 @@ struct DeskMain: View {
     @State private var way = Way()
 
     var body: some View {
-        let _ = way.turn(to: at)
-        page.modifier(Arrives(by: way.sign * 10)).id(key)
+        page.modifier(Arrives(by: way.turned(to: at).sign * 10)).id(key)
     }
 
     private var at: Int {
