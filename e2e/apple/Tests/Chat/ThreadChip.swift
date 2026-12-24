@@ -1,13 +1,8 @@
 import XCTest
 
 extension AppCase {
-    /// Opens a thread from its chip in the chat, as a person does: on a chip they can see, where it is now.
-    ///
-    /// XCTest taps the point it read a moment before, and reports a chip as hittable while it sits behind the status
-    /// line at the top of the feed. So a plain `chip.tap()` missed in two cases: the chip had scrolled under the
-    /// status line, and the feed moved between the read and the touch (the coordinator streaming, a new message).
-    /// This scrolls the chip into the feed, waits for it to rest, and taps again only when the chip moved under the
-    /// tap. A tap on a chip that stayed where it was and opened nothing still fails the test.
+    /// Opens a thread from its chip once the chip rests inside the feed, and taps again only when the chip moved under
+    /// the tap (the coordinator streaming, a new message). A tap on a still chip that opens nothing fails the test.
     func openThread(_ chip: XCUIElement, _ timeout: TimeInterval = 60, file: StaticString = #filePath, line: UInt = #line) {
         see(chip, timeout, file: file, line: line)
         let page = el("thread-feed")
@@ -24,14 +19,13 @@ extension AppCase {
         see(page, 30, file: file, line: line)
     }
 
-    /// The feed a person can see: under the status line, above the composer.
-    private func feedBand() -> ClosedRange<CGFloat> {
+    /// The feed a person can see: under the bar, above the message box or the question in its place.
+    func feedBand() -> ClosedRange<CGFloat> {
         let window = app.windows.firstMatch.frame
-        let marker = el("chat-feed")
-        let composer = el("composer")
-        let top = marker.exists ? marker.frame.minY : window.minY
-        let bottom = composer.exists ? composer.frame.minY : window.maxY
-        return top...max(top, bottom)
+        let bar = app.navigationBars.firstMatch
+        let dock = [el("composer"), asking()].first { $0.exists }
+        let top = bar.exists ? bar.frame.maxY : window.minY
+        return top...max(top, dock?.frame.minY ?? window.maxY)
     }
 
     /// Waits until the chip is inside the feed and has stopped moving (two reads the same); returns where it is.

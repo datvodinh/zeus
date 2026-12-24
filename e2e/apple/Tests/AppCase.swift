@@ -115,6 +115,11 @@ class AppCase: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", s, s)).firstMatch
     }
 
+    /// Words on the page, such as a message: its row's own id is a point in a corner, which no finger can hold.
+    func said(_ words: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+    }
+
     /// Whether the element is there to act on; false once the test has failed, without waiting.
     @discardableResult
     func see(_ e: XCUIElement, _ timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) -> Bool {

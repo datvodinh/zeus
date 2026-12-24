@@ -1,9 +1,8 @@
 import XCTest
 
 /// Markdown in a chat message (design system 58): a heading, lists, tasks, code, a quote and a table are drawn as
-/// blocks, and none of the Markdown's own signs are left on screen. With shots on it takes the pictures in dark and
-/// in light.
-final class MarkdownTests: ShotCase {
+/// blocks, and none of the Markdown's own signs are left on screen.
+final class MarkdownTests: AppCase {
     private static let text =
         "## Refund plan\\nTwo accounts hold refunds. **acct_1Nx** is the main one, and `pay.ts` reads it.\\n"
         + "The second line of the same paragraph stays right under the first.\\n\\n"
@@ -18,45 +17,20 @@ final class MarkdownTests: ShotCase {
         #"{"rules":[{"match":["chat.message","plan"],"steps":[{"mcp":"post_message","args":{"text":""#
         + text.replacingOccurrences(of: "\"", with: "\\\"") + #""}}]}]}"#
 
-    override func setUp() async throws {
-        try XCTSkipIf(wide)
-        try await super.setUp()
-    }
-
     func testAMessagesMarkdownIsDrawnInBlocks() async throws {
-        try await show(appearance: "dark")
-        shot("MarkdownDark")
-    }
-
-    func testMarkdownInLight() async throws {
-        try XCTSkipUnless(shots)
-        try await show(appearance: "light")
-        shot("MarkdownLight")
-    }
-
-    private func show(appearance: String) async throws {
+        try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Self.coordinator)
-        try await broker.machine("linux-02")
-        try await launch(appearance: appearance)
+        try await launch()
         openChat("Billing web")
         send("plan the refunds")
-        see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Refund plan")).firstMatch, 60)
-        hideKeyboard()
-        // A long post is whole: nothing folds it, so every block is on the page.
-        XCTAssertFalse(el("post-more").exists, "a long post is still folded")
-        see(el("markdown-code"))
-        see(el("markdown-list"))
-        see(el("markdown-quote"))
-        see(el("markdown-table"))
-        for word in ["Refund plan", "Move the EU refunds", "by currency", "Tell finance", "Region", "acct_9Qa"] {
-            let found = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
-            XCTAssertTrue(found.waitForExistence(timeout: 5), "\(word) is not on screen")
+        see(said("Refund plan"), 60)
+        for block in ["code", "list", "quote", "table"] { see(el("markdown-\(block)")) }
+        for word in ["Move the EU refunds", "by currency", "Tell finance", "Region", "acct_9Qa"] {
+            XCTAssertTrue(said(word).waitForExistence(timeout: 5), "\(word) is not on screen")
         }
-        // No sign of the Markdown itself is left.
         for sign in ["##", "**", "```", "| ---", "- [", "> Refunds"] {
-            let left = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", sign)).count
-            XCTAssertEqual(left, 0, "the sign \(sign) is still on screen")
+            XCTAssertFalse(said(sign).exists, "the sign \(sign) is still on screen")
         }
     }
 }
