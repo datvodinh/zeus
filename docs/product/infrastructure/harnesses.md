@@ -47,7 +47,7 @@ An adapter whose CLI lists its models also implements `Lister` (`Models(ctx, Spe
 starts the CLI signed in as a run would be and reads the list through the CLI's own protocol (see Model lists below).
 
 A machine reports the harnesses it has at hello: a binary found on `PATH` (or set with `-harness-bin name=path`), the
-script runner always, and the computer-use agent only when a sandbox sidecar is configured.
+script runner always, and the computer-use agent only while the computer offers desktops.
 
 ## The five CLIs
 

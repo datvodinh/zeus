@@ -1371,7 +1371,7 @@ pub struct Machine {
     /// What you set for it on its page. Unset for a daemon too old to take any.
     #[prost(message, optional, tag="31")]
     pub settings: ::core::option::Option<MachineSettingsState>,
-    /// Its daemon keeps the journals of its agents itself (v1.95): see AgentStay.
+    /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
     #[prost(bool, tag="32")]
     pub agents: bool,
 }
@@ -1440,13 +1440,13 @@ pub struct MachineSettings {
     /// The editor it offers you: code-server | openvscode-server | vscode | off. A name, never a command.
     #[prost(string, optional, tag="1")]
     pub editor: ::core::option::Option<::prost::alloc::string::String>,
-    /// Its agents may have desktops of their own. Not taken yet: refused with reason version.
+    /// Its agents may have desktops of their own. Unset is on where desktops_found.
     #[prost(bool, optional, tag="2")]
     pub desktops: ::core::option::Option<bool>,
     /// Close an agent's idle session after this many minutes: 5 | 10 | 30 | 60.
     #[prost(int32, optional, tag="3")]
     pub idle_minutes: ::core::option::Option<i32>,
-    /// The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
+    /// The checkouts threads may work in, replacing the ones it has. In a choice only path is read: the daemon says the repo.
     #[prost(message, optional, tag="4")]
     pub checkouts: ::core::option::Option<MachineCheckouts>,
 }
@@ -1483,7 +1483,7 @@ pub struct MachineSettingsState {
     /// Its daemon runs with -lock-settings: it takes none from the page.
     #[prost(bool, tag="6")]
     pub locked: bool,
-    /// Why a chosen setting does not hold, in the daemon's words, by the names in local.
+    /// Why a chosen setting does not hold, in the daemon's words, by the names in local; one checkout's by checkouts:<path>.
     #[prost(map="string, string", tag="7")]
     pub errors: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
     /// The broker has an address to show editors on; the broker fills it.
@@ -3486,7 +3486,7 @@ pub struct ApprovalAsk {
     pub run: ::prost::alloc::string::String,
     #[prost(message, optional, tag="2")]
     pub approval: ::core::option::Option<Approval>,
-    /// The question's id (v1.95): asked again with the same one, it is the same card.
+    /// The question's id (v1.96): asked again with the same one, it is the same card.
     #[prost(string, tag="3")]
     pub call: ::prost::alloc::string::String,
 }
@@ -4062,7 +4062,7 @@ pub struct RunAssigned {
     /// works in the project's repository. Empty: the checkout's own HEAD.
     #[prost(string, tag="11")]
     pub base_branch: ::prost::alloc::string::String,
-    /// Set, the run is a stay of an agent whose journal its computer keeps (v1.95); prompt and resume_session are empty.
+    /// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
     #[prost(message, optional, tag="12")]
     pub agent: ::core::option::Option<AgentStay>,
 }
@@ -4284,7 +4284,7 @@ pub struct AgentToolCall {
 pub struct AgentToolResult {
     #[prost(string, tag="1")]
     pub result_json: ::prost::alloc::string::String,
-    /// What the tool said no with, to a call that has an id (v1.95). A response that is an error itself says nothing of
+    /// What the tool said no with, to a call that has an id (v1.96). A response that is an error itself says nothing of
     /// such a call, and it is sent again.
     #[prost(string, tag="2")]
     pub refused: ::prost::alloc::string::String,

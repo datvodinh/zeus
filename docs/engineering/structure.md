@@ -310,7 +310,7 @@ version of a binary file for good, so one screenshot pass costs megabytes that n
 | --- | --- |
 | Apple app and widget resources (Mochi loops and posters, app icon, avatars, fonts) | `apps/apple/*/Resources/` |
 | Web app assets | `apps/pwa/app/src/assets/`, `apps/pwa/app/public/` |
-| Landing page screens and films | `apps/landing/public/` (the business page's own set in `public/business/`) |
+| Landing page screens, films and mascot pictures | `apps/landing/public/` (the business page's own set in `public/business/`, the mascot in `public/glass/`) |
 | Desktop app icons | `apps/pwa/desktop/src-tauri/icons/` |
 | Pictures the README shows | `docs/readme/` |
 

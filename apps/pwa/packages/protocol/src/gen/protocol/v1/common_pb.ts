@@ -758,7 +758,7 @@ export type Machine = Message<"protocol.v1.Machine"> & {
   settings?: MachineSettingsState | undefined;
 
   /**
-   * Its daemon keeps the journals of its agents itself (v1.95): see AgentStay.
+   * Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
    *
    * @generated from field: bool agents = 32;
    */
@@ -942,7 +942,7 @@ export type MachineSettings = Message<"protocol.v1.MachineSettings"> & {
   editor?: string | undefined;
 
   /**
-   * Its agents may have desktops of their own. Not taken yet: refused with reason version.
+   * Its agents may have desktops of their own. Unset is on where desktops_found.
    *
    * @generated from field: optional bool desktops = 2;
    */
@@ -956,7 +956,7 @@ export type MachineSettings = Message<"protocol.v1.MachineSettings"> & {
   idleMinutes?: number | undefined;
 
   /**
-   * The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
+   * The checkouts threads may work in, replacing the ones it has. In a choice only path is read: the daemon says the repo.
    *
    * @generated from field: protocol.v1.MachineCheckouts checkouts = 4;
    */
@@ -1058,7 +1058,7 @@ export type MachineSettingsState = Message<"protocol.v1.MachineSettingsState"> &
   locked: boolean;
 
   /**
-   * Why a chosen setting does not hold, in the daemon's words, by the names in local.
+   * Why a chosen setting does not hold, in the daemon's words, by the names in local; one checkout's by checkouts:<path>.
    *
    * @generated from field: map<string, string> errors = 7;
    */

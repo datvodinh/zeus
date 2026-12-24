@@ -65,7 +65,7 @@ message Rules {
 message ApprovalAsk {
   string run = 1;
   Approval approval = 2;
-  // The question's id (v1.95): asked again with the same one, it is the same card.
+  // The question's id (v1.96): asked again with the same one, it is the same card.
   string call = 3;
 }
 

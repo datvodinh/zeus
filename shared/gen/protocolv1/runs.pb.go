@@ -45,7 +45,7 @@ type RunAssigned struct {
 	// The branch of the thread's repository its work starts from: the project's integration branch when the thread
 	// works in the project's repository. Empty: the checkout's own HEAD.
 	BaseBranch string `protobuf:"bytes,11,opt,name=base_branch,json=baseBranch,proto3" json:"base_branch,omitempty"`
-	// Set, the run is a stay of an agent whose journal its computer keeps (v1.95); prompt and resume_session are empty.
+	// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
 	Agent         *AgentStay `protobuf:"bytes,12,opt,name=agent,proto3" json:"agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1317,7 +1317,7 @@ func (x *AgentToolCall) GetLine() uint64 {
 type AgentToolResult struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	ResultJson string                 `protobuf:"bytes,1,opt,name=result_json,json=resultJson,proto3" json:"result_json,omitempty"`
-	// What the tool said no with, to a call that has an id (v1.95). A response that is an error itself says nothing of
+	// What the tool said no with, to a call that has an id (v1.96). A response that is an error itself says nothing of
 	// such a call, and it is sent again.
 	Refused       string `protobuf:"bytes,2,opt,name=refused,proto3" json:"refused,omitempty"`
 	unknownFields protoimpl.UnknownFields

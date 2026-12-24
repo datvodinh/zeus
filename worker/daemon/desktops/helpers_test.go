@@ -131,7 +131,7 @@ func newWorld(t *testing.T, mode string) *world {
 		sandbox = []string{os.Args[0], fakeArg, mode, w.log}
 		host = []string{os.Args[0], fakeArg, mode, w.log, "host", "--display", ":0"}
 	}
-	w.set = New(sandbox, host, slog.New(slog.DiscardHandler), l)
+	w.set = New(func() []string { return sandbox }, host, slog.New(slog.DiscardHandler), l)
 	t.Cleanup(func() {
 		w.set.mu.Lock()
 		desks := make([]*Desktop, 0, len(w.set.desks))

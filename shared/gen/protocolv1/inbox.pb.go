@@ -478,7 +478,7 @@ type ApprovalAsk struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Run      string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	Approval *Approval              `protobuf:"bytes,2,opt,name=approval,proto3" json:"approval,omitempty"`
-	// The question's id (v1.95): asked again with the same one, it is the same card.
+	// The question's id (v1.96): asked again with the same one, it is the same card.
 	Call          string `protobuf:"bytes,3,opt,name=call,proto3" json:"call,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test, virtualPasskey } from "../../../support/stack.ts";
 
@@ -59,4 +63,39 @@ test("the idle time changes on the page and stays after a reload", async ({ app,
     .toBe(30);
   await app.reload();
   await expect(idle).toHaveValue("30");
+});
+
+test("agent desktops are on where they can run, and a checkout is added and removed", async ({
+  app,
+  broker,
+}) => {
+  await broker.project("Billing web");
+  const id = await broker.plainMachine("dev-box");
+  await app.goto(`${broker.url}/workers/${id}`);
+  const desktops = app.getByRole("switch", { name: "Agent Desktops" });
+  await expect(desktops).toHaveAttribute("aria-checked", "true");
+  await desktops.click();
+  await expect(desktops).toHaveAttribute("aria-checked", "false");
+
+  const folder = mkdtempSync(join(realpathSync(tmpdir()), "checkout-"));
+  execFileSync("git", ["init", "-q", folder]);
+  execFileSync("git", ["-C", folder, "remote", "add", "origin", "https://github.com/acme/docs.git"]);
+  // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
+  await broker.stepUp();
+  const add = async (path: string) => {
+    await app.getByTestId("checkout-add").click();
+    await app.getByTestId("checkout-path").fill(path);
+    await app.getByTestId("checkout-continue").click();
+  };
+  await add("src/web");
+  await expect(app.getByTestId("checkout-sheet")).toContainText("whole path");
+  await app.getByTestId("checkout-cancel").click();
+  await add(folder);
+  await add("/usr");
+  const rows = app.getByTestId("checkout");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "acme/docs" })).toContainText(folder);
+  await expect(rows.filter({ hasText: "/usr" })).toContainText(/another user|no git repository/);
+  await app.getByRole("button", { name: "Remove acme/docs" }).click();
+  await expect(rows).toHaveCount(1);
 });

@@ -91,7 +91,7 @@ export type RunAssigned = Message<"protocol.v1.RunAssigned"> & {
   baseBranch: string;
 
   /**
-   * Set, the run is a stay of an agent whose journal its computer keeps (v1.95); prompt and resume_session are empty.
+   * Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
    *
    * @generated from field: protocol.v1.AgentStay agent = 12;
    */
@@ -701,7 +701,7 @@ export type AgentToolResult = Message<"protocol.v1.AgentToolResult"> & {
   resultJson: string;
 
   /**
-   * What the tool said no with, to a call that has an id (v1.95). A response that is an error itself says nothing of
+   * What the tool said no with, to a call that has an id (v1.96). A response that is an error itself says nothing of
    * such a call, and it is sent again.
    *
    * @generated from field: string refused = 2;

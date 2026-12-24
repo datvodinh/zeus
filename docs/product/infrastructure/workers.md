@@ -8,7 +8,7 @@ The daemon on it keeps one connection to the broker and runs everything the work
 | Role | Takes | Needs |
 | --- | --- | --- |
 | `code` | Terminal agent work (`needs.kind: code`) | At least one harness CLI on `PATH`, or the script runner |
-| `computer` | Code work and computer-use work (`needs.kind: computer`) | Docker (for the Cua desktop) and a sandbox sidecar command (`-sidecar`) |
+| `computer` | Code work and computer-use work (`needs.kind: computer`) | Docker (for the Cua desktop) and the sandbox sidecar (`sandbox-sidecar`, or a command with `-sidecar`) |
 | `capability` | Only typed commands from its commands file; never agent sessions | A commands file (`-commands`) and the node's own credentials in its environment |
 | `coordinator` | Only coordinator turns; placement gives it no agent runs | The coordinator's host harness CLI on `PATH` |
 
@@ -62,10 +62,10 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | --- | --- |
 | `-state` (`DAEMON_STATE_DIR`) | State folder; default `<user config dir>/app-daemon` (`~/.config` on Linux, `~/Library/Application Support` on macOS, `%AppData%` on Windows) |
 | `-work` | Per-thread folders; default `<state>/work` |
-| `-repo name=path` | A checkout threads may work in (repeatable); reported to the broker and used for placement and worktrees. Not needed: a thread in a repository the computer has no checkout of works in the daemon's own clone of it |
+| `-repo name=path` | A checkout threads may work in (repeatable); with one, the checkouts given on the computer's page are not used; reported to the broker and used for placement and worktrees. Not needed: a thread in a repository the computer has no checkout of works in the daemon's own clone of it |
 | `-app name` | An app this computer can drive (repeatable); matched against `needs.apps` |
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
-| `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no `computer_*` tools for agents) |
+| `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; it wins over the choice on the computer's page. Without it the daemon uses `sandbox-sidecar` where it finds that and Docker or Podman; given empty, or with neither, the machine runs no desktops (no computer-use, no `computer_*` tools for agents) |
 | `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`). It wins over the choice on the computer's page; given empty, this computer opens no editor. It is a terminal on this computer. See [Settings](#settings) and [The editor](#the-editor) |
 | `-remote-helper`, `-remote-sunshine` (`DAEMON_REMOTE_HELPER`, `DAEMON_REMOTE_SUNSHINE`) | The capture helper and the encoder it starts: with them the computer offers a remote desktop, off until you turn it on with your passkey. No app shows it yet ([The remote desktop](desktops.md#the-remote-desktop)) |
 | `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [desktops.md](desktops.md#the-real-screen-linux) |
@@ -187,7 +187,9 @@ You set some of what a computer does from the apps, with no flag and no restart 
 | Setting | Values | Flag that wins over it |
 | --- | --- | --- |
 | Editor | `off`, or one the daemon found: `code-server`, `openvscode-server`, `vscode`. On needs your passkey | `-editor` |
+| Agent desktops | On or off; on where the daemon finds what they need, until you say otherwise | `-sidecar` |
 | Close idle sessions | After 5, 10, 30 or 60 minutes | `-idle` |
+| Checkouts | Folders on that computer. Adding one needs your passkey | `-repo` |
 
 The web app shows them on the computer's page ([apps.md](../apps.md)); the Apple apps do not yet
 ([worker-settings](../../projects/worker-settings/README.md) P4).
@@ -202,7 +204,16 @@ The web app shows them on the computer's page ([apps.md](../apps.md)); the Apple
 - **The computer has the last word.** A flag wins, and the row names it in `local`; `-lock-settings` takes nothing from
   the page. The broker refuses a change to either (`conflict`, reason `local` or `locked`), and one to a daemon too old
   to take settings (`unavailable`, reason `version`).
-- **Running agents go on.** A new idle time holds from the next time a session goes idle. Turning the editor off ends
+- **Desktops are on where they can run.** The daemon looks for the sidecar's program, `sandbox-sidecar`
+  (`uv tool install worker/sandbox` from a checkout of this repository), and asks Docker or Podman whether it answers:
+  the sidecar itself starts without one and fails at the first desktop. `desktops_found` says that both are there.
+- **A checkout is a folder, not a name.** The app sends the path; the daemon says which repository it is (`owner/name`
+  of its origin, or the folder's name without one). It must be the top folder of a git repository that the daemon's
+  user owns, given by its real path: not a home folder or one above it, a worktree, a link, or a folder the daemon
+  keeps its own files in, because a sandboxed script can read every checkout. Why one is refused is in `errors` under
+  `checkouts:<path>`. The first of two folders of one repository holds. With one `-repo` flag only the flags' count.
+- **Running agents go on.** One that has a desktop or works in a checkout keeps it to the end; the next takes the new
+  choice. A new idle time holds from the next time a session goes idle. Turning the editor off ends
   the open ones at once.
 
 ### The editor

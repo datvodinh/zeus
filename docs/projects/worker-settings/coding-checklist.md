@@ -13,7 +13,8 @@ with its date and a note on what was done, or why its shape changed.
 
 - [ ] S1 The service finds the editors by name and starts them. Before P1. 2026-12-23: code-server on Linux holds;
       VS Code on a Mac is not run, and waits for one.
-- [ ] S2 What says that desktops are found. Before P3.
+- [x] S2 What says that desktops are found. Before P3. 2026-12-24: not the sidecar alone; the daemon also asks Docker or
+      Podman.
 
 ## P1: the road, the editor and the idle time
 
@@ -37,10 +38,11 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P3: checkouts and agent desktops
 
-- [ ] P3.1 Daemon: a checkout's path is checked, the runner and the sandbox read the live list. Tests: T.15 to T.17.
-- [ ] P3.2 Daemon: desktops found, on by default, live. Tests: T.18.
-- [ ] P3.3 Broker and web: Checkouts, the desktops row. Tests: T.19, T.20.
-- [ ] P3.4 Docs of the phase and its `changes/` file.
+- [x] P3.1 Daemon: a checkout's path is checked, the runner and the sandbox read the live list. Tests: T.15 to T.17.
+- [x] P3.2 Daemon: desktops found, on by default, live. Tests: T.18.
+- [x] P3.3 Broker and web: Checkouts, the desktops row. Tests: T.19, T.20. 2026-12-24: one sheet takes the path and the passkey;
+      the worker says in the row why it refuses a folder, since only it can look.
+- [x] P3.4 Docs of the phase and its `changes/` file.
 
 ## P4: Apple
 

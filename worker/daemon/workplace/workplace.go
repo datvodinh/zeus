@@ -27,15 +27,17 @@ type Config struct {
 	Dir string
 	// WorkDir holds one folder per thread when the thread has no repo.
 	WorkDir string
-	// Repos are named checkouts the broker can place code threads in. A thread in a repository not named here
-	// works in this computer's own clone of it, under WorkDir/repos.
-	Repos map[string]string
+	// Repos are the named checkouts code threads may work in now; nil for none. A thread in a repository not named
+	// there works in this computer's own clone of it, under WorkDir/repos.
+	Repos func() map[string]string
 	// HarnessBins overrides harness executables.
 	HarnessBins map[string]string
 	// Self is the daemon executable, used for the hook and MCP helper subcommands.
 	Self string
-	// Sandboxes says this computer can boot sandbox desktops, HostScreen that agents may be lent its real screen.
-	Sandboxes, HostScreen bool
+	// Sandboxes says this computer boots sandbox desktops now; nil is never. HostScreen says that agents may be lent
+	// its real screen.
+	Sandboxes  func() bool
+	HostScreen bool
 	// Assets is a project's folder in the mounted bucket, "" while there is none.
 	Assets func(project string) string
 	// Stage puts a file an agent left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
@@ -60,6 +62,14 @@ type Places struct {
 // New has none yet.
 func New(cfg Config, log *slog.Logger, signIns *logins.Service, desks *desktops.Set, l *link.Link) *Places {
 	return &Places{cfg: cfg, log: log, logins: signIns, desks: desks, link: l}
+}
+
+// repos are the checkouts threads may work in now.
+func (d *Places) repos() map[string]string {
+	if d.cfg.Repos == nil {
+		return nil
+	}
+	return d.cfg.Repos()
 }
 
 func (d *Places) call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
@@ -120,7 +130,7 @@ func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
 	case strings.HasPrefix(a.Desktop, "host:") && d.cfg.HostScreen:
 		p.desk, p.host = d.desks.Get(a.Desktop, ""), true
 		p.desk.Lend(p.id)
-	case d.cfg.Sandboxes:
+	case d.cfg.Sandboxes != nil && d.cfg.Sandboxes():
 		p.desk = d.desks.Get("run:"+p.id, p.id)
 	}
 	d.mu.Lock()

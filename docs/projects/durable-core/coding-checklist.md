@@ -60,7 +60,7 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P4: threads on the new core
 
-- [x] P4.1 Wire: `AgentLine`, `AgentItem`, `RunLines`, `JournalGet`, ids on calls, the daemon's fact. Contract v1.95.
+- [x] P4.1 Wire: `AgentLine`, `AgentItem`, `RunLines`, `JournalGet`, ids on calls, the daemon's fact. Contract v1.96.
       2026-12-24.
 - [x] P4.2 The journal (`agents/disk`): `agents.db`, one file, on the disk first. SQLite written in Go, so there is
       nothing to install and it builds for all six platforms; the daemon grows from 33 to 38 MB. Tests: T.14, T.16, and

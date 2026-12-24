@@ -26,7 +26,7 @@ func cloned(t *testing.T) string {
 // worktree is the place of a thread on checkout, with its worktree made.
 func worktree(t *testing.T, checkout, base string) *Place {
 	t.Helper()
-	d := &Places{log: slog.New(slog.DiscardHandler), cfg: Config{WorkDir: filepath.Join(t.TempDir(), "work"), Repos: map[string]string{"web": checkout}}}
+	d := &Places{log: slog.New(slog.DiscardHandler), cfg: Config{WorkDir: filepath.Join(t.TempDir(), "work"), Repos: fixed(map[string]string{"web": checkout})}}
 	a := assigned("r1", "codex")
 	a.Thread.Needs = &pb.Needs{Repo: "web"}
 	a.BaseBranch = base

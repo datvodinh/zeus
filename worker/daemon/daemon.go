@@ -145,12 +145,12 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
 	d.settings = d.newSettings()
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
-	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, d.Link)
+	d.desks = desktops.New(d.settings.Sidecar, cfg.HostScreenCmd, log, d.Link)
 	d.mount = d.newMount()
 	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
 	d.places = workplace.New(workplace.Config{
-		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
-		Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
+		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: d.settings.Checkouts, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
+		Sandboxes: func() bool { return len(d.settings.Sidecar()) > 0 }, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
 	}, log, d.logins, d.desks, d.Link)
 	onTurn := func(thread string) { d.editors.TurnChanged(thread) }
 	d.agents = agents.New(agents.Config{Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
@@ -171,13 +171,6 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.remote = d.newRemote()
 	d.snaps = d.newSnapshots()
 	return d, nil
-}
-
-// Facts describes this machine to the broker, with what is left to finish on it.
-func (d *Daemon) Facts() *pb.Machine {
-	m := Facts(d.cfg)
-	m.Setup, m.Settings, m.Editor = d.setup.now(), d.settings.State(), d.editors.Available()
-	return m
 }
 
 // Facts is shared by pairing and hello.
@@ -236,7 +229,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer d.snaps.Off()
 	// How busy the computer is, read apart from the heartbeats that carry it.
 	go hardware.Watch(ctx, 10*time.Second)
-	go d.logins.WatchFound(ctx, d.Facts().Harnesses, d.cfg.SignInLook)
+	go d.logins.WatchFound(ctx, func() []string { return d.Facts().Harnesses }, d.cfg.SignInLook)
 	d.setup.look(d.cfg)
 	go d.setup.watch(ctx, d.cfg, time.Hour)
 	go d.settings.Watch(ctx, time.Hour)

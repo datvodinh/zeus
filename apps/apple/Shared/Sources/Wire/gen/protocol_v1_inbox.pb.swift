@@ -180,7 +180,7 @@ public nonisolated struct Protocol_V1_ApprovalAsk: Sendable {
   /// Clears the value of `approval`. Subsequent reads from it will return its default value.
   public mutating func clearApproval() {self._approval = nil}
 
-  /// The question's id (v1.95): asked again with the same one, it is the same card.
+  /// The question's id (v1.96): asked again with the same one, it is the same card.
   public var call: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

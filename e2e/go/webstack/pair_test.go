@@ -32,8 +32,8 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 			HostScreen bool `json:"hostScreen"`
 			// Editor starts the daemon with the stand-in for an editor's server.
 			Editor bool `json:"editor"`
-			// FindsEditors installs the stand-ins on the computer and starts the daemon with no flag of a setting.
-			FindsEditors bool `json:"findsEditors"`
+			// FindsTools installs the stand-ins and the sidecar on the computer and starts the daemon with no flag of a setting.
+			FindsTools bool `json:"findsTools"`
 			// RealEditor starts it with the editor server E2E_REAL_EDITOR names, e.g. VS Code's own.
 			RealEditor bool `json:"realEditor"`
 		}
@@ -62,9 +62,9 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 		if in.Editor {
 			o.Args = []string{"-editor", stack.Bin(ws.t, "openvscode-server")}
 		}
-		if in.FindsEditors {
-			o.ExtraEnv = append(o.ExtraEnv, stack.EditorsOnPath(ws.t))
-			o.NoIdleFlag = true
+		if in.FindsTools {
+			o.ExtraEnv = append(o.ExtraEnv, stack.EditorsOnPath(ws.t)+string(os.PathListSeparator)+strings.TrimPrefix(stack.SidecarOnPath(ws.t), "PATH="))
+			o.NoIdleFlag, o.NoSidecarFlag = true, true
 		}
 		if in.RealEditor {
 			o.Args = []string{"-editor", os.Getenv("E2E_REAL_EDITOR")}

@@ -14,7 +14,7 @@ code.
   back as long as the old one is there.
 - **The seam stays.** The project side and a computer keep talking in runs (`RunAssigned`, `RunInput`, `RunFinish`,
   `Heartbeat.runs`). Additions only, so an older daemon and an older broker go on working. Contract numbers are taken
-  at the merge: P4 has v1.95.
+  at the merge: P4 has v1.96.
 - **Every computer.** Linux, macOS and Windows. What was not run on one is said so, here and in
   [gaps.md](../../engineering/gaps.md).
 - **No secret on disk that is not there today.** The keeper gets the program's environment, its keys and what to hide
@@ -229,7 +229,7 @@ question that is asked again):
 | `agent_calls` | The calls that an agent still wants, with their answers, so that one sent again is not carried out again. They outlive a stay |
 | `approvals.calls` | The questions that wait on a card, by their ids |
 
-The wire (contract v1.95):
+The wire (contract v1.96):
 
 | Message | What for |
 | --- | --- |

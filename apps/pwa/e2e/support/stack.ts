@@ -287,9 +287,9 @@ export class Broker {
     return this.pairExtra(name, scenario, { editor: true }, ["claude-code"]);
   }
 
-  /** Pairs and approves a machine that has editors installed (stand-ins) and whose daemon holds no setting by a flag. */
+  /** Pairs and approves a machine that has editors and the sidecar installed (stand-ins) and whose daemon holds no setting by a flag. */
   async plainMachine(name: string, scenario = '{"rules":[]}'): Promise<string> {
-    return this.pairExtra(name, scenario, { findsEditors: true }, ["claude-code"]);
+    return this.pairExtra(name, scenario, { findsTools: true }, ["claude-code"]);
   }
 
   /** Pairs and approves a machine whose daemon runs the real editor server `E2E_REAL_EDITOR` names. */

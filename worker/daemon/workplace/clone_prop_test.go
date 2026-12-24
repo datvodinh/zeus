@@ -31,7 +31,7 @@ func TestAThreadInARepositoryAlwaysWorksInACheckoutOfIt(t *testing.T) {
 			if other {
 				repos["acme/docs"] = t.TempDir()
 			}
-			computers[[2]bool{own, other}] = newPlaces(t, remoteAt(origin), Config{Repos: repos})
+			computers[[2]bool{own, other}] = newPlaces(t, remoteAt(origin), Config{Repos: fixed(repos)})
 		}
 	}
 	n := 0

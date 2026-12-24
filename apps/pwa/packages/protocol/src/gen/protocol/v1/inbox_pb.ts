@@ -242,7 +242,7 @@ export type ApprovalAsk = Message<"protocol.v1.ApprovalAsk"> & {
   approval?: Approval | undefined;
 
   /**
-   * The question's id (v1.95): asked again with the same one, it is the same card.
+   * The question's id (v1.96): asked again with the same one, it is the same card.
    *
    * @generated from field: string call = 3;
    */

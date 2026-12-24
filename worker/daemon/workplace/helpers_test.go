@@ -32,6 +32,11 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+// fixed are checkouts that never change.
+func fixed(repos map[string]string) func() map[string]string {
+	return func() map[string]string { return repos }
+}
+
 // newPlaces are those of a computer linked to b, with its state and work under a temp folder. Desktops boot with
 // sidecarCmd.
 func newPlaces(t *testing.T, b *linktest.Broker, cfg Config, sidecarCmd ...string) *Places {
@@ -48,7 +53,7 @@ func newPlaces(t *testing.T, b *linktest.Broker, cfg Config, sidecarCmd ...strin
 		cfg.Self = "/opt/daemon/daemon"
 	}
 	log := slog.New(slog.DiscardHandler)
-	return New(cfg, log, logins.New(cfg.Dir, cfg.HarnessBins, log, l), desktops.New(sidecarCmd, nil, log, l), l)
+	return New(cfg, log, logins.New(cfg.Dir, cfg.HarnessBins, log, l), desktops.New(func() []string { return sidecarCmd }, nil, log, l), l)
 }
 
 // shown is what a place adds to its thread.

@@ -108,7 +108,7 @@ func (p *Place) jail() doors.Jail {
 	h := p.a.Run.Harness
 	switch {
 	case p.a.Sandbox:
-		show := slices.Collect(maps.Values(p.d.cfg.Repos))
+		show := slices.Collect(maps.Values(p.d.repos()))
 		if p.src != "" {
 			// A worktree's .git points into the checkout it came from, which may be this computer's own clone.
 			show = append(show, p.src)

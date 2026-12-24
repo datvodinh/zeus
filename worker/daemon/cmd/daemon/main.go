@@ -91,11 +91,11 @@ func main() {
 	fs := flag.NewFlagSet(sub, flag.ExitOnError)
 	state := fs.String("state", defaultState(), "state directory (machine key, certificate)")
 	var repos, apps, bins multi
-	fs.Var(&repos, "repo", "name=path of a checkout threads may work in (repeatable)")
+	fs.Var(&repos, "repo", "name=path of a checkout threads may work in (repeatable; with one, those on this computer's page are not used)")
 	fs.Var(&apps, "app", "an app this computer can drive (repeatable)")
 	fs.Var(&bins, "harness-bin", "harness=path overriding a harness executable (repeatable)")
 	work := fs.String("work", "", "folder for per-thread work (default <state>/work)")
-	sidecarCmd := fs.String("sidecar", os.Getenv("DAEMON_SIDECAR"), "command that starts the sandbox sidecar")
+	sidecarCmd := fs.String("sidecar", os.Getenv("DAEMON_SIDECAR"), "command that starts the sandbox sidecar (unset: sandbox-sidecar where it is installed with Docker or Podman, and its owner did not turn desktops off on this computer's page; empty: no desktops)")
 	hostScreen := fs.String("host-screen", os.Getenv("DAEMON_HOST_SCREEN"), "command that starts the sidecar on this computer's real screen, e.g. sandbox-sidecar host --display :0 (off unless set)")
 	remoteHelper := fs.String("remote-helper", os.Getenv("DAEMON_REMOTE_HELPER"), "the capture helper for the remote desktop (off unless set; macOS and Windows)")
 	remoteSunshine := fs.String("remote-sunshine", os.Getenv("DAEMON_REMOTE_SUNSHINE"), "the encoder the capture helper starts (the Sunshine fork)")
@@ -123,6 +123,7 @@ func main() {
 		}
 		fs.Visit(func(f *flag.Flag) {
 			c.Local.EditorSet = c.Local.EditorSet || f.Name == "editor"
+			c.Local.SidecarSet = c.Local.SidecarSet || f.Name == "sidecar"
 			c.Local.IdleSet = c.Local.IdleSet || f.Name == "idle"
 		})
 		if *commands != "" {

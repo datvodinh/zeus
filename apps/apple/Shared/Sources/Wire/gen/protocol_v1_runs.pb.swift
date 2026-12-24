@@ -104,7 +104,7 @@ public nonisolated struct Protocol_V1_RunAssigned: @unchecked Sendable {
     set {_uniqueStorage()._baseBranch = newValue}
   }
 
-  /// Set, the run is a stay of an agent whose journal its computer keeps (v1.95); prompt and resume_session are empty.
+  /// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
   public var agent: Protocol_V1_AgentStay {
     get {_storage._agent ?? Protocol_V1_AgentStay()}
     set {_uniqueStorage()._agent = newValue}
@@ -485,7 +485,7 @@ public nonisolated struct Protocol_V1_AgentToolResult: Sendable {
 
   public var resultJson: String = String()
 
-  /// What the tool said no with, to a call that has an id (v1.95). A response that is an error itself says nothing of
+  /// What the tool said no with, to a call that has an id (v1.96). A response that is an error itself says nothing of
   /// such a call, and it is sent again.
   public var refused: String = String()
 
