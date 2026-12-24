@@ -14,6 +14,7 @@ import (
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
+	"example.com/app/worker/daemon/harness"
 )
 
 // wait is something that a program asked for: it goes on when there is an answer, however many daemons later.
@@ -108,6 +109,17 @@ func (p *program) Tool(ctx context.Context, name string, args json.RawMessage) t
 		return toolsock.Response{Error: cmp.Or(a.Text, "it failed")}
 	}
 	return toolsock.Response{Text: a.Text, Image: a.Image}
+}
+
+// call is Tool for a harness that runs in here.
+func (p *program) call(ctx context.Context, name string, args json.RawMessage) (harness.ToolResult, error) {
+	res := p.Tool(ctx, name, args)
+	if res.Error != "" {
+		return harness.ToolResult{}, errors.New(res.Error)
+	}
+	out := harness.ToolResult{Text: res.Text, Image: res.Image}
+	_, _ = fmt.Sscanf(res.Text, "screen %dx%d", &out.Width, &out.Height)
+	return out, nil
 }
 
 // pushes passes on what git sends to the push gate. The daemon may be away for a moment.

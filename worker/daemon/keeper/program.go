@@ -108,7 +108,7 @@ func (p *program) open(o *agent.Order, op *Opening) error {
 	maps.Copy(env, op.Env)
 	spec := harness.Spec{
 		Binary: op.Binary, Cwd: op.Cwd, Model: o.Model, Resume: o.Session, SystemPrompt: op.Brief, Env: env, HomeDir: op.Home,
-		AllowedTools: op.Tools, Timeout: op.Timeout,
+		AllowedTools: op.Tools, Timeout: op.Timeout, Tools: op.Offers, Call: p.call,
 	}
 	if group != nil {
 		spec.Group = group.File()

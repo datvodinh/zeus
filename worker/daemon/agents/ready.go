@@ -239,7 +239,7 @@ func (l *life) program(ctx context.Context, o *agent.Order) (*keeper.Opening, er
 	return &keeper.Opening{
 		Self: l.s.cfg.Self, Environ: os.Environ(), Binary: p.Binary, Cwd: l.place.Cwd(), Home: p.Home,
 		Brief: agent.Standing + "\n\n" + p.Brief, Env: p.Env, Timeout: p.Timeout, Computer: l.place.Desk(),
-		Jail: c.Jail, Given: c.Given, File: c.File, Only: c.Only, Tools: p.Allowed, Push: gatePath(l.s.cfg.Dir),
+		Jail: c.Jail, Given: c.Given, File: c.File, Only: c.Only, Tools: p.Allowed, Offers: p.Tools, Push: gatePath(l.s.cfg.Dir),
 	}, nil
 }
 
