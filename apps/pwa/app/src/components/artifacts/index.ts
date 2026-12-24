@@ -4,4 +4,4 @@ export * from "./kinds/index.ts";
 export { openPage, usePage, useText } from "./load.ts";
 export { markSeen, useUnseen } from "./seen.ts";
 export { ArtifactThumb } from "./Thumb.tsx";
-export { artifactPath, bundlePath, fileURL, kindWord, pictures } from "./words.ts";
+export { artifactPath, bundlePath, fileURL, pictures } from "./words.ts";

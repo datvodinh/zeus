@@ -4,10 +4,6 @@ import { rawURL } from "./words.ts";
 const MOST = 64 * 1024;
 const kept = new Map<string, Promise<string>>();
 
-export function resetPeeks() {
-  kept.clear();
-}
-
 async function read(project: string, path: string): Promise<string> {
   const r = await fetch(rawURL(project, path));
   if (!r.ok) throw new Error(String(r.status));

@@ -2,7 +2,6 @@
 type Listener = (e: MediaQueryListEvent) => void;
 
 let width = 390;
-let dark = false;
 const lists = new Map<string, Set<Listener>>();
 
 function matches(query: string): boolean {
@@ -10,7 +9,7 @@ function matches(query: string): boolean {
   const max = /max-width:\s*(\d+)px/.exec(query);
   if (min) return width >= Number(min[1]);
   if (max) return width <= Number(max[1]);
-  if (query.includes("prefers-color-scheme: dark")) return dark;
+  if (query.includes("prefers-color-scheme: dark")) return false;
   return false;
 }
 
@@ -43,13 +42,6 @@ function announce() {
 /** The window's width as the app's media queries see it: 390 is a phone, 1200 the wide window. */
 export function setWindowWidth(px: number): void {
   width = px;
-  window.matchMedia = mediaQuery;
-  announce();
-}
-
-/** Whether the system asks for the dark appearance. */
-export function setSystemDark(on: boolean): void {
-  dark = on;
   window.matchMedia = mediaQuery;
   announce();
 }

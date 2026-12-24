@@ -3,7 +3,6 @@ import { nice } from "../../lib/format.ts";
 
 export const ALLOW_ONCE = 0;
 export const ALWAYS_ALLOW = 1;
-export const DONT_ALLOW = 2;
 
 export type From = "chat" | "inbox" | "thread";
 

@@ -26,5 +26,3 @@ export function usePairing() {
   const fingerprint = (p && fleet.machines.find((m) => m.id === p.machine)?.fingerprint) || "";
   return { pair, stage, progress: p, machine, fleet, fingerprint };
 }
-
-export type Pairing = ReturnType<typeof usePairing>;

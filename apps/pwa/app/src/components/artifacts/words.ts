@@ -1,17 +1,5 @@
 import type { ArtifactVm } from "@app/client";
 
-const kinds: Record<string, string> = {
-  doc: "Doc",
-  html: "Page",
-  deck: "Deck",
-  table: "Table",
-  chart: "Chart",
-  diagram: "Diagram",
-  media: "Media",
-};
-
-export const kindWord = (kind: string) => kinds[kind] ?? "Doc";
-
 export const artifactPath = (project: string, name: string) =>
   `/p/${encodeURIComponent(project)}/artifacts/${encodeURIComponent(name)}`;
 
