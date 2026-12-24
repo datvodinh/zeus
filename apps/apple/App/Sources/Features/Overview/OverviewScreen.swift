@@ -39,7 +39,7 @@ private struct OverviewBar: ViewModifier {
 
     func body(content: Content) -> some View {
         if place == .pane {
-            content.modifier(SegmentBar(id: "overview", options: options, selection: $tab) { plus })
+            content.modifier(SegmentBar(id: "overview", options: options, selection: Binding(get: { tab }, set: { HitLogs.say("tab \($0)"); tab = $0 })) { plus })
         } else {
             content
                 .lowBar { Segments("overview", place: .low, options: options, selection: $tab).frame(maxWidth: 480) }
@@ -54,7 +54,9 @@ private struct OverviewBar: ViewModifier {
         switch tab {
         case .threads:
             Button {
+                HitLogs.say("plus pressed")
                 nav.open(.newThread(project.id))
+                HitLogs.say("pages \(nav.current.map { "\($0)".prefix(24) })")
             } label: {
                 Image(systemName: "plus")
             }

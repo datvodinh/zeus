@@ -92,6 +92,7 @@
                         }
                         .onEnded { _ in began = nil }
                 )
+                .onTapGesture(count: 2) { keep(nav.paneWide ? DeskColumns.mac.paneWide : DeskColumns.mac.pane) }
                 .offset(x: -4)
                 .accessibilityHidden(true)
         }

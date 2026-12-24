@@ -4,6 +4,7 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var paneRoom: CGFloat = 380
     @Entry var titleRoom: CGFloat = 360
+    @Entry var paneArrives = false
 }
 
 struct PaneRow<Title: View, Buttons: View>: View {
@@ -51,6 +52,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
         var body: some ToolbarContent {
             ToolbarItem(placement: .primaryAction) {
                 PaneRow(room: room, end: toggles ? 32 : 0, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
+                    .modifier(WithThePane(by: room))
                     .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon(on: true)) } }
                     .padding(.trailing, 8)
                     .frame(width: room, height: 40)
@@ -60,6 +62,18 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     .modifier(Dims())
             }
             .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    private struct WithThePane: ViewModifier {
+        @Environment(\.paneArrives) private var arrives
+        @State private var here = false
+        let by: CGFloat
+
+        func body(content: Content) -> some View {
+            content
+                .animation(.travel) { $0.offset(x: here || !arrives ? 0 : by) }
+                .onAppear { here = true }
         }
     }
 

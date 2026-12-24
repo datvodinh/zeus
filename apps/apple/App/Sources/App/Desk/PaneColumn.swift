@@ -41,6 +41,8 @@ private struct PanePages: View {
             ForEach(layers) { layer in
                 let under = layer.id != layers.last?.id
                 RouteView(route: layer.route)
+                    .onAppear { HitLogs.say("on \(layer.id.prefix(30))") }
+                    .onDisappear { HitLogs.say("gone \(layer.id.prefix(30))") }
                     .offset(x: under ? -24 : 0)
                     .opacity(under ? 0 : 1)
                     .allowsHitTesting(!under)
@@ -50,6 +52,7 @@ private struct PanePages: View {
             }
         }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
+        .environment(\.paneArrives, !stands)
         .modifier(Arrives(by: 0))
         .id(nav.home)
         .task(id: nav.paneShown) {
@@ -69,6 +72,24 @@ private struct Deeper: Transition {
             .offset(x: phase.isIdentity ? 0 : by)
             .opacity(phase.isIdentity ? 1 : 0)
             .allowsHitTesting(phase.isIdentity)
+            .accessibilityHidden(true, isEnabled: !phase.isIdentity && (HitLogs.kind == 1 || HitLogs.kind == 3))
             .transformEnvironment(\.covered) { if !phase.isIdentity { $0 = true } }
+    }
+}
+
+@MainActor
+enum HitLogs {
+    static var kind: Int {
+        #if os(iOS)
+            HitLog.kind
+        #else
+            0
+        #endif
+    }
+
+    static func say(_ s: String) {
+        #if os(iOS)
+            HitLog.shared.say(s)
+        #endif
     }
 }

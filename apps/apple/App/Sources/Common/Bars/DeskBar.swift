@@ -10,6 +10,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     @Environment(\.barHost) private var host
     @Environment(\.deskTop) private var top
     @Environment(\.paneRoom) private var room
+    @Environment(\.covered) private var covered
     @Environment(Nav.self) private var nav
     var back: (() -> Void)?
     let hasButtons: Bool
@@ -21,7 +22,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .top, spacing: 0) {
-                row.padding(.top, top)
+                row.id(HitLogs.kind >= 2 && covered).transition(.identity).padding(.top, top)
                     .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
                     .background(alignment: .top) { TopShade(above: place == .page ? top - 8 : top) }
             }

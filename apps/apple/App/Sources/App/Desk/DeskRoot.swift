@@ -36,6 +36,9 @@ struct DeskRoot: View {
             .modifier(RootSheets())
             .modifier(DeskWindow())
             .region("mac-window")
+            #if os(iOS)
+                .overlay(alignment: .bottomLeading) { HitProbe().frame(width: 2, height: 2) }
+            #endif
             .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
 
