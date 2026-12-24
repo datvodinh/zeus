@@ -116,7 +116,7 @@ func TestAHarnessThatDies(t *testing.T) {
 	if tc := kit.ToolBy(y.app, th.Id, "Bash"); tc.GetStatus() != "failed" {
 		t.Errorf("the step that it died of is %q", tc.GetStatus())
 	}
-	if last := y.prompts()[1]; !strings.Contains(last, "signal: killed") {
+	if last := y.prompts()[1]; !strings.Contains(last, "because the program stopped (") {
 		t.Errorf("the next one is told %q", last)
 	}
 	starts := kit.Calls(y.box.Calls(), "start")
