@@ -4110,6 +4110,9 @@ pub struct AgentItem {
     /// do "model": the model from the next turn on.
     #[prost(string, tag="6")]
     pub model: ::prost::alloc::string::String,
+    /// What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+    #[prost(string, tag="7")]
+    pub context: ::prost::alloc::string::String,
 }
 /// AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
 /// computer that has the agent.

@@ -254,7 +254,9 @@ type AgentItem struct {
 	// The running turn stops first.
 	Now bool `protobuf:"varint,5,opt,name=now,proto3" json:"now,omitempty"`
 	// do "model": the model from the next turn on.
-	Model         string `protobuf:"bytes,6,opt,name=model,proto3" json:"model,omitempty"`
+	Model string `protobuf:"bytes,6,opt,name=model,proto3" json:"model,omitempty"`
+	// What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+	Context       string `protobuf:"bytes,7,opt,name=context,proto3" json:"context,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -327,6 +329,13 @@ func (x *AgentItem) GetNow() bool {
 func (x *AgentItem) GetModel() string {
 	if x != nil {
 		return x.Model
+	}
+	return ""
+}
+
+func (x *AgentItem) GetContext() string {
+	if x != nil {
+		return x.Context
 	}
 	return ""
 }
@@ -1433,14 +1442,15 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\x05items\x18\x02 \x03(\v2\x16.protocol.v1.AgentItemR\x05items\x12\x12\n" +
 	"\x04wake\x18\x03 \x01(\tR\x04wake\x12\x18\n" +
 	"\acontext\x18\x04 \x01(\tR\acontext\x12\x18\n" +
-	"\asession\x18\x05 \x01(\tR\asession\"{\n" +
+	"\asession\x18\x05 \x01(\tR\asession\"\x95\x01\n" +
 	"\tAgentItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
 	"\x02do\x18\x02 \x01(\tR\x02do\x12\x12\n" +
 	"\x04from\x18\x03 \x01(\tR\x04from\x12\x12\n" +
 	"\x04text\x18\x04 \x01(\tR\x04text\x12\x10\n" +
 	"\x03now\x18\x05 \x01(\bR\x03now\x12\x14\n" +
-	"\x05model\x18\x06 \x01(\tR\x05model\"\xc5\x01\n" +
+	"\x05model\x18\x06 \x01(\tR\x05model\x12\x18\n" +
+	"\acontext\x18\a \x01(\tR\acontext\"\xc5\x01\n" +
 	"\tAgentLine\x12\f\n" +
 	"\x01n\x18\x01 \x01(\x04R\x01n\x12\x10\n" +
 	"\x03run\x18\x02 \x01(\tR\x03run\x12.\n" +

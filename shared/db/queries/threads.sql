@@ -93,10 +93,7 @@ ORDER BY created_at DESC LIMIT 1;
 SELECT * FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1;
 
 -- name: ActiveRunsOnMachine :many
-SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off');
-
--- name: ActiveRunsOnMachines :many
-SELECT * FROM runs WHERE machine_id = ANY(sqlc.arg(machines)::text[]) AND state IN ('queued', 'starting', 'running', 'handing_off') ORDER BY created_at;
+SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off') ORDER BY created_at;
 
 -- name: LastRunAtOnMachine :one
 -- When the machine's latest agent run or scheduled script ended (or started, while it runs); the epoch when it never ran one.
@@ -155,6 +152,16 @@ WHERE id = $1 AND state IN ('working', 'needs_you', 'review_ready') RETURNING *;
 -- name: CountOpenStarted :one
 -- Threads a thread started that are still open (not done or failed).
 SELECT count(*)::int FROM threads WHERE parent_id = $1 AND state NOT IN ('done', 'failed');
+
+-- name: ThreadsNow :many
+-- How a project's threads stand: each with the run that it has or had last, and when that last showed something.
+SELECT sqlc.embed(t), coalesce(r.state, '')::text AS run_state, coalesce(r.machine_id, '')::text AS machine,
+  coalesce(m.name, '')::text AS machine_name, coalesce(e.ts, r.created_at, t.created_at)::timestamptz AS sign
+FROM threads t
+LEFT JOIN LATERAL (SELECT id, state, machine_id, created_at FROM runs WHERE runs.thread_id = t.id ORDER BY created_at DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT ts FROM events WHERE stream = 'thread:' || t.id AND events.id LIKE r.id || ':%' ORDER BY seq DESC LIMIT 1) e ON true
+LEFT JOIN machines m ON m.id = r.machine_id
+WHERE t.project_id = $1 AND t.harness <> 'script' ORDER BY t.updated_at DESC;
 
 -- name: ListThreadTrees :many
 -- A project's threads with the computer of each one's latest run, where its work folder is: the editor's trees.

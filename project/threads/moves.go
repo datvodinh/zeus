@@ -112,32 +112,36 @@ func (s *Hub) replace(ctx context.Context, thread string, is func(store.Thread) 
 	}
 }
 
-// MoveRunsOff re-places every active run of these machines from its last checkpoint.
-func (s *Hub) MoveRunsOff(ctx context.Context, reason string, machines ...string) {
-	runs, err := s.q.ActiveRunsOnMachines(ctx, machines)
+// MoveRunsOff ends every active run of a machine, and places its thread on another one from its last checkpoint if it has
+// something to do. Those threads it returns.
+func (s *Hub) MoveRunsOff(ctx context.Context, machine, reason string) (went []store.Thread) {
+	runs, err := s.q.ActiveRunsOnMachine(ctx, pgval.PText(machine))
 	if err != nil {
-		return
+		return nil
 	}
 	for _, r := range runs {
-		s.MoveRun(ctx, r, reason)
+		if t := s.MoveRun(ctx, r, reason); t != nil {
+			went = append(went, *t)
+		}
 	}
+	return went
 }
 
-// MoveRun ends a run and places its thread on another computer, if it has something to do.
-func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
+// MoveRun ends a run and places its thread on another computer, if it has something to do. That thread it returns.
+func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) *store.Thread {
 	free := s.alone(r.ThreadID)
 	defer free()
-	s.move(ctx, r.ID, reason)
+	return s.move(ctx, r.ID, reason)
 }
 
-func (s *Hub) move(ctx context.Context, run, reason string) {
+func (s *Hub) move(ctx context.Context, run, reason string) *store.Thread {
 	r, err := s.q.GetRun(ctx, run)
 	if err != nil || isOver(r) {
-		return
+		return nil
 	}
 	t, err := s.q.GetThread(ctx, r.ThreadID)
 	if err != nil {
-		return
+		return nil
 	}
 	from := r
 	from.State = "handing_off" // so the apps show it, and no record says it: the one who moves it may be stopped
@@ -150,7 +154,7 @@ func (s *Hub) move(ctx context.Context, run, reason string) {
 	}
 	r2, err := s.SetRunState(ctx, r.ID, state)
 	if err != nil {
-		return
+		return nil
 	}
 	if r.Core == durable {
 		// A computer that is there brings the rest of its agent's work, and the next run waits for that (give).
@@ -160,7 +164,7 @@ func (s *Hub) move(ctx context.Context, run, reason string) {
 		// Between turns there is nothing to carry on with now: the run closes, and the next message starts the thread
 		// on another computer from its last checkpoint.
 		s.emitRun(ctx, r2, s.MachineName(ctx, pgval.Text(r2.MachineID)))
-		return
+		return nil
 	}
 	prompt := from.Prompt
 	if prompt == "" {
@@ -177,11 +181,12 @@ func (s *Hub) move(ctx context.Context, run, reason string) {
 	s.place(ctx, t, []string{pgval.Text(r.MachineID)}, prompt)
 	to, err := s.q.ActiveRunForThread(ctx, t.ID)
 	if err != nil {
-		return
+		return &t
 	}
 	toM, _ := s.q.GetMachine(ctx, pgval.Text(to.MachineID))
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "move:" + r.ID, Body: &pb.StreamEvent_RunMoved{RunMoved: &pb.RunMoved{From: RunPB(from, fromM.Name), To: RunPB(to, toM.Name), Reason: reason}}})
 	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Title + " moved to another computer, nothing lost"}}})
+	return &t
 }
 
 // bringsFor is how long a thread's next run waits at most for the computer that had its agent.

@@ -95,10 +95,6 @@ func TestEveryPlainAnswerComesBackAsTheControlSideGaveIt(t *testing.T) {
 	if v := c.MachineView(ctx, store.Machine{ID: "m1", Name: "mac"}); v.Id != "m1" || v.Name != "view of mac" {
 		t.Fatalf("MachineView = %v", v)
 	}
-	ms, err := c.Machines(ctx)
-	if err != nil || len(ms) != 2 || ms[1].Id != "m2" {
-		t.Fatalf("Machines = %v, %v", ms, err)
-	}
 	ps, err := c.Projects(ctx)
 	if err != nil || len(ps) != 1 || ps[0] != (seam.ProjectName{ID: "p1", Name: "One"}) {
 		t.Fatalf("Projects = %v, %v", ps, err)
@@ -138,9 +134,9 @@ func TestErrorsCrossAsTheSameSentinel(t *testing.T) {
 			t.Parallel()
 			s := newSide(t)
 			s.err = tc.err
-			_, err := s.client.Machines(ctx)
+			_, err := s.client.Projects(ctx)
 			if !tc.check(err) {
-				t.Fatalf("Machines = %v", err)
+				t.Fatalf("Projects = %v", err)
 			}
 			if err := s.client.On("o/r", "tok").Merge(ctx, 1, "abc"); !tc.check(err) {
 				t.Fatalf("Merge = %v", err)
@@ -155,8 +151,8 @@ func TestMachineViewFallsBackToTheNameWhenTheControlSideIsAway(t *testing.T) {
 	if v := c.MachineView(ctx, store.Machine{ID: "m1", Name: "mac", Role: "agent"}); v.Id != "m1" || v.Name != "mac" {
 		t.Fatalf("MachineView = %v", v)
 	}
-	if ms, err := c.Machines(ctx); err == nil || ms != nil {
-		t.Fatalf("Machines = %v, %v", ms, err)
+	if ps, err := c.Projects(ctx); err == nil || ps != nil {
+		t.Fatalf("Projects = %v, %v", ps, err)
 	}
 	if c.Lists(ctx, "codex", "gpt") || c.SteppedUp(ctx, who.Identity{UserID: "u1"}) || c.ForRun(ctx, store.Thread{}, "codex") != "" {
 		t.Fatal("a question nobody answered was answered yes")
@@ -203,6 +199,14 @@ func TestAnswerRefusesQuestionsItCannotRead(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestADaemonOfBefore130StillGetsTheMachineList(t *testing.T) {
+	t.Parallel()
+	res, err := newSide(t).server.Answer(From(ctx, "host1"), []byte(`{"method":"control.machines"}`))
+	if err != nil || !strings.Contains(string(res), `"m2"`) {
+		t.Fatalf("Answer = %s, %v", res, err)
 	}
 }
 

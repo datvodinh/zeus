@@ -39,50 +39,11 @@ func (q *Queries) ActiveRunForThread(ctx context.Context, threadID string) (Run,
 }
 
 const activeRunsOnMachine = `-- name: ActiveRunsOnMachine :many
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off') ORDER BY created_at
 `
 
 func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text) ([]Run, error) {
 	rows, err := q.db.Query(ctx, activeRunsOnMachine, machineID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Run
-	for rows.Next() {
-		var i Run
-		if err := rows.Scan(
-			&i.ID,
-			&i.ThreadID,
-			&i.MachineID,
-			&i.State,
-			&i.Harness,
-			&i.Model,
-			&i.NativeSession,
-			&i.Summary,
-			&i.LastDseq,
-			&i.StartedAt,
-			&i.EndedAt,
-			&i.CreatedAt,
-			&i.Prompt,
-			&i.Core,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const activeRunsOnMachines = `-- name: ActiveRunsOnMachines :many
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE machine_id = ANY($1::text[]) AND state IN ('queued', 'starting', 'running', 'handing_off') ORDER BY created_at
-`
-
-func (q *Queries) ActiveRunsOnMachines(ctx context.Context, machines []string) ([]Run, error) {
-	rows, err := q.db.Query(ctx, activeRunsOnMachines, machines)
 	if err != nil {
 		return nil, err
 	}
@@ -1200,6 +1161,73 @@ func (q *Queries) StrayThreads(ctx context.Context, id string) ([]Thread, error)
 			&i.PlanTotal,
 			&i.PlanStep,
 			&i.Changes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const threadsNow = `-- name: ThreadsNow :many
+SELECT t.id, t.project_id, t.parent_id, t.title, t.goal, t.state, t.reason, t.fix, t.latest, t.needs, t.harness, t.provider, t.model, t.schedule_label, t.created_at, t.updated_at, t.inbound, t.in_turn, t.sign_in, t.plan_now, t.plan_total, t.plan_step, t.changes, coalesce(r.state, '')::text AS run_state, coalesce(r.machine_id, '')::text AS machine,
+  coalesce(m.name, '')::text AS machine_name, coalesce(e.ts, r.created_at, t.created_at)::timestamptz AS sign
+FROM threads t
+LEFT JOIN LATERAL (SELECT id, state, machine_id, created_at FROM runs WHERE runs.thread_id = t.id ORDER BY created_at DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT ts FROM events WHERE stream = 'thread:' || t.id AND events.id LIKE r.id || ':%' ORDER BY seq DESC LIMIT 1) e ON true
+LEFT JOIN machines m ON m.id = r.machine_id
+WHERE t.project_id = $1 AND t.harness <> 'script' ORDER BY t.updated_at DESC
+`
+
+type ThreadsNowRow struct {
+	Thread      Thread
+	RunState    string
+	Machine     string
+	MachineName string
+	Sign        pgtype.Timestamptz
+}
+
+// How a project's threads stand: each with the run that it has or had last, and when that last showed something.
+func (q *Queries) ThreadsNow(ctx context.Context, projectID string) ([]ThreadsNowRow, error) {
+	rows, err := q.db.Query(ctx, threadsNow, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ThreadsNowRow
+	for rows.Next() {
+		var i ThreadsNowRow
+		if err := rows.Scan(
+			&i.Thread.ID,
+			&i.Thread.ProjectID,
+			&i.Thread.ParentID,
+			&i.Thread.Title,
+			&i.Thread.Goal,
+			&i.Thread.State,
+			&i.Thread.Reason,
+			&i.Thread.Fix,
+			&i.Thread.Latest,
+			&i.Thread.Needs,
+			&i.Thread.Harness,
+			&i.Thread.Provider,
+			&i.Thread.Model,
+			&i.Thread.ScheduleLabel,
+			&i.Thread.CreatedAt,
+			&i.Thread.UpdatedAt,
+			&i.Thread.Inbound,
+			&i.Thread.InTurn,
+			&i.Thread.SignIn,
+			&i.Thread.PlanNow,
+			&i.Thread.PlanTotal,
+			&i.Thread.PlanStep,
+			&i.Thread.Changes,
+			&i.RunState,
+			&i.Machine,
+			&i.MachineName,
+			&i.Sign,
 		); err != nil {
 			return nil, err
 		}

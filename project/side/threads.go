@@ -110,10 +110,6 @@ func (h chatHost) Connections(ctx context.Context) []*pb.CredentialInfo {
 	return h.s.Hub.Credentials.Connections(ctx)
 }
 
-func (h chatHost) Machines(ctx context.Context) ([]*pb.Machine, error) {
-	return h.s.control.Machines(ctx)
-}
-
 func (h chatHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {
 	return h.s.control.Projects(ctx)
 }

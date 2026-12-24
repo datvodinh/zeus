@@ -16,10 +16,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Bug: after a broker restart a working agent was cancelled: its computer's heartbeat came before the computer that
-// holds its project said hello, no one owned the run, and the broker took it for one nobody holds (Whose fixed it).
-// Property: a run is nobody's exactly when every computer that holds projects, removed ones aside, said it is not its own,
-// and until then who asks for it is told to ask again.
+// Bug: after a broker restart a working agent was cancelled: its computer's heartbeat came before the computer that holds
+// its project said hello, and the broker took the run for one nobody holds (Whose fixed it). Property: a run is nobody's
+// exactly when every computer that holds projects, removed ones aside, said so. Until then who asks has to ask again.
 func TestARunIsNobodysOnlyWhenEveryHolderSaidSo(t *testing.T) {
 	t.Parallel()
 	pool := dbtest.Pool(t)

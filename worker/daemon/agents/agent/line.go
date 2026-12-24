@@ -16,6 +16,8 @@ type Item struct {
 	// Now stops the turn that runs when the item comes.
 	Now   bool   `json:"now,omitempty"`
 	Model string `json:"model,omitempty"`
+	// Context is how things stand, as the app says it with the item. It is told once and is no part of the talk.
+	Context string `json:"context,omitempty"`
 }
 
 // Do is what an item asks for. An item without one is there to be read and acted on.

@@ -35,7 +35,7 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		return
 	}
 	needs := NeedsFromJSON(t.Needs)
-	cands, err := s.candidates(ctx)
+	cands, err := s.Candidates(ctx)
 	if err != nil {
 		s.logger.Error("candidates", "err", err)
 		return
@@ -306,7 +306,8 @@ func (s *Hub) previousRun(ctx context.Context, thread, except string) (store.Run
 	return store.Run{}, pgx.ErrNoRows
 }
 
-func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
+// Candidates are the machines as placement sees them.
+func (s *Hub) Candidates(ctx context.Context) ([]placement.Machine, error) {
 	rows, err := s.q.ListMachines(ctx)
 	if err != nil {
 		return nil, err

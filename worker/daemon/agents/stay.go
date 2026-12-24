@@ -257,7 +257,7 @@ func (y *stay) spoken() {
 func items(all []*pb.AgentItem) []agent.Item {
 	out := make([]agent.Item, len(all))
 	for k, i := range all {
-		out[k] = agent.Item{ID: i.Id, Do: agent.Do(i.Do), From: agent.From(i.From), Text: i.Text, Now: i.Now, Model: i.Model}
+		out[k] = agent.Item{ID: i.Id, Do: agent.Do(i.Do), From: agent.From(i.From), Text: i.Text, Now: i.Now, Model: i.Model, Context: i.Context}
 	}
 	return out
 }

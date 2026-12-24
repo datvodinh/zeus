@@ -171,6 +171,9 @@ public nonisolated struct Protocol_V1_AgentItem: Sendable {
   /// do "model": the model from the next turn on.
   public var model: String = String()
 
+  /// What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+  public var context: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -704,7 +707,7 @@ nonisolated extension Protocol_V1_AgentStay: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_AgentItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AgentItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}do\0\u{1}from\0\u{1}text\0\u{1}now\0\u{1}model\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}do\0\u{1}from\0\u{1}text\0\u{1}now\0\u{1}model\0\u{1}context\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -718,6 +721,7 @@ nonisolated extension Protocol_V1_AgentItem: SwiftProtobuf.Message, SwiftProtobu
       case 4: try { try decoder.decodeSingularStringField(value: &self.text) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.now) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.model) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.context) }()
       default: break
       }
     }
@@ -742,6 +746,9 @@ nonisolated extension Protocol_V1_AgentItem: SwiftProtobuf.Message, SwiftProtobu
     if !self.model.isEmpty {
       try visitor.visitSingularStringField(value: self.model, fieldNumber: 6)
     }
+    if !self.context.isEmpty {
+      try visitor.visitSingularStringField(value: self.context, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -752,6 +759,7 @@ nonisolated extension Protocol_V1_AgentItem: SwiftProtobuf.Message, SwiftProtobu
     if lhs.text != rhs.text {return false}
     if lhs.now != rhs.now {return false}
     if lhs.model != rhs.model {return false}
+    if lhs.context != rhs.context {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -56,7 +56,7 @@ type Coordinator struct {
 	across across
 	// outboxMu lets one writer or pass at a time at the outbox, so a message that did not go returns to its place.
 	outboxMu sync.Mutex
-	// sent remembers the app's id of each message a person sent (sendonce.go).
+	// sent remembers the app's id of each message a person sent.
 	sent sentOnce
 }
 
@@ -82,7 +82,6 @@ type CoordinatorHost interface {
 	EmitAll(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error
 	Settings(ctx context.Context) *pb.Settings
 	Usages(ctx context.Context) ([]*pb.Usage, error)
-	Machines(ctx context.Context) ([]*pb.Machine, error)
 	// Connections are the outside systems agents may use, without their values.
 	Connections(ctx context.Context) []*pb.CredentialInfo
 	// HostChanged: a project's coordinator computer changed or went on or offline. Its row goes out again, and so do
@@ -199,8 +198,8 @@ func (s *Coordinator) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, er
 	return wk, nil
 }
 
-// contextPack: project instructions, memory, files threads proposed, open threads, items waiting on you, the last 50
-// chat messages.
+// contextPack: project instructions, memory, files threads proposed, how its machines and threads stand, items waiting on
+// you, the last 50 chat messages.
 func (s *Coordinator) contextPack(ctx context.Context, project string) (string, error) {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
@@ -213,12 +212,8 @@ func (s *Coordinator) contextPack(ctx context.Context, project string) (string, 
 	}
 	sb.WriteString(s.Memory.Brief(ctx, project, nil, false))
 	sb.WriteString(s.Files.ProposalsBrief(ctx, project))
-	ts, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})
-	if len(ts) > 0 {
-		sb.WriteString("Threads:\n")
-		for _, t := range ts {
-			fmt.Fprintf(&sb, "- %s %q [%s] %s\n", t.ID, t.Title, t.State, t.Latest)
-		}
+	if st, err := s.now(ctx, project); err == nil {
+		sb.WriteString(st.String())
 	}
 	if aps, err := s.Inbox.Pending(ctx); err == nil {
 		for _, a := range aps {

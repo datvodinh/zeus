@@ -94,7 +94,6 @@ func (c Config) WithDefaults() Config {
 type Control interface {
 	seam.Certs
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
-	Machines(ctx context.Context) ([]*pb.Machine, error)
 	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
 	// MachinesChanged sends these computers' rows to the apps again (empty ids are skipped).
 	MachinesChanged(ctx context.Context, machines ...string)

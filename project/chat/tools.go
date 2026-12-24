@@ -10,7 +10,6 @@ import (
 	"example.com/app/project/inbox"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -123,15 +122,12 @@ func (s *Coordinator) coordTool(ctx context.Context, t caller, call *pb.CoordToo
 	case "message_project":
 		return s.messageProject(ctx, t != nil && t.byPerson(), project, str("project"), str("text"))
 	case "list_threads":
-		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project, Column2: str("state")})
+		st, err := s.now(ctx, project)
 		if err != nil {
 			return "", err
 		}
-		var list []map[string]string
-		for _, t := range ts {
-			list = append(list, map[string]string{"thread": t.ID, "title": t.Title, "state": t.State, "latest": t.Latest})
-		}
-		return out(map[string]any{"threads": list})
+		in := str("state")
+		return out(map[string]any{"threads": slices.DeleteFunc(st.threads, func(t threadNow) bool { return in != "" && t.State != in })})
 	case "read_thread":
 		return s.readThread(ctx, str("thread"), uint64(num(args["since"])))
 	case "request_decision":
@@ -207,11 +203,14 @@ func (s *Coordinator) coordTool(ctx context.Context, t caller, call *pb.CoordToo
 		b, _ := jsonOut.Marshal(&pb.Usages{Usages: us})
 		return string(b), nil
 	case "fleet":
-		ms, err := s.host.Machines(ctx)
+		st, err := s.now(ctx, project)
 		if err != nil {
 			return "", err
 		}
-		return outErr(s.Inbox.FleetFor(ctx, project, ms))
+		return out(map[string]any{
+			"machines": st.machines,
+			"how":      "access always: threads run there. once: one thread may. ask: closed to this project; request_machine asks the person, and a thread that fits nowhere else asks by itself.",
+		})
 	case "request_machine":
 		return outErr(s.Inbox.RequestMachines(ctx, project, anyStrings(args["machines"])))
 	case "connections":

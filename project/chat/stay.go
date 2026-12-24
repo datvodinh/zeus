@@ -151,6 +151,7 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 		}
 		r.Stay, r.MachineID, r.Harness, r.Model = ids.New(stayPrefix+project), d.ID, h.Harness, h.Model
 	}
+	item := s.wakeItem(ctx, &w)
 	err = s.host.EmitAll(ctx, eventlog.ChatStream(project), []*pb.StreamEvent{working(w.ID, true)}, func(q *store.Queries) error {
 		if n, err := q.BeginWake(ctx, w.ID); err != nil || n == 0 {
 			return cmp.Or(err, error(errNoWake))
@@ -160,7 +161,7 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 				return err
 			}
 		}
-		if err := journals.Say(ctx, q, project, r.Agent, wakeItem(&w)); err != nil {
+		if err := journals.Say(ctx, q, project, r.Agent, item); err != nil {
 			return err
 		}
 		if !stays {
@@ -186,7 +187,7 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 }
 
 // wakeItem is a wake as the coordinator hears it. Handed out again, it is said again.
-func wakeItem(w *store.Wake) *pb.AgentItem {
+func (s *Coordinator) wakeItem(ctx context.Context, w *store.Wake) *pb.AgentItem {
 	i := &pb.AgentItem{Id: fmt.Sprintf("%s:%d", w.ID, w.Attempts+1), Text: w.Envelope}
 	var env map[string]any
 	if json.Unmarshal([]byte(w.Envelope), &env) == nil {
@@ -194,6 +195,11 @@ func wakeItem(w *store.Wake) *pb.AgentItem {
 	}
 	if yours[w.Kind] {
 		i.From = "human"
+	}
+	if yours[w.Kind] || w.Kind == machineGone {
+		if st, err := s.now(ctx, w.ProjectID); err == nil {
+			i.Context = "How your project stands now:\n" + st.brief().String()
+		}
 	}
 	return i
 }

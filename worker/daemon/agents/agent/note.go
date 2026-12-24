@@ -81,9 +81,9 @@ func (t *talk) tell(takes []string) string {
 	}
 	old = slices.DeleteFunc(old, isTalk) // what a turn took is among the unknown, if it is
 	if note.Len() == 0 {
-		return words(slices.Concat(past, old, fresh))
+		return said(slices.Concat(past, old, fresh))
 	}
-	out := noteOpen + "\n" + strings.TrimSpace(plain(note.String())) + "\n" + noteClose
+	out := noted(note.String() + stands(fresh))
 	if text := words(past); text != "" {
 		out += "\n\n" + text
 	}
@@ -98,6 +98,26 @@ func (t *talk) tell(takes []string) string {
 		out += "\n\nThis is new:\n\n" + text
 	}
 	return out
+}
+
+func noted(what string) string {
+	return noteOpen + "\n" + strings.TrimSpace(plain(what)) + "\n" + noteClose
+}
+
+// stands is how things stand, as the app says it with what is new.
+func stands(items []Item) (how string) {
+	for _, i := range items {
+		how += i.Context
+	}
+	return how
+}
+
+// said is what a program hears that knows all that was before.
+func said(items []Item) string {
+	if how := stands(items); how != "" {
+		return noted(how) + "\n\n" + words(items)
+	}
+	return words(items)
 }
 
 func silent(i Item) bool { return strings.TrimSpace(i.Text) == "" }

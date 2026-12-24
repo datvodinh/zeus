@@ -423,6 +423,9 @@ impl serde::Serialize for AgentItem {
         if !self.model.is_empty() {
             len += 1;
         }
+        if !self.context.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.AgentItem", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -442,6 +445,9 @@ impl serde::Serialize for AgentItem {
         if !self.model.is_empty() {
             struct_ser.serialize_field("model", &self.model)?;
         }
+        if !self.context.is_empty() {
+            struct_ser.serialize_field("context", &self.context)?;
+        }
         struct_ser.end()
     }
 }
@@ -458,6 +464,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
             "text",
             "now",
             "model",
+            "context",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -468,6 +475,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
             Text,
             Now,
             Model,
+            Context,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -495,6 +503,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                             "text" => Ok(GeneratedField::Text),
                             "now" => Ok(GeneratedField::Now),
                             "model" => Ok(GeneratedField::Model),
+                            "context" => Ok(GeneratedField::Context),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -520,6 +529,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                 let mut text__ = None;
                 let mut now__ = None;
                 let mut model__ = None;
+                let mut context__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -558,6 +568,12 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                             }
                             model__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Context => {
+                            if context__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("context"));
+                            }
+                            context__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(AgentItem {
@@ -567,6 +583,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                     text: text__.unwrap_or_default(),
                     now: now__.unwrap_or_default(),
                     model: model__.unwrap_or_default(),
+                    context: context__.unwrap_or_default(),
                 })
             }
         }

@@ -36,11 +36,13 @@ func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
 			rows.Close()
 			return nil, err
 		}
-		// When a computer last spoke changes every few seconds and the project side reads who is connected from
-		// "online" instead: it stays out, so the mirror is sent only when something else changed.
-		delete(row, "last_seen")
 		machines = append(machines, row)
-		if since, ok := s.online.AwayFor(row["id"].(string)); ok && since >= s.MoveAfter {
+		since, gone := s.online.AwayFor(row["id"].(string))
+		if !gone {
+			// It changes every few seconds, and the mirror is sent only when something else changed. Of a computer that is
+			// away it says since when.
+			delete(row, "last_seen")
+		} else if since >= s.MoveAfter {
 			away = append(away, row["id"])
 		}
 	}

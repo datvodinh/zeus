@@ -24,7 +24,6 @@ type Control struct {
 	sent    []seam.ProjectMessage
 	reports []*pb.LoginReport
 	Others  []seam.ProjectName
-	Fleet   []*pb.Machine
 	// away are the projects whose computer is away (SetAway): a message to one is not handed over.
 	away map[string]bool
 }
@@ -38,9 +37,6 @@ func (*Control) CertMachine(*http.Request) (machine string, code int, why string
 func (*Control) MachineView(_ context.Context, m store.Machine) *pb.Machine {
 	return &pb.Machine{Id: m.ID, Name: m.Name}
 }
-
-// Machines are the computers in Fleet.
-func (c *Control) Machines(context.Context) ([]*pb.Machine, error) { return c.Fleet, nil }
 
 // DecideMachine accepts every decision.
 func (*Control) DecideMachine(context.Context, who.Identity, string, string) error { return nil }
