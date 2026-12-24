@@ -7,8 +7,8 @@ and does is in `docs/product/apps.md`, how it looks in `docs/product/design/`; t
 | --- | --- |
 | `App/Sources/App` | The entry, the root (signed out, first run, signed in), navigation (`Nav`), the sheets every layout shares, the mode |
 | `App/Sources/App/Phone` | The iPhone's shell: the five tabs with their stacks, the pages warmed up behind the launch screen, how a pushed page hides the bar |
-| `App/Sources/App/Desk` | The Mac's window and the iPad's in a regular width: split view, sidebar, main column, the pane, the search palette |
-| `App/Sources/App/Mac` | What only the Mac has: the scenes, the menu bar item, Settings, About, windows of one page, picture in picture, the pinned column widths |
+| `App/Sources/App/Desk` | The Mac's window and the iPad's in a regular width: sidebar, main column, the pane, the search palette, and the iPad's columns |
+| `App/Sources/App/Mac` | What only the Mac has: its split view and the pinned column widths, the scenes, the menu bar item, Settings, About, windows of one page, picture in picture |
 | `App/Sources/App/Commands` | The menus of the Mac and of an iPad with a keyboard, and their shortcuts |
 | `App/Sources/Features` | One folder a feature, one screen or sheet a file |
 | `App/Sources/Common` | What several features share and that reads the client: bars, rows of threads, agents and files, forms, pairing, the repository search, loading, Undo |
@@ -44,7 +44,7 @@ and a screen is built from the parts below.
   `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()`,
   `.panel()`, `.floating()` for surfaces; `.main`, `.quiet`, `.press` and `.row` for buttons, with `.wide` for the
   whole width; `Segments`, `RoundButton`, `Badge`. In the app: `.bar(BarName(...))` gives a page its title and buttons
-  in every layout, `.foot` its buttons at the end, `MoreMenu` its "…".
+  in every layout, `.lower` what stands at its end over a fade, `.foot` its buttons there, `MoreMenu` its "…".
 - **Mochi** (`Face`): `Face(look, mood:, size:, seat:)`. It draws itself on the CPU into one picture for each step of
   its springs, moves only while its mood has something to say, and holds still under Reduce Motion, in Low Power Mode
   and in tests. It takes no touch of its own, so a button that shows nothing else needs `.contentShape`
@@ -68,10 +68,16 @@ and a screen is built from the parts below.
   once. A card or a picture zooms into its page (`.zooms(from:)`), a chat is pushed. `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on
   screen, and fails on one that ends wrong, blinks or comes late.
-- **The desk**: the system's split view, its toolbar and an inspector as the pane. `DeskColumns` has their widths,
-  `MacColumnPin` keeps the ones you dragged, and in a tight window the sidebar slides over instead of squeezing the
-  page. An iPad that changes width keeps its place (`Nav.lay`). No column says how large its content is (`.steady()`):
-  a size that follows an animation makes AppKit measure the window again without end, and then it ends the app.
+- **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
+  the sidebar tucks away instead of squeezing the page, and an iPad that changes width keeps its place (`Nav.lay`). The
+  pane keeps its last three pages alive (`PanePages`), so going back shows a page as you left it.
+  - On the Mac they are the system's split view with its toolbar, and an inspector as the pane (`MacColumns`).
+    `MacColumnPin` keeps the widths you dragged. The pane's title and buttons are one toolbar item as wide as the pane
+    (`PaneItems`), because macOS 27 does not hold an inspector's own items over it.
+  - On an iPad the app lays the three columns out itself and draws their bars in them (`PadColumns`, `DeskBar`), because
+    iPadOS puts the bars of a split view and its inspector into one.
+  - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
+    measure the window again without end, and then it ends the app.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
   a thread's screen in a small one that stays above the others, and Settings, About and the menu bar's panel are
   scenes of their own. An iPad shows them over the desk (`FullPages`).
