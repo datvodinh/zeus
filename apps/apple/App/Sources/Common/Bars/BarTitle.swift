@@ -11,10 +11,11 @@ struct BarTitle<Line: View>: View {
     let action: (() -> Void)?
     let line: Line
 
-    private var glass: Bool { place == .page && (action != nil || title.menu != nil) }
+    private var alone: Bool { Kit.pointer && place == .page && host == .alone }
+    private var glass: Bool { place == .page && !alone && (action != nil || title.menu != nil) }
     private var lone: Bool { title.look == nil && Line.self == EmptyView.self }
     private var said: String { title.label.isEmpty ? title.name : title.label }
-    private var lead: CGFloat { host == .column && place == .page ? title.lead - Kit.pick(4, pad: 4, mac: 0) : 8 }
+    private var lead: CGFloat { host == .column && place == .page ? title.lead - Kit.pick(4, pad: 4, mac: 0) : alone ? 4 : 8 }
 
     var body: some View {
         if let field = title.field {

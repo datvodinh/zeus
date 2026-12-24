@@ -13,8 +13,7 @@ struct DocPage<Content: View>: View {
         ScrollViewReader { way in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) { content }
-                    .padding(.horizontal, Kit.pick(20, pad: 32, mac: main ? 28 : 32))
-                    .padding(.top, Kit.pick(8, pad: 24, mac: main ? 34 : 20))
+                    .modifier(DocEdges())
                     .padding(.bottom, Kit.pick(48, pad: 48, mac: 48))
                     .frame(maxWidth: main ? 776 : .infinity)
                     .frame(maxWidth: .infinity)
@@ -31,6 +30,15 @@ struct DocPage<Content: View>: View {
             }
         }
         .screen()
+    }
+}
+
+private struct DocEdges: ViewModifier {
+    @Environment(\.barPlace) private var place
+
+    func body(content: Content) -> some View {
+        let alone = place == .page
+        content.padding(.horizontal, Kit.pick(20, pad: 32, mac: alone ? 28 : 32)).padding(.top, Kit.pick(8, pad: 24, mac: alone ? 38 : 20))
     }
 }
 
@@ -63,8 +71,7 @@ struct DocBones: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Kit.pick(20, pad: 32, mac: 32))
-        .padding(.top, Kit.pick(8, pad: 24, mac: 20))
+        .modifier(DocEdges())
         .frame(maxWidth: Kit.wide && place == .page ? 776 : .infinity, maxHeight: .infinity, alignment: .topLeading)
         .frame(maxWidth: .infinity)
         .clipped()

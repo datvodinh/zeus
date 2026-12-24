@@ -97,6 +97,7 @@ private struct ConnectionTable: View {
                 ForEach(list, id: \.name) { row($0) }
             }
             .padding(.horizontal, 16)
+            .padding(.top, 12)
             .padding(.bottom, 40)
         }
         .onGeometryChange(for: Bool.self) {

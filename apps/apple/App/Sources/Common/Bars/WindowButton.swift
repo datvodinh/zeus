@@ -11,7 +11,7 @@ struct WindowButton: View {
         Button {
             nav.full = page
         } label: {
-            Image(systemName: Kit.pointer ? "macwindow.on.rectangle" : "arrow.up.left.and.arrow.down.right")
+            Image(systemName: Kit.pointer ? "macwindow" : "arrow.up.left.and.arrow.down.right")
         }
         .help(words)
         .accessibilityLabel(words)

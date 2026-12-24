@@ -127,7 +127,7 @@ private struct PaletteRow: View {
             HStack(spacing: 10) {
                 Group {
                     if hit.project.isEmpty {
-                        Image(systemName: hit.icon).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text2).accessibilityHidden(true)
+                        PlaceIcon(name: hit.icon).foregroundStyle(Theme.text2)
                     } else {
                         Face(model.look(hit.project), size: Kit.pick(24, pad: 32, mac: 24))
                     }

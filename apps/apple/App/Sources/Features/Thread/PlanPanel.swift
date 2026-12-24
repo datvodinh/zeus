@@ -44,7 +44,7 @@ struct PlanPanel: View {
             .glassEffect(.regular, in: shape)
             .frame(maxWidth: Kit.wide ? slim ? .infinity : 372 : 480)
             .padding(.horizontal, Kit.wide ? 10 : 16)
-            .padding(.top, Kit.pick(4, pad: 0, mac: 0))
+            .padding(.top, Kit.pick(4, pad: 0, mac: -4))
             .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))
             .region("plan-panel")
         }

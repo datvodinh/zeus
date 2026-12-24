@@ -98,7 +98,7 @@ struct FeedScroll<Content: View>: View {
             Color.clear.frame(height: 1).id("bottom")
         }
         .padding(.horizontal, slim ? 16 : Kit.pick(16, pad: 28, mac: 28))
-        .padding(.top, pane ? Kit.pick(10, pad: 18, mac: 10) : Kit.pick(0, pad: 16, mac: 16))
+        .padding(.top, pane ? Kit.pick(10, pad: 18, mac: 14) : Kit.pick(0, pad: 16, mac: 16))
         .padding(.bottom, pane ? 17 : Kit.pick(5, pad: 13, mac: 13))
         .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)

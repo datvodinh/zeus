@@ -25,15 +25,15 @@ struct DeskSidebar: View {
             #endif
             VStack(spacing: 0) {
                 find
-                SideRow("tray.fill", "Inbox", on: nav.tab == .inbox) {
+                SideRow("tab-inbox", "Inbox", on: nav.tab == .inbox) {
                     nav.select(.inbox)
                 } aside: {
                     let waiting = client.inbox().waiting
                     if waiting > 0 { Badge(waiting).accessibilityIdentifier("inbox-badge") }
                 }
                 .accessibilityIdentifier("side-inbox")
-                SideRow("calendar", "Agenda", on: nav.tab == .agenda) { nav.select(.agenda) }.accessibilityIdentifier("side-schedules")
-                SideRow("desktopcomputer", "Machines", on: nav.tab == .machines) { nav.select(.machines) }.accessibilityIdentifier("side-machines")
+                SideRow("tab-calendar", "Agenda", on: nav.tab == .agenda) { nav.select(.agenda) }.accessibilityIdentifier("side-schedules")
+                SideRow("tab-monitor", "Machines", on: nav.tab == .machines) { nav.select(.machines) }.accessibilityIdentifier("side-machines")
                 head
             }
             .padding(.horizontal, Self.edge)
@@ -196,10 +196,7 @@ private struct SideRow<Aside: View>: View {
     var body: some View {
         Button(action: action) {
             SideLine {
-                Image(systemName: icon)
-                    .font(.system(size: Kit.pick(19, pad: 19, mac: 15), weight: .medium))
-                    .foregroundStyle(on ? Theme.text : Theme.text2)
-                    .accessibilityHidden(true)
+                PlaceIcon(name: icon).foregroundStyle(on ? Theme.text : Theme.text2)
             } words: {
                 HStack(spacing: 6) {
                     Text(words).foregroundStyle(Theme.text).frame(maxWidth: .infinity, alignment: .leading)

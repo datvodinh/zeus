@@ -39,7 +39,7 @@ struct InboxDesk: View {
                 ForEach(items) { item in row(item).transition(.opacity) }
             }
             .padding(.horizontal, 8)
-            .padding(.top, 4)
+            .padding(.top, Kit.pick(4, pad: 4, mac: 8))
             .padding(.bottom, 12)
             .animation(.settle, value: items.map(\.id))
         }

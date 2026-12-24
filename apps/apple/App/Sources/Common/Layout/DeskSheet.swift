@@ -13,6 +13,7 @@ struct DeskSheet: ViewModifier {
         let corner: CGFloat = Kit.pick(26, pad: 26, mac: 18)
         let edges = Edges(top: top)
         content
+            .safeAreaPadding(.top, Kit.pick(0, pad: 0, mac: 4))
             .safeAreaPadding(.bottom, HomeBar.high > 0 ? 0 : 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.trailing, 8)

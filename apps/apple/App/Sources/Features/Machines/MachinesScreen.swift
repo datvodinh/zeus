@@ -82,7 +82,7 @@ private struct MachineGrid: View {
                 }
             }
             .padding(.horizontal, Kit.pick(16, pad: 24, mac: 24))
-            .padding(.top, Kit.pick(0, pad: 4, mac: 4))
+            .padding(.top, Kit.pick(0, pad: 16, mac: 16))
             .padding(.bottom, 24)
             .animation(.settle, value: shown.map(\.id))
         }
@@ -117,7 +117,7 @@ private struct MachineBones: View {
             }
         }
         .padding(.horizontal, Kit.pick(16, pad: 24, mac: 24))
-        .padding(.top, 4)
+        .padding(.top, Kit.pick(0, pad: 16, mac: 16))
         .frame(maxHeight: .infinity, alignment: .top)
         .screen()
     }

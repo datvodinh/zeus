@@ -58,6 +58,17 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     #if os(macOS)
         private var side: Bool { host == .column && !nav.sideShown }
 
+        private var tools: some View {
+            HStack(spacing: 6) {
+                title.choice
+                ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
+                if hasButtons { buttons }
+            }
+            .menuStyle(.button)
+            .buttonStyle(BarIcon())
+            .padding(.trailing, 4)
+        }
+
         @ToolbarContentBuilder private var items: some ToolbarContent {
             if place == .page {
                 BarLead(closes: host == .cover, side: side)
@@ -69,13 +80,13 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                 }
                 .sharedBackgroundVisibility(.hidden)
                 if title.width == nil { DeskBarCenter() }
-                if let choice = title.choice {
-                    ToolbarItem(placement: .primaryAction) { choice }.sharedBackgroundVisibility(.hidden)
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                if host == .alone {
+                    ToolbarItem(placement: .primaryAction) { tools }.sharedBackgroundVisibility(.hidden)
+                } else {
+                    beside
+                    if hasButtons { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
+                    BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
                 }
-                beside
-                if hasButtons { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
-                BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
             } else if place == .panel {
                 BarLead(closes: false, side: side && title.back != nil)
                 if let back = title.back {

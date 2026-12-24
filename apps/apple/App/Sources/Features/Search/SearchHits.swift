@@ -88,10 +88,10 @@ enum SearchHits {
     }
 
     private static let places = [
-        Hit(id: "g:inbox", kind: .place, title: "Inbox", icon: "tray", opens: .page(.inbox)),
-        Hit(id: "g:agenda", kind: .place, title: "Agenda", icon: "calendar", opens: .page(.agenda)),
-        Hit(id: "g:machines", kind: .place, title: "Machines", icon: "desktopcomputer", opens: .page(.machines)),
-        Hit(id: "g:agents", kind: .place, title: "Agents", icon: "desktopcomputer", opens: .page(.agents)),
+        Hit(id: "g:inbox", kind: .place, title: "Inbox", icon: "tab-inbox", opens: .page(.inbox)),
+        Hit(id: "g:agenda", kind: .place, title: "Agenda", icon: "tab-calendar", opens: .page(.agenda)),
+        Hit(id: "g:machines", kind: .place, title: "Machines", icon: "tab-monitor", opens: .page(.machines)),
+        Hit(id: "g:agents", kind: .place, title: "Agents", icon: "tab-monitor", opens: .page(.agents)),
         Hit(id: "g:connections", kind: .place, title: "Connections", icon: "key", opens: .page(.credentials)),
         Hit(id: "g:settings", kind: .place, title: "Settings", icon: "gearshape", opens: .page(.settings))
     ]

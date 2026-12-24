@@ -100,7 +100,8 @@ struct ChangePage: View {
             menu: files.count > 1 ? AnyView(list(files, names, scroll)) : nil,
             beside: place == .pane ? [AnyView(WindowButton(page: .change(target), id: "expand"))] : [],
             choice: alone
-                ? AnyView(Segments("view", options: Lines.allCases.map { (value: $0, label: $0.rawValue) }, selection: $view)) : nil)
+                ? AnyView(
+                    Segments("view", place: Kit.pointer ? .pane : .bar, options: Lines.allCases.map { (value: $0, label: $0.rawValue) }, selection: $view)) : nil)
     }
 
     private func list(_ files: [Protocol_V1_ChangedFile], _ names: [String: String], _ scroll: ScrollViewProxy) -> some View {

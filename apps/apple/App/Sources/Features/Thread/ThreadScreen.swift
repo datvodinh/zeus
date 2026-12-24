@@ -110,7 +110,9 @@ struct ThreadScreen: View {
         if inbox != nil {
             let project = model.project(tv.thread?.project ?? "")?.name ?? ""
             Text([project, tv.machine.isEmpty ? "" : "on \(tv.machine)"].filter { !$0.isEmpty }.joined(separator: ", "))
-        } else if !details, !tv.place.isEmpty {
+        } else if details, Kit.wide {
+            Text(tv.thread?.title ?? "")
+        } else if !tv.place.isEmpty {
             Text(tv.place).contentTransition(.numericText()).accessibilityIdentifier("thread-status")
         }
     }
