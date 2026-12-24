@@ -45,13 +45,10 @@ struct ChatFacts {
 }
 
 struct ChatLine: View {
-    @Environment(\.connecting) private var connecting
     let facts: ChatFacts
 
     var body: some View {
-        if connecting {
-            Text("Connecting").accessibilityIdentifier("chat-status")
-        } else if let trouble = facts.trouble {
+        if let trouble = facts.trouble {
             Text(trouble.words).accessibilityIdentifier(trouble.id)
         } else if facts.busy > 0 {
             Text("\(facts.busy) \(facts.busy == 1 ? "thread" : "threads") at work")

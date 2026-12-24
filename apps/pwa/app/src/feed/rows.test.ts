@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { agentItem, item, messageItem, outputVm, startedItem, toolItem } from "../test/feedItems.ts";
 import { approvalVm, artifactVm, questionVm, threadVm } from "../test/vm.ts";
-import { rowsOf, sameSpeaker } from "./rows.ts";
+import { endWords, rowsOf, sameSpeaker } from "./rows.ts";
 
 const HOUR = 3_600_000;
 const types = (rows: { type: string }[]) => rows.map((r) => r.type);
@@ -60,6 +60,17 @@ describe("what a chat and a thread draw", () => {
     const q = item("question", { question: questionVm({ id: "q9" }) });
     expect(types(rowsOf([q], true, new Set(["q9"])))).toEqual(["question"]);
   });
+});
+
+test.each([
+  ["interrupted", "Stopped"],
+  ["cancelled", "Stopped"],
+  ["limited", "Usage limit reached"],
+  ["max_tokens", "Stopped at its length limit"],
+  ["error", "Ended with an error"],
+  ["max_turn_requests", "Max turn requests"],
+])("a turn that ended with %s says %s", (reason, words) => {
+  expect(endWords(reason)).toBe(words);
 });
 
 const post = (thread: string) => messageItem({ author: "thread", thread });

@@ -23,7 +23,7 @@ import { Speaker } from "./message/Speaker.tsx";
 import { Started } from "./message/Started.tsx";
 import { Outputs } from "./Outputs.tsx";
 import { Answered } from "./question/Answered.tsx";
-import type { FeedRow, ThreadsRow } from "./rows.ts";
+import { endWords, type FeedRow, type ThreadsRow } from "./rows.ts";
 import { tagged } from "./tagged.tsx";
 
 const ref = (at: At, id: string, text: string, mine: boolean, author: string): MessageRef => ({
@@ -99,7 +99,7 @@ export function FeedItem({ r, at, continued = false, post }: FeedItemProps) {
     case "quiet":
       return <QuietLine text={r.text} />;
     case "turnEnd":
-      return <QuietLine text={r.reason} />;
+      return <QuietLine text={endWords(r.reason)} />;
     case "decision":
       return <Decision d={r} stream={at.stream} />;
     case "approval":

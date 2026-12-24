@@ -32,6 +32,8 @@ private struct OutputRow: View {
     var body: some View {
         if let run {
             row("Schedule") { nav.open(.scheduleRun(place.project, run.0, run.1)) }
+        } else if let path {
+            row(FileWords.trail(FileWords.parent(path))) { nav.open(.file(FileSpot(project: place.project, path: path))) }
         } else if let url = URL(string: output.url), url.scheme != nil {
             row(url.host() ?? "") { openURL(url) }
         } else {
@@ -42,6 +44,11 @@ private struct OutputRow: View {
     private var run: (String, String)? {
         let parts = output.url.split(separator: ":", maxSplits: 2).map(String.init)
         return parts.count == 3 && parts[0] == "schedule" ? (parts[1], parts[2]) : nil
+    }
+
+    private var path: String? {
+        guard output.url.hasPrefix("project:") else { return nil }
+        return String(output.url.dropFirst("project:".count))
     }
 
     private func row(_ from: String, _ action: @escaping () -> Void) -> some View {

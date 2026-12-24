@@ -20,6 +20,19 @@ const GAP = 3_600_000;
 
 export const ended = (reason: string) => !!reason && reason !== "completed" && reason !== "end_turn";
 
+const ends: Record<string, string> = {
+  interrupted: "Stopped",
+  cancelled: "Stopped",
+  limited: "Usage limit reached",
+  max_tokens: "Stopped at its length limit",
+  error: "Ended with an error",
+};
+
+export function endWords(reason: string): string {
+  const words = reason.replaceAll("_", " ");
+  return ends[reason] ?? words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 function draws(r: Row, inThread: boolean, held: { has: (id: string) => boolean }): boolean {
   switch (r.type) {
     case "tool":

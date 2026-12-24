@@ -2,9 +2,18 @@ import SwiftUI
 
 #if os(iOS)
     import UIKit
+    import WebKit
 #endif
 
 enum Keyboard {
+    @MainActor static var inPage: Bool {
+        #if os(iOS)
+            KeyboardWatch.shared.inPage
+        #else
+            false
+        #endif
+    }
+
     @MainActor
     static func hide() {
         #if os(iOS)
@@ -22,16 +31,44 @@ enum Keyboard {
         static let shared = KeyboardWatch()
 
         private(set) var up = false
+        private(set) var inPage = false
         @ObservationIgnored private var watch: [Any] = []
 
         private init() {
             for (name, shown) in [(UIResponder.keyboardWillShowNotification, true), (UIResponder.keyboardWillHideNotification, false)] {
                 watch.append(
                     NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
-                        MainActor.assumeIsolated { Self.shared.up = shown }
+                        MainActor.assumeIsolated {
+                            Self.shared.up = shown
+                            Self.shared.inPage = shown && Responder.inPage
+                        }
                     })
             }
         }
+    }
+
+    @MainActor
+    enum Responder {
+        static func current() -> UIResponder? {
+            UIResponder.firstFound = nil
+            UIApplication.shared.sendAction(#selector(UIResponder.reportFirst), to: nil, from: nil, for: nil)
+            return UIResponder.firstFound
+        }
+
+        static var inPage: Bool {
+            var view = current() as? UIView
+            while let now = view {
+                if now is WKWebView { return true }
+                view = now.superview
+            }
+            return false
+        }
+    }
+
+    extension UIResponder {
+        fileprivate static weak var firstFound: UIResponder?
+
+        @objc fileprivate func reportFirst() { Self.firstFound = self }
     }
 #endif
 

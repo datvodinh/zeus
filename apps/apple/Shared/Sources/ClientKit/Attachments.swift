@@ -122,16 +122,16 @@ public final class Attachments {
         if let i = items.firstIndex(where: { $0.id == id }) { f(&items[i]) }
     }
 
-    /// Puts a file straight into the project's uploads/ (the Overview's Add file), without the composer's tray.
-    public func put(project: String, name: String, data: Data, mime: String) async throws {
+    public func put(project: String, name: String, data: Data, mime: String) async throws -> String {
         guard Int64(data.count) <= Self.maxBytes else { throw BrokerError(Self.tooBig) }
-        guard let client, let req = Self.request(client, project: project, name: name, mime: mime) else { return }
+        guard let client, let req = Self.request(client, project: project, name: name, mime: mime) else { return "" }
         let (out, res) = try await client.session.upload(for: req, from: data)
         let code = (res as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else {
             let why = String(data: out, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             throw BrokerError(code == 413 ? Self.tooBig : why.isEmpty ? "Upload failed" : why)
         }
+        return (try? JSONDecoder().decode(Uploaded.self, from: out))?.path ?? ""
     }
 
     private static func request(_ client: Client, project: String, name: String, mime: String) -> URLRequest? {

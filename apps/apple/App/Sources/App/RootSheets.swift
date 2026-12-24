@@ -18,7 +18,9 @@ struct RootSheets: ViewModifier {
             .modifier(NewProjectOver())
             .sheet(isPresented: $nav.addMachine) { AddMachineSheet() }
             .sheet(item: $nav.newSchedule) { draft in
-                NewScheduleSheet(project: draft.project) { made in nav.open(.schedule(made.project, made.id)) }
+                NewScheduleSheet(project: draft.project) { made in
+                    if nav.desk || !draft.project.isEmpty { nav.open(.schedule(made.project, made.id)) }
+                }
             }
             .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { key in
                 NewThreadSheet(from: key.id)

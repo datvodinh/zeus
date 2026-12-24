@@ -203,14 +203,15 @@ describe("what waits for you", () => {
 });
 
 describe("what was made", () => {
-  test("a file opens in a new tab, a schedule's run inside the app, one with no address is no link", async () => {
+  test("a link opens in a new tab, a schedule's run and a file inside the app, one with no address is no link", async () => {
     show([
       item("output", { output: outputVm() }),
       item("output", { output: outputVm({ id: "o2", name: "Nightly", url: "schedule:s1:r:2" }) }),
       item("output", { output: outputVm({ id: "o3", name: "notes", url: "" }) }),
+      item("output", { output: outputVm({ id: "o4", name: "plan.md", url: "project:outputs/plan.md" }) }),
     ]);
-    const [file, run, plain] = ids("output-chip");
-    expect([file?.getAttribute("href"), file?.getAttribute("target")]).toEqual([
+    const [link, run, plain, file] = ids("output-chip");
+    expect([link?.getAttribute("href"), link?.getAttribute("target")]).toEqual([
       "https://example.com/report.pdf",
       "_blank",
     ]);
@@ -218,6 +219,9 @@ describe("what was made", () => {
     expect(plain?.tagName).toBe("DIV");
     await userEvent.click(run as HTMLElement);
     expect(location.pathname).toBe("/p/p1/schedules/s1/runs/r:2");
+    expect(file?.textContent).toBe("plan.mdOutputs");
+    await userEvent.click(file as HTMLElement);
+    expect(location.pathname).toBe("/p/p1/file/outputs%2Fplan.md");
   });
 
   test("a pull request the project knows is its own row, whatever case the host was written in", async () => {

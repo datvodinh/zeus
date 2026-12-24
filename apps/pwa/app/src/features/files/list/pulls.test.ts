@@ -12,13 +12,14 @@ const made = (thread: string, ms: number, kind: string, url: string) =>
 
 const pull = "https://github.com/Acme/Site/pull/7";
 
-test("a pull request several threads worked on is one row, the newest first; a link stays one for each", () => {
+test("a pull request several threads worked on is one row, the newest first; a link stays one for each, a file is no link", () => {
   const tiles = tilesOf([
     made("t1", 1, "pr", pull),
     made("t2", 3, "pr", pull),
     made("t2", 4, "pr", pull),
     made("t1", 2, "link", "https://x.example"),
     made("t2", 5, "link", "https://x.example"),
+    made("t2", 6, "file", "project:outputs/report.md"),
   ]);
   expect(tiles.map((t) => [t.output.kind, t.threads.map((x) => x.id)])).toEqual([
     ["link", ["t2"]],

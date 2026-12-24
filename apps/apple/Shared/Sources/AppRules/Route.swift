@@ -9,8 +9,6 @@ public enum Route: Hashable, Codable, Sendable {
     case newThread(String)
     case change(ChangeTarget)
     case files(String, String)
-    case pulls(String)
-    case links(String)
     case file(FileSpot)
     case artifact(String, String)
     case schedule(String, String)
@@ -33,7 +31,7 @@ extension Route {
     public func project(of thread: (String) -> String?) -> String? {
         switch self {
         case .chat(let p), .overview(let p), .project(let p), .projectMachines(let p), .runsOn(let p), .newThread(let p), .files(let p, _),
-            .pulls(let p), .links(let p), .artifact(let p, _), .schedule(let p, _), .scheduleRun(let p, _, _), .change(.pull(let p, _, _, _)):
+            .artifact(let p, _), .schedule(let p, _), .scheduleRun(let p, _, _), .change(.pull(let p, _, _, _)):
             p
         case .file(let spot): spot.project
         case .thread(let id), .change(.work(let id)): thread(id)

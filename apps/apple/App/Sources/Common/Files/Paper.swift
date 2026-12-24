@@ -1,6 +1,10 @@
 import DesignSystem
 import SwiftUI
 
+extension EnvironmentValues {
+    @Entry var onPaper = false
+}
+
 struct Paper<Content: View>: View {
     private let content: Content
 
@@ -20,6 +24,7 @@ struct Paper<Content: View>: View {
         }
         .background(Theme.paper)
         .environment(\.colorScheme, .light)
+        .environment(\.onPaper, true)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

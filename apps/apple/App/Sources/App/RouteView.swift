@@ -29,8 +29,6 @@ struct RouteView: View {
         case .newThread(let p): NewThreadPage(project: p)
         case .change(let t): ChangePage(target: t)
         case .files(let p, let folder): AllFilesPage(project: p, folder: folder)
-        case .pulls(let p): PullsPage(project: p)
-        case .links(let p): LinksPage(project: p)
         case .file(let spot): FilePage(spot: spot).id(spot.path)
         case .artifact(let p, let name): ArtifactPage(project: p, name: name).id("\(p)/\(name)")
         case .schedule(let p, let id): SchedulePage(project: p, id: id)

@@ -1,12 +1,17 @@
 import type { OutputVm, PullVm } from "@app/client";
 import { cx } from "@app/ui";
+import { trail } from "../components/files/words.ts";
+import { filePath } from "../lib/fileOpen.ts";
 import { counts, files, pullWords } from "../lib/git.ts";
 import { navigate } from "../lib/router.ts";
 import type { At } from "./at.ts";
 
-export function outputHref(o: OutputVm, project: string): string {
-  const m = /^schedule:([^:]+):(.+)$/.exec(o.url);
-  return m ? `/p/${project}/schedules/${m[1]}/runs/${m[2]}` : o.url;
+export function outputPlace(o: OutputVm, project: string): { href: string; from: string } {
+  const run = /^schedule:([^:]+):(.+)$/.exec(o.url);
+  if (run) return { href: `/p/${project}/schedules/${run[1]}/runs/${run[2]}`, from: "Schedule" };
+  const file = /^project:(.+)$/.exec(o.url)?.[1];
+  if (file) return { href: filePath(project, file), from: trail(file) };
+  return { href: o.url, from: hostOf(o.url) };
 }
 
 const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, "").toLowerCase();
@@ -36,9 +41,8 @@ export function Outputs({ outputs, at }: { outputs: OutputVm[]; at: At }) {
 }
 
 function OutputRow({ o, project }: { o: OutputVm; project: string }) {
-  const href = outputHref(o, project);
+  const { href, from } = outputPlace(o, project);
   const inside = href.startsWith("/p/");
-  const from = inside ? "Schedule" : hostOf(href);
   const words = (
     <>
       <span className="w t-strong one">{o.name}</span>

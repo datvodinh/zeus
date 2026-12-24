@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -20,4 +21,26 @@ struct ArtifactCard: View {
         .zooms(from: from)
         .accessibilityIdentifier("artifact-card")
     }
+}
+
+struct ArtifactMade: View {
+    @Environment(Nav.self) private var nav
+    let a: ArtifactVm
+
+    var body: some View {
+        let unseen = ArtifactsSeen.shared.unseen(a)
+        let label = unseen ? "Open \(a.title), updated" : "Open \(a.title)"
+        Group {
+            if Kit.wide {
+                FileLine(name: a.title, by: a.threadTitle, at: Fmt.when(a.updatedMs), fresh: unseen, label: label, action: open) { ArtifactThumb(a: a) }
+            } else {
+                FileCard(name: a.title, by: a.threadTitle, fresh: unseen, label: label, action: open) { ArtifactThumb(a: a) }
+            }
+        }
+        .zooms(from: from)
+        .accessibilityIdentifier("artifact-open")
+    }
+
+    private var from: String { "artifact:\(a.project):\(a.name)" }
+    private func open() { nav.open(.artifact(a.project, a.name), from: from) }
 }

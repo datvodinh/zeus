@@ -1,0 +1,119 @@
+import AppRules
+import ClientKit
+import DesignSystem
+import Mochi
+import SwiftUI
+
+struct AgendaTable: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    let list: [Schedule]
+    let now: Int64
+    @State private var narrow = false
+
+    private var columns: Columns { Columns(widths: [.part(1), .part(1.7), .fixed(108)] + (narrow ? [] : [.fixed(96)])) }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                head
+                ForEach(list, id: \.id) { row($0) }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 40)
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width < 732 } action: { narrow = $0 }
+        .refreshable { await ScheduleStore.shared.load("", client) }
+    }
+
+    private var head: some View {
+        columns {
+            Text("Name")
+            HourMarks(at: DayMark.part(now), now: now)
+            Text("Next")
+            if !narrow { Text("Repeats") }
+        }
+        .words(.small, .semibold)
+        .foregroundStyle(Theme.text3)
+        .padding(.horizontal, 12)
+        .frame(height: 26)
+        .accessibilityHidden(true)
+    }
+
+    private func row(_ s: Schedule) -> some View {
+        let live = s.recent.contains(where: \.isLive)
+        return Button {
+            nav.open(.schedule(s.project, s.id))
+        } label: {
+            columns {
+                HStack(spacing: 12) {
+                    Face(model.look(s.project), mood: live ? .work : nil, size: 28)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(s.name).words(.strong).foregroundStyle(Theme.text)
+                        Text(model.project(s.project)?.name ?? "").words(.sub).foregroundStyle(Theme.text2)
+                    }
+                    .lineLimit(1)
+                }
+                DayTrack(marks: DayMark.marks(s.inAgenda, now: now), at: DayMark.part(now))
+                Text(s.next(now: now)).words(.body).monospacedDigit().foregroundStyle(s.isPaused ? Theme.text3 : Theme.text).lineLimit(1)
+                if !narrow { Text(s.repeats).words(.body).foregroundStyle(Theme.text2).lineLimit(1) }
+            }
+            .padding(.horizontal, 12)
+            .frame(height: CGFloat(Kit.pick(48, pad: 54, mac: 48)).grown)
+        }
+        .buttonStyle(.row(Kit.now.radius.row, on: nav.top(.schedule(s.project, s.id))))
+        .contextMenu { ScheduleMenu(model: model, s: s) }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("agenda-row")
+    }
+}
+
+private struct HourMarks: View {
+    let at: Double
+    let now: Int64
+
+    var body: some View {
+        GeometryReader { box in
+            ForEach([0, 6, 12, 18], id: \.self) { hour in
+                let part = Double(hour) / 24
+                if abs(part - at) >= 0.045 {
+                    Text("\(hour)")
+                        .fontWeight(.medium)
+                        .fixedSize()
+                        .position(x: hour == 0 ? 4 : box.size.width * part, y: box.size.height / 2)
+                }
+            }
+            Text(Fmt.clock(now)).foregroundStyle(Theme.text).fixedSize().position(x: box.size.width * at, y: box.size.height / 2)
+        }
+        .monospacedDigit()
+        .frame(height: 16)
+    }
+}
+
+private struct DayTrack: View {
+    let marks: [DayMark]
+    let at: Double
+
+    var body: some View {
+        Canvas { context, size in
+            let line = CGRect(x: size.width * at - 0.75, y: 0, width: 1.5, height: size.height)
+            context.fill(Path(line), with: .color(Theme.text))
+            for mark in marks { draw(mark, context, size) }
+        }
+        .frame(maxHeight: .infinity)
+        .accessibilityHidden(true)
+    }
+
+    private func draw(_ mark: DayMark, _ context: GraphicsContext, _ size: CGSize) {
+        let side: CGFloat = mark.kind == .bad || mark.kind == .next ? 9 : 7
+        let dot = CGRect(x: size.width * mark.at - side / 2, y: (size.height - side) / 2, width: side, height: side)
+        switch mark.kind {
+        case .done: context.fill(Path(ellipseIn: dot), with: .color(Theme.text2))
+        case .bad: context.fill(Path(ellipseIn: dot), with: .color(Theme.danger))
+        case .next: context.stroke(Path(ellipseIn: dot.insetBy(dx: 0.75, dy: 0.75)), with: .color(Theme.text), lineWidth: 1.5)
+        case .later:
+            context.stroke(Path(ellipseIn: dot.insetBy(dx: 0.625, dy: 0.625)), with: .color(Theme.text3.opacity(0.75)), lineWidth: 1.25)
+        }
+    }
+}

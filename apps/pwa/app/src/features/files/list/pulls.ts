@@ -16,7 +16,7 @@ export function tilesOf(all: OutputItem[]): Tile[] {
   const out: Tile[] = [];
   const byLink = new Map<string, Tile>();
   for (const it of all.toSorted((a, b) => Number(b.createdMs - a.createdMs))) {
-    if (!it.output) continue;
+    if (!it.output || it.output.kind === "file") continue;
     const link = it.output.kind === "pr" ? it.output.url : "";
     const same = link ? byLink.get(link) : undefined;
     const thread = { id: it.thread, title: it.threadTitle };
