@@ -65,10 +65,11 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `-app name` | An app this computer can drive (repeatable); matched against `needs.apps` |
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
 | `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no `computer_*` tools for agents) |
-| `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`); without it this computer opens no editor, whatever the broker asks. It is a terminal on this computer. See [The editor](#the-editor) |
+| `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`). It wins over the choice on the computer's page; given empty, this computer opens no editor. It is a terminal on this computer. See [Settings](#settings) and [The editor](#the-editor) |
 | `-remote-helper`, `-remote-sunshine` (`DAEMON_REMOTE_HELPER`, `DAEMON_REMOTE_SUNSHINE`) | The capture helper and the encoder it starts: with them the computer offers a remote desktop, off until you turn it on with your passkey. No app shows it yet ([The remote desktop](desktops.md#the-remote-desktop)) |
 | `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [desktops.md](desktops.md#the-real-screen-linux) |
-| `-idle` | Close a session's process this long after its last turn (default 10m) |
+| `-idle` | Close a session's process this long after its last turn; it wins over the time chosen on the computer's page (neither: 10m) |
+| `-lock-settings` (`DAEMON_LOCK_SETTINGS=1`) | Take no setting from the computer's page: only the flags count ([Settings](#settings)) |
 | `-commands` | A capability node's commands file |
 | `-sock`, `-computer` | Internal: the session socket and whether to offer computer tools, passed when the daemon starts itself as a session's hook or MCP server |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
@@ -91,7 +92,7 @@ messages for this computer open with; on Windows both are `.dpapi` files only th
 release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
 for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
 `work/<thread id>` (thread folders and worktrees, kept between runs; beside each, `.base` holds the commit its branch started at, `.from` the checkpoint put into it, and `.making` stands there while it is being made; `work/repos/<owner>/<name>` is the daemon's own clone of a repository no `-repo` names, cloned with the run's read token and fetched for each new thread; `work/projects/<project>/<thread id>` is a run's copy of the project's files; a deleted project's go with `ProjectForget`, [hosts.md](hosts.md#deleting-a-project)), `records/` and `project/` on a computer that hosts a project
-([Records](#records)), and markers such as `codex-login-offered`.
+([Records](#records)), `settings.json` (what you chose on the computer's page), and markers such as `codex-login-offered`.
 
 ### Connection
 
@@ -157,12 +158,38 @@ Its name is yours (above), and two more things about a computer are yours, not t
 hello keeps both. They are shown on the computer's page and given to the coordinator by its `fleet` tool, with the
 hardware. Placement does not read them.
 
+### Settings
+
+You set some of what a computer does from the apps, with no flag and no restart (`machine.decide {settings}`):
+
+| Setting | Values | Flag that wins over it |
+| --- | --- | --- |
+| Editor | `off`, or one the daemon found: `code-server`, `openvscode-server`, `vscode`. On needs your passkey | `-editor` |
+| Close idle sessions | After 5, 10, 30 or 60 minutes | `-idle` |
+
+The broker takes them and the daemon follows them; no app shows them yet
+([worker-settings](../../projects/worker-settings/README.md) P2).
+
+- **A name, never a command.** The daemon looks for the editors it knows on its `PATH` at start and every hour and
+  reports their names; the command behind each name is written in the daemon (`worker/daemon/settings`). A name it did
+  not find starts nothing. `vscode` runs `code serve-web --accept-server-license-terms`: choosing it accepts
+  Microsoft's server license.
+- **The broker keeps what you chose, the daemon says what holds** (`Machine.settings`: `chosen`, `applied`). The daemon
+  gets all of it after each hello and at each change, keeps it in `settings.json` so a start without the broker holds
+  the same, and answers with `settings_report`. A change made while the computer is away holds when it is back.
+- **The computer has the last word.** A flag wins, and the row names it in `local`; `-lock-settings` takes nothing from
+  the page. The broker refuses a change to either (`conflict`, reason `local` or `locked`), and one to a daemon too old
+  to take settings (`unavailable`, reason `version`).
+- **Running agents go on.** A new idle time holds from the next time a session goes idle. Turning the editor off ends
+  the open ones at once.
+
 ### The editor
 
-A daemon started with `-editor <command>` (or `DAEMON_EDITOR`) offers an editor: `Machine.editor`. The command is
+A computer offers an editor (`Machine.editor`) when you turned one on in its [settings](#settings) or its daemon was
+started with `-editor <command>` (or `DAEMON_EDITOR`). A flag's command is
 the editor server you chose and installed, for example `code serve-web --accept-server-license-terms` (VS Code's
 own; the flag is you accepting Microsoft's server license), `openvscode-server` or `code-server`. The daemon
-installs nothing and accepts nothing for you. When the broker asks (`editor_start`), it starts the command with a
+installs nothing, and accepts nothing you did not choose. When the broker asks (`editor_start`), it starts the command with a
 unix socket in a private folder and the path it is served under, in the folder asked for: the thread's
 (`<work>/<thread>`), else the project's files (`<work>/projects/<project>`), else the work folder. Asked for
 trees (`EditorStart.trees`), it writes `trees.code-workspace` in the session's folder: one folder per tree this
@@ -175,7 +202,7 @@ waits for the agent's turn to end and a push goes only to the thread's branch ([
 [secrets.md](secrets.md#the-push-gate)). For each
 connection the broker wants (`editor_dial`) the daemon opens one more connection to the broker with its
 certificate (`GET /v1/editor/conn`) and joins it to the socket. It stops the editor when told, when it connects to
-the broker anew and when it exits. Without `-editor` it refuses. Not on Windows yet. The broker needs
+the broker anew and when it exits. With none turned on it refuses. Not on Windows yet. The broker needs
 `-editor-url` for any of this ([security.md](security.md#the-editor)); the stack sets it from `EDITOR_HOST`
 ([run-a-broker.md](run-a-broker.md)). `code serve-web` fetches VS Code's server on its first start, so the first
 open shows a waiting page that reloads itself until the workbench is there.

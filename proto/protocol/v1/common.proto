@@ -4,6 +4,7 @@ syntax = "proto3";
 
 package protocol.v1;
 
+import "protocol/v1/desktops.proto";
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
 
@@ -209,7 +210,7 @@ message Machine {
   string description = 25;
   // Free "key=value" labels you gave it. Shown only: placement does not read them.
   repeated string labels = 26;
-  // It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
+  // It can run an editor (VS Code) for you: you chose one on its page, or its daemon was started with one. See EditorOpen.
   bool editor = 27;
   // Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
   repeated MachineSignIn sign_ins = 28;
@@ -218,6 +219,8 @@ message Machine {
   // What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
   // online, so empty while it is offline, once all is done, or from a daemon too old to say.
   repeated SetupItem setup = 30;
+  // What you set for it on its page. Unset for a daemon too old to take any.
+  MachineSettingsState settings = 31;
 }
 
 // SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
@@ -261,46 +264,46 @@ message MachineLoad {
   int64 disk_free_bytes = 3;
 }
 
-// MachineScreen is what Machines > computer > Screen offers.
-message MachineScreen {
-  // It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
-  bool sandbox = 1;
-  // It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
-  bool host = 2;
-  bool host_on = 3;
-  // Agents may drive the real screen too (a second switch, off by default).
-  bool agents_on_host = 4;
-  // Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
-  RemoteDesktop remote = 5;
-  ScreenSnapshots snapshots = 6;
+// MachineSettings are what you choose for a computer on its page (v1.94), in place of flags its daemon starts with. A
+// field left unset keeps what was chosen, or the daemon's default when nothing was.
+message MachineSettings {
+  // The editor it offers you: code-server | openvscode-server | vscode | off. A name, never a command.
+  optional string editor = 1;
+  // Its agents may have desktops of their own. Not taken yet: refused with reason version.
+  optional bool desktops = 2;
+  // Close an agent's idle session after this many minutes: 5 | 10 | 30 | 60.
+  optional int32 idle_minutes = 3;
+  // The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
+  MachineCheckouts checkouts = 4;
 }
 
-// RemoteDesktop is where a computer's remote desktop stands.
-message RemoteDesktop {
-  // off | allow | ready | unavailable. allow: on, waiting for the computer's own permission (Screen Recording
-  // and Accessibility on a Mac). ready: a still is kept and opening it starts video. unavailable: see reason.
-  string state = 1;
-  // Why it cannot be reached or turned on: platform | version | media | quic | helper | away. Empty otherwise.
-  string reason = 2;
-  // none | you | agent. you while an agent uses the screen (mode 4) means you paused it.
-  string driver = 3;
-  // The apps watching it now.
-  int32 viewers = 4;
-  // When the newest still was taken (unix ms); 0 when there is none (screen.watch remote:<machine>, thumb).
-  int64 still_ms = 5;
-  // The codecs its encoder gives: h264, hevc.
-  repeated string codecs = 6;
+// MachineCheckouts is a whole list, so that none differs from not said.
+message MachineCheckouts {
+  repeated MachineCheckout checkouts = 1;
 }
 
-// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
-// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
-message ScreenSnapshots {
-  // off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
-  string state = 1;
-  // Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
-  string reason = 2;
-  // When the newest picture was taken (unix ms); 0 when there is none.
-  int64 still_ms = 3;
+// MachineCheckout is a repository's own folder on a computer.
+message MachineCheckout {
+  string repo = 1;
+  string path = 2;
+}
+
+// MachineSettingsState is what a computer's settings are and what holds there, as its daemon says.
+message MachineSettingsState {
+  // What you chose; the broker fills it. It differs from applied while a change is on its way, failed or is overruled.
+  MachineSettings chosen = 1;
+  MachineSettings applied = 2;
+  // The editors the daemon found there, by name.
+  repeated string editors = 3;
+  bool desktops_found = 4;
+  // The settings a flag on the computer holds, which the page cannot change: editor | desktops | idle | checkouts.
+  repeated string local = 5;
+  // Its daemon runs with -lock-settings: it takes none from the page.
+  bool locked = 6;
+  // Why a chosen setting does not hold, in the daemon's words, by the names in local.
+  map<string, string> errors = 7;
+  // The broker has an address to show editors on; the broker fills it.
+  bool editor_address = 8;
 }
 
 // CapabilityCommand is one typed command a capability node answers with its own credentials.

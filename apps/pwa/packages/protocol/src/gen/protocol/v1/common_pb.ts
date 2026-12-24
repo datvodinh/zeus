@@ -7,6 +7,8 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { MachineScreen } from "./desktops_pb";
+import { file_protocol_v1_desktops } from "./desktops_pb";
 import type { FileRef } from "./files_pb";
 import { file_protocol_v1_files } from "./files_pb";
 import type { Changes } from "./git_pb";
@@ -17,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/common.proto.
  */
 export const file_protocol_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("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KAsyHi5wcm90b2NvbC52MS5DYXBhYmlsaXR5Q29tbWFuZBIWCg5sYXN0X2FjdGl2ZV9tcxgSIAEoAxIqCgZzY3JlZW4YEyABKAsyGi5wcm90b2NvbC52MS5NYWNoaW5lU2NyZWVuEhAKCGNhbl9ob3N0GBQgASgIEhQKDGhvc3RfYmxvY2tlchgVIAEoCRIXCg9ob3N0ZWRfcHJvamVjdHMYFiADKAkSLgoIaGFyZHdhcmUYFyABKAsyHC5wcm90b2NvbC52MS5NYWNoaW5lSGFyZHdhcmUSJgoEbG9hZBgYIAEoCzIYLnByb3RvY29sLnYxLk1hY2hpbmVMb2FkEhMKC2Rlc2NyaXB0aW9uGBkgASgJEg4KBmxhYmVscxgaIAMoCRIOCgZlZGl0b3IYGyABKAgSLAoIc2lnbl9pbnMYHCADKAsyGi5wcm90b2NvbC52MS5NYWNoaW5lU2lnbkluEhMKC2ZpbmdlcnByaW50GB0gASgJEiUKBXNldHVwGB4gAygLMhYucHJvdG9jb2wudjEuU2V0dXBJdGVtSgQIBBAFUgNlbnYiRgoJU2V0dXBJdGVtEgsKA2tleRgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgR0ZXh0GAMgASgJEg8KB2NvbW1hbmQYBCABKAkiXAoNTWFjaGluZVNpZ25JbhIPCgdoYXJuZXNzGAEgASgJEg0KBXN0YXRlGAIgASgJEgwKBGtpbmQYAyABKAkSDwoHYWNjb3VudBgEIAEoCRIMCgRwbGFuGAUgASgJImQKD01hY2hpbmVIYXJkd2FyZRILCgNjcHUYASABKAkSDQoFY29yZXMYAiABKAUSFAoMbWVtb3J5X2J5dGVzGAMgASgDEhIKCmRpc2tfYnl0ZXMYBCABKAMSCwoDZ3B1GAUgASgJIkMKC01hY2hpbmVMb2FkEgsKA2NwdRgBIAEoARIOCgZtZW1vcnkYAiABKAESFwoPZGlza19mcmVlX2J5dGVzGAMgASgDIrQBCg1NYWNoaW5lU2NyZWVuEg8KB3NhbmRib3gYASABKAgSDAoEaG9zdBgCIAEoCBIPCgdob3N0X29uGAMgASgIEhYKDmFnZW50c19vbl9ob3N0GAQgASgIEioKBnJlbW90ZRgFIAEoCzIaLnByb3RvY29sLnYxLlJlbW90ZURlc2t0b3ASLwoJc25hcHNob3RzGAYgASgLMhwucHJvdG9jb2wudjEuU2NyZWVuU25hcHNob3RzInEKDVJlbW90ZURlc2t0b3ASDQoFc3RhdGUYASABKAkSDgoGcmVhc29uGAIgASgJEg4KBmRyaXZlchgDIAEoCRIPCgd2aWV3ZXJzGAQgASgFEhAKCHN0aWxsX21zGAUgASgDEg4KBmNvZGVjcxgGIAMoCSJCCg9TY3JlZW5TbmFwc2hvdHMSDQoFc3RhdGUYASABKAkSDgoGcmVhc29uGAIgASgJEhAKCHN0aWxsX21zGAMgASgDIp8BChFDYXBhYmlsaXR5Q29tbWFuZBIMCgRuYW1lGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEigKBGFyZ3MYAyADKAsyGi5wcm90b2NvbC52MS5DYXBhYmlsaXR5QXJnEg8KB3JldHVybnMYBCABKAkSDQoFd3JpdGUYBSABKAgSDAoEYXJndhgGIAMoCRIPCgdzZWNyZXRzGAcgAygJInYKDUNhcGFiaWxpdHlBcmcSDAoEbmFtZRgBIAEoCRIMCgR0eXBlGAIgASgJEgsKA21pbhgDIAEoAxILCgNtYXgYBCABKAMSDAoEZW51bRgFIAMoCRIPCgdwYXR0ZXJuGAYgASgJEhAKCG9wdGlvbmFsGAcgASgIIoEBChJDYXBhYmlsaXR5Q2FsbEluZm8SCgoCaWQYASABKAkSDgoGdGhyZWFkGAIgASgJEhQKDHRocmVhZF90aXRsZRgDIAEoCRIMCgRjYWxsGAQgASgJEg4KBnN0YXR1cxgFIAEoCRIMCgRyb3dzGAYgASgFEg0KBWF0X21zGAcgASgDIscBCgVVc2FnZRINCgVsb2dpbhgBIAEoCRIQCghwcm92aWRlchgCIAEoCRITCgt1dGlsaXphdGlvbhgDIAEoARIOCgZ3aW5kb3cYBCABKAkSEQoJcmVzZXRzX21zGAUgASgDEg4KBnN0YXR1cxgGIAEoCRIPCgdydW5uaW5nGAcgASgFEhQKDG1heF9wYXJhbGxlbBgIIAEoBRIXCg9zcGVuZF90b2RheV91c2QYCSABKAESFQoNc3BlbmRfY2FwX3VzZBgKIAEoASJPCghUb29sSW5mbxIQCghjYXRlZ29yeRgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZuYXRpdmUYAyABKAkSEgoKaW5wdXRfanNvbhgEIAEoCSJfCgdDb250ZW50EgwKBHR5cGUYASABKAkSDAoEdGV4dBgCIAEoCRIOCgZzdHJlYW0YAyABKAkSDAoEcGF0aBgEIAEoCRIMCgRibG9iGAUgASgJEgwKBGRpZmYYBiABKAkitAMKCEFwcHJvdmFsEgoKAmlkGAEgASgJEg8KB3Byb2plY3QYAiABKAkSFAoMcHJvamVjdF9uYW1lGAMgASgJEg4KBnRocmVhZBgEIAEoCRIUCgx0aHJlYWRfdGl0bGUYBSABKAkSDwoHbWFjaGluZRgGIAEoCRIPCgdoYXJuZXNzGAggASgJEg4KBmFjdGlvbhgJIAEoCRIOCgZkZXRhaWwYCiABKAkSCwoDY3dkGAsgASgJEgwKBHJpc2sYDCABKAkSCwoDd2h5GA0gASgJEhIKCmNyZWF0ZWRfbXMYDiABKAMSEgoKZXhwaXJlc19tcxgPIAEoAxIOCgZzdGF0dXMYECABKAkSEgoKZGVjaWRlZF9ieRgRIAEoCRINCgVjb3VudBgSIAEoBRINCgVmYWN0cxgTIAMoCRITCgtmcm9tX3RocmVhZBgUIAEoCRISCgpmcm9tX3RpdGxlGBUgASgJEhEKCW5vZGVfbmFtZRgWIAEoCRINCgV3cml0ZRgXIAEoCBIQCghxdWVzdGlvbhgYIAEoCRITCgtmaW5nZXJwcmludBgZIAEoCUoECAcQCFIDZW52Im8KBk91dHB1dBIKCgJpZBgBIAEoCRIMCgRraW5kGAIgASgJEgwKBG5hbWUYAyABKAkSCwoDdXJsGAQgASgJEgwKBGJsb2IYBSABKAkSIgoEZmlsZRgGIAEoCzIULnByb3RvY29sLnYxLkZpbGVSZWYiLAoNQ2hlY2tsaXN0U3RlcBIMCgR0ZXh0GAEgASgJEg0KBXN0YXRlGAIgASgJIqYBCgVBZ2VudBIKCgJpZBgBIAEoCRIPCgdoYXJuZXNzGAIgASgJEg0KBW1vZGVsGAMgASgJEhAKCG1hY2hpbmVzGAYgAygJEhQKDG1heF9wYXJhbGxlbBgHIAEoBRISCgphdXRvX3Rlc3RzGAggASgIEhIKCmF1dG9fZWRpdHMYCSABKAgSFQoNYXV0b19wYWNrYWdlcxgKIAEoCEoECAQQBUoECAUQBiKgAQoIUnVsZUluZm8SCgoCaWQYASABKAkSDwoHcGF0dGVybhgCIAEoCRIOCgZhY3Rpb24YAyABKAkSDwoHaGFybmVzcxgEIAEoCRIPCgdwcm9qZWN0GAYgASgJEhIKCmV4cGlyZXNfbXMYByABKAMSEgoKY3JlYXRlZF9ieRgIIAEoCRISCgpjcmVhdGVkX21zGAkgASgDSgQIBRAGUgNlbnYifAoJTGVhc2VJbmZvEgsKA3J1bhgBIAEoCRIUCgxtYWNoaW5lX25hbWUYAiABKAkSDwoHaGFybmVzcxgDIAEoCRIUCgx0aHJlYWRfdGl0bGUYBCABKAkSEQoJaXNzdWVkX21zGAUgASgDEhIKCmV4cGlyZXNfbXMYBiABKANCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_files, file_protocol_v1_git]);
+  fileDesc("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KAsyHi5wcm90b2NvbC52MS5DYXBhYmlsaXR5Q29tbWFuZBIWCg5sYXN0X2FjdGl2ZV9tcxgSIAEoAxIqCgZzY3JlZW4YEyABKAsyGi5wcm90b2NvbC52MS5NYWNoaW5lU2NyZWVuEhAKCGNhbl9ob3N0GBQgASgIEhQKDGhvc3RfYmxvY2tlchgVIAEoCRIXCg9ob3N0ZWRfcHJvamVjdHMYFiADKAkSLgoIaGFyZHdhcmUYFyABKAsyHC5wcm90b2NvbC52MS5NYWNoaW5lSGFyZHdhcmUSJgoEbG9hZBgYIAEoCzIYLnByb3RvY29sLnYxLk1hY2hpbmVMb2FkEhMKC2Rlc2NyaXB0aW9uGBkgASgJEg4KBmxhYmVscxgaIAMoCRIOCgZlZGl0b3IYGyABKAgSLAoIc2lnbl9pbnMYHCADKAsyGi5wcm90b2NvbC52MS5NYWNoaW5lU2lnbkluEhMKC2ZpbmdlcnByaW50GB0gASgJEiUKBXNldHVwGB4gAygLMhYucHJvdG9jb2wudjEuU2V0dXBJdGVtEjMKCHNldHRpbmdzGB8gASgLMiEucHJvdG9jb2wudjEuTWFjaGluZVNldHRpbmdzU3RhdGVKBAgEEAVSA2VudiJGCglTZXR1cEl0ZW0SCwoDa2V5GAEgASgJEg0KBXRpdGxlGAIgASgJEgwKBHRleHQYAyABKAkSDwoHY29tbWFuZBgEIAEoCSJcCg1NYWNoaW5lU2lnbkluEg8KB2hhcm5lc3MYASABKAkSDQoFc3RhdGUYAiABKAkSDAoEa2luZBgDIAEoCRIPCgdhY2NvdW50GAQgASgJEgwKBHBsYW4YBSABKAkiZAoPTWFjaGluZUhhcmR3YXJlEgsKA2NwdRgBIAEoCRINCgVjb3JlcxgCIAEoBRIUCgxtZW1vcnlfYnl0ZXMYAyABKAMSEgoKZGlza19ieXRlcxgEIAEoAxILCgNncHUYBSABKAkiQwoLTWFjaGluZUxvYWQSCwoDY3B1GAEgASgBEg4KBm1lbW9yeRgCIAEoARIXCg9kaXNrX2ZyZWVfYnl0ZXMYAyABKAMiswEKD01hY2hpbmVTZXR0aW5ncxITCgZlZGl0b3IYASABKAlIAIgBARIVCghkZXNrdG9wcxgCIAEoCEgBiAEBEhkKDGlkbGVfbWludXRlcxgDIAEoBUgCiAEBEjAKCWNoZWNrb3V0cxgEIAEoCzIdLnByb3RvY29sLnYxLk1hY2hpbmVDaGVja291dHNCCQoHX2VkaXRvckILCglfZGVza3RvcHNCDwoNX2lkbGVfbWludXRlcyJDChBNYWNoaW5lQ2hlY2tvdXRzEi8KCWNoZWNrb3V0cxgBIAMoCzIcLnByb3RvY29sLnYxLk1hY2hpbmVDaGVja291dCItCg9NYWNoaW5lQ2hlY2tvdXQSDAoEcmVwbxgBIAEoCRIMCgRwYXRoGAIgASgJIsECChRNYWNoaW5lU2V0dGluZ3NTdGF0ZRIsCgZjaG9zZW4YASABKAsyHC5wcm90b2NvbC52MS5NYWNoaW5lU2V0dGluZ3MSLQoHYXBwbGllZBgCIAEoCzIcLnByb3RvY29sLnYxLk1hY2hpbmVTZXR0aW5ncxIPCgdlZGl0b3JzGAMgAygJEhYKDmRlc2t0b3BzX2ZvdW5kGAQgASgIEg0KBWxvY2FsGAUgAygJEg4KBmxvY2tlZBgGIAEoCBI9CgZlcnJvcnMYByADKAsyLS5wcm90b2NvbC52MS5NYWNoaW5lU2V0dGluZ3NTdGF0ZS5FcnJvcnNFbnRyeRIWCg5lZGl0b3JfYWRkcmVzcxgIIAEoCBotCgtFcnJvcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIp8BChFDYXBhYmlsaXR5Q29tbWFuZBIMCgRuYW1lGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEigKBGFyZ3MYAyADKAsyGi5wcm90b2NvbC52MS5DYXBhYmlsaXR5QXJnEg8KB3JldHVybnMYBCABKAkSDQoFd3JpdGUYBSABKAgSDAoEYXJndhgGIAMoCRIPCgdzZWNyZXRzGAcgAygJInYKDUNhcGFiaWxpdHlBcmcSDAoEbmFtZRgBIAEoCRIMCgR0eXBlGAIgASgJEgsKA21pbhgDIAEoAxILCgNtYXgYBCABKAMSDAoEZW51bRgFIAMoCRIPCgdwYXR0ZXJuGAYgASgJEhAKCG9wdGlvbmFsGAcgASgIIoEBChJDYXBhYmlsaXR5Q2FsbEluZm8SCgoCaWQYASABKAkSDgoGdGhyZWFkGAIgASgJEhQKDHRocmVhZF90aXRsZRgDIAEoCRIMCgRjYWxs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", [file_protocol_v1_desktops, file_protocol_v1_files, file_protocol_v1_git]);
 
 /**
  * Needs is what a thread asks of a computer. Placement filters and ranks machines by it.
@@ -720,7 +722,7 @@ export type Machine = Message<"protocol.v1.Machine"> & {
   labels: string[];
 
   /**
-   * It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
+   * It can run an editor (VS Code) for you: you chose one on its page, or its daemon was started with one. See EditorOpen.
    *
    * @generated from field: bool editor = 27;
    */
@@ -747,6 +749,13 @@ export type Machine = Message<"protocol.v1.Machine"> & {
    * @generated from field: repeated protocol.v1.SetupItem setup = 30;
    */
   setup: SetupItem[];
+
+  /**
+   * What you set for it on its page. Unset for a daemon too old to take any.
+   *
+   * @generated from field: protocol.v1.MachineSettingsState settings = 31;
+   */
+  settings?: MachineSettingsState | undefined;
 };
 
 /**
@@ -912,149 +921,156 @@ export const MachineLoadSchema: GenMessage<MachineLoad> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 9);
 
 /**
- * MachineScreen is what Machines > computer > Screen offers.
+ * MachineSettings are what you choose for a computer on its page (v1.94), in place of flags its daemon starts with. A
+ * field left unset keeps what was chosen, or the daemon's default when nothing was.
  *
- * @generated from message protocol.v1.MachineScreen
+ * @generated from message protocol.v1.MachineSettings
  */
-export type MachineScreen = Message<"protocol.v1.MachineScreen"> & {
+export type MachineSettings = Message<"protocol.v1.MachineSettings"> & {
   /**
-   * It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
+   * The editor it offers you: code-server | openvscode-server | vscode | off. A name, never a command.
    *
-   * @generated from field: bool sandbox = 1;
+   * @generated from field: optional string editor = 1;
    */
-  sandbox: boolean;
+  editor?: string | undefined;
 
   /**
-   * It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
+   * Its agents may have desktops of their own. Not taken yet: refused with reason version.
    *
-   * @generated from field: bool host = 2;
+   * @generated from field: optional bool desktops = 2;
    */
-  host: boolean;
+  desktops?: boolean | undefined;
 
   /**
-   * @generated from field: bool host_on = 3;
-   */
-  hostOn: boolean;
-
-  /**
-   * Agents may drive the real screen too (a second switch, off by default).
+   * Close an agent's idle session after this many minutes: 5 | 10 | 30 | 60.
    *
-   * @generated from field: bool agents_on_host = 4;
+   * @generated from field: optional int32 idle_minutes = 3;
    */
-  agentsOnHost: boolean;
+  idleMinutes?: number | undefined;
 
   /**
-   * Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
+   * The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
    *
-   * @generated from field: protocol.v1.RemoteDesktop remote = 5;
+   * @generated from field: protocol.v1.MachineCheckouts checkouts = 4;
    */
-  remote?: RemoteDesktop | undefined;
-
-  /**
-   * @generated from field: protocol.v1.ScreenSnapshots snapshots = 6;
-   */
-  snapshots?: ScreenSnapshots | undefined;
+  checkouts?: MachineCheckouts | undefined;
 };
 
 /**
- * Describes the message protocol.v1.MachineScreen.
- * Use `create(MachineScreenSchema)` to create a new message.
+ * Describes the message protocol.v1.MachineSettings.
+ * Use `create(MachineSettingsSchema)` to create a new message.
  */
-export const MachineScreenSchema: GenMessage<MachineScreen> = /*@__PURE__*/
+export const MachineSettingsSchema: GenMessage<MachineSettings> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 10);
 
 /**
- * RemoteDesktop is where a computer's remote desktop stands.
+ * MachineCheckouts is a whole list, so that none differs from not said.
  *
- * @generated from message protocol.v1.RemoteDesktop
+ * @generated from message protocol.v1.MachineCheckouts
  */
-export type RemoteDesktop = Message<"protocol.v1.RemoteDesktop"> & {
+export type MachineCheckouts = Message<"protocol.v1.MachineCheckouts"> & {
   /**
-   * off | allow | ready | unavailable. allow: on, waiting for the computer's own permission (Screen Recording
-   * and Accessibility on a Mac). ready: a still is kept and opening it starts video. unavailable: see reason.
-   *
-   * @generated from field: string state = 1;
+   * @generated from field: repeated protocol.v1.MachineCheckout checkouts = 1;
    */
-  state: string;
-
-  /**
-   * Why it cannot be reached or turned on: platform | version | media | quic | helper | away. Empty otherwise.
-   *
-   * @generated from field: string reason = 2;
-   */
-  reason: string;
-
-  /**
-   * none | you | agent. you while an agent uses the screen (mode 4) means you paused it.
-   *
-   * @generated from field: string driver = 3;
-   */
-  driver: string;
-
-  /**
-   * The apps watching it now.
-   *
-   * @generated from field: int32 viewers = 4;
-   */
-  viewers: number;
-
-  /**
-   * When the newest still was taken (unix ms); 0 when there is none (screen.watch remote:<machine>, thumb).
-   *
-   * @generated from field: int64 still_ms = 5;
-   */
-  stillMs: bigint;
-
-  /**
-   * The codecs its encoder gives: h264, hevc.
-   *
-   * @generated from field: repeated string codecs = 6;
-   */
-  codecs: string[];
+  checkouts: MachineCheckout[];
 };
 
 /**
- * Describes the message protocol.v1.RemoteDesktop.
- * Use `create(RemoteDesktopSchema)` to create a new message.
+ * Describes the message protocol.v1.MachineCheckouts.
+ * Use `create(MachineCheckoutsSchema)` to create a new message.
  */
-export const RemoteDesktopSchema: GenMessage<RemoteDesktop> = /*@__PURE__*/
+export const MachineCheckoutsSchema: GenMessage<MachineCheckouts> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 11);
 
 /**
- * ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
- * someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+ * MachineCheckout is a repository's own folder on a computer.
  *
- * @generated from message protocol.v1.ScreenSnapshots
+ * @generated from message protocol.v1.MachineCheckout
  */
-export type ScreenSnapshots = Message<"protocol.v1.ScreenSnapshots"> & {
+export type MachineCheckout = Message<"protocol.v1.MachineCheckout"> & {
   /**
-   * off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
-   *
-   * @generated from field: string state = 1;
+   * @generated from field: string repo = 1;
    */
-  state: string;
+  repo: string;
 
   /**
-   * Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
-   *
-   * @generated from field: string reason = 2;
+   * @generated from field: string path = 2;
    */
-  reason: string;
-
-  /**
-   * When the newest picture was taken (unix ms); 0 when there is none.
-   *
-   * @generated from field: int64 still_ms = 3;
-   */
-  stillMs: bigint;
+  path: string;
 };
 
 /**
- * Describes the message protocol.v1.ScreenSnapshots.
- * Use `create(ScreenSnapshotsSchema)` to create a new message.
+ * Describes the message protocol.v1.MachineCheckout.
+ * Use `create(MachineCheckoutSchema)` to create a new message.
  */
-export const ScreenSnapshotsSchema: GenMessage<ScreenSnapshots> = /*@__PURE__*/
+export const MachineCheckoutSchema: GenMessage<MachineCheckout> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 12);
+
+/**
+ * MachineSettingsState is what a computer's settings are and what holds there, as its daemon says.
+ *
+ * @generated from message protocol.v1.MachineSettingsState
+ */
+export type MachineSettingsState = Message<"protocol.v1.MachineSettingsState"> & {
+  /**
+   * What you chose; the broker fills it. It differs from applied while a change is on its way, failed or is overruled.
+   *
+   * @generated from field: protocol.v1.MachineSettings chosen = 1;
+   */
+  chosen?: MachineSettings | undefined;
+
+  /**
+   * @generated from field: protocol.v1.MachineSettings applied = 2;
+   */
+  applied?: MachineSettings | undefined;
+
+  /**
+   * The editors the daemon found there, by name.
+   *
+   * @generated from field: repeated string editors = 3;
+   */
+  editors: string[];
+
+  /**
+   * @generated from field: bool desktops_found = 4;
+   */
+  desktopsFound: boolean;
+
+  /**
+   * The settings a flag on the computer holds, which the page cannot change: editor | desktops | idle | checkouts.
+   *
+   * @generated from field: repeated string local = 5;
+   */
+  local: string[];
+
+  /**
+   * Its daemon runs with -lock-settings: it takes none from the page.
+   *
+   * @generated from field: bool locked = 6;
+   */
+  locked: boolean;
+
+  /**
+   * Why a chosen setting does not hold, in the daemon's words, by the names in local.
+   *
+   * @generated from field: map<string, string> errors = 7;
+   */
+  errors: { [key: string]: string };
+
+  /**
+   * The broker has an address to show editors on; the broker fills it.
+   *
+   * @generated from field: bool editor_address = 8;
+   */
+  editorAddress: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.MachineSettingsState.
+ * Use `create(MachineSettingsStateSchema)` to create a new message.
+ */
+export const MachineSettingsStateSchema: GenMessage<MachineSettingsState> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_common, 13);
 
 /**
  * CapabilityCommand is one typed command a capability node answers with its own credentials.
@@ -1109,7 +1125,7 @@ export type CapabilityCommand = Message<"protocol.v1.CapabilityCommand"> & {
  * Use `create(CapabilityCommandSchema)` to create a new message.
  */
 export const CapabilityCommandSchema: GenMessage<CapabilityCommand> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 13);
+  messageDesc(file_protocol_v1_common, 14);
 
 /**
  * CapabilityArg is one typed argument of a capability command.
@@ -1162,7 +1178,7 @@ export type CapabilityArg = Message<"protocol.v1.CapabilityArg"> & {
  * Use `create(CapabilityArgSchema)` to create a new message.
  */
 export const CapabilityArgSchema: GenMessage<CapabilityArg> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 14);
+  messageDesc(file_protocol_v1_common, 15);
 
 /**
  * CapabilityCallInfo is one call a node answered, for its Recent calls.
@@ -1215,7 +1231,7 @@ export type CapabilityCallInfo = Message<"protocol.v1.CapabilityCallInfo"> & {
  * Use `create(CapabilityCallInfoSchema)` to create a new message.
  */
 export const CapabilityCallInfoSchema: GenMessage<CapabilityCallInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 15);
+  messageDesc(file_protocol_v1_common, 16);
 
 /**
  * Usage is one meter per subscription or API key.
@@ -1285,7 +1301,7 @@ export type Usage = Message<"protocol.v1.Usage"> & {
  * Use `create(UsageSchema)` to create a new message.
  */
 export const UsageSchema: GenMessage<Usage> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 16);
+  messageDesc(file_protocol_v1_common, 17);
 
 /**
  * ToolCall is one harness tool call, mapped to a category.
@@ -1323,7 +1339,7 @@ export type ToolInfo = Message<"protocol.v1.ToolInfo"> & {
  * Use `create(ToolInfoSchema)` to create a new message.
  */
 export const ToolInfoSchema: GenMessage<ToolInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 17);
+  messageDesc(file_protocol_v1_common, 18);
 
 /**
  * Content attached to a tool call or message.
@@ -1369,7 +1385,7 @@ export type Content = Message<"protocol.v1.Content"> & {
  * Use `create(ContentSchema)` to create a new message.
  */
 export const ContentSchema: GenMessage<Content> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 18);
+  messageDesc(file_protocol_v1_common, 19);
 
 /**
  * Approval is a normalized permission request (architecture, Approvals).
@@ -1524,7 +1540,7 @@ export type Approval = Message<"protocol.v1.Approval"> & {
  * Use `create(ApprovalSchema)` to create a new message.
  */
 export const ApprovalSchema: GenMessage<Approval> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 19);
+  messageDesc(file_protocol_v1_common, 20);
 
 /**
  * Output is a file, PR, screenshot or link a thread produced.
@@ -1572,7 +1588,7 @@ export type Output = Message<"protocol.v1.Output"> & {
  * Use `create(OutputSchema)` to create a new message.
  */
 export const OutputSchema: GenMessage<Output> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 20);
+  messageDesc(file_protocol_v1_common, 21);
 
 /**
  * ChecklistStep is one line of a thread plan.
@@ -1598,7 +1614,7 @@ export type ChecklistStep = Message<"protocol.v1.ChecklistStep"> & {
  * Use `create(ChecklistStepSchema)` to create a new message.
  */
 export const ChecklistStepSchema: GenMessage<ChecklistStep> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 21);
+  messageDesc(file_protocol_v1_common, 22);
 
 /**
  * Agent is one configured worker harness: which model it uses, where it may run, and what it may do
@@ -1657,7 +1673,7 @@ export type Agent = Message<"protocol.v1.Agent"> & {
  * Use `create(AgentSchema)` to create a new message.
  */
 export const AgentSchema: GenMessage<Agent> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 22);
+  messageDesc(file_protocol_v1_common, 23);
 
 /**
  * RuleInfo is a standing "always allow" rule.
@@ -1715,7 +1731,7 @@ export type RuleInfo = Message<"protocol.v1.RuleInfo"> & {
  * Use `create(RuleInfoSchema)` to create a new message.
  */
 export const RuleInfoSchema: GenMessage<RuleInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 23);
+  messageDesc(file_protocol_v1_common, 24);
 
 /**
  * LeaseInfo is one live credential lease.
@@ -1759,5 +1775,5 @@ export type LeaseInfo = Message<"protocol.v1.LeaseInfo"> & {
  * Use `create(LeaseInfoSchema)` to create a new message.
  */
 export const LeaseInfoSchema: GenMessage<LeaseInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_common, 24);
+  messageDesc(file_protocol_v1_common, 25);
 

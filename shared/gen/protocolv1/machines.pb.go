@@ -131,7 +131,7 @@ type MachineDecide struct {
 	Decision string `protobuf:"bytes,2,opt,name=decision,proto3" json:"decision,omitempty"`
 	// Agents to install and allow on it (harness names); empty keeps what it has.
 	Harnesses []string `protobuf:"bytes,4,rep,name=harnesses,proto3" json:"harnesses,omitempty"`
-	// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
+	// update: allow (needs your passkey, v1.94) or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
 	HostScripts *bool `protobuf:"varint,5,opt,name=host_scripts,json=hostScripts,proto3,oneof" json:"host_scripts,omitempty"`
 	// update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
 	// off and hands its screen back. Unset keeps it.
@@ -152,8 +152,10 @@ type MachineDecide struct {
 	// update: keep the newest picture of its own screen for the Machines page (on needs your passkey; off drops the
 	// picture everywhere at once). It never turns on video, control or agents on the screen. Unset keeps it.
 	ScreenSnapshots *bool `protobuf:"varint,13,opt,name=screen_snapshots,json=screenSnapshots,proto3,oneof" json:"screen_snapshots,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// update: its settings, each unset field kept (v1.94). Turning the editor on needs your passkey.
+	Settings      *MachineSettings `protobuf:"bytes,14,opt,name=settings,proto3" json:"settings,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MachineDecide) Reset() {
@@ -268,6 +270,13 @@ func (x *MachineDecide) GetScreenSnapshots() bool {
 		return *x.ScreenSnapshots
 	}
 	return false
+}
+
+func (x *MachineDecide) GetSettings() *MachineSettings {
+	if x != nil {
+		return x.Settings
+	}
+	return nil
 }
 
 // MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
@@ -2930,7 +2939,7 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescriptionJ\x04\b\x03\x10\x04R\x03env\"\r\n" +
-	"\vMachineList\"\xc0\x04\n" +
+	"\vMachineList\"\xfa\x04\n" +
 	"\rMachineDecide\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x1a\n" +
 	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x1c\n" +
@@ -2945,7 +2954,8 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	" \x01(\v2\x1a.protocol.v1.MachineLabelsR\x06labels\x12*\n" +
 	"\x0eremote_desktop\x18\v \x01(\bH\x04R\rremoteDesktop\x88\x01\x01\x12\x17\n" +
 	"\x04name\x18\f \x01(\tH\x05R\x04name\x88\x01\x01\x12.\n" +
-	"\x10screen_snapshots\x18\r \x01(\bH\x06R\x0fscreenSnapshots\x88\x01\x01B\x0f\n" +
+	"\x10screen_snapshots\x18\r \x01(\bH\x06R\x0fscreenSnapshots\x88\x01\x01\x128\n" +
+	"\bsettings\x18\x0e \x01(\v2\x1c.protocol.v1.MachineSettingsR\bsettingsB\x0f\n" +
 	"\r_host_scriptsB\x0e\n" +
 	"\f_host_screenB\x11\n" +
 	"\x0f_agents_on_hostB\x0e\n" +
@@ -3204,38 +3214,40 @@ var file_protocol_v1_machines_proto_goTypes = []any{
 	(*EditorStop)(nil),         // 41: protocol.v1.EditorStop
 	(*QuestionMachine)(nil),    // 42: protocol.v1.QuestionMachine
 	nil,                        // 43: protocol.v1.CapabilityRun.ArgsEntry
-	(*Machine)(nil),            // 44: protocol.v1.Machine
-	(*MachineLoad)(nil),        // 45: protocol.v1.MachineLoad
-	(*SetupItem)(nil),          // 46: protocol.v1.SetupItem
-	(*MachineSignIn)(nil),      // 47: protocol.v1.MachineSignIn
-	(*CapabilityCallInfo)(nil), // 48: protocol.v1.CapabilityCallInfo
+	(*MachineSettings)(nil),    // 44: protocol.v1.MachineSettings
+	(*Machine)(nil),            // 45: protocol.v1.Machine
+	(*MachineLoad)(nil),        // 46: protocol.v1.MachineLoad
+	(*SetupItem)(nil),          // 47: protocol.v1.SetupItem
+	(*MachineSignIn)(nil),      // 48: protocol.v1.MachineSignIn
+	(*CapabilityCallInfo)(nil), // 49: protocol.v1.CapabilityCallInfo
 }
 var file_protocol_v1_machines_proto_depIdxs = []int32{
 	3,  // 0: protocol.v1.MachineDecide.labels:type_name -> protocol.v1.MachineLabels
-	44, // 1: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
-	44, // 2: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
-	44, // 3: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
-	45, // 4: protocol.v1.Heartbeat.load:type_name -> protocol.v1.MachineLoad
-	14, // 5: protocol.v1.Heartbeat.sign_ins:type_name -> protocol.v1.MachineSignIns
-	13, // 6: protocol.v1.Heartbeat.setup:type_name -> protocol.v1.MachineSetup
-	11, // 7: protocol.v1.Heartbeat.wakes:type_name -> protocol.v1.MachineWakes
-	12, // 8: protocol.v1.MachineWakes.wakes:type_name -> protocol.v1.RunningWake
-	46, // 9: protocol.v1.MachineSetup.items:type_name -> protocol.v1.SetupItem
-	47, // 10: protocol.v1.MachineSignIns.sign_ins:type_name -> protocol.v1.MachineSignIn
-	44, // 11: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
-	43, // 12: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
-	48, // 13: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
-	25, // 14: protocol.v1.RelayCall.host_info:type_name -> protocol.v1.HostInfoGet
-	27, // 15: protocol.v1.RelayResult.host_info:type_name -> protocol.v1.HostInfo
-	28, // 16: protocol.v1.HostInfo.records:type_name -> protocol.v1.Records
-	26, // 17: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
-	33, // 18: protocol.v1.EditorTrees.trees:type_name -> protocol.v1.EditorTree
-	33, // 19: protocol.v1.EditorStart.trees:type_name -> protocol.v1.EditorTree
-	20, // [20:20] is the sub-list for method output_type
-	20, // [20:20] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	44, // 1: protocol.v1.MachineDecide.settings:type_name -> protocol.v1.MachineSettings
+	45, // 2: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
+	45, // 3: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
+	45, // 4: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
+	46, // 5: protocol.v1.Heartbeat.load:type_name -> protocol.v1.MachineLoad
+	14, // 6: protocol.v1.Heartbeat.sign_ins:type_name -> protocol.v1.MachineSignIns
+	13, // 7: protocol.v1.Heartbeat.setup:type_name -> protocol.v1.MachineSetup
+	11, // 8: protocol.v1.Heartbeat.wakes:type_name -> protocol.v1.MachineWakes
+	12, // 9: protocol.v1.MachineWakes.wakes:type_name -> protocol.v1.RunningWake
+	47, // 10: protocol.v1.MachineSetup.items:type_name -> protocol.v1.SetupItem
+	48, // 11: protocol.v1.MachineSignIns.sign_ins:type_name -> protocol.v1.MachineSignIn
+	45, // 12: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
+	43, // 13: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
+	49, // 14: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
+	25, // 15: protocol.v1.RelayCall.host_info:type_name -> protocol.v1.HostInfoGet
+	27, // 16: protocol.v1.RelayResult.host_info:type_name -> protocol.v1.HostInfo
+	28, // 17: protocol.v1.HostInfo.records:type_name -> protocol.v1.Records
+	26, // 18: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
+	33, // 19: protocol.v1.EditorTrees.trees:type_name -> protocol.v1.EditorTree
+	33, // 20: protocol.v1.EditorStart.trees:type_name -> protocol.v1.EditorTree
+	21, // [21:21] is the sub-list for method output_type
+	21, // [21:21] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_machines_proto_init() }

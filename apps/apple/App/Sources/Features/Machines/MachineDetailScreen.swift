@@ -92,7 +92,7 @@ struct MachineDetailScreen: View {
 
     private func decide(_ m: MachineVm, harnesses: [String], hostScripts: Bool? = nil, role: String = "") {
         Task {
-            await model.run(
+            _ = await RealScreen.stepped(
                 .machineDecide(
                     .with {
                         $0.machine = m.id
@@ -100,7 +100,7 @@ struct MachineDetailScreen: View {
                         $0.harnesses = harnesses
                         if let hostScripts { $0.hostScripts = hostScripts }
                         $0.role = role
-                    }))
+                    }), model: model)
         }
     }
 

@@ -22,7 +22,7 @@ func decide(md *pb.MachineDecide) *pb.Request {
 func TestMachineDecideDoesEachPartOfTheDecision(t *testing.T) {
 	t.Parallel()
 	yes, no := true, false
-	words := "the build box"
+	words, editor := "the build box", "code-server"
 	cases := []struct {
 		name string
 		md   *pb.MachineDecide
@@ -52,6 +52,10 @@ func TestMachineDecideDoesEachPartOfTheDecision(t *testing.T) {
 		{"update of the agents' screen alone", &pb.MachineDecide{Decision: "update", AgentsOnHost: &yes}, []string{
 			"SetHostScreen u_ada m_1 screen=- agents=true", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},
+		{"update of a setting", &pb.MachineDecide{Decision: "update", Settings: &pb.MachineSettings{Editor: &editor}}, []string{
+			"SetMachineSettings u_ada m_1 editor=code-server", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
+		}},
+		{"approve takes no settings", &pb.MachineDecide{Decision: "approve", Settings: &pb.MachineSettings{Editor: &editor}}, []string{"DecideMachine u_ada m_1 approve"}},
 		{"update of the labels alone", &pb.MachineDecide{Decision: "update", Labels: &pb.MachineLabels{}}, []string{
 			"DescribeMachine u_ada m_1 description=- labels=true", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},

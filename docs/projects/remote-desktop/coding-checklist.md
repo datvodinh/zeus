@@ -152,7 +152,8 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       stack's `.env` (`TestRemoteDesktopVideoSession`, against the real media process). Not yet: the hand back
       when the driving app goes quiet, the one-driver lock with mode 4, Let Agents Use This Screen.
 - [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
-      per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32.
+      per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32. Its switch stands in the Settings
+      group of the worker's page and ships in the same release ([worker-settings](../worker-settings/plan.md), P5).
 - [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them
       until it has the remote desktop; mode 4 stays. Tests: T.33.
 - [ ] P2.11 Apple: the WebRTC package; the remote desktop on iPhone, iPad and Mac; held keys, mute. Tests: T.34.

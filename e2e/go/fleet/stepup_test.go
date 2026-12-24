@@ -88,3 +88,44 @@ func TestApprovingAComputerNeedsStepUp(t *testing.T) {
 	gone := func(name string) bool { s := machineStatus(app, name); return s == "" || s == "revoked" }
 	stack.Eventually(t, 10*time.Second, "denied and removed", func() bool { return gone("deny-box") && gone("card-box") })
 }
+
+// What reaches the computer itself needs a fresh passkey to turn on: the editor and scripts outside the sandbox.
+// Turning either off never asks, and neither does saying again that scripts may run there.
+func TestTurningOnWhatReachesTheComputerNeedsStepUp(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{Editor: true})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	b.Pair(app, stack.MachineOpts{Name: "box", ExtraEnv: []string{stack.EditorsOnPath(t)}, NoIdleFlag: true})
+	id := machineID(app, "box")
+	editor := func(name string) error { return set(app, id, &pb.MachineSettings{Editor: &name}) }
+	outside := func(on bool) error {
+		_, err := app.Try(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: id, Decision: "update", HostScripts: &on}})
+		return err
+	}
+	b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
+	if err := editor("code-server"); reason(err) != "passkey" {
+		t.Fatalf("the editor without step-up: %v", err)
+	}
+	if err := outside(true); reason(err) != "passkey" {
+		t.Fatalf("scripts outside the sandbox without step-up: %v", err)
+	}
+	if m := settingsOf(t, app, "box"); m.HostScripts || m.Settings.GetChosen().GetEditor() != "" {
+		t.Fatalf("a refused change was kept: scripts %v, settings %v", m.HostScripts, m.Settings)
+	}
+	ten := int32(10)
+	if err := set(app, id, &pb.MachineSettings{IdleMinutes: &ten}); err != nil {
+		t.Fatalf("the idle time asked for a passkey: %v", err)
+	}
+	app.StepUp()
+	for _, err := range []error{editor("code-server"), outside(true)} {
+		if err != nil {
+			t.Fatalf("after step-up: %v", err)
+		}
+	}
+	b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
+	for _, err := range []error{outside(true), editor("off"), outside(false)} {
+		if err != nil {
+			t.Fatalf("turning off, or on again what is on: %v", err)
+		}
+	}
+}

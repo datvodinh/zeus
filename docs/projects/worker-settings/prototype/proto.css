@@ -1,0 +1,327 @@
+/* The prototype's own layout. Parts and colors come from the app's styles; this file writes no color. */
+body {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0;
+}
+button:not(:disabled),
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--l2);
+  outline-offset: 2px;
+}
+.wrap {
+  display: flex;
+  min-height: 100vh;
+}
+nav {
+  width: 220px;
+  flex: none;
+  padding: 22px 12px;
+  background: var(--bg2);
+}
+nav h1 {
+  font-size: 15px;
+  padding: 0 10px;
+}
+nav h2 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--l2);
+  padding: 20px 10px 4px;
+}
+nav a,
+nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 10px;
+}
+nav a.on {
+  background: var(--row-on);
+}
+nav button {
+  margin-top: 24px;
+  color: var(--l2);
+}
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 28px 60px;
+}
+main > h2 {
+  font-size: 22px;
+  line-height: 28px;
+}
+.why {
+  color: var(--l2);
+  max-width: 640px;
+  margin: 4px 0 22px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 24px;
+  align-items: flex-start;
+}
+figure {
+  margin: 0;
+  max-width: 100%;
+}
+figure.full {
+  width: 100%;
+  max-width: 960px;
+}
+figcaption {
+  color: var(--l2);
+  padding-bottom: 8px;
+}
+.win {
+  position: relative;
+  background: var(--bg);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgb(var(--ov) / calc(12% * var(--ovk)));
+}
+.win.small {
+  width: 340px;
+  max-width: 100%;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mdet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 22px;
+  padding: 24px;
+}
+.gcol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.screenbox {
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  background: var(--bg2);
+  display: grid;
+  place-items: center;
+}
+.mcell.press {
+  width: 100%;
+  text-align: left;
+}
+.two {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.two small {
+  font-size: 12px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bad {
+  color: var(--red);
+}
+.end {
+  margin-left: auto;
+}
+.popup select {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.popup option {
+  background: var(--bg3);
+}
+.x {
+  width: 24px;
+  height: 24px;
+  color: var(--l2);
+  font-size: 16px;
+}
+.start {
+  align-self: flex-start;
+}
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--l2);
+  animation: pulse 1.2s infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    animation: none;
+  }
+}
+.cmdbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--code);
+}
+.cmdbox code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 12px / 17px var(--mono);
+}
+.field-in {
+  width: 100%;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: var(--l1);
+  font-size: 13px;
+  background: rgb(var(--ov) / calc(6% * var(--ovk)));
+}
+.f {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--l2);
+}
+.dimmer {
+  position: absolute;
+  inset: 0;
+  background: var(--dim);
+}
+.psheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--bg3);
+}
+.psheet > b {
+  font-size: 15px;
+  line-height: 20px;
+}
+.dimmer + .psheet {
+  position: absolute;
+  left: 50%;
+  top: 90px;
+  width: min(380px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+.btns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* The iPhone's sizes for the same parts (apps/pwa/app/src/app/styles/phone-boards.css). */
+.phone {
+  position: relative;
+  width: 390px;
+  max-width: 100%;
+  border-radius: 40px;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px rgb(var(--ov) / calc(12% * var(--ovk)));
+}
+.phone .bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 20px 10px;
+  font-size: 17px;
+}
+.pbody {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 10px 16px 40px;
+}
+.phone .mh {
+  font-weight: 400;
+  padding: 0 16px 7px;
+}
+.phone .mgrp {
+  background: var(--bg2);
+  border-radius: 26px;
+}
+.phone .mcell {
+  min-height: 52px;
+  padding: 6px 16px;
+  font-size: 17px;
+}
+.phone .popup {
+  font-size: 16px;
+  padding-right: 0;
+  background: none;
+  color: var(--l2);
+}
+.phone .popup select {
+  text-align-last: right;
+}
+.phone .two small {
+  font-size: 13px;
+}
+.phone .dimmer + .psheet {
+  position: absolute;
+  top: 200px;
+}
+@media (max-width: 760px) {
+  .wrap {
+    display: block;
+  }
+  nav {
+    width: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 14px;
+  }
+  nav h1 {
+    width: 100%;
+  }
+  nav h2 {
+    display: none;
+  }
+  nav a,
+  nav button {
+    width: auto;
+    margin: 0;
+  }
+  main {
+    padding: 18px 16px 48px;
+  }
+  .mdet-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}

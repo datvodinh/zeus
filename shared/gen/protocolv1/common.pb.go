@@ -900,7 +900,7 @@ type Machine struct {
 	Description string `protobuf:"bytes,25,opt,name=description,proto3" json:"description,omitempty"`
 	// Free "key=value" labels you gave it. Shown only: placement does not read them.
 	Labels []string `protobuf:"bytes,26,rep,name=labels,proto3" json:"labels,omitempty"`
-	// It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
+	// It can run an editor (VS Code) for you: you chose one on its page, or its daemon was started with one. See EditorOpen.
 	Editor bool `protobuf:"varint,27,opt,name=editor,proto3" json:"editor,omitempty"`
 	// Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
 	SignIns []*MachineSignIn `protobuf:"bytes,28,rep,name=sign_ins,json=signIns,proto3" json:"sign_ins,omitempty"`
@@ -908,7 +908,9 @@ type Machine struct {
 	Fingerprint string `protobuf:"bytes,29,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
 	// What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
 	// online, so empty while it is offline, once all is done, or from a daemon too old to say.
-	Setup         []*SetupItem `protobuf:"bytes,30,rep,name=setup,proto3" json:"setup,omitempty"`
+	Setup []*SetupItem `protobuf:"bytes,30,rep,name=setup,proto3" json:"setup,omitempty"`
+	// What you set for it on its page. Unset for a daemon too old to take any.
+	Settings      *MachineSettingsState `protobuf:"bytes,31,opt,name=settings,proto3" json:"settings,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1142,6 +1144,13 @@ func (x *Machine) GetFingerprint() string {
 func (x *Machine) GetSetup() []*SetupItem {
 	if x != nil {
 		return x.Setup
+	}
+	return nil
+}
+
+func (x *Machine) GetSettings() *MachineSettingsState {
+	if x != nil {
+		return x.Settings
 	}
 	return nil
 }
@@ -1438,37 +1447,36 @@ func (x *MachineLoad) GetDiskFreeBytes() int64 {
 	return 0
 }
 
-// MachineScreen is what Machines > computer > Screen offers.
-type MachineScreen struct {
+// MachineSettings are what you choose for a computer on its page (v1.94), in place of flags its daemon starts with. A
+// field left unset keeps what was chosen, or the daemon's default when nothing was.
+type MachineSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
-	Sandbox bool `protobuf:"varint,1,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
-	// It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
-	Host   bool `protobuf:"varint,2,opt,name=host,proto3" json:"host,omitempty"`
-	HostOn bool `protobuf:"varint,3,opt,name=host_on,json=hostOn,proto3" json:"host_on,omitempty"`
-	// Agents may drive the real screen too (a second switch, off by default).
-	AgentsOnHost bool `protobuf:"varint,4,opt,name=agents_on_host,json=agentsOnHost,proto3" json:"agents_on_host,omitempty"`
-	// Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
-	Remote        *RemoteDesktop   `protobuf:"bytes,5,opt,name=remote,proto3" json:"remote,omitempty"`
-	Snapshots     *ScreenSnapshots `protobuf:"bytes,6,opt,name=snapshots,proto3" json:"snapshots,omitempty"`
+	// The editor it offers you: code-server | openvscode-server | vscode | off. A name, never a command.
+	Editor *string `protobuf:"bytes,1,opt,name=editor,proto3,oneof" json:"editor,omitempty"`
+	// Its agents may have desktops of their own. Not taken yet: refused with reason version.
+	Desktops *bool `protobuf:"varint,2,opt,name=desktops,proto3,oneof" json:"desktops,omitempty"`
+	// Close an agent's idle session after this many minutes: 5 | 10 | 30 | 60.
+	IdleMinutes *int32 `protobuf:"varint,3,opt,name=idle_minutes,json=idleMinutes,proto3,oneof" json:"idle_minutes,omitempty"`
+	// The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
+	Checkouts     *MachineCheckouts `protobuf:"bytes,4,opt,name=checkouts,proto3" json:"checkouts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *MachineScreen) Reset() {
-	*x = MachineScreen{}
+func (x *MachineSettings) Reset() {
+	*x = MachineSettings{}
 	mi := &file_protocol_v1_common_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *MachineScreen) String() string {
+func (x *MachineSettings) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*MachineScreen) ProtoMessage() {}
+func (*MachineSettings) ProtoMessage() {}
 
-func (x *MachineScreen) ProtoReflect() protoreflect.Message {
+func (x *MachineSettings) ProtoReflect() protoreflect.Message {
 	mi := &file_protocol_v1_common_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1480,87 +1488,61 @@ func (x *MachineScreen) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use MachineScreen.ProtoReflect.Descriptor instead.
-func (*MachineScreen) Descriptor() ([]byte, []int) {
+// Deprecated: Use MachineSettings.ProtoReflect.Descriptor instead.
+func (*MachineSettings) Descriptor() ([]byte, []int) {
 	return file_protocol_v1_common_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *MachineScreen) GetSandbox() bool {
-	if x != nil {
-		return x.Sandbox
+func (x *MachineSettings) GetEditor() string {
+	if x != nil && x.Editor != nil {
+		return *x.Editor
+	}
+	return ""
+}
+
+func (x *MachineSettings) GetDesktops() bool {
+	if x != nil && x.Desktops != nil {
+		return *x.Desktops
 	}
 	return false
 }
 
-func (x *MachineScreen) GetHost() bool {
-	if x != nil {
-		return x.Host
+func (x *MachineSettings) GetIdleMinutes() int32 {
+	if x != nil && x.IdleMinutes != nil {
+		return *x.IdleMinutes
 	}
-	return false
+	return 0
 }
 
-func (x *MachineScreen) GetHostOn() bool {
+func (x *MachineSettings) GetCheckouts() *MachineCheckouts {
 	if x != nil {
-		return x.HostOn
-	}
-	return false
-}
-
-func (x *MachineScreen) GetAgentsOnHost() bool {
-	if x != nil {
-		return x.AgentsOnHost
-	}
-	return false
-}
-
-func (x *MachineScreen) GetRemote() *RemoteDesktop {
-	if x != nil {
-		return x.Remote
+		return x.Checkouts
 	}
 	return nil
 }
 
-func (x *MachineScreen) GetSnapshots() *ScreenSnapshots {
-	if x != nil {
-		return x.Snapshots
-	}
-	return nil
-}
-
-// RemoteDesktop is where a computer's remote desktop stands.
-type RemoteDesktop struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// off | allow | ready | unavailable. allow: on, waiting for the computer's own permission (Screen Recording
-	// and Accessibility on a Mac). ready: a still is kept and opening it starts video. unavailable: see reason.
-	State string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
-	// Why it cannot be reached or turned on: platform | version | media | quic | helper | away. Empty otherwise.
-	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
-	// none | you | agent. you while an agent uses the screen (mode 4) means you paused it.
-	Driver string `protobuf:"bytes,3,opt,name=driver,proto3" json:"driver,omitempty"`
-	// The apps watching it now.
-	Viewers int32 `protobuf:"varint,4,opt,name=viewers,proto3" json:"viewers,omitempty"`
-	// When the newest still was taken (unix ms); 0 when there is none (screen.watch remote:<machine>, thumb).
-	StillMs int64 `protobuf:"varint,5,opt,name=still_ms,json=stillMs,proto3" json:"still_ms,omitempty"`
-	// The codecs its encoder gives: h264, hevc.
-	Codecs        []string `protobuf:"bytes,6,rep,name=codecs,proto3" json:"codecs,omitempty"`
+// MachineCheckouts is a whole list, so that none differs from not said.
+type MachineCheckouts struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Checkouts     []*MachineCheckout     `protobuf:"bytes,1,rep,name=checkouts,proto3" json:"checkouts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RemoteDesktop) Reset() {
-	*x = RemoteDesktop{}
+func (x *MachineCheckouts) Reset() {
+	*x = MachineCheckouts{}
 	mi := &file_protocol_v1_common_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RemoteDesktop) String() string {
+func (x *MachineCheckouts) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RemoteDesktop) ProtoMessage() {}
+func (*MachineCheckouts) ProtoMessage() {}
 
-func (x *RemoteDesktop) ProtoReflect() protoreflect.Message {
+func (x *MachineCheckouts) ProtoReflect() protoreflect.Message {
 	mi := &file_protocol_v1_common_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1572,81 +1554,41 @@ func (x *RemoteDesktop) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RemoteDesktop.ProtoReflect.Descriptor instead.
-func (*RemoteDesktop) Descriptor() ([]byte, []int) {
+// Deprecated: Use MachineCheckouts.ProtoReflect.Descriptor instead.
+func (*MachineCheckouts) Descriptor() ([]byte, []int) {
 	return file_protocol_v1_common_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *RemoteDesktop) GetState() string {
+func (x *MachineCheckouts) GetCheckouts() []*MachineCheckout {
 	if x != nil {
-		return x.State
-	}
-	return ""
-}
-
-func (x *RemoteDesktop) GetReason() string {
-	if x != nil {
-		return x.Reason
-	}
-	return ""
-}
-
-func (x *RemoteDesktop) GetDriver() string {
-	if x != nil {
-		return x.Driver
-	}
-	return ""
-}
-
-func (x *RemoteDesktop) GetViewers() int32 {
-	if x != nil {
-		return x.Viewers
-	}
-	return 0
-}
-
-func (x *RemoteDesktop) GetStillMs() int64 {
-	if x != nil {
-		return x.StillMs
-	}
-	return 0
-}
-
-func (x *RemoteDesktop) GetCodecs() []string {
-	if x != nil {
-		return x.Codecs
+		return x.Checkouts
 	}
 	return nil
 }
 
-// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
-// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
-type ScreenSnapshots struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
-	State string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
-	// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
-	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
-	// When the newest picture was taken (unix ms); 0 when there is none.
-	StillMs       int64 `protobuf:"varint,3,opt,name=still_ms,json=stillMs,proto3" json:"still_ms,omitempty"`
+// MachineCheckout is a repository's own folder on a computer.
+type MachineCheckout struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Repo          string                 `protobuf:"bytes,1,opt,name=repo,proto3" json:"repo,omitempty"`
+	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ScreenSnapshots) Reset() {
-	*x = ScreenSnapshots{}
+func (x *MachineCheckout) Reset() {
+	*x = MachineCheckout{}
 	mi := &file_protocol_v1_common_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ScreenSnapshots) String() string {
+func (x *MachineCheckout) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ScreenSnapshots) ProtoMessage() {}
+func (*MachineCheckout) ProtoMessage() {}
 
-func (x *ScreenSnapshots) ProtoReflect() protoreflect.Message {
+func (x *MachineCheckout) ProtoReflect() protoreflect.Message {
 	mi := &file_protocol_v1_common_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1658,30 +1600,130 @@ func (x *ScreenSnapshots) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ScreenSnapshots.ProtoReflect.Descriptor instead.
-func (*ScreenSnapshots) Descriptor() ([]byte, []int) {
+// Deprecated: Use MachineCheckout.ProtoReflect.Descriptor instead.
+func (*MachineCheckout) Descriptor() ([]byte, []int) {
 	return file_protocol_v1_common_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *ScreenSnapshots) GetState() string {
+func (x *MachineCheckout) GetRepo() string {
 	if x != nil {
-		return x.State
+		return x.Repo
 	}
 	return ""
 }
 
-func (x *ScreenSnapshots) GetReason() string {
+func (x *MachineCheckout) GetPath() string {
 	if x != nil {
-		return x.Reason
+		return x.Path
 	}
 	return ""
 }
 
-func (x *ScreenSnapshots) GetStillMs() int64 {
+// MachineSettingsState is what a computer's settings are and what holds there, as its daemon says.
+type MachineSettingsState struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What you chose; the broker fills it. It differs from applied while a change is on its way, failed or is overruled.
+	Chosen  *MachineSettings `protobuf:"bytes,1,opt,name=chosen,proto3" json:"chosen,omitempty"`
+	Applied *MachineSettings `protobuf:"bytes,2,opt,name=applied,proto3" json:"applied,omitempty"`
+	// The editors the daemon found there, by name.
+	Editors       []string `protobuf:"bytes,3,rep,name=editors,proto3" json:"editors,omitempty"`
+	DesktopsFound bool     `protobuf:"varint,4,opt,name=desktops_found,json=desktopsFound,proto3" json:"desktops_found,omitempty"`
+	// The settings a flag on the computer holds, which the page cannot change: editor | desktops | idle | checkouts.
+	Local []string `protobuf:"bytes,5,rep,name=local,proto3" json:"local,omitempty"`
+	// Its daemon runs with -lock-settings: it takes none from the page.
+	Locked bool `protobuf:"varint,6,opt,name=locked,proto3" json:"locked,omitempty"`
+	// Why a chosen setting does not hold, in the daemon's words, by the names in local.
+	Errors map[string]string `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The broker has an address to show editors on; the broker fills it.
+	EditorAddress bool `protobuf:"varint,8,opt,name=editor_address,json=editorAddress,proto3" json:"editor_address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MachineSettingsState) Reset() {
+	*x = MachineSettingsState{}
+	mi := &file_protocol_v1_common_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MachineSettingsState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MachineSettingsState) ProtoMessage() {}
+
+func (x *MachineSettingsState) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[13]
 	if x != nil {
-		return x.StillMs
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
 	}
-	return 0
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MachineSettingsState.ProtoReflect.Descriptor instead.
+func (*MachineSettingsState) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *MachineSettingsState) GetChosen() *MachineSettings {
+	if x != nil {
+		return x.Chosen
+	}
+	return nil
+}
+
+func (x *MachineSettingsState) GetApplied() *MachineSettings {
+	if x != nil {
+		return x.Applied
+	}
+	return nil
+}
+
+func (x *MachineSettingsState) GetEditors() []string {
+	if x != nil {
+		return x.Editors
+	}
+	return nil
+}
+
+func (x *MachineSettingsState) GetDesktopsFound() bool {
+	if x != nil {
+		return x.DesktopsFound
+	}
+	return false
+}
+
+func (x *MachineSettingsState) GetLocal() []string {
+	if x != nil {
+		return x.Local
+	}
+	return nil
+}
+
+func (x *MachineSettingsState) GetLocked() bool {
+	if x != nil {
+		return x.Locked
+	}
+	return false
+}
+
+func (x *MachineSettingsState) GetErrors() map[string]string {
+	if x != nil {
+		return x.Errors
+	}
+	return nil
+}
+
+func (x *MachineSettingsState) GetEditorAddress() bool {
+	if x != nil {
+		return x.EditorAddress
+	}
+	return false
 }
 
 // CapabilityCommand is one typed command a capability node answers with its own credentials.
@@ -1703,7 +1745,7 @@ type CapabilityCommand struct {
 
 func (x *CapabilityCommand) Reset() {
 	*x = CapabilityCommand{}
-	mi := &file_protocol_v1_common_proto_msgTypes[13]
+	mi := &file_protocol_v1_common_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1715,7 +1757,7 @@ func (x *CapabilityCommand) String() string {
 func (*CapabilityCommand) ProtoMessage() {}
 
 func (x *CapabilityCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[13]
+	mi := &file_protocol_v1_common_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1728,7 +1770,7 @@ func (x *CapabilityCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityCommand.ProtoReflect.Descriptor instead.
 func (*CapabilityCommand) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{13}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CapabilityCommand) GetName() string {
@@ -1798,7 +1840,7 @@ type CapabilityArg struct {
 
 func (x *CapabilityArg) Reset() {
 	*x = CapabilityArg{}
-	mi := &file_protocol_v1_common_proto_msgTypes[14]
+	mi := &file_protocol_v1_common_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1810,7 +1852,7 @@ func (x *CapabilityArg) String() string {
 func (*CapabilityArg) ProtoMessage() {}
 
 func (x *CapabilityArg) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[14]
+	mi := &file_protocol_v1_common_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1823,7 +1865,7 @@ func (x *CapabilityArg) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityArg.ProtoReflect.Descriptor instead.
 func (*CapabilityArg) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{14}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CapabilityArg) GetName() string {
@@ -1893,7 +1935,7 @@ type CapabilityCallInfo struct {
 
 func (x *CapabilityCallInfo) Reset() {
 	*x = CapabilityCallInfo{}
-	mi := &file_protocol_v1_common_proto_msgTypes[15]
+	mi := &file_protocol_v1_common_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1905,7 +1947,7 @@ func (x *CapabilityCallInfo) String() string {
 func (*CapabilityCallInfo) ProtoMessage() {}
 
 func (x *CapabilityCallInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[15]
+	mi := &file_protocol_v1_common_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1918,7 +1960,7 @@ func (x *CapabilityCallInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityCallInfo.ProtoReflect.Descriptor instead.
 func (*CapabilityCallInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{15}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CapabilityCallInfo) GetId() string {
@@ -1992,7 +2034,7 @@ type Usage struct {
 
 func (x *Usage) Reset() {
 	*x = Usage{}
-	mi := &file_protocol_v1_common_proto_msgTypes[16]
+	mi := &file_protocol_v1_common_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2004,7 +2046,7 @@ func (x *Usage) String() string {
 func (*Usage) ProtoMessage() {}
 
 func (x *Usage) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[16]
+	mi := &file_protocol_v1_common_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2017,7 +2059,7 @@ func (x *Usage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Usage.ProtoReflect.Descriptor instead.
 func (*Usage) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{16}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Usage) GetLogin() string {
@@ -2105,7 +2147,7 @@ type ToolInfo struct {
 
 func (x *ToolInfo) Reset() {
 	*x = ToolInfo{}
-	mi := &file_protocol_v1_common_proto_msgTypes[17]
+	mi := &file_protocol_v1_common_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2117,7 +2159,7 @@ func (x *ToolInfo) String() string {
 func (*ToolInfo) ProtoMessage() {}
 
 func (x *ToolInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[17]
+	mi := &file_protocol_v1_common_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2130,7 +2172,7 @@ func (x *ToolInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolInfo.ProtoReflect.Descriptor instead.
 func (*ToolInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{17}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ToolInfo) GetCategory() string {
@@ -2177,7 +2219,7 @@ type Content struct {
 
 func (x *Content) Reset() {
 	*x = Content{}
-	mi := &file_protocol_v1_common_proto_msgTypes[18]
+	mi := &file_protocol_v1_common_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2189,7 +2231,7 @@ func (x *Content) String() string {
 func (*Content) ProtoMessage() {}
 
 func (x *Content) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[18]
+	mi := &file_protocol_v1_common_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2202,7 +2244,7 @@ func (x *Content) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Content.ProtoReflect.Descriptor instead.
 func (*Content) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{18}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Content) GetType() string {
@@ -2291,7 +2333,7 @@ type Approval struct {
 
 func (x *Approval) Reset() {
 	*x = Approval{}
-	mi := &file_protocol_v1_common_proto_msgTypes[19]
+	mi := &file_protocol_v1_common_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2303,7 +2345,7 @@ func (x *Approval) String() string {
 func (*Approval) ProtoMessage() {}
 
 func (x *Approval) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[19]
+	mi := &file_protocol_v1_common_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2316,7 +2358,7 @@ func (x *Approval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Approval.ProtoReflect.Descriptor instead.
 func (*Approval) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{19}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Approval) GetId() string {
@@ -2504,7 +2546,7 @@ type Output struct {
 
 func (x *Output) Reset() {
 	*x = Output{}
-	mi := &file_protocol_v1_common_proto_msgTypes[20]
+	mi := &file_protocol_v1_common_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2516,7 +2558,7 @@ func (x *Output) String() string {
 func (*Output) ProtoMessage() {}
 
 func (x *Output) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[20]
+	mi := &file_protocol_v1_common_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2529,7 +2571,7 @@ func (x *Output) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Output.ProtoReflect.Descriptor instead.
 func (*Output) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{20}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Output) GetId() string {
@@ -2586,7 +2628,7 @@ type ChecklistStep struct {
 
 func (x *ChecklistStep) Reset() {
 	*x = ChecklistStep{}
-	mi := &file_protocol_v1_common_proto_msgTypes[21]
+	mi := &file_protocol_v1_common_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2598,7 +2640,7 @@ func (x *ChecklistStep) String() string {
 func (*ChecklistStep) ProtoMessage() {}
 
 func (x *ChecklistStep) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[21]
+	mi := &file_protocol_v1_common_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2611,7 +2653,7 @@ func (x *ChecklistStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChecklistStep.ProtoReflect.Descriptor instead.
 func (*ChecklistStep) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{21}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ChecklistStep) GetText() string {
@@ -2648,7 +2690,7 @@ type Agent struct {
 
 func (x *Agent) Reset() {
 	*x = Agent{}
-	mi := &file_protocol_v1_common_proto_msgTypes[22]
+	mi := &file_protocol_v1_common_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2660,7 +2702,7 @@ func (x *Agent) String() string {
 func (*Agent) ProtoMessage() {}
 
 func (x *Agent) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[22]
+	mi := &file_protocol_v1_common_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2673,7 +2715,7 @@ func (x *Agent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Agent.ProtoReflect.Descriptor instead.
 func (*Agent) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{22}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Agent) GetId() string {
@@ -2751,7 +2793,7 @@ type RuleInfo struct {
 
 func (x *RuleInfo) Reset() {
 	*x = RuleInfo{}
-	mi := &file_protocol_v1_common_proto_msgTypes[23]
+	mi := &file_protocol_v1_common_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2763,7 +2805,7 @@ func (x *RuleInfo) String() string {
 func (*RuleInfo) ProtoMessage() {}
 
 func (x *RuleInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[23]
+	mi := &file_protocol_v1_common_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2776,7 +2818,7 @@ func (x *RuleInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RuleInfo.ProtoReflect.Descriptor instead.
 func (*RuleInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{23}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RuleInfo) GetId() string {
@@ -2850,7 +2892,7 @@ type LeaseInfo struct {
 
 func (x *LeaseInfo) Reset() {
 	*x = LeaseInfo{}
-	mi := &file_protocol_v1_common_proto_msgTypes[24]
+	mi := &file_protocol_v1_common_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2862,7 +2904,7 @@ func (x *LeaseInfo) String() string {
 func (*LeaseInfo) ProtoMessage() {}
 
 func (x *LeaseInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[24]
+	mi := &file_protocol_v1_common_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2875,7 +2917,7 @@ func (x *LeaseInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaseInfo.ProtoReflect.Descriptor instead.
 func (*LeaseInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{24}
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *LeaseInfo) GetRun() string {
@@ -2924,7 +2966,7 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xc4\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x1aprotocol/v1/desktops.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xc4\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -3013,7 +3055,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xbb\a\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xfa\a\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -3045,7 +3087,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06editor\x18\x1b \x01(\bR\x06editor\x125\n" +
 	"\bsign_ins\x18\x1c \x03(\v2\x1a.protocol.v1.MachineSignInR\asignIns\x12 \n" +
 	"\vfingerprint\x18\x1d \x01(\tR\vfingerprint\x12,\n" +
-	"\x05setup\x18\x1e \x03(\v2\x16.protocol.v1.SetupItemR\x05setupJ\x04\b\x04\x10\x05R\x03env\"a\n" +
+	"\x05setup\x18\x1e \x03(\v2\x16.protocol.v1.SetupItemR\x05setup\x12=\n" +
+	"\bsettings\x18\x1f \x01(\v2!.protocol.v1.MachineSettingsStateR\bsettingsJ\x04\b\x04\x10\x05R\x03env\"a\n" +
 	"\tSetupItem\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -3067,25 +3110,32 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\vMachineLoad\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\x01R\x03cpu\x12\x16\n" +
 	"\x06memory\x18\x02 \x01(\x01R\x06memory\x12&\n" +
-	"\x0fdisk_free_bytes\x18\x03 \x01(\x03R\rdiskFreeBytes\"\xec\x01\n" +
-	"\rMachineScreen\x12\x18\n" +
-	"\asandbox\x18\x01 \x01(\bR\asandbox\x12\x12\n" +
-	"\x04host\x18\x02 \x01(\bR\x04host\x12\x17\n" +
-	"\ahost_on\x18\x03 \x01(\bR\x06hostOn\x12$\n" +
-	"\x0eagents_on_host\x18\x04 \x01(\bR\fagentsOnHost\x122\n" +
-	"\x06remote\x18\x05 \x01(\v2\x1a.protocol.v1.RemoteDesktopR\x06remote\x12:\n" +
-	"\tsnapshots\x18\x06 \x01(\v2\x1c.protocol.v1.ScreenSnapshotsR\tsnapshots\"\xa2\x01\n" +
-	"\rRemoteDesktop\x12\x14\n" +
-	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x16\n" +
-	"\x06driver\x18\x03 \x01(\tR\x06driver\x12\x18\n" +
-	"\aviewers\x18\x04 \x01(\x05R\aviewers\x12\x19\n" +
-	"\bstill_ms\x18\x05 \x01(\x03R\astillMs\x12\x16\n" +
-	"\x06codecs\x18\x06 \x03(\tR\x06codecs\"Z\n" +
-	"\x0fScreenSnapshots\x12\x14\n" +
-	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x19\n" +
-	"\bstill_ms\x18\x03 \x01(\x03R\astillMs\"\xd7\x01\n" +
+	"\x0fdisk_free_bytes\x18\x03 \x01(\x03R\rdiskFreeBytes\"\xdd\x01\n" +
+	"\x0fMachineSettings\x12\x1b\n" +
+	"\x06editor\x18\x01 \x01(\tH\x00R\x06editor\x88\x01\x01\x12\x1f\n" +
+	"\bdesktops\x18\x02 \x01(\bH\x01R\bdesktops\x88\x01\x01\x12&\n" +
+	"\fidle_minutes\x18\x03 \x01(\x05H\x02R\vidleMinutes\x88\x01\x01\x12;\n" +
+	"\tcheckouts\x18\x04 \x01(\v2\x1d.protocol.v1.MachineCheckoutsR\tcheckoutsB\t\n" +
+	"\a_editorB\v\n" +
+	"\t_desktopsB\x0f\n" +
+	"\r_idle_minutes\"N\n" +
+	"\x10MachineCheckouts\x12:\n" +
+	"\tcheckouts\x18\x01 \x03(\v2\x1c.protocol.v1.MachineCheckoutR\tcheckouts\"9\n" +
+	"\x0fMachineCheckout\x12\x12\n" +
+	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"\x9c\x03\n" +
+	"\x14MachineSettingsState\x124\n" +
+	"\x06chosen\x18\x01 \x01(\v2\x1c.protocol.v1.MachineSettingsR\x06chosen\x126\n" +
+	"\aapplied\x18\x02 \x01(\v2\x1c.protocol.v1.MachineSettingsR\aapplied\x12\x18\n" +
+	"\aeditors\x18\x03 \x03(\tR\aeditors\x12%\n" +
+	"\x0edesktops_found\x18\x04 \x01(\bR\rdesktopsFound\x12\x14\n" +
+	"\x05local\x18\x05 \x03(\tR\x05local\x12\x16\n" +
+	"\x06locked\x18\x06 \x01(\bR\x06locked\x12E\n" +
+	"\x06errors\x18\a \x03(\v2-.protocol.v1.MachineSettingsState.ErrorsEntryR\x06errors\x12%\n" +
+	"\x0eeditor_address\x18\b \x01(\bR\reditorAddress\x1a9\n" +
+	"\vErrorsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd7\x01\n" +
 	"\x11CapabilityCommand\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12.\n" +
@@ -3221,55 +3271,62 @@ func file_protocol_v1_common_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_common_proto_rawDescData
 }
 
-var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_protocol_v1_common_proto_goTypes = []any{
-	(*Needs)(nil),              // 0: protocol.v1.Needs
-	(*Project)(nil),            // 1: protocol.v1.Project
-	(*LastMessage)(nil),        // 2: protocol.v1.LastMessage
-	(*Thread)(nil),             // 3: protocol.v1.Thread
-	(*Run)(nil),                // 4: protocol.v1.Run
-	(*Machine)(nil),            // 5: protocol.v1.Machine
-	(*SetupItem)(nil),          // 6: protocol.v1.SetupItem
-	(*MachineSignIn)(nil),      // 7: protocol.v1.MachineSignIn
-	(*MachineHardware)(nil),    // 8: protocol.v1.MachineHardware
-	(*MachineLoad)(nil),        // 9: protocol.v1.MachineLoad
-	(*MachineScreen)(nil),      // 10: protocol.v1.MachineScreen
-	(*RemoteDesktop)(nil),      // 11: protocol.v1.RemoteDesktop
-	(*ScreenSnapshots)(nil),    // 12: protocol.v1.ScreenSnapshots
-	(*CapabilityCommand)(nil),  // 13: protocol.v1.CapabilityCommand
-	(*CapabilityArg)(nil),      // 14: protocol.v1.CapabilityArg
-	(*CapabilityCallInfo)(nil), // 15: protocol.v1.CapabilityCallInfo
-	(*Usage)(nil),              // 16: protocol.v1.Usage
-	(*ToolInfo)(nil),           // 17: protocol.v1.ToolInfo
-	(*Content)(nil),            // 18: protocol.v1.Content
-	(*Approval)(nil),           // 19: protocol.v1.Approval
-	(*Output)(nil),             // 20: protocol.v1.Output
-	(*ChecklistStep)(nil),      // 21: protocol.v1.ChecklistStep
-	(*Agent)(nil),              // 22: protocol.v1.Agent
-	(*RuleInfo)(nil),           // 23: protocol.v1.RuleInfo
-	(*LeaseInfo)(nil),          // 24: protocol.v1.LeaseInfo
-	(*Changes)(nil),            // 25: protocol.v1.Changes
-	(*FileRef)(nil),            // 26: protocol.v1.FileRef
+	(*Needs)(nil),                // 0: protocol.v1.Needs
+	(*Project)(nil),              // 1: protocol.v1.Project
+	(*LastMessage)(nil),          // 2: protocol.v1.LastMessage
+	(*Thread)(nil),               // 3: protocol.v1.Thread
+	(*Run)(nil),                  // 4: protocol.v1.Run
+	(*Machine)(nil),              // 5: protocol.v1.Machine
+	(*SetupItem)(nil),            // 6: protocol.v1.SetupItem
+	(*MachineSignIn)(nil),        // 7: protocol.v1.MachineSignIn
+	(*MachineHardware)(nil),      // 8: protocol.v1.MachineHardware
+	(*MachineLoad)(nil),          // 9: protocol.v1.MachineLoad
+	(*MachineSettings)(nil),      // 10: protocol.v1.MachineSettings
+	(*MachineCheckouts)(nil),     // 11: protocol.v1.MachineCheckouts
+	(*MachineCheckout)(nil),      // 12: protocol.v1.MachineCheckout
+	(*MachineSettingsState)(nil), // 13: protocol.v1.MachineSettingsState
+	(*CapabilityCommand)(nil),    // 14: protocol.v1.CapabilityCommand
+	(*CapabilityArg)(nil),        // 15: protocol.v1.CapabilityArg
+	(*CapabilityCallInfo)(nil),   // 16: protocol.v1.CapabilityCallInfo
+	(*Usage)(nil),                // 17: protocol.v1.Usage
+	(*ToolInfo)(nil),             // 18: protocol.v1.ToolInfo
+	(*Content)(nil),              // 19: protocol.v1.Content
+	(*Approval)(nil),             // 20: protocol.v1.Approval
+	(*Output)(nil),               // 21: protocol.v1.Output
+	(*ChecklistStep)(nil),        // 22: protocol.v1.ChecklistStep
+	(*Agent)(nil),                // 23: protocol.v1.Agent
+	(*RuleInfo)(nil),             // 24: protocol.v1.RuleInfo
+	(*LeaseInfo)(nil),            // 25: protocol.v1.LeaseInfo
+	nil,                          // 26: protocol.v1.MachineSettingsState.ErrorsEntry
+	(*Changes)(nil),              // 27: protocol.v1.Changes
+	(*MachineScreen)(nil),        // 28: protocol.v1.MachineScreen
+	(*FileRef)(nil),              // 29: protocol.v1.FileRef
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	2,  // 0: protocol.v1.Project.last_message:type_name -> protocol.v1.LastMessage
 	0,  // 1: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
-	25, // 2: protocol.v1.Thread.changes:type_name -> protocol.v1.Changes
-	13, // 3: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
-	10, // 4: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
+	27, // 2: protocol.v1.Thread.changes:type_name -> protocol.v1.Changes
+	14, // 3: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
+	28, // 4: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
 	8,  // 5: protocol.v1.Machine.hardware:type_name -> protocol.v1.MachineHardware
 	9,  // 6: protocol.v1.Machine.load:type_name -> protocol.v1.MachineLoad
 	7,  // 7: protocol.v1.Machine.sign_ins:type_name -> protocol.v1.MachineSignIn
 	6,  // 8: protocol.v1.Machine.setup:type_name -> protocol.v1.SetupItem
-	11, // 9: protocol.v1.MachineScreen.remote:type_name -> protocol.v1.RemoteDesktop
-	12, // 10: protocol.v1.MachineScreen.snapshots:type_name -> protocol.v1.ScreenSnapshots
-	14, // 11: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
-	26, // 12: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
-	13, // [13:13] is the sub-list for method output_type
-	13, // [13:13] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	13, // 9: protocol.v1.Machine.settings:type_name -> protocol.v1.MachineSettingsState
+	11, // 10: protocol.v1.MachineSettings.checkouts:type_name -> protocol.v1.MachineCheckouts
+	12, // 11: protocol.v1.MachineCheckouts.checkouts:type_name -> protocol.v1.MachineCheckout
+	10, // 12: protocol.v1.MachineSettingsState.chosen:type_name -> protocol.v1.MachineSettings
+	10, // 13: protocol.v1.MachineSettingsState.applied:type_name -> protocol.v1.MachineSettings
+	26, // 14: protocol.v1.MachineSettingsState.errors:type_name -> protocol.v1.MachineSettingsState.ErrorsEntry
+	15, // 15: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
+	29, // 16: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_common_proto_init() }
@@ -3277,15 +3334,17 @@ func file_protocol_v1_common_proto_init() {
 	if File_protocol_v1_common_proto != nil {
 		return
 	}
+	file_protocol_v1_desktops_proto_init()
 	file_protocol_v1_files_proto_init()
 	file_protocol_v1_git_proto_init()
+	file_protocol_v1_common_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_common_proto_rawDesc), len(file_protocol_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

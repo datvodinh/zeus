@@ -1,7 +1,6 @@
-// Package editor runs an editor (VS Code's own server) on this computer for the person who owns it, and joins the
-// connections the broker asks for to it. It is off unless the daemon was started with the command of one (-editor):
-// an editor is a terminal on this computer, so the computer's owner turns it on, not the broker. The server listens
-// on a unix socket in a folder only the daemon's user can enter, never on a port.
+// Package editor runs an editor (VS Code's own server) on this computer for the person who owns it, once they turned
+// one on, and joins the connections the broker asks for to it. An editor is a terminal on this computer, so the
+// server listens on a unix socket in a folder only the daemon's user can enter, never on a port.
 package editor
 
 import (
@@ -28,8 +27,8 @@ import (
 
 type Config struct {
 	// Cmd is the editor server's command, e.g. "code serve-web --accept-server-license-terms", "openvscode-server"
-	// or "code-server". Empty: this computer offers no editor.
-	Cmd []string
+	// or "code-server", as it is now. Empty: this computer offers no editor.
+	Cmd func() []string
 	// WorkDir is the daemon's work folder: one folder per thread, and projects/<id> for a project's files.
 	WorkDir string
 	// StartWait is how long a server may take to listen; 0 is two minutes (a first start may fetch the server).
@@ -82,8 +81,8 @@ func New(cfg Config) *Service {
 	return &Service{cfg: cfg, run: map[string]*session{}}
 }
 
-// Available: the daemon was given an editor's command and it is there. Not on Windows yet (no unix socket there).
-func (s *Service) Available() bool { return Offered(s.cfg.Cmd) }
+// Available: this computer has an editor turned on and it is there. Not on Windows yet (no unix socket there).
+func (s *Service) Available() bool { return Offered(s.cfg.Cmd()) }
 
 // Offered is Available for a command, before there is a Service (what the computer says of itself at pairing).
 func Offered(cmd []string) bool {
@@ -115,9 +114,9 @@ func (s *Service) folder(project, thread string) string {
 
 // args are the server's own flags for the socket and the path it is reached under. code-server serves any path as
 // it is; VS Code's server and openvscode-server must be told theirs.
-func (s *Service) args(sock, base string) (args []string, strip bool) {
-	args = append([]string{}, s.cfg.Cmd[1:]...)
-	if codeServer(s.cfg.Cmd) {
+func (s *Service) args(cmd []string, sock, base string) (args []string, strip bool) {
+	args = append([]string{}, cmd[1:]...)
+	if codeServer(cmd) {
 		if s.cfg.DataDir != "" {
 			args = append(args, "--user-data-dir", s.cfg.DataDir)
 		}
@@ -142,7 +141,8 @@ func (s *Service) Start(ctx context.Context, st *pb.EditorStart) {
 }
 
 func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorReport) error {
-	if !s.Available() {
+	cmd := s.cfg.Cmd()
+	if !Offered(cmd) {
 		return errors.New("this computer has no editor")
 	}
 	if !safeID.MatchString(st.Session) {
@@ -154,13 +154,13 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 		return err
 	}
 	se := &session{id: st.Session, dir: dir, sock: filepath.Join(dir, "s"), done: make(chan struct{})}
-	args, strip := s.args(se.sock, st.BasePath)
+	args, strip := s.args(cmd, se.sock, st.BasePath)
 	rep.StripBase, rep.Folder = strip, s.folder(st.Project, st.Thread)
-	if err := s.prepare(ctx, se, st, rep); err != nil {
+	if err := s.prepare(ctx, cmd, se, st, rep); err != nil {
 		se.release()
 		return err
 	}
-	se.cmd = exec.Command(s.cfg.Cmd[0], args...) // the command the computer's owner gave the daemon
+	se.cmd = exec.Command(cmd[0], args...) // the computer's own flag, or a command written in settings
 	se.cmd.Dir = rep.Folder
 	if rep.Workspace {
 		se.cmd.Dir = s.cfg.WorkDir
@@ -177,6 +177,11 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 	}
 	s.run[st.Session] = se
 	s.mu.Unlock()
+	// Turned off since it was asked for: whoever turned it off stopped the ones it knew.
+	if !s.Available() {
+		close(se.done)
+		return errors.New("this computer has no editor")
+	}
 	if err := se.cmd.Start(); err != nil {
 		close(se.done)
 		return err
@@ -262,9 +267,9 @@ func (se *session) release() {
 
 // prepare writes what a session's editor reads before it starts: the servers' settings, and for trees their
 // workspace, the hooks and the socket git asks.
-func (s *Service) prepare(ctx context.Context, se *session, st *pb.EditorStart, rep *pb.EditorReport) error {
+func (s *Service) prepare(ctx context.Context, cmd []string, se *session, st *pb.EditorStart, rep *pb.EditorReport) error {
 	if s.cfg.DataDir != "" {
-		if err := writeMachineSettings(s.cfg.Cmd, s.cfg.DataDir); err != nil {
+		if err := writeMachineSettings(cmd, s.cfg.DataDir); err != nil {
 			return err
 		}
 	}

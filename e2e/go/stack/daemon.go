@@ -46,6 +46,8 @@ type MachineOpts struct {
 	// RemoteDesktop gives the computer a remote desktop, with the stand-in capture helper.
 	RemoteDesktop bool
 	Idle          time.Duration
+	// NoIdleFlag starts the daemon with no -idle, so its page may set the time.
+	NoIdleFlag bool
 	// Bins override harness executables (harness=path), e.g. a broken script runner.
 	Bins map[string]string
 	// HostScripts allows scheduled scripts to run on the host when the computer has no sandbox.
@@ -130,7 +132,10 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	if idle == 0 {
 		idle = time.Minute
 	}
-	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-harness-bin", "gemini-cli=" + Bin(b.t, "gemini"), "-harness-bin", "grok-build=" + Bin(b.t, "grok"), "-sidecar", sidecar, "-idle", idle.String()}
+	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-harness-bin", "gemini-cli=" + Bin(b.t, "gemini"), "-harness-bin", "grok-build=" + Bin(b.t, "grok"), "-sidecar", sidecar}
+	if !o.NoIdleFlag {
+		m.args = append(m.args, "-idle", idle.String())
+	}
 	if o.RemoteDesktop {
 		m.args = append(m.args, "-remote-helper", Bin(b.t, "capture-helper"), "-remote-sunshine", "none")
 	}
@@ -184,6 +189,14 @@ func (b *Broker) ApprovePairing(app *App, name string) {
 	app.StepUp()
 	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: id, Decision: "allow", Scope: "once"}})
 }
+
+// EditorsOnPath is the environment of a computer with the stand-in editors installed.
+func EditorsOnPath(t testing.TB) string {
+	return "PATH=" + filepath.Dir(Bin(t, "code-server")) + string(os.PathListSeparator) + os.Getenv("PATH")
+}
+
+// SetArgs adds flags to the daemon's from its next start on.
+func (m *Machine) SetArgs(args ...string) { m.args = append(m.args, args...) }
 
 // SetEnv adds to the daemon's environment from its next start on (a later value of a variable wins).
 func (m *Machine) SetEnv(env ...string) { m.env = append(m.env, env...) }

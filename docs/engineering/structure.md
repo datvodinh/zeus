@@ -111,7 +111,7 @@ broker/                the broker
       standby/  backup/  late/  alive/ (the broker watches itself)
   pkg/                   the control side: who you are, your computers, your secrets
     auth/  pairing/  fleet/  vault/  lease/  credentials/  grants/  logins/  models/  push/  github/  githubapp/
-    pushgate/  bucket/  s3relay/  userservice/  media/  certmanager/  remotedesktop/  snapshots/
+    pushgate/  bucket/  s3relay/  userservice/  media/  certmanager/  remotedesktop/  snapshots/  machinesettings/
 project/               the project side: the work and its records
   threads/     threads, steps, checkpoints
   sessions/    agent sessions: list, send, spawn, wait
@@ -142,7 +142,7 @@ worker/
     doors/         what an agent's program reaches outside its folder: our tools and hooks, git's credentials, the network, its keys and values
     agents/agent/  the new core of an agent, its journal and what to do next; nothing runs it yet (projects/durable-core)
     keeper/        has an agent's program in a process of its own (`daemon keep`), so that no daemon that ends takes it along; apart/ runs a process apart and ends all that it started; nothing starts one yet (projects/durable-core)
-    pushgate/  bucket/  remote/  capture/  snapshots/  setup/  artifacts/
+    pushgate/  bucket/  remote/  capture/  snapshots/  settings/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
     utils/         hardware/  keystore/  spool/

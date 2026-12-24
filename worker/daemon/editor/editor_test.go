@@ -84,7 +84,7 @@ func newHarness(t *testing.T, cmd []string, wait time.Duration) *harness {
 	t.Helper()
 	h := &harness{reports: make(chan *pb.EditorReport, 8), far: make(chan net.Conn, 8), dialed: make(chan string, 8)}
 	h.s = New(Config{
-		Cmd: cmd, WorkDir: filepath.Join(t.TempDir(), "work"), StartWait: wait, Log: slog.New(slog.DiscardHandler),
+		Cmd: func() []string { return cmd }, WorkDir: filepath.Join(t.TempDir(), "work"), StartWait: wait, Log: slog.New(slog.DiscardHandler),
 		Report: func(_ context.Context, r *pb.EditorReport) { h.reports <- r },
 		Dial: func(_ context.Context, conn string) (net.Conn, error) {
 			h.dialed <- conn

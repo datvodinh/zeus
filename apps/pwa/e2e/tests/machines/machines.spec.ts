@@ -67,6 +67,14 @@ test("machine detail: what it works on, its scripts, remove it", async ({ app, b
   const host = d.getByRole("switch", { name: "Run outside the sandbox" });
   await expect(host).toHaveAttribute("aria-checked", "false");
   await host.click();
+  await expect(app.getByRole("dialog")).toContainText("Let scripts run outside the sandbox on linux-02?");
+  await app.getByTestId("outside-cancel").click();
+  await expect(host).toHaveAttribute("aria-checked", "false");
+  await host.click();
+  // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
+  await broker.stepUp();
+  await app.getByTestId("outside-continue").click();
+  await expect(app.getByTestId("outside-sheet")).toHaveCount(0);
   await expect(host).toHaveAttribute("aria-checked", "true");
   const after = await broker.do<{ machines: { machines?: { id: string; hostScripts?: boolean }[] } }>({
     machineList: {},

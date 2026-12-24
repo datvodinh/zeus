@@ -30,7 +30,7 @@ func TestTheRowSaysWhereTheRemoteDesktopStands(t *testing.T) {
 		{name: "ready", f: on, online: true, report: &pb.RemoteReport{State: "ready"}, still: true, state: "ready"},
 		{name: "a watch failed", f: on, online: true, report: &pb.RemoteReport{State: "unavailable", Reason: "quic"}, state: "unavailable", reason: "quic"},
 	} {
-		s := New(nil, nil, nil, nil, nil)
+		s := New(nil, nil, nil, nil)
 		if c.report != nil {
 			s.live["m"] = &live{state: c.report.State, reason: c.report.Reason}
 		}
@@ -57,7 +57,7 @@ func (p *pushes) Push(_ context.Context, ev *pb.Event) error { p.got = append(p.
 
 func TestAnAppThatStoppedOrLeftGetsNoStill(t *testing.T) {
 	t.Parallel()
-	s := New(nil, nil, nil, nil, nil)
+	s := New(nil, nil, nil, nil)
 	s.live["m"] = &live{state: "ready", still: &pb.ScreenFrame{Desktop: "remote:m", Jpeg: []byte{1}, Thumb: true}}
 	v := &pushes{}
 	s.Watch(t.Context(), v, "m", true)

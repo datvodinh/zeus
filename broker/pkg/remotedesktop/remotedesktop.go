@@ -9,8 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -47,7 +45,6 @@ type Service struct {
 	Media     Media
 	Workspace string
 
-	pool   *pgxpool.Pool
 	q      *store.Queries
 	auth   seam.StepUp
 	online *computers.Online
@@ -67,9 +64,9 @@ type live struct {
 	at            time.Time
 }
 
-func New(pool *pgxpool.Pool, q *store.Queries, a seam.StepUp, online *computers.Online, host Host) *Service {
+func New(q *store.Queries, a seam.StepUp, online *computers.Online, host Host) *Service {
 	return &Service{
-		pool: pool, q: q, auth: a, online: online, host: host,
+		q: q, auth: a, online: online, host: host,
 		live: map[string]*live{}, watchers: map[string]map[string]Viewer{}, sessions: map[string]*session{},
 	}
 }
@@ -91,9 +88,8 @@ func (s *Service) Switch(ctx context.Context, id who.Identity, machine string, o
 	if on && !s.auth.SteppedUp(ctx, id) {
 		return &wire.Error{Code: "forbidden", Message: "confirm with your passkey to let your devices see and drive " + m.Name, Reason: "passkey"}
 	}
-	f.RemoteOn = on
-	b, _ := json.Marshal(f)
-	if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, machine, b); err != nil {
+	patch, _ := json.Marshal(map[string]bool{"remoteOn": on})
+	if _, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: machine, Patch: patch}); err != nil {
 		return err
 	}
 	s.host.Audit(ctx, id.UserID, "machine.remote_desktop", map[string]any{"machine": m.Name, "on": on})
