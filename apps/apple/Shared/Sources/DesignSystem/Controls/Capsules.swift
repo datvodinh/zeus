@@ -45,7 +45,7 @@ public struct Capsules: ButtonStyle {
                 .foregroundStyle(ink)
                 .padding(.horizontal, style.isSmall ? Kit.pick(16, pad: 16, mac: 12) : Kit.pick(22, pad: 22, mac: 16))
                 .frame(minWidth: inRow && !style.isSmall ? 76 : nil, maxWidth: fills ? .infinity : nil)
-                .frame(height: (style.isSmall ? kit.smallButton : kit.button + (style.isTall ? 4 : 0)).grown)
+                .frame(height: (style.isSmall ? kit.smallButton : kit.button + (style.isTall ? Kit.pick(4, pad: 4, mac: 12) : 0)).grown)
                 .background(ground(for: style.kind), in: .capsule)
                 .brightness(over && enabled && style.kind != .bare ? 0.05 : 0)
                 .contentShape(Capsule())

@@ -26,6 +26,7 @@ struct QuietLine: View {
             .words(.small, weight)
             .foregroundStyle(Theme.text3)
             .multilineTextAlignment(.center)
+            .balanced()
             .padding(.horizontal, 12)
             .padding(.vertical, 2)
     }

@@ -41,7 +41,7 @@ struct DocTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(words).words(.title).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+            Text(words).words(.title).foregroundStyle(Theme.text).balanced().accessibilityAddTraits(.isHeader)
             if !sub.isEmpty { Text(sub).words(.sub).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

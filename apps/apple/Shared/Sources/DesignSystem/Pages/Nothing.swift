@@ -31,6 +31,7 @@ public struct Nothing<Below: View>: View {
                 .words(.name)
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
+                .balanced()
                 .padding(.top, 22)
             below.padding(.top, asForm ? 14 : 20)
         }

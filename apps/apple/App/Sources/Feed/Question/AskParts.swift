@@ -58,7 +58,7 @@ struct AskWords<Line: View>: View {
             Text(verbatim: question)
                 .words(question.count > 130 ? .chat : .ask, question.count > 130 ? .semibold : nil)
                 .foregroundStyle(Theme.text)
-                .fixedSize(horizontal: false, vertical: true)
+                .balanced()
                 .accessibilityIdentifier("item-title")
             line
         }

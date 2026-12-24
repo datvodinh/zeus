@@ -32,7 +32,7 @@ struct ChangeHead: View {
                 Text(title)
                     .words(.title)
                     .foregroundStyle(Theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .balanced()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("change-title")
                 state(checks, shown)

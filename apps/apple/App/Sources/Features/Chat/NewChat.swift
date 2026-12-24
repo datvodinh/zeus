@@ -40,11 +40,13 @@ struct NewChat: View {
                 .words(.title)
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
+                .balanced()
                 .accessibilityIdentifier("new-chat-name")
             if away {
                 Text("Its messages are on \(facts.machine), which is offline.")
                     .words(.body)
                     .foregroundStyle(Theme.text2)
+                    .balanced()
                     .padding(.top, 6)
                     .accessibilityIdentifier("new-chat-line")
             }
