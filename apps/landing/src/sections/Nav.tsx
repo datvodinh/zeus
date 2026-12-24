@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { Glass } from "../glass/Glass.tsx";
 import { product } from "../product.ts";
 
 /** A link to a section of the page. */
@@ -14,7 +15,7 @@ export function Nav({ links }: { links: SectionLink[] }) {
       <div className="in">
         <nav aria-label="Sections">
           <a className="brand" href="#top">
-            <img src="img/mochi-icon.webp" alt="" width={30} height={30} />
+            <Glass follow />
             {product}
           </a>{" "}
           {links.map((link) => (

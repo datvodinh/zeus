@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Glass } from "../../glass/Glass.tsx";
 import { Screen, type ScreenKind } from "./Screens.tsx";
 
 interface Department {
@@ -46,7 +47,7 @@ export function Departments() {
         <i className="fly" id="fly" aria-hidden="true" />
         <div className="cmdw rv">
           <div className="cmd" aria-hidden="true">
-            <img src="img/mochi-icon.webp" alt="" width={36} height={36} />
+            <Glass mood="write" />
             <span id="cmdt">{DEPARTMENTS[0]?.ask}</span>
             <b>
               <svg viewBox="0 0 24 24" aria-hidden="true">

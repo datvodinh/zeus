@@ -35,4 +35,15 @@ export const WALL = [
 export const MAP: NetworkMap = {
   teams: [product, "Finance", "Marketing", "Sales", "Support", "Operations", "Hiring", "Product", "Legal"],
   tools: TOOLS,
+  faces: [
+    { color: "clear" },
+    { color: "mint", hat: "top-hat" },
+    { color: "coral", hat: "party-hat" },
+    { color: "sky", hat: "cap" },
+    { color: "rose", hat: "headphones" },
+    { color: "honey", hat: "hard-hat" },
+    { color: "grape", hat: "glasses" },
+    { color: "sky", hat: "wizard" },
+    { color: "mint", hat: "graduate" },
+  ],
 };

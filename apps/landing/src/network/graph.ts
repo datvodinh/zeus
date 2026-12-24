@@ -1,3 +1,4 @@
+import { BROKERS, type HubFace, Hubs } from "./hubs.ts";
 import { buildGraph, type Graph, type GraphNode, positionOf } from "./layout.ts";
 import { makeLogos } from "./logos.ts";
 import { clamp01, easeOutBack, easeOutCubic } from "./math.ts";
@@ -22,6 +23,7 @@ export interface NetworkMap {
   teams: string[];
   /** The path of each tool's mark, on a 24 by 24 grid. Tiles show them in turn in place of the systems. */
   tools: string[];
+  faces: HubFace[];
 }
 
 const pick = <T>(items: T[]): T | undefined => items[Math.floor(Math.random() * items.length)];
@@ -38,8 +40,6 @@ export function startNetwork(parts: NetworkParts): () => void {
 
   const logos = makeLogos(map?.tools);
   const traffic = new Traffic();
-  const mascot = new Image();
-  mascot.src = "img/mochi-icon.webp";
   let graph: Graph = { nodes: [], scale: 1 };
   let width = 0;
   let height = 0;
@@ -50,6 +50,11 @@ export function startNetwork(parts: NetworkParts): () => void {
   let lastEmit = 0;
   let frame = 0;
   let resizeTimer = 0;
+  let drawnAt = 0;
+  const redrawStill = () => {
+    if (still) frame = requestAnimationFrame(draw);
+  };
+  const hubs = new Hubs(map?.faces ?? BROKERS, redrawStill);
 
   const resize = () => {
     const rect = box.getBoundingClientRect();
@@ -61,6 +66,7 @@ export function startNetwork(parts: NetworkParts): () => void {
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     graph = buildGraph(width, height, map?.teams);
+    hubs.seat(graph.nodes, graph.scale, ratio);
   };
 
   const paintLinks = (t: number) => {
@@ -98,6 +104,7 @@ export function startNetwork(parts: NetworkParts): () => void {
         const phone = graph.nodes.find((n) => n.kind === "phone") ?? graph.nodes[0];
         if (asker?.kind === "machine" && phone) {
           asker.askUntil = t + 3.2;
+          if (asker.parent) asker.parent.askUntil = t + 3.2;
           traffic.send(asker, phone, true);
         }
       }
@@ -117,12 +124,17 @@ export function startNetwork(parts: NetworkParts): () => void {
       if (shown <= 0) return;
       const [x, y] = positionOf(node, t);
       const lit = node === hover || node.askUntil > t;
-      paintNode(ctx, node, { x, y, scale: easeOutBack(shown) * graph.scale, lit, logos, mascot });
-      if (node.kind === "hub") brokerCount++;
-      else if (node.kind === "machine") machineCount++;
+      if (node.kind === "hub") {
+        hubs.paint(ctx, node, { x, y, scale: easeOutBack(shown) });
+        brokerCount++;
+        return;
+      }
+      paintNode(ctx, node, { x, y, scale: easeOutBack(shown) * graph.scale, lit, logos });
+      if (node.kind === "machine") machineCount++;
     };
     for (const node of graph.nodes) if (node.kind === "agent") paint(node);
-    for (const node of graph.nodes) if (node.kind !== "agent") paint(node);
+    for (const node of graph.nodes) if (node.kind !== "agent" && node.kind !== "hub") paint(node);
+    for (const node of graph.nodes) if (node.kind === "hub") paint(node);
     for (const node of graph.nodes) {
       const shown = (t - node.t) / 0.55;
       if (shown <= 0 || node.label === "") continue;
@@ -145,13 +157,12 @@ export function startNetwork(parts: NetworkParts): () => void {
       emit(t, now);
       traffic.paintPackets(ctx, t);
       traffic.paintRings(ctx, t, graph.scale);
+      hubs.beat(t, Math.min(0.05, (now - drawnAt) / 1000), hover, still);
+      drawnAt = now;
       paintNodes(t);
       if (still) return;
     }
     frame = requestAnimationFrame(draw);
-  };
-  const redrawStill = () => {
-    if (still) frame = requestAnimationFrame(draw);
   };
 
   const onResize = () => {
@@ -193,7 +204,6 @@ export function startNetwork(parts: NetworkParts): () => void {
     { threshold: 0.25 },
   );
   seen.observe(box);
-  mascot.addEventListener("load", redrawStill);
   window.addEventListener("resize", onResize);
   box.addEventListener("pointermove", onPointerMove);
   box.addEventListener("pointerleave", onPointerLeave);
@@ -203,7 +213,7 @@ export function startNetwork(parts: NetworkParts): () => void {
     cancelAnimationFrame(frame);
     clearTimeout(resizeTimer);
     seen.disconnect();
-    mascot.removeEventListener("load", redrawStill);
+    hubs.stop();
     window.removeEventListener("resize", onResize);
     box.removeEventListener("pointermove", onPointerMove);
     box.removeEventListener("pointerleave", onPointerLeave);

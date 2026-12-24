@@ -182,11 +182,8 @@
   position: relative;
   max-width: 100%;
 }
-.ntoast img {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #2f2f33;
+.ntoast .glass {
+  --s: 34px;
   flex: none;
 }
 .ntoast span {

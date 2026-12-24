@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Glass } from "../../glass/Glass.tsx";
 import { product } from "../../product.ts";
 import { MEDIA } from "../content.ts";
 import { Mark } from "./Marks.tsx";
@@ -44,7 +45,7 @@ export function Trust() {
           </div>
           <div className="vz mid">
             <div className="vm">
-              <img src="img/mochi-icon.webp" alt="" width={120} height={120} />
+              <Glass large follow />
             </div>
             <b className="vn">{product}</b>
             <ul>
