@@ -104,28 +104,18 @@ func TestPutOverTheLimitKeepsNothing(t *testing.T) {
 	}
 }
 
-type failing struct{ after int }
-
-var errRead = errors.New("the reader broke")
+type failing struct {
+	after int
+	end   error
+}
 
 func (f *failing) Read(p []byte) (int, error) {
 	if f.after <= 0 {
-		return 0, errRead
+		return 0, f.end
 	}
 	n := min(len(p), f.after)
 	f.after -= n
 	return n, nil
-}
-
-func TestPutThatFailsToReadKeepsNothing(t *testing.T) {
-	t.Parallel()
-	s, _ := open(t)
-	if _, err := s.Put("p1", "a", &failing{after: 100}, 0); !errors.Is(err, errRead) {
-		t.Fatalf("Put error = %v, want the reader's", err)
-	}
-	if s.Has("a") {
-		t.Error("half a blob was kept")
-	}
 }
 
 func TestGetRefusesAnotherProjectOrName(t *testing.T) {

@@ -40,7 +40,7 @@ func (s *Server) registerDevice(ctx context.Context, who auth.Identity, d *pb.De
 
 var actionWord = map[string]string{
 	"shell": "Run a command", "file_write": "Write a file", "file_read": "Read a file", "network": "Reach the network",
-	"cu_action": "Act on the screen", "capability": "Use a capability", "push": "Push", "push_branch": "Push a branch",
+	"cu_action": "Act on the screen", "capability": "Use a capability", "push": "Push",
 	"spend": "Spend", "schedule": "New schedule", "login": "Sign in", "pair": "Add a machine", "secret": "Use a connection",
 	"peer_message": "Message", "cu_action:send": "Send on a screen", "cu_action:buy": "Buy on a screen",
 	"cu_action:delete": "Delete on a screen",
@@ -49,7 +49,7 @@ var actionWord = map[string]string{
 // quickAction says a push may carry Allow and Deny: never credentials, schedules, machines or nodes.
 func quickAction(ap *pb.Approval) bool {
 	switch ap.Action {
-	case "schedule", "pair", "secret", "push_branch", "login", "peer_message":
+	case "schedule", "pair", "secret", "login", "peer_message":
 		return false
 	}
 	return ap.Action != "capability" || ap.NodeName == ""

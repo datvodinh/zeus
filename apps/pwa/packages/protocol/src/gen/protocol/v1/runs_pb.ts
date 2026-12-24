@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/runs.proto.
  */
 export const file_protocol_v1_runs: GenFile = /*@__PURE__*/
-  fileDesc("ChZwcm90b2NvbC92MS9ydW5zLnByb3RvEgtwcm90b2NvbC52MSLHAgoLUnVuQXNzaWduZWQSHQoDcnVuGAEgASgLMhAucHJvdG9jb2wudjEuUnVuEiMKBnRocmVhZBgCIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBIOCgZwcm9tcHQYAyABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBCABKAkSHAoUcHJvamVjdF9pbnN0cnVjdGlvbnMYBiABKAkSEQoJdGltZW91dF9zGAcgASgFEg8KB3NhbmRib3gYCCABKAgSKwoKY2hlY2twb2ludBgJIAEoCzIXLnByb3RvY29sLnYxLkNoZWNrcG9pbnQSDwoHZGVza3RvcBgKIAEoCRITCgtiYXNlX2JyYW5jaBgLIAEoCRIlCgVhZ2VudBgMIAEoCzIWLnByb3RvY29sLnYxLkFnZW50U3RheUoECAUQBlIKdGFza190b2tlbiJBCglBZ2VudFN0YXkSDQoFbGluZXMYASABKAQSJQoFaXRlbXMYAiADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0iWwoJQWdlbnRJdGVtEgoKAmlkGAEgASgJEgoKAmRvGAIgASgJEgwKBGZyb20YAyABKAkSDAoEdGV4dBgEIAEoCRILCgNub3cYBSABKAgSDQoFbW9kZWwYBiABKAkinwEKCUFnZW50TGluZRIJCgFuGAEgASgEEgsKA3J1bhgCIAEoCRInCgVldmVudBgDIAEoCzIYLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50EigKBG92ZXIYBCABKAsyGi5wcm90b2NvbC52MS5BZ2VudFR1cm5PdmVyEgsKA2dvdBgFIAEoCRIMCgRib2R5GAYgASgMEgwKBG1vcmUYByABKAgiHgoNQWdlbnRUdXJuT3ZlchINCgV3YWl0cxgBIAMoCSJPCgpDaGVja3BvaW50EgoKAmlkGAEgASgJEhEKCW1ldGFfanNvbhgCIAEoCRIMCgRzaXplGAMgASgDEhQKDGZyb21fbWFjaGluZRgEIAEoCSIsCg1SdW5QdXNoQnJhbmNoEgsKA3J1bhgBIAEoCRIOCgZicmFuY2gYAiABKAkiRwoJUnVuQWNjZXB0EgsKA3J1bhgBIAEoCRIWCg5uYXRpdmVfc2Vzc2lvbhgCIAEoCRIVCg1yZXN0b3JlX2Vycm9yGAMgASgJIlYKCVJ1bkV2ZW50cxILCgNydW4YASABKAkSEgoKZmlyc3RfZHNlcRgCIAEoBBIoCgZldmVudHMYAyADKAsyGC5wcm90b2NvbC52MS5TdHJlYW1FdmVudCIhCgxSdW5FdmVudHNBY2sSEQoJdXB0b19kc2VxGAEgASgEIk0KCFJ1bkxpbmVzEgsKA3J1bhgBIAEoCRINCgVhZnRlchgCIAEoBBIlCgVsaW5lcxgDIAMoCzIWLnByb3RvY29sLnYxLkFnZW50TGluZSJCCgtSdW5MaW5lc0FjaxIMCgR1cHRvGAEgASgEEiUKBWl0ZW1zGAIgAygLMhYucHJvdG9jb2wudjEuQWdlbnRJdGVtIigKCkpvdXJuYWxHZXQSCwoDcnVuGAEgASgJEg0KBWFmdGVyGAIgASgEIkEKCkFnZW50TGluZXMSJQoFbGluZXMYASADKAsyFi5wcm90b2NvbC52MS5BZ2VudExpbmUSDAoEbW9yZRgCIAEoCCKFAQoJUnVuRmluaXNoEgsKA3J1bhgBIAEoCRINCgVzdGF0ZRgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJEiQKB291dHB1dHMYBCADKAsyEy5wcm90b2NvbC52MS5PdXRwdXQSFgoObmF0aXZlX3Nlc3Npb24YBSABKAkSDQoFZXJyb3IYBiABKAkiagoIUnVuSW5wdXQSCwoDcnVuGAEgASgJEgwKBHRleHQYAiABKAkSDQoFdHJ1c3QYAyABKAkSDQoFc3RlZXIYBCABKAgSJQoFaXRlbXMYBSADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0iKAoJUnVuQ2FuY2VsEgsKA3J1bhgBIAEoCRIOCgZyZWFzb24YAiABKAkiKQoLUnVuU2V0TW9kZWwSCwoDcnVuGAEgASgJEg0KBW1vZGVsGAIgASgJIlkKDUFnZW50VG9vbENhbGwSCwoDcnVuGAEgASgJEgwKBHRvb2wYAiABKAkSEQoJYXJnc19qc29uGAMgASgJEgwKBGNhbGwYBCABKAkSDAoEbGluZRgFIAEoBCI3Cg9BZ2VudFRvb2xSZXN1bHQSEwoLcmVzdWx0X2pzb24YASABKAkSDwoHcmVmdXNlZBgCIAEoCUIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common, file_protocol_v1_events]);
+  fileDesc("ChZwcm90b2NvbC92MS9ydW5zLnByb3RvEgtwcm90b2NvbC52MSLHAgoLUnVuQXNzaWduZWQSHQoDcnVuGAEgASgLMhAucHJvdG9jb2wudjEuUnVuEiMKBnRocmVhZBgCIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBIOCgZwcm9tcHQYAyABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBCABKAkSHAoUcHJvamVjdF9pbnN0cnVjdGlvbnMYBiABKAkSEQoJdGltZW91dF9zGAcgASgFEg8KB3NhbmRib3gYCCABKAgSKwoKY2hlY2twb2ludBgJIAEoCzIXLnByb3RvY29sLnYxLkNoZWNrcG9pbnQSDwoHZGVza3RvcBgKIAEoCRITCgtiYXNlX2JyYW5jaBgLIAEoCRIlCgVhZ2VudBgMIAEoCzIWLnByb3RvY29sLnYxLkFnZW50U3RheUoECAUQBlIKdGFza190b2tlbiJxCglBZ2VudFN0YXkSDQoFbGluZXMYASABKAQSJQoFaXRlbXMYAiADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0SDAoEd2FrZRgDIAEoCRIPCgdjb250ZXh0GAQgASgJEg8KB3Nlc3Npb24YBSABKAkibAoJQWdlbnRJdGVtEgoKAmlkGAEgASgJEgoKAmRvGAIgASgJEgwKBGZyb20YAyABKAkSDAoEdGV4dBgEIAEoCRILCgNub3cYBSABKAgSDQoFbW9kZWwYBiABKAkSDwoHY29udGV4dBgHIAEoCSKfAQoJQWdlbnRMaW5lEgkKAW4YASABKAQSCwoDcnVuGAIgASgJEicKBWV2ZW50GAMgASgLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnQSKAoEb3ZlchgEIAEoCzIaLnByb3RvY29sLnYxLkFnZW50VHVybk92ZXISCwoDZ290GAUgASgJEgwKBGJvZHkYBiABKAwSDAoEbW9yZRgHIAEoCCIeCg1BZ2VudFR1cm5PdmVyEg0KBXdhaXRzGAEgAygJIk8KCkNoZWNrcG9pbnQSCgoCaWQYASABKAkSEQoJbWV0YV9qc29uGAIgASgJEgwKBHNpemUYAyABKAMSFAoMZnJvbV9tYWNoaW5lGAQgASgJIiwKDVJ1blB1c2hCcmFuY2gSCwoDcnVuGAEgASgJEg4KBmJyYW5jaBgCIAEoCSJHCglSdW5BY2NlcHQSCwoDcnVuGAEgASgJEhYKDm5hdGl2ZV9zZXNzaW9uGAIgASgJEhUKDXJlc3RvcmVfZXJyb3IYAyABKAkiVgoJUnVuRXZlbnRzEgsKA3J1bhgBIAEoCRISCgpmaXJzdF9kc2VxGAIgASgEEigKBmV2ZW50cxgDIAMoCzIYLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50IiEKDFJ1bkV2ZW50c0FjaxIRCgl1cHRvX2RzZXEYASABKAQiTQoIUnVuTGluZXMSCwoDcnVuGAEgASgJEg0KBWFmdGVyGAIgASgEEiUKBWxpbmVzGAMgAygLMhYucHJvdG9jb2wudjEuQWdlbnRMaW5lIkIKC1J1bkxpbmVzQWNrEgwKBHVwdG8YASABKAQSJQoFaXRlbXMYAiADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0iKAoKSm91cm5hbEdldBILCgNydW4YASABKAkSDQoFYWZ0ZXIYAiABKAQiQQoKQWdlbnRMaW5lcxIlCgVsaW5lcxgBIAMoCzIWLnByb3RvY29sLnYxLkFnZW50TGluZRIMCgRtb3JlGAIgASgIIpcBCglSdW5GaW5pc2gSCwoDcnVuGAEgASgJEg0KBXN0YXRlGAIgASgJEg8KB3N1bW1hcnkYAyABKAkSJAoHb3V0cHV0cxgEIAMoCzITLnByb3RvY29sLnYxLk91dHB1dBIWCg5uYXRpdmVfc2Vzc2lvbhgFIAEoCRINCgVlcnJvchgGIAEoCRIQCghub19sb2dpbhgHIAEoCCJqCghSdW5JbnB1dBILCgNydW4YASABKAkSDAoEdGV4dBgCIAEoCRINCgV0cnVzdBgDIAEoCRINCgVzdGVlchgEIAEoCBIlCgVpdGVtcxgFIAMoCzIWLnByb3RvY29sLnYxLkFnZW50SXRlbSIoCglSdW5DYW5jZWwSCwoDcnVuGAEgASgJEg4KBnJlYXNvbhgCIAEoCSIpCgtSdW5TZXRNb2RlbBILCgNydW4YASABKAkSDQoFbW9kZWwYAiABKAkiWQoNQWdlbnRUb29sQ2FsbBILCgNydW4YASABKAkSDAoEdG9vbBgCIAEoCRIRCglhcmdzX2pzb24YAyABKAkSDAoEY2FsbBgEIAEoCRIMCgRsaW5lGAUgASgEIjcKD0FnZW50VG9vbFJlc3VsdBITCgtyZXN1bHRfanNvbhgBIAEoCRIPCgdyZWZ1c2VkGAIgASgJQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common, file_protocol_v1_events]);
 
 /**
  * RunAssigned pushes a run to a machine.
@@ -121,6 +121,28 @@ export type AgentStay = Message<"protocol.v1.AgentStay"> & {
    * @generated from field: repeated protocol.v1.AgentItem items = 2;
    */
   items: AgentItem[];
+
+  /**
+   * Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+   * tools and nothing else: no files, no shell and no desktop.
+   *
+   * @generated from field: string wake = 3;
+   */
+  wake: string;
+
+  /**
+   * What a program is told first that has no session to go on with.
+   *
+   * @generated from field: string context = 4;
+   */
+  context: string;
+
+  /**
+   * With no lines: a session of the harness on this computer that knows all that was before them.
+   *
+   * @generated from field: string session = 5;
+   */
+  session: string;
 };
 
 /**
@@ -142,8 +164,9 @@ export type AgentItem = Message<"protocol.v1.AgentItem"> & {
   id: string;
 
   /**
-   * What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-   * work is over). Empty: a text to read and act on.
+   * What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+   * work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+   * and act on.
    *
    * @generated from field: string do = 2;
    */
@@ -174,6 +197,13 @@ export type AgentItem = Message<"protocol.v1.AgentItem"> & {
    * @generated from field: string model = 6;
    */
   model: string;
+
+  /**
+   * What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+   *
+   * @generated from field: string context = 7;
+   */
+  context: string;
 };
 
 /**
@@ -544,6 +574,13 @@ export type RunFinish = Message<"protocol.v1.RunFinish"> & {
    * @generated from field: string error = 6;
    */
   error: string;
+
+  /**
+   * It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+   *
+   * @generated from field: bool no_login = 7;
+   */
+  noLogin: boolean;
 };
 
 /**

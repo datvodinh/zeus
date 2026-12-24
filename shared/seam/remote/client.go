@@ -172,14 +172,6 @@ func (c *Client) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
 	return out
 }
 
-func (c *Client) Machines(ctx context.Context) ([]*pb.Machine, error) {
-	out := &pb.Machines{}
-	if err := c.do(ctx, "control.machines", out); err != nil {
-		return nil, err
-	}
-	return out.Machines, nil
-}
-
 func (c *Client) DecideMachine(ctx context.Context, id who.Identity, machine, decision string) error {
 	return c.do(ctx, "control.decide_machine", nil, identity{UserID: id.UserID, Name: id.Name, Session: id.Session}, machine, decision)
 }

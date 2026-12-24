@@ -58,7 +58,7 @@ Evidence at `ad29edf0`.
 | H11 | A checkout's folder is shown, read only, to every sandboxed script on the computer | `worker/daemon/runner/connections.go:58-64`, `worker/daemon/doors/jail.go:96` | A checkout set to a home folder would undo the sandbox: a path must be checked, not only stored (D4, D5) |
 | H12 | A thread works without `-repo`: the daemon keeps its own clone | [workers.md](../../product/infrastructure/workers.md#the-daemon), `-repo` | Checkouts are for work that lives only on that computer, or has no origin |
 | H13 | `-app` is matched by placement, but every sandbox is the Linux image | [desktops.md](../../product/infrastructure/desktops.md#the-real-screen-linux), Not built | A setting for apps would change nothing a person sees |
-| H14 | The sandbox sidecar is not installed by the install script and has no download of its own | [gaps.md](../../engineering/gaps.md), Desktops by default; [agent-sandboxes](../agent-sandboxes/README.md) | The Agent Desktops row says Not installed until that project ships the sidecar |
+| H14 | The sandbox sidecar is not installed by the install script and has no download of its own | [gaps.md](../../engineering/gaps.md), Desktops by default | The Agent Desktops row says Not installed until the sidecar is shipped |
 | H15 | A broker with no `EDITOR_HOST` hides the editor of every computer, and this server has none | `broker/pkg/fleet/machines.go:133`, `compose.yaml:39`, `.env` looked at on 2026-12-23 | Turning the editor on is not enough: the page must say what the server lacks (D14) |
 
 ## What stays
@@ -151,8 +151,8 @@ closes open editors at once, since that is what the person asked for.
 
 ## Out of scope
 
-- Shipping the sandbox sidecar with the install script ([agent-sandboxes](../agent-sandboxes/README.md), its D4).
+- Shipping the sandbox sidecar with the install script ([gaps.md](../../engineering/gaps.md), Desktops by default).
 - The remote desktop's viewer and the shipping of its helper ([remote-desktop](../remote-desktop/README.md), P2.9 and
   P3), View only, and any choice of its picture (D15).
 - Who in a team may change a worker ([team-workspaces](../team-workspaces/README.md)): today the owner.
-- Host runs for agents and their switch ([agent-sandboxes](../agent-sandboxes/README.md), D7).
+- Host runs for agents and their switch (dropped with [agent-sandboxes](../agent-sandboxes/README.md)).

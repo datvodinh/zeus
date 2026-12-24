@@ -38,15 +38,12 @@ func TestTheProjectSideGetsEveryLine(t *testing.T) {
 				}
 			},
 			"some arrive": func(t *rapid.T) {
-				if len(b.way) == 0 {
+				if !online || len(b.way) == 0 {
 					t.Skip("none is on its way")
 				}
 				arrives()
 			},
-			"the connection drops": func(*rapid.T) {
-				b.a.Offline()
-				b.way, online = nil, false
-			},
+			"the connection drops": func(*rapid.T) { online = false }, // which the agent hears of only when it is there again
 			"it is there again": func(*rapid.T) { connects() },
 			"an older copy": func(t *rapid.T) {
 				has = rapid.Uint64Range(0, has).Draw(t, "has")

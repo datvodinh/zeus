@@ -11,6 +11,7 @@ import (
 
 	"example.com/app/project/side"
 	"example.com/app/project/threads"
+	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -150,49 +151,21 @@ func TestTheNextStayIsToldWhatTheLastOneWasNot(t *testing.T) {
 	}
 }
 
-// A thread keeps going when it comes to a computer that has no journals yet, and back.
-func TestAThreadGoesFromOneCoreToTheOtherAndBack(t *testing.T) {
-	w := durableWorld(t)
-	w.core(0)
-	old, l := w.computer("m1")
-	th := w.start("Make a page")
-	finish := func(summary string) {
-		t.Helper()
-		run := w.activeRun(th).ID
-		if err := w.side.Hub.RunAccepted(w.ctx, old, &pb.RunAccept{Run: run, NativeSession: "native"}); err != nil {
-			t.Fatal(err)
-		}
-		if err := w.side.Hub.RunFinished(w.ctx, old, &pb.RunFinish{Run: run, State: "finished", Summary: summary}); err != nil {
-			t.Fatal(err)
-		}
+// finish is a run without a journal from its beginning to its end.
+func (w *world) finish(d *computers.Machine, thread, summary string) {
+	w.t.Helper()
+	run := w.activeRun(thread).ID
+	says := &pb.StreamEvent{Id: "m", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: summary}}}
+	err := w.side.Hub.RunAccepted(w.ctx, d, &pb.RunAccept{Run: run, NativeSession: "native"})
+	if err == nil {
+		_, err = w.side.Hub.RunEvents(w.ctx, d, &pb.RunEvents{Run: run, FirstDseq: 1, Events: []*pb.StreamEvent{says}})
 	}
-	finish("The page is made.")
-
-	w.core(1)
-	c := w.durably("m2")
-	w.online.Remove(old)
-	w.message(th, "In blue")
-	same(t, "its runs so far had no journal", c.l.told(t), "past: Earlier in this thread: The page is made.", "human: In blue")
-	for c.hear() {
+	if err == nil {
+		err = w.side.Hub.RunFinished(w.ctx, d, &pb.RunFinish{Run: run, State: "finished", Summary: summary})
 	}
-	c.say("It is blue.")
-	c.end("done")
-	c.leave("")
-	c.post(100, true)
-
-	c.away()
-	w.online.Add(old)
-	w.message(th, "In red")
-	all := l.assigned()
-	if got, want := all[len(all)-1].Prompt, "Earlier in this thread: It is blue.\n\nNew message: In red"; all[len(all)-1].Agent != nil || got != want {
-		t.Errorf("a computer without journals is given %v and told %q, want %q", all[len(all)-1].Agent, got, want)
+	if err != nil {
+		w.t.Fatal(err)
 	}
-	finish("It is red.")
-
-	w.online.Remove(old)
-	c.back()
-	w.message(th, "In green")
-	same(t, "its last run had no journal", c.l.told(t), "settle settle:", "past: Earlier in this thread: It is red.", "human: In green")
 }
 
 // Messages that no agent has heard yet are not lost on the way to a computer without journals.
@@ -235,11 +208,14 @@ func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
 	c.log[len(c.log)-1].Over.Waits = []string{"c1"}
 	c.post(100, true)
 
-	first, answer := c.run, make(chan string)
+	first, asked, answer := c.run, make(chan struct{}), make(chan string)
 	ask := func(run string, do func(context.Context) (string, error)) (*pb.AgentToolResult, error) {
 		return w.side.Journals.Call(w.ctx, th, run, "c1", call.N, do)
 	}
-	go func() { _, _ = ask(first, func(context.Context) (string, error) { return <-answer, nil }) }()
+	go func() {
+		_, _ = ask(first, func(context.Context) (string, error) { close(asked); return <-answer, nil })
+	}()
+	<-asked
 	c.leave("")
 	c.post(100, true)
 	if th := w.thread(th); th.InTurn || len(c.l.assigned()) != 1 {
@@ -316,7 +292,7 @@ func TestAHeartbeatEndsATurnThatIsOver(t *testing.T) {
 	}
 	line := c.log[len(c.log)-1]
 	ev := &pb.StreamEvent{Id: c.run + ":" + line.Event.Id, Body: line.Event.Body}
-	if err := w.side.Journals.Store(w.ctx, j, []*pb.AgentLine{line}, eventlog.ThreadStream(th), []*pb.StreamEvent{ev}); err != nil {
+	if err := w.side.Journals.Store(w.ctx, j, []*pb.AgentLine{line}, eventlog.ThreadStream(th), []*pb.StreamEvent{ev}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !w.thread(th).InTurn {
@@ -327,6 +303,25 @@ func TestAHeartbeatEndsATurnThatIsOver(t *testing.T) {
 		t.Error("the thread is still in the turn that is over")
 	}
 	if kinds := w.wakeKinds(); !slices.Contains(kinds, "thread.idle") {
+		t.Errorf("the coordinator hears %v", kinds)
+	}
+}
+
+// Bug: a heartbeat that came before the first line of a thread's next stay took the end of the last stay for its own, and
+// the thread was shown as done, and the coordinator told so, while its agent began.
+func TestAHeartbeatBeforeAStayHasBegunEndsNothing(t *testing.T) {
+	w := durableWorld(t)
+	th, c := w.agentAtWork()
+	c.end("limited")
+	c.post(100, true)
+	w.side.Hub.ReplacePaused(w.ctx)
+	for c.hear() {
+	}
+	c.beat()
+	if t := w.thread(th); !t.InTurn || t.State != "working" {
+		w.t.Errorf("the thread is %s, in turn %v", t.State, t.InTurn)
+	}
+	if kinds := w.wakeKinds(); slices.Contains(kinds, "thread.idle") {
 		t.Errorf("the coordinator hears %v", kinds)
 	}
 }
@@ -347,6 +342,28 @@ func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
 	if err != nil || len(j.Mail) != 1 || j.Mail[0].Id != id {
 		t.Errorf("what waits for the agent: %v, %v", j.Mail, err)
 	}
+}
+
+// Bug: a thread that waited for a limit stayed paused after the reset when the project's side was started again before
+// that.
+func TestAThreadGoesOnAtTheResetAlsoAfterARestart(t *testing.T) {
+	w := durableWorld(t)
+	w.inBetween(side.Config{Core: 1})
+	th, c := w.agentAtWork()
+	w.side.Hub.UsageReport(w.ctx, &pb.UsageReport{Run: c.run, Usage: &pb.Usage{
+		Login: "claude-code:subscription", Provider: "anthropic", Status: "limited", ResetsMs: time.Now().Add(time.Second).UnixMilli(),
+	}})
+	c.end("limited")
+	c.post(100, true)
+	w.stopped(side.Config{Core: 1}, 0, func() {})
+	ctx, stop := context.WithCancel(w.ctx)
+	defer stop()
+	w.side.Start(ctx)
+	w.side.MachineOnline(w.ctx, c.d)
+	if th := w.thread(th); th.State != "paused" {
+		t.Fatalf("before the reset the thread is %s", th.State)
+	}
+	until(t, "the thread goes on", func() bool { return w.thread(th).InTurn && len(w.runs(th)) == 2 })
 }
 
 func TestStopIsRefusedWhenNothingRuns(t *testing.T) {
@@ -389,7 +406,7 @@ func TestAStayThatCannotBeginFailsTheThread(t *testing.T) {
 	}
 	for c.hear() {
 	}
-	w.side.Hub.SetState(w.ctx, th, "needs_you", "", "")
+	w.side.Hub.Move(w.ctx, th, "needs_you", "", "")
 	c.leave("nobody signed in")
 	c.post(100, true)
 	if th := w.thread(th); th.State != "failed" || len(c.l.assigned()) != 2 {

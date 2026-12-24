@@ -27,35 +27,6 @@ func (q *Queries) AllowProjectMachine(ctx context.Context, arg AllowProjectMachi
 	return err
 }
 
-const countActiveThreads = `-- name: CountActiveThreads :many
-SELECT project_id, count(*)::int AS active FROM threads WHERE in_turn GROUP BY project_id
-`
-
-type CountActiveThreadsRow struct {
-	ProjectID string
-	Active    int32
-}
-
-func (q *Queries) CountActiveThreads(ctx context.Context) ([]CountActiveThreadsRow, error) {
-	rows, err := q.db.Query(ctx, countActiveThreads)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []CountActiveThreadsRow
-	for rows.Next() {
-		var i CountActiveThreadsRow
-		if err := rows.Scan(&i.ProjectID, &i.Active); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const countActiveThreadsIn = `-- name: CountActiveThreadsIn :one
 SELECT count(*)::int FROM threads t WHERE t.in_turn AND t.state = 'working' AND t.project_id = $1
   AND NOT EXISTS (SELECT 1 FROM questions q WHERE q.thread_id = t.id AND q.state = 'open')
@@ -79,35 +50,6 @@ func (q *Queries) CountNeedsYouIn(ctx context.Context, projectID string) (int32,
 	return column_1, err
 }
 
-const countOpenQuestions = `-- name: CountOpenQuestions :many
-SELECT project_id, count(*)::int AS open FROM questions WHERE state = 'open' GROUP BY project_id
-`
-
-type CountOpenQuestionsRow struct {
-	ProjectID string
-	Open      int32
-}
-
-func (q *Queries) CountOpenQuestions(ctx context.Context) ([]CountOpenQuestionsRow, error) {
-	rows, err := q.db.Query(ctx, countOpenQuestions)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []CountOpenQuestionsRow
-	for rows.Next() {
-		var i CountOpenQuestionsRow
-		if err := rows.Scan(&i.ProjectID, &i.Open); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const countOpenQuestionsIn = `-- name: CountOpenQuestionsIn :one
 SELECT count(*)::int FROM questions WHERE state = 'open' AND project_id = $1
 `
@@ -117,35 +59,6 @@ func (q *Queries) CountOpenQuestionsIn(ctx context.Context, projectID string) (i
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
-}
-
-const countOpenThreads = `-- name: CountOpenThreads :many
-SELECT project_id, count(*)::int AS open FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL GROUP BY project_id
-`
-
-type CountOpenThreadsRow struct {
-	ProjectID string
-	Open      int32
-}
-
-func (q *Queries) CountOpenThreads(ctx context.Context) ([]CountOpenThreadsRow, error) {
-	rows, err := q.db.Query(ctx, countOpenThreads)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []CountOpenThreadsRow
-	for rows.Next() {
-		var i CountOpenThreadsRow
-		if err := rows.Scan(&i.ProjectID, &i.Open); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const countOpenThreadsIn = `-- name: CountOpenThreadsIn :one
@@ -348,36 +261,6 @@ func (q *Queries) ListProjectOutputs(ctx context.Context, projectID string) ([]L
 			&i.ThreadID,
 			&i.ThreadTitle,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listProjectRepositories = `-- name: ListProjectRepositories :many
-SELECT id, repository, coordinator_machine FROM projects WHERE repository <> '' ORDER BY id
-`
-
-type ListProjectRepositoriesRow struct {
-	ID                 string
-	Repository         string
-	CoordinatorMachine string
-}
-
-func (q *Queries) ListProjectRepositories(ctx context.Context) ([]ListProjectRepositoriesRow, error) {
-	rows, err := q.db.Query(ctx, listProjectRepositories)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListProjectRepositoriesRow
-	for rows.Next() {
-		var i ListProjectRepositoriesRow
-		if err := rows.Scan(&i.ID, &i.Repository, &i.CoordinatorMachine); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -7,6 +7,8 @@ import (
 	"unicode/utf16"
 
 	"github.com/ebitengine/purego"
+
+	"example.com/app/shared/media"
 )
 
 // CoreGraphics' event types, fields, flags and units, from CGEventTypes.h.
@@ -197,9 +199,9 @@ func (d *darwin) key(c Codes, usage uint16, down bool) {
 func (d *darwin) wheel(dx, dy int) {
 	d.scrollX += dx * pixelsPerNotch
 	d.scrollY += dy * pixelsPerNotch
-	px, py := d.scrollX/120, d.scrollY/120
-	d.scrollX -= px * 120
-	d.scrollY -= py * 120
+	px, py := d.scrollX/media.WheelNotch, d.scrollY/media.WheelNotch
+	d.scrollX -= px * media.WheelNotch
+	d.scrollY -= py * media.WheelNotch
 	if px == 0 && py == 0 {
 		return
 	}

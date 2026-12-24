@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -13,8 +15,10 @@ import (
 	"time"
 
 	"example.com/app/shared/common/ids"
+	"example.com/app/shared/common/mcpstdio"
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/harness"
 )
 
 // behind answers from what a test gives it, and keeps what it was asked.
@@ -165,6 +169,45 @@ func TestAHostIsAskedFor(t *testing.T) {
 	}
 }
 
+// A coordinator's program has its tools, over HTTP with a token of its own or on a socket, and no other door is open.
+func TestAProgramThatHasOnlyItsTools(t *testing.T) {
+	t.Parallel()
+	tools := []mcpstdio.Tool{{Name: "fleet", Description: "The computers", Schema: mcpstdio.Obj(map[string]any{})}}
+	d := open(t, Config{Behind: &behind{}, Only: &Server{Name: "coordinator", Tools: tools, Helper: "coordinator-mcp"}})
+	if env := d.Env(); len(env) != 0 {
+		t.Errorf("its environment is %q", env)
+	}
+	var s harness.Spec
+	d.Give(&s, false)
+	sock := d.socket.Path()
+	if s.HookCommand != nil || s.Ask != nil || s.Sandbox != nil || s.MCP.Command != "/opt/daemon/daemon" || !slices.Equal(s.MCP.Args, []string{"coordinator-mcp", "-sock", sock}) {
+		t.Errorf("it is started with %+v and %+v", s, s.MCP)
+	}
+	for op, want := range map[string]toolsock.Response{"tool": {Text: "fleet {}"}, "hook": {Error: "unknown op"}, "git_credential": {Error: "unknown op"}} {
+		got, err := toolsock.Call(t.Context(), sock, toolsock.Request{Op: op, Tool: "fleet", Args: json.RawMessage(`{}`)}, 10*time.Second)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("%s answers %+v (%v), not %+v", op, got, err, want)
+		}
+	}
+	ask := func(header string) int {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, s.MCP.URL, strings.NewReader("{}"))
+		req.Header.Set("Authorization", header)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			return 0
+		}
+		defer func() { _ = res.Body.Close() }()
+		return res.StatusCode
+	}
+	if none, own := ask("Bearer other"), ask(s.MCP.Headers["Authorization"]); none != http.StatusUnauthorized || own == http.StatusUnauthorized || own == 0 {
+		t.Errorf("another token is answered %d, its own %d", none, own)
+	}
+	d.Close()
+	if left := ask(s.MCP.Headers["Authorization"]); left != 0 {
+		t.Errorf("a closed door answers %d", left)
+	}
+}
+
 func TestNothingIsLeftOfClosedDoors(t *testing.T) {
 	t.Parallel()
 	d := open(t, Config{Behind: &behind{}, File: true, Given: Given{Values: map[string]string{"TOKEN": "tok-0123456789"}}})
@@ -175,6 +218,11 @@ func TestNothingIsLeftOfClosedDoors(t *testing.T) {
 	if !slices.Contains(left(), d.File()) {
 		t.Fatalf("there is %v, want the file of values among it", left())
 	}
+	reads, err := os.Open(d.File())
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(50*time.Millisecond, func() { _ = reads.Close() })
 	d.Close()
 	d.Close()
 	if err := d.Let(Given{Values: map[string]string{"TOKEN": "tok-9876543210"}}); err != nil || len(left()) != 0 {

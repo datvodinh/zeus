@@ -144,7 +144,7 @@ func TestWhatIsSaidAsAStayEndsStartsTheNextOne(t *testing.T) {
 	c.post(100, true)
 	c.leave("")
 	w.message(th, "In red")
-	w.side.Hub.SetState(w.ctx, th, "paused", threads.PausedByYou, "")
+	w.side.Hub.Move(w.ctx, th, "paused", threads.PausedByYou, "")
 	c.post(100, true)
 	if n := len(c.l.assigned()); n != 2 {
 		t.Error("a thread that you paused goes on")

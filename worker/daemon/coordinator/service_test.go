@@ -55,7 +55,7 @@ func TestHostLoginSettlesWhatEachHostRunsOn(t *testing.T) {
 			if c.signedIn {
 				write(t, filepath.Join(hostHome, "data", "opencode", "auth.json"), chatGPTSignedIn)
 			}
-			env, gotHome, err := s.hostLogin("w1", &pb.CoordinatorHost{Harness: c.harness, Model: c.model})
+			env, gotHome, err := s.Login("w1", &pb.CoordinatorHost{Harness: c.harness, Model: c.model})
 			if c.wantErr == "" && err != nil || c.wantErr != "" && (err == nil || !strings.Contains(err.Error(), c.wantErr)) {
 				t.Fatalf("err %v, want %q", err, c.wantErr)
 			}
@@ -80,7 +80,7 @@ func TestOpenCodeOnChatGPTNotSignedInTakesTheKeyAndStartsTheSignInOnce(t *testin
 	// No OpenCode here: the sign-in cannot start, which is remembered so nobody is asked again.
 	s := New(Config{Home: home, HarnessBins: map[string]string{"opencode": filepath.Join(home, "no-opencode")}}, quiet(), l)
 	host := &pb.CoordinatorHost{Harness: "opencode", Model: "openai/gpt-5"}
-	env, _, err := s.hostLogin("wake-1", host)
+	env, _, err := s.Login("wake-1", host)
 	if err != nil || env["OPENAI_API_KEY"] != "sk-openai" {
 		t.Fatalf("env %d variables, err %v", len(env), err)
 	}
@@ -99,7 +99,7 @@ func TestOpenCodeOnChatGPTNotSignedInTakesTheKeyAndStartsTheSignInOnce(t *testin
 		defer s.signMu.Unlock()
 		return !s.signing
 	})
-	if _, _, err := s.hostLogin("wake-2", host); err != nil {
+	if _, _, err := s.Login("wake-2", host); err != nil {
 		t.Fatal(err)
 	}
 	s.signMu.Lock()

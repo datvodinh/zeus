@@ -4,12 +4,15 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
+	"sync"
 	"time"
 
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
+	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/workplace"
@@ -31,7 +34,7 @@ func (y *stay) back(here *disk.Stay) {
 	y.place.Back(k)
 	y.ready = true
 	y.s.works.Go(func() {
-		y.refused = y.insist(y.ctx, 0, func() error { return y.place.Lease(y.ctx) })
+		y.refused = y.s.pace().Insist(y.ctx, 0, func() error { return y.place.Lease(y.ctx) })
 		close(y.leased)
 	})
 }
@@ -49,6 +52,9 @@ func (l *life) Prepare(*agent.State) {
 				return l.core.Ready("", err.Error())
 			}
 			l.box = l.newBox(b, line)
+			if err := l.lacks(); err != nil {
+				return err
+			}
 			return l.core.Ready(b.ID, "")
 		})
 	})
@@ -118,11 +124,14 @@ func (l *life) folder(ctx context.Context) error {
 
 func (y *stay) makeReady(ctx context.Context) error {
 	p := y.place
-	if err := y.insist(ctx, y.s.beats(patience), func() error { return p.Folder(ctx) }); err != nil {
+	insist := func(ctx context.Context, do func() error) error {
+		return y.s.pace().Insist(ctx, y.s.beats(patience), do)
+	}
+	if err := p.Ready(ctx, insist); err != nil {
 		return err
 	}
-	if err := y.insist(ctx, y.s.beats(patience), func() error { return p.Lease(ctx) }); err != nil {
-		return err
+	if !p.Behind() {
+		return p.FromBase(ctx, nil)
 	}
 	d, err := doors.Open(ctx, p.Doors(y.id+".base"))
 	if err != nil {
@@ -149,6 +158,16 @@ func (y *stay) setUpEarly() {
 	y.early = func() { stop(); <-done }
 }
 
+// bring has the agent's copy of the project's files be as they were after the last thing that was said to it.
+func (y *stay) bring(ctx context.Context) {
+	if ctx.Err() == nil && y.s.link.Up() {
+		y.mu.Lock()
+		since := y.latest
+		y.mu.Unlock()
+		y.place.SyncDown(ctx, since)
+	}
+}
+
 // keepPlace writes down what the next daemon has to know of the place.
 func (l *life) keepPlace() error {
 	k, err := json.Marshal(l.place.Kept())
@@ -158,11 +177,29 @@ func (l *life) keepPlace() error {
 	return l.disk.Place(k)
 }
 
-// tell says something to the agent that is ours to say. The same is said once in a stay.
-func (l *life) tell(text string) {
+// ours is something that is ours to say to the agent. The same is said once in a stay.
+func (l *life) ours(text string) agent.Item {
 	sum := sha256.Sum256([]byte(text))
-	id := fmt.Sprintf("say:%s:%x", l.id, sum[:8])
-	l.do(func() error { return l.core.Take(agent.Item{ID: id, From: agent.System, Text: text}) })
+	return agent.Item{ID: fmt.Sprintf("say:%s:%x", l.id, sum[:8]), From: agent.System, Text: text}
+}
+
+func (l *life) tell(text string) { l.do(func() error { return l.core.Take(l.ours(text)) }) }
+
+// lacks tells the agent when what it did last is not in its folder: it was done on another computer, and never arrived.
+// It is not known of a checkpoint that does not say after which line it was made.
+func (l *life) lacks() error {
+	if l.coordinates() {
+		return nil // it has no folder
+	}
+	var saved checkpoint.Meta
+	if ck := l.a.Checkpoint; ck != nil && (json.Unmarshal([]byte(ck.MetaJson), &saved) != nil || saved.Line == 0) {
+		return nil
+	}
+	if l.place.RestoreError() != "" || !l.core.State().Lacks(saved.Line) {
+		return nil
+	}
+	return l.core.Take(l.ours("What you did last was done on another machine and is lost with it, so the files here are older than your journal. " +
+		"Look at them before you rely on what it says was done, and redo what is missing."))
 }
 
 // opening is what a program is started with. It can wait for a person who has to sign in.
@@ -172,6 +209,8 @@ func (l *life) opening(ctx context.Context, b *box, o *agent.Order) *keeper.Open
 		return &keeper.Opening{Refused: "it was ended before it began"} // it can still be tried again
 	}
 	if err != nil {
+		_, no := errors.AsType[workplace.NoLoginError](err)
+		l.noLogin.Store(no)
 		b.refuse(err.Error())
 		return &keeper.Opening{Refused: err.Error()}
 	}
@@ -187,7 +226,10 @@ func (l *life) program(ctx context.Context, o *agent.Order) (*keeper.Opening, er
 	if c.File {
 		file = doors.File(o.Program)
 	}
+	var beside sync.WaitGroup
+	beside.Go(func() { l.bring(ctx) })
 	p, err := l.place.Program(ctx, o.Model, o.Session, file)
+	beside.Wait()
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +239,7 @@ func (l *life) program(ctx context.Context, o *agent.Order) (*keeper.Opening, er
 	return &keeper.Opening{
 		Self: l.s.cfg.Self, Environ: os.Environ(), Binary: p.Binary, Cwd: l.place.Cwd(), Home: p.Home,
 		Brief: agent.Standing + "\n\n" + p.Brief, Env: p.Env, Timeout: p.Timeout, Computer: l.place.Desk(),
-		Jail: c.Jail, Given: c.Given, File: c.File, Push: gatePath(l.s.cfg.Dir),
+		Jail: c.Jail, Given: c.Given, File: c.File, Only: c.Only, Tools: p.Allowed, Offers: p.Tools, Push: gatePath(l.s.cfg.Dir),
 	}, nil
 }
 

@@ -1,6 +1,7 @@
 package workplace
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -13,13 +14,22 @@ import (
 	"example.com/app/shared/common/ids"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/desktops"
+	"example.com/app/worker/daemon/desktops/holder"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/link/linktest"
 	"example.com/app/worker/daemon/logins"
 )
 
-// TestMain turns the bubblewrap probe off, so an agent starts the same way on a computer with it and one without.
+// TestMain turns the bubblewrap probe off, so an agent starts the same way on a computer with it and one without, and
+// keeps the computer's own settings of git out: those of Windows change how lines end.
 func TestMain(m *testing.M) {
+	if len(os.Args) == 3 && os.Args[1] == "desk" {
+		if err := holder.Keep(context.Background(), os.Args[2], slog.Default()); err != nil {
+			slog.Error("a desktop", "err", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if journal := os.Getenv(fakeSidecarVar); journal != "" {
 		fakeSidecar(journal, os.Getenv(fakeLabelVar))
 		os.Exit(0)
@@ -28,6 +38,8 @@ func TestMain(m *testing.M) {
 		os.Exit(makeFolderFor(job))
 	}
 	_ = os.Setenv("DAEMON_NO_SANDBOX", "1")
+	_ = os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	_ = os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	settleAfter, renewAfter = 0, 10*time.Millisecond
 	os.Exit(m.Run())
 }
@@ -53,8 +65,23 @@ func newPlaces(t *testing.T, b *linktest.Broker, cfg Config, sidecarCmd ...strin
 		cfg.Self = "/opt/daemon/daemon"
 	}
 	log := slog.New(slog.DiscardHandler)
-	return New(cfg, log, logins.New(cfg.Dir, cfg.HarnessBins, log, l), desktops.New(func() []string { return sidecarCmd }, nil, log, l), l)
+	desks := desktops.New(desktops.Config{Dir: shortDir(t), Keep: []string{os.Args[0], "desk"}, Sandbox: func() []string { return sidecarCmd }}, log, l)
+	return New(cfg, log, logins.New(cfg.Dir, cfg.HarnessBins, log, l), desks, l)
 }
+
+// shortDir is a temp folder whose name leaves room for the address of a unix socket.
+func shortDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "d") //nolint:usetesting // t.TempDir is too long for that on macOS
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return dir
+}
+
+// here is a project side that is there.
+func here(context.Context) error { return nil }
 
 // shown is what a place adds to its thread.
 type shown struct {
@@ -107,13 +134,13 @@ func gitRepo(t *testing.T) string {
 		t.Fatal(err)
 	}
 	git(t, dir, "add", ".")
-	git(t, dir, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "seed")
+	git(t, dir, "commit", "-q", "-m", "seed")
 	return dir
 }
 
 func git(t *testing.T, dir string, args ...string) string {
 	t.Helper()
-	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+	out, err := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=seed", "-c", "user.email=seed@example.com"}, args...)...).CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %v: %v %s", args, err, out)
 	}

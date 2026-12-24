@@ -11,7 +11,14 @@ import (
 	"testing"
 )
 
-// gitRun runs git in dir as a fixed author, whatever the machine's own git configuration says.
+// TestMain keeps the computer's own settings of git out: those of Windows change how lines end.
+func TestMain(m *testing.M) {
+	_ = os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	_ = os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	os.Exit(m.Run())
+}
+
+// gitRun runs git in dir as a fixed author.
 func gitRun(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	full := append([]string{"-C", dir, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main"}, args...)

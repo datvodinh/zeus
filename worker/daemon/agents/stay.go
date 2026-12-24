@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -15,7 +16,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
-	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/workplace"
 )
@@ -32,6 +32,7 @@ type stay struct {
 	ctx       context.Context
 	end       context.CancelFunc
 	busy      atomic.Bool
+	noLogin   atomic.Bool // there was no program the last time because there is no sign-in for it
 
 	// These are for its own goroutine, and for the one that prepares.
 	place    *workplace.Place
@@ -43,21 +44,24 @@ type stay struct {
 	// leased is closed when it is known what its connections give it, or that nobody gives it anything any more.
 	leased  chan struct{}
 	refused error
-	saves   chan struct{} // its work folder is to be saved
+	vain    try           // the last one at saving its folder that came to nothing
+	tried   atomic.Uint64 // the line after which its folder is saved, or was to be
 
-	mu    sync.Mutex
-	items []agent.Item      // all that the project side said last that waits
-	said  []*pb.StreamEvent // in its name, and in no line yet
-	begun bool
-	why   string // the project side ended it
-	moved bool   // another run has the agent: its lines are for nobody
-	now   *life
+	mu     sync.Mutex
+	items  []agent.Item      // all that the project side said last that waits
+	latest time.Time         // when something was said to it, unless that came with the stay
+	said   []*pb.StreamEvent // in its name, and in no line yet
+	begun  bool
+	heir   bool   // the one before it was still here, and left it its folder and its last lines
+	why    string // the project side ended it
+	moved  bool   // another run has the agent: its lines are for nobody
+	now    *life
 }
 
 func (s *Service) stay(a *pb.RunAssigned) *stay {
 	y := &stay{
 		s: s, a: a, id: a.Run.Id, agent: a.Thread.Id, log: s.log.With("run", a.Run.Id),
-		gone: make(chan struct{}), leased: make(chan struct{}), saves: make(chan struct{}, 1), early: func() {},
+		gone: make(chan struct{}), leased: make(chan struct{}), early: func() {},
 	}
 	y.ctx, y.end = context.WithCancel(s.life)
 	y.busy.Store(true) // until it is known
@@ -86,10 +90,14 @@ func (y *stay) live() {
 		}
 	}
 	y.before = nil
-	y.place = y.s.places.Open(y.a, workplace.Stream{Tell: y.say, Settle: func() {}})
-	saved := make(chan struct{})
-	y.s.works.Go(func() { defer close(saved); y.saver() })
-	defer func() { close(y.saves); <-saved; y.place.Close() }()
+	y.place = y.s.places.Open(y.a, workplace.Stream{There: y.there, Tell: y.say, Settle: func() {}})
+	defer func() {
+		if y.s.life.Err() != nil {
+			y.place.Leave() // the next daemon goes on with it
+		} else {
+			y.place.Close()
+		}
+	}()
 	defer y.leave()
 	y.setUp = y.makeReady
 	if !y.begun {
@@ -202,58 +210,11 @@ func (y *stay) fail(err error) {
 
 // ask is for what the project side has to answer. An error is its own.
 func (y *stay) ask(ctx context.Context, req *pb.Request) (res *pb.Response, err error) {
-	err = y.insist(ctx, 0, func() error {
+	err = y.s.pace().Insist(ctx, 0, func() error {
 		res, err = y.s.link.Call(ctx, req)
 		return err
 	})
 	return res, err
-}
-
-// insist does something again for as long as the project side is away. One that is there and cannot do it has so long,
-// unless that is 0.
-func (y *stay) insist(ctx context.Context, most time.Duration, do func() error) error {
-	var since time.Time
-	for pause := time.Duration(0); ; {
-		err := do()
-		switch {
-		case err == nil || !away(err):
-			return err
-		case absent(err):
-			since = time.Time{}
-		case since.IsZero():
-			since = time.Now()
-		case most > 0 && time.Since(since) > most:
-			return err
-		}
-		pause = y.s.later(pause, err)
-		select {
-		case <-time.After(pause):
-		case <-ctx.Done():
-			return ctx.Err()
-		}
-	}
-}
-
-// later is how long to wait before the next try. A project side that is away is asked more often than one that cannot do
-// it: once it is back, people look at what comes.
-func (s *Service) later(pause time.Duration, err error) time.Duration {
-	most := 30 * time.Second
-	if absent(err) {
-		most = s.beats(10)
-	}
-	return min(2*pause+s.cfg.Beat/2, most)
-}
-
-// away says that the project side was not reached, or could not do it right then.
-func away(err error) bool {
-	e, is := errors.AsType[*wire.Error](err)
-	return is && (e.Code == "unavailable" || e.Code == "internal")
-}
-
-// absent says that it was not reached. Until it is, nobody sees its threads, and nobody could be told why one fails.
-func absent(err error) bool {
-	e, is := errors.AsType[*wire.Error](err)
-	return is && e.Code == "unavailable" && slices.Contains([]string{"away", "timeout", "moving"}, e.Reason)
 }
 
 // lost says that the project side knows nothing of the run, or gave the agent to another one.
@@ -275,30 +236,51 @@ func (y *stay) do(f func(l *life) error) {
 // take is what waits for the agent at the project side.
 func (y *stay) take(all []*pb.AgentItem) {
 	y.mu.Lock()
+	was := y.items
 	y.items = items(all)
+	for _, i := range y.items {
+		if !slices.ContainsFunc(was, func(o agent.Item) bool { return o.ID == i.ID }) {
+			y.latest = time.Now()
+		}
+	}
 	y.mu.Unlock()
 	y.do((*life).mail)
+}
+
+// spoken notes that something is said to the agent. It can be about a file that the project has only now.
+func (y *stay) spoken() {
+	y.mu.Lock()
+	y.latest = time.Now()
+	y.mu.Unlock()
 }
 
 func items(all []*pb.AgentItem) []agent.Item {
 	out := make([]agent.Item, len(all))
 	for k, i := range all {
-		out[k] = agent.Item{ID: i.Id, Do: agent.Do(i.Do), From: agent.From(i.From), Text: i.Text, Now: i.Now, Model: i.Model}
+		out[k] = agent.Item{ID: i.Id, Do: agent.Do(i.Do), From: agent.From(i.From), Text: i.Text, Now: i.Now, Model: i.Model, Context: i.Context}
 	}
 	return out
 }
 
-// cancel: the project side ended it. One that has not begun is gone without a word.
+// cancel: the project side ended it. One that has not begun is over at once, unless there is something that only it can
+// bring. Whoever is to have the agent next may wait to hear that, unless it is here.
 func (y *stay) cancel(why string) {
 	y.mu.Lock()
 	y.why = why
-	begun := y.begun
+	begun, heir, moved := y.begun, y.heir, y.moved
 	y.mu.Unlock()
-	if !begun {
+	switch {
+	case begun:
+		y.do((*life).ends)
+	case moved:
 		y.end()
-		return
+	case heir:
+	default:
+		y.end()
+		y.s.works.Go(func() {
+			_, _ = y.ask(y.s.life, &pb.Request{Params: &pb.Request_RunFinish{RunFinish: &pb.RunFinish{Run: y.id, State: "finished"}}})
+		})
 	}
-	y.do((*life).ends)
 }
 
 // replaced: another run has the agent, or its project is gone.
@@ -313,7 +295,7 @@ func (y *stay) replaced() {
 func (y *stay) begins() bool {
 	y.mu.Lock()
 	defer y.mu.Unlock()
-	y.begun = y.begun || y.why == ""
+	y.begun = y.begun || y.why == "" || y.heir && !y.moved
 	return y.begun
 }
 
@@ -330,6 +312,12 @@ func (y *stay) mail() []agent.Item {
 	return y.items
 }
 
+// there asks the project side for no more than a word.
+func (y *stay) there(ctx context.Context) error {
+	_, err := y.s.link.Call(ctx, &pb.Request{Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: y.id}}})
+	return err
+}
+
 // say adds to the agent's stream what is done here in its name.
 func (y *stay) say(ev *pb.StreamEvent) {
 	y.mu.Lock()
@@ -338,26 +326,25 @@ func (y *stay) say(ev *pb.StreamEvent) {
 	y.do((*life).says)
 }
 
+// coordinates says that it is the coordinator of its project.
+func (y *stay) coordinates() bool { return y.a.Agent.Wake != "" }
+
 // row is what the next daemon needs of it.
 func (y *stay) row() (*disk.Stay, error) {
 	a, err := proto.Marshal(y.a)
+	if y.coordinates() {
+		a = append([]byte{coordinates}, a...)
+	}
 	return &disk.Stay{Agent: y.agent, Project: y.a.Thread.Project, Run: y.id, Assigned: a}, err
 }
 
-// save has the work folder saved, after what is being saved now.
-func (y *stay) save() {
-	select {
-	case y.saves <- struct{}{}:
-	default:
-	}
-}
+// coordinates comes before the assignment of a coordinator. No message begins with it, so a daemon that knows nothing of
+// coordinators passes over the stay, where it would have given it a shell as one of a thread.
+const coordinates = 0
 
-func (y *stay) saver() {
-	for range y.saves {
-		if y.lease(y.ctx) == nil {
-			y.place.SaveCheckpoint(y.ctx)
-		}
-	}
+func assigned(row []byte) (*pb.RunAssigned, error) {
+	a := &pb.RunAssigned{}
+	return a, proto.Unmarshal(bytes.TrimPrefix(row, []byte{coordinates}), a)
 }
 
 // lease waits until it is known what the agent's connections give it. An error is that nobody says so any more.
@@ -368,18 +355,4 @@ func (y *stay) lease(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-}
-
-// push pushes its work as a branch, through doors of its own.
-func (y *stay) push(ctx context.Context, b *pb.RunPushBranch) {
-	if y.lease(y.ctx) != nil {
-		return
-	}
-	d, err := doors.Open(ctx, y.place.Doors(y.id+".push"))
-	if err != nil {
-		y.log.Warn("push the work branch", "err", err)
-		return
-	}
-	defer d.Close()
-	y.place.PushBranch(ctx, b, d)
 }

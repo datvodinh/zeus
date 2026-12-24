@@ -221,7 +221,7 @@ run.
 | `release.yml` | Cuts one version from everything merged since the last: writes it into `CHANGELOG.md` from `changes/`, tags it and opens its GitHub release, then builds the parts at the tag: the signed images on GHCR, the daemon's binaries, the Mac app's notarized DMG ([Releases](#releases)) |
 | `testflight.yml` | The signed iPhone build of a released version, uploaded to TestFlight, only when the owner says so ([TestFlight](#testflight)) |
 | `apple.yml` | The Apple apps' lint, unit tests, builds and UI tests ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
-| `native.yml` | The daemon's keeper on macOS and Windows, and the Windows desktop shell |
+| `native.yml` | The daemon's keeper, agents and editor on macOS and Windows, and the Windows desktop shell |
 
 - Apple jobs run on GitHub's standard `xcode-27` runners, never a larger (billed) one.
 - Docs are updated in every change.

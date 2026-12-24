@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"os"
 	"regexp"
 )
 
-// Scenario is a list of rules; the first rule whose match strings all occur in the turn's prompt runs.
+// Scenario is a list of rules; the first rule whose match strings all occur in the turn's event runs.
 type Scenario struct {
 	Rules []Rule `json:"rules"`
 }
@@ -47,6 +50,23 @@ type Step struct {
 	Reads bool `json:"reads,omitempty"`
 	// Empty ends the turn without a word: the model gave nothing.
 	Empty bool `json:"empty,omitempty"`
+}
+
+// follow reads the scenario, also between two turns: a test may change it while the program lives.
+func (f *fake) follow() error {
+	b, err := os.ReadFile(os.Getenv("FAKE_SCENARIO"))
+	if err != nil {
+		return fmt.Errorf("no scenario: %w", err)
+	}
+	if bytes.Equal(b, f.read) {
+		return nil
+	}
+	var to Scenario
+	if err := json.Unmarshal(b, &to); err != nil {
+		return fmt.Errorf("bad scenario: %w", err)
+	}
+	f.scen, f.read, f.used = to, b, map[int]bool{}
+	return nil
 }
 
 var tmpl = regexp.MustCompile(`\{\{(env|last|var)\.([a-zA-Z0-9_]+)\}\}`)

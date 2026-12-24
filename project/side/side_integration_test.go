@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/app/project/side"
 	"example.com/app/project/side/sidetest"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/who"
@@ -316,6 +317,64 @@ func TestTickFiresADueScheduleAsAThread(t *testing.T) {
 	for count(t, w, `SELECT count(*) FROM schedule_runs WHERE thread_id IS NOT NULL`) == 0 {
 		if time.Now().After(deadline) {
 			t.Fatal("the schedule's run never pointed at its thread")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// Bug: a computer that stays away was missed only in the moment this side was told of it, by whoever was here then.
+func TestWhatRunsOnAComputerThatStaysAwayMoves(t *testing.T) {
+	w := sidetest.New(t)
+	w.Project(t, "p1", "One")
+	gone, _ := w.Worker(t, "gone", "gone")
+	w.Worker(t, "back", "back")
+	w.Worker(t, "other", "other")
+	w.Online.Remove(gone)
+	runs := func(thread, machine string) {
+		exec(t, w, `INSERT INTO threads (id, project_id, title, goal, state, harness, in_turn) VALUES ($1, 'p1', 'T', 'g', 'working', 'claude-code', true)`, thread)
+		if machine != "" {
+			exec(t, w, `INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ('run ' || $1, $1, $2, 'running', 'claude-code', 'm')`, thread, machine)
+		}
+	}
+	goesOn := func(thread string) {
+		t.Helper()
+		deadline := time.Now().Add(10 * time.Second)
+		for count(t, w, `SELECT count(*) FROM runs WHERE thread_id = '`+thread+`' AND state IN ('queued', 'starting') AND machine_id <> 'gone'`) == 0 {
+			if time.Now().After(deadline) {
+				t.Fatalf("the thread %q is not on another computer", thread)
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+	runs("left behind", "gone")
+	runs("is back", "back")
+	w.Side.StayAway(t.Context(), []string{"gone", "back"})
+	goesOn("left behind")
+	if n := count(t, w, `SELECT count(*) FROM runs WHERE id = 'run is back' AND state = 'running'`); n != 1 {
+		t.Error("a run was taken off a computer that is here again")
+	}
+	exec(t, w, `UPDATE threads SET state = 'done', in_turn = false`) // so that there is room for the next two
+	exec(t, w, `UPDATE runs SET state = 'finished'`)
+	runs("came later", "gone")
+	runs("without a run", "")
+	side.StraysNow(w.Side)
+	w.Side.Tick(t.Context())
+	goesOn("came later")
+	goesOn("without a run")
+}
+
+// Bug: a thread that waited for a limit waited on when the project's side was stopped before that reset.
+func TestAThreadGoesOnAfterALimitAlsoWhenTheProjectsSideIsStartedMeanwhile(t *testing.T) {
+	w := sidetest.New(t)
+	w.Project(t, "p1", "One")
+	w.Worker(t, "m1", "m1")
+	exec(t, w, `INSERT INTO threads (id, project_id, title, goal, state, reason, harness) VALUES ('th', 'p1', 'T', 'g', 'paused', 'Waiting for the limit reset at 15:04', 'claude-code')`)
+	exec(t, w, `INSERT INTO usage_meters (login, provider, status, resets_at) VALUES ('claude-code', 'anthropic', 'limited', now() + interval '1 second')`)
+	w.Side.Start(t.Context())
+	deadline := time.Now().Add(10 * time.Second)
+	for count(t, w, `SELECT count(*) FROM runs WHERE thread_id = 'th'`) == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the thread still waits")
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

@@ -81,8 +81,7 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	if _, err := tx.Exec(ctx, `UPDATE projects SET coordinator_machine = $2, standby_for = $3, coordinator_standby = '' WHERE id = $1`, t.Project, t.Machine, t.For); err != nil {
 		return err
 	}
-	// A turn that was running there is asked again here.
-	if _, err := tx.Exec(ctx, `UPDATE wakes SET state = 'queued' WHERE project_id = $1 AND state = 'running'`, t.Project); err != nil {
+	if err := askAgain(ctx, tx, t.Project); err != nil {
 		return err
 	}
 	// The computer it is taken for may have written events after this copy was made, under the numbers that come
@@ -117,6 +116,21 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	}
 	s.log.Info("a kept copy of a project runs here now", "project", t.Project, "for", t.For, "lost", t.Lost)
 	return nil
+}
+
+// askAgain has a coordinator's turn that was running there be asked again here, unless the coordinator has a journal:
+// then it goes on where that ends. Records on a schema before those have none.
+func askAgain(ctx context.Context, tx pgx.Tx, project string) error {
+	var has bool
+	if err := tx.QueryRow(ctx, `SELECT to_regclass('coordinator_agents') IS NOT NULL`).Scan(&has); err != nil {
+		return err
+	}
+	unless := ""
+	if has {
+		unless = ` AND id NOT IN (SELECT wake FROM coordinator_agents)`
+	}
+	_, err := tx.Exec(ctx, `UPDATE wakes SET state = 'queued' WHERE project_id = $1 AND state = 'running'`+unless, project)
+	return err
 }
 
 // recordTake writes down where the copy ended, for the late records of the computer it was taken from. Records on

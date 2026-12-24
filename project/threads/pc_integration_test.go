@@ -24,6 +24,8 @@ type pc struct {
 	d    *computers.Machine // nil while it is away
 	l    *link
 	read int // of what it was sent
+	// was is how much it was sent before its last heartbeat was answered. All of that is here by the next one.
+	was int
 
 	log    []*pb.AgentLine // the agent's journal as it is here
 	stored int             // how far the project side has it, as far as this computer knows
@@ -32,6 +34,9 @@ type pc struct {
 	accepted, left, finished bool
 	// why the stay could not begin.
 	broken string
+	model  string // the agent's
+	// never are the stays that were over before they began. told are those whose end the project side knows.
+	never, told []string
 }
 
 // mind is what a journal says of its agent. The body of each line here is a word or two for that.
@@ -40,6 +45,7 @@ type mind struct {
 	wait, open          []string // what no turn took, and what one took that did not come to its end
 	turn, rest, limited bool     // rest: it waits until somebody says something
 	begun, broken       bool     // the last stay had a turn, or could not begin
+	failed              bool     // the last turn did, and nothing was said since but a stop
 }
 
 func (c *pc) mind() *mind {
@@ -47,11 +53,12 @@ func (c *pc) mind() *mind {
 	for _, l := range c.log {
 		switch what, how, _ := strings.Cut(string(l.Body), " "); what {
 		case "stay":
-			m.rest, m.limited, m.begun, m.broken = false, false, false, false
+			m.rest, m.limited, m.begun, m.broken, m.failed = false, false, false, false, false
 		case "broken":
 			m.broken = true
 		case "item":
 			m.known[l.Got] = true
+			m.failed = m.failed && (how == "model" || how == "stop")
 			if how == "" || how == "go on" {
 				m.wait = append(m.wait, l.Got)
 			} else if how == "settle" || how == "stop" && !m.turn {
@@ -60,6 +67,7 @@ func (c *pc) mind() *mind {
 		case "turn":
 			m.turn, m.rest, m.begun, m.open, m.wait = true, false, true, append(m.open, m.wait...), nil
 		case "end":
+			m.failed = how == "failed" || m.failed && !m.turn
 			m.turn, m.rest, m.limited = false, how == "failed", how == "limited"
 			if how == "done" || how == "stopped" {
 				m.open = nil
@@ -122,6 +130,9 @@ func (c *pc) take(items []*pb.AgentItem) {
 		if c.left || m.known[i.Id] {
 			continue
 		}
+		if i.Do == "model" {
+			c.model = i.Model
+		}
 		busy := m.turn || len(m.open)+len(m.wait) > 0
 		c.write(&pb.AgentLine{Got: i.Id, Body: []byte(strings.TrimSpace("item " + i.Do))})
 		if i.Now && m.turn || busy && (i.Do == "stop" || i.Do == "settle") {
@@ -138,8 +149,10 @@ func (c *pc) hear() bool {
 	}
 	ev := evs[c.read]
 	c.read++
-	switch {
-	case ev.GetRunAssigned() != nil:
+	switch run := ev.GetRunAssigned().GetRun().GetId(); {
+	case run != "" && run != c.run && slices.ContainsFunc(evs[c.read:], func(ev *pb.Event) bool { return ev.GetRunCancel().GetRun() == run }):
+		c.never = append(c.never, run)
+	case run != "":
 		c.assigned(ev.GetRunAssigned())
 	case ev.GetRunInput() != nil && ev.GetRunInput().Run == c.run:
 		c.take(ev.GetRunInput().Items)
@@ -147,6 +160,20 @@ func (c *pc) hear() bool {
 		c.leave("")
 	}
 	return true
+}
+
+// runs are the stays that are here, until the project side knows that they are over.
+func (c *pc) runs() []string {
+	if c.run == "" || c.finished {
+		return c.never
+	}
+	return append([]string{c.run}, c.never...)
+}
+
+// brings says that the project side is still to hear how a run ends that is here, or on its way.
+func (c *pc) brings(run string) bool {
+	return !slices.Contains(c.told, run) && (slices.Contains(c.runs(), run) ||
+		slices.ContainsFunc(c.l.events()[c.read:], func(ev *pb.Event) bool { return ev.GetRunAssigned().GetRun().GetId() == run }))
 }
 
 // leave ends the stay. A turn that runs goes on in the next one. why is for one that could not begin.
@@ -190,7 +217,7 @@ func (c *pc) assigned(a *pb.RunAssigned) {
 	if news := theirs[same-after:]; len(news) > 0 {
 		c.log = append(c.log[:same:same], news...)
 	}
-	c.stored, c.run, c.accepted, c.left, c.finished, c.broken = after+len(theirs), a.Run.Id, false, false, false, ""
+	c.stored, c.run, c.accepted, c.left, c.finished, c.broken, c.model = after+len(theirs), a.Run.Id, false, false, false, "", a.Run.Model
 	c.write(&pb.AgentLine{Body: []byte("stay")})
 	c.take(a.Agent.Items)
 }
@@ -198,10 +225,8 @@ func (c *pc) assigned(a *pb.RunAssigned) {
 func (c *pc) fetch(run string, after int) (lines []*pb.AgentLine, here bool) {
 	for more := true; more; {
 		page, err := c.w.side.Hub.JournalGet(c.w.ctx, c.d, &pb.JournalGet{Run: run, After: uint64(after + len(lines))})
-		if isCode(err, "conflict") {
+		if isCode(err, "conflict") || c.w.wrong(err, c.fail) {
 			return nil, false
-		} else if err != nil {
-			c.fail("get the journal: %v", err)
 		}
 		lines, more = append(lines, page.Lines...), page.More
 	}
@@ -211,18 +236,34 @@ func (c *pc) fetch(run string, after int) (lines []*pb.AgentLine, here bool) {
 // post sends the next lines, and what else the project side has to know of the stay. Unless it is heard the answer got
 // lost on the way, so this computer sends all of it again.
 func (c *pc) post(most int, heard bool) {
-	if c.d == nil || c.run == "" || c.finished {
+	if c.d == nil {
 		return
 	}
 	hub, ctx := c.w.side.Hub, c.w.ctx
+	for _, run := range c.never {
+		if c.w.wrong(hub.RunFinished(ctx, c.d, &pb.RunFinish{Run: run, State: "finished"}), c.fail) {
+			return
+		}
+		c.told = append(c.told, run)
+	}
+	if heard {
+		c.never = nil
+	}
+	if c.run == "" || c.finished {
+		return
+	}
 	if !c.accepted {
 		// The project side ended it before it heard that it began. What it wrote is still the agent's.
 		if err := hub.RunAccepted(ctx, c.d, &pb.RunAccept{Run: c.run, NativeSession: "native"}); isCode(err, "conflict") {
 			c.leave("")
-		} else if err != nil {
-			c.fail("accept: %v", err)
+		} else if c.w.wrong(err, c.fail) {
+			return
 		}
 		c.accepted = heard
+	}
+	if c.left && c.stored == len(c.log) {
+		c.finished = c.finishes() && heard
+		return
 	}
 	var lines []*pb.AgentLine
 	for _, l := range c.log[c.stored:min(len(c.log), c.stored+most)] {
@@ -234,22 +275,26 @@ func (c *pc) post(most int, heard bool) {
 		c.leave("")
 		c.finished = true
 		return
-	case err != nil:
-		c.fail("lines: %v", err)
-	case !heard:
+	case c.w.wrong(err, c.fail), !heard:
 		return
 	}
 	c.stored = int(ack.Upto)
 	if c.take(ack.Items); c.left && c.stored == len(c.log) {
-		f := &pb.RunFinish{Run: c.run, State: "finished", NativeSession: "native"}
-		if c.broken != "" {
-			f.State, f.Error = "failed", c.broken
-		}
-		if err := hub.RunFinished(ctx, c.d, f); err != nil {
-			c.fail("finish: %v", err)
-		}
-		c.finished = true
+		c.finished = c.finishes()
 	}
+}
+
+// finishes says that the stay is over, and that all of it is there.
+func (c *pc) finishes() (heard bool) {
+	f := &pb.RunFinish{Run: c.run, State: "finished", NativeSession: "native"}
+	if c.broken != "" {
+		f.State, f.Error = "failed", c.broken
+	}
+	if c.w.wrong(c.w.side.Hub.RunFinished(c.w.ctx, c.d, f), c.fail) {
+		return false
+	}
+	c.told = append(c.told, c.run)
+	return true
 }
 
 func isCode(err error, code string) bool {
@@ -257,16 +302,16 @@ func isCode(err error, code string) bool {
 	return errors.As(err, &we) && we.Code == code
 }
 
-// beat is a heartbeat: it says which run is here.
+// beat is a heartbeat: it says which runs are here.
 func (c *pc) beat() {
 	if c.d == nil {
 		return
 	}
-	var runs []string
-	if c.run != "" && !c.finished {
-		runs = []string{c.run}
+	for c.read < c.was {
+		c.hear()
 	}
-	c.w.side.Hub.ReconcileRuns(c.w.ctx, c.d, runs)
+	c.was = len(c.l.events())
+	c.w.side.Hub.ReconcileRuns(c.w.ctx, c.d, c.runs())
 }
 
 // away drops its connection. What was on its way to it is lost.
@@ -280,17 +325,24 @@ func (c *pc) away() {
 func (c *pc) back() {
 	if c.d == nil {
 		c.d, c.l = c.w.connect(c.id)
-		c.read = 0
+		c.read, c.was = 0, 0
 		c.w.side.MachineOnline(c.w.ctx, c.d)
 	}
 }
 
 // durably is an approved, connected computer whose agents have a journal.
 func (w *world) durably(id string) *pc {
-	w.machine(id, computers.Facts{Harnesses: []string{"claude-code", "codex"}, Agents: true})
+	w.machine(id, computers.Facts{Harnesses: []string{"claude-code", "codex", "script"}, HostScripts: true, AllAgents: true})
 	c := &pc{w: w, id: id, fail: w.t.Fatalf}
 	c.back()
 	return c
+}
+
+// aMinute passes for every run.
+func (w *world) aMinute() {
+	if _, err := w.pool.Exec(w.ctx, `UPDATE runs SET created_at = created_at - interval '1 minute'`); err != nil {
+		w.t.Fatal(err)
+	}
 }
 
 // calm lets everything come to its end: every computer is there, hears all, does its work and says so.
@@ -323,5 +375,8 @@ func (w *world) calm(cs ...*pc) {
 		if still++; was() != before || slices.ContainsFunc(cs, func(c *pc) bool { return c.read < len(c.l.events()) }) {
 			still = 0
 		}
+	}
+	if w.count(`SELECT count(*) FROM runs WHERE state = 'queued'`) > 0 {
+		cs[0].fail("a run waits for nobody: %s", was())
 	}
 }

@@ -110,6 +110,47 @@ func TestAScriptTakesNoMessagesAndIgnoresAModel(t *testing.T) {
 	collect(t, p)
 }
 
+// A script can be started before anybody has said what its command is. The first text is that, and its time begins then.
+func TestTheFirstTextIsTheCommand(t *testing.T) {
+	t.Parallel()
+	needSh(t)
+	open := func(s harness.Spec) harness.Process {
+		p, err := Adapter{}.Start(t.Context(), s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	send := func(p harness.Process, text string) error { return p.Send(t.Context(), text) }
+
+	p := open(harness.Spec{Timeout: time.Second})
+	time.Sleep(1100 * time.Millisecond)
+	if err := send(p, ""); err == nil {
+		t.Error("it runs nothing at all")
+	}
+	if err := send(p, "echo one"); err != nil {
+		t.Fatal(err)
+	}
+	if err := send(p, "echo two"); err == nil {
+		t.Error("it takes another command")
+	}
+	if r := collect(t, p); r.last().GetOutput() != "one\n" || r.reason != "completed" || r.last().GetTool().GetTitle() != "echo one" {
+		t.Errorf("it ends %q with %v", r.reason, r.last())
+	}
+
+	none := open(harness.Spec{Binary: "/nonexistent/sh"})
+	if err := send(none, "echo one"); err == nil {
+		t.Error("it runs without a shell")
+	}
+	none.Kill()
+	if r := collect(t, none); len(r.order) > 0 {
+		t.Errorf("one that never ran says %q", r.order)
+	}
+	if err := send(none, "echo one"); err == nil {
+		t.Error("it runs after its end")
+	}
+}
+
 func TestLongOutputKeepsItsTail(t *testing.T) {
 	t.Parallel()
 	r := run(t, harness.Spec{Prompt: `i=0; while [ $i -lt 3000 ]; do echo "line $i padding padding padding padding padding"; i=$((i+1)); done; echo THE-END`})

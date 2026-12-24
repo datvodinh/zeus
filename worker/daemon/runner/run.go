@@ -38,8 +38,13 @@ type run struct {
 func newRun(d *Runner, a *pb.RunAssigned) *run {
 	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{})}
 	r.told, r.halt = context.WithCancel(context.Background())
-	r.place = d.places.Open(a, workplace.Stream{Tell: r.tell, Settle: func() { r.spool.Drain(2 * time.Second) }})
+	r.place = d.places.Open(a, workplace.Stream{There: r.there, Tell: r.tell, Settle: func() { r.spool.Drain(2 * time.Second) }})
 	return r
+}
+
+func (r *run) there(ctx context.Context) error {
+	_, err := r.d.link.Call(ctx, &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: r.id}}})
+	return err
 }
 
 func (r *run) pump(ctx context.Context) {
@@ -209,7 +214,7 @@ func (r *run) input(text, trust string, steer bool) {
 	if steer {
 		_ = p.Interrupt(context.Background())
 	} else {
-		r.place.SyncDown(context.Background())
+		r.place.SyncDown(context.Background(), time.Now())
 	}
 	_ = p.Send(context.Background(), text)
 }

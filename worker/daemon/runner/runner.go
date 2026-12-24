@@ -169,7 +169,10 @@ func (d *Runner) PushBranch(ctx context.Context, b *pb.RunPushBranch) {
 	r.mu.Lock()
 	doors := r.doors
 	r.mu.Unlock()
-	if doors != nil {
-		r.place.PushBranch(ctx, b, doors)
+	if doors == nil {
+		return
+	}
+	if err := r.place.PushBranch(ctx, b, doors, 0); err != nil {
+		d.log.Warn("push the work branch", "run", b.Run, "err", err)
 	}
 }

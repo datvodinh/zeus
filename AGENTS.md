@@ -49,6 +49,7 @@ mise run structure:update    # drop fixed entries from tools/structure/baseline.
 mise run hooks               # use the repo's git hooks: quick checks on a commit, the tests on a push
 mise run e2e:openapi         # e2e under the OpenAPI check, then fail on any undriven operation
 mise run perf                # speed tests against the real binaries (docs/engineering/performance.md)
+mise run e2e:real            # the agents' own CLIs on your sign-ins, by hand (docs/engineering/testing.md)
 mise run formal              # TLC over the checked models in docs/engineering/formal
 mise run clear-data          # stop the stack and move volumes/ to volumes/_backups/
 mise run downloads           # build the daemons machines download into volumes/broker/downloads

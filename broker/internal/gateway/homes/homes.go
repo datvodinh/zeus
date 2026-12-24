@@ -68,6 +68,8 @@ type Service struct {
 	MachinesChanged func(ctx context.Context, machines ...string)
 	// Paces are what the broker was started with that the computers that hold projects follow. Set once, at start.
 	Paces Paces
+	// MoveAfter is how long a computer is waited for before what runs on it moves. Set once, at start.
+	MoveAfter time.Duration
 	// OtherWorkspaces is the project of another workspace of this broker whose repository repo is, "" for none; nil
 	// asks none. Set once, at start.
 	OtherWorkspaces func(ctx context.Context, repo string) (string, error)

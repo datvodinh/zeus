@@ -1,6 +1,8 @@
 package inbox
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -106,5 +108,32 @@ func TestApprovalsInTheInbox(t *testing.T) {
 	}
 	if n := len(app.Do(&pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}).GetApprovals().GetApprovals()); n != 0 {
 		t.Fatalf("%d approvals still pending", n)
+	}
+}
+
+// The program that a harness asks before each step can be gone, as when somebody removed the daemon. A step that nobody
+// could be asked about is refused: it does not run unseen.
+func TestAStepThatNobodyCouldBeAskedAbout(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := kit.NewProject(t, app, "Ops")
+	b.StartCoordinator(kit.CoordStart)
+	daemon := stack.OwnDaemon(t)
+	m := b.Pair(app, stack.MachineOpts{Name: "worker", Role: "code", Daemon: daemon, Scenario: `{"rules":[
+	 {"match":["write it"],"steps":[{"tool":"Bash","input":{"command":"echo ran > ran.txt","description":"Write it"}},{"text":"step done"}]},
+	 {"match":["start: step"],"steps":[{"text":"ready"}]}
+	]}`})
+	th := kit.StartThread(t, app, pr.Id, "start: step")
+	kit.WaitFinished(t, app, th.Id, 1)
+	if err := os.Remove(daemon); err != nil {
+		t.Fatal(err)
+	}
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "write it"}})
+	kit.WaitFinished(t, app, th.Id, 2)
+	if tc := kit.ToolBy(app, th.Id, "Bash"); tc.GetStatus() != "failed" {
+		t.Errorf("the step: %+v", tc)
+	}
+	if _, err := os.Stat(filepath.Join(m.State, "work", th.Id, "ran.txt")); err == nil {
+		t.Error("the step ran")
 	}
 }

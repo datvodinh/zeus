@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"sync"
@@ -15,10 +16,10 @@ import (
 	"time"
 )
 
-// Client is one sidecar process: one sandbox screen.
+// Client is one sandbox screen: a sidecar process of its own, or the line to one that another process has.
 type Client struct {
-	cmd     *exec.Cmd
-	stdin   io.WriteCloser
+	cmd     *exec.Cmd // nil for one of another process
+	in      io.WriteCloser
 	wmu     sync.Mutex
 	next    atomic.Int64
 	pmu     sync.Mutex
@@ -51,15 +52,40 @@ func Start(ctx context.Context, command []string) (*Client, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	c := &Client{cmd: cmd, stdin: stdin, pending: map[int64]chan reply{}, done: make(chan struct{})}
-	go c.read(stdout)
-	var dims struct{ Width, Height int }
-	if err := c.Call(ctx, "start", nil, &dims); err != nil {
+	c := newClient(stdin, stdout)
+	c.cmd = cmd
+	if err := c.start(ctx); err != nil {
 		c.Close()
 		return nil, fmt.Errorf("sandbox did not start: %w", err)
 	}
-	c.W, c.H = dims.Width, dims.Height
 	return c, nil
+}
+
+// Dial is the screen of a sidecar that another process has and serves at a unix socket, once it is up.
+func Dial(ctx context.Context, socket string) (*Client, error) {
+	conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", socket)
+	if err != nil {
+		return nil, err
+	}
+	c := newClient(conn, conn)
+	if err := c.start(ctx); err != nil {
+		c.Leave()
+		return nil, err
+	}
+	return c, nil
+}
+
+func newClient(in io.WriteCloser, out io.Reader) *Client {
+	c := &Client{in: in, pending: map[int64]chan reply{}, done: make(chan struct{})}
+	go c.read(out)
+	return c
+}
+
+func (c *Client) start(ctx context.Context) error {
+	var dims struct{ Width, Height int }
+	err := c.Call(ctx, "start", nil, &dims)
+	c.W, c.H = dims.Width, dims.Height
+	return err
 }
 
 func (c *Client) read(r io.Reader) {
@@ -86,6 +112,15 @@ func (c *Client) read(r io.Reader) {
 
 // Call runs one method.
 func (c *Client) Call(ctx context.Context, method string, params any, out any) error {
+	res, err := c.Ask(ctx, method, params)
+	if err != nil || out == nil {
+		return err
+	}
+	return json.Unmarshal(res, out)
+}
+
+// Ask is Call with the answer as it came.
+func (c *Client) Ask(ctx context.Context, method string, params any) (json.RawMessage, error) {
 	id := c.next.Add(1)
 	ch := make(chan reply, 1)
 	c.pmu.Lock()
@@ -93,24 +128,21 @@ func (c *Client) Call(ctx context.Context, method string, params any, out any) e
 	c.pmu.Unlock()
 	b, _ := json.Marshal(map[string]any{"id": id, "method": method, "params": params})
 	c.wmu.Lock()
-	_, err := c.stdin.Write(append(b, '\n'))
+	_, err := c.in.Write(append(b, '\n'))
 	c.wmu.Unlock()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	select {
 	case r := <-ch:
 		if r.Error != "" {
-			return errors.New(r.Error)
+			return nil, errors.New(r.Error)
 		}
-		if out != nil {
-			return json.Unmarshal(r.Result, out)
-		}
-		return nil
+		return r.Result, nil
 	case <-c.done:
-		return errors.New("sandbox exited")
+		return nil, errors.New("sandbox exited")
 	case <-ctx.Done():
-		return ctx.Err()
+		return nil, ctx.Err()
 	}
 }
 
@@ -127,11 +159,19 @@ func (c *Client) Screenshot(ctx context.Context, quality, maxWidth int) ([]byte,
 	return b, r.Width, r.Height, err
 }
 
-// Close stops the sandbox and the process.
+// Done is closed when nothing answers any more.
+func (c *Client) Done() <-chan struct{} { return c.done }
+
+// Close stops the sandbox, and the process where it is ours.
 func (c *Client) Close() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	_ = c.Call(ctx, "stop", nil, nil)
-	_ = c.stdin.Close()
-	_ = c.cmd.Wait()
+	c.Leave()
+	if c.cmd != nil {
+		_ = c.cmd.Wait()
+	}
 }
+
+// Leave has nothing more to do with the sandbox. One that another process has stays as it is.
+func (c *Client) Leave() { _ = c.in.Close() }

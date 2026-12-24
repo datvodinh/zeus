@@ -57,7 +57,7 @@ const workerSame = `{"rules":[
  {"match":["start: paused"],"steps":[{"text":"The first half."},{"sleep_ms":60000},{"text":"never"}]},
 
  {"match":["start: limited","stopped"],"steps":[{"text":"After the reset."}]},
- {"match":["start: limited"],"steps":[{"usage":0.97},{"text":"Before the reset."},{"limit":true}]},
+ {"match":["start: limited"],"steps":[{"usage":0.97},{"text":"Before the reset."},{"sleep_ms":300},{"limit":true}]},
 
  {"match":["Who are you now?"],"steps":[{"text":"Another agent."}]},
  {"match":["start: another agent"],"steps":[{"text":"Did it."}]},
@@ -104,11 +104,33 @@ func (p *person) sees(state string) {
 }
 func (p *person) waits(turns int) { p.t.Helper(); kit.WaitFinished(p.t, p.app, p.thread, turns) }
 
-// leaves waits until the thread's program has ended, some time after its last turn.
+// leaves waits until the apps show that each of the thread's programs has ended, some time after its last turn.
 func (p *person) leaves() {
 	p.t.Helper()
 	stack.Eventually(p.t, 20*time.Second, "its runs are over", func() bool {
-		return !slices.ContainsFunc(kit.RunsOf(p.t, p.app, p.thread), func(r *pb.Run) bool { return r.State != "finished" && r.State != "failed" })
+		for _, ev := range p.app.Latest("thread:"+p.thread, func(ev *pb.StreamEvent) bool { return ev.GetRunPlaced() != nil }) {
+			if s := ev.GetRunPlaced().Run.State; s != "finished" && s != "failed" {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+// saved waits until the apps know what the thread has changed: its work is saved a moment after the turn's end.
+func (p *person) saved() {
+	p.t.Helper()
+	p.app.Wait("thread:"+p.thread, 30*time.Second, "what it has changed", func(ev *pb.StreamEvent) bool {
+		return ev.GetThreadState().GetThread().GetChanges().GetFiles() > 0
+	})
+}
+
+// heard waits until the coordinator is done with so many things. What it does goes on beside what the person does.
+func (p *person) heard(things int) {
+	p.t.Helper()
+	stack.Eventually(p.t, 20*time.Second, "the coordinator is done with it", func() bool {
+		ends := p.app.Latest("chat:"+p.project, func(ev *pb.StreamEvent) bool { return ev.GetTurnEnd() != nil })
+		return len(ends) >= things
 	})
 }
 
@@ -117,7 +139,7 @@ var flows = []struct {
 	title string
 	do    func(p *person)
 }{
-	{"whole", func(p *person) { p.waits(1); p.sends("And a second line."); p.waits(2) }},
+	{"whole", func(p *person) { p.waits(1); p.saved(); p.sends("And a second line."); p.waits(2) }},
 	{"interrupted", func(p *person) { p.reads("On it."); p.sends("And this too."); p.reads("Did that too."); p.waits(1) }},
 	{"stopped", func(p *person) {
 		p.reads("This takes long.")
@@ -129,6 +151,7 @@ var flows = []struct {
 	{"broken", func(p *person) { p.sees("failed"); p.leaves(); p.does("retry"); p.waits(2) }},
 	{"asked", func(p *person) {
 		q := kit.WaitQuestion(p.t, p.app, "inbox", "what it asks", func(q *pb.Question) bool { return q.Thread == p.thread })
+		p.heard(2)
 		if err := kit.Answer(p.app, q.Id, "inbox", &pb.QuestionAnswerItem{Chosen: []int32{0}}); err != nil {
 			p.t.Fatal(err)
 		}
@@ -137,6 +160,7 @@ var flows = []struct {
 	{"allowed", func(p *person) {
 		a := kit.AskedFor(p.t, p.app, &pb.Thread{Id: p.thread})
 		p.sees("needs_you")
+		p.heard(2)
 		if err := kit.Resolve(p.app, a.GetId(), "allow", "once", nil); err != nil {
 			p.t.Fatal(err)
 		}
@@ -188,6 +212,7 @@ func timeless(v any) {
 // seen is what an app shows of a stream in the end, in order, and every state that a thread went through on the way.
 func seen(evs []*pb.StreamEvent) (out []string) {
 	f := kit.Fold(evs)
+	var marks []string
 	for _, k := range f.Order {
 		ev := proto.CloneOf(f.Items[k])
 		ev.Id, ev.Seq, ev.Turn = "", 0, ""
@@ -196,7 +221,11 @@ func seen(evs []*pb.StreamEvent) (out []string) {
 		_ = json.Unmarshal(b, &v)
 		timeless(v)
 		b, _ = json.Marshal(v)
-		out = append(out, unlike.ReplaceAllString(string(b), "_"))
+		if line := unlike.ReplaceAllString(string(b), "_"); ev.GetSessionState() == nil {
+			out = append(out, line)
+		} else { // the coordinator can begin its next turn beside what the person does
+			marks = append(marks, line)
+		}
 	}
 	var states []string
 	for _, ev := range evs {
@@ -205,7 +234,7 @@ func seen(evs []*pb.StreamEvent) (out []string) {
 			states = append(states, fmt.Sprintf("%s, in a turn: %v, %q, %q", th.State, th.Active, unlike.ReplaceAllString(th.Reason, "_"), th.Fix))
 		}
 	}
-	return append(out, slices.Compact(states)...)
+	return slices.Concat(out, marks, slices.Compact(states))
 }
 
 // lives has people do all of that with the threads of one core, and says what the apps showed them.

@@ -50,47 +50,55 @@ func TestACoordinatorsTurnOutlivesItsConnection(t *testing.T) {
 			app.Subscribe("fleet")
 			m := b.Pair(app, stack.MachineOpts{Name: "solo", Role: "code", Scenario: fmt.Sprintf(droppedScript, c.work.Milliseconds())})
 			p := m.Behind(b)
-			pr := onItsComputer(t, app, "Solo", "solo")
+			pr := onSolo(t, app)
 			say(t, app, pr.Id, "make the report")
 			app.Wait("chat:"+pr.Id, 30*time.Second, "the thread", func(ev *pb.StreamEvent) bool { return ev.GetThreadStarted() != nil })
 			c.lose(b, p)
 
 			later := owner.Open()
-			stack.Eventually(t, 60*time.Second, "the project answers again", func() bool {
-				_, err := later.Try(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "are you there?"}})
-				return err == nil
-			})
+			say(t, later, pr.Id, "are you there?")
 			later.Subscribe("chat:" + pr.Id)
 			answered(t, later, pr.Id, "Yes, here.")
-
-			want := []string{"make the report", "Starting the report.", "The report is on its way.", "are you there?", "Yes, here."}
-			got := spoken(later, pr.Id)
-			// Your second message may come before the turn that was running says its last.
-			slices.Sort(want)
-			slices.Sort(got)
-			if !slices.Equal(got, want) {
-				t.Errorf("the chat has %q, want each of %q once", got, want)
-			}
-			started := map[string]bool{}
-			for _, ev := range later.Events("chat:" + pr.Id) {
-				if s := ev.GetThreadStarted(); s != nil {
-					started[s.Thread.Id] = true
-				}
-			}
-			if len(started) != 1 {
-				t.Errorf("%d threads started, want 1", len(started))
-			}
-			turns := 0
-			for _, call := range kit.Calls(m.Calls(), "turn") {
-				if strings.Contains(fmt.Sprint(call["prompt"]), "make the report") && strings.Contains(fmt.Sprint(call["prompt"]), "chat.message") {
-					turns++
-				}
-			}
-			if turns != 1 {
-				t.Errorf("the coordinator took your message up %d times, want once", turns)
-			}
+			answeredOnce(t, later, m, pr.Id)
 		})
 	}
+}
+
+// answeredOnce is that both messages of a droppedScript have one answer each, and all that was done for them was done
+// once.
+func answeredOnce(t *testing.T, app *stack.App, m *stack.Machine, project string) {
+	t.Helper()
+	want := []string{"make the report", "Starting the report.", "The report is on its way.", "are you there?", "Yes, here."}
+	got := spoken(app, project)
+	// Your second message may come before the turn that was running says its last.
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("the chat has %q, want each of %q once", got, want)
+	}
+	if n := len(started(app, project)); n != 1 {
+		t.Errorf("%d threads started, want 1", n)
+	}
+	turns := 0
+	for _, call := range kit.Calls(m.Calls(), "turn") {
+		if strings.Contains(fmt.Sprint(call["prompt"]), "make the report") && strings.Contains(fmt.Sprint(call["prompt"]), "chat.message") {
+			turns++
+		}
+	}
+	if turns != 1 {
+		t.Errorf("the coordinator took your message up %d times, want once", turns)
+	}
+}
+
+// started are the threads that a project's chat shows as started.
+func started(app *stack.App, project string) []string {
+	var out []string
+	for _, ev := range app.Events("chat:" + project) {
+		if s := ev.GetThreadStarted(); s != nil && !slices.Contains(out, s.Thread.Id) {
+			out = append(out, s.Thread.Id)
+		}
+	}
+	return out
 }
 
 // Apps that ask about a project while its computer is away are told so at once, and the ones that ask in the very
@@ -100,7 +108,7 @@ func TestAnAppIsAnsweredTheMomentItsComputerIsBack(t *testing.T) {
 	_, app := b.Owner()
 	app.Subscribe("fleet")
 	p := b.Pair(app, stack.MachineOpts{Name: "solo", Role: "code"}).Behind(b)
-	pr := onItsComputer(t, app, "Solo", "solo")
+	pr := onSolo(t, app)
 	offline := func() (n int) {
 		for _, ev := range app.Events("fleet") {
 			if ev.Kind == "computer.offline" {
@@ -136,13 +144,13 @@ func TestAnAppIsAnsweredTheMomentItsComputerIsBack(t *testing.T) {
 	}
 }
 
-// onItsComputer makes a project whose records and coordinator are on the named computer.
-func onItsComputer(t *testing.T, app *stack.App, name, machine string) *pb.Project {
+// onSolo makes a project whose records and coordinator are on the computer solo.
+func onSolo(t *testing.T, app *stack.App) *pb.Project {
 	t.Helper()
 	var pr *pb.Project
-	stack.Eventually(t, 60*time.Second, "a project on "+machine, func() bool {
+	stack.Eventually(t, 60*time.Second, "a project on solo", func() bool {
 		res, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{
-			Repository: stack.NewRepository("project"), MakeRepository: true, Name: name, CoordinatorMachine: machineID(t, app, machine),
+			Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Solo", CoordinatorMachine: machineID(t, app, "solo"),
 		}})
 		pr = res.GetProject().GetProject()
 		return err == nil && pr != nil
@@ -154,8 +162,9 @@ func onItsComputer(t *testing.T, app *stack.App, name, machine string) *pb.Proje
 // spoken is what the chat's messages say, folded, in order.
 func spoken(app *stack.App, project string) []string {
 	var out []string
-	for _, ev := range kit.Fold(app.Events("chat:" + project)).Items {
-		if m := ev.GetChatMessage(); m != nil {
+	chat := kit.Fold(app.Events("chat:" + project))
+	for _, id := range chat.Order {
+		if m := chat.Items[id].GetChatMessage(); m != nil {
 			out = append(out, m.Text)
 		}
 	}

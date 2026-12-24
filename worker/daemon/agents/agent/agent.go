@@ -40,6 +40,13 @@ type Options struct {
 	Room   int                       // how much of a talk a program is told, in characters
 	File   func(talk string) string  // keeps a talk that is longer in a file, and names it
 	Idle   func() int64              // is asked for Limits.Idle whenever an agent may have nothing to do from then on, if set
+
+	// Context is what a program with no session to go on with is told before anything else.
+	Context string
+	// Coordinates: the agent is a project's coordinator. It has no files and no goal, and need not answer what it hears.
+	Coordinates bool
+	// Script: the agent is a command. Each of its programs is given that as it is, and nothing else.
+	Script bool
 }
 
 // ErrBehind: the project side has lines of this stay that this computer does not, as when its disk is an old copy. Only
@@ -225,9 +232,6 @@ func (a *Agent) Online() error {
 	a.leave()
 	return a.settle()
 }
-
-// Offline says that the connection is gone.
-func (a *Agent) Offline() { a.online = false }
 
 // Stored says that the project side has the journal up to a line, and that what waited there was taken. It can have less
 // than before: what holds its records now may be a copy that is behind.

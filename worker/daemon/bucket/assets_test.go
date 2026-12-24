@@ -122,18 +122,22 @@ func TestAStagedFileIsTheBytesItWasHashedFrom(t *testing.T) {
 	fake, a, _ := open(t)
 	ctx := context.Background()
 	frame := bytes.Repeat([]byte("frame "), 1000)
-	path := filepath.Join(t.TempDir(), "frame.png")
-	if err := os.WriteFile(path, frame, 0o600); err != nil {
+	dir, err := os.OpenRoot(t.TempDir())
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := a.StageFile(ctx, "p1", "thr_1", "renders/frame.png", path, sumOf([]byte("what it was"))); !errors.Is(err, ErrChanged) {
+	defer func() { _ = dir.Close() }()
+	if err := errors.Join(dir.Mkdir("renders", 0o700), dir.WriteFile("renders/frame.png", frame, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := a.StageFile(ctx, "p1", "thr_1", dir, "renders/frame.png", sumOf([]byte("what it was"))); !errors.Is(err, ErrChanged) {
 		t.Fatalf("a file that changed since it was hashed: %v", err)
 	}
 	if got := staged(fake); len(got) != 0 {
 		t.Fatalf("a file that changed stayed staged: %v", got)
 	}
 	sum := sumOf(frame)
-	key, size, err := a.StageFile(ctx, "p1", "thr_1", "renders/frame.png", path, sum)
+	key, size, err := a.StageFile(ctx, "p1", "thr_1", dir, "renders/frame.png", sum)
 	if err != nil {
 		t.Fatal(err)
 	}

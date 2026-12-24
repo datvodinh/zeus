@@ -10,6 +10,7 @@ mise run e2e:go                                  # the Go suite (root task)
 cd e2e/go && go test -count=1 ./inbox            # one feature: name its package
 mise run e2e:openapi                             # the Go and web suites under the OpenAPI check
 mise run perf                                    # the speed tests in go/perf
+mise run e2e:real                                # the agents' own programs, on your sign-ins: go/real
 ```
 
 - The Apple suite runs in `apple.yml` on GitHub's macOS runners, started once the work is finished

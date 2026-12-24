@@ -222,6 +222,12 @@ dir = "e2e/go"
 env = { PERF = "1" }
 run = "go test -count=1 -p 1 -timeout 20m -v -run TestSpeed ./perf"
 
+[tasks."e2e:real"]
+description = "End-to-end with the agents' own programs, signed in as you are: by hand, before a release that changes how agents run (docs/engineering/testing.md)"
+dir = "e2e/go"
+# A clean environment: what an agent's program that starts this has in its own would change the ones that are tried.
+run = 'env -i HOME="$HOME" USER="$USER" PATH="$PATH" LANG=C.UTF-8 REAL="${REAL:-1}" go test -count=1 -timeout 40m -v ./real'
+
 [tasks."e2e:web"]
 description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"
 run = [

@@ -74,6 +74,7 @@ var tables = []table{
 	{"agent_lines", byAgent, "", ""},
 	{"agent_mail", byAgent, "", ""},
 	{"agent_calls", byAgent, "", ""},
+	{"coordinator_agents", byProject, "", ""},
 	{"project_takes", byProject, "t.taken_at, t.from_machine", ""},
 	{"checkpoints", byThread, "", ""},
 	{"capability_calls", byThread, "", ""},

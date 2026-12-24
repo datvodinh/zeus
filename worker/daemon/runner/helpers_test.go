@@ -25,7 +25,7 @@ func newRunner(t *testing.T, b *linktest.Broker) *Runner {
 	t.Helper()
 	l, dir, log := b.Link(t), t.TempDir(), slog.New(slog.DiscardHandler)
 	cfg := workplace.Config{Dir: filepath.Join(dir, "state"), WorkDir: filepath.Join(dir, "work"), Self: "/opt/daemon/daemon"}
-	places := workplace.New(cfg, log, logins.New(cfg.Dir, nil, log, l), desktops.New(nil, nil, log, l), l)
+	places := workplace.New(cfg, log, logins.New(cfg.Dir, nil, log, l), desktops.New(desktops.Config{}, log, l), l)
 	return New(Config{IdleAfter: func() time.Duration { return time.Hour }}, log, places, l)
 }
 

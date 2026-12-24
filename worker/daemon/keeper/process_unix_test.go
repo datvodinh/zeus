@@ -3,10 +3,10 @@
 package keeper
 
 import (
-	"bytes"
 	"errors"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -64,8 +64,7 @@ func TestSomebodyWhoIsGoneGivesNoOrders(t *testing.T) {
 		t.Fatal(err)
 	}
 	soon(t, "a look at who that was", func() bool {
-		log, _ := os.ReadFile(b.path(logFile))
-		return bytes.Contains(log, []byte("wanted to give orders"))
+		return strings.Contains(b.Said(), "wanted to give orders")
 	})
 	d = connect(t, b, 0)
 	d.start(b.Stay+".p1", nil)
@@ -80,8 +79,8 @@ func TestABoxIsRemovedInTheEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	full(t, b.dir)
-	time.AfterFunc(200*time.Millisecond, func() { room(t, b.dir) })
+	full(t, b.Dir())
+	time.AfterFunc(200*time.Millisecond, func() { room(t, b.Dir()) })
 	if err := b.Remove(); err != nil {
 		t.Fatal(err)
 	}

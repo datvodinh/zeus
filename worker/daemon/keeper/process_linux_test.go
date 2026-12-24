@@ -3,6 +3,7 @@ package keeper
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ func TestHalfALineIsWrittenToItsEnd(t *testing.T) {
 	d.start(p, nil)
 	d.send(p, "turn:1", step{Do: "call", Text: "do"}, say("one"), say("two"))
 	c := d.inCall("turn:1")
-	file := b.path(name(1))
+	file := filepath.Join(b.Dir(), name(1))
 	size := func() uint64 {
 		fi, err := os.Stat(file)
 		if err != nil {

@@ -16,6 +16,7 @@ import (
 	"example.com/app/project/artifacts"
 	"example.com/app/project/files"
 	"example.com/app/project/inbox"
+	"example.com/app/project/journals"
 	"example.com/app/project/memory"
 	"example.com/app/project/schedules"
 	"example.com/app/project/sessions"
@@ -42,19 +43,27 @@ type Coordinator struct {
 	wakeKick chan struct{}
 	// turns are the wakes a computer runs now, by wake.
 	turns map[string]*wakeTurn
-	// adrift are the wakes the last sweep found running with no turn. Only Loop touches it.
+	// adrift are the wakes the last sweep found running with no turn, and took the time of each turn that a journal
+	// has. Only Loop touches them.
 	adrift map[string]bool
+	took   map[string]time.Duration
+	// each has a lock for a project's coordinator that has a journal (alone), and resets when its host's last limit is
+	// over (under mu). unheard has the turns and stays that heartbeats leave out.
+	each    sync.Map
+	resets  map[string]int64
+	unheard journals.Unheard
 	// across counts the messages each project's coordinator sent other projects (across.go).
 	across across
 	// outboxMu lets one writer or pass at a time at the outbox, so a message that did not go returns to its place.
 	outboxMu sync.Mutex
-	// sent remembers the app's id of each message a person sent (sendonce.go).
+	// sent remembers the app's id of each message a person sent.
 	sent sentOnce
 }
 
 // Parts are the broker's parts the coordinator's tools work with.
 type Parts struct {
 	Hub       *threads.Hub
+	Journals  *journals.Service
 	Messages  *Messages
 	Sessions  *sessions.Service
 	Memory    *memory.Service
@@ -69,9 +78,10 @@ type Parts struct {
 // CoordinatorHost is what the coordinator needs from the rest of the broker.
 type CoordinatorHost interface {
 	Host
+	// EmitAll stores events of a stream and what also writes, all of it or nothing.
+	EmitAll(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error
 	Settings(ctx context.Context) *pb.Settings
 	Usages(ctx context.Context) ([]*pb.Usage, error)
-	Machines(ctx context.Context) ([]*pb.Machine, error)
 	// Connections are the outside systems agents may use, without their values.
 	Connections(ctx context.Context) []*pb.CredentialInfo
 	// HostChanged: a project's coordinator computer changed or went on or offline. Its row goes out again, and so do
@@ -86,7 +96,7 @@ type CoordinatorHost interface {
 func NewCoordinator(q *store.Queries, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
 	return &Coordinator{
 		q: q, log: log, online: online, logger: logger, host: host, Parts: parts,
-		wakeKick: make(chan struct{}, 1), turns: map[string]*wakeTurn{},
+		wakeKick: make(chan struct{}, 1), turns: map[string]*wakeTurn{}, resets: map[string]int64{},
 	}
 }
 
@@ -131,7 +141,7 @@ func turnLimit(kind string) time.Duration {
 	return otherTurn
 }
 
-func (s *Coordinator) kickWakes() {
+func (s *Coordinator) KickWakes() {
 	select {
 	case s.wakeKick <- struct{}{}:
 	default:
@@ -140,31 +150,42 @@ func (s *Coordinator) kickWakes() {
 
 // Wake queues one coordinator turn for a project.
 func (s *Coordinator) Wake(ctx context.Context, project, kind, env string) {
-	if _, err := s.q.EnqueueWake(ctx, store.EnqueueWakeParams{ID: ids.New("wk"), ProjectID: project, Kind: kind, Envelope: env}); err != nil {
+	if err := s.QueueWake(ctx, s.q, project, kind, env); err != nil {
 		s.logger.Error("enqueue wake", "err", err)
 		return
 	}
-	s.kickWakes()
+	s.KickWakes()
+}
+
+// QueueWake has q store a coordinator turn, with what else it stores.
+func (s *Coordinator) QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error {
+	_, err := q.EnqueueWake(ctx, store.EnqueueWakeParams{ID: ids.New("wk"), ProjectID: project, Kind: kind, Envelope: env})
+	return err
+}
+
+// hostOf is the host that runs a project's coordinator now: the first one again, once the limit that had it passed over
+// has reset.
+func (s *Coordinator) hostOf(ctx context.Context, project string) (*pb.CoordinatorHost, store.CoordinatorState) {
+	hosts := s.host.Settings(ctx).CoordinatorHosts
+	cs, _ := s.q.GetCoordinatorState(ctx, project)
+	if cs.HostIndex > 0 && cs.SwitchedUntil.Valid && time.Now().After(cs.SwitchedUntil.Time) {
+		cs.HostIndex, cs.HostSession, cs.SwitchedUntil = 0, "", pgtype.Timestamptz{}
+		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project})
+		s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{
+			Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "limit reset",
+		}}})
+	}
+	if int(cs.HostIndex) >= len(hosts) {
+		return hosts[0], cs
+	}
+	return hosts[cs.HostIndex], cs
 }
 
 // buildWake adds the host to use and, for a new host, the context pack.
 func (s *Coordinator) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, error) {
-	st := s.host.Settings(ctx)
-	cs, _ := s.q.GetCoordinatorState(ctx, w.ProjectID)
-	idx := int(cs.HostIndex)
-	// Switch back to the primary once its limit has reset.
-	if idx > 0 && cs.SwitchedUntil.Valid && time.Now().After(cs.SwitchedUntil.Time) {
-		idx = 0
-		cs.HostSession = ""
-		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: 0, HostSession: "", SwitchedUntil: pgtype.Timestamptz{}})
-		h := st.CoordinatorHosts[0]
-		s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: h.Harness, Model: h.Model, Reason: "limit reset"}}})
-	}
-	if idx >= len(st.CoordinatorHosts) {
-		idx = 0
-	}
+	h, cs := s.hostOf(ctx, w.ProjectID)
 	wk := &pb.Wake{
-		Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: st.CoordinatorHosts[idx], ResumeSession: cs.HostSession,
+		Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: h, ResumeSession: cs.HostSession,
 		TimeoutMs: turnLimit(w.Kind).Milliseconds(), Attempt: w.Attempts,
 	}
 	if cs.HostSession == "" {
@@ -177,8 +198,8 @@ func (s *Coordinator) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, er
 	return wk, nil
 }
 
-// contextPack: project instructions, memory, files threads proposed, open threads, items waiting on you, the last 50
-// chat messages.
+// contextPack: project instructions, memory, files threads proposed, how its machines and threads stand, items waiting on
+// you, the last 50 chat messages.
 func (s *Coordinator) contextPack(ctx context.Context, project string) (string, error) {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
@@ -191,12 +212,8 @@ func (s *Coordinator) contextPack(ctx context.Context, project string) (string, 
 	}
 	sb.WriteString(s.Memory.Brief(ctx, project, nil, false))
 	sb.WriteString(s.Files.ProposalsBrief(ctx, project))
-	ts, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})
-	if len(ts) > 0 {
-		sb.WriteString("Threads:\n")
-		for _, t := range ts {
-			fmt.Fprintf(&sb, "- %s %q [%s] %s\n", t.ID, t.Title, t.State, t.Latest)
-		}
+	if st, err := s.now(ctx, project); err == nil {
+		sb.WriteString(st.String())
 	}
 	if aps, err := s.Inbox.Pending(ctx); err == nil {
 		for _, a := range aps {

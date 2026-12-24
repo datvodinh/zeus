@@ -16,9 +16,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Bug: after a broker restart a working agent was cancelled: its computer's heartbeat came before the computer that
-// holds its project said hello, no one owned the run, and the broker took it for one nobody holds (Whose fixed it).
-// Property: a run is nobody's exactly when every computer that holds projects, removed ones aside, said it is not its own.
+// Bug: after a broker restart a working agent was cancelled: its computer's heartbeat came before the computer that holds
+// its project said hello, and the broker took the run for one nobody holds (Whose fixed it). Property: a run is nobody's
+// exactly when every computer that holds projects, removed ones aside, said so. Until then who asks has to ask again.
 func TestARunIsNobodysOnlyWhenEveryHolderSaidSo(t *testing.T) {
 	t.Parallel()
 	pool := dbtest.Pool(t)
@@ -72,6 +72,10 @@ func TestARunIsNobodysOnlyWhenEveryHolderSaidSo(t *testing.T) {
 		owner, nobodys := s.Whose(t.Context(), "run", key[len("run:"):])
 		if owner != wantOwner || nobodys != (wantNobodys && wantOwner == "") {
 			rt.Fatalf("Whose = %q, %v; want %q, %v", owner, nobodys, wantOwner, wantNobodys && wantOwner == "")
+		}
+		if owner == "" {
+			_, err := s.Run(t.Context(), key[len("run:"):])
+			_ = wantCode(t, err, map[bool]string{true: "not_found", false: "unavailable"}[nobodys])
 		}
 		for _, f := range here {
 			s.MachineGone(t.Context(), f.d)

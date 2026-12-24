@@ -41,13 +41,21 @@ message RunAssigned {
 message AgentStay {
   uint64 lines = 1;
   repeated AgentItem items = 2;
+  // Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+  // tools and nothing else: no files, no shell and no desktop.
+  string wake = 3;
+  // What a program is told first that has no session to go on with.
+  string context = 4;
+  // With no lines: a session of the harness on this computer that knows all that was before them.
+  string session = 5;
 }
 
 // AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
 message AgentItem {
   string id = 1;
-  // What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-  // work is over). Empty: a text to read and act on.
+  // What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+  // work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+  // and act on.
   string do = 2;
   // human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
   string from = 3;
@@ -56,6 +64,8 @@ message AgentItem {
   bool now = 5;
   // do "model": the model from the next turn on.
   string model = 6;
+  // What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+  string context = 7;
 }
 
 // AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
@@ -153,6 +163,8 @@ message RunFinish {
   repeated Output outputs = 4;
   string native_session = 5;
   string error = 6;
+  // It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+  bool no_login = 7;
 }
 
 // RunInput delivers your message (or the coordinator's) to a running thread.

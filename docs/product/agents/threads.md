@@ -5,22 +5,18 @@ A thread is a piece of work with a goal; a run is one stretch of it on one worke
 ## Threads and runs
 
 A thread is a request with a deliverable: "benchmark this branch", "fix the failing test". It is temporary: it ends
-when its goal is met. Today a thread shows ready for review when a turn leaves outputs, and you or the coordinator mark it done or
-reopen it. In the design it is addressed to an agent and comes from a requester (you, the coordinator, another
-agent, a schedule); the agent says when the goal is met and the requester accepts or reopens it. A thread
-with no agent is a one-off, exactly as threads are today.
+when its goal is met. It shows ready for review when a turn leaves outputs, and you or the coordinator mark it done or
+reopen it.
 
-Each thread runs on its own: its own run, its own harness session, its own working copy. An agent with three open
-threads is three runs, possibly on three workers. A run can move to another worker between turns and lose nothing
-but its process ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
+Each thread has an agent of its own ([agents.md](agents.md#agents)): its own run, its own harness session, its own
+working copy. It can move to another worker, also in the middle of a turn, and lose nothing but the process
+([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
 
 A thread's working copy and its copy of the project's files stay on the worker between runs, so its next run goes
 on where the last one stopped. They go when the project is deleted: each worker removes the folders of the
 project's threads ([hosts.md](../infrastructure/hosts.md#deleting-a-project)).
 
-Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads; in the
-design also its agent's role and notes, the worker it is on as it actually is, and the other agents with their
-roles.
+Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads.
 
 ## States
 
@@ -47,17 +43,16 @@ stateDiagram-v2
 - `review_ready`: idle with outputs to look at.
 - `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
   process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.
-- `paused` has a reason: `user` (you paused it; Resume carries the last summary) or `no_computer` (nothing fits; the
+- `paused` has a reason: `user` (you paused it; Resume goes on with what was open) or `no_computer` (nothing fits; the
   thread says why and how to fix it, e.g. "Pair a Mac to run Safari tests"). A thread that waits for a usage limit to
   reset, or for an agent sign-in with room, is paused as `no_computer` too, with that reason
   ([harnesses.md](../infrastructure/harnesses.md#usage-meters)).
-- `failed` can be retried (`ThreadAct retry`: placed again with "Continue where you stopped", the last summary and the
-  checklist, or with the words the last run was started with when its agent never began).
+- `failed` can be retried (`ThreadAct retry`: it goes on where it stopped, with all that was said and done).
 - `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
   turns.
 
 Run states (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
-one live run.
+one live run. `handing_off` is how `run.moved` shows the run that a thread leaves; its record has ended by then.
 
 The "2/5" in a thread's title is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
 `post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they

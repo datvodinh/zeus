@@ -134,15 +134,14 @@ func TestPassFailures(t *testing.T) {
 	}
 }
 
-func TestPassEndsTheAnswerWhereTheComputerWentAway(t *testing.T) {
+func TestPassSendsNoMoreThanTheComputerWants(t *testing.T) {
 	t.Parallel()
 	s := newService(t, noDatabase(t))
 	f := ready(t, s, "home")
-	h := &handler{head: &tunnel.HTTPHead{Status: http.StatusOK}, body: [][]byte{[]byte("first "), nil, []byte("never")}}
+	h := &handler{head: &tunnel.HTTPHead{Status: http.StatusRequestEntityTooLarge}, doneAfter: 2}
 	f.answers(h.serve)
-	res, body := pass(t, s, httptest.NewRequest(http.MethodGet, "/v1/files/x", http.NoBody), "home", "")
-	if res.StatusCode != http.StatusOK || body != "first " {
-		t.Fatalf("answer = %d %q, want what arrived before the break", res.StatusCode, body)
+	res, _ := pass(t, s, httptest.NewRequest(http.MethodPut, "/v1/files/x", strings.NewReader(strings.Repeat("x", 5*tunnel.HTTPPiece))), "home", "")
+	if res.StatusCode != http.StatusRequestEntityTooLarge || len(h.pieces) != 2 {
+		t.Fatalf("it answers %d after %d pieces", res.StatusCode, len(h.pieces))
 	}
-	eventually(t, "the computer was told to drop the request", func() bool { return len(f.frames(tunnel.KindHTTPDrop)) == 1 })
 }

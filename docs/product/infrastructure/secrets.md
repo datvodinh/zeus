@@ -136,9 +136,10 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   command (`worker/daemon/doors`, `worker/daemon/workplace/connections.go`, `worker/daemon/runenv`).
 - **Redaction.** While a run has a file, the daemon's PreToolUse hook rewrites each Bash command Claude Code runs so
   its output, stderr too, passes through `daemon redact --file <file>` before the model reads it, keeping the
-  command's exit status: each value of 4 characters or more shows as `[redacted NAME]`. The daemon redacts every
+  command's exit status: each value of 4 characters or more shows as `[redacted NAME]`, and as `[redacted NAME as JSON]`
+  where a program wrote it into JSON. The daemon redacts every
   event it keeps for the transcript the same way, on every harness, the steps on a desktop included, and goes on
-  redacting a value after a newer lease has replaced it. Best effort: a value encoded or split passes. A wrapped
+  redacting a value after a newer lease has replaced it. Best effort: a value encoded in another way or split passes. A wrapped
   command runs in a subshell, so a `cd` in it does not carry to the next command, and its stderr comes merged into its
   output. Other harnesses get no command rewrite, only the transcript's redaction.
 - **SSH keys.** A value that is an SSH private key (OpenSSH or PEM, without a passphrase), reaches the run

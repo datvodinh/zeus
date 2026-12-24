@@ -39,7 +39,7 @@ func (q *Queries) ActiveRunForThread(ctx context.Context, threadID string) (Run,
 }
 
 const activeRunsOnMachine = `-- name: ActiveRunsOnMachine :many
-SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off') ORDER BY created_at
 `
 
 func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text) ([]Run, error) {
@@ -241,6 +241,55 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (Thr
 	return i, err
 }
 
+const doneThreadsAsked = `-- name: DoneThreadsAsked :many
+SELECT t.id, t.project_id, t.parent_id, t.title, t.goal, t.state, t.reason, t.fix, t.latest, t.needs, t.harness, t.provider, t.model, t.schedule_label, t.created_at, t.updated_at, t.inbound, t.in_turn, t.sign_in, t.plan_now, t.plan_total, t.plan_step, t.changes FROM threads t WHERE t.state = 'done' AND EXISTS (SELECT 1 FROM questions q WHERE q.thread_id = t.id AND q.state = 'open')
+`
+
+// The threads that are done and still have a question open.
+func (q *Queries) DoneThreadsAsked(ctx context.Context) ([]Thread, error) {
+	rows, err := q.db.Query(ctx, doneThreadsAsked)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Thread
+	for rows.Next() {
+		var i Thread
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Title,
+			&i.Goal,
+			&i.State,
+			&i.Reason,
+			&i.Fix,
+			&i.Latest,
+			&i.Needs,
+			&i.Harness,
+			&i.Provider,
+			&i.Model,
+			&i.ScheduleLabel,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Inbound,
+			&i.InTurn,
+			&i.SignIn,
+			&i.PlanNow,
+			&i.PlanTotal,
+			&i.PlanStep,
+			&i.Changes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const endTurn = `-- name: EndTurn :one
 UPDATE threads SET state = $2, in_turn = false, reason = '', fix = '', updated_at = now()
 WHERE id = $1 AND state IN ('working', 'needs_you', 'review_ready') RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
@@ -344,6 +393,33 @@ func (q *Queries) GetThread(ctx context.Context, id string) (Thread, error) {
 	return i, err
 }
 
+const giveRun = `-- name: GiveRun :one
+UPDATE runs SET prompt = '' WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core
+`
+
+// The run has its thread's agent now, and the words it was made with are in the mail of that. No row when it is over.
+func (q *Queries) GiveRun(ctx context.Context, id string) (Run, error) {
+	row := q.db.QueryRow(ctx, giveRun, id)
+	var i Run
+	err := row.Scan(
+		&i.ID,
+		&i.ThreadID,
+		&i.MachineID,
+		&i.State,
+		&i.Harness,
+		&i.Model,
+		&i.NativeSession,
+		&i.Summary,
+		&i.LastDseq,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.CreatedAt,
+		&i.Prompt,
+		&i.Core,
+	)
+	return i, err
+}
+
 const lastRunAtOnMachine = `-- name: LastRunAtOnMachine :one
 SELECT coalesce(max(t), 'epoch'::timestamptz)::timestamptz AS at FROM (
   SELECT coalesce(ended_at, started_at, created_at) AS t FROM runs WHERE runs.machine_id = $1
@@ -366,6 +442,37 @@ SELECT id, thread_id, machine_id, state, harness, model, native_session, summary
 
 func (q *Queries) LastRunForThread(ctx context.Context, threadID string) (Run, error) {
 	row := q.db.QueryRow(ctx, lastRunForThread, threadID)
+	var i Run
+	err := row.Scan(
+		&i.ID,
+		&i.ThreadID,
+		&i.MachineID,
+		&i.State,
+		&i.Harness,
+		&i.Model,
+		&i.NativeSession,
+		&i.Summary,
+		&i.LastDseq,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.CreatedAt,
+		&i.Prompt,
+		&i.Core,
+	)
+	return i, err
+}
+
+const lastRunOfCore = `-- name: LastRunOfCore :one
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE thread_id = $1 AND core = $2 ORDER BY created_at DESC LIMIT 1
+`
+
+type LastRunOfCoreParams struct {
+	ThreadID string
+	Core     int32
+}
+
+func (q *Queries) LastRunOfCore(ctx context.Context, arg LastRunOfCoreParams) (Run, error) {
+	row := q.db.QueryRow(ctx, lastRunOfCore, arg.ThreadID, arg.Core)
 	var i Run
 	err := row.Scan(
 		&i.ID,
@@ -713,7 +820,7 @@ const setRunState = `-- name: SetRunState :one
 UPDATE runs SET state = $2,
   started_at = CASE WHEN $2 = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
   ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
-WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core
+WHERE id = $1 AND state NOT IN ('finished', 'failed') AND NOT (state = 'running' AND $2 IN ('queued', 'starting')) RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core
 `
 
 type SetRunStateParams struct {
@@ -721,7 +828,8 @@ type SetRunStateParams struct {
 	State string
 }
 
-// A finished or failed run never changes state again: no row comes back for one.
+// A finished or failed run never changes state again, and one that runs is not on its way to its computer any more,
+// whatever that was told twice: no row comes back.
 func (q *Queries) SetRunState(ctx context.Context, arg SetRunStateParams) (Run, error) {
 	row := q.db.QueryRow(ctx, setRunState, arg.ID, arg.State)
 	var i Run
@@ -760,6 +868,60 @@ type SetRunSummaryParams struct {
 func (q *Queries) SetRunSummary(ctx context.Context, arg SetRunSummaryParams) error {
 	_, err := q.db.Exec(ctx, setRunSummary, arg.Summary, arg.Native, arg.ID)
 	return err
+}
+
+const setThreadAgent = `-- name: SetThreadAgent :one
+UPDATE threads SET harness = $2, provider = $3, model = $4, sign_in = '', in_turn = $5, updated_at = now(),
+  state = CASE WHEN $5 AND state = 'paused' THEN 'working' ELSE state END,
+  reason = CASE WHEN $5 THEN '' ELSE reason END, fix = CASE WHEN $5 THEN '' ELSE fix END
+WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
+`
+
+type SetThreadAgentParams struct {
+	ID       string
+	Harness  string
+	Provider string
+	Model    string
+	GoesOn   bool
+}
+
+// Another agent has the thread, and goes on with it now or with the next message. How the last one was signed in, and
+// what it waited for, is nothing to it.
+func (q *Queries) SetThreadAgent(ctx context.Context, arg SetThreadAgentParams) (Thread, error) {
+	row := q.db.QueryRow(ctx, setThreadAgent,
+		arg.ID,
+		arg.Harness,
+		arg.Provider,
+		arg.Model,
+		arg.GoesOn,
+	)
+	var i Thread
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.ParentID,
+		&i.Title,
+		&i.Goal,
+		&i.State,
+		&i.Reason,
+		&i.Fix,
+		&i.Latest,
+		&i.Needs,
+		&i.Harness,
+		&i.Provider,
+		&i.Model,
+		&i.ScheduleLabel,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Inbound,
+		&i.InTurn,
+		&i.SignIn,
+		&i.PlanNow,
+		&i.PlanTotal,
+		&i.PlanStep,
+		&i.Changes,
+	)
+	return i, err
 }
 
 const setThreadLatest = `-- name: SetThreadLatest :exec
@@ -951,6 +1113,187 @@ func (q *Queries) SetThreadState(ctx context.Context, arg SetThreadStateParams) 
 		&i.Changes,
 	)
 	return i, err
+}
+
+const strayThreads = `-- name: StrayThreads :many
+SELECT t.id, t.project_id, t.parent_id, t.title, t.goal, t.state, t.reason, t.fix, t.latest, t.needs, t.harness, t.provider, t.model, t.schedule_label, t.created_at, t.updated_at, t.inbound, t.in_turn, t.sign_in, t.plan_now, t.plan_total, t.plan_step, t.changes FROM threads t WHERE ($1::text = '' OR t.id = $1) AND t.state NOT IN ('paused', 'done', 'failed')
+  AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.thread_id = t.id AND r.state IN ('queued', 'starting', 'running', 'handing_off'))
+  AND (t.in_turn
+    OR t.state = 'working' AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.thread_id = t.id)
+    OR EXISTS (SELECT 1 FROM agent_mail m WHERE m.agent = t.id AND coalesce(m.item->>'do', '') IN ('', 'go on'))
+    OR EXISTS (SELECT 1 FROM agent_calls c WHERE c.agent = t.id AND c.answer IS NOT NULL AND NOT c.got)
+      AND (SELECT r.core FROM runs r WHERE r.thread_id = t.id ORDER BY r.created_at DESC LIMIT 1) = 1)
+ORDER BY t.created_at
+`
+
+// The threads that have something to do and nobody who works on it, all of them or one: whoever was about to give them a
+// run was stopped before that.
+func (q *Queries) StrayThreads(ctx context.Context, id string) ([]Thread, error) {
+	rows, err := q.db.Query(ctx, strayThreads, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Thread
+	for rows.Next() {
+		var i Thread
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Title,
+			&i.Goal,
+			&i.State,
+			&i.Reason,
+			&i.Fix,
+			&i.Latest,
+			&i.Needs,
+			&i.Harness,
+			&i.Provider,
+			&i.Model,
+			&i.ScheduleLabel,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Inbound,
+			&i.InTurn,
+			&i.SignIn,
+			&i.PlanNow,
+			&i.PlanTotal,
+			&i.PlanStep,
+			&i.Changes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const threadsNow = `-- name: ThreadsNow :many
+SELECT t.id, t.project_id, t.parent_id, t.title, t.goal, t.state, t.reason, t.fix, t.latest, t.needs, t.harness, t.provider, t.model, t.schedule_label, t.created_at, t.updated_at, t.inbound, t.in_turn, t.sign_in, t.plan_now, t.plan_total, t.plan_step, t.changes, coalesce(r.state, '')::text AS run_state, coalesce(r.machine_id, '')::text AS machine,
+  coalesce(m.name, '')::text AS machine_name, coalesce(e.ts, r.created_at, t.created_at)::timestamptz AS sign
+FROM threads t
+LEFT JOIN LATERAL (SELECT id, state, machine_id, created_at FROM runs WHERE runs.thread_id = t.id ORDER BY created_at DESC LIMIT 1) r ON true
+LEFT JOIN LATERAL (SELECT ts FROM events WHERE stream = 'thread:' || t.id AND events.id LIKE r.id || ':%' ORDER BY seq DESC LIMIT 1) e ON true
+LEFT JOIN machines m ON m.id = r.machine_id
+WHERE t.project_id = $1 AND t.harness <> 'script' ORDER BY t.updated_at DESC
+`
+
+type ThreadsNowRow struct {
+	Thread      Thread
+	RunState    string
+	Machine     string
+	MachineName string
+	Sign        pgtype.Timestamptz
+}
+
+// How a project's threads stand: each with the run that it has or had last, and when that last showed something.
+func (q *Queries) ThreadsNow(ctx context.Context, projectID string) ([]ThreadsNowRow, error) {
+	rows, err := q.db.Query(ctx, threadsNow, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ThreadsNowRow
+	for rows.Next() {
+		var i ThreadsNowRow
+		if err := rows.Scan(
+			&i.Thread.ID,
+			&i.Thread.ProjectID,
+			&i.Thread.ParentID,
+			&i.Thread.Title,
+			&i.Thread.Goal,
+			&i.Thread.State,
+			&i.Thread.Reason,
+			&i.Thread.Fix,
+			&i.Thread.Latest,
+			&i.Thread.Needs,
+			&i.Thread.Harness,
+			&i.Thread.Provider,
+			&i.Thread.Model,
+			&i.Thread.ScheduleLabel,
+			&i.Thread.CreatedAt,
+			&i.Thread.UpdatedAt,
+			&i.Thread.Inbound,
+			&i.Thread.InTurn,
+			&i.Thread.SignIn,
+			&i.Thread.PlanNow,
+			&i.Thread.PlanTotal,
+			&i.Thread.PlanStep,
+			&i.Thread.Changes,
+			&i.RunState,
+			&i.Machine,
+			&i.MachineName,
+			&i.Sign,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const threadsShownWrong = `-- name: ThreadsShownWrong :many
+SELECT t.id, t.project_id, t.parent_id, t.title, t.goal, t.state, t.reason, t.fix, t.latest, t.needs, t.harness, t.provider, t.model, t.schedule_label, t.created_at, t.updated_at, t.inbound, t.in_turn, t.sign_in, t.plan_now, t.plan_total, t.plan_step, t.changes FROM threads t WHERE EXISTS (
+  SELECT 1 FROM (VALUES ('thread:' || t.id, 'thread'), ('chat:' || t.project_id, 'card:' || t.id)) AS at (stream, id)
+  CROSS JOIN LATERAL (
+    SELECT coalesce(e.body->'threadState', e.body->'threadStarted')->'thread' AS thread FROM events e
+    WHERE e.stream = at.stream AND e.id = at.id ORDER BY e.seq DESC LIMIT 1) AS shown
+  WHERE (coalesce(shown.thread->>'state', ''), coalesce((shown.thread->>'active')::boolean, false), coalesce(shown.thread->>'reason', ''))
+    <> (t.state, t.in_turn, t.reason))
+ORDER BY t.created_at
+`
+
+// The threads that the apps were last shown otherwise than they are, on their page or on their card: whoever changed one
+// was stopped before it was shown.
+func (q *Queries) ThreadsShownWrong(ctx context.Context) ([]Thread, error) {
+	rows, err := q.db.Query(ctx, threadsShownWrong)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Thread
+	for rows.Next() {
+		var i Thread
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Title,
+			&i.Goal,
+			&i.State,
+			&i.Reason,
+			&i.Fix,
+			&i.Latest,
+			&i.Needs,
+			&i.Harness,
+			&i.Provider,
+			&i.Model,
+			&i.ScheduleLabel,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Inbound,
+			&i.InTurn,
+			&i.SignIn,
+			&i.PlanNow,
+			&i.PlanTotal,
+			&i.PlanStep,
+			&i.Changes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const threadsWithEvent = `-- name: ThreadsWithEvent :many

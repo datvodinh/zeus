@@ -692,40 +692,6 @@ func (q *Queries) ListArtifactVersions(ctx context.Context, arg ListArtifactVers
 	return items, nil
 }
 
-const listArtifacts = `-- name: ListArtifacts :many
-SELECT project_id, name, kind, title, thread_id, version, created_at, updated_at, rows_at FROM artifacts WHERE project_id = $1 ORDER BY updated_at DESC, name
-`
-
-func (q *Queries) ListArtifacts(ctx context.Context, projectID string) ([]Artifact, error) {
-	rows, err := q.db.Query(ctx, listArtifacts, projectID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Artifact
-	for rows.Next() {
-		var i Artifact
-		if err := rows.Scan(
-			&i.ProjectID,
-			&i.Name,
-			&i.Kind,
-			&i.Title,
-			&i.ThreadID,
-			&i.Version,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.RowsAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listArtifactsLive = `-- name: ListArtifactsLive :many
 SELECT a.project_id, a.name, a.thread_id, a.created_at, a.updated_at, a.rows_at, v.version, v.kind, v.title, v.note,
        v.entry, v.size, v.excerpt

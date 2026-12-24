@@ -24,7 +24,7 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P2: the keeper
 
-`cd worker/daemon && go test ./keeper/...`, on Linux, macOS and Windows (`keeper.yml`)
+`cd worker/daemon && go test ./keeper/...`, on Linux, macOS and Windows (`native.yml`)
 
 - [x] T.7 A program outlives its daemon. Result: 2026-12-23, 24,000 cases; 100 on every run.
 - [x] T.8 An order sent twice is carried out once. Result: 2026-12-23, passes.
@@ -71,35 +71,66 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P5: one handoff
 
-- [ ] T.25 A switch in the middle of a turn. Result:
-- [ ] T.26 A move in the middle of a turn. Result:
-- [ ] T.27 The old computer comes back. Result:
-- [ ] T.28 The limit resets. Result:
-- [ ] T.29 Retry goes on. Result:
-- [ ] T.49 Saved work is fetched again. Result:
-- [ ] T.50 The newest work is what goes on. Result:
+- [x] T.25 A switch in the middle of a turn. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.26 A move in the middle of a turn. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.27 The old computer comes back. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.28 The limit resets. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.29 Retry goes on. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.49 Saved work is fetched again. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.50 The newest work is what goes on. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.51 A thread takes its newest work along. Result: 2026-12-24, three rounds on four processors, as on GitHub.
+- [x] T.52 A thread is where its agent is. Result: 2026-12-24, 39,000 stories of one thing after the other, 6,000 of
+      a person and a computer at once, 45,000 short ones of any two things at once.
+- [x] T.53 The project side is stopped in the middle. Result: 2026-12-24, 10,000 stories.
+- [x] T.54 A computer that is gone for good is missed. Result: 2026-12-24, on both cores.
+- [x] T.62 A long turn is saved on its way. Result: 2026-12-25, passes, also with 3,000 made-up stories (T.1) in which
+      every third saves after 2 ms.
 
 ## P6: at once
 
-- [ ] T.30 A thread starts at once. Result:
-- [ ] T.31 An update while agents work. Result:
-- [ ] T.32 An update that fails while agents work. Result:
+- [x] T.30 A thread starts at once. Result: 2026-12-24, 3.2 seconds behind a line of one second each way (23.4 before), 0.4
+      without one (0.5 before).
+- [x] T.31 An update while agents work. Result: 2026-12-24, passes by itself and under a service manager (Linux). Before,
+      the update was not taken until the agents were done.
+- [x] T.32 An update that fails while agents work. Result: 2026-12-24, passes.
 
 ## P7: the coordinator
 
-- [ ] T.33 A coordinator's turn outlives its daemon. Result:
-- [ ] T.34 Your words come first. Result:
-- [ ] T.35 One thread for one call. Result:
-- [ ] T.36 Another harness for the coordinator. Result:
-- [ ] T.37 `AGENT_CORE=1 go test ./chat`, unchanged. Result:
+- [x] T.33 A coordinator's turn outlives its daemon. Result: 2026-12-24, passes.
+- [x] T.34 Your words come first. Result: 2026-12-24, on both cores.
+- [x] T.35 One thread for one call. Result: 2026-12-24, passes.
+- [x] T.36 Another harness for the coordinator. Result: 2026-12-24, passes.
+- [x] T.55 A coordinator is done with each thing once. Result: 2026-12-24, 1,000 stories; two faults were found with them.
+- [x] T.56 The coordinator hears once of a thread that is done. Result: 2026-12-24. Before, it did not in 30 of the 139
+      places where the project side was stopped.
+- [x] T.37 `AGENT_CORE=1 go test ./chat`, unchanged. Result: 2026-12-24, on both cores. What the tests check is as it was;
+      the older daemon of the schema tests now runs with the core of its time.
 
-## P8: commands that outlive the harness
-
-- [ ] T.38 A command outlives its harness. Result:
-- [ ] T.39 Stop ends the command. Result:
+- [x] T.61 What the coordinator sees, and a computer that is gone. Result: 2026-12-25, passes, with a computer that is cut
+      off in the middle of a thread.
 
 ## P9: moving over
 
-- [ ] T.40 A project that moves over in the middle of its work: each thread goes on, and knows its talk. Result:
-- [ ] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest
-      models. Result:
+- [x] T.40 A project that moves over in the middle of its work: each thread goes on, and knows its talk. Result:
+      2026-12-24, passes, with an older version first and today's after it.
+- [x] T.57 What an agent from before the journal is told. Result: 2026-12-24, passes, and 25,000 made-up stories (T.1), of
+      which half begin with such an agent. They found that a program which was never given a turn made its session count
+      as one with words that nobody has read.
+- [x] T.58 A script and a restart. Result: 2026-12-24, passes: before, the script started again from its beginning.
+- [x] T.59 The computer-use agent, over a restart and a power cut. Result: 2026-12-24, passes.
+- [x] T.60 An agent's desktop, over a restart, a crash, a power cut and a time without a connection. Result: 2026-12-24,
+      passes. Two faults of today were found: after a dropped connection the desktop was shown nowhere, and after a restart
+      of its daemon the picture stood still.
+- [x] T.63 The agents, their folders and their saves on each system. Result: 2026-12-25, passes on Windows 11. It found
+      that no thread in a git repository could start there since 1.24.4. On macOS they run for the first time with the
+      release's own run.
+- [x] T.P9 `mise run e2e`, and once more with `AGENT_CORE=0`: every end-to-end test. Result: 2026-12-25, with the new
+      design in: 327 Go tests and 152 of the web app pass on each core.
+- [x] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest
+      models. Result: 2026-12-24, on Linux. Claude Code 2.1.336, OpenCode 1.19.6 and Codex 0.179.0 (which ran with a
+      scripted model, as it was not signed in): a command goes on through a restart and runs once, and after a power
+      cut the agent does only what is missing. After each switch and each move the agent knew what the one before it had
+      been told and what its commands had printed. Claude Code as the coordinator went through a restart, a power cut
+      and a switch to OpenCode and back. Two things were found: with this OpenCode the list of models was empty, and
+      Claude Code writes an answer of its own into the session of a turn that was cut off, of which an agent once spoke
+      to the person. Gemini CLI and Grok Build were not tried.

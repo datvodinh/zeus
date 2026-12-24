@@ -65,7 +65,7 @@ func TestStartRecordsOnceWhoStartedTheThreadAndTheMessagesItIsFor(t *testing.T) 
 	}
 
 	// A later state change rewrites the thread's record, never how it started.
-	w.side.Hub.SetState(w.ctx, th.Id, "review_ready", "", "")
+	w.side.Hub.Move(w.ctx, th.Id, "review_ready", "", "")
 	if again := origins(w, th.Id); len(again) != 1 || again[0].By != "coordinator" {
 		t.Fatalf("after a state change the origins are %v", again)
 	}

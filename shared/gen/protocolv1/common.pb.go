@@ -911,8 +911,11 @@ type Machine struct {
 	Setup []*SetupItem `protobuf:"bytes,30,rep,name=setup,proto3" json:"setup,omitempty"`
 	// What you set for it on its page. Unset for a daemon too old to take any.
 	Settings *MachineSettingsState `protobuf:"bytes,31,opt,name=settings,proto3" json:"settings,omitempty"`
-	// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
+	// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/common.proto.
 	Agents        bool `protobuf:"varint,32,opt,name=agents,proto3" json:"agents,omitempty"`
+	AllAgents     bool `protobuf:"varint,33,opt,name=all_agents,json=allAgents,proto3" json:"all_agents,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1157,9 +1160,17 @@ func (x *Machine) GetSettings() *MachineSettingsState {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/common.proto.
 func (x *Machine) GetAgents() bool {
 	if x != nil {
 		return x.Agents
+	}
+	return false
+}
+
+func (x *Machine) GetAllAgents() bool {
+	if x != nil {
+		return x.AllAgents
 	}
 	return false
 }
@@ -3134,7 +3145,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x92\b\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xb5\b\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -3167,8 +3178,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\bsign_ins\x18\x1c \x03(\v2\x1a.protocol.v1.MachineSignInR\asignIns\x12 \n" +
 	"\vfingerprint\x18\x1d \x01(\tR\vfingerprint\x12,\n" +
 	"\x05setup\x18\x1e \x03(\v2\x16.protocol.v1.SetupItemR\x05setup\x12=\n" +
-	"\bsettings\x18\x1f \x01(\v2!.protocol.v1.MachineSettingsStateR\bsettings\x12\x16\n" +
-	"\x06agents\x18  \x01(\bR\x06agentsJ\x04\b\x04\x10\x05R\x03env\"a\n" +
+	"\bsettings\x18\x1f \x01(\v2!.protocol.v1.MachineSettingsStateR\bsettings\x12\x1a\n" +
+	"\x06agents\x18  \x01(\bB\x02\x18\x01R\x06agents\x12\x1d\n" +
+	"\n" +
+	"all_agents\x18! \x01(\bR\tallAgentsJ\x04\b\x04\x10\x05R\x03env\"a\n" +
 	"\tSetupItem\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +

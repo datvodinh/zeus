@@ -48,7 +48,7 @@ with its date and a note on what was done, or why its shape changed.
       (`doors/veil.go`). Tests: T.9, T.12. 2026-12-24.
 - [x] P2.4 The box: a control group, a session, a job; found and ended after any stop (`keeper/apart`). Every harness
       starts in the group it is given (`harness.Spec.Group`). Tests: T.10, T.11, T.13. 2026-12-24.
-- [x] P2.5 Its tests on GitHub's macOS and Windows machines (`keeper.yml`). macOS says who started a process also when
+- [x] P2.5 Its tests on GitHub's macOS and Windows machines (`native.yml`). macOS says who started a process also when
       that one is gone, so what is ended there is found by the system's own ids and nobody is stopped first. 2026-12-24.
 
 ## P3: what a stay has on its computer
@@ -75,41 +75,77 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P5: one handoff
 
-- [ ] P5.1 A switch of harness or model is an item. Tests: T.25.
-- [ ] P5.2 A move carries the journal. Tests: T.26, T.27.
-- [ ] P5.3 A limit and a retry go on with what was open. Tests: T.28, T.29.
-- [ ] P5.4 A folder goes on from its newest work. Found while P4 was built, and the same in today's core: saved work
-      that could not be fetched because a connection broke is given up, and the folder starts from the base branch; an
-      upload that ends late can become the newest one; a save that was under way when its daemon ended is not made
-      again. Tests: T.49, T.50.
+- [x] P5.1 A switch of harness is a stay, a switch of model an item. An agent that takes over reads each earlier step
+      the way it was written. Tests: T.25. 2026-12-24.
+- [x] P5.2 A move carries the journal: a thread's next run waits for the computer that had the agent, at most a minute
+      (`Hub.give`, `Hub.letGo`). Tests: T.26, T.27, T.51. 2026-12-24.
+- [x] P5.3 A limit and a retry go on with what was open. Tests: T.28, T.29. 2026-12-24: P4 had built it.
+- [x] P5.4 A folder goes on from its newest work (`agents/saves.go`, `workplace/checkpoints.go`,
+      `project/threads/checkpoints.go`). Found while P4 was built, and the same in today's core: saved work that could
+      not be fetched because a connection broke was given up, and the folder started from the base branch; an upload
+      that ended late could become the newest one, and one that broke off was kept as whole; a save that was under way
+      when its daemon ended was not made again; a folder that changed while it was saved was not saved. Today's core
+      still makes a save once, at each turn's end. Tests: T.49, T.50. 2026-12-24.
+- [x] P5.5 One at a time says where a thread runs, a run's begin and end are one step with its thread's state, and a
+      thread that was left behind is picked up again. Not planned: the random stories found it, in today's core too.
+      Tests: T.52, T.53, T.54. 2026-12-24.
+- [x] P5.6 A long turn is saved on its way (`agents/saves.go`, `Limits.Save`, `Meta.Midway`). Not planned: without it a
+      computer that is gone took the work of the whole turn with it. Tests: T.62. 2026-12-25.
 
 ## P6: at once
 
-- [ ] P6.1 The assignment brings the lease, the brief and the credential. Tests: T.30.
-- [ ] P6.2 An update does not wait for agents of the new core. Tests: T.31, T.32.
+- [x] P6.1 A stay asks for the lease, the files, the brief and the repository at the same time, over one connection
+      (`Place.Ready`, `link.HTTPClient`, `workplace/bring.go`, `gitclone.Shared`). Four faults of today's copy of the
+      project's files, and one of a thread whose saved work cannot be restored, were found on the way and are fixed for
+      both cores. Tests: T.30, `TestTheCopyIsTheProjectsButForWhatTheAgentChanged`,
+      `TestThoseWhoNeedACloneAtTheSameTimeShareAFetch`, `TestAThreadStartsFromItsBaseBranch`. 2026-12-24.
+- [x] P6.2 An update does not wait for agents of the new core: a daemon counts what would end with it, not who works.
+      A trial that cannot open the journals ends at once, and a file that a program still runs from is put aside. Tests:
+      T.31, T.32, `TestAnUpdateWaitsForARun` for today's core. 2026-12-24.
 
 ## P7: the coordinator
 
-- [ ] P7.1 Wakes are items; its turns are turns of the new core. Tests: T.33, T.34, T.37.
-- [ ] P7.2 Its tools are carried out once. Tests: T.35.
-- [ ] P7.3 Its handoff. Tests: T.36.
+- [x] P7.1 Wakes are items; its turns are turns of the new core (`chat/stay.go`, `chat/journal.go`,
+      `workplace/coordinator.go`). What becomes of a wake is decided in one place for both cores (`judge`). A thread's
+      end is stored with the wake that tells of it, and a person's words come before news, on both too. Tests: T.33,
+      T.34, T.37, T.55, T.56, `TestWhatBecomesOfAWake`. 2026-12-24.
+- [x] P7.2 Its tools are carried out once, and what it said before a call is in the chat before what comes of that
+      (`keeper/steps.go`). Tests: T.35. 2026-12-24.
+- [x] P7.3 Its handoff, with 40,000 tokens of the talk at most. Tests: T.36. 2026-12-24.
+- [x] P7.4 It sees how its computers and threads stand, and hears when a computer is gone (`chat/now.go`,
+      `AgentItem.context`, `last_seen` in the mirror). Not planned: the owner asked for it (D10). Tests: T.61. 2026-12-25.
 
 ## P8: commands that outlive the harness
 
-- [ ] P8.1 Claude Code's and OpenCode's commands belong to the keeper. Tests: T.38, T.39.
+Left out, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harness).
 
 ## P9: moving over
 
-- [ ] P9.1 Scripts and the computer-use loop on the new core.
-- [ ] P9.2 A desktop is found again after its daemon was replaced.
-- [ ] P9.3 On for new projects.
-- [ ] P9.4 The others move, with their talk so far.
-- [ ] P9.5 The old parts deleted: `runner`'s own lifecycle, held messages, the notes, the coordinator's turns.
+- [x] P9.1 Scripts and the computer-use loop on the new core (`Options.Script`, `Opening.Offers`, `Spec.Call`). A
+      daemon says so with `all_agents`; one that says only `agents`, as those of 1.28 and 1.29, gets the old core.
+      Tests: T.58, T.59, `TestOnlyADaemonOfNowKeepsJournals`. 2026-12-25.
+- [x] P9.2 A desktop is found again after its daemon was replaced (`desktops/holder`, `desktops/left.go`,
+      `keeper/apart/box.go`), and the broker knows of each one that is up (`project/desktops`). An update waits for
+      none. Tests: T.60. 2026-12-25.
+- [x] P9.3 On for new projects (`side.Config.Core`), with `AGENT_CORE=0` as the way back for a computer. The tests of
+      the project side and every end-to-end suite run on it. Tests: T.23, T.P9. 2026-12-24.
+- [x] P9.4 The others move, with their talk so far: `00064_durable_core_on.sql`, `threads/talk.go`, the item `talk` and
+      `AgentStay.session`. Not planned: an agent whose computer still has its session goes on in that, and is not told
+      the talk. The apps' way of putting a stream's events together (`eventlog.Fold`) lost what a tool call had said
+      before its end; the talk needed it whole. Tests: T.40, T.57. 2026-12-24.
+- [ ] P9.5 The old parts deleted, by the list in [plan.md](plan.md#p9-moving-over). After a week in which no project
+      needed them.
+- [x] P9.6 An audit of the whole: what was written twice is written once, and what nothing ran any more is gone (160
+      lines less, without tests and generated code). 2026-12-25.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: `docs/product/agents/{agents,threads,coordinator,communication}.md`,
-      `docs/product/infrastructure/{harnesses,workers,updates,protocol,storage}.md`,
-      `docs/product/interaction-contract.md`, `docs/engineering/{structure,property-tests}.md`.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
-- [ ] F.3 Moved to `finished/`, row added. After stage 5.
+- [x] F.1 Current-state pages updated: `docs/product/agents/{agents,threads,coordinator,communication}.md`,
+      `docs/product/infrastructure/{README,harnesses,hosts,workers,placement,updates,protocol,storage}.md`,
+      `docs/product/interaction-contract.md`, `docs/engineering/{structure,property-tests,gaps}.md`, `e2e/README.md`.
+      2026-12-24. For scripts, the computer-use loop, desktops and what the coordinator sees:
+      `docs/product/agents/{coordinator,schedules,desktops}.md`,
+      `docs/product/infrastructure/{protocol,workers,updates,placement}.md` and the rest. 2026-12-25.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap: why a turn of OpenCode or Codex failed. P9.5 is
+      the one step that is left. 2026-12-25.
+- [ ] F.3 Moved to `finished/`, row added. After P9.5.

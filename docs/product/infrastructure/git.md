@@ -10,9 +10,9 @@ can name none until the owner installs it on GitHub.
 
 ## Pull requests and changes
 
-A thread working in the project's repository starts from its integration branch, `zeus/integration`:
-the run's daemon fetches it into the fresh worktree (`RunAssigned.base_branch`), and
-`open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
+A thread working in the project's repository starts from its integration branch, `zeus/integration`
+(`RunAssigned.base_branch`): it comes with the one fetch of the daemon's clone that threads starting together share, and a
+checkout named with `-repo` fetches it into the fresh worktree. `open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
 ([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. A thread's
 result is its pull request: `report_output` takes a pull request or a link and refuses a file, telling the agent to
 commit it and open a pull request ([agents.md](../agents/agents.md#worker-sessions)).
@@ -20,7 +20,7 @@ commit it and open a pull request ([agents.md](../agents/agents.md#worker-sessio
 ```mermaid
 flowchart LR
   def[Default branch] -->|made with the project| int[zeus/integration]
-  int -->|fetched into a fresh worktree| t1[A thread's branch]
+  int -->|a fresh worktree starts there| t1[A thread's branch]
   int --> t2[Another thread's branch]
   t1 -->|"open_pull_request, merged by the coordinator"| int
   t2 -->|"open_pull_request, merged by the coordinator"| int

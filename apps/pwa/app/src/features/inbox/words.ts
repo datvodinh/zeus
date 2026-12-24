@@ -15,7 +15,6 @@ interface StepWords {
 
 const effects: Record<string, string> = {
   push: "Publish outside the machine?",
-  push_branch: "Push this branch?",
   file_write: "Write this file?",
   file_read: "Read outside the project?",
   network: "Reach this address?",

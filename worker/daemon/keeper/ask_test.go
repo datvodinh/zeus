@@ -171,6 +171,45 @@ func TestWhatAnAnswerSays(t *testing.T) {
 	}
 }
 
+// The computer-use agent runs in the keeper itself. It has our tools as they are, and its calls wait as all others do.
+func TestAHarnessThatHasOurTools(t *testing.T) {
+	t.Parallel()
+	specs := make(chan harness.Spec, 1)
+	r := start(t, adapters{begins: func(_ context.Context, s harness.Spec) error { specs <- s; return nil }})
+	tools := []harness.ToolDef{{Name: "look", Description: "Look at the screen", Schema: map[string]any{"type": "object"}}}
+	r.start(r.p, &Opening{Offers: tools})
+	s := <-specs
+	if !reflect.DeepEqual(s.Tools, tools) || s.Call == nil {
+		t.Fatalf("it has %+v", s.Tools)
+	}
+	for k, c := range []struct {
+		was  agent.Answer
+		want harness.ToolResult
+		err  string
+	}{
+		{agent.Answer{Text: "screen 1280x800 after screenshot", Image: []byte("jpg")}, harness.ToolResult{Text: "screen 1280x800 after screenshot", Image: []byte("jpg"), Width: 1280, Height: 800}, "<nil>"},
+		{agent.Answer{Text: `{"posted":true}`}, harness.ToolResult{Text: `{"posted":true}`}, "<nil>"},
+		{agent.Answer{Text: "Denied: not now", Failed: true}, harness.ToolResult{}, "Denied: not now"},
+	} {
+		type result struct {
+			harness.ToolResult
+			err string
+		}
+		got := make(chan result, 1)
+		go func() {
+			res, err := s.Call(t.Context(), "look", json.RawMessage(`{"at":1}`))
+			got <- result{res, fmt.Sprint(err)}
+		}()
+		id := fmt.Sprintf("%s.c%d", r.p, k+1)
+		r.reply(r.until("a call", func(rec *agent.Record) bool {
+			return rec.Call != nil && rec.Call.ID == id && rec.Call.Tool == "look" && rec.Call.Args == `{"at":1}`
+		}).Call.ID, c.was)
+		if res := <-got; !reflect.DeepEqual(res, result{c.want, c.err}) {
+			t.Errorf("%+v is %+v for the harness", c.was, res)
+		}
+	}
+}
+
 // Some harnesses ask by themselves. When the turn is over that they asked in, the answer is no.
 func TestAHarnessAsksInItsTurn(t *testing.T) {
 	t.Parallel()

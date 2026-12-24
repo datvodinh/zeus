@@ -36,7 +36,7 @@ func TestAHeldMessageSurvivesARestart(t *testing.T) {
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "the held words"}})
 	schema := host.RecordsSchema()
 	held := func() string {
-		return b.Strings(`SELECT ((SELECT count(*) FROM ` + schema + `.held_inputs) + (SELECT count(*) FROM ` + schema + `.agent_mail))::text`)[0]
+		return b.Strings(`SELECT ((SELECT count(*) FROM `+schema+`.held_inputs) + (SELECT count(*) FROM `+schema+`.agent_mail WHERE agent = $1))::text`, th.Id)[0]
 	}
 	stack.Eventually(t, 10*time.Second, "the message held in the records", func() bool { return held() == "1" })
 

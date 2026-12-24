@@ -121,7 +121,7 @@ func (e *ear) say(last bool, lines ...*says) (ok bool) {
 // tell sends a daemon the records after one, as they come. When it knows them all it hears what is open: what each
 // question that waits asks, and once which calls and questions wait and which texts nobody has read.
 func (k *keeper) tell(e *ear, from uint64) {
-	r := &reader{dir: k.dir, n: from}
+	r := &reader{dir: k.b.Dir(), n: from}
 	defer r.close()
 	sent := map[string]bool{}
 	for first := true; ; {

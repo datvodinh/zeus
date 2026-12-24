@@ -38,10 +38,8 @@ and a result that disproves a hypothesis changes the spec and this plan in the s
   `updates.md`, `docs/product/apps.md`, `docs/product/interaction-contract.md`, `docs/product/overview.md`,
   `docs/engineering/development.md`, `testing.md`, `apple-runner.md`, and the Real screens and Production stack rows
   of `docs/engineering/gaps.md`.
-- Overlap with [agent-sandboxes](../agent-sandboxes/README.md): it builds on the four modes and on D21 and D26 here
-  (its H6). This plan removes the standing sandbox and a person's control of agent desktops (P1); agent-sandboxes
-  owns when a thread runs in mode 2 or mode 4 and the host-runs switch. P1 lands first, or both plans name the
-  order before either starts.
+- This plan removes the standing sandbox and a person's control of agent desktops (P1). When a thread runs in mode 2 or
+  mode 4 stays as it is: [agent-sandboxes](../agent-sandboxes/README.md), which was to change that, is dropped.
 - No database migration.
 
 ## Spikes

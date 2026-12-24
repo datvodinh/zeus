@@ -104,8 +104,8 @@ as built; P7 removes it.
   computers scope (D7) still limits where a value may go.
 
 What this does not stop: the file is only as private as the run's user. Terminal agents run as the daemon's user
-today ([gaps.md](../../engineering/gaps.md), Agent sandboxes), so on one computer another run of the same user could
-read it until each thread has its own container ([agent sandboxes](../agent-sandboxes/README.md), D2).
+([sandbox.md](../../product/infrastructure/sandbox.md)), so on one computer another run of the same user could read it.
+A container for each thread was designed and dropped ([agent sandboxes](../agent-sandboxes/README.md)).
 
 ### The run sees stand-ins; the proxy swaps them in (P1, removed by P7)
 

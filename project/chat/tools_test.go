@@ -68,7 +68,7 @@ func TestCoordToolPassesOnAHostError(t *testing.T) {
 	t.Parallel()
 	boom := errors.New("control side is away")
 	s := unitCoordinator(&fakeHost{listErr: boom, projectsErr: boom})
-	for _, tool := range []string{"usage", "fleet", "list_projects"} {
+	for _, tool := range []string{"usage", "list_projects"} {
 		if out, err := s.coordTool(context.Background(), nil, call(tool, "")); !errors.Is(err, boom) || out != "" {
 			t.Errorf("%s: got %q, %v; want %v", tool, out, err, boom)
 		}
@@ -124,7 +124,7 @@ func TestCoordToolRefusesAThreadThatDoesNotExist(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{}
 	s := unitCoordinator(h)
-	for _, tool := range []string{"read_thread", "resume_thread", "message_thread"} {
+	for _, tool := range ThreadTools {
 		out, err := s.coordTool(context.Background(), nil, call(tool, `{"thread":"nowhere","text":"hi","since":"x"}`))
 		if codeOf(err) != "not_found" || out != "" {
 			t.Errorf("%s: got %q, %v; want not_found", tool, out, err)

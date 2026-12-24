@@ -53,6 +53,20 @@ func TestFoldAddsStreamedTextToTheMessageWithItsId(t *testing.T) {
 	}
 }
 
+func TestFoldKeepsWhatAToolCallSaidBefore(t *testing.T) {
+	t.Parallel()
+	out := Fold([]*pb.StreamEvent{
+		at(tool("k", &pb.ToolCall{Status: "running", Tool: &pb.ToolInfo{Title: "ls", InputJson: "{}"}}), 1, 100),
+		at(tool("k", &pb.ToolCall{Status: "completed", Output: "file"}), 2, 200),
+	})
+	if len(out) != 1 {
+		t.Fatalf("%d items, want 1", len(out))
+	}
+	if k := out[0].GetToolCall(); k.Status != "completed" || k.Output != "file" || k.Tool.GetTitle() != "ls" || k.Tool.GetInputJson() != "{}" {
+		t.Fatalf("the tool call folds to %v", k)
+	}
+}
+
 func TestDeleted(t *testing.T) {
 	t.Parallel()
 	gone := &pb.MessageMarks{Deleted: true}

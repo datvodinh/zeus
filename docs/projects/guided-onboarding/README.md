@@ -112,7 +112,7 @@ This project does not redo these; it shows their results in the first run.
 | Daemon as a user service, `--service`, the Finish setup list (`Machine.setup`) on a computer's page and at the end of the install script | [operations-and-release](../finished/operations-and-release/README.md) H1, H13, D4 |
 | Checked first download, the fingerprint on the pairing card and in the terminal, step-up to approve a computer | [security-hardening](../security-hardening/README.md) H1 to H4 |
 | Onboarding's GitHub row shows the GitHub App only and stores no `github_token` | [contract-leftovers](../finished/contract-leftovers/README.md) H7, D10 |
-| The sandbox sidecar at install | [agent-sandboxes](../agent-sandboxes/README.md) D4 |
+| The sandbox sidecar at install | [gaps.md](../../engineering/gaps.md), Desktops by default |
 
 ### Security invariants this project keeps
 

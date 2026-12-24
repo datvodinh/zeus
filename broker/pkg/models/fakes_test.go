@@ -17,9 +17,21 @@ type settings struct {
 	mu     sync.Mutex
 	rows   map[string][]byte
 	putErr error
+	// meanwhile happens before and after each time that a row is read or written.
+	meanwhile func()
+}
+
+func (s *settings) during() func() {
+	if s.meanwhile == nil {
+		return func() {}
+	}
+	s.meanwhile()
+	return s.meanwhile
 }
 
 func (s *settings) Exec(_ context.Context, _ string, args ...any) (pgconn.CommandTag, error) {
+	after := s.during()
+	defer after()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.putErr != nil {
@@ -34,6 +46,8 @@ func (s *settings) Query(context.Context, string, ...any) (pgx.Rows, error) {
 }
 
 func (s *settings) QueryRow(_ context.Context, _ string, args ...any) pgx.Row {
+	after := s.during()
+	defer after()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return row{value: s.rows[args[0].(string)]}

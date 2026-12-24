@@ -13,14 +13,13 @@ import (
 	"sync"
 	"time"
 
-	"google.golang.org/protobuf/proto"
-
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
 	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/keeper"
 	"example.com/app/worker/daemon/link"
+	"example.com/app/worker/daemon/utils/again"
 	"example.com/app/worker/daemon/workplace"
 )
 
@@ -81,7 +80,7 @@ func New(cfg Config, log *slog.Logger, places *workplace.Places, l *link.Link) *
 		cfg.Limits = usual(log)
 	}
 	if cfg.Beat == 0 {
-		cfg.Beat = time.Second / 2
+		cfg.Beat = again.Beat
 	}
 	if cfg.Reads == nil {
 		cfg.Reads = adapters.Reads
@@ -108,22 +107,24 @@ func usual(log *slog.Logger) agent.Limits {
 
 func (s *Service) beats(n int) time.Duration { return time.Duration(n) * s.cfg.Beat }
 
+func (s *Service) pace() again.Pace { return again.Pace(s.cfg.Beat) }
+
 func (s *Service) journals() string { return filepath.Join(s.cfg.Dir, "agents.db") }
 func (s *Service) boxes() string    { return filepath.Join(s.cfg.Dir, "boxes") }
 func (s *Service) talks() string    { return filepath.Join(s.cfg.Dir, "talks") }
 
-// Open goes on with the agents that the last daemon had. It waits until that one is gone.
-func (s *Service) Open(ctx context.Context) {
+// Open goes on with the agents that the last daemon had. It waits until that one is gone. After an error it is tried again
+// when an agent comes.
+func (s *Service) Open(ctx context.Context) error {
 	s.mu.Lock()
 	s.life, s.end = context.WithCancel(ctx)
 	s.stays, s.works = map[string]*stay{}, &sync.WaitGroup{}
 	s.mu.Unlock()
 	if _, err := os.Stat(s.journals()); err != nil {
-		return // no agent was ever here
+		return nil // no agent was ever here
 	}
-	if _, err := s.store(); err != nil {
-		s.log.Error("the agents' journals cannot be opened", "err", err)
-	}
+	_, err := s.store()
+	return err
 }
 
 // store has the journals, opened when they are needed first.
@@ -165,8 +166,8 @@ func (s *Service) goOn(db *disk.Store) error {
 		if here[all[k].Agent] {
 			continue // a stay that came since goes on with its journal
 		}
-		a := &pb.RunAssigned{}
-		if err := proto.Unmarshal(all[k].Assigned, a); err != nil {
+		a, err := assigned(all[k].Assigned)
+		if err != nil {
 			s.log.Error("an agent's stay cannot be read", "agent", all[k].Agent, "err", err)
 			continue
 		}
@@ -239,7 +240,7 @@ func (s *Service) Close() {
 func (s *Service) add(y *stay) {
 	for _, o := range s.stays {
 		if o.agent == y.agent {
-			y.before = append(y.before, o)
+			y.before, y.heir = append(y.before, o), true
 			o.replaced()
 		}
 	}
@@ -315,6 +316,18 @@ func (s *Service) Busy(thread string) bool {
 		}
 	}
 	return false
+}
+
+// Coordinates is how many coordinators work here now.
+func (s *Service) Coordinates() (n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, y := range s.stays {
+		if y.coordinates() && y.busy.Load() {
+			n++
+		}
+	}
+	return n
 }
 
 // Online says that there is a new connection. The project side may have other records than before, and is asked how much

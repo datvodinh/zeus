@@ -25,7 +25,7 @@ func TestAWorktreeLeavesArtifactDraftsOutOfItsCommits(t *testing.T) {
 	own := gitRepo(t)
 	write(t, filepath.Join(own, "artifacts", "build.txt"), "the repository's own\n")
 	git(t, own, "add", ".")
-	git(t, own, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "own artifacts")
+	git(t, own, "commit", "-q", "-m", "own artifacts")
 	keepArtifactsOut(own)
 	if _, err := os.Stat(filepath.Join(own, "artifacts", ".gitignore")); !os.IsNotExist(err) {
 		t.Fatal("a repository's own artifacts/ folder was hidden from git")

@@ -26,41 +26,6 @@ func (q *Queries) AddUpload(ctx context.Context, arg AddUploadParams) error {
 	return err
 }
 
-const allFiles = `-- name: AllFiles :many
-SELECT project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of FROM project_files ORDER BY project_id, path
-`
-
-func (q *Queries) AllFiles(ctx context.Context) ([]ProjectFile, error) {
-	rows, err := q.db.Query(ctx, allFiles)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ProjectFile
-	for rows.Next() {
-		var i ProjectFile
-		if err := rows.Scan(
-			&i.ProjectID,
-			&i.Path,
-			&i.Blob,
-			&i.Sha256,
-			&i.Size,
-			&i.Version,
-			&i.Actor,
-			&i.ThreadID,
-			&i.UpdatedAt,
-			&i.ConflictOf,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const deleteFileRow = `-- name: DeleteFileRow :exec
 DELETE FROM project_files WHERE project_id = $1 AND path = $2
 `

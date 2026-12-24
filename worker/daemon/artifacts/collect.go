@@ -40,20 +40,28 @@ func Collect(dir, rel string) (folder string, files []artifact.File, err error) 
 	if err != nil {
 		return "", nil, err
 	}
+	at := resolved
 	if !info.IsDir() {
-		b, err := readOne(resolved, info)
+		at = filepath.Dir(resolved)
+	}
+	in, err := os.OpenRoot(at)
+	if err != nil {
+		return "", nil, err
+	}
+	defer func() { _ = in.Close() }()
+	if !info.IsDir() {
+		b, err := readOne(in, filepath.Base(resolved), info)
 		if err != nil {
 			return "", nil, err
 		}
 		return "", []artifact.File{{Path: filepath.Base(resolved), Data: b}}, nil
 	}
 	var total int64
-	err = filepath.WalkDir(resolved, func(p string, d fs.DirEntry, werr error) error {
+	err = fs.WalkDir(in.FS(), ".", func(r string, d fs.DirEntry, werr error) error {
 		if werr != nil {
 			return werr
 		}
-		name := d.Name()
-		if p != resolved && strings.HasPrefix(name, ".") {
+		if r != "." && strings.HasPrefix(d.Name(), ".") {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -62,8 +70,6 @@ func Collect(dir, rel string) (folder string, files []artifact.File, err error) 
 		if d.IsDir() {
 			return nil
 		}
-		r, _ := filepath.Rel(resolved, p)
-		r = filepath.ToSlash(r)
 		if d.Type()&fs.ModeSymlink != 0 || !d.Type().IsRegular() {
 			return fmt.Errorf("%s is a link or not a plain file: copy the file itself into the folder", r)
 		}
@@ -77,7 +83,7 @@ func Collect(dir, rel string) (folder string, files []artifact.File, err error) 
 		if total += fi.Size(); total > artifact.MaxBytes {
 			return fmt.Errorf("an artifact's files are at most %d MB together", artifact.MaxBytes>>20)
 		}
-		b, err := os.ReadFile(p)
+		b, err := in.ReadFile(r)
 		if err != nil {
 			return err
 		}
@@ -93,14 +99,14 @@ func Collect(dir, rel string) (folder string, files []artifact.File, err error) 
 	return filepath.ToSlash(rel), files, nil
 }
 
-func readOne(p string, info fs.FileInfo) ([]byte, error) {
+func readOne(dir *os.Root, name string, info fs.FileInfo) ([]byte, error) {
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s is not a plain file", p)
+		return nil, fmt.Errorf("%s is not a plain file", name)
 	}
 	if info.Size() > artifact.MaxBytes {
 		return nil, fmt.Errorf("an artifact's files are at most %d MB together", artifact.MaxBytes>>20)
 	}
-	return os.ReadFile(p)
+	return dir.ReadFile(name)
 }
 
 func inside(root, p string) bool {
@@ -108,17 +114,19 @@ func inside(root, p string) bool {
 	return err == nil && r != ".." && !strings.HasPrefix(r, ".."+string(filepath.Separator))
 }
 
-// Write puts a version's files in folder, which it empties first: the folder is the version as it is.
+// Write puts a version's files in folder, which it empties first: the folder is the version as it is. It is one inside
+// dir: a link that leads out of dir is an error.
 func Write(dir, folder string, files []artifact.File) error {
-	root, err := filepath.EvalSymlinks(dir)
+	target := filepath.Clean(filepath.FromSlash(folder))
+	if !filepath.IsLocal(target) || target == "." {
+		return fmt.Errorf("%s is outside your working folder", folder)
+	}
+	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return err
 	}
-	target := filepath.Join(root, filepath.FromSlash(folder))
-	if !inside(root, target) || target == root {
-		return fmt.Errorf("%s is outside your working folder", folder)
-	}
-	if err := os.RemoveAll(target); err != nil {
+	defer func() { _ = root.Close() }()
+	if err := root.RemoveAll(target); err != nil {
 		return err
 	}
 	for _, f := range files {
@@ -126,10 +134,10 @@ func Write(dir, folder string, files []artifact.File) error {
 			return err
 		}
 		p := filepath.Join(target, filepath.FromSlash(f.Path))
-		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+		if err := root.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 			return err
 		}
-		if err := os.WriteFile(p, f.Data, 0o644); err != nil { //nolint:gosec // the run's own working copy, as it writes its files
+		if err := root.WriteFile(p, f.Data, 0o644); err != nil {
 			return err
 		}
 	}

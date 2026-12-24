@@ -292,6 +292,24 @@ func TestATextThatIsNotTaken(t *testing.T) {
 	}
 }
 
+// A program is in the middle of something once it is given a text: not every harness says when it begins with it.
+func TestATextBeginsATurn(t *testing.T) {
+	t.Parallel()
+	holds, lets := make(chan struct{}), make(chan struct{})
+	r := start(t, &stubborn{sends: func(context.Context, string) error { close(holds); <-lets; return nil }})
+	r.start(r.p, nil)
+	r.did("start:" + r.p)
+	before := r.program().whole()
+	r.send(r.p, "turn:1", say("one"))
+	<-holds
+	during := r.program().whole()
+	close(lets)
+	r.ended(1)
+	if after := r.program().whole(); before || !during || after {
+		t.Errorf("it is in the middle of something: before %v, with the text %v, after the turn %v", before, during, after)
+	}
+}
+
 // Whatever still comes of a program that is over is in no record.
 func TestNothingComesAfterItsEnd(t *testing.T) {
 	t.Parallel()

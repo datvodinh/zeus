@@ -30,8 +30,8 @@ web TLS alone, a stolen session cookie can approve its own computer, and some ke
 folder. Each is a row in [gaps.md](../../engineering/gaps.md#security); together they decide whether the first small
 team can trust a worker with production credentials ([product target user](../../product/model.md#who-it-is-for)).
 
-Sandboxing and egress are not here: [agent-sandboxes](../agent-sandboxes/README.md) owns them, and secret values out
-of the agent's context belong to [connectors](../connectors/README.md).
+Sandboxing and egress are not here ([agent-sandboxes](../agent-sandboxes/README.md), dropped on 2026-12-24), and secret
+values out of the agent's context belong to [connectors](../connectors/README.md).
 
 ## Findings
 

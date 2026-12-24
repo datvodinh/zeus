@@ -138,17 +138,6 @@ func (q *Queries) GetMachineByKey(ctx context.Context, publicKey []byte) (Machin
 	return i, err
 }
 
-const getProjectHome = `-- name: GetProjectHome :one
-SELECT machine_id FROM project_homes WHERE project_id = $1
-`
-
-func (q *Queries) GetProjectHome(ctx context.Context, projectID string) (string, error) {
-	row := q.db.QueryRow(ctx, getProjectHome, projectID)
-	var machine_id string
-	err := row.Scan(&machine_id)
-	return machine_id, err
-}
-
 const listMachines = `-- name: ListMachines :many
 SELECT id, name, role, os, arch, facts, public_key, status, last_seen, version, created_at, allowed FROM machines WHERE status <> 'revoked' ORDER BY created_at
 `
@@ -186,35 +175,6 @@ func (q *Queries) ListMachines(ctx context.Context) ([]Machine, error) {
 	return items, nil
 }
 
-const listProjectHomes = `-- name: ListProjectHomes :many
-SELECT project_id, machine_id FROM project_homes ORDER BY created_at
-`
-
-type ListProjectHomesRow struct {
-	ProjectID string
-	MachineID string
-}
-
-func (q *Queries) ListProjectHomes(ctx context.Context) ([]ListProjectHomesRow, error) {
-	rows, err := q.db.Query(ctx, listProjectHomes)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListProjectHomesRow
-	for rows.Next() {
-		var i ListProjectHomesRow
-		if err := rows.Scan(&i.ProjectID, &i.MachineID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const mergeMachineFacts = `-- name: MergeMachineFacts :one
 UPDATE machines SET facts = facts || $1::jsonb WHERE id = $2 RETURNING facts
 `
@@ -230,21 +190,6 @@ func (q *Queries) MergeMachineFacts(ctx context.Context, arg MergeMachineFactsPa
 	var facts []byte
 	err := row.Scan(&facts)
 	return facts, err
-}
-
-const putProjectHome = `-- name: PutProjectHome :exec
-INSERT INTO project_homes (project_id, machine_id) VALUES ($1, $2)
-ON CONFLICT (project_id) DO UPDATE SET machine_id = EXCLUDED.machine_id
-`
-
-type PutProjectHomeParams struct {
-	ProjectID string
-	MachineID string
-}
-
-func (q *Queries) PutProjectHome(ctx context.Context, arg PutProjectHomeParams) error {
-	_, err := q.db.Exec(ctx, putProjectHome, arg.ProjectID, arg.MachineID)
-	return err
 }
 
 const redeemSetupCode = `-- name: RedeemSetupCode :one

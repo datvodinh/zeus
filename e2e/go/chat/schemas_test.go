@@ -8,10 +8,8 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -23,23 +21,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// olderDaemon is a daemon whose records stop one migration short of the newest: a computer that has not updated to
-// the release that brought the last migration. It is built with the migrations capped at link time.
-func olderDaemon(t *testing.T) (bin string, schema int64) {
-	t.Helper()
-	versions := stack.RecordsVersions(t)
-	if len(versions) < 2 {
-		t.Fatal("fewer than two migrations")
-	}
-	schema = versions[len(versions)-2]
-	bin = filepath.Join(t.TempDir(), "daemon")
-	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/db.upTo="+strconv.FormatInt(schema, 10), "-o", bin, "./cmd/daemon")
-	cmd.Dir = filepath.Join(stack.Root, "worker", "daemon")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build the older daemon: %v\n%s", err, out)
-	}
-	return bin, schema
-}
+// ofItsTime: its agents are on the core that there was.
+var ofItsTime = []string{"AGENT_CORE=0"}
 
 // copySchema is the schema of the copy a computer keeps of a project, 0 when it keeps none.
 func copySchema(m *stack.Machine, project string) int64 {
@@ -61,11 +44,11 @@ func noScratchLeft(t *testing.T, b *stack.Broker) {
 // The project's computer has not updated to the last migration and its standby has: the standby's copy is on the
 // older schema, and when the computer stays away the standby opens it forward and runs the project.
 func TestTheStandbyTakesOverAcrossASchemaChange(t *testing.T) {
-	bin, older := olderDaemon(t)
+	bin, older := stack.OlderDaemon(t)
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-standby-every=1s", "-standby-after=3s"}})
 	owner, app := b.Owner()
 	app.Subscribe("projects", "fleet")
-	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin})
+	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin, ExtraEnv: ofItsTime})
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
 
@@ -110,11 +93,11 @@ func TestTheStandbyTakesOverAcrossASchemaChange(t *testing.T) {
 
 // A backup made by a computer on the older schema is restored onto one on the newest: the copy opens forward.
 func TestAnOlderBackupIsRestored(t *testing.T) {
-	bin, older := olderDaemon(t)
+	bin, older := stack.OlderDaemon(t)
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})
 	owner, app := b.Owner()
 	app.Subscribe("projects", "fleet")
-	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin})
+	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin, ExtraEnv: ofItsTime})
 	b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()

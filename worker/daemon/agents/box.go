@@ -109,9 +109,7 @@ func (l *life) carry(b *box) {
 		case agent.Start:
 			op = l.opening(ctx, b, &o)
 		case agent.Send:
-			if ctx.Err() == nil && l.s.link.Up() {
-				l.place.SyncDown(ctx)
-			}
+			l.bring(ctx)
 		case agent.Interrupt, agent.Reply, agent.Kill, agent.Shut:
 		}
 		if b.ctx.Err() != nil {

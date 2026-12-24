@@ -15,7 +15,8 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   Every broker the tests start checks its plain HTTP, and its clients', against `proto/openapi`, and a violation
   fails the test (`docs/engineering/openapi.md`); `mise run e2e:openapi` also checks that the suite drives every
   operation. Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
-  (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`).
+  (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`), and `go/real` drives the agents' own
+  programs, signed in as you are (`mise run e2e:real`, skipped without `REAL`; `docs/engineering/testing.md`).
 - `apps/pwa/e2e` (package `e2e-web`, outside this folder): Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
@@ -79,10 +80,11 @@ A lost connection is tested with a proxy between a computer and the broker (`Mac
 leaving a Wi-Fi does, `Mute` loses only what comes back, and all leave the daemon and the broker running
 (`go/chat/dropped_test.go`).
 
-`AGENT_CORE=1` runs a suite with the new core ([durable-core](../docs/projects/durable-core/README.md)): every project
-is one of it. A test passes with both cores. A program is a process of its own there and outlives the daemon, so
-`Machine.PowerCut` ends both. The prompt of a program that goes on holds the talk so far, so a rule for a later message
-stands before those for earlier ones, and a rule for one that goes on matches a word that both cores say (`stopped`).
+An agent's program is a process of its own and outlives the daemon, so `Machine.PowerCut` ends both. The prompt of a
+program that goes on holds the talk so far, so a rule for a later message
+stands before those for earlier ones. `AGENT_CORE=0` runs a suite with agents that have no journal and end with their
+daemon, as on an older one ([protocol](../docs/product/infrastructure/protocol.md#journals)). A test passes with both, so
+a rule for a turn that goes on matches a word that both say (`stopped`).
 `DAEMON_AGENT_LIMITS` in a machine's `ExtraEnv` shortens what an agent waits for, such as `{"Quiet":2000}`.
 
 Capability nodes are real daemons paired with role `capability` and a commands file (`MachineOpts.Commands`, the

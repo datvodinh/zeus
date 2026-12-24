@@ -2,29 +2,27 @@ package chat
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
+	"example.com/app/project/threads"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-const (
-	// sweepEvery is how often Loop looks for a wake that is running for nobody.
-	sweepEvery = 30 * time.Second
-	// lostAfter is how many heartbeats in a row must leave a turn out before it counts as lost: one written just
-	// before the turn arrived is answered after it.
-	lostAfter = 2
-)
+// sweepEvery is how often Loop looks for a wake that is running for nobody.
+const sweepEvery = 30 * time.Second
 
 // Loop hands each project's queued wakes to the computer that runs its coordinator, one running wake per project.
 // A project whose computer is away keeps its wakes queued until it is back.
 func (s *Coordinator) Loop(ctx context.Context) {
 	t := time.NewTicker(2 * time.Second)
 	defer t.Stop()
-	swept := time.Now()
+	swept, looked := time.Now(), time.Now()
 	for {
 		select {
 		case <-ctx.Done():
@@ -36,13 +34,22 @@ func (s *Coordinator) Loop(ctx context.Context) {
 			swept = time.Now()
 			s.sweep(ctx)
 		}
-		projects, err := s.q.WaitingProjects(ctx)
-		if err != nil {
-			continue
-		}
-		for _, project := range projects {
-			for s.handWake(ctx, project) {
-			}
+		passed := time.Since(looked)
+		looked = time.Now()
+		s.pass(ctx, passed)
+	}
+}
+
+// pass looks after the coordinators that are at work, for whom so much time has passed, and gives the others their next
+// wake.
+func (s *Coordinator) pass(ctx context.Context, passed time.Duration) {
+	s.watch(ctx, passed)
+	projects, err := s.q.WaitingProjects(ctx)
+	if err != nil {
+		return
+	}
+	for _, project := range projects {
+		for s.handWake(ctx, project) {
 		}
 	}
 }
@@ -51,6 +58,15 @@ func (s *Coordinator) Loop(ctx context.Context) {
 func (s *Coordinator) handWake(ctx context.Context, project string) bool {
 	d := s.hostMachine(ctx, project)
 	if d == nil {
+		return false
+	}
+	if yes, err := s.journaled(ctx, project, d.ID); yes || err != nil {
+		if err == nil {
+			s.giveWake(ctx, project, d)
+		}
+		return false
+	}
+	if err := s.forget(ctx, project); err != nil {
 		return false
 	}
 	w, err := s.q.ClaimWakeOf(ctx, project)
@@ -109,22 +125,18 @@ func (s *Coordinator) Reconcile(ctx context.Context, machine string, runs *pb.Ma
 		has[w.Wake] = w.Attempt
 	}
 	s.giveBack(ctx, func(wake string, t *wakeTurn) bool {
-		if t.machine != machine {
-			return false
-		}
-		if has[wake] == t.attempt {
-			t.unheard = 0
-			return false
-		}
-		t.unheard++
-		return t.unheard >= lostAfter
+		return t.machine == machine && s.unheard.Lost(fmt.Sprintf("%s:%d", wake, t.attempt), has[wake] != t.attempt)
 	})
 }
 
 // sweep queues a wake again that the records show running while no computer runs it: writing its end failed, and its
 // project runs one wake at a time. It takes two looks in a row, since a turn ends in memory before it does there.
 func (s *Coordinator) sweep(ctx context.Context) {
-	running, err := s.q.RunningWakes(ctx)
+	held, err := s.held(ctx)
+	if err != nil {
+		return
+	}
+	running, err := s.q.RunningWakes(ctx, held)
 	if err != nil {
 		return
 	}
@@ -248,7 +260,8 @@ func IsWake(id string) bool { return strings.HasPrefix(id, "wk_") }
 // a computer can let it go.
 func (s *Coordinator) MachineOnline(ctx context.Context, machine string) {
 	s.TakeHosts(ctx)
-	s.kickWakes()
+	s.show(ctx, machine, true)
+	s.KickWakes()
 	s.hostedChanged(ctx, machine)
 }
 
@@ -278,17 +291,37 @@ func (s *Coordinator) HostMoved(ctx context.Context, project string) {
 	if cs, err := s.q.GetCoordinatorState(ctx, project); err == nil && cs.HostSession != "" {
 		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project, HostIndex: cs.HostIndex, HostSession: "", SwitchedUntil: cs.SwitchedUntil})
 	}
-	s.kickWakes()
+	s.KickWakes()
 }
 
 // MachineGone puts the wakes a computer was running back in the queue: they wait for it.
 func (s *Coordinator) MachineGone(ctx context.Context, machine string) {
 	s.giveBack(ctx, func(_ string, t *wakeTurn) bool { return t.machine == machine })
+	s.show(ctx, machine, false)
 	s.hostedChanged(ctx, machine)
 }
 
-// TakeHost gives a project with no computer, or whose computer was removed, the one its coordinator would take.
-// False when no computer can take it now.
-func (s *Coordinator) TakeHost(ctx context.Context, project string) bool {
-	return s.hostMachine(ctx, project) != nil
+// backOnPrimary: once the coordinator signed in for its first host, the projects in these records that passed over
+// it go back to it. The records keep each project's host, so the side that holds them does it, wherever that is.
+func (s *Coordinator) backOnPrimary(ctx context.Context) {
+	hosts := s.host.Settings(ctx).CoordinatorHosts
+	if len(hosts) == 0 || hosts[0].Harness != "opencode" || threads.ProviderOf(hosts[0].Harness, hosts[0].Model) != "openai" {
+		return
+	}
+	prs, err := s.q.ListProjects(ctx)
+	if err != nil {
+		return
+	}
+	for _, p := range prs {
+		cs, err := s.q.GetCoordinatorState(ctx, p.ID)
+		if err != nil || cs.HostIndex == 0 {
+			continue
+		}
+		if s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: p.ID}) != nil {
+			continue
+		}
+		s.host.Emit(ctx, eventlog.ChatStream(p.ID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{
+			Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "signed_in",
+		}}})
+	}
 }

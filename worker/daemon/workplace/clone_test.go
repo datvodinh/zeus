@@ -25,7 +25,7 @@ func commit(t *testing.T, dir, line string) string {
 	t.Helper()
 	write(t, filepath.Join(dir, line+".txt"), line)
 	git(t, dir, "add", ".")
-	git(t, dir, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", line)
+	git(t, dir, "commit", "-q", "-m", line)
 	return git(t, dir, "rev-parse", "HEAD")
 }
 

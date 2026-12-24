@@ -1,4 +1,4 @@
-package threads
+package journals
 
 import (
 	"testing"
@@ -12,13 +12,13 @@ import (
 // row without it, never while a heartbeat lists it, and one absence is reported once.
 func TestRunIsLostAfterHeartbeatsInARowWithoutIt(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		missing := map[string]int{}
+		var missing Unheard
 		streak := map[string]int{}
 		beats := rapid.SliceOfN(rapid.SliceOfN(rapid.Bool(), 3, 3), 0, 40).Draw(t, "absent per heartbeat, per run")
 		for i, beat := range beats {
 			for r, absent := range beat {
 				run := string(rune('a' + r))
-				lost := missed(missing, run, absent)
+				lost := missing.Lost(run, absent)
 				if absent {
 					streak[run]++
 				} else {

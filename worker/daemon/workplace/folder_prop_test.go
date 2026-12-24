@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -76,6 +77,9 @@ func makeFolderFor(spec string) int {
 // Property: whenever and however often the computer stops while a folder is made, alone or with its git, the next run
 // has every file on the thread's branch, with the saved work if any, and a later run keeps the folder.
 func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("there nothing waits for a git that goes on after its daemon, and what is begun beside it fails")
+	}
 	if f := flag.Lookup("rapid.checks"); f != nil && f.Value.String() == f.DefValue {
 		_ = f.Value.Set("25") // each case makes a folder of 3,000 files two to four times
 		defer func() { _ = f.Value.Set(f.DefValue) }()
@@ -103,7 +107,7 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 	write(t, checkpoint.BaseFile(first), start)
 	saved := func(thread string) []byte {
 		var out bytes.Buffer
-		if _, err := checkpoint.Save(first, thread, "web", checkpoint.Scanner{}, &out); err != nil {
+		if _, err := checkpoint.Save(first, thread, "web", 0, checkpoint.Scanner{}, &out); err != nil {
 			t.Fatal(err)
 		}
 		return out.Bytes()

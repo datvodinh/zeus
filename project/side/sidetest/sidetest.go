@@ -31,6 +31,10 @@ type World struct {
 	Control *Control
 	// Credentials are the connections the control side would list for runs.
 	Credentials *Credentials
+	// Hook is in the project side's queries once that was started again (Again).
+	Hook  *Hook
+	blobs *blob.Store
+	its   *pgxpool.Pool // the project side's own, with the hook
 }
 
 // New builds a project side on a new migrated database that is dropped when the test ends.
@@ -41,14 +45,34 @@ func New(t testing.TB) *World {
 	if err != nil {
 		t.Fatalf("sidetest: open blobs: %v", err)
 	}
-	w := &World{Pool: pool, Q: store.New(pool), Log: eventlog.New(pool), Online: computers.NewOnline(), Control: &Control{}, Credentials: &Credentials{}}
+	w := &World{
+		Pool: pool, Q: store.New(pool), Log: eventlog.New(pool), Online: computers.NewOnline(),
+		Control: &Control{}, Credentials: &Credentials{}, blobs: blobs,
+	}
+	w.build(pool, w.Q, w.Log)
+	return w
+}
+
+func (w *World) build(pool *pgxpool.Pool, q *store.Queries, log *eventlog.Log) {
 	w.Side = side.New(side.Config{}.WithDefaults(), side.Deps{
-		Pool: pool, Q: w.Q, Log: w.Log, Blobs: blobs, Online: w.Online,
+		Pool: pool, Q: q, Log: log, Blobs: w.blobs, Online: w.Online,
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Leases: outside{}, Logins: w.Control, Credentials: w.Credentials, Models: outside{}, StepUp: outside{}, GitHub: outside{},
 		Control: w.Control,
 	})
-	return w
+}
+
+// Again has another project side over the same records and computers, with a hook in its queries. The one before it is
+// not told.
+func (w *World) Again(t testing.TB) {
+	t.Helper()
+	old := w.its
+	w.Hook = &Hook{}
+	w.its = w.Hook.Pool(t, w.Pool)
+	w.build(w.its, store.New(w.its), eventlog.New(w.its))
+	if old != nil {
+		go old.Close() // waits for whoever still is at something
+	}
 }
 
 // Project adds a project.
@@ -102,7 +126,7 @@ func (w *World) machine(t testing.TB, id, name, role string, harnesses []string)
 		t.Fatalf("sidetest: approve machine: %v", err)
 	}
 	w.allowAll(t)
-	l := &Link{events: make(chan *pb.Event, 64)}
+	l := NewLink()
 	m := computers.NewMachine(id, name, l)
 	w.Online.Add(m)
 	return m, l
@@ -124,6 +148,9 @@ type Link struct {
 	// Fail makes every push fail, as a socket that broke does.
 	Fail error
 }
+
+// NewLink is the socket of a computer that connects.
+func NewLink() *Link { return &Link{events: make(chan *pb.Event, 64)} }
 
 // Push takes one event for the computer.
 func (l *Link) Push(_ context.Context, ev *pb.Event) error {

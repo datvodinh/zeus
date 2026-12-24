@@ -31,6 +31,9 @@ var Root = func() string {
 	return filepath.Clean(filepath.Join(filepath.Dir(f), "..", "..", ".."))
 }()
 
+// NewCore keeps a daemon on the durable core when a whole run has AGENT_CORE=0.
+const NewCore = "AGENT_CORE=1"
+
 // RecordsVersions are the records' migration versions in order: the frozen set runs on into records/.
 func RecordsVersions(t testing.TB) []int64 {
 	t.Helper()
@@ -191,6 +194,24 @@ func DaemonAt(t testing.TB, version, dir, name string) string {
 		t.Fatalf("build daemon %s: %v\n%s", version, err, b)
 	}
 	return out
+}
+
+// OlderDaemon is a daemon whose records stop one migration short of the newest: a computer that has not updated to
+// the release that brought the last migration. It is built with the migrations capped at link time.
+func OlderDaemon(t testing.TB) (bin string, schema int64) {
+	t.Helper()
+	versions := RecordsVersions(t)
+	if len(versions) < 2 {
+		t.Fatal("fewer than two migrations")
+	}
+	schema = versions[len(versions)-2]
+	bin = filepath.Join(t.TempDir(), "daemon")
+	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/db.upTo="+strconv.FormatInt(schema, 10), "-o", bin, "./cmd/daemon")
+	cmd.Dir = filepath.Join(Root, "worker", "daemon")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("build the older daemon: %v\n%s", err, out)
+	}
+	return bin, schema
 }
 
 func ensurePostgres() error {

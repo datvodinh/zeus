@@ -46,13 +46,14 @@ type Hub struct {
 	screens      map[string]bool   // run -> live screen announced
 	lastActivity map[string]string // machine -> activity last sent to the fleet
 	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
-	missing      map[string]int    // running run -> heartbeats in a row its computer did not list it (lost.go)
 
-	runLogin sync.Map   // run id -> subscription | api_key (what its computer said with its usage)
-	stateMu  sync.Mutex // one thread record goes out at a time
-	placeMu  sync.Mutex // one re-placement pass at a time
-	turns    sync.Map   // run id -> *turnState
-	batches  sync.Map   // run id -> *sync.Mutex: one batch of a run's events is stored at a time
+	unheard  journals.Unheard // the runs that heartbeats leave out (lost.go)
+	runLogin sync.Map         // run id -> subscription | api_key (what its computer said with its usage)
+	stateMu  sync.Mutex       // one thread record goes out at a time
+	placeMu  sync.Mutex       // one re-placement pass at a time
+	threads  sync.Map         // thread id -> *sync.Mutex (alone)
+	turns    sync.Map         // run id -> *turnState
+	batches  sync.Map         // run id -> *sync.Mutex: one batch of a run's events is stored at a time
 }
 
 // Parts are the broker's parts the hub works with.
@@ -81,8 +82,10 @@ type Host interface {
 	EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error
 	Audit(ctx context.Context, actor, action string, detail any)
 	Settings(ctx context.Context) *pb.Settings
-	// Wake queues a wake for the project's coordinator; Envelope is the text it reads.
-	Wake(ctx context.Context, project, kind, env string)
+	// QueueWake has q store a wake for the project's coordinator, and KickWakes has it begin once that is so. Envelope is
+	// the text it reads.
+	QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error
+	KickWakes()
 	Envelope(kind, id, from, trust, name, text string) string
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
@@ -96,8 +99,15 @@ func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, online *com
 	return &Hub{
 		q: q, pool: pool, log: log, online: online, logger: logger, host: host, Parts: parts,
 		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
-		missing: map[string]int{},
 	}
+}
+
+// alone has one at a time say whether a thread runs, and where: who gives it a run, moves or ends that, or puts the
+// thread to rest. Whoever holds it calls nothing that can come back here for this thread or for another one.
+func (s *Hub) alone(thread string) (free func()) {
+	mu, _ := s.threads.LoadOrStore(thread, &sync.Mutex{})
+	mu.(*sync.Mutex).Lock()
+	return mu.(*sync.Mutex).Unlock
 }
 
 // ReleaseWhenStopped marks a run whose thread is placed again when the run stops (its credential was revoked).
@@ -164,6 +174,10 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	if strings.TrimSpace(a.Title) == "" || strings.TrimSpace(a.Goal) == "" {
 		return nil, bad("a thread needs a title and a goal")
 	}
+	// A script is a schedule's, and has no agent.
+	if a.Harness != "" && !slices.Contains(agents.KnownHarnesses, a.Harness) && (a.Harness != "script" || a.ScheduleRun == "") {
+		return nil, bad("there is no agent %q, only %s", a.Harness, strings.Join(agents.KnownHarnesses, ", "))
+	}
 	if a.Needs == nil {
 		a.Needs = &pb.Needs{}
 	}
@@ -184,8 +198,11 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 		model = s.ModelFor(ctx, a.Harness)
 	}
 	needs, _ := jsonOut.Marshal(a.Needs)
+	id := ids.New("th")
+	free := s.alone(id)
+	defer free()
 	t, err := s.q.CreateThread(ctx, store.CreateThreadParams{
-		ID: ids.New("th"), ProjectID: a.Project, ParentID: pgval.PText(a.Parent), Title: a.Title, Goal: a.Goal, State: "working",
+		ID: id, ProjectID: a.Project, ParentID: pgval.PText(a.Parent), Title: a.Title, Goal: a.Goal, State: "working",
 		Needs: needs, Harness: a.Harness, Provider: "", Model: model, ScheduleLabel: a.Label,
 	})
 	if err != nil {
@@ -200,7 +217,7 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	if a.ScheduleRun != "" {
 		_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: a.ScheduleRun, State: "running", ThreadID: pgval.PText(t.ID)})
 	}
-	s.Place(ctx, t, nil, "")
+	s.place(ctx, t, nil, "")
 	t, _ = s.q.GetThread(ctx, t.ID)
 	return PB(t), nil
 }

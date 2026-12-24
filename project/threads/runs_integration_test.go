@@ -3,10 +3,12 @@
 package threads_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
+	"example.com/app/project/side"
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
@@ -265,5 +267,74 @@ func TestARunReleasedWhenItStopsIsPlacedAgainFromItsSummary(t *testing.T) {
 	}
 	if as[0].ResumeSession != "native-1" {
 		t.Fatalf("resume session = %q, want the earlier run's on the same computer", as[0].ResumeSession)
+	}
+}
+
+// Bug: a run whose computer connected anew in the moment it took the run was "starting" from then on, and what you wrote
+// to its thread was held for ever.
+// Property: whenever in the one the other happens, a run that its computer took runs.
+func TestARunThatRunsStaysSo(t *testing.T) {
+	for core := range 2 {
+		w := durableWorld(t)
+		c := w.durably("m1")
+		hook := w.inBetween(side.Config{Core: 1})
+		w.core(core)
+		for _, comesFirst := range []bool{false, true} {
+			for n, more := 1, true; more; n++ {
+				th := w.start("Make a page")
+				run := w.activeRun(th).ID
+				first, second := func() {
+					if err := w.side.Hub.RunAccepted(w.ctx, c.d, &pb.RunAccept{Run: run}); err != nil {
+						t.Error(err)
+					}
+				}, func() { w.side.Hub.ResumeRunsOn(w.ctx, c.d) }
+				if comesFirst {
+					first, second = second, first
+				}
+				more = hook.Before(n, second, first)
+				if r := w.run(run); more && r.State != "running" {
+					t.Errorf("core %d, query %d, its computer comes first: %v: the run is %s", core, n, comesFirst, r.State)
+				}
+				w.act(th, "resolve")
+			}
+		}
+	}
+}
+
+// Bug: a coordinator never heard of a thread that was done when the project's side was stopped right after storing that.
+// Property: whichever is the last thing that it stores while a computer tells it, there is one wake for the thread
+// afterwards.
+func TestTheCoordinatorHearsOnceOfAThreadThatIsDone(t *testing.T) {
+	w, cfg := durableWorld(t), side.Config{Core: 1}
+	w.inBetween(cfg)
+	computers := 0
+	for how, does := range map[string]func(c *pc){
+		"it is done": func(c *pc) {
+			c.say("It is there.")
+			c.end("done")
+		},
+		"it is done, and its program ends": func(c *pc) {
+			c.say("It is there.")
+			c.end("done")
+			c.leave("")
+		},
+		"its program does not start": func(c *pc) { c.leave("the disk is full") },
+	} {
+		for n, more := 1, true; more; n++ {
+			computers++
+			c := w.durably(fmt.Sprint("m", computers))
+			th := w.start("Make a page")
+			for c.hear() {
+			}
+			does(c)
+			w.hook.Writes = true
+			more = w.stopped(cfg, n, func() { c.post(100, true) })
+			c.away()
+			w.calm(c)
+			if heard := w.count(`SELECT count(*) FROM wakes WHERE envelope LIKE '%' || $1 || '%'`, th); heard != 1 {
+				t.Errorf("%s, query %d: the coordinator hears of it %d times; the thread is %s", how, n, heard, w.thread(th).State)
+			}
+			c.away()
+		}
 	}
 }

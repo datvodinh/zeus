@@ -1,11 +1,17 @@
 package workplace
 
 import (
+	"cmp"
+	"fmt"
+	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"pgregory.net/rapid"
 
+	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/egress"
 )
 
@@ -49,6 +55,63 @@ func TestTheBaseFetchUsesTheProxyThisComputerReaches(t *testing.T) {
 			if got := last(env, k); got != want {
 				t.Fatalf("%s is %q, want the run's %q", k, got, want)
 			}
+		}
+	})
+}
+
+// Bug: a thread whose saved work could not be restored started from the default branch, or from the first commit that the
+// clone ever had. Property: whatever checkout a thread has, and with saved work that cannot be restored or without any, it
+// starts at what its base branch is on origin then, or the default branch when there is no such branch.
+func TestAThreadStartsFromItsBaseBranch(t *testing.T) {
+	t.Parallel()
+	origin := gitRepo(t)
+	heads := map[string]string{"main": git(t, origin, "rev-parse", "HEAD")}
+	checkout := filepath.Join(t.TempDir(), "checkout")
+	git(t, origin, "clone", "-q", origin, checkout)
+	b := remoteAt(origin)
+	b.HTTP = http.NotFoundHandler()
+	places := newPlaces(t, b, Config{Repos: fixed(map[string]string{"acme/named": checkout})})
+	threads := 0
+	rapid.Check(t, func(rt *rapid.T) {
+		if branch := rapid.SampledFrom([]string{"", "main", "integration"}).Draw(rt, "a commit on"); branch != "" {
+			git(t, origin, "checkout", "-q", "-B", branch, cmp.Or(heads[branch], heads["main"]))
+			heads[branch] = commit(t, origin, fmt.Sprintf("c%d", threads))
+			git(t, origin, "checkout", "-q", "main")
+		}
+		threads++
+		a := assigned(fmt.Sprintf("r%d", threads), "codex")
+		a.Thread.Needs = &pb.Needs{Repo: rapid.SampledFrom([]string{"acme/named", "acme/web"}).Draw(rt, "repository")}
+		a.BaseBranch = rapid.SampledFrom([]string{"main", "integration", "no-such-branch"}).Draw(rt, "base branch")
+		if rapid.Bool().Draw(rt, "with saved work") {
+			a.Checkpoint = &pb.Checkpoint{Id: "ck1"}
+		}
+		p := places.Open(a, Stream{})
+		defer p.Close()
+		if err := p.Folder(t.Context()); err != nil {
+			rt.Fatal(err)
+		}
+		if a.Checkpoint != nil != (p.RestoreError() != "") {
+			rt.Fatalf("why it could not be restored: %q", p.RestoreError())
+		}
+		var d *doors.Doors
+		if p.Behind() {
+			if _, there := heads[a.BaseBranch]; there && a.Thread.Needs.Repo == "acme/web" {
+				rt.Fatal("the branch is fetched once more")
+			}
+			d = opened(t, p)
+		}
+		if err := p.FromBase(t.Context(), d); err != nil {
+			rt.Fatal(err)
+		}
+		want, there := heads[a.BaseBranch]
+		if !there {
+			want = heads["main"]
+			if a.Thread.Needs.Repo == "acme/named" && a.Checkpoint == nil {
+				want = git(t, checkout, "rev-parse", "HEAD") // a checkout of yours stays where you have it
+			}
+		}
+		if got := git(t, p.Cwd(), "rev-parse", "HEAD"); got != want {
+			rt.Fatalf("it starts from %q, want %q", git(t, p.Cwd(), "log", "-1", "--format=%s %d"), git(t, origin, "log", "-1", "--format=%s %d", want))
 		}
 	})
 }

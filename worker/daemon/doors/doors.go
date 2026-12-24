@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"example.com/app/shared/common/mcpstdio"
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam"
@@ -49,6 +50,17 @@ type Config struct {
 	// too; without it they are in its environment, and stay as they are.
 	Given Given
 	File  bool
+	// Only are all that a program reaches that has nothing else: neither hooks nor git, connections or a way out of ours.
+	Only *Server
+}
+
+// Server is a set of our tools. It is data, so that a keeper which is older than the daemon has those of the daemon.
+type Server struct {
+	Name  string          `json:"name"`
+	Tools []mcpstdio.Tool `json:"tools"`
+	// Helper is the command of our binary that has them on its standard input and output, for a harness that takes no
+	// others.
+	Helper string `json:"helper"`
 }
 
 // Doors are one program's.
@@ -58,6 +70,7 @@ type Doors struct {
 	prefix []string
 	proxy  *egress.Proxy
 	socket *toolsock.Server
+	server *mcpstdio.HTTPServer
 
 	mu     sync.Mutex
 	closed bool
@@ -77,6 +90,9 @@ func Open(ctx context.Context, c Config) (*Doors, error) {
 }
 
 func (d *Doors) open(ctx context.Context) error {
+	if d.c.Only != nil {
+		return d.only(ctx)
+	}
 	if err := d.give(); err != nil {
 		return err
 	}
@@ -109,6 +125,21 @@ func (d *Doors) open(ctx context.Context) error {
 	return err
 }
 
+// only opens the tools of a program that has nothing else.
+func (d *Doors) only(ctx context.Context) (err error) {
+	d.socket, err = toolsock.Listen(ctx, d.sock("ad"), func(ctx context.Context, req toolsock.Request) toolsock.Response {
+		if req.Op != "tool" {
+			return toolsock.Response{Error: "unknown op"}
+		}
+		return d.c.Behind.Tool(ctx, req.Tool, req.Args)
+	})
+	if err != nil {
+		return err
+	}
+	d.server, err = mcpstdio.ListenHTTP(d.c.Only.Name, d.c.Only.Tools, d.c.Behind.Tool)
+	return err
+}
+
 func (d *Doors) sock(kind string) string { return place(kind, d.c.ID, ".sock") }
 
 func place(kind, id, ext string) string { return filepath.Join(os.TempDir(), kind+"-"+id+ext) }
@@ -135,6 +166,14 @@ func (d *Doors) Env() map[string]string { return maps.Clone(d.env) }
 
 // Give points a session at them, its environment aside. computer offers it the computer's tools as well.
 func (d *Doors) Give(s *harness.Spec, computer bool) {
+	if d.server != nil {
+		// Over HTTP on this computer, with a token for this program only.
+		s.MCP = &harness.MCPServer{
+			Name: d.c.Only.Name, URL: d.server.URL, Headers: map[string]string{"Authorization": "Bearer " + d.server.Token},
+			Command: d.c.Self, Args: []string{d.c.Only.Helper, "-sock", d.socket.Path()},
+		}
+		return
+	}
 	args := []string{"mcp", "--sock", d.socket.Path()}
 	if computer {
 		args = append(args, "--computer")
@@ -163,12 +202,15 @@ func (d *Doors) Close() {
 		d.lapse.Stop()
 	}
 	if d.c.File {
-		_ = os.Remove(d.File())
+		runenv.RemoveFile(d.File())
 	}
 	if d.keys != nil {
 		d.keys.Close()
 	}
 	if d.socket != nil {
 		d.socket.Close()
+	}
+	if d.server != nil {
+		d.server.Close()
 	}
 }

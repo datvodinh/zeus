@@ -1,6 +1,7 @@
 package fleet
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -84,13 +86,15 @@ func TestDaemonSelfUpdate(t *testing.T) {
 		t.Fatalf("log:\n%s", log())
 	}
 
+	// The number is this test's own: another suite can run on the same computer.
+	never := fmt.Sprintf("sleep %d", 100_000+os.Getpid())
 	// offer replaces the downloads folder with one release and restarts the broker, with brokerFlags from then on,
 	// so the daemon is offered it.
 	offer := func(version, signWith string, tamper, broken bool, brokerFlags ...string) *stack.App {
 		t.Helper()
 		_ = os.Remove(filepath.Join(dl, name))
 		if broken {
-			if err := os.WriteFile(filepath.Join(dl, name), []byte("#!/bin/sh\nsleep 600\n"), 0o755); err != nil {
+			if err := os.WriteFile(filepath.Join(dl, name), []byte("#!/bin/sh\n"+never+"\n"), 0o755); err != nil {
 				t.Fatal(err)
 			}
 		} else {
@@ -142,10 +146,69 @@ func TestDaemonSelfUpdate(t *testing.T) {
 	if v := runOut(t, self, "version"); v != "daemon 1.1.0" {
 		t.Fatalf("binary after rollback %q", v)
 	}
-	if out, _ := exec.Command("pgrep", "-f", "sleep 600").Output(); len(out) > 0 {
+	if out, _ := exec.Command("pgrep", "-f", never).Output(); len(out) > 0 {
 		t.Fatalf("the broken release still runs: %s", out)
 	}
 	b.Restart()
 	br.Open()
 	expectLog("not retried", `msg="update skipped: this version failed here before" version=1.3.0`)
+}
+
+const workerHoldsAnUpdate = `{"rules":[{"match":["start: command"],"steps":[
+ {"tool":"Bash","input":{"command":"echo began >> ran.txt; while [ ! -e ../go ]; do sleep 0.1; done; echo ended >> ran.txt","description":"Run it"}},
+ {"text":"It ran."}]}]}`
+
+// A run of today's core ends with its daemon, so an update waits until there is none.
+func TestAnUpdateWaitsForARun(t *testing.T) {
+	rel, key := stack.Bin(t, "release"), filepath.Join(t.TempDir(), "release.key")
+	pub := runOut(t, rel, "keygen", "-out", key)
+	installed, dl := t.TempDir(), t.TempDir()
+	self := stack.DaemonAt(t, "1.0.0", installed, "daemon")
+	t.Cleanup(func() { _ = exec.Command("pkill", "-f", installed).Run() })
+	offer := func(version string) {
+		stack.DaemonAt(t, version, dl, "daemon-"+runtime.GOOS+"-"+runtime.GOARCH)
+		runOut(t, rel, "sign", "-key", key, "-version", version, dl)
+	}
+	offer("1.0.0")
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl, "-release-key", pub}})
+	br, app := b.Owner()
+	b.StartCoordinator(kit.CoordStart)
+	p := kit.NewProject(t, app, "Update")
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "box", Role: "code", Daemon: self, Args: []string{"-release-key", pub}, Idle: 2 * time.Second,
+		Scenario: workerHoldsAnUpdate, ExtraEnv: []string{"AGENT_CORE=0"},
+	})
+	version := func(a *stack.App) string {
+		for _, mc := range a.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+			if mc.Name == "box" && mc.Online {
+				return mc.Version
+			}
+		}
+		return ""
+	}
+	th := kit.StartThread(t, app, p.Id, "start: command")
+	ran := func() string {
+		out, _ := os.ReadFile(filepath.Join(m.State, "work", th.Id, "ran.txt"))
+		return string(out)
+	}
+	stack.Eventually(t, 30*time.Second, "the command runs", func() bool { return ran() == "began\n" })
+
+	offer("1.1.0")
+	b.Restart()
+	app = br.Open()
+	stack.Eventually(t, 60*time.Second, "the new version is here", func() bool {
+		_, err := os.Stat(self + ".new")
+		return err == nil && version(app) != ""
+	})
+	time.Sleep(2 * time.Second)
+	if v := version(app); v != "1.0.0" || ran() != "began\n" {
+		t.Fatalf("in the middle of the command it is on %q, and the command wrote %q", v, ran())
+	}
+	if err := os.WriteFile(filepath.Join(m.State, "work", "go"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stack.Eventually(t, 60*time.Second, "box on 1.1.0", func() bool { return version(app) == "1.1.0" })
+	if ran() != "began\nended\n" {
+		t.Errorf("the command wrote %q", ran())
+	}
 }

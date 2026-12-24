@@ -331,6 +331,15 @@ func TestASessionIsResumedFromThisComputersCopy(t *testing.T) {
 	}
 }
 
+// Who starts a session without a text has more to say than a message when the last one is gone, so it has to hear of it.
+func TestASessionThatIsGone(t *testing.T) {
+	t.Parallel()
+	spec := harness.Spec{HomeDir: t.TempDir(), Resume: "cus_never", Call: (&screen{}).call, Env: map[string]string{"ANTHROPIC_API_KEY": "k"}}
+	if _, err := (Adapter{}).Start(t.Context(), spec); err == nil || !strings.Contains(err.Error(), "cus_never") {
+		t.Errorf("it starts with %v", err)
+	}
+}
+
 func TestSendRefusesWhenTooManyMessagesWait(t *testing.T) {
 	t.Parallel()
 	m := newModel(t)

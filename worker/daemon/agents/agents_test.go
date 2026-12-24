@@ -2,14 +2,10 @@ package agents
 
 import (
 	"bytes"
-	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -47,19 +43,13 @@ func refuse(run string, err error) func(*pb.Request) error {
 var isAway = &wire.Error{Code: "unavailable", Message: "it is offline", Reason: "away"}
 
 // The project side hears that a program runs before anything of it, how much a turn used before that it ended, and that
-// the stay is over after everything else. The folder is saved once the end of the turn is known.
+// the stay is over after everything else. The folder is saved once, when the end of the turn is known.
 func TestWhatTheProjectSideHears(t *testing.T) {
 	t.Parallel()
 	for _, how := range []string{"at once", "with the next connection", "once it is back"} {
 		t.Run(how, func(t *testing.T) {
 			t.Parallel()
-			v := newServer(t)
-			y := newStory(t, v, quick, 1)
-			v.all.Store("http", func(r *http.Request) {
-				y.mu.Lock()
-				defer y.mu.Unlock()
-				y.heard = append(y.heard, r.Method+" "+strings.Replace(r.URL.Path, y.runs[0], "<run>", 1))
-			})
+			y := one(t)
 			var kinds sync.Map
 			accepted := make(chan struct{})
 			y.before = func(req *pb.Request) error {
@@ -85,19 +75,13 @@ func TestWhatTheProjectSideHears(t *testing.T) {
 				y.at.connect()
 			}
 			y.settle()
-			saved := "PUT /v1/checkpoints/<run>"
-			eventually(t, "saved", func() bool { return y.count(saved) > 0 }) // a daemon that ends takes its upload with it
 			y.end()
-			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "AgentTool" })
-			if last := y.heard[len(y.heard)-1]; last != "RunFinish" && last != saved {
-				t.Errorf("the last thing is %s", last)
-			}
-			if at := slices.Index(got, saved); at < slices.Index(got, "RunLines the end of a turn") {
-				t.Errorf("the folder is not saved after the end of the turn is known: %q", got)
-			}
-			got = slices.Compact(slices.DeleteFunc(got, func(what string) bool { return what == saved }))
-			if want := []string{"RunAccept", "UsageReport", "RunLines the end of a turn", "RunFinish"}; !slices.Equal(got, want) {
+			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "memory_brief" })
+			if want := []string{"RunAccept", "UsageReport", "RunLines the end of a turn", "PUT of the work", "RunFinish"}; !slices.Equal(slices.Compact(got), want) || y.count("PUT of the work") != 1 {
 				t.Errorf("it hears %q, not %q", got, want)
+			}
+			if last := y.heard[len(y.heard)-1]; last != "RunFinish" {
+				t.Errorf("the last thing is %s", last)
 			}
 			if y.used != "more" {
 				t.Errorf("the last it hears of what was used is %q", y.used)
@@ -432,47 +416,6 @@ func TestAnOldJournalGoes(t *testing.T) {
 	y.end()
 }
 
-// A keeper reaches the broker's push gate through the daemon that is there.
-func TestThePushGate(t *testing.T) {
-	t.Parallel()
-	v := newServer(t)
-	y := newStory(t, v, quick, 1)
-	pushed := make(chan string, 1)
-	v.all.Store("http", func(r *http.Request) {
-		if r.Method == http.MethodPost {
-			b, _ := io.ReadAll(r.Body)
-			pushed <- r.URL.Path + " " + string(b)
-		}
-	})
-	y.say(message("i1", harnesstest.Say("one")))
-	y.settle()
-	for range 2 { // each daemon has it at the same path
-		c := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", gatePath(y.at.dir))
-		}}}
-		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://gate/github.com/o/r.git/git-receive-pack", strings.NewReader("pack"))
-		req.SetBasicAuth("x", "a permit")
-		res, err := c.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = res.Body.Close()
-		if got := <-pushed; got != "/v1/push/o/r/git-receive-pack pack" {
-			t.Errorf("the broker gets %q", got)
-		}
-		y.at.stop(false)
-		// A daemon that is killed leaves it there.
-		if err := os.WriteFile(gatePath(y.at.dir), nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		y.at.boot()
-	}
-	y.end()
-	if path := gatePath("/" + strings.Repeat("a long way/", 20)); len(path) > 100 {
-		t.Errorf("no socket can be at %s", path)
-	}
-}
-
 // Only what an agent did here is on this computer: a daemon that never had one has no journals.
 func TestNoAgentNoJournals(t *testing.T) {
 	t.Parallel()
@@ -489,5 +432,5 @@ func TestNoAgentNoJournals(t *testing.T) {
 	if es, _ := os.ReadDir(c.dir); slices.ContainsFunc(es, func(e os.DirEntry) bool { return strings.HasPrefix(e.Name(), "agents.db") }) {
 		t.Errorf("there is %v", es)
 	}
-	_ = os.RemoveAll(c.dir)
+	_ = os.RemoveAll(y.dir)
 }

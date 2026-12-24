@@ -18,9 +18,9 @@ import (
 // and saved approval rules, and the model lists each harness reported (keys that start with "models:").
 const mirrored = `SELECT key, value FROM settings WHERE key IN ('workspace', 'agents', 'policy.saved') OR key LIKE 'models:%' ORDER BY key`
 
-// snapshot is the mirror as it stands: every computer's row, those settings, and who is connected.
+// snapshot is the mirror as it stands: every computer's row, those settings, who is connected and who stays away.
 func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
-	var machines []any
+	var machines, away []any
 	rows, err := s.pool.Query(ctx, `SELECT to_jsonb(m) FROM machines m ORDER BY id`)
 	if err != nil {
 		return nil, err
@@ -36,10 +36,15 @@ func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
 			rows.Close()
 			return nil, err
 		}
-		// When a computer last spoke changes every few seconds and the project side reads who is connected from
-		// "online" instead: it stays out, so the mirror is sent only when something else changed.
-		delete(row, "last_seen")
 		machines = append(machines, row)
+		since, gone := s.online.AwayFor(row["id"].(string))
+		if !gone {
+			// It changes every few seconds, and the mirror is sent only when something else changed. Of a computer that is
+			// away it says since when.
+			delete(row, "last_seen")
+		} else if since >= s.MoveAfter {
+			away = append(away, row["id"])
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -86,7 +91,7 @@ func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
 		"approval_ttl_ms": float64(p.ApprovalTTL.Milliseconds()), "schedule_jitter_ms": float64(p.ScheduleJitter.Milliseconds()),
 		"schedule_retry_ms": float64(p.ScheduleRetry.Milliseconds()),
 	}
-	return structpb.NewStruct(map[string]any{"machines": machines, "settings": settings, "online": online, "paces": paces})
+	return structpb.NewStruct(map[string]any{"machines": machines, "settings": settings, "online": online, "away": away, "paces": paces})
 }
 
 // Sync sends the mirror to each computer whose project side runs, when it differs from what that computer last

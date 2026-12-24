@@ -18,7 +18,7 @@ func cloned(t *testing.T) string {
 	git(t, origin, "checkout", "-q", "-b", "integration")
 	write(t, filepath.Join(origin, "merged.txt"), "merged work")
 	git(t, origin, "add", ".")
-	git(t, origin, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "merged")
+	git(t, origin, "commit", "-q", "-m", "merged")
 	git(t, origin, "checkout", "-q", "main")
 	return checkout
 }
@@ -36,6 +36,7 @@ func worktree(t *testing.T, checkout, base string) *Place {
 // inFolder makes the folder its thread works in, as a start does before anything else.
 func inFolder(t *testing.T, p *Place) *Place {
 	t.Helper()
+	t.Cleanup(p.Close)
 	if err := p.Folder(t.Context()); err != nil {
 		t.Fatal(err)
 	}

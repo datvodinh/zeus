@@ -42,6 +42,10 @@ import (
 	"example.com/app/worker/daemon/workplace"
 )
 
+// HealthAfter is less than the minute after which the threads of a computer that is away go on somewhere else, so that the
+// last version is back before that when a new one does not connect.
+const HealthAfter = 45 * time.Second
+
 // Config is how this machine runs work.
 type Config struct {
 	// WorkDir holds one folder per thread when the run has no repo.
@@ -139,33 +143,34 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		cfg.SignInLook = time.Minute
 	}
 	if cfg.HealthAfter == 0 {
-		cfg.HealthAfter = time.Minute
+		cfg.HealthAfter = HealthAfter
 	}
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
 	d.settings = d.newSettings()
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
-	d.desks = desktops.New(d.settings.Sidecar, cfg.HostScreenCmd, log, d.Link)
+	d.desks = desktops.New(desktops.Config{Dir: filepath.Join(st.Dir, "desks"), Keep: []string{cfg.Self, "desk", "--dir"}, Sandbox: d.settings.Sidecar, Host: cfg.HostScreenCmd}, log, d.Link)
 	d.mount = d.newMount()
 	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
-	d.places = workplace.New(workplace.Config{
-		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: d.settings.Checkouts, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
-		Sandboxes: func() bool { return len(d.settings.Sidecar()) > 0 }, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
-	}, log, d.logins, d.desks, d.Link)
-	onTurn := func(thread string) { d.editors.TurnChanged(thread) }
-	d.agents = agents.New(agents.Config{Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
-	d.runner = runner.New(runner.Config{IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
 		Clones: filepath.Join(st.Dir, "project", "repos"),
 	}, log, d.Link)
+	d.places = workplace.New(workplace.Config{
+		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: d.settings.Checkouts, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
+		Sandboxes: func() bool { return len(d.settings.Sidecar()) > 0 }, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
+		Coordinator: d.coord,
+	}, log, d.logins, d.desks, d.Link)
+	onTurn := func(thread string) { d.editors.TurnChanged(thread) }
+	d.agents = agents.New(agents.Config{Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
+	d.runner = runner.New(runner.Config{IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
 	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.Call, log)
-	d.host.Kept = func(project string) { d.coord.KeepStandbyClone(d.Life(), d.Call, project) }
+	d.host.Kept = func(project string) { d.coord.KeepClone(project, time.Now()) }
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.host.Assets = keys
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
-	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return len(d.runs()) + d.coord.Count() })
+	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, d.held)
 	d.updater.UnderService = cfg.Service != ""
 	d.remote = d.newRemote()
 	d.snaps = d.newSnapshots()
@@ -179,7 +184,7 @@ func Facts(cfg Config) *pb.Machine {
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
 		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Harnesses: harnessesOf(cfg),
-		Agents: os.Getenv("AGENT_CORE") != "0",
+		AllAgents: os.Getenv("AGENT_CORE") != "0",
 	}
 	for name := range cfg.Repos {
 		m.Repos = append(m.Repos, name)
@@ -223,8 +228,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if d.cfg.Rclone != "off" {
 		go d.mount.Run(ctx)
 	}
-	d.agents.Open(ctx)
 	defer d.agents.Close()
+	if err := d.openAgents(ctx); err != nil && update.OnTrial() {
+		return err // the last version has them again
+	}
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -239,7 +246,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 			if errors.Is(terr, ErrUpdated) || errors.Is(terr, ErrRestart) {
 				return terr
 			}
-			d.agents.Open(ctx)
+			_ = d.openAgents(ctx)
 			if terr != nil {
 				d.log.Error("update", "err", terr)
 			}
@@ -406,7 +413,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	// The broker knows no editor from before this connection.
 	d.editors.StopAll()
 	d.Connected(conn)
-	d.agents.Online()
+	d.online()
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	if d.updater.MarkHealthy() {
 		if gone, err := keystore.Settle(d.st.Dir); err != nil {

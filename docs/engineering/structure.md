@@ -115,9 +115,9 @@ broker/                the broker
 project/               the project side: the work and its records
   threads/     threads, placement, runs, checkpoints
   steps/       a thread's steps, made of what its agent does
-  journals/    the project's copy of its agents' journals, what waits for them and what their calls came to (projects/durable-core)
+  journals/    the project's copy of its agents' journals, what waits for them and what their calls came to
   sessions/    agent sessions: list, send, spawn, wait
-  chat/        messages, the coordinator wake, project rows
+  chat/        messages, the coordinator and what wakes it, project rows
   inbox/       approvals, questions
   schedules/   scheduler
   desktops/    desktops, screens, live view
@@ -140,14 +140,15 @@ worker/
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
     link/          the broker connection every part shares: Call, HTTPClient, Life; linktest/ is a broker for the parts' tests
     workplace/     what an agent has on this computer: its folder, the project's files, sign-in, connections, desktop, tools, brief and checkpoints
-    runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    runner/  runenv/  coordinator/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    desktops/      the desktops here and the real screen; holder/ has an agent's in a process of its own (`daemon desk`)
     doors/         what an agent's program reaches outside its folder: our tools and hooks, git's credentials, the network, its keys and values
-    agents/        the agents of the new core that are here, no project's yet (projects/durable-core): agent/ is an agent's journal and what to do next, disk/ keeps the journals
-    keeper/        has a program of theirs in a process of its own (`daemon keep`), so that no daemon that ends takes it along; apart/ runs a process apart and ends all that it started
+    agents/        the agents that are here, threads' and coordinators': agent/ is an agent's journal and what to do next, disk/ keeps the journals
+    keeper/        has a program of theirs in a process of its own (`daemon keep`), so that no daemon that ends takes it along; apart/ runs a process apart, with a folder and a socket of its own, and ends all that it started
     pushgate/  bucket/  remote/  capture/  snapshots/  settings/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/, harnesstest/ (a made-up harness for tests)
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
-    utils/         hardware/  keystore/  spool/
+    utils/         again/ (tries again what the project side could not answer)  toolname/ (which of our tools a harness calls)  hardware/  keystore/  spool/
   sandbox/             the Python sandbox sidecar (not Go)
 ```
 
@@ -170,7 +171,7 @@ How a feature package is cut out (`schedules` is the model):
 - A feature keeps its own state under its own lock (`models` holds the running model probes, `desktops` who watches and drives each screen; they left `Server`). It may
   import `computers` for the connected computers, never another feature.
 - Column helpers shared by every feature are in `db/pgval`. `e2e/go` is one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
-so the tests for a feature are a folder; helpers more than one feature uses are in `e2e/go/kit`, and `webstack/` serves the web suite.
+so the tests for a feature are a folder; helpers more than one feature uses are in `e2e/go/kit`, and `webstack/` serves the web suite. `real/` drives the agents' own programs and `perf/` measures; both run only when they are asked for.
 
 The packages are in two sides, so that the project side can move to the computer that hosts a project
 and the broker can keep only the control side. The control side is in `broker/`; the project side is the `project`

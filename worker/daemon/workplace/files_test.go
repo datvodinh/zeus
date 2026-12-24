@@ -35,20 +35,18 @@ func read(t *testing.T, path string) string {
 
 func TestFileShaIsTheFilesSha256OrEmptyWhenItCannotBeRead(t *testing.T) {
 	t.Parallel()
-	dir := t.TempDir()
-	write(t, filepath.Join(dir, "a.txt"), "hello")
-	write(t, filepath.Join(dir, "empty"), "")
-	if got := fileSha(filepath.Join(dir, "a.txt")); got != sha("hello") {
-		t.Errorf("fileSha = %q", got)
+	at := t.TempDir()
+	write(t, filepath.Join(at, "a.txt"), "hello")
+	write(t, filepath.Join(at, "sub", "empty"), "")
+	dir, err := os.OpenRoot(at)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got := fileSha(filepath.Join(dir, "empty")); got != sha("") {
-		t.Errorf("fileSha of an empty file = %q", got)
-	}
-	if got := fileSha(filepath.Join(dir, "missing")); got != "" {
-		t.Errorf("fileSha of a missing file = %q", got)
-	}
-	if got := fileSha(dir); got != "" {
-		t.Errorf("fileSha of a folder = %q", got)
+	defer func() { _ = dir.Close() }()
+	for rel, want := range map[string]string{"a.txt": sha("hello"), "sub/empty": sha(""), "missing": "", "sub": "", ".": ""} {
+		if got := fileSha(dir, rel); got != want {
+			t.Errorf("fileSha of %s = %q", rel, got)
+		}
 	}
 }
 

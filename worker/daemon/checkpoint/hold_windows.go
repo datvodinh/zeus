@@ -11,3 +11,9 @@ import (
 func hold(*os.File) bool { return true }
 
 func inherit(*exec.Cmd, *os.File) {}
+
+// unmark removes f. Windows removes no file that is open.
+func unmark(f *os.File) error {
+	_ = f.Close()
+	return os.Remove(f.Name())
+}

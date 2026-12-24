@@ -137,20 +137,16 @@ func TestResolveFollowsUpByKindOfCard(t *testing.T) {
 	ctx := context.Background()
 	far := time.Now().Add(time.Hour)
 	k.card(t, &pb.Approval{Id: "ap_peer", Action: "peer_message", Detail: "hi"}, "peer|x", far)
-	k.card(t, &pb.Approval{Id: "ap_push", Action: "push_branch", Detail: "feature"}, "push|x", far)
 	k.card(t, &pb.Approval{Id: "ap_sched", Action: "schedule", Detail: "Nightly"}, "schedule:sch_9", far)
 	k.card(t, &pb.Approval{Id: "ap_pair", Action: "pair", Machine: "m1"}, "pair|m1", far)
 	k.card(t, &pb.Approval{Id: "ap_pair2", Action: "pair", Machine: "m2"}, "pair|m2", far)
-	for id, decision := range map[string]string{"ap_peer": "allow", "ap_push": "deny", "ap_sched": "allow", "ap_pair": "allow", "ap_pair2": "deny"} {
+	for id, decision := range map[string]string{"ap_peer": "allow", "ap_sched": "allow", "ap_pair": "allow", "ap_pair2": "deny"} {
 		if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: id, Decision: decision, Scope: "always"}); err != nil {
 			t.Fatalf("%s: %v", id, err)
 		}
 	}
 	if c := k.h.called("peer_decided"); len(c) != 1 || c[0] != (call{"peer_decided", "ap_peer", "yes", "always"}) {
 		t.Errorf("peer follow-up = %+v", c)
-	}
-	if c := k.h.called("push_decided"); len(c) != 1 || c[0] != (call{"push_decided", "ap_push", "no", ""}) {
-		t.Errorf("push follow-up = %+v", c)
 	}
 	if c := k.h.called("schedule_decided"); len(c) != 1 || c[0] != (call{"schedule_decided", "schedule:sch_9", "allowed", "Ada|Nightly"}) {
 		t.Errorf("schedule follow-up = %+v", c)

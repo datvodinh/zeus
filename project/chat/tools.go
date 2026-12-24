@@ -10,13 +10,22 @@ import (
 	"example.com/app/project/inbox"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// coordTool executes one coordinator MCP tool for the wake's project, as part of turn t.
-func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.CoordToolCall) (string, error) {
+// caller is the turn that a tool is called in.
+type caller interface {
+	// byPerson: a person's message started it.
+	byPerson() bool
+	// budget counts what it looks at, and refuses a call that it may not make any more.
+	budget(ctx context.Context, call *pb.CoordToolCall) error
+	// replied notes that its reply went out through post_message.
+	replied(ctx context.Context)
+}
+
+// coordTool executes one coordinator MCP tool for the wake's project, as part of turn t, if there is one.
+func (s *Coordinator) coordTool(ctx context.Context, t caller, call *pb.CoordToolCall) (string, error) {
 	project := call.Project
 	if w, err := s.q.GetWake(ctx, call.Wake); err == nil {
 		project = w.ProjectID
@@ -29,8 +38,16 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 	}
 	str := func(k string) string { v, _ := args[k].(string); return v }
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
-	if err := t.budget(call); err != nil {
-		return "", err
+	// A coordinator works in its own project only: any other thread is unknown to it.
+	if id := str("thread"); id != "" {
+		if th, err := s.q.GetThread(ctx, id); err != nil || th.ProjectID != project {
+			return "", wire.Errf("not_found", "no such thread")
+		}
+	}
+	if t != nil {
+		if err := t.budget(ctx, call); err != nil {
+			return "", err
+		}
 	}
 	if call.Tool == "files_write" && len(str("text")) > noteMax {
 		return "", bad("files_write is for short notes, up to 4 KB; start a thread to write a document")
@@ -67,7 +84,7 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 			cm.Artifacts = append(cm.Artifacts, ref)
 		}
 		if t != nil && postIsReply(pointsAtThreads, len(cm.Files)+len(cm.Artifacts)) {
-			t.replied()
+			t.replied(ctx)
 		}
 		ev := s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})
 		return out(map[string]string{"message": ev.Id})
@@ -109,17 +126,14 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 	case "list_projects":
 		return s.listProjects(ctx, project)
 	case "message_project":
-		return s.messageProject(ctx, t, project, str("project"), str("text"))
+		return s.messageProject(ctx, t != nil && t.byPerson(), project, str("project"), str("text"))
 	case "list_threads":
-		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project, Column2: str("state")})
+		st, err := s.now(ctx, project)
 		if err != nil {
 			return "", err
 		}
-		var list []map[string]string
-		for _, t := range ts {
-			list = append(list, map[string]string{"thread": t.ID, "title": t.Title, "state": t.State, "latest": t.Latest})
-		}
-		return out(map[string]any{"threads": list})
+		in := str("state")
+		return out(map[string]any{"threads": slices.DeleteFunc(st.threads, func(t threadNow) bool { return in != "" && t.State != in })})
 	case "read_thread":
 		return s.readThread(ctx, str("thread"), uint64(num(args["since"])))
 	case "request_decision":
@@ -195,11 +209,14 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 		b, _ := jsonOut.Marshal(&pb.Usages{Usages: us})
 		return string(b), nil
 	case "fleet":
-		ms, err := s.host.Machines(ctx)
+		st, err := s.now(ctx, project)
 		if err != nil {
 			return "", err
 		}
-		return outErr(s.Inbox.FleetFor(ctx, project, ms))
+		return out(map[string]any{
+			"machines": st.machines,
+			"how":      "access always: threads run there. once: one thread may. ask: closed to this project; request_machine asks the person, and a thread that fits nowhere else asks by itself.",
+		})
 	case "request_machine":
 		return outErr(s.Inbox.RequestMachines(ctx, project, anyStrings(args["machines"])))
 	case "connections":

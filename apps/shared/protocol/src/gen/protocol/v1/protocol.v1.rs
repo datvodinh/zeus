@@ -1371,9 +1371,12 @@ pub struct Machine {
     /// What you set for it on its page. Unset for a daemon too old to take any.
     #[prost(message, optional, tag="31")]
     pub settings: ::core::option::Option<MachineSettingsState>,
-    /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
+    /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+    #[deprecated]
     #[prost(bool, tag="32")]
     pub agents: bool,
+    #[prost(bool, tag="33")]
+    pub all_agents: bool,
 }
 /// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
 /// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
@@ -4088,14 +4091,25 @@ pub struct AgentStay {
     pub lines: u64,
     #[prost(message, repeated, tag="2")]
     pub items: ::prost::alloc::vec::Vec<AgentItem>,
+    /// Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+    /// tools and nothing else: no files, no shell and no desktop.
+    #[prost(string, tag="3")]
+    pub wake: ::prost::alloc::string::String,
+    /// What a program is told first that has no session to go on with.
+    #[prost(string, tag="4")]
+    pub context: ::prost::alloc::string::String,
+    /// With no lines: a session of the harness on this computer that knows all that was before them.
+    #[prost(string, tag="5")]
+    pub session: ::prost::alloc::string::String,
 }
 /// AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentItem {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-    /// work is over). Empty: a text to read and act on.
+    /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+    /// work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+    /// and act on.
     #[prost(string, tag="2")]
     pub r#do: ::prost::alloc::string::String,
     /// human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
@@ -4109,6 +4123,9 @@ pub struct AgentItem {
     /// do "model": the model from the next turn on.
     #[prost(string, tag="6")]
     pub model: ::prost::alloc::string::String,
+    /// What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+    #[prost(string, tag="7")]
+    pub context: ::prost::alloc::string::String,
 }
 /// AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
 /// computer that has the agent.
@@ -4242,6 +4259,9 @@ pub struct RunFinish {
     pub native_session: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
     pub error: ::prost::alloc::string::String,
+    /// It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+    #[prost(bool, tag="7")]
+    pub no_login: bool,
 }
 /// RunInput delivers your message (or the coordinator's) to a running thread.
 #[derive(Clone, PartialEq, ::prost::Message)]

@@ -80,12 +80,12 @@ func (r *rig) begin(a harness.Adapter, with func(k *keeper)) {
 	with(r.k)
 	go func() {
 		defer close(r.over)
-		if err := r.k.keep(ctx, b); err != nil {
+		if err := r.k.keep(ctx); err != nil {
 			r.t.Error(err)
 		}
 	}()
 	r.t.Cleanup(func() { stop(); <-r.over })
-	soon(r.t, "the keeper", b.answers)
+	soon(r.t, "the keeper", b.Answers)
 }
 
 func soon(t testing.TB, what string, ok func() bool) {

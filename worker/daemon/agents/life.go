@@ -31,20 +31,30 @@ type life struct {
 	looking   bool               // for what is left of the last box
 	preparing context.CancelFunc // another one
 	asks      map[string]context.CancelFunc
-	keeping   bool // what its connections give up to date
-	finished  bool // the project side knows that the stay is over
-	well      bool // it heard something of its program
+	keeping   bool          // what its connections give up to date
+	saving    bool          // its folder
+	fell      bool          // the project side lost lines meanwhile, and maybe the folder
+	breakOff  func()        // ends that when it is for the middle of a turn
+	mid       midway        // what is known of those
+	wanted    try           // the last one at that that there was a reason for
+	known     uint64        // the line that the project side has to have first
+	over      *pb.RunFinish // what the project side is told last
+	finished  bool          // it knows that
+	well      bool          // it heard something of its program
 
 	todo sync.Mutex // for next
 	next []func() error
 	news chan struct{}
 }
 
+// coordinatorRoom is agent.Room for a coordinator.
+const coordinatorRoom = 40_000
+
 // ended is why a program is over when nobody here ended it and it did not end itself.
 const ended = "it was ended from outside"
 
 func (y *stay) life() *life {
-	l := &life{stay: y, news: make(chan struct{}, 1), asks: map[string]context.CancelFunc{}}
+	l := &life{stay: y, news: make(chan struct{}, 1), asks: map[string]context.CancelFunc{}, breakOff: func() {}, mid: midway{last: time.Now()}}
 	l.ctx, l.stop = context.WithCancel(y.ctx)
 	l.post = &post{l: l, news: make(chan struct{}, 1)}
 	y.mu.Lock()
@@ -105,6 +115,9 @@ func (l *life) run() error {
 			}
 			last = now
 		}
+		if err == nil {
+			err = l.saves()
+		}
 		if err != nil {
 			return err
 		}
@@ -157,6 +170,17 @@ func (l *life) begin() error {
 	if after := l.s.cfg.IdleAfter; after != nil {
 		opt.Idle = func() int64 { return after().Milliseconds() }
 	}
+	if l.coordinates() {
+		// It reads no file, and what else it has to know of its project comes with its context.
+		opt.Coordinates, opt.Room, opt.File = true, coordinatorRoom, func(string) string { return "" }
+		if c := l.a.Agent.Context; c != "" {
+			opt.Context = "Project context:\n" + c
+		}
+	}
+	if l.a.Run.Harness == "script" {
+		// Its harness ends it at its time limit (ten minutes without one) and says so.
+		opt.Script, opt.Limits.Step = true, max(opt.Limits.Step, 11*60_000, int64(l.a.TimeoutS+60)*1000)
+	}
 	if here.Run != l.id {
 		return l.first(opt)
 	}
@@ -193,12 +217,15 @@ func (l *life) first(opt *agent.Options) error {
 		return err
 	}
 	l.disk.Begins(row)
-	st := &agent.Stay{ID: l.id, Computer: l.a.Run.Machine, Harness: l.a.Run.Harness, Model: l.a.Run.Model}
+	st := &agent.Stay{ID: l.id, Computer: l.a.Run.Machine, Harness: l.a.Run.Harness, Model: l.a.Run.Model, Session: l.a.Agent.Session}
 	if l.core, err = agent.Begin(l.disk, l, opt, st, past, l.stay.mail()...); err != nil {
 		l.core = nil
 		return err
 	}
-	return l.core.Online()
+	if err := l.core.Online(); err != nil {
+		return err
+	}
+	return l.ends()
 }
 
 // theirs are the lines after one that the project side has.
@@ -430,11 +457,10 @@ func (l *life) Usage(after uint64, u *pb.Usage) {
 	l.post.use(used{after, &pb.UsageReport{Run: l.id, Usage: u}})
 }
 
-// Left tells the project side that the stay is over.
+// Left has the project side told that the stay is over, after its folder is saved (agent.World).
 func (l *life) Left(s *agent.State) {
-	f := &pb.RunFinish{Run: l.id, State: "finished", NativeSession: s.Program.Session}
+	l.over = &pb.RunFinish{Run: l.id, State: "finished", NativeSession: s.Program.Session}
 	if s.Left == agent.Failed {
-		f.State, f.Error = "failed", s.Reason
+		l.over.State, l.over.Error, l.over.NoLogin = "failed", s.Reason, l.noLogin.Load()
 	}
-	l.post.finish(f)
 }

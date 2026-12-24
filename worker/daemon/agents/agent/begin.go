@@ -3,6 +3,8 @@ package agent
 // Stay is a time on one computer, with one harness. The project side makes its id.
 type Stay struct {
 	ID, Computer, Harness, Model string
+	// Session is one of the harness there that knows all that was before the journal, for a stay that begins one.
+	Session string
 }
 
 // Past is the journal that a stay begins with: the first lines here, which the project side has too, and what comes after
@@ -56,6 +58,9 @@ func Begin(d Disk, w World, o *Options, stay *Stay, p *Past, items ...Item) (*Ag
 	if len(p.news) > 0 {
 		line.Fresh = len(p.own) > p.same
 		log = append(p.own[:p.same:p.same], p.news...)
+	}
+	if len(log) == 0 {
+		line.Session = stay.Session
 	}
 	a := open(d, w, o)
 	a.v.Word = true

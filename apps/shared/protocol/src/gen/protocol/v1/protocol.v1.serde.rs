@@ -435,6 +435,9 @@ impl serde::Serialize for AgentItem {
         if !self.model.is_empty() {
             len += 1;
         }
+        if !self.context.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.AgentItem", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -454,6 +457,9 @@ impl serde::Serialize for AgentItem {
         if !self.model.is_empty() {
             struct_ser.serialize_field("model", &self.model)?;
         }
+        if !self.context.is_empty() {
+            struct_ser.serialize_field("context", &self.context)?;
+        }
         struct_ser.end()
     }
 }
@@ -470,6 +476,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
             "text",
             "now",
             "model",
+            "context",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -480,6 +487,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
             Text,
             Now,
             Model,
+            Context,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -508,6 +516,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                             "text" => Ok(GeneratedField::Text),
                             "now" => Ok(GeneratedField::Now),
                             "model" => Ok(GeneratedField::Model),
+                            "context" => Ok(GeneratedField::Context),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -533,6 +542,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                 let mut text__ = None;
                 let mut now__ = None;
                 let mut model__ = None;
+                let mut context__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -571,6 +581,12 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                             }
                             model__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Context => {
+                            if context__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("context"));
+                            }
+                            context__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -583,6 +599,7 @@ impl<'de> serde::Deserialize<'de> for AgentItem {
                     text: text__.unwrap_or_default(),
                     now: now__.unwrap_or_default(),
                     model: model__.unwrap_or_default(),
+                    context: context__.unwrap_or_default(),
                 })
             }
         }
@@ -1216,6 +1233,15 @@ impl serde::Serialize for AgentStay {
         if !self.items.is_empty() {
             len += 1;
         }
+        if !self.wake.is_empty() {
+            len += 1;
+        }
+        if !self.context.is_empty() {
+            len += 1;
+        }
+        if !self.session.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.AgentStay", len)?;
         if self.lines != 0 {
             #[allow(clippy::needless_borrow)]
@@ -1224,6 +1250,15 @@ impl serde::Serialize for AgentStay {
         }
         if !self.items.is_empty() {
             struct_ser.serialize_field("items", &self.items)?;
+        }
+        if !self.wake.is_empty() {
+            struct_ser.serialize_field("wake", &self.wake)?;
+        }
+        if !self.context.is_empty() {
+            struct_ser.serialize_field("context", &self.context)?;
+        }
+        if !self.session.is_empty() {
+            struct_ser.serialize_field("session", &self.session)?;
         }
         struct_ser.end()
     }
@@ -1237,12 +1272,18 @@ impl<'de> serde::Deserialize<'de> for AgentStay {
         const FIELDS: &[&str] = &[
             "lines",
             "items",
+            "wake",
+            "context",
+            "session",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Lines,
             Items,
+            Wake,
+            Context,
+            Session,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -1267,6 +1308,9 @@ impl<'de> serde::Deserialize<'de> for AgentStay {
                         match value {
                             "lines" => Ok(GeneratedField::Lines),
                             "items" => Ok(GeneratedField::Items),
+                            "wake" => Ok(GeneratedField::Wake),
+                            "context" => Ok(GeneratedField::Context),
+                            "session" => Ok(GeneratedField::Session),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -1288,6 +1332,9 @@ impl<'de> serde::Deserialize<'de> for AgentStay {
             {
                 let mut lines__ = None;
                 let mut items__ = None;
+                let mut wake__ = None;
+                let mut context__ = None;
+                let mut session__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Lines => {
@@ -1304,6 +1351,24 @@ impl<'de> serde::Deserialize<'de> for AgentStay {
                             }
                             items__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Wake => {
+                            if wake__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("wake"));
+                            }
+                            wake__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Context => {
+                            if context__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("context"));
+                            }
+                            context__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Session => {
+                            if session__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("session"));
+                            }
+                            session__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -1312,6 +1377,9 @@ impl<'de> serde::Deserialize<'de> for AgentStay {
                 Ok(AgentStay {
                     lines: lines__.unwrap_or_default(),
                     items: items__.unwrap_or_default(),
+                    wake: wake__.unwrap_or_default(),
+                    context: context__.unwrap_or_default(),
+                    session: session__.unwrap_or_default(),
                 })
             }
         }
@@ -22281,6 +22349,9 @@ impl serde::Serialize for Machine {
         if self.agents {
             len += 1;
         }
+        if self.all_agents {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Machine", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -22379,6 +22450,9 @@ impl serde::Serialize for Machine {
         if self.agents {
             struct_ser.serialize_field("agents", &self.agents)?;
         }
+        if self.all_agents {
+            struct_ser.serialize_field("allAgents", &self.all_agents)?;
+        }
         struct_ser.end()
     }
 }
@@ -22427,6 +22501,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "setup",
             "settings",
             "agents",
+            "all_agents",
+            "allAgents",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -22462,6 +22538,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Setup,
             Settings,
             Agents,
+            AllAgents,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -22515,6 +22592,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "setup" => Ok(GeneratedField::Setup),
                             "settings" => Ok(GeneratedField::Settings),
                             "agents" => Ok(GeneratedField::Agents),
+                            "allAgents" | "all_agents" => Ok(GeneratedField::AllAgents),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -22565,6 +22643,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut setup__ = None;
                 let mut settings__ = None;
                 let mut agents__ = None;
+                let mut all_agents__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -22757,6 +22836,12 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             agents__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::AllAgents => {
+                            if all_agents__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("allAgents"));
+                            }
+                            all_agents__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -22794,6 +22879,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     setup: setup__.unwrap_or_default(),
                     settings: settings__,
                     agents: agents__.unwrap_or_default(),
+                    all_agents: all_agents__.unwrap_or_default(),
                 })
             }
         }
@@ -40132,6 +40218,9 @@ impl serde::Serialize for RunFinish {
         if !self.error.is_empty() {
             len += 1;
         }
+        if self.no_login {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.RunFinish", len)?;
         if !self.run.is_empty() {
             struct_ser.serialize_field("run", &self.run)?;
@@ -40151,6 +40240,9 @@ impl serde::Serialize for RunFinish {
         if !self.error.is_empty() {
             struct_ser.serialize_field("error", &self.error)?;
         }
+        if self.no_login {
+            struct_ser.serialize_field("noLogin", &self.no_login)?;
+        }
         struct_ser.end()
     }
 }
@@ -40168,6 +40260,8 @@ impl<'de> serde::Deserialize<'de> for RunFinish {
             "native_session",
             "nativeSession",
             "error",
+            "no_login",
+            "noLogin",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -40178,6 +40272,7 @@ impl<'de> serde::Deserialize<'de> for RunFinish {
             Outputs,
             NativeSession,
             Error,
+            NoLogin,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -40206,6 +40301,7 @@ impl<'de> serde::Deserialize<'de> for RunFinish {
                             "outputs" => Ok(GeneratedField::Outputs),
                             "nativeSession" | "native_session" => Ok(GeneratedField::NativeSession),
                             "error" => Ok(GeneratedField::Error),
+                            "noLogin" | "no_login" => Ok(GeneratedField::NoLogin),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -40231,6 +40327,7 @@ impl<'de> serde::Deserialize<'de> for RunFinish {
                 let mut outputs__ = None;
                 let mut native_session__ = None;
                 let mut error__ = None;
+                let mut no_login__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Run => {
@@ -40269,6 +40366,12 @@ impl<'de> serde::Deserialize<'de> for RunFinish {
                             }
                             error__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::NoLogin => {
+                            if no_login__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("noLogin"));
+                            }
+                            no_login__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -40281,6 +40384,7 @@ impl<'de> serde::Deserialize<'de> for RunFinish {
                     outputs: outputs__.unwrap_or_default(),
                     native_session: native_session__.unwrap_or_default(),
                     error: error__.unwrap_or_default(),
+                    no_login: no_login__.unwrap_or_default(),
                 })
             }
         }

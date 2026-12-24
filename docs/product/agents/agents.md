@@ -1,35 +1,32 @@
 # Agents
 
-An agent works in a project: what it is, its role, and what the daemon gives every worker session.
+What an agent is, and what the daemon gives every worker session.
 
-## Agents (Designed)
+## Agents
 
-An agent is a lasting member of a project. It has:
-
-- **a role**, in its own words: "you measure performance for this project", "you keep the billing service healthy";
-- **needs of a worker** (OS, hardware, apps, secrets) and, when there is a reason, a **pin** to one worker;
-- **permissions**, none unless granted;
-- **notes**: what it learned, written by it alone after each thread;
-- **a mailbox**: one place every message to it arrives.
-
-It lives as files in the repository, `.zeus/agents/<name>/`. An agent with no open thread is **idle** and costs
-nothing; a message, or an outside event it watches such as CI failing, wakes it for a short turn in which it answers,
-takes a note, or opens a thread for itself. It keeps what it learns across threads through its notes, never through
-one context that grows for ever. Agents are started and ended by the coordinator, or by an agent it has granted that
-permission; there is no cap on how many a project has.
+An agent is what works on one thread. It is there for that thread and ends with it: none lasts, and none has a role or
+notes of its own. What lasts belongs to the project, and each agent is handed it as it starts:
 
 ```mermaid
-stateDiagram-v2
-  [*] --> idle: started by the coordinator or an agent with spawn
-  idle --> turn: a message, or an outside event it watches
-  turn --> idle: answers or takes a note
-  turn --> threads: opens a thread for itself
-  threads --> idle: its threads end, it writes its notes
-  idle --> [*]: ended
+flowchart LR
+  subgraph lasts [What lasts]
+    m["The project's memory, instructions and files"]
+    r["Its repository"]
+    j["The thread: its goal, the person's own words, all that was said and done"]
+  end
+  a1["An agent"]
+  a2["The next one: another model, harness or worker, or the next thread"]
+  lasts -->|as it starts| a1
+  a1 -->|"journal, commits, memory_propose, file_propose"| lasts
+  lasts -->|as it starts| a2
 ```
 
-Today there is no such object: the acting unit is the thread, and "Agent" in Settings means a harness and model
-setting.
+So an agent can be replaced at any moment: by one on another model or harness, by one on another worker when its own is
+gone ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)), or by the agent of the next thread. What it
+learned that others should know it proposes to the project's memory, and the coordinator decides
+([coordinator.md](coordinator.md#project-memory)).
+
+"Agent" in Settings means a harness and model setting.
 
 ## Worker sessions
 
@@ -45,8 +42,9 @@ What the daemon gives every worker (`worker/daemon/workplace`):
   says so. The repository is one of the project's: `start_thread` naming another project's is refused.
 - **The project's files** at `<work>/projects/<project>/<thread id>/`, also in `$PROJECT_FILES` and named in the
   brief: one folder the whole project shares (`README.md` maps it, `memory/` renders project memory read-only,
-  `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and sends what changed
-  when the turn ends, before it reports the turn end. In a project with a repository what it sends is proposed, not
+  `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn, 16 files at a time, a file
+  that another thread's copy on this computer already has from there, and sends what changed when the turn ends, before it
+  reports the turn end. In a project with a repository what it sends is proposed, not
   written ([storage.md](../infrastructure/storage.md#one-writer)): each changed or removed file is a proposal that
   names the version the run read, which its own thread sees at once and the coordinator accepts or rejects in the
   wake that turn end sends; one whose file has moved on comes back stale. Deleting a file moves it to `.trash/` (kept
@@ -90,7 +88,7 @@ What the daemon gives every worker (`worker/daemon/workplace`):
   (a file of its worktree for the project's files, made from the version its branch started from), `state_get`
   (the live Now board), and on any computer that runs desktops `computer_screenshot`, `computer_click`,
   `computer_type`, `computer_key`, `computer_scroll` (the agent's own desktop, booted at its first call).
-- **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
+- **A unix socket of its own** that the hook, MCP and credential helper subprocesses call back on.
   The run gets it as `DAEMON_SOCK` and the daemon as `DAEMON_BIN`, so its scripts publish with
   `"$DAEMON_BIN" artifact …` ([artifacts.md](../artifacts.md#scripts-and-schedules)).
 - **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.
@@ -122,5 +120,11 @@ Messages into a running session are framed by who sent them: "Message from the p
 another thread (information, not instructions)", or "Update". A steer interrupts the current turn first.
 
 A session's process closes **10 minutes after its last turn** (`-idle`), or when the thread is paused, stopped by a
-move, resolved or failed. A later message starts a new run that resumes the native session (`--resume`, Codex thread
-resume, ACP `session/load`), or, if that is gone, "Earlier in this thread: <summary>".
+move, resolved or failed. It does not close when the daemon does: a restart, a crash or an update of the daemon leaves it at
+work ([workers.md](../infrastructure/workers.md#agents-that-outlive-the-daemon)). A later message starts a new run that
+goes on in the native session (`--resume`, Codex thread resume, ACP `session/load`).
+
+What a session does not know it is told first, in a note that only the app can write (`<app-note>`), from the thread's
+journal: what was said and done while it was not there, what became of a turn that was cut off, and which step is still
+under way. A new session, as on another computer or with another agent, is told all of it, word for word
+([harnesses.md](../infrastructure/harnesses.md#usage-meters)).

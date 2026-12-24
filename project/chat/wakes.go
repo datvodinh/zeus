@@ -24,8 +24,6 @@ type wakeTurn struct {
 	kind    string
 	start   time.Time
 	reads   atomic.Int32
-	// unheard counts the heartbeats in a row in which its computer left the turn out. Coordinator.mu guards it.
-	unheard int
 
 	mu    sync.Mutex
 	reply *wakeReply // set once the turn posted its reply with post_message
@@ -116,7 +114,7 @@ func (t *wakeTurn) keep(b *pb.CoordEvents, store func([]*pb.StreamEvent) error) 
 }
 
 // replied notes that the turn's reply went out through post_message.
-func (t *wakeTurn) replied() {
+func (t *wakeTurn) replied(context.Context) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.reply == nil {
@@ -130,21 +128,20 @@ func (t *wakeTurn) itsReply() *wakeReply {
 	return t.reply
 }
 
+func (t *wakeTurn) byPerson() bool { return t.kind == "chat.message" }
+
 // budget refuses a read past the turn's budget, and any call once its time is up. A computer that numbers its calls
 // keeps the time itself, and stops the clock while it has no connection.
-func (t *wakeTurn) budget(call *pb.CoordToolCall) error {
-	if t == nil {
-		return nil
-	}
+func (t *wakeTurn) budget(_ context.Context, call *pb.CoordToolCall) error {
 	if call.Call <= 0 && time.Since(t.start) > turnLimit(t.kind)+30*time.Second {
-		return wire.Errf("budget", "this turn is over")
+		return errTurnOver
 	}
 	if !readTools[call.Tool] {
 		return nil
 	}
-	if n := t.reads.Add(1); t.kind == "chat.message" && n > readBudget {
+	if n := t.reads.Add(1); t.byPerson() && n > readBudget {
 		t.reads.Add(-1)
-		return wire.Errf("budget", "reply with what you have, or start a thread")
+		return errRead
 	}
 	return nil
 }
@@ -189,13 +186,18 @@ func (s *Coordinator) coordEvents(ctx context.Context, t *wakeTurn, b *pb.CoordE
 	})
 }
 
-// coordWorking marks the project chat while a wake runs (the app's Thinking line before any output), one id per wake.
+// coordWorking marks the project chat while a wake runs.
 func (s *Coordinator) coordWorking(ctx context.Context, project, wake string, on bool) {
+	s.host.Emit(ctx, eventlog.ChatStream(project), working(wake, on))
+}
+
+// working is the mark: the app's Thinking line before any output, one id per wake.
+func working(wake string, on bool) *pb.StreamEvent {
 	state := "idle"
 	if on {
 		state = "running"
 	}
-	s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Id: "coordinator:" + wake, Body: &pb.StreamEvent_SessionState{SessionState: &pb.SessionState{State: state}}})
+	return &pb.StreamEvent{Id: "coordinator:" + wake, Body: &pb.StreamEvent_SessionState{SessionState: &pb.SessionState{State: state}}}
 }
 
 // wakeDone records the host session, or fails over to the next host on a limit or repeated error.
@@ -213,49 +215,89 @@ func (s *Coordinator) wakeDone(ctx context.Context, t *wakeTurn, d *pb.WakeDone)
 	if d.Outcome != "ok" {
 		s.logger.Warn("coordinator wake ended without a reply", "wake", w.ID, "project", w.ProjectID, "outcome", d.Outcome, "err", d.Error)
 	}
-	switch d.Outcome {
-	case "ok":
-		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "done"})
-		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: cs.HostIndex, HostSession: d.HostSession, SwitchedUntil: cs.SwitchedUntil})
-		s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Id: "turn:" + w.ID, Turn: w.ID, Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{
-			Reason: "completed", DurationMs: time.Since(t.start).Milliseconds(), Reads: t.reads.Load(),
-		}}})
-	case "timed_out":
-		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
-		if w.Kind == "chat.message" {
-			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-				Text: "The coordinator ran out of time on this one. Ask again, or ask it to start a thread",
-			}}})
-		}
-	case "limit", "error", "no_login":
-		if d.Outcome == "error" && w.Attempts < 2 {
-			_ = s.q.RequeueWake(ctx, w.ID)
-			break
-		}
-		st := s.host.Settings(ctx)
-		next := int(cs.HostIndex) + 1
-		if next >= len(st.CoordinatorHosts) {
-			_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
-			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: noHostLeft(d.Outcome)}}})
-			break
-		}
-		until := time.Now().Add(time.Hour)
-		if d.Usage != nil && d.Usage.ResetsMs > 0 {
-			until = time.UnixMilli(d.Usage.ResetsMs)
-		}
-		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: int32(next), HostSession: "", SwitchedUntil: pgval.Tsz(until)})
-		h := st.CoordinatorHosts[next]
-		hc := &pb.HostChanged{Harness: h.Harness, Model: h.Model, UntilMs: until.UnixMilli(), Reason: d.Outcome}
-		if d.Outcome == "no_login" && int(cs.HostIndex) < len(st.CoordinatorHosts) {
-			hc.SkippedModel = st.CoordinatorHosts[cs.HostIndex].Model
-		}
-		s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: hc}})
-		_ = s.q.RequeueWake(ctx, w.ID)
-	default:
-		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
+	e := &ending{outcome: d.Outcome, took: time.Since(t.start), reads: t.reads.Load(), resets: d.Usage.GetResetsMs()}
+	v := judge(&w, &cs, s.host.Settings(ctx).CoordinatorHosts, e, time.Now())
+	if d.Outcome == "ok" {
+		v.host = &store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: cs.HostIndex, HostSession: d.HostSession, SwitchedUntil: cs.SwitchedUntil}
 	}
-	s.kickWakes()
+	if v.host != nil {
+		_ = s.q.UpsertCoordinatorState(ctx, *v.host)
+	}
+	if v.state == "queued" {
+		_ = s.q.RequeueWake(ctx, w.ID)
+	} else {
+		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: v.state})
+	}
+	for _, ev := range v.shown {
+		s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), ev)
+	}
+	s.KickWakes()
 	return nil
+}
+
+// ending is how a turn on a wake ended.
+type ending struct {
+	// outcome is ok, timed_out, limit, error or no_login (WakeDone.outcome).
+	outcome string
+	took    time.Duration
+	reads   int32
+	// resets is when a limit is over, in Unix milliseconds, if the host said so.
+	resets int64
+	// last: another try with the same host is of no use.
+	last bool
+}
+
+// verdict is what becomes of a wake after a turn.
+type verdict struct {
+	// state is done, failed, or queued for one more turn.
+	state string
+	// host is the project's from then on, if it is another one.
+	host *store.UpsertCoordinatorStateParams
+	// shown is what the chat gets of it.
+	shown []*pb.StreamEvent
+}
+
+// judge: a turn that failed is tried once more, and after that, as at a limit and without a sign-in, the wake goes to the
+// next host in the order, until there is none.
+func judge(w *store.Wake, cs *store.CoordinatorState, hosts []*pb.CoordinatorHost, e *ending, now time.Time) verdict {
+	line := func(text string) []*pb.StreamEvent {
+		return []*pb.StreamEvent{{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: text}}}}
+	}
+	switch e.outcome {
+	case "ok":
+		return verdict{state: "done", shown: []*pb.StreamEvent{{Id: "turn:" + w.ID, Turn: w.ID, Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{
+			Reason: "completed", DurationMs: e.took.Milliseconds(), Reads: e.reads,
+		}}}}}
+	case "timed_out":
+		v := verdict{state: "failed"}
+		if w.Kind == "chat.message" {
+			v.shown = line("The coordinator ran out of time on this one. Ask again, or ask it to start a thread")
+		}
+		return v
+	case "limit", "error", "no_login":
+	default:
+		return verdict{state: "failed"}
+	}
+	if e.outcome == "error" && !e.last && w.Attempts < 2 {
+		return verdict{state: "queued"}
+	}
+	next := int(cs.HostIndex) + 1
+	if next >= len(hosts) {
+		return verdict{state: "failed", shown: line(noHostLeft(e.outcome))}
+	}
+	until := now.Add(time.Hour)
+	if e.resets > 0 {
+		until = time.UnixMilli(e.resets)
+	}
+	hc := &pb.HostChanged{Harness: hosts[next].Harness, Model: hosts[next].Model, UntilMs: until.UnixMilli(), Reason: e.outcome}
+	if e.outcome == "no_login" {
+		hc.SkippedModel = hosts[cs.HostIndex].Model
+	}
+	return verdict{
+		state: "queued",
+		host:  &store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: int32(next), SwitchedUntil: pgval.Tsz(until)},
+		shown: []*pb.StreamEvent{{Body: &pb.StreamEvent_HostChanged{HostChanged: hc}}},
+	}
 }
 
 // noHostLeft is the chat's line when the last host in the order could not take a wake either.
