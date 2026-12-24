@@ -97,7 +97,7 @@ flowchart LR
 ```
 
 1. **Define, at the desk.** The user sets out the project: what it is for, how the work is structured, the plan and
-   its checklist. They ask the coordinator in the project chat; it answers at once, plans, and posts a live card for
+   its checklist. They ask the coordinator in the project chat; it answers at once, plans, and shows a live row for
    each thread it starts.
 2. **Read and decide, at the desk.** Early threads often return a design, a comparison or a plan rather than code.
    The user reads them in full, diagrams included, and decides; the decisions go back into the chat and the

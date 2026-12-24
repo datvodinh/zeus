@@ -128,9 +128,9 @@ in it, in the round face, with who asks above it. The box comes back when it is 
 
 ### The plan
 
-A thread with a plan says how far it is in its title's line ("2 of 5"). Pressing the title opens the plan over the
-page, which dims behind it: one glass card with a line for each step. Done has a tick and quieter words, the step in
-hand has the project's Mochi at it, what is to come has an empty ring. A thread at rest shows every step done.
+A thread with a plan says how far it is in its title ("2/5"). Pressing the title opens the plan over the page, which
+dims behind it: one glass card with a line for each step. Done has a tick and quieter words, the step in hand has the
+project's Mochi at it, what is to come has an empty ring. A thread at rest shows every step done.
 
 ## Inbox parts
 

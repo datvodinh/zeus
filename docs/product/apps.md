@@ -362,8 +362,9 @@ run. Four things: the face, the name, the code and where it runs.
 - **Start Project** sends `project.create` and opens the new chat. A refusal stays on the page in words: "R belongs to
   another project", "R already exists. Pick it under Code, or use another name.", "The GitHub App can’t push to R",
   "This broker has no GitHub App".
-- With no GitHub App the page says so and gives the owner Create GitHub App, and the command for whoever runs the
-  broker (`mise run configure --github-app`).
+- With no GitHub App the page says so and shows whoever runs the broker the command
+  (`mise run configure --github-app`); on the web the owner also has Create the GitHub App. An App that is not on an
+  account yet offers Install on GitHub.
 
 ## Machines
 
@@ -397,8 +398,8 @@ run. Four things: the face, the name, the code and where it runs.
 
 **Add a Machine** (`AddMachineSheet`, `Pairing.swift`) shows one command for Mac, Linux or Windows. When a machine
 runs it, the same sheet becomes the machine: its name, its code to compare with what it printed, the agents it has,
-each on until you switch it off, and "Runs threads". Add asks for your passkey (`machine.decide`); the machine also
-stands in the Inbox until you decide.
+each on until you switch it off, and "Runs threads". Yes, Add It asks for your passkey (`machine.decide`); the machine
+also stands in the Inbox until you decide.
 
 ## Agents
 
@@ -612,8 +613,9 @@ targets need iOS 26 and macOS 26, and bundle ids come from `product.json` (`bund
   app's defaults with no prompt (the tests build unsigned, so there is no keychain). See
   [infrastructure/identity.md](infrastructure/identity.md#owner-sign-in).
 - **Push:** the app registers its APNs token per signed-in session (`device.register`); sign-out removes it. A push
-  carries the project's name, what is asked and the thread's title. It has Don’t Allow and Allow for every step but a
-  capability node's call, which opens the app.
+  carries the project's name, a word for what waits ("Question", "Run a command") and the thread's title, never the
+  question or the command. A step of a run has Don’t Allow and Allow, which need the device unlocked; everything else
+  opens the app ([infrastructure/security.md](infrastructure/security.md#pushes-and-widgets)).
 - **The Lock Screen, the Dynamic Island and widgets** (`Widgets`, `Services/Glances`, `Shared/Sources/Glance`): the
   app writes a snapshot (projects' looks, titles, questions and counts, never the cookie) to the App Group
   `group.<bundle prefix>.shared`. A Live Activity follows a thread that asks or works, or one you follow from its
@@ -633,7 +635,7 @@ outside the app once you keep it, and an object put in the bucket folder by hand
 ([storage.md](infrastructure/storage.md#one-writer)). Git is such a project's history: `file.versions`, `file.restore`
 and `conflict.resolve` are refused, and a delete removes the file for good. A project with no repository keeps the
 folder as below, with kept versions, what was deleted and conflict copies. The apps' pages follow the project: in one
-with a repository a file's menu has no Versions, its title only renames it, and All Files has no Recently deleted.
+with a repository a file's menu has no Versions, its title only renames it, and All Files has no Recently Deleted.
 
 Each project's files (the folder every run gets, [agents/agents.md](agents/agents.md#worker-sessions)) are open to the
 apps too. Code: `project/files` (`app.go`, `http.go`).

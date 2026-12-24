@@ -95,7 +95,7 @@ sequenceDiagram
   D->>B: PairJoin {code, Ed25519 public key, facts}
   B-->>D: Challenge {nonce}
   D->>B: PairProve {signature over nonce}
-  B->>You: Inbox "approve this computer" (15 min), setup_code.updated at each stage
+  B->>You: Inbox "Does linux-02 show this code?" (15 min), setup_code.updated at each stage
   You->>B: approve
   B-->>D: PairResult {machine id, client cert (24 h), CA}
   Note over D,B: every later connect
@@ -125,16 +125,17 @@ sequenceDiagram
   machine trusts.
 - Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
   reconnect (it must still prove the key) and get a new one.
-- While it waits, `daemon pair` prints the machine's fingerprint ("Fingerprint K7QF 2MXD 9RTA": the first 60 bits
-  of the SHA-256 of its public key in Crockford base32, `common.MachineFingerprint`), and the pair card and the
-  computer in Machines show the same one (`Approval.fingerprint`, `Machine.fingerprint`, computed from
-  `machines.public_key`), with "Approve only if the computer you set up prints the same". A leaked setup code used
-  first gives a card whose fingerprint differs from the one your computer printed.
-- You approve a new machine either on its Inbox card or from Machines (`machine.decide approve`); both need step-up
-  and answer `forbidden` with reason `passkey` without it, before anything is decided, so the card stays pending
-  and the apps confirm and send once more. Only a machine that is waiting for you (`pending`) or already in can be approved: one whose pairing socket
-  closed before your answer (the wait ran out or its command stopped) is `expired`, its card resolved, and approving
-  it is refused until it proves its key again with a new code (`broker/pkg/fleet/pairstate.go`).
+- While it waits, `daemon pair` prints the machine's fingerprint ("Fingerprint K7QF 2MXD 9RTA": the first 60 bits of
+  the SHA-256 of its public key in Crockford base32, `common.MachineFingerprint`), and the Inbox, Add a Machine and
+  the machine's page show the same one (`Approval.fingerprint`, `Machine.fingerprint`, computed from
+  `machines.public_key`) under "Does it show this code?". A leaked setup code used first gives a card whose
+  fingerprint differs from the one your computer printed.
+- You approve a new machine in the Inbox, in Add a Machine or on its page (`machine.decide approve`); all need step-up
+  and answer `forbidden` with reason `passkey` without it, before anything is decided, so the card stays pending and
+  the apps confirm and send once more. Only a machine that is waiting for you (`pending`) or already in can be
+  approved: one whose pairing socket closed before your answer (the wait ran out or its command stopped) is `expired`,
+  its card resolved, and approving it is refused until it proves its key again with a new code
+  (`broker/pkg/fleet/pairstate.go`).
 - The setup code carries the pairing's progress for the app that made it (`setup_codes.state`, `failure`,
   `machine_id`): each stage and refusal is recorded only forward, and the event that tells the apps names the code by
   an id, never by the code itself. What the daemon is told is unchanged.

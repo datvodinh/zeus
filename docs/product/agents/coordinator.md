@@ -46,9 +46,9 @@ and retract an artifact when you ask.
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read a stored
 secret (it sees a connection's description and variable names, never a value), touch a repository's files or run
 commands (its host runs with its own tools off; it reaches only the project's files folder, through `files_*`, for
-short notes), make or change an artifact (only worker threads publish them, [artifacts.md](../artifacts.md); it
-starts a thread for one), or delete a schedule (yours only). An agent schedule it creates that names no connection is active at
-once and shows in the chat with Pause; one that runs a script or names a connection waits for you in the Inbox
+short notes), make or change an artifact (only worker threads publish them, [artifacts.md](../artifacts.md); it starts
+a thread for one), or delete a schedule (yours only). An agent schedule it creates that names no connection is active
+at once, and you can pause it in the Agenda; one that runs a script or names a connection waits for you in the Inbox
 ([schedules.md](schedules.md#schedules)).
 
 ## Wakes
@@ -92,7 +92,7 @@ sequenceDiagram
   participant H as Host harness
   B->>C: Wake {id, attempt, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
   C->>C: open a localhost MCP endpoint with a one-wake token
-  B->>B: session_state running (the chat shows the three dots)
+  B->>B: session_state running (Mochi is at work in the chat's last line)
   C->>H: start (resume the host session if the same host is still in use)
   par live output
     H-->>C: thought, text, tool_call
@@ -209,8 +209,9 @@ in its own retelling or one the broker left alone that should still know, and st
 the change alters the plan. With nothing left it ends without text.
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
-queued again, so the apps can show the coordinator at work (the three dots, never the word "Thinking")
-before any output arrives (contract v1.23).
+queued again, so the apps can show the coordinator at work before any output arrives: the project's Mochi in the
+chat's last line, with a word for what it does
+([Mochi in a line](../design/design_system/04_components_and_assets.md#mochi-in-a-line), contract v1.23).
 
 ## Tools
 
@@ -242,7 +243,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `files_review` | `show`, `accept` or `reject` (with a `note`) the files threads proposed (`ids`, separated by spaces): `show` gives a diff against the current version; an accepted one is written and committed; one made from a version the file has moved on from comes back `stale` with its text, and nothing is written; one the thread replaced with a later offer answers `replaced`, with the new id in its note |
 | `usage`, `fleet` | Usage meters; your computers and how the project stands with each (`access`: `always`, `once` or `ask`). One the project may use has its role, OS, apps, online state and activity, and where set its description, labels and hardware; one it must ask for has only its name, OS and online state |
 | `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) when it names some, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets`, that a person allows it once for the thread, and that the run reads the values while its transcript shows them redacted |
-| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); an agent schedule naming no connection is active at once, shown in the chat with Pause; a script, or one naming a connection, waits for you in the Inbox |
+| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); an agent schedule naming no connection is active at once and stands in the Agenda, with Pause; a script, or one naming a connection, waits for you in the Inbox |
 
 ### Coordinators messaging each other
 

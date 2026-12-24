@@ -138,7 +138,7 @@ git, storage, secrets, sandboxes).
 | Thread | Agent | One request with a deliverable; in the design addressed to an agent, from a requester | Until its goal is met |
 | Run | Both | A thread executing on one worker: one harness process. At most one live a thread | One process |
 | Worker | Infra | A paired server or desktop that stays on, running the daemon, with a role: `computer`, `code`, `capability` or `coordinator` | Until you remove it |
-| Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in Settings today | Configuration |
+| Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in the apps today | Configuration |
 | Inbox | Both | Everything that needs you, from every project | Always |
 
 ## What reaches you

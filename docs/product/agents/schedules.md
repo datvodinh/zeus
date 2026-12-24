@@ -29,15 +29,14 @@ flowchart TD
   missed["missed: a fire time the catch-up policy drops"]
 ```
 
-- A schedule you make or change in an app is active at once. One the coordinator makes or changes shows in the
-  project chat (`schedule.created` on `chat:<project>`), where you can pause it, and is active at once when it is an
-  agent schedule naming no connection; a script schedule, or one naming a connection, waits for you
-  (`pending_approval`, no next run, `run_now` refused) with a card in the Inbox that says what it runs and which
-  connections it uses ([single-writer](../../projects/finished/single-writer/README.md), D3). Approve and it is active (and
-  its connections reach its runs, as you allowed them); Deny and it is paused. A decision counts only while the
-  schedule still says what its card showed: a newer change has a card of its own, and the older one goes. Saving it
-  in an app, pausing or deleting it takes its card away too. An update keeps a paused schedule paused. Only you can
-  delete one.
+- A schedule you make or change in an app is active at once. One the coordinator makes or changes stands in the Agenda
+  and in its project's Schedules, where you can pause it, and is active at once when it is an agent schedule naming no
+  connection; a script schedule, or one naming a connection, waits for you (`pending_approval`, no next run, `run_now`
+  refused) with a card in the Inbox that says what it runs and which connections it uses
+  ([single-writer](../../projects/finished/single-writer/README.md), D3). Allow and it is active (and its connections
+  reach its runs, as you allowed them); Don’t Allow and it is paused. A decision counts only while the schedule still
+  says what its card showed: a newer change has a card of its own, and the older one goes. Saving it in an app,
+  pausing or deleting it takes its card away too. An update keeps a paused schedule paused. Only you can delete one.
 - A schedule is a file in the project's repository, `.zeus/schedules/<name>.yaml`, following its row
   (`project/schedules/files.go`): a change made in an app or by the coordinator writes the file, and nothing is read
   back from git. A schedule file changed on the branch outside the app is held for you
@@ -54,11 +53,11 @@ flowchart TD
   [approvals.md](approvals.md#approvals-and-policy)) is refused at once, with a line in the run's log and no card.
 - Run states: `queued`, `running`, `succeeded`, `failed`, `timed_out` (exit 124), `missed`, `skipped`. Script output
   is the run's log in the schedule's history; agent runs link to their thread. Events go on `schedules:<project>`.
-- `schedule.list` with no project lists every project's schedules (the Schedules tab): the broker's own and those of
-  each computer that holds projects (`Routed.everywhere`). Each listed schedule
-  carries its last 14 runs newest first, without logs (`recent`, for the run history bars and the agenda), and its
-  fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it
-  was paused (`paused_ms`, kept across edits, cleared on resume).
+- `schedule.list` with no project lists every project's schedules (the [Agenda](../apps.md#schedules)): the broker's
+  own and those of each computer that holds projects (`Routed.everywhere`). Each listed schedule carries its last 14
+  runs newest first, without logs (`recent`, for the Agenda and the marks on a schedule's page), and its fire times
+  over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it was paused
+  (`paused_ms`, kept across edits, cleared on resume).
 
 ## Scripts
 

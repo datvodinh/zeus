@@ -17,9 +17,10 @@ A thread whose needs say `kind: computer` runs on a machine with role `computer`
 Either way, each computer action is checked by policy first, for every harness: a click or key states its intent, the
 daemon waits while you are driving, reads the label under it from the desktop (the sidecar's `label_at` and
 `focused_label`: AT-SPI names, else OCR with the computer's `tesseract`), and asks as `cu_action:send`, `buy` or
-`delete` when the intent or the label says so, else as `cu_action` ([approvals.md](../agents/approvals.md#approvals-and-policy)). Then it
-acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip and a
-`step` with the agent's reason and that screenshot for the thread's steps list ([threads.md](../agents/threads.md#steps)).
+`delete` when the intent or the label says so, else as `cu_action`
+([approvals.md](../agents/approvals.md#approvals-and-policy)). Then it acts, waits 300 ms, takes a screenshot (JPEG,
+max width 1280) and records a `cu_step` event, the words beside the live picture, and a `step` with the agent's reason
+and that screenshot for the thread's steps list ([threads.md](../agents/threads.md#steps)).
 
 ### Desktops and their lifecycle
 
@@ -153,17 +154,17 @@ backend (`HostBackend` in `worker/sandbox`) reads the X display with `XGetImage`
 (`python-xlib`); characters missing from the keymap are typed through a spare keycode. It starts nothing and closes
 nothing: your session stays as it is, and paste types the text. It has no shell.
 
-Two switches in Machines > computer > Screen, both off by default and kept in the machine's facts:
+Two switches on the machine's page, both off by default and kept in the machine's facts:
 
-- **Show Real Screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
-  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey or, in the
-  Apple apps, Face ID with the device key (step-up in the last 2 minutes, reason `passkey`); turning it off needs
-  nothing, hands the screen back, closes it and turns agents off too.
-- **Let Agents Use It** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread placed
-  on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it, else its
-  own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins alone. The
-  run keeps the screen until it ends; turning agents off takes it back at once (the agent's next computer call is
-  refused) without closing the screen.
+- **Control its screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
+  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey or, in the Apple
+  apps, Face ID with the device key (step-up in the last 2 minutes, reason `passkey`); turning it off needs nothing,
+  hands the screen back, closes it and turns agents off too.
+- **Agents use it too** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread
+  placed on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it,
+  else its own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins
+  alone. The run keeps the screen until it ends; turning agents off takes it back at once (the agent's next computer
+  call is refused) without closing the screen.
 
 Taking control of the real screen needs your passkey too. While a run has it, `run:<run>` names the real screen: the
 broker watches, drives and relays frames for `host:<machine>` and sends them to whoever watches by the run.
