@@ -217,6 +217,7 @@ struct MachineDetailScreen: View {
                     Cell("Fingerprint", value: m.fingerprint, mono: true).accessibilityIdentifier("machine-fingerprint")
                 }
             }
+            WorkerSettings(machine: m.id)
             MachineSignIns(machine: m.id)
             MachineHardware(machine: m.id)
             if !m.hostedProjects.isEmpty {

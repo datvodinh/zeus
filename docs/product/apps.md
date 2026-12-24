@@ -811,7 +811,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   page has a "Signed in" group with that line and the plan's Used meter with its reset time, then Model. There is no
   Sign In, Sign Out or API key in the app: a sign-in is made on the worker itself. Add Agent and an agent's page show
   the same line (`agent-signed-in`). A coordinator host shows "No worker is signed in to \<agent\>" when the broker
-  flags it `noLogin`. A machine's details page has a "Signed in" group (`Features/Machines/MachineSignIns.swift`):
+  flags it `noLogin`. A machine's details page has the Settings and Checkouts groups of the web's worker page
+  (`Features/Machines/Settings/`): a change that needs it asks for Face ID or the passkey at once, VS Code's license
+  is a dialog, and Add Checkout an alert with the path. Then a "Signed in" group (`Features/Machines/MachineSignIns.swift`):
   each agent with "Subscription · account · plan", "API key", "Not signed in" or "Not known until it runs". After
   it, a Hardware group (`Features/Machines/MachineHardware.swift`, the web's): Processor with its cores, Graphics,
   then Processor Load, Memory and Disk as meters while the machine is online ("61% of 64 GB", "600 GB free of
