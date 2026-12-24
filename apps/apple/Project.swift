@@ -136,7 +136,7 @@ let project = Project(
                 "UIAppFonts": ["JetBrainsMonoNL-Medium.ttf"],
                 "NSExtension": ["NSExtensionPointIdentifier": "com.apple.widgetkit-extension"],
             ]),
-            sources: ["Widgets/Sources/**"],
+            sources: ["Widgets/Sources/**", "App/Sources/Intents/**"],
             resources: ["Widgets/Resources/**", "App/Resources/Fonts/JetBrainsMonoNL-Medium.ttf"],
             entitlements: .dictionary([
                 "com.apple.security.application-groups": [.string(appGroup)],

@@ -6,7 +6,7 @@ import SwiftUI
 @main
 struct MainApp: App {
     @State private var model: AppModel
-    @State private var nav = Nav()
+    @State private var nav: Nav
     @State private var away = false
     @Environment(\.scenePhase) private var phase
     #if os(iOS)
@@ -21,7 +21,12 @@ struct MainApp: App {
             _ = KeyboardWatch.shared
             TextScale.shared.scale = Sizes.of(AppLayout.of(mac: false, phone: UIDevice.current.userInterfaceIdiom == .phone, compactWidth: false))
         #endif
-        _model = State(initialValue: AppModel())
+        let model = AppModel()
+        let nav = Nav()
+        _model = State(initialValue: model)
+        _nav = State(initialValue: nav)
+        Push.shared.model = model
+        Push.shared.nav = nav
     }
 
     var body: some Scene {
@@ -53,8 +58,6 @@ struct MainApp: App {
     private var enrolls: Bool { model.authState?.signedIn == true && model.authState?.deviceKey != true }
 
     private func start() async {
-        Push.shared.model = model
-        Push.shared.nav = nav
         model.onSignOut = {
             GlanceWriter.shared.stop()
             #if os(iOS)
