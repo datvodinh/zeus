@@ -46,7 +46,8 @@ public nonisolated struct Protocol_V1_ProjectCreate: Sendable {
 
   public var color: String = String()
 
-  /// A key from design/avatars.json; empty: the broker picks one (contract 18).
+  /// A look, <hat>.<color> or <hat>.<color>.<item> from design/avatars.json; empty: the broker picks one
+  /// (contract 18).
   public var avatar: String = String()
 
   /// The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
@@ -89,7 +90,7 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
 
   public var color: String = String()
 
-  /// Empty keeps the current avatar.
+  /// A look as in ProjectCreate; empty keeps the current one.
   public var avatar: String = String()
 
   /// Empty keeps the current computer. Another one starts a new host session there.

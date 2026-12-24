@@ -156,8 +156,7 @@ type Project struct {
 	Color string `protobuf:"bytes,12,opt,name=color,proto3" json:"color,omitempty"`
 	// Threads with a turn running now, for the sidebar spinner.
 	ActiveThreads int32 `protobuf:"varint,13,opt,name=active_threads,json=activeThreads,proto3" json:"active_threads,omitempty"`
-	// The look of the project's Glass: <hat>.<color> or <hat>.<color>.<item>, keys from design/avatars.json
-	// (contract 18). Assigned at creation.
+	// Its Glass: <hat>.<color>[.<item>], keys from design/avatars.json (contract 18). Assigned at creation.
 	Avatar string `protobuf:"bytes,14,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	// The latest post in the project chat, as plain text (at most 140 characters).
 	LastMessage *LastMessage `protobuf:"bytes,15,opt,name=last_message,json=lastMessage,proto3" json:"last_message,omitempty"`
@@ -2151,14 +2150,12 @@ func (x *Usage) GetWindows() []*UsageWindow {
 	return nil
 }
 
-// UsageWindow is how much of one limit of a subscription is used.
+// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
 type UsageWindow struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// session | week
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// 0..1
-	Utilization   float64 `protobuf:"fixed64,2,opt,name=utilization,proto3" json:"utilization,omitempty"`
-	ResetsMs      int64   `protobuf:"varint,3,opt,name=resets_ms,json=resetsMs,proto3" json:"resets_ms,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Utilization   float64                `protobuf:"fixed64,2,opt,name=utilization,proto3" json:"utilization,omitempty"`
+	ResetsMs      int64                  `protobuf:"varint,3,opt,name=resets_ms,json=resetsMs,proto3" json:"resets_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

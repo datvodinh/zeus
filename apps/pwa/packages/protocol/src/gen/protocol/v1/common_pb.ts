@@ -170,8 +170,7 @@ export type Project = Message<"protocol.v1.Project"> & {
   activeThreads: number;
 
   /**
-   * The look of the project's Glass: <hat>.<color> or <hat>.<color>.<item>, keys from design/avatars.json
-   * (contract 18). Assigned at creation.
+   * Its Glass: <hat>.<color>[.<item>], keys from design/avatars.json (contract 18). Assigned at creation.
    *
    * @generated from field: string avatar = 14;
    */
@@ -1319,21 +1318,17 @@ export const UsageSchema: GenMessage<Usage> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 17);
 
 /**
- * UsageWindow is how much of one limit of a subscription is used.
+ * UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
  *
  * @generated from message protocol.v1.UsageWindow
  */
 export type UsageWindow = Message<"protocol.v1.UsageWindow"> & {
   /**
-   * session | week
-   *
    * @generated from field: string name = 1;
    */
   name: string;
 
   /**
-   * 0..1
-   *
    * @generated from field: double utilization = 2;
    */
   utilization: number;

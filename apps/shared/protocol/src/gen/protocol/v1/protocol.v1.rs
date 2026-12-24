@@ -1126,8 +1126,7 @@ pub struct Project {
     /// Threads with a turn running now, for the sidebar spinner.
     #[prost(int32, tag="13")]
     pub active_threads: i32,
-    /// The look of the project's Glass: <hat>.<color> or <hat>.<color>.<item>, keys from design/avatars.json
-    /// (contract 18). Assigned at creation.
+    /// Its Glass: <hat>.<color>\[.<item>\], keys from design/avatars.json (contract 18). Assigned at creation.
     #[prost(string, tag="14")]
     pub avatar: ::prost::alloc::string::String,
     /// The latest post in the project chat, as plain text (at most 140 characters).
@@ -1582,13 +1581,11 @@ pub struct Usage {
     #[prost(message, repeated, tag="11")]
     pub windows: ::prost::alloc::vec::Vec<UsageWindow>,
 }
-/// UsageWindow is how much of one limit of a subscription is used.
+/// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UsageWindow {
-    /// session | week
     #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
-    /// 0..1
     #[prost(double, tag="2")]
     pub utilization: f64,
     #[prost(int64, tag="3")]

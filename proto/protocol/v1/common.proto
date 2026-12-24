@@ -57,8 +57,7 @@ message Project {
   string color = 12;
   // Threads with a turn running now, for the sidebar spinner.
   int32 active_threads = 13;
-  // The look of the project's Glass: <hat>.<color> or <hat>.<color>.<item>, keys from design/avatars.json
-  // (contract 18). Assigned at creation.
+  // Its Glass: <hat>.<color>[.<item>], keys from design/avatars.json (contract 18). Assigned at creation.
   string avatar = 14;
   // The latest post in the project chat, as plain text (at most 140 characters).
   LastMessage last_message = 15;
@@ -368,11 +367,9 @@ message Usage {
   repeated UsageWindow windows = 11;
 }
 
-// UsageWindow is how much of one limit of a subscription is used.
+// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
 message UsageWindow {
-  // session | week
   string name = 1;
-  // 0..1
   double utilization = 2;
   int64 resets_ms = 3;
 }
