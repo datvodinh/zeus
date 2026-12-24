@@ -13,6 +13,7 @@ struct Ask: View {
     var who = ""
     var look: Look?
     var at = ""
+    var opens: (() -> Void)?
     var takesKeys = true
     var tuck: (() -> Void)?
     var undone: (@MainActor () -> Void)?
@@ -48,7 +49,7 @@ struct Ask: View {
         return VStack(alignment: .leading, spacing: 0) {
             AskWords(
                 question: Fmt.nice(item.prompt), look: look, who: who, step: q.items.count > 1 ? "\(now + 1) of \(q.items.count)" : "", at: at,
-                tucks: tuck != nil
+                tucks: tuck != nil, opens: opens
             ) {
                 if let machine { MachineLine(machine: machine) }
             }

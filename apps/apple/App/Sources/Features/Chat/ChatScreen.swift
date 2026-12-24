@@ -80,7 +80,7 @@ struct ChatScreen: View {
         let name = p?.name ?? ""
         return BarName(
             name: name, look: model.look(project), mood: p?.mood, label: inbox == nil ? "\(name), settings" : "Open \(name)", id: "project-name-capsule",
-            project: inbox == nil ? project : nil)
+            project: inbox == nil ? project : nil, back: inbox?.back)
     }
 
     private func now(_ chat: ChatView, _ facts: ChatFacts, _ posts: [Outbox.Item]) -> Now {

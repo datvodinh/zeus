@@ -18,6 +18,7 @@ struct BarName {
     var menu: AnyView?
     var field: AnyView?
     var beside: [AnyView] = []
+    var width: CGFloat?
 }
 
 struct CloseButton: View {

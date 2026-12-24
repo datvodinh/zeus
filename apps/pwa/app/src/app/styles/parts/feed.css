@@ -324,3 +324,12 @@ button.quietline {
 [data-desk] .told {
   padding: 9px 14px 12px;
 }
+:is(.askcard, .asks) .told {
+  margin-bottom: 10px;
+  padding: 11px 15px;
+  border-radius: var(--r-in);
+  background: var(--well);
+}
+[data-desk] :is(.askcard, .asks) .told {
+  padding: 8px 14px;
+}

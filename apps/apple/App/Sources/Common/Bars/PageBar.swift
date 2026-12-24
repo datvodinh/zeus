@@ -19,21 +19,9 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationTitle(place == .panel ? "" : title.plain && says ? "Connecting" : title.name)
+            .navigationTitle(title.plain && says ? "Connecting" : title.name)
             .inlineTitle()
             .modifier(OwnBack(on: title.back != nil || closes))
-            .safeAreaBar(edge: .top, spacing: 0) {
-                if place == .panel {
-                    HStack(spacing: 2) {
-                        BarTitle(title: title, place: place, action: opens, line: line)
-                        Spacer(minLength: 8)
-                        ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
-                        buttons.buttonStyle(.plain)
-                    }
-                    .padding(.horizontal, 10)
-                    .frame(height: Kit.pick(52, pad: 52, mac: 48))
-                }
-            }
             .overlay(alignment: .top) { if connecting, place == .page { Color.clear.frame(width: 1, height: 1).region("offline") } }
             .toolbar { items }
     }
@@ -50,9 +38,11 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     @ToolbarContentBuilder private var items: some ToolbarContent {
         if place == .page, Kit.wide {
-            ToolbarItem(placement: .navigation) { BarTitle(title: title, place: place, action: opens, line: line) }
-                .sharedBackgroundVisibility(.hidden)
-            DeskBarCenter()
+            ToolbarItem(placement: .navigation) {
+                BarTitle(title: title, place: place, action: opens, line: line).frame(width: title.width, alignment: .leading)
+            }
+            .sharedBackgroundVisibility(.hidden)
+            if title.width == nil { DeskBarCenter() }
             beside
             if hasButtons { ToolbarItem(placement: .primaryAction) { buttons } }
         } else if place == .page {
@@ -62,7 +52,17 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             }
             beside
             if hasButtons { ToolbarItem(placement: .primaryAction) { buttons } }
-        } else if place == .pane {
+        } else if place == .panel {
+            if let back = title.back {
+                ToolbarItem(placement: .navigation) {
+                    Button(action: back) { Image(systemName: "chevron.left") }.accessibilityLabel("Back").accessibilityIdentifier("pane-back")
+                }
+            }
+            ToolbarItem(placement: .navigation) { BarTitle(title: title, place: place, action: opens, line: line) }
+                .sharedBackgroundVisibility(.hidden)
+            DeskBarCenter()
+            if hasButtons { ToolbarItem(placement: .primaryAction) { buttons } }
+        } else {
             PaneItems(
                 back: back, hasButtons: hasButtons, title: BarTitle(title: title, place: place, action: opens, line: line), beside: title.beside,
                 buttons: buttons)

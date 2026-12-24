@@ -26,11 +26,12 @@ struct AskWords<Line: View>: View {
     private let step: String
     private let at: String
     private let tucks: Bool
+    private let opens: (() -> Void)?
     private let line: Line
 
     init(
         question: String, look: Look? = nil, who: String = "", reason: String = "", step: String = "", at: String = "", tucks: Bool = false,
-        @ViewBuilder line: () -> Line = { EmptyView() }
+        opens: (() -> Void)? = nil, @ViewBuilder line: () -> Line = { EmptyView() }
     ) {
         self.question = question
         self.look = look
@@ -39,6 +40,7 @@ struct AskWords<Line: View>: View {
         self.step = step
         self.at = at
         self.tucks = tucks
+        self.opens = opens
         self.line = line()
     }
 
@@ -70,7 +72,16 @@ struct AskWords<Line: View>: View {
     private var from: some View {
         HStack(spacing: Kit.pick(8, pad: 8, mac: 7)) {
             if let look { Face(look, size: Kit.pick(26, pad: 26, mac: 20)) }
-            Text(who).lineLimit(1).foregroundStyle(Theme.text2).frame(maxWidth: .infinity, alignment: .leading)
+            Group {
+                if let opens {
+                    Button(who, action: opens).buttonStyle(.press).accessibilityIdentifier("item-from")
+                } else {
+                    Text(who)
+                }
+            }
+            .lineLimit(1)
+            .foregroundStyle(Theme.text2)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if !step.isEmpty { Text(step).monospacedDigit().foregroundStyle(Theme.text3).accessibilityIdentifier("question-step") }
             if !at.isEmpty { Text(at).monospacedDigit().foregroundStyle(Theme.text3) }
         }
@@ -167,6 +178,9 @@ struct AskHint: View {
 }
 
 struct AskPair: View {
+    var no = "Don\u{2019}t Allow"
+    var yes = "Allow"
+    var ids = (no: "question-option", yes: "question-option")
     var narrow = false
     var keys = false
     let pick: (Int) -> Void
@@ -176,19 +190,19 @@ struct AskPair: View {
         Button {
             pick(AnswerRules.no)
         } label: {
-            words("Don\u{2019}t Allow", hints ? "\u{2318}\u{232B}" : "")
+            words(no, hints ? "\u{2318}\u{232B}" : "")
         }
         .buttonStyle(.quiet.wide)
         .modifier(PadKey(key: .delete))
-        .accessibilityIdentifier("question-option")
+        .accessibilityIdentifier(ids.no)
         Button {
             pick(AnswerRules.yes)
         } label: {
-            words("Allow", hints ? "\u{2318}\u{21A9}" : "")
+            words(yes, hints ? "\u{2318}\u{21A9}" : "")
         }
         .buttonStyle(.main.wide)
         .modifier(PadKey(key: .return))
-        .accessibilityIdentifier("question-option")
+        .accessibilityIdentifier(ids.yes)
     }
 
     private func words(_ label: String, _ hint: String) -> some View {

@@ -103,7 +103,7 @@ struct ThreadScreen: View {
         if details, Kit.wide { return BarName(name: "Details", back: { nav.threadDetails = nil }) }
         return BarName(
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
-            id: "thread-capsule")
+            id: "thread-capsule", back: inbox?.back)
     }
 
     @ViewBuilder private func line(_ tv: ThreadView) -> some View {
