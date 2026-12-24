@@ -67,8 +67,10 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		if t.State == state && t.Reason == d.Reason && t.Fix == d.Fix {
 			return
 		}
-		// What it waits for may have come before it was among the threads that wait, so it looks again.
-		if t = s.set(ctx, store.SetThreadStateParams{ID: t.ID, State: state, Reason: d.Reason, Fix: d.Fix, InTurn: pgtype.Bool{Valid: true}}); t.State == state {
+		waits := store.SetThreadStateParams{ID: t.ID, State: state, Reason: d.Reason, Fix: d.Fix, InTurn: pgtype.Bool{Valid: true}}
+		if t, err = s.q.SetThreadState(ctx, waits); err == nil {
+			s.EmitState(ctx, t)
+			// What it waits for may have come before it was among the threads that wait, so it looks again.
 			s.place(ctx, t, avoid, resumePrompt)
 		}
 		return

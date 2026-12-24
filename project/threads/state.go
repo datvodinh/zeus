@@ -22,21 +22,8 @@ import (
 // rests: nothing goes on by itself in a thread in this state.
 func rests(state string) bool { return state == "paused" || state == "done" || state == "failed" }
 
-// SetState moves a thread for a person, or for the one who places its runs.
-func (s *Hub) SetState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return s.set(ctx, store.SetThreadStateParams{ID: id, State: state, Reason: reason, Fix: fix, InTurn: pgtype.Bool{Valid: rests(state)}})
-}
-
-func (s *Hub) set(ctx context.Context, p store.SetThreadStateParams) store.Thread {
-	t, err := s.q.SetThreadState(ctx, p)
-	if err == nil {
-		s.EmitState(ctx, t)
-	}
-	return t
-}
-
-// Move is SetState for what comes of a thread's agent. One that was paused or resolved meanwhile stays as it is, and
-// false comes back with it.
+// Move says what comes of a thread's agent. A thread that was paused or resolved meanwhile stays as it is, and false comes
+// back with it.
 func (s *Hub) Move(ctx context.Context, id, state, reason, fix string) (store.Thread, bool) {
 	t, err := s.q.MoveThread(ctx, store.MoveThreadParams{ID: id, State: state, Reason: reason, Fix: fix, InTurn: pgtype.Bool{Valid: rests(state)}})
 	if err != nil {

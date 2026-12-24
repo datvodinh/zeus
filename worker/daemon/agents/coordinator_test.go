@@ -56,7 +56,7 @@ func TestACoordinatorWithNoSignIn(t *testing.T) {
 	y.say(message("i1", harnesstest.Say("one")))
 	y.settle()
 	y.end()
-	if want := "could not start gemini-cli: No Gemini key on this computer: set GEMINI_API_KEY in the daemon's environment"; y.failed != want || !none {
+	if want := "could not start gemini-cli: No Gemini key on this machine: set GEMINI_API_KEY in the daemon's environment"; y.failed != want || !none {
 		t.Errorf("it failed with %q, and it is for the sign-in: %v", y.failed, none)
 	}
 }

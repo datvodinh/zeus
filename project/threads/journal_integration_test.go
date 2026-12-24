@@ -406,7 +406,7 @@ func TestAStayThatCannotBeginFailsTheThread(t *testing.T) {
 	}
 	for c.hear() {
 	}
-	w.side.Hub.SetState(w.ctx, th, "needs_you", "", "")
+	w.side.Hub.Move(w.ctx, th, "needs_you", "", "")
 	c.leave("nobody signed in")
 	c.post(100, true)
 	if th := w.thread(th); th.State != "failed" || len(c.l.assigned()) != 2 {

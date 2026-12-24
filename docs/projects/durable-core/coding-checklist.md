@@ -146,5 +146,6 @@ Left out, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harn
       2026-12-24. For scripts, the computer-use loop, desktops and what the coordinator sees:
       `docs/product/agents/{coordinator,schedules,desktops}.md`,
       `docs/product/infrastructure/{protocol,workers,updates,placement}.md` and the rest. 2026-12-25.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap: why a turn of OpenCode or Codex failed. P9.5 is
+      the one step that is left. 2026-12-25.
 - [ ] F.3 Moved to `finished/`, row added. After P9.5.

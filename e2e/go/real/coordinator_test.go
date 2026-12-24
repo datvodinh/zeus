@@ -11,10 +11,14 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// said are the coordinator's messages, those with all of these words.
-func (l *lab) said(words ...string) (all []string) {
+// said are the coordinator's messages after a person's, those with all of these words.
+func (l *lab) said(after string, words ...string) (all []string) {
 	f := kit.Fold(l.app.Events("chat:" + l.project))
-	for _, k := range f.Order {
+	at := slices.Index(f.Order, after)
+	if at < 0 {
+		return nil
+	}
+	for _, k := range f.Order[at:] {
 		m := f.Items[k].GetChatMessage()
 		if m != nil && m.Author == "coordinator" && !slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(m.Text, w) }) {
 			all = append(all, m.Text)
@@ -26,13 +30,12 @@ func (l *lab) said(words ...string) (all []string) {
 // tells asks the coordinator, does something meanwhile, and waits for a message with all of these words.
 func (l *lab) tells(what, ask string, meanwhile func(), words ...string) {
 	l.t.Helper()
-	before, all := len(l.said(words...)), len(l.said())
-	l.app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: l.project, Text: ask}})
+	asked := l.app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: l.project, Text: ask}}).GetAccepted().GetId()
 	if meanwhile != nil {
 		meanwhile()
 	}
-	stack.Eventually(l.t, 5*time.Minute, what, func() bool { return len(l.said(words...)) > before })
-	l.note("%s: %q", what, l.said()[all:])
+	stack.Eventually(l.t, 5*time.Minute, what, func() bool { return len(l.said(asked, words...)) > 0 })
+	l.note("%s: %q", what, l.said(asked))
 }
 
 func (l *lab) runsOn(a agent) {
