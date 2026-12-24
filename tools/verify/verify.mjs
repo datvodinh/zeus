@@ -92,8 +92,8 @@ export function pushed(stdin) {
 const minutes = (ms) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${(ms / 60_000).toFixed(1)} min`);
 
 // Both end-to-end suites with a contract change also have to drive every operation of the spec.
-export function stepsOf(lanes) {
-  const both = lanes.includes("proto") && E2E.every((l) => lanes.includes(l));
+export function stepsOf(lanes, touched) {
+  const both = touched.includes("proto") && E2E.every((l) => lanes.includes(l));
   return HERE.filter((l) => lanes.includes(l)).map((lane) => {
     if (both && lane === "e2e-go") return [lane, [...OPENAPI, SANDBOX]];
     if (both && lane === "e2e-web") return [lane, []];
@@ -191,7 +191,7 @@ export function verify(root, args, commit = git(root, "rev-parse", "HEAD")) {
   console.log(`verify: ${todo.join(", ")}`);
   const failed = [];
   let at = 0;
-  for (const [lane, steps] of stepsOf(todo)) {
+  for (const [lane, steps] of stepsOf(todo, touched)) {
     // The end-to-end suites are the slow part: not worth their time while something quicker is broken.
     if (E2E.includes(lane) && failed.length > 0) {
       failed.push(lane);

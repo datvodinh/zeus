@@ -131,13 +131,13 @@ test("--list runs nothing, and a lane by name runs whatever changed", () => {
 });
 
 test("a contract change runs both end-to-end suites at once, under the OpenAPI check", () => {
-  const steps = new Map(stepsOf(["e2e-web", "proto", "e2e-go"]));
+  const steps = new Map(stepsOf(["e2e-web", "e2e-go"], ["proto", "e2e-go", "e2e-web"]));
   assert.deepEqual(
     steps.get("e2e-go").map(([, command]) => command),
     ["mise run e2e:openapi", "tools/verify/sandbox.sh"],
   );
   assert.deepEqual(steps.get("e2e-web"), []);
-  assert.equal(new Map(stepsOf(["proto", "e2e-web"])).get("e2e-web").length, 1);
+  assert.equal(new Map(stepsOf(["e2e-web"], ["proto", "e2e-go", "e2e-web"])).get("e2e-web").length, 1);
 });
 
 test("a push of a tag or of a deleted branch carries no commit to test", () => {
