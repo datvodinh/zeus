@@ -221,10 +221,10 @@ message Machine {
   repeated SetupItem setup = 30;
   // What you set for it on its page. Unset for a daemon too old to take any.
   MachineSettingsState settings = 31;
-  // Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
-  bool agents = 32;
-  // It does so for every agent (v1.98): the coordinators of its projects (AgentStay.wake), scheduled scripts and the
-  // computer-use agent too.
+  // Said by daemons that keep journals too, but know less of them than an agent is told since v1.98.
+  reserved 32;
+  reserved "agents";
+  // Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay.
   bool all_agents = 33;
 }
 

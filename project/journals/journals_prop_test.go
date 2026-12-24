@@ -157,9 +157,9 @@ func (b *book) write() {
 	if err != nil {
 		b.Fatal(err)
 	}
-	fresh := had.News(append(batch, &pb.AgentLine{N: next.N + 2}))
-	if len(fresh) != int(next.N-b.is.N) {
-		b.Fatalf("%d of %d lines are new", len(fresh), next.N-b.is.N)
+	fresh, err := b.s.News(bg, had, append(batch, &pb.AgentLine{N: next.N + 2}))
+	if err != nil || len(fresh) != int(next.N-b.is.N) {
+		b.Fatalf("%d of %d lines are new: %v", len(fresh), next.N-b.is.N, err)
 	}
 	if len(fresh) == 0 {
 		return
@@ -190,7 +190,7 @@ func (b *book) twice() {
 	}
 	last := proto.CloneOf(b.lines[len(b.lines)-1])
 	batch := append(slices.Clone(b.lines[rapid.IntRange(0, len(b.lines)-1).Draw(b.T, "from"):len(b.lines)-1]), last, &pb.AgentLine{N: b.is.N + 1, Run: "new"})
-	if err := b.s.Fits(bg, &b.is, batch); err != nil {
+	if _, err := b.s.News(bg, &b.is, batch); err != nil {
 		b.Fatalf("the lines that are here do not fit: %v", err)
 	}
 	if rapid.Bool().Draw(b.T, "of another run") {
@@ -199,7 +199,7 @@ func (b *book) twice() {
 		last.Body = []byte("another")
 	}
 	we := &wire.Error{}
-	if err := b.s.Fits(bg, &b.is, batch); !errors.As(err, &we) || we.Code != "conflict" {
+	if _, err := b.s.News(bg, &b.is, batch); !errors.As(err, &we) || we.Code != "conflict" {
 		b.Fatalf("another line %d fits: %v", last.N, err)
 	}
 }

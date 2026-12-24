@@ -45,7 +45,7 @@ type Config struct {
 	Assets func(project string) string
 	// Stage puts a file an agent left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
 	// the bucket as p of project for thread: its name there and its size.
-	Stage func(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error)
+	Stage func(ctx context.Context, project, thread string, dir *os.Root, p, sum string) (key string, size int64, err error)
 	// Coordinator has what a project's coordinator needs here (coordinator.go).
 	Coordinator *coordinator.Service
 	// Beat is another in tests (again.Beat).
@@ -90,6 +90,8 @@ func (d *Places) httpClient() (*http.Client, string, error) { return d.link.HTTP
 
 // Stream is where an agent's work is shown.
 type Stream struct {
+	// There asks the project side for a word about the run: what it answers over the link says that it is there.
+	There func(ctx context.Context) error
 	// Tell adds something to it that is done here, as a step on the agent's desktop.
 	Tell func(ev *pb.StreamEvent)
 	// Settle waits a moment until the broker has what is in it: what a tool then posts comes after.

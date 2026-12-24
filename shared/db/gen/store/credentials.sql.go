@@ -159,23 +159,6 @@ func (q *Queries) KeepCredentialValues(ctx context.Context, arg KeepCredentialVa
 	return err
 }
 
-const leaseRevoked = `-- name: LeaseRevoked :one
-SELECT count(*)::int FROM leases WHERE run_id = $1 AND revoked_at IS NOT NULL AND kind = $2 AND name = $3
-`
-
-type LeaseRevokedParams struct {
-	RunID string
-	Kind  string
-	Name  string
-}
-
-func (q *Queries) LeaseRevoked(ctx context.Context, arg LeaseRevokedParams) (int32, error) {
-	row := q.db.QueryRow(ctx, leaseRevoked, arg.RunID, arg.Kind, arg.Name)
-	var column_1 int32
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const listConnectionUses = `-- name: ListConnectionUses :many
 SELECT name, thread_id, schedule_id, project_id, project_name, title, since FROM connection_uses ORDER BY since
 `
@@ -532,15 +515,6 @@ func (q *Queries) RevokeLeases(ctx context.Context, arg RevokeLeasesParams) ([]s
 		return nil, err
 	}
 	return items, nil
-}
-
-const revokeRunLeases = `-- name: RevokeRunLeases :exec
-UPDATE leases SET revoked_at = now() WHERE run_id = $1 AND revoked_at IS NULL
-`
-
-func (q *Queries) RevokeRunLeases(ctx context.Context, runID string) error {
-	_, err := q.db.Exec(ctx, revokeRunLeases, runID)
-	return err
 }
 
 const revokeThreadLeases = `-- name: RevokeThreadLeases :many

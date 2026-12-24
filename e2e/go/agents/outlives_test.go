@@ -30,8 +30,6 @@ func newDurable(t *testing.T, o stack.MachineOpts) *durable {
 	return newDurableFor(t, time.Minute, o)
 }
 
-const theNewCore = "AGENT_CORE=1"
-
 // room lets as many of these tests run beside each other as the test Postgres has connections for.
 var room = make(chan struct{}, 4)
 
@@ -48,9 +46,9 @@ func newDurableWith(t *testing.T, broker stack.Options, o stack.MachineOpts) *du
 	t.Cleanup(func() { <-room })
 	b := stack.StartBroker(t, broker)
 	br, app := b.Owner()
-	home := b.StartCoordinator(kit.CoordStart, theNewCore) // before the project, which is on the core that it has then
+	home := b.StartCoordinator(kit.CoordStart, stack.NewCore) // before the project, which is on the core that it has then
 	pr := kit.NewProject(t, app, "Durable")
-	o.Name, o.Role, o.ExtraEnv = "box", "code", append(o.ExtraEnv, theNewCore)
+	o.Name, o.Role, o.ExtraEnv = "box", "code", append(o.ExtraEnv, stack.NewCore)
 	return &durable{t: t, b: b, br: br, app: app, project: pr.Id, home: home, box: b.Pair(app, o)}
 }
 

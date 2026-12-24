@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"testing"
 
 	"example.com/app/shared/common"
+	"example.com/app/shared/common/toolsock"
 )
 
 // mainVar makes the test binary the daemon command itself: main runs with the arguments it was given.
@@ -90,23 +92,39 @@ func TestRunFailsOnACommandsFileItCannotRead(t *testing.T) {
 	}
 }
 
-func TestHookDeniesWhenTheSessionSocketIsUnreachable(t *testing.T) {
+func TestHookDeniesWithoutAnAnswer(t *testing.T) {
 	t.Parallel()
-	out, _, code := daemonCmd(t, `{"tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, "hook", "-sock", filepath.Join(t.TempDir(), "none.sock"))
-	if code != 0 {
-		t.Fatalf("hook exited %d", code)
+	dir, err := os.MkdirTemp("", "hook")
+	if err != nil {
+		t.Fatal(err)
 	}
-	var res struct {
-		H struct {
-			Decision string `json:"permissionDecision"`
-			Reason   string `json:"permissionDecisionReason"`
-		} `json:"hookSpecificOutput"`
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	sock := func(name string, says toolsock.Response) string {
+		s, err := toolsock.Listen(t.Context(), filepath.Join(dir, name), func(context.Context, toolsock.Request) toolsock.Response { return says })
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(s.Close)
+		return filepath.Join(dir, name)
 	}
-	if err := json.Unmarshal([]byte(out), &res); err != nil {
-		t.Fatalf("hook printed %q: %v", out, err)
-	}
-	if res.H.Decision != "deny" || !strings.HasPrefix(res.H.Reason, "The approval service is unreachable: ") {
-		t.Fatalf("hook answered %+v: with no one to ask, a tool call must be denied", res.H)
+	for name, at := range map[string]string{
+		"nobody is there":   filepath.Join(dir, "none"),
+		"it is an error":    sock("error", toolsock.Response{Error: "unknown op"}),
+		"it says something": sock("text", toolsock.Response{Text: "yes"}),
+	} {
+		out, _, code := daemonCmd(t, `{"tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, "hook", "-sock", at)
+		var res struct {
+			H struct {
+				Decision string `json:"permissionDecision"`
+				Reason   string `json:"permissionDecisionReason"`
+			} `json:"hookSpecificOutput"`
+		}
+		if err := json.Unmarshal([]byte(out), &res); err != nil || code != 0 {
+			t.Fatalf("%s: the hook exited with %d and printed %q: %v", name, code, out, err)
+		}
+		if res.H.Decision != "deny" || !strings.HasPrefix(res.H.Reason, "The approval service is unreachable: ") {
+			t.Fatalf("%s: the hook answered %+v: with no one to ask, a tool call must be denied", name, res.H)
+		}
 	}
 }
 

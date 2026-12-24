@@ -47,11 +47,11 @@ type Coordinator struct {
 	// has. Only Loop touches them.
 	adrift map[string]bool
 	took   map[string]time.Duration
-	// each has a lock for a project's coordinator that has a journal (alone). unheard counts the heartbeats in a row that
-	// left out its stay, and resets has when its host's last limit is over. mu guards these two.
+	// each has a lock for a project's coordinator that has a journal (alone), and resets when its host's last limit is
+	// over (under mu). unheard has the turns and stays that heartbeats leave out.
 	each    sync.Map
-	unheard map[string]int
 	resets  map[string]int64
+	unheard journals.Unheard
 	// across counts the messages each project's coordinator sent other projects (across.go).
 	across across
 	// outboxMu lets one writer or pass at a time at the outbox, so a message that did not go returns to its place.
@@ -96,7 +96,7 @@ type CoordinatorHost interface {
 func NewCoordinator(q *store.Queries, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
 	return &Coordinator{
 		q: q, log: log, online: online, logger: logger, host: host, Parts: parts,
-		wakeKick: make(chan struct{}, 1), turns: map[string]*wakeTurn{}, unheard: map[string]int{}, resets: map[string]int64{},
+		wakeKick: make(chan struct{}, 1), turns: map[string]*wakeTurn{}, resets: map[string]int64{},
 	}
 }
 

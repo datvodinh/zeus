@@ -1371,11 +1371,7 @@ pub struct Machine {
     /// What you set for it on its page. Unset for a daemon too old to take any.
     #[prost(message, optional, tag="31")]
     pub settings: ::core::option::Option<MachineSettingsState>,
-    /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
-    #[prost(bool, tag="32")]
-    pub agents: bool,
-    /// It does so for every agent (v1.98): the coordinators of its projects (AgentStay.wake), scheduled scripts and the
-    /// computer-use agent too.
+    /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay.
     #[prost(bool, tag="33")]
     pub all_agents: bool,
 }

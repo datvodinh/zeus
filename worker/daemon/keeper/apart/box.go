@@ -31,8 +31,8 @@ type Box struct {
 
 const (
 	boxFile  = "box.json"
-	markFile = "keeper.json" // there until the process has ended everything itself
-	lockFile = "lock"        // held while it lives
+	markFile = "mark.json" // there until the process has ended everything itself
+	lockFile = "lock"      // held while it lives
 	logFile  = "log"
 )
 

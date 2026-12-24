@@ -24,8 +24,6 @@ type wakeTurn struct {
 	kind    string
 	start   time.Time
 	reads   atomic.Int32
-	// unheard counts the heartbeats in a row in which its computer left the turn out. Coordinator.mu guards it.
-	unheard int
 
 	mu    sync.Mutex
 	reply *wakeReply // set once the turn posted its reply with post_message

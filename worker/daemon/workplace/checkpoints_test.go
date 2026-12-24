@@ -2,6 +2,7 @@ package workplace
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"io"
@@ -94,9 +95,9 @@ func TestAnArchiveWaitsForAProjectSideThatIsAway(t *testing.T) {
 	t.Parallel()
 	s := &vault{status: http.StatusServiceUnavailable}
 	asked := 0
-	b := &linktest.Broker{HTTP: s, Answer: func(*pb.Request) (*pb.Response, error) {
+	there := func(context.Context) error {
 		if asked++; asked < 30 {
-			return nil, &wire.Error{Code: "unavailable", Reason: "away"}
+			return &wire.Error{Code: "unavailable", Reason: "away"}
 		}
 		if n := len(s.all()); n != 1 {
 			t.Errorf("%d uploads while nobody is there", n)
@@ -104,9 +105,9 @@ func TestAnArchiveWaitsForAProjectSideThatIsAway(t *testing.T) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.status = 0
-		return nil, nil
-	}}
-	p := newPlaces(t, b, Config{Beat: time.Millisecond}).Open(assigned("r1", "codex"), Stream{})
+		return nil
+	}
+	p := newPlaces(t, &linktest.Broker{HTTP: s}, Config{Beat: time.Millisecond}).Open(assigned("r1", "codex"), Stream{There: there})
 	p.cwd = t.TempDir()
 	write(t, filepath.Join(p.cwd, "notes.txt"), "what was done")
 	w, err := p.Save(7)

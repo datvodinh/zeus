@@ -31,6 +31,9 @@ var Root = func() string {
 	return filepath.Clean(filepath.Join(filepath.Dir(f), "..", "..", ".."))
 }()
 
+// NewCore keeps a daemon on the durable core when a whole run has AGENT_CORE=0.
+const NewCore = "AGENT_CORE=1"
+
 // RecordsVersions are the records' migration versions in order: the frozen set runs on into records/.
 func RecordsVersions(t testing.TB) []int64 {
 	t.Helper()

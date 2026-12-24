@@ -25,36 +25,6 @@ func (q *Queries) GetPolicyFile(ctx context.Context, projectID string) (PolicyFi
 	return i, err
 }
 
-const latestApprovalByPattern = `-- name: LatestApprovalByPattern :one
-SELECT id, status FROM approvals WHERE pattern = $1 ORDER BY created_at DESC LIMIT 1
-`
-
-type LatestApprovalByPatternRow struct {
-	ID     string
-	Status string
-}
-
-func (q *Queries) LatestApprovalByPattern(ctx context.Context, pattern string) (LatestApprovalByPatternRow, error) {
-	row := q.db.QueryRow(ctx, latestApprovalByPattern, pattern)
-	var i LatestApprovalByPatternRow
-	err := row.Scan(&i.ID, &i.Status)
-	return i, err
-}
-
-const setPolicyFrom = `-- name: SetPolicyFrom :exec
-UPDATE projects SET policy_from = $2 WHERE id = $1
-`
-
-type SetPolicyFromParams struct {
-	ID         string
-	PolicyFrom string
-}
-
-func (q *Queries) SetPolicyFrom(ctx context.Context, arg SetPolicyFromParams) error {
-	_, err := q.db.Exec(ctx, setPolicyFrom, arg.ID, arg.PolicyFrom)
-	return err
-}
-
 const setPolicyTrust = `-- name: SetPolicyTrust :exec
 INSERT INTO policy_files (project_id, written_from, sha, body) VALUES ($1, $2, $3, $4)
 ON CONFLICT (project_id) DO UPDATE SET written_from = EXCLUDED.written_from, sha = EXCLUDED.sha, body = EXCLUDED.body
@@ -74,21 +44,6 @@ func (q *Queries) SetPolicyTrust(ctx context.Context, arg SetPolicyTrustParams) 
 		arg.Sha,
 		arg.Body,
 	)
-	return err
-}
-
-const setScheduleFile = `-- name: SetScheduleFile :exec
-UPDATE schedules SET path = $2, mirrored = $3 WHERE id = $1
-`
-
-type SetScheduleFileParams struct {
-	ID       string
-	Path     string
-	Mirrored string
-}
-
-func (q *Queries) SetScheduleFile(ctx context.Context, arg SetScheduleFileParams) error {
-	_, err := q.db.Exec(ctx, setScheduleFile, arg.ID, arg.Path, arg.Mirrored)
 	return err
 }
 

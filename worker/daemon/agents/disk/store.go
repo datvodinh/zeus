@@ -19,17 +19,15 @@ import (
 	"example.com/app/worker/daemon/keeper/apart"
 )
 
-// Every daemon that knows a file can read it: columns are only ever added, and each says what it is without a value.
+// The file of an earlier daemon has these columns and no others: one that is added has to be added to that file too.
 const schema = `
 CREATE TABLE IF NOT EXISTS stays (
 	agent TEXT PRIMARY KEY, project TEXT NOT NULL, run TEXT NOT NULL, assigned BLOB NOT NULL, place BLOB,
-	accepted INTEGER NOT NULL DEFAULT 0, over INTEGER NOT NULL DEFAULT 0, stored INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL
+	accepted INTEGER NOT NULL DEFAULT 0, over INTEGER NOT NULL DEFAULT 0, stored INTEGER NOT NULL DEFAULT 0,
+	saved INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS lines (agent TEXT NOT NULL, n INTEGER NOT NULL, line BLOB NOT NULL, PRIMARY KEY (agent, n));
 CREATE TABLE IF NOT EXISTS shots (agent TEXT NOT NULL, n INTEGER NOT NULL, shot BLOB NOT NULL, PRIMARY KEY (agent, n));`
-
-// later are the columns of stays that a file of an earlier daemon does not have.
-var later = map[string]string{"saved": "INTEGER NOT NULL DEFAULT 0"}
 
 // Store is that file. One daemon at a time has it.
 type Store struct {
@@ -129,9 +127,6 @@ func open(path, sync string) (*Store, error) {
 	db.SetMaxOpenConns(8)
 	s := &Store{db: db, news: make(chan struct{}, 1), over: make(chan struct{})}
 	if _, err = db.Exec(schema); err == nil {
-		err = s.extend()
-	}
-	if err == nil {
 		err = s.read()
 	}
 	if err != nil {
@@ -139,20 +134,6 @@ func open(path, sync string) (*Store, error) {
 		return nil, err
 	}
 	return s, nil
-}
-
-func (s *Store) extend() error {
-	for name, kind := range later {
-		var has bool
-		err := s.db.QueryRow(`SELECT EXISTS (SELECT 1 FROM pragma_table_info('stays') WHERE name = ?)`, name).Scan(&has)
-		if err == nil && !has {
-			_, err = s.db.Exec(`ALTER TABLE stays ADD COLUMN ` + name + ` ` + kind)
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // read says whether everything can be read that the next daemon goes on with.

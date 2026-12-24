@@ -38,6 +38,12 @@ func (s *Coordinator) coordTool(ctx context.Context, t caller, call *pb.CoordToo
 	}
 	str := func(k string) string { v, _ := args[k].(string); return v }
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
+	// A coordinator works in its own project only: any other thread is unknown to it.
+	if id := str("thread"); id != "" {
+		if th, err := s.q.GetThread(ctx, id); err != nil || th.ProjectID != project {
+			return "", wire.Errf("not_found", "no such thread")
+		}
+	}
 	if t != nil {
 		if err := t.budget(ctx, call); err != nil {
 			return "", err

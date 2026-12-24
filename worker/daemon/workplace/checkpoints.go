@@ -105,11 +105,7 @@ func (p *Place) again(ctx context.Context, do func() error) error {
 		if n == tries || !again.Away(err) {
 			return err
 		}
-		err = pace.Insist(ctx, 0, func() error {
-			_, err := p.d.call(ctx, &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: p.id}}})
-			return err
-		})
-		if err != nil {
+		if err := pace.Insist(ctx, 0, func() error { return p.stream.There(ctx) }); err != nil {
 			return err
 		}
 		pause = pace.Later(pause, nil)

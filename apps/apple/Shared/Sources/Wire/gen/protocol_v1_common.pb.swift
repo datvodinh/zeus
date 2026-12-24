@@ -647,14 +647,7 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
   /// Clears the value of `settings`. Subsequent reads from it will return its default value.
   public mutating func clearSettings() {_uniqueStorage()._settings = nil}
 
-  /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
-  public var agents: Bool {
-    get {_storage._agents}
-    set {_uniqueStorage()._agents = newValue}
-  }
-
-  /// It does so for every agent (v1.98): the coordinators of its projects (AgentStay.wake), scheduled scripts and the
-  /// computer-use agent too.
+  /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay.
   public var allAgents: Bool {
     get {_storage._allAgents}
     set {_uniqueStorage()._allAgents = newValue}
@@ -2006,7 +1999,7 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{1}fingerprint\0\u{1}setup\0\u{1}settings\0\u{1}agents\0\u{3}all_agents\0\u{b}env\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{1}fingerprint\0\u{1}setup\0\u{1}settings\0\u{4}\u{2}all_agents\0\u{b}env\0\u{b}agents\0\u{c}\u{4}\u{1}\u{c} \u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2039,7 +2032,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
     var _fingerprint: String = String()
     var _setup: [Protocol_V1_SetupItem] = []
     var _settings: Protocol_V1_MachineSettingsState? = nil
-    var _agents: Bool = false
     var _allAgents: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
@@ -2081,7 +2073,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _fingerprint = source._fingerprint
       _setup = source._setup
       _settings = source._settings
-      _agents = source._agents
       _allAgents = source._allAgents
     }
   }
@@ -2131,7 +2122,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 29: try { try decoder.decodeSingularStringField(value: &_storage._fingerprint) }()
         case 30: try { try decoder.decodeRepeatedMessageField(value: &_storage._setup) }()
         case 31: try { try decoder.decodeSingularMessageField(value: &_storage._settings) }()
-        case 32: try { try decoder.decodeSingularBoolField(value: &_storage._agents) }()
         case 33: try { try decoder.decodeSingularBoolField(value: &_storage._allAgents) }()
         default: break
         }
@@ -2235,9 +2225,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       try { if let v = _storage._settings {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
       } }()
-      if _storage._agents != false {
-        try visitor.visitSingularBoolField(value: _storage._agents, fieldNumber: 32)
-      }
       if _storage._allAgents != false {
         try visitor.visitSingularBoolField(value: _storage._allAgents, fieldNumber: 33)
       }
@@ -2280,7 +2267,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._fingerprint != rhs_storage._fingerprint {return false}
         if _storage._setup != rhs_storage._setup {return false}
         if _storage._settings != rhs_storage._settings {return false}
-        if _storage._agents != rhs_storage._agents {return false}
         if _storage._allAgents != rhs_storage._allAgents {return false}
         return true
       }

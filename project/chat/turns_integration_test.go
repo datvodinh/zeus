@@ -86,7 +86,7 @@ func TestAWakeIsHandedOutUntilOneTurnEndsIt(t *testing.T) {
 		t.Fatalf("a running wake was handed out again: %v, %s", l.wakes, stateOf(t, pool, wake))
 	}
 
-	for range lostAfter {
+	for range 2 {
 		s.Reconcile(ctx, "m1", &pb.MachineWakes{})
 	}
 	if got := stateOf(t, pool, wake); got != "queued" {

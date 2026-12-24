@@ -92,7 +92,7 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	}
 	m, _ := s.q.GetMachine(ctx, d.Machine)
 	pr, _ := s.q.GetProject(ctx, t.ProjectID)
-	run, err := s.newRun(ctx, t, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model, Core: coreFor(pr, m, harness)}, resumePrompt)
+	run, err := s.newRun(ctx, t, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model, Core: coreFor(pr, m)}, resumePrompt)
 	if err != nil {
 		s.logger.Error("create run", "err", err)
 		return

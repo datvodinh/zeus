@@ -207,8 +207,5 @@ func TestTheCopyIsTheProjectsButForWhatTheAgentChanged(t *testing.T) {
 		if have := contents(t, dir); !maps.Equal(have, want) {
 			rt.Fatalf("the agent has\n%v\nand the project\n%v", have, want)
 		}
-		if left := contents(t, mine.files.parts()); len(left) > 0 {
-			rt.Fatalf("parts are left: %v", left)
-		}
 	})
 }

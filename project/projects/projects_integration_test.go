@@ -77,23 +77,6 @@ func TestCreateRefusesARepositoryAnotherProjectHas(t *testing.T) {
 	}
 }
 
-func TestAssignAvatarsFillsOnlyProjectsWithout(t *testing.T) {
-	w := newWorld(t)
-	w.exec(`INSERT INTO projects (id, name, avatar) VALUES ('p_old1', 'a', ''), ('p_old2', 'b', ''), ('p_has', 'c', 'cap-2')`)
-	w.s.AssignAvatars(context.Background())
-	got := map[string]string{}
-	rows, _ := w.q.ListProjects(context.Background())
-	for _, r := range rows {
-		got[r.ID] = r.Avatar
-	}
-	if got["p_has"] != "cap-2" {
-		t.Errorf("a project that had an avatar now has %q", got["p_has"])
-	}
-	if got["p_old1"] == "" || got["p_old2"] == "" || avatarLook(got["p_old1"]) == avatarLook(got["p_old2"]) || avatarLook(got["p_old1"]) == "cap" {
-		t.Errorf("avatars = %v, want two new different looks", got)
-	}
-}
-
 func TestUpdateChangesSettingsAndKeepsTheRepository(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()

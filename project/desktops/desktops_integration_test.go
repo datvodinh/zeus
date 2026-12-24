@@ -149,7 +149,7 @@ func TestCloseNeedsAKnownDesktopOnAConnectedComputer(t *testing.T) {
 func TestReportIsTakenOnlyFromTheComputerThatHasTheDesktop(t *testing.T) {
 	k := newStack(t, "full", "plain")
 	k.reports("plain", &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on"})
-	k.reports("full", &pb.Desktop{Id: "host:nope", Kind: "host", Standing: true, State: "on"})
+	wantCode(t, k.s.Report(context.Background(), &computers.Machine{ID: "full"}, &pb.Desktop{Id: "host:nope", Kind: "host", State: "on"}), "not_found")
 	k.reports("full", nil)
 	k.reports("full", &pb.Desktop{State: "on"})
 	if got := k.listed("full"); got[0] != HostID("full")+" host off" {

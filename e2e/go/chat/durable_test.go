@@ -14,9 +14,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// theNewCore has the projects that a computer gets from then on run on it (docs/projects/durable-core).
-const theNewCore = "AGENT_CORE=1"
-
 // The project's computer restarts in the middle of a coordinator's turn. The turn goes on, and what was said and done
 // before is there once.
 func TestACoordinatorsTurnOutlivesItsDaemon(t *testing.T) {
@@ -31,7 +28,7 @@ func TestACoordinatorsTurnOutlivesItsDaemon(t *testing.T) {
 			b := stack.StartBroker(t, stack.Options{NoAutoHost: true})
 			owner, app := b.Owner()
 			app.Subscribe("fleet")
-			m := b.Pair(app, stack.MachineOpts{Name: "solo", Role: "code", Scenario: fmt.Sprintf(droppedScript, 3000), ExtraEnv: []string{theNewCore}})
+			m := b.Pair(app, stack.MachineOpts{Name: "solo", Role: "code", Scenario: fmt.Sprintf(droppedScript, 3000), ExtraEnv: []string{stack.NewCore}})
 			pr := onSolo(t, app)
 			say(t, app, pr.Id, "make the report")
 			app.Wait("chat:"+pr.Id, 30*time.Second, "the thread", func(ev *pb.StreamEvent) bool { return ev.GetThreadStarted() != nil })
@@ -61,7 +58,7 @@ func TestYourWordsComeFirst(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet")
-	co := b.StartCoordinator(busyScript, theNewCore)
+	co := b.StartCoordinator(busyScript, stack.NewCore)
 	b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: `{"rules":[{"match":["write the report"],"steps":[{"text":"Written."}]}]}`})
 	pr := kit.NewProject(t, app, "First")
 	say(t, app, pr.Id, "make the report")
@@ -86,7 +83,7 @@ func TestOneThreadForOneCall(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{NoAutoHost: true})
 	owner, app := b.Owner()
 	app.Subscribe("fleet")
-	m := b.Pair(app, stack.MachineOpts{Name: "solo", Role: "code", Scenario: fmt.Sprintf(droppedScript, 10), ExtraEnv: []string{theNewCore}})
+	m := b.Pair(app, stack.MachineOpts{Name: "solo", Role: "code", Scenario: fmt.Sprintf(droppedScript, 10), ExtraEnv: []string{stack.NewCore}})
 	line := m.Behind(b)
 	pr := onSolo(t, app)
 	records := kit.SchemaOf(t, b, pr.Id)
@@ -127,7 +124,7 @@ const tripScript = `{"rules":[
 func TestAnotherHarnessForTheCoordinator(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	co := b.StartCoordinator(tripScript, theNewCore, "FAKE_RESET_S=600")
+	co := b.StartCoordinator(tripScript, stack.NewCore, "FAKE_RESET_S=600")
 	pr := kit.NewProject(t, app, "Trip")
 	st := app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
 	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus"}, {Harness: "codex", Model: "gpt-5"}}

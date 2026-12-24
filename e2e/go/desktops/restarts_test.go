@@ -15,8 +15,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-const theNewCore = "AGENT_CORE=1"
-
 // looksAndTypes has the computer-use agent look at the screen, and what happens happens while its model thinks about what
 // it sees. It wants "hello" typed then. asked are the requests that the model had in the end.
 func looksAndTypes(t *testing.T, happens func(desk *stack.Machine, answers func())) (asked []map[string]any) {
@@ -41,11 +39,11 @@ func looksAndTypes(t *testing.T, happens func(desk *stack.Machine, answers func(
 	}
 	b := stack.StartBroker(t, stack.Options{MoveAfter: time.Minute})
 	_, app := b.Owner()
-	b.StartCoordinator(coordComputerUse, theNewCore)
+	b.StartCoordinator(coordComputerUse, stack.NewCore)
 	pr := kit.NewProject(t, app, "Desk")
 	desk := b.Pair(app, stack.MachineOpts{
 		Name: "desk", Role: "computer",
-		ExtraEnv: []string{theNewCore, "ANTHROPIC_API_KEY=sk-ant-e2e-0001", "ANTHROPIC_BASE_URL=" + api.srv.URL},
+		ExtraEnv: []string{stack.NewCore, "ANTHROPIC_API_KEY=sk-ant-e2e-0001", "ANTHROPIC_BASE_URL=" + api.srv.URL},
 	})
 	th := kit.StartThread(t, app, pr.Id, "start: say hello")
 	select {
@@ -145,10 +143,10 @@ func TestAnAgentsDesktopAndARestart(t *testing.T) {
 			}
 			b := stack.StartBroker(t, stack.Options{MoveAfter: time.Minute})
 			_, app := b.Owner()
-			b.StartCoordinator(kit.CoordStart, theNewCore)
+			b.StartCoordinator(kit.CoordStart, stack.NewCore)
 			pr := kit.NewProject(t, app, "Desk")
 			desk := b.Pair(app, stack.MachineOpts{
-				Name: "desk", Role: "computer", Scenario: types, Sidecar: sidecar, Idle: 5 * time.Second, ExtraEnv: []string{theNewCore},
+				Name: "desk", Role: "computer", Scenario: types, Sidecar: sidecar, Idle: 5 * time.Second, ExtraEnv: []string{stack.NewCore},
 			})
 			line := desk.Behind(b)
 			th := kit.StartThread(t, app, pr.Id, "start: desk")

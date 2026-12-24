@@ -282,27 +282,6 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	}
 }
 
-// PushDecided: an older Inbox card for pushing the work branch was allowed; the machine running the thread pushes it.
-func (s *Checkpoints) PushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
-	if !allowed {
-		return
-	}
-	branch := ""
-	for _, f := range ap.Facts {
-		if v, ok := strings.CutPrefix(f, "branch "); ok {
-			branch = v
-		}
-	}
-	run, err := s.q.ActiveRunForThread(ctx, ap.Thread)
-	if err != nil || branch == "" {
-		s.host.Emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "The work branch is pushed at the next turn end, when the thread runs again"}}})
-		return
-	}
-	if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
-	}
-}
-
 // ChecklistText is the thread's latest checklist, for a run that continues elsewhere.
 func (s *Checkpoints) ChecklistText(ctx context.Context, thread string) string {
 	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"plan"}, 1)

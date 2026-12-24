@@ -69,11 +69,11 @@ func (s *Coordinator) alone(project string) (free func()) {
 // journaled says whether a project's coordinator is an agent with a journal on a computer.
 func (s *Coordinator) journaled(ctx context.Context, project, machine string) (bool, error) {
 	pr, err := s.q.GetProject(ctx, project)
-	if err != nil || pr.Core != journals.Core {
+	if err != nil {
 		return false, err
 	}
 	m, err := s.q.GetMachine(ctx, machine)
-	return err == nil && computers.FactsOf(m).AllAgents, err
+	return err == nil && journals.On(pr, m), err
 }
 
 // held are the wakes of coordinators that go on with them by themselves.
@@ -290,15 +290,8 @@ func (s *Coordinator) assign(ctx context.Context, r *store.CoordinatorAgent, d *
 	}}})
 }
 
-// sendMail sends a coordinator all that waits for it.
 func (s *Coordinator) sendMail(ctx context.Context, r *store.CoordinatorAgent) {
-	d := s.online.Get(r.MachineID)
-	if d == nil || r.Stay == "" {
-		return // it is told with the first word of its computer, or with its next stay
-	}
-	if j, err := s.Journals.Read(ctx, r.Agent); err == nil && len(j.Mail) > 0 {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: r.Stay, Items: j.Mail}}})
-	}
+	s.Journals.Send(ctx, s.online.Get(r.MachineID), r.Agent, r.Stay)
 }
 
 // Tend hears from a computer which stays of coordinators it has (its heartbeat): it is sent what waits for them, one that
@@ -326,7 +319,7 @@ func (s *Coordinator) tend(ctx context.Context, project string, d *computers.Mac
 		return
 	}
 	switch {
-	case s.gone(r.Stay, !slices.Contains(has, r.Stay) && s.Journals.Began(ctx, r.Agent, r.Stay)):
+	case s.unheard.Lost(r.Stay, !slices.Contains(has, r.Stay) && s.Journals.Began(ctx, r.Agent, r.Stay)):
 		s.logger.Info("a coordinator's stay is lost", "stay", r.Stay)
 		if s.leaves(ctx, &r) == nil {
 			s.KickWakes()
@@ -336,21 +329,6 @@ func (s *Coordinator) tend(ctx context.Context, project string, d *computers.Mac
 	case !s.Journals.Began(ctx, r.Agent, r.Stay):
 		s.assign(ctx, &r, d)
 	}
-}
-
-// gone counts the heartbeats in a row that leave out a stay, and says whether it is lost by that.
-func (s *Coordinator) gone(stay string, out bool) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if !out {
-		delete(s.unheard, stay)
-		return false
-	}
-	if s.unheard[stay]++; s.unheard[stay] < lostAfter {
-		return false
-	}
-	delete(s.unheard, stay)
-	return true
 }
 
 // leaves: a coordinator is in no stay any more, and that one adds nothing to its journal.

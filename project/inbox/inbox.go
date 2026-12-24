@@ -36,7 +36,6 @@ type Host interface {
 	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
-	PushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
 	// PeerDecided follows up a decided peer-message approval.
 	PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string)
 	// ConnectionAllowed tells the control side a person allowed a connection in a thread, for its page.

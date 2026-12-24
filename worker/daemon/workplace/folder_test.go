@@ -84,7 +84,7 @@ func TestAThreadWithACheckpointStartsFreshAndSaysWhyWhenTheSavedWorkCannotBeRest
 			})}
 			a := assigned("r1", "codex")
 			a.Checkpoint = &pb.Checkpoint{}
-			p := newPlaces(t, b, Config{Beat: time.Millisecond}).Open(a, Stream{})
+			p := newPlaces(t, b, Config{Beat: time.Millisecond}).Open(a, Stream{There: here})
 			dir, err := p.workdir(t.Context())
 			if err != nil {
 				t.Fatal(err)

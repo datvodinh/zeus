@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -32,6 +33,7 @@ type story struct {
 	harness string
 	login   string // what its programs run on
 	limits  agent.Limits
+	dir     string // has that of each computer
 
 	mu     sync.Mutex
 	pcs    []*pc
@@ -90,16 +92,20 @@ func newStory(t rapid.TB, v *server, limits agent.Limits, computers int) *story 
 	if _, err := os.Stat(root); err != nil {
 		root = ""
 	}
+	dir, err := os.MkdirTemp(root, "ag")
+	if err != nil {
+		t.Fatal(err)
+	}
 	y := &story{
-		t: t, v: v, thread: &pb.Thread{Id: ids.New("th"), Title: "A thread", Goal: "do it"}, limits: limits, harness: "fake", login: "subscription",
+		t: t, v: v, dir: dir, thread: &pb.Thread{Id: ids.New("th"), Title: "A thread", Goal: "do it"}, limits: limits, harness: "fake", login: "subscription",
 		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{}, on: map[string]string{}, based: map[string][]string{},
 	}
 	for k := range computers {
-		dir, err := os.MkdirTemp(root, "ag")
-		if err != nil {
-			t.Fatalf("%v", err)
+		c := &pc{y: y, name: fmt.Sprintf("m%d", k+1)}
+		if c.dir = filepath.Join(dir, c.name); os.Mkdir(c.dir, 0o700) != nil {
+			t.Fatal("no folder for a computer")
 		}
-		y.pcs = append(y.pcs, &pc{y: y, name: fmt.Sprintf("m%d", k+1), dir: dir})
+		y.pcs = append(y.pcs, c)
 	}
 	y.at = y.pcs[0]
 	for _, c := range y.pcs {
@@ -156,7 +162,6 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 	switch p := req.Params.(type) {
 	case *pb.Request_LeaseGet:
 		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{Env: y.gives}}}, nil
-	case *pb.Request_RunEvents: // it is here
 	case *pb.Request_RunAccept:
 		if err := mine(p.RunAccept.Run); err != nil {
 			return nil, err
@@ -460,8 +465,8 @@ func (y *story) end() {
 			last()
 		}
 		c.left()
-		_ = os.RemoveAll(c.dir)
 	}
+	_ = os.RemoveAll(y.dir)
 	for _, w := range y.wrong {
 		y.t.Errorf("%s", w)
 	}

@@ -111,13 +111,14 @@ func (s *Coordinator) lines(ctx context.Context, d *computers.Machine, p *pb.Run
 		return nil, err
 	}
 	j, err := s.Journals.Read(ctx, r.Agent)
-	if err == nil {
-		err = s.Journals.Fits(ctx, j, p.Lines)
-	}
 	if err != nil {
 		return nil, err
 	}
-	if lines := j.News(p.Lines); len(lines) > 0 {
+	lines, err := s.Journals.News(ctx, j, p.Lines)
+	if err != nil {
+		return nil, err
+	}
+	if len(lines) > 0 {
 		var reply *wakeReply
 		if r.Reply > 0 {
 			reply = &wakeReply{cut: r.Reply > 1}

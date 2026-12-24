@@ -25,11 +25,9 @@ import (
 // the agent's stay on one. What is said to the agent is in its mail until a line shows it, whichever run has it by then.
 const durable = journals.Core
 
-// coreFor is the core of a thread's next run. The daemon of a computer can be one that keeps journals, but none of a
-// script or of the agent that drives screens.
-func coreFor(pr store.Project, m store.Machine, harness string) int32 {
-	f := computers.FactsOf(m)
-	if pr.Core == durable && f.Agents && (f.AllAgents || harness != "script" && harness != "computer-use") {
+// coreFor is the core of a thread's next run.
+func coreFor(pr store.Project, m store.Machine) int32 {
+	if journals.On(pr, m) {
 		return durable
 	}
 	return 0
@@ -222,18 +220,8 @@ func (s *Hub) tell(ctx context.Context, run store.Run, t store.Thread, do string
 	return nil
 }
 
-// sendMail sends an agent all that waits for it, always from the first item on. What it has already it leaves.
 func (s *Hub) sendMail(ctx context.Context, run store.Run) {
-	d := s.online.Get(pgval.Text(run.MachineID))
-	if d == nil {
-		return // it gets it with the first word its computer says of the run
-	}
-	j, err := s.Journals.Read(ctx, run.ThreadID)
-	if err != nil {
-		s.logger.Error("read an agent's mail", "run", run.ID, "err", err)
-	} else if j.Run == run.ID && len(j.Mail) > 0 {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Items: j.Mail}}})
-	}
+	s.Journals.Send(ctx, s.online.Get(pgval.Text(run.MachineID)), run.ThreadID, run.ID)
 }
 
 // settle says that a thread's work is over: nothing that was said before goes on when it is opened again. run is the one
@@ -313,10 +301,10 @@ func (s *Hub) RunLines(ctx context.Context, d *computers.Machine, p *pb.RunLines
 	if err != nil {
 		return nil, err
 	}
-	if err := s.Journals.Fits(ctx, j, p.Lines); err != nil {
+	lines, err := s.Journals.News(ctx, j, p.Lines)
+	if err != nil {
 		return nil, err
 	}
-	lines := j.News(p.Lines)
 	if len(lines) == 0 {
 		return s.upto(ctx, r, j), nil
 	}

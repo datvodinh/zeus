@@ -104,7 +104,7 @@ func TestAStartThatCannotBeLeavesNothingBehind(t *testing.T) {
 			if err := p.Ready(t.Context(), justOnce); err == nil || !strings.Contains(err.Error(), http.ErrNoLocation.Error()) {
 				t.Fatalf("it says %v", err)
 			}
-			if left := contents(t, p.files.parts()); len(left) > 0 {
+			if left := contents(t, p.files.dir); len(left) > 0 {
 				t.Fatalf("parts are left: %v", left)
 			}
 		})

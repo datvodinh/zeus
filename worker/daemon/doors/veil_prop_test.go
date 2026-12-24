@@ -3,7 +3,9 @@ package doors
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -21,12 +23,17 @@ func TestACallsValuesAreOnlyForItsTool(t *testing.T) {
 		secret := rapid.StringMatching(`[0-3"\\<é\n]{4,9}`)
 		given := Given{Values: map[string]string{"A": secret.Draw(t, "A"), "B": secret.Draw(t, "B"), "A_B": secret.Draw(t, "A_B")}}
 		forged := rapid.SampledFrom([]string{"[redacted A in " + call + "]", "[redacted B]", "[redacted A in stay.p1.c8]", " in " + call + "]"})
+		var forms []string // of the values, also as they are in a text that is JSON itself
+		for _, name := range []string{"A", "B", "A_B"} {
+			forms = slices.AppendSeq(forms, maps.Values(runenv.Forms(given.Values[name])))
+		}
+		slices.Sort(forms)
 		text := rapid.Custom(func(t *rapid.T) string {
-			parts := rapid.SliceOfN(rapid.OneOf(rapid.StringMatching(`[a-z 0-3"]{0,5}`), rapid.SampledFrom([]string{given.Values["A"], given.Values["B"], given.Values["A_B"]}), forged), 0, 5)
+			parts := rapid.SliceOfN(rapid.OneOf(rapid.StringMatching(`[a-z 0-3"]{0,5}`), rapid.SampledFrom(forms), forged), 0, 5)
 			return strings.Join(parts.Draw(t, "parts"), "")
 		})
 		args := map[string]any{
-			"text": text.Draw(t, "text"), "n": json.Number("12345678901234567890"), text.Draw(t, "name"): []any{text.Draw(t, "in a list"), nil, true},
+			"text": text.Draw(t, "text"), "n": json.Number("98765456789876545678"), text.Draw(t, "name"): []any{text.Draw(t, "in a list"), nil, true},
 			"deep": map[string]any{"er": text.Draw(t, "deeper")},
 		}
 		raw, err := json.Marshal(args)
@@ -36,11 +43,14 @@ func TestACallsValuesAreOnlyForItsTool(t *testing.T) {
 		values, _ := given.split()
 		d := &Doors{hide: runenv.NewRedactor(values)}
 		kept := d.Veil(raw, call)
-		for name, v := range given.Values {
-			if quoted, _ := json.Marshal(v); strings.Contains(kept, strings.Trim(string(quoted), `"`)) || strings.Contains(kept, v) {
-				t.Fatalf("%s is in %s", name, kept)
+		Texts(kept, func(s string) string {
+			for name, v := range given.Values {
+				if strings.Contains(s, v) {
+					t.Fatalf("%s is in %s", name, kept)
+				}
 			}
-		}
+			return s
+		})
 		got := value(t, given.Unveil(kept, call))
 		want := value(t, []byte(Texts(string(raw), func(s string) string { return strings.ReplaceAll(s, " in "+call+"]", " in "+call+" ]") })))
 		if !reflect.DeepEqual(got, want) {

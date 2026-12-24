@@ -118,7 +118,7 @@ Found by the stories. Each is a rule of the part that is named.
 
 `worker/daemon/keeper/`, which the daemon runs as `daemon keep --dir <box>`. A box is for one stay: a folder in the state
 folder with whose it is, its socket and the boot it is from (`box.json`), the records, what has to be ended when the
-keeper cannot do that itself (`keeper.json`), and a lock that the keeper holds for as long as it lives. Nothing in it
+keeper cannot do that itself (`mark.json`), and a lock that the keeper holds for as long as it lives. Nothing in it
 is secret. The daemon talks to the keeper over the socket, one JSON object a line. Fields are only ever added: a keeper
 lives longer than the daemon that made it.
 
@@ -158,7 +158,7 @@ more, an order that was carried out, a program's end. Each has its number and th
   (`systemd-run --scope`, of the user, or of the computer for root), which needs no change to a unit that is already
   installed. Each program has a control group of its own in it, ended with `cgroup.kill`. On macOS, and on Linux where
   that does not work, it is a session of its own. What comes from the program is then found in the process table, five
-  times a second, and written into `keeper.json`. A process whose parent came and went between two looks is missed. On
+  times a second, and written into `mark.json`. A process whose parent came and went between two looks is missed. On
   Windows it is outside the daemon's job, with a job object of its own that ends everything together with the keeper.
 - **To end what the process table has.** Whoever is found is killed, again and again until two looks in a row find
   nobody. macOS says who started a process also when that one is gone, by ids that it never gives twice, so who starts

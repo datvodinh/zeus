@@ -5,7 +5,6 @@ import (
 	"reflect"
 	"testing"
 
-	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -82,28 +81,5 @@ func TestSignedInSplitsWhatCanStartFromWhatOnlyLacksAKey(t *testing.T) {
 				t.Fatalf("signedIn = ok %v, noKey %v; want ok %v, noKey %v", ok, noKey, c.ok, c.noKey)
 			}
 		})
-	}
-}
-
-// A run is on the core of its project, once the daemon of its computer keeps the journal of such an agent.
-func TestTheCoreOfARun(t *testing.T) {
-	const none, threads, all = `{}`, `{"agents": true}`, `{"agents": true, "allAgents": true}`
-	for _, c := range []struct {
-		project int32
-		keeps   string
-		harness string
-		want    int32
-	}{
-		{durable, none, "codex", 0},
-		{durable, threads, "codex", durable},
-		{durable, threads, "script", 0},
-		{durable, threads, "computer-use", 0},
-		{durable, all, "script", durable},
-		{durable, all, "computer-use", durable},
-		{0, all, "codex", 0},
-	} {
-		if got := coreFor(store.Project{Core: c.project}, store.Machine{Facts: []byte(c.keeps)}, c.harness); got != c.want {
-			t.Errorf("%s of a project on core %d, on a computer that says %s: core %d", c.harness, c.project, c.keeps, got)
-		}
 	}
 }

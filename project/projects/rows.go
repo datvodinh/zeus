@@ -81,19 +81,6 @@ func checkAvatar(a string) error {
 	return nil
 }
 
-// assignAvatars gives every project made before avatars existed its own, in creation order.
-func (s *Service) AssignAvatars(ctx context.Context) {
-	rows, err := s.q.ListProjects(ctx)
-	if err != nil {
-		return
-	}
-	for _, r := range rows {
-		if r.Avatar == "" {
-			_ = s.q.SetProjectAvatar(ctx, store.SetProjectAvatarParams{ID: r.ID, Avatar: s.pickAvatar(ctx, r.ID)})
-		}
-	}
-}
-
 // projectRow is the whole row of one project, as project.list and project.changed send it.
 func (s *Service) Row(ctx context.Context, p store.Project) *pb.Project {
 	out := projectPB(p, 0)

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"net/http"
@@ -98,8 +99,16 @@ func (f *projFiles) save(m map[string]syncEntry) {
 	_ = os.WriteFile(f.state, b, 0o600)
 }
 
-func fileSha(path string) string {
-	f, err := os.Open(path)
+// open has the copy as a root: a link in it that leads out of it is an error, whenever the agent made it.
+func (f *projFiles) open() (*os.Root, error) {
+	if err := os.MkdirAll(f.dir, 0o700); err != nil {
+		return nil, err
+	}
+	return os.OpenRoot(f.dir)
+}
+
+func fileSha(dir *os.Root, rel string) string {
+	f, err := dir.Open(filepath.FromSlash(rel))
 	if err != nil {
 		return ""
 	}
@@ -150,38 +159,41 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 	if err != nil {
 		return nil
 	}
+	dir, err := own.open()
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = dir.Close() }()
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	state := own.load()
 	sc := p.scanner()
 	var left []string
 	present := map[string]bool{}
-	_ = filepath.WalkDir(own.dir, func(path string, d fs.DirEntry, err error) error {
+	_ = fs.WalkDir(dir.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
-		rel, _ := filepath.Rel(own.dir, path)
-		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if d.Name() == ".git" || d.Name() == "node_modules" {
-				return filepath.SkipDir
+			if d.Name() == ".git" || d.Name() == "node_modules" || rel == parts {
+				return fs.SkipDir
 			}
 			return nil
 		}
 		st, known := state[rel]
-		if rel == "." || generatedRel(rel) || strings.HasSuffix(rel, ".part") && !known || !d.Type().IsRegular() {
+		if generatedRel(rel) || strings.HasSuffix(rel, ".part") && !known || !d.Type().IsRegular() {
 			return nil
 		}
 		present[rel] = true
-		sha := fileSha(path)
+		sha := fileSha(dir, rel)
 		if known && st.Sha == sha {
 			return nil
 		}
-		if info, err := d.Info(); err != nil || info.Size() > filesMax || sc.File(path, rel) {
+		if info, err := d.Info(); err != nil || info.Size() > filesMax || sc.File(filepath.Join(own.dir, filepath.FromSlash(rel)), rel) {
 			left = append(left, rel)
 			return nil
 		}
-		f, err := os.Open(path)
+		f, err := dir.Open(filepath.FromSlash(rel))
 		if err != nil {
 			return nil
 		}
@@ -206,7 +218,7 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 		}
 		if out.Conflict {
 			// Theirs stays at rel, ours is now out.Path on the broker: mirror that here at the next pull.
-			_ = os.Rename(path, filepath.Join(own.dir, filepath.FromSlash(out.Path)))
+			_ = dir.Rename(filepath.FromSlash(rel), filepath.FromSlash(out.Path))
 			present[out.Path] = true
 			state[out.Path] = syncEntry{Version: out.Version, Sha: out.Sha}
 			delete(state, rel)
@@ -233,9 +245,34 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 	return left
 }
 
-func insideDir(dir, p string) bool {
-	rel, err := filepath.Rel(dir, p)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+var errOutside = errors.New("it is outside of the folder")
+
+// openIn opens a plain file of dir, also through links, unless they lead out of it.
+func openIn(dir, path string) (*os.File, error) {
+	at, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return nil, err
+	}
+	if dir, err = filepath.EvalSymlinks(dir); err != nil {
+		return nil, err
+	}
+	rel, err := filepath.Rel(dir, at)
+	if err != nil || !filepath.IsLocal(rel) {
+		return nil, errOutside
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	f, err := root.Open(rel)
+	if err != nil {
+		return nil, err
+	}
+	if st, err := f.Stat(); err != nil || !st.Mode().IsRegular() {
+		return nil, errors.Join(err, f.Close(), fs.ErrInvalid)
+	}
+	return f, nil
 }
 
 // keepArtifactsOut has git leave artifacts/ out of a worktree's commits: the drafts of what the thread publishes are
@@ -295,6 +332,11 @@ func (p *Place) stageUp(ctx context.Context) {
 	if err != nil {
 		return
 	}
+	dir, err := os.OpenRoot(p.staging)
+	if err != nil {
+		return
+	}
+	defer func() { _ = dir.Close() }()
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
 	state, sent := p.staging+".json", map[string]string{}
@@ -303,14 +345,12 @@ func (p *Place) stageUp(ctx context.Context) {
 	}
 	present := map[string]bool{}
 	// A folder it cannot read comes again as its own entry with the error, so only files are sent.
-	_ = filepath.WalkDir(p.staging, func(path string, d fs.DirEntry, _ error) error {
-		if d == nil || !d.Type().IsRegular() || strings.HasSuffix(path, ".part") {
+	_ = fs.WalkDir(dir.FS(), ".", func(rel string, d fs.DirEntry, _ error) error {
+		if d == nil || !d.Type().IsRegular() || strings.HasSuffix(rel, ".part") {
 			return nil
 		}
-		rel, _ := filepath.Rel(p.staging, path)
-		rel = filepath.ToSlash(rel)
 		present[rel] = true
-		if sum := fileSha(path); sum != "" && sent[rel] != sum && p.stageOne(ctx, c, base, rel, path, sum) {
+		if sum := fileSha(dir, rel); sum != "" && sent[rel] != sum && p.stageOne(ctx, c, base, dir, rel, sum) {
 			sent[rel] = sum
 		}
 		return nil
@@ -325,8 +365,8 @@ func (p *Place) stageUp(ctx context.Context) {
 }
 
 // stageOne puts one file, whose SHA-256 is sum, in the bucket and proposes it; it says whether the broker answered.
-func (p *Place) stageOne(ctx context.Context, c *http.Client, base, rel, path, sum string) bool {
-	key, size, err := p.d.cfg.Stage(ctx, p.a.Thread.GetProject(), p.a.Thread.Id, rel, path, sum)
+func (p *Place) stageOne(ctx context.Context, c *http.Client, base string, dir *os.Root, rel, sum string) bool {
+	key, size, err := p.d.cfg.Stage(ctx, p.a.Thread.GetProject(), p.a.Thread.Id, dir, rel, sum)
 	if err != nil {
 		p.d.log.Warn("staged file upload", "run", p.id, "path", rel, "err", err)
 		return false

@@ -52,7 +52,6 @@ func (p *Place) SyncDown(ctx context.Context, since time.Time) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	defer func() { _ = os.RemoveAll(own.parts()) }()
 	for range 3 {
 		from := time.Now()
 		list, err := p.listFiles(ctx)
@@ -107,27 +106,31 @@ func (p *Place) file(ctx context.Context, rel string) (io.ReadCloser, error) {
 // bring has the copy be as a list says, but for what the agent changed.
 func (p *Place) bring(ctx context.Context, list []remoteFile) error {
 	own := p.files
-	if err := os.MkdirAll(own.parts(), 0o700); err != nil {
+	dir, err := own.open()
+	if err != nil {
+		return err
+	}
+	defer func() { _, _ = dir.RemoveAll(parts), dir.Close() }()
+	if err := dir.MkdirAll(parts, 0o700); err != nil {
 		return err
 	}
 	state, seen := own.load(), map[string]bool{}
 	var news []*coming
 	for _, f := range list {
 		seen[f.Path] = true
-		local := filepath.Join(own.dir, filepath.FromSlash(f.Path))
-		if !insideDir(own.dir, local) {
+		if !filepath.IsLocal(filepath.FromSlash(f.Path)) {
 			continue
 		}
 		st, known := state[f.Path]
 		switch {
-		case fileSha(local) == f.Sha256:
+		case fileSha(dir, f.Path) == f.Sha256:
 			if !f.ReadOnly {
 				state[f.Path] = syncEntry{Version: f.Version, Sha: f.Sha256}
 			}
 		case !f.ReadOnly && known && st.Version == f.Version:
 			// Only changed here: it goes up at turn end.
 		default:
-			news = append(news, &coming{remoteFile: f, was: st.Sha, to: local, part: filepath.Join(own.parts(), strconv.Itoa(len(news)))})
+			news = append(news, &coming{remoteFile: f, was: st.Sha, dir: dir, part: filepath.Join(parts, strconv.Itoa(len(news)))})
 		}
 	}
 	p.fetchAll(ctx, news)
@@ -148,9 +151,8 @@ func (p *Place) bring(ctx context.Context, list []remoteFile) error {
 			continue
 		}
 		// Gone from the broker (deleted, or moved to .trash/): drop it here unless the agent changed it.
-		local := filepath.Join(own.dir, filepath.FromSlash(rel))
-		if fileSha(local) == st.Sha {
-			_ = os.Remove(local)
+		if fileSha(dir, rel) == st.Sha {
+			_ = dir.Remove(filepath.FromSlash(rel))
 		}
 		delete(state, rel)
 	}
@@ -161,9 +163,10 @@ func (p *Place) bring(ctx context.Context, list []remoteFile) error {
 // coming is a file on its way into the copy.
 type coming struct {
 	remoteFile
-	was      string // the last one of it that came
-	to, part string
-	err      error
+	was  string // the last one of it that came
+	dir  *os.Root
+	part string
+	err  error
 }
 
 // fetchAll has them be in their parts.
@@ -209,7 +212,7 @@ func (f *coming) from(dir string) bool {
 }
 
 func (f *coming) write(from io.Reader) error {
-	dst, err := os.OpenFile(f.part, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	dst, err := f.dir.OpenFile(f.part, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
 	}
@@ -223,23 +226,24 @@ func (f *coming) write(from io.Reader) error {
 
 // arrive puts the file in its place. When the agent has a version of its own there, that stays beside it.
 func (f *coming) arrive() error {
-	if err := os.MkdirAll(filepath.Dir(f.to), 0o700); err != nil {
+	to := filepath.FromSlash(f.Path)
+	if err := f.dir.MkdirAll(filepath.Dir(to), 0o700); err != nil {
 		return err
 	}
-	if have := fileSha(f.to); !f.ReadOnly && have != "" && have != f.was {
-		if err := os.Rename(f.to, conflict(f.to)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if have := fileSha(f.dir, f.Path); !f.ReadOnly && have != "" && have != f.was {
+		if err := f.dir.Rename(to, conflict(f.dir, to)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	}
 	if f.ReadOnly {
-		_ = os.Chmod(f.part, 0o400)
+		_ = f.dir.Chmod(f.part, 0o400)
 	}
-	_ = os.Chmod(f.to, 0o600)
-	return os.Rename(f.part, f.to)
+	_ = f.dir.Chmod(to, 0o600)
+	return f.dir.Rename(f.part, to)
 }
 
 // conflict is a name beside a file for the agent's version of it.
-func conflict(path string) string {
+func conflict(dir *os.Root, path string) string {
 	ext := filepath.Ext(path)
 	for n := 1; ; n++ {
 		here := " (conflict, this computer)"
@@ -247,16 +251,14 @@ func conflict(path string) string {
 			here = fmt.Sprintf(" (conflict, this computer %d)", n)
 		}
 		name := strings.TrimSuffix(path, ext) + here + ext
-		if _, err := os.Lstat(name); err != nil {
+		if _, err := dir.Lstat(name); err != nil {
 			return name
 		}
 	}
 }
 
-const partsSuffix = ".part"
-
-// parts holds what is on its way into the copy.
-func (f *projFiles) parts() string { return f.dir + partsSuffix }
+// parts is the folder in a copy that holds what is on its way into it.
+const parts = ".part"
 
 // nearby are the newest copies that other agents on this computer have of the same project's files.
 func (f *projFiles) nearby() []string {

@@ -115,14 +115,6 @@ func (l *Leaser) PutNamed(ctx context.Context, kind, name, value string) error {
 	return l.v.Put(ctx, kind, name, map[string]string{"token": value})
 }
 
-// SetValues stores a connection's values whole, by the variable each reaches a run as.
-func (l *Leaser) SetValues(ctx context.Context, kind, name string, values map[string]string) error {
-	if l.v == nil {
-		return errNoBao
-	}
-	return l.v.Put(ctx, kind, name, values)
-}
-
 // ErrChanged is a save refused because someone else saved the same credential's values meanwhile.
 var ErrChanged = vault.ErrChanged
 

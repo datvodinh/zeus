@@ -65,7 +65,7 @@ func TestPropSavedWorkArrivesWhole(t *testing.T) {
 		n++
 		a := assigned(fmt.Sprintf("r%d", n), "codex")
 		a.Checkpoint = &pb.Checkpoint{Id: "ck1"}
-		p := places.Open(a, Stream{})
+		p := places.Open(a, Stream{There: here})
 		dir, err := p.workdir(t.Context())
 		if err != nil || p.RestoreError() != "" {
 			rt.Fatalf("the saved work is given up: %v %s", err, p.RestoreError())

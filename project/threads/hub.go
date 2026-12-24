@@ -46,14 +46,14 @@ type Hub struct {
 	screens      map[string]bool   // run -> live screen announced
 	lastActivity map[string]string // machine -> activity last sent to the fleet
 	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
-	missing      map[string]int    // running run -> heartbeats in a row its computer did not list it (lost.go)
 
-	runLogin sync.Map   // run id -> subscription | api_key (what its computer said with its usage)
-	stateMu  sync.Mutex // one thread record goes out at a time
-	placeMu  sync.Mutex // one re-placement pass at a time
-	threads  sync.Map   // thread id -> *sync.Mutex (alone)
-	turns    sync.Map   // run id -> *turnState
-	batches  sync.Map   // run id -> *sync.Mutex: one batch of a run's events is stored at a time
+	unheard  journals.Unheard // the runs that heartbeats leave out (lost.go)
+	runLogin sync.Map         // run id -> subscription | api_key (what its computer said with its usage)
+	stateMu  sync.Mutex       // one thread record goes out at a time
+	placeMu  sync.Mutex       // one re-placement pass at a time
+	threads  sync.Map         // thread id -> *sync.Mutex (alone)
+	turns    sync.Map         // run id -> *turnState
+	batches  sync.Map         // run id -> *sync.Mutex: one batch of a run's events is stored at a time
 }
 
 // Parts are the broker's parts the hub works with.
@@ -99,7 +99,6 @@ func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, online *com
 	return &Hub{
 		q: q, pool: pool, log: log, online: online, logger: logger, host: host, Parts: parts,
 		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
-		missing: map[string]int{},
 	}
 }
 
@@ -174,6 +173,10 @@ type StartArgs struct {
 func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	if strings.TrimSpace(a.Title) == "" || strings.TrimSpace(a.Goal) == "" {
 		return nil, bad("a thread needs a title and a goal")
+	}
+	// A script is a schedule's, and has no agent.
+	if a.Harness != "" && !slices.Contains(agents.KnownHarnesses, a.Harness) && (a.Harness != "script" || a.ScheduleRun == "") {
+		return nil, bad("there is no agent %q, only %s", a.Harness, strings.Join(agents.KnownHarnesses, ", "))
 	}
 	if a.Needs == nil {
 		a.Needs = &pb.Needs{}

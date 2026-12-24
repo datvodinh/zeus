@@ -77,6 +77,9 @@ func shortDir(t *testing.T) string {
 	return dir
 }
 
+// here is a project side that is there.
+func here(context.Context) error { return nil }
+
 // shown is what a place adds to its thread.
 type shown struct {
 	mu  sync.Mutex

@@ -2,6 +2,7 @@ package runenv
 
 import (
 	"cmp"
+	"encoding/json"
 	"io"
 	"slices"
 	"strings"
@@ -18,18 +19,38 @@ type Redactor struct {
 	longest int
 }
 
-type secret struct{ name, value string }
+type secret struct{ name, as, value string }
 
-// NewRedactor redacts values by the variable each is under. Longer values are replaced first, so a value that
-// holds another is hidden whole.
+// Forms are a value as it is and as JSON writes it, which has two ways for a text that is safe in a page or not. Each is
+// under a word of its own, so that a mark can stand for the very one that was there.
+func Forms(value string) map[string]string {
+	out := map[string]string{"": value}
+	last := value
+	for _, as := range []string{" as JSON", " as safe JSON"} {
+		var b strings.Builder
+		e := json.NewEncoder(&b)
+		e.SetEscapeHTML(as != " as JSON")
+		_ = e.Encode(value)
+		if form := strings.TrimSuffix(strings.TrimPrefix(b.String(), `"`), "\"\n"); form != last {
+			out[as], last = form, form
+		}
+	}
+	return out
+}
+
+// NewRedactor redacts values by the variable each is under, in all their forms. Longer ones are replaced first, so a
+// value that holds another is hidden whole.
 func NewRedactor(values map[string]string) *Redactor { return (&Redactor{}).And(values) }
 
 // And redacts these values too. One that has a new value now is as secret as it was: a program may still have it.
 func (r *Redactor) And(values map[string]string) *Redactor {
 	out := &Redactor{}
 	for name, v := range values {
-		if len(v) >= MinRedacted {
-			out.all = append(out.all, secret{name, v})
+		if len(v) < MinRedacted {
+			continue
+		}
+		for as, form := range Forms(v) {
+			out.all = append(out.all, secret{name, as, form})
 		}
 	}
 	for _, s := range r.secrets() {
@@ -83,11 +104,15 @@ func (r *Redactor) cut(s string, final bool) (done, rest string) {
 				at, which = j, i
 			}
 		}
-		if at < 0 {
+		if at < 0 || !final && at+r.longest > len(s) { // a longer one may begin here or before it
 			break
 		}
 		b.WriteString(s[:at])
-		b.WriteString("[redacted " + r.all[which].name + r.in + "]")
+		b.WriteString("[redacted " + r.all[which].name)
+		if r.in != "" {
+			b.WriteString(r.all[which].as + r.in)
+		}
+		b.WriteString("]")
 		s = s[at+len(r.all[which].value):]
 	}
 	if final {

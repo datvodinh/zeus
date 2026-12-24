@@ -63,32 +63,6 @@ func TestAFileThatCannotBeRead(t *testing.T) {
 	}
 }
 
-// A file of an earlier daemon lacks what came later. Everything in it is there, and that daemon can still use it.
-func TestAFileOfAnEarlierDaemon(t *testing.T) {
-	t.Parallel()
-	path := filepath.Join(t.TempDir(), "agents.db")
-	s := begun(t, path)
-	for name := range later {
-		if _, err := s.db.Exec(`ALTER TABLE stays DROP COLUMN ` + name); err != nil {
-			t.Fatal(err)
-		}
-	}
-	s.Close()
-	for range 2 {
-		s = opened(t, path)
-		d := s.Agent("a")
-		saved, err := d.Saved()
-		if all, serr := s.Stays(); serr != nil || len(all) != 1 || all[0].Run != "r1" || saved != 0 || err != nil {
-			t.Errorf("it has %+v (%v), saved after %d (%v)", all, serr, saved, err)
-		}
-		_, err = s.db.Exec(`INSERT INTO stays (agent, project, run, assigned, at) VALUES ('b', 'p', 'r2', '', 1)`)
-		if _, derr := s.db.Exec(`DELETE FROM stays WHERE agent = 'b'`); err != nil || derr != nil {
-			t.Errorf("the earlier one cannot use it any more: %v, %v", err, derr)
-		}
-		s.Close()
-	}
-}
-
 // The next daemon waits until the one before it has let go of the file.
 func TestOneDaemonAtATime(t *testing.T) {
 	t.Parallel()

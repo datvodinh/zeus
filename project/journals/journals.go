@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/shared/common/text"
+	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -24,6 +25,12 @@ import (
 
 // Core is the core (projects.core, runs.core) whose agents have a journal.
 const Core = 1
+
+// On says whether a project's agents have a journal on a machine. Daemons of before 1.30 say that they keep some, but
+// know less of them than an agent is told now, so they are given none.
+func On(pr store.Project, m store.Machine) bool {
+	return pr.Core == Core && computers.FactsOf(m).AllAgents
+}
 
 // Host is what journals needs from the rest of the project side.
 type Host interface {
@@ -201,6 +208,17 @@ func Take(ctx context.Context, q *store.Queries, agent string, items ...*pb.Agen
 	return q.DropMail(ctx, store.DropMailParams{Agent: agent, Ids: ids})
 }
 
+// Send sends the computer that has an agent, in a run, all that waits for it, always from the first item on. What it has
+// already it leaves. One that is away gets it with its first word of the run.
+func (s *Service) Send(ctx context.Context, d *computers.Machine, agent, run string) {
+	if d == nil || run == "" {
+		return
+	}
+	if j, err := s.Read(ctx, agent); err == nil && j.Run == run && len(j.Mail) > 0 {
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run, Items: j.Mail}}})
+	}
+}
+
 // Lock has the lines of an agent stored by one at a time, with what follows from them.
 func (s *Service) Lock(agent string) (unlock func()) {
 	s.mu.Lock()
@@ -214,36 +232,30 @@ func (s *Service) Lock(agent string) (unlock func()) {
 	return m.Unlock
 }
 
-// News are the lines that the journal does not have, up to a gap.
-func (j *Journal) News(lines []*pb.AgentLine) []*pb.AgentLine {
-	var out []*pb.AgentLine
-	for _, l := range lines {
-		if l.N == j.N+uint64(len(out))+1 {
-			out = append(out, l)
-		}
-	}
-	return out
-}
-
-// Fits is an error when lines that are sent again are others than the journal has: the disk of the computer that has the
-// agent was put back, so another run has to begin with the lines from here. The last one that is here too says it all.
-func (s *Service) Fits(ctx context.Context, j *Journal, lines []*pb.AgentLine) error {
+// News are those of these lines that the journal does not have, up to a gap. It is an error when the others are not what
+// it has: the disk of the computer that has the agent was put back, so another run has to begin with the lines from here.
+// The last one that is here too says it all.
+func (s *Service) News(ctx context.Context, j *Journal, lines []*pb.AgentLine) (news []*pb.AgentLine, err error) {
 	k := len(lines) - 1
 	for k >= 0 && lines[k].N > j.N {
 		k--
 	}
-	if k < 0 || lines[k].N == 0 {
-		return nil
+	if k >= 0 && lines[k].N > 0 {
+		rows, err := s.q.JournalLines(ctx, store.JournalLinesParams{Agent: j.Agent, N: int64(lines[k].N) - 1, Limit: 1})
+		if err != nil {
+			return nil, err
+		}
+		l := &pb.AgentLine{}
+		if len(rows) == 0 || proto.Unmarshal(rows[0], l) != nil || l.Run != lines[k].Run || !bytes.Equal(l.Body, lines[k].Body) {
+			return nil, errOther
+		}
 	}
-	rows, err := s.q.JournalLines(ctx, store.JournalLinesParams{Agent: j.Agent, N: int64(lines[k].N) - 1, Limit: 1})
-	if err != nil {
-		return err
+	for _, l := range lines {
+		if l.N == j.N+uint64(len(news))+1 {
+			news = append(news, l)
+		}
 	}
-	l := &pb.AgentLine{}
-	if len(rows) == 0 || proto.Unmarshal(rows[0], l) != nil || l.Run != lines[k].Run || !bytes.Equal(l.Body, lines[k].Body) {
-		return errOther
-	}
-	return nil
+	return news, nil
 }
 
 // Store adds the next lines to a journal, and evs, which the apps are shown of them, to stream, with what also writes, if

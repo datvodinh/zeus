@@ -55,7 +55,6 @@ type fakeHost struct {
 	away        map[string]bool
 	settings    *pb.Settings
 	usages      []*pb.Usage
-	machines    []*pb.Machine
 	connections []*pb.CredentialInfo
 	listErr     error
 }
@@ -95,8 +94,6 @@ func (h *fakeHost) Settings(context.Context) *pb.Settings {
 }
 
 func (h *fakeHost) Usages(context.Context) ([]*pb.Usage, error) { return h.usages, h.listErr }
-
-func (h *fakeHost) Machines(context.Context) ([]*pb.Machine, error) { return h.machines, h.listErr }
 
 func (h *fakeHost) Connections(context.Context) []*pb.CredentialInfo { return h.connections }
 

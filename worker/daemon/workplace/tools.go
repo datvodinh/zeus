@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
@@ -412,24 +411,20 @@ func (p *Place) proposeFile(ctx context.Context, raw json.RawMessage) toolsock.R
 		if a.From != "" {
 			local = filepath.Join(p.cwd, filepath.FromSlash(a.From))
 		}
-		resolved, err := filepath.EvalSymlinks(local)
-		if rr, rerr := filepath.EvalSymlinks(root); err == nil && (rerr != nil || !insideDir(rr, resolved)) {
+		f, err := openIn(root, local)
+		if errors.Is(err, errOutside) {
 			return toolsock.Response{Error: "from is a file of your worktree"}
 		}
-		info, err := os.Stat(resolved)
-		switch {
-		case err != nil || !info.Mode().IsRegular():
-			return toolsock.Response{Error: "no file at " + local + ": write it there, or pass delete to propose removing it"}
-		case info.Size() > filesMax:
-			return toolsock.Response{Error: "a project file is at most 25 MB"}
-		case p.scanner().File(resolved, rel):
-			return toolsock.Response{Error: local + " holds what looks like a secret: put the name of the connection that holds it instead"}
-		}
-		f, err := os.Open(resolved)
 		if err != nil {
-			return toolsock.Response{Error: err.Error()}
+			return toolsock.Response{Error: "no file at " + local + ": write it there, or pass delete to propose removing it"}
 		}
 		defer func() { _ = f.Close() }()
+		switch info, err := f.Stat(); {
+		case err != nil || info.Size() > filesMax:
+			return toolsock.Response{Error: "a project file is at most 25 MB"}
+		case p.scanner().File(local, rel):
+			return toolsock.Response{Error: local + " holds what looks like a secret: put the name of the connection that holds it instead"}
+		}
 		req, _ = http.NewRequestWithContext(ctx, http.MethodPut, u, f)
 		req.Header.Set("Content-Type", "application/octet-stream")
 	}

@@ -44,7 +44,7 @@ func TestAProjectMovesOverInTheMiddleOfItsWork(t *testing.T) {
 	for _, m := range []*stack.Machine{box, home} {
 		m.Proc.Stop()
 		m.SetDaemon(stack.Bin(t, "daemon"))
-		m.SetEnv(theNewCore)
+		m.SetEnv(stack.NewCore)
 	}
 	home.Run()
 	box.Run()

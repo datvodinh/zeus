@@ -147,7 +147,7 @@ func boxed(t testing.TB) (*Box, *daemon) {
 
 func mark(t testing.TB, b *Box) (m apart.Mark) {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join(b.Dir(), "keeper.json"))
+	raw, err := os.ReadFile(filepath.Join(b.Dir(), "mark.json"))
 	if err == nil {
 		err = json.Unmarshal(raw, &m)
 	}

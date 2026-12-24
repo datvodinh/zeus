@@ -39,9 +39,8 @@ func (d *Places) Forget(project string) {
 	d.log.Info("a deleted project's folders were removed", "project", project)
 }
 
-// forgetIn removes what root holds of each thread without an agent here: its folder, what is on its way into that and the
-// state file named with the suffix state, and with the folder the thread's own; root goes too when nobody uses it. It says
-// root was there.
+// forgetIn removes what root holds of each thread without an agent here: its folder and the state file named with the
+// suffix state, and with the folder the thread's own; root goes too when nobody uses it. It says root was there.
 func (d *Places) forgetIn(root, state string, here map[string]bool) bool {
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -49,7 +48,7 @@ func (d *Places) forgetIn(root, state string, here map[string]bool) bool {
 	}
 	busy := false
 	for _, e := range entries {
-		thread := strings.TrimSuffix(strings.TrimSuffix(e.Name(), state), partsSuffix)
+		thread := strings.TrimSuffix(e.Name(), state)
 		if !plainName(thread) {
 			continue
 		}

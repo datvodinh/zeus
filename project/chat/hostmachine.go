@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -13,13 +14,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-const (
-	// sweepEvery is how often Loop looks for a wake that is running for nobody.
-	sweepEvery = 30 * time.Second
-	// lostAfter is how many heartbeats in a row must leave a turn out before it counts as lost: one written just
-	// before the turn arrived is answered after it.
-	lostAfter = 2
-)
+// sweepEvery is how often Loop looks for a wake that is running for nobody.
+const sweepEvery = 30 * time.Second
 
 // Loop hands each project's queued wakes to the computer that runs its coordinator, one running wake per project.
 // A project whose computer is away keeps its wakes queued until it is back.
@@ -129,15 +125,7 @@ func (s *Coordinator) Reconcile(ctx context.Context, machine string, runs *pb.Ma
 		has[w.Wake] = w.Attempt
 	}
 	s.giveBack(ctx, func(wake string, t *wakeTurn) bool {
-		if t.machine != machine {
-			return false
-		}
-		if has[wake] == t.attempt {
-			t.unheard = 0
-			return false
-		}
-		t.unheard++
-		return t.unheard >= lostAfter
+		return t.machine == machine && s.unheard.Lost(fmt.Sprintf("%s:%d", wake, t.attempt), has[wake] != t.attempt)
 	})
 }
 
@@ -311,12 +299,6 @@ func (s *Coordinator) MachineGone(ctx context.Context, machine string) {
 	s.giveBack(ctx, func(_ string, t *wakeTurn) bool { return t.machine == machine })
 	s.show(ctx, machine, false)
 	s.hostedChanged(ctx, machine)
-}
-
-// TakeHost gives a project with no computer, or whose computer was removed, the one its coordinator would take.
-// False when no computer can take it now.
-func (s *Coordinator) TakeHost(ctx context.Context, project string) bool {
-	return s.hostMachine(ctx, project) != nil
 }
 
 // backOnPrimary: once the coordinator signed in for its first host, the projects in these records that passed over

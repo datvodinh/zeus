@@ -48,11 +48,11 @@ type machineMore struct {
 }
 
 type threadNow struct {
-	Thread  string `json:"thread"`
-	Title   string `json:"title"`
-	State   string `json:"state"`
-	Agent   string `json:"agent,omitempty"`
-	Model   string `json:"model,omitempty"`
+	Thread string `json:"thread"`
+	Title  string `json:"title"`
+	State  string `json:"state"`
+	Agent  string `json:"agent,omitempty"`
+	Model  string `json:"model,omitempty"`
 	// Machine is where its agent is, if it is anywhere.
 	Machine string `json:"machine,omitempty"`
 	// Alive says whether its agent is there, or why not; LastSign when that did something last, and Latest what.
@@ -192,7 +192,9 @@ const machineGone = "machine.gone"
 func (s *Coordinator) MachineLost(ctx context.Context, machine, why string, went []store.Thread) {
 	in := map[string][]string{}
 	for _, t := range went {
-		in[t.ProjectID] = append(in[t.ProjectID], fmt.Sprintf("%s %q", t.ID, text.OneLine(t.Title, 100)))
+		if t.Harness != "script" {
+			in[t.ProjectID] = append(in[t.ProjectID], fmt.Sprintf("%s %q", t.ID, text.OneLine(t.Title, 100)))
+		}
 	}
 	name := s.Hub.MachineName(ctx, machine)
 	for project, threads := range in {

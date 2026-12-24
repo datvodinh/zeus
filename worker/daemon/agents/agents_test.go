@@ -432,5 +432,5 @@ func TestNoAgentNoJournals(t *testing.T) {
 	if es, _ := os.ReadDir(c.dir); slices.ContainsFunc(es, func(e os.DirEntry) bool { return strings.HasPrefix(e.Name(), "agents.db") }) {
 		t.Errorf("there is %v", es)
 	}
-	_ = os.RemoveAll(c.dir)
+	_ = os.RemoveAll(y.dir)
 }

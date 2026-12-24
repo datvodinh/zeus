@@ -192,6 +192,9 @@ func main() {
 		_ = fs.Parse(args)
 		in, _ := io.ReadAll(os.Stdin)
 		res, err := toolsock.Call(ctx, *sock, toolsock.Request{Op: "hook", Hook: in}, harness.HookWait)
+		if err == nil && len(res.Hook) == 0 {
+			err = fmt.Errorf("it said %q", res.Error)
+		}
 		if err != nil {
 			_, _ = os.Stdout.Write(hook.Output(false, "The approval service is unreachable: "+err.Error()))
 			return

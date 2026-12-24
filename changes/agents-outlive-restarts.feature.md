@@ -12,6 +12,6 @@
 
 ### Daemon
 
-- An update no longer waits until no agent works. It still waits for a scheduled script, for the computer-use agent and
-  for an agent's desktop.
+- An update no longer waits until no agent works. Scheduled scripts, the computer-use agent and the desktops that agents
+  use go on through it too.
 - `AGENT_CORE=0` in a daemon's environment brings back how agents ran before, for the threads on that machine.

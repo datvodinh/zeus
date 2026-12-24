@@ -193,7 +193,7 @@ func TestStartPassesTheSpecToTheCLI(t *testing.T) {
 		t.Fatalf("settings %q: %v", st.Settings, err)
 	}
 	pre := settings.Hooks.PreToolUse
-	if len(pre) != 1 || pre[0].Matcher != "*" || len(pre[0].Hooks) != 1 || pre[0].Hooks[0].Type != "command" || pre[0].Hooks[0].Command != `'/bin/the hook' 'ask'` {
+	if len(pre) != 1 || pre[0].Matcher != "*" || len(pre[0].Hooks) != 1 || pre[0].Hooks[0].Type != "command" || pre[0].Hooks[0].Command != `'/bin/the hook' 'ask' || exit 2` {
 		t.Errorf("settings = %s", st.Settings)
 	}
 }

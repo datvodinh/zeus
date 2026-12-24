@@ -12,7 +12,7 @@ import (
 // script starts what a schedule does: a hidden thread whose goal is a command.
 func (w *world) script(command string) string {
 	w.t.Helper()
-	th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Backup", Goal: command, Harness: "script", Hidden: true})
+	th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Backup", Goal: command, Harness: "script", ScheduleRun: "sr_1", Hidden: true})
 	if err != nil {
 		w.t.Fatal(err)
 	}

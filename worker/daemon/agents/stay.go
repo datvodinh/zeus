@@ -90,7 +90,7 @@ func (y *stay) live() {
 		}
 	}
 	y.before = nil
-	y.place = y.s.places.Open(y.a, workplace.Stream{Tell: y.say, Settle: func() {}})
+	y.place = y.s.places.Open(y.a, workplace.Stream{There: y.there, Tell: y.say, Settle: func() {}})
 	defer func() {
 		if y.s.life.Err() != nil {
 			y.place.Leave() // the next daemon goes on with it
@@ -310,6 +310,12 @@ func (y *stay) mail() []agent.Item {
 	y.mu.Lock()
 	defer y.mu.Unlock()
 	return y.items
+}
+
+// there asks the project side for no more than a word.
+func (y *stay) there(ctx context.Context) error {
+	_, err := y.s.link.Call(ctx, &pb.Request{Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: y.id}}})
+	return err
 }
 
 // say adds to the agent's stream what is done here in its name.
