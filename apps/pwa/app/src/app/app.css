@@ -5,6 +5,7 @@
 @import "./styles/window/table.css";
 @import "./styles/window/moves.css";
 @import "./styles/parts/menu.css";
+@import "./styles/parts/popover.css";
 @import "./styles/parts/form.css";
 @import "./styles/parts/feed.css";
 @import "./styles/parts/steps.css";

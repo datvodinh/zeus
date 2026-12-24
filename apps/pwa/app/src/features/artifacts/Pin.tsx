@@ -2,6 +2,7 @@ import type { CommentPinVm } from "@app/client";
 import { Icon, type Look } from "@app/ui";
 import type { At } from "../../components/artifacts/index.ts";
 import { Face } from "../../components/glass/index.ts";
+import { count } from "../../lib/format.ts";
 
 type On = Omit<At, "from">;
 
@@ -16,7 +17,7 @@ export function Pin({
   at: On;
   onOpen: (at: At) => void;
 }) {
-  const said = `${pin.count} ${pin.count === 1 ? "comment" : "comments"}`;
+  const said = count(pin.count, "comment");
   return (
     <button
       type="button"

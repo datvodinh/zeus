@@ -1,7 +1,6 @@
 import type { AnswerVm, QuestionVm } from "@app/client";
-import { AnswerField, cx, Icon, type Look } from "@app/ui";
+import { AnswerField, cx, Icon, type Look, useDesk } from "@app/ui";
 import { type ReactNode, useRef } from "react";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useConnection } from "../../hooks/useClient.ts";
 import { nice } from "../../lib/format.ts";
 import { isApple } from "../../lib/window/appearance.ts";
@@ -26,7 +25,7 @@ export interface AskProps {
 }
 
 export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: AskProps) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const away = useConnection() !== "open";
   const box = useRef<HTMLDivElement>(null);
   const a = useAnswer(q, from, onDone);
@@ -124,7 +123,7 @@ export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: Ask
 }
 
 function Confirm({ onPick, field, away }: { onPick: (i: number) => void; field: ReactNode; away: boolean }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const key = isApple() ? "⌘" : "Ctrl ";
   const buttons = (
     <>

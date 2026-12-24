@@ -16,13 +16,13 @@ const asking = machineVm({
   harnesses: ["claude-code", "codex", "script"],
 });
 
-function open({ named = true } = {}) {
+function open() {
   const client = new FakeClient().on("setupCodeCreate", () => {
     const n = client.sentOf("setupCodeCreate").length;
     return {
       case: "setupCode",
       value: {
-        id: named ? `sc${n}` : "",
+        id: `sc${n}`,
         code: `tiger${n}#9`,
         command: `curl https://x/install | sh -s tiger${n}#9`,
         expiresMs: BigInt(Date.now() + 600_000),
@@ -57,9 +57,9 @@ function open({ named = true } = {}) {
 }
 
 test("a machine is added with the agents you leave on, and with what it does for you", async () => {
-  const { client, onClose, show, user } = open({ named: false });
+  const { client, report, user } = open();
   await screen.findByTestId("command");
-  show({ machines: [old, asking] });
+  report("awaiting_approval", "", [old, asking]);
   await user.type(await screen.findByTestId("add-machine-description"), "  Builds the site ");
   await user.click(screen.getByTestId("approve-agents"));
   expect(screen.getByRole("dialog", { name: "Agents" })).toBeTruthy();
@@ -67,17 +67,19 @@ test("a machine is added with the agents you leave on, and with what it does for
   await user.click(screen.getByTestId("sheet-back"));
   expect(screen.getByTestId("approve-agents").textContent).toBe("Agents1 of 2");
   await user.click(screen.getByTestId("approve-add"));
-  await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "new", decision: "approve", harnesses: ["claude-code"], role: "" },
-    { machine: "new", decision: "update", description: "Builds the site" },
-  ]);
+  report("approved", "", [old, { ...asking, status: "approved" }]);
+  await waitFor(() =>
+    expect(client.sentOf("machineDecide")).toEqual([
+      { machine: "new", decision: "approve", harnesses: ["claude-code"], role: "" },
+      { machine: "new", decision: "update", description: "Builds the site" },
+    ]),
+  );
 });
 
 test("with Runs threads off it joins only to run projects", async () => {
-  const { client, show, user } = open({ named: false });
+  const { client, report, user } = open();
   await screen.findByTestId("command");
-  show({ machines: [old, asking] });
+  report("awaiting_approval", "", [old, asking]);
   await user.click(await screen.findByRole("switch", { name: "Runs threads" }));
   await user.click(screen.getByTestId("approve-add"));
   await waitFor(() => expect(client.sentOf("machineDecide")).toHaveLength(1));

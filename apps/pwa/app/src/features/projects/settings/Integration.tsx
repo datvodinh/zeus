@@ -1,6 +1,7 @@
 import { Row, Rows } from "@app/ui";
 import { useState } from "react";
 import { useClient, useLoad } from "../../../hooks/useClient.ts";
+import { count } from "../../../lib/format.ts";
 import { navigate } from "../../../lib/router.ts";
 import { toast } from "../../../lib/toast.ts";
 
@@ -26,7 +27,7 @@ export function Integration({ project }: { project: string }) {
     }
   };
   const pull = it.pullRequest;
-  const ahead = it.ahead === 1 ? "1 commit" : `${it.ahead} commits`;
+  const ahead = count(it.ahead, "commit");
   return (
     <Rows head="Integration branch" testId="integration">
       <Row label={it.branch} mono testId="integration-branch" />

@@ -10,7 +10,7 @@ test("a code that runs out is replaced with the old command marked expired, unti
   await app.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await broker.project("Billing web");
   await app.clock.install();
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   const before = (await app.getByTestId("command").innerText()).trim();
@@ -29,7 +29,7 @@ test("a code that runs out is replaced with the old command marked expired, unti
 test("a code a computer used is not replaced when its ten minutes run out", async ({ app, broker }) => {
   await broker.project("Billing web");
   await app.clock.install();
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   const cmd = (await app.getByTestId("command").innerText()).trim();

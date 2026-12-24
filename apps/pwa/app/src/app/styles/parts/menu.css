@@ -1,17 +1,145 @@
 .menu {
+  position: fixed;
   z-index: 90;
+  min-width: 232px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: var(--r-card);
+  padding: 8px;
+  background: var(--glass-menu);
+  transform-origin: var(--ox, 50%) var(--oy, 0%);
+  animation: menu-in var(--snap);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
 }
 .menu:focus-visible {
   outline: none;
 }
+.menu.leaving {
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 0.14s ease-out,
+    transform 0.14s ease-out;
+}
+.menu [role^="menuitem"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: var(--r-in);
+  font-size: 17px;
+  text-align: left;
+}
+.menu [role^="menuitem"]:active {
+  background: var(--down);
+}
+.menu hr {
+  height: 8px;
+  margin: 0;
+  border: 0;
+}
+.menu .k {
+  color: var(--t3);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.menu .tick {
+  flex: none;
+  margin-right: -4px;
+  color: var(--t1);
+}
+.menu [disabled] {
+  color: var(--t3);
+}
+.menu .note {
+  padding: 8px 16px;
+}
+.menu.ticks [role^="menuitem"] {
+  min-width: 200px;
+}
+[data-desk] .menu {
+  min-width: 200px;
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: var(--over);
+}
+[data-desk] .menu [role^="menuitem"] {
+  min-height: 26px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font-size: 13px;
+  gap: 24px;
+}
+[data-desk] .menu [role^="menuitem"]:not([disabled]):is(:hover, :focus-visible, .at) {
+  background: var(--you);
+  color: var(--on-you);
+  outline: none;
+}
+[data-desk] .menu [role^="menuitem"]:is(:hover, :focus-visible, .at) :is(.t2, .k, .tick) {
+  color: inherit;
+  opacity: 0.75;
+}
+[data-desk] .menu hr {
+  height: 1px;
+  margin: 5px 10px;
+  background: var(--faint);
+}
+[data-desk] .menu .note {
+  padding: 5px 11px;
+}
+[data-desk] .menu.ticks [role^="menuitem"] {
+  min-width: 0;
+}
+
 .glass.react {
+  position: fixed;
   z-index: 91;
+  display: flex;
+  gap: 2px;
+  padding: 5px 7px;
   animation: menu-in var(--snap);
 }
 .react.leaving {
   opacity: 0;
   transition: opacity 0.14s ease-out;
 }
+.react button {
+  width: 42px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  border-radius: 14px;
+}
+.react button[aria-checked="true"] {
+  background: var(--lens);
+}
+.menu .react {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0 5px;
+}
+[data-desk] .menu .react button {
+  width: 36px;
+  height: 32px;
+  font-size: 17px;
+}
+@media (hover: hover) {
+  [data-desk] .menu .react button:hover {
+    background: var(--lens);
+  }
+}
+
 .dim.over-all,
 .hole {
   z-index: 89;
@@ -40,12 +168,6 @@
   background: var(--card);
   box-shadow: var(--over);
   animation: menu-in var(--travel);
-}
-.menu .note {
-  padding: 8px 16px;
-}
-[data-desk] .menu .note {
-  padding: 5px 11px;
 }
 
 .hrow {
@@ -79,14 +201,4 @@
 .peek .card {
   background: var(--raised);
   box-shadow: none;
-}
-.menu.ticks [role^="menuitem"] {
-  min-width: 200px;
-}
-[data-desk] .menu.ticks [role^="menuitem"] {
-  min-width: 0;
-}
-.menu .tick {
-  flex: none;
-  margin-right: -4px;
 }

@@ -544,8 +544,11 @@ pages share in `components`, `feed`, `hooks` and `lib`, and the two shells in `a
 - **Addresses.** Every page has one, so a tab opens where it was: `/p/<id>` a chat, `/p/<id>/threads`, `/files` and
   `/schedules` its Overview, `/t/<id>` a thread, `/inbox`, `/schedules`, `/machines`, `/machines/agents`,
   `/machines/connections`, `/settings/<page>`, `/search`. A file, an artifact, a change and a live screen have one
-  more that shows them alone (`…/full`, `…/files`). Old addresses open the page they named (`movedTo` in
-  `app/mac/routes.tsx`).
+  more that shows them alone (`…/full`, `…/files`). Old addresses open the page they named (`app/movedTo.ts`).
+- **State.** What the broker knows is read from the core (`useView`), or asked for (`useLoad`; `kept` where a change
+  shows before it is sent). What only this browser knows and several parts share, like the open menu, the toast or a
+  quote waiting to be sent, is a `store` of its own (`lib/store.ts`). What you delete, answer or merge waits its five
+  seconds in one place, `lib/later.ts`, which also sends what still waits when the page goes away.
 - **Text size** (Settings > Appearance, `lib/window/textSize.ts`) is one of five steps of the iPhone's Dynamic Type,
   set as `zoom` on `<html>`, so the whole app follows at once. It is kept in this browser, and `index.html` applies it
   before the first paint. The pointer's position comes on the screen's scale while a fixed element's place is zoomed,

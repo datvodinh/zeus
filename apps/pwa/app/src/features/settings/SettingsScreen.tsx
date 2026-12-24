@@ -1,4 +1,4 @@
-import { useWideWindow } from "../../hooks/page/useWide.ts";
+import { useDesk } from "@app/ui";
 import { backTo, pageUnderSettings } from "../../lib/router.ts";
 import { AccountPage } from "./AccountPage.tsx";
 import { deskTab, pageOf } from "./pages.ts";
@@ -11,7 +11,7 @@ function close() {
 }
 
 export function SettingsScreen({ tab }: { tab?: string }) {
-  if (useWideWindow()) return <Window tab={deskTab(tab)} onClose={close} />;
+  if (useDesk()) return <Window tab={deskTab(tab)} onClose={close} />;
   const page = pageOf(tab);
   return page && page !== "appearance" ? <SettingsPage tab={page} /> : <AccountPage onClose={close} />;
 }

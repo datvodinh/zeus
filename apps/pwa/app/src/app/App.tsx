@@ -1,5 +1,5 @@
 import { type AuthState, authState, Client } from "@app/client";
-import { Light } from "@app/ui";
+import { Light, useDesk } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NewProject } from "../features/new-project/index.ts";
 import {
@@ -12,7 +12,6 @@ import {
 } from "../features/onboarding/index.ts";
 import { useDeletedProjects } from "../features/projects/index.ts";
 import { useEdgeBack } from "../hooks/page/useEdgeBack.ts";
-import { useWideWindow as useWide } from "../hooks/page/useWide.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
@@ -22,7 +21,7 @@ import { useToast } from "../lib/toast.ts";
 import { FirstSteps } from "./FirstSteps.tsx";
 import { Hosts } from "./Hosts.tsx";
 import { MacShell } from "./mac/MacShell.tsx";
-import { movedTo } from "./mac/routes.tsx";
+import { movedTo } from "./movedTo.ts";
 import { PhoneTabs } from "./PhoneTabs.tsx";
 import { phoneRoute } from "./phoneRoutes.tsx";
 
@@ -211,7 +210,7 @@ function Signed() {
 
 function Shell() {
   const path = usePath();
-  const wide = useWide();
+  const wide = useDesk();
   const { projects } = useProjects();
   const conn = useConnection();
   const [newProject, setNewProject] = useState(false);

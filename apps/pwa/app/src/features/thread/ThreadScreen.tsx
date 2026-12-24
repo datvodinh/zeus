@@ -1,5 +1,5 @@
 import type { ThreadView } from "@app/client";
-import { Button } from "@app/ui";
+import { Button, useDesk } from "@app/ui";
 import { useCallback, useState } from "react";
 import { Gone } from "../../components/chrome/Gone.tsx";
 import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
@@ -14,7 +14,6 @@ import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { usePlace } from "../../hooks/page/usePlace.ts";
 import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -34,7 +33,7 @@ type Over = "plan" | "details" | "live" | "new" | null;
 
 export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox; fixed?: boolean }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const pane = usePlace() === "pane";
   const tv = useView([`thread:${id}`], (c) => c.core.thread(id));
   const t = tv.thread;

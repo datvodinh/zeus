@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { store, useStore } from "../store.ts";
 import { ripple, type Spot } from "./ripple.ts";
 
 export const modes = ["system", "light", "dark"] as const;
@@ -23,8 +23,7 @@ const stored = (): Appearance => ({
   accent: pick(accents, read("accent"), "default"),
 });
 
-let current = stored();
-const listeners = new Set<() => void>();
+const look = store(stored());
 const media = (q: string) => (typeof matchMedia === "function" ? matchMedia(q) : null);
 const system = media("(prefers-color-scheme: light)");
 const desk = media("(min-width: 700px)");
@@ -33,13 +32,13 @@ export const isApple = (): boolean => /Mac|iPhone|iPad|iPod/.test(navigator.plat
 
 export const isDesk = (): boolean => desk?.matches ?? false;
 
-const themeNow = () =>
-  current.mode === "light" || (current.mode === "system" && system?.matches === true) ? "light" : "dark";
+const themeOf = ({ mode }: Appearance) =>
+  mode === "light" || (mode === "system" && system?.matches === true) ? "light" : "dark";
 
 function apply() {
   const root = document.documentElement;
-  root.dataset.theme = themeNow();
-  root.dataset.accent = current.accent;
+  root.dataset.theme = themeOf(look.get());
+  root.dataset.accent = look.get().accent;
   root.classList.toggle("apple", isApple());
   root.toggleAttribute("data-desk", isDesk());
   const page = getComputedStyle(root).getPropertyValue("--page").trim();
@@ -51,35 +50,25 @@ export function startAppearance() {
   system?.addEventListener("change", apply);
   desk?.addEventListener("change", apply);
   addEventListener("storage", (e) => {
-    if (e.key !== "appearance" && e.key !== "accent") return;
-    current = stored();
-    change();
+    if (e.key === "appearance" || e.key === "accent") change(stored());
   });
 }
 
-function change() {
+function change(next: Appearance) {
+  look.set(next);
   apply();
-  for (const l of listeners) l();
 }
 
 export function setAppearance(patch: Partial<Appearance>, from?: Spot) {
-  current = { ...current, ...patch };
+  const next = { ...look.get(), ...patch };
   try {
-    localStorage.setItem("appearance", current.mode);
-    localStorage.setItem("accent", current.accent);
+    localStorage.setItem("appearance", next.mode);
+    localStorage.setItem("accent", next.accent);
   } catch {
     console.warn("This browser keeps no settings: the look lasts for this visit.");
   }
-  if (from && themeNow() !== document.documentElement.dataset.theme) ripple(change, from);
-  else change();
+  if (from && themeOf(next) !== document.documentElement.dataset.theme) ripple(() => change(next), from);
+  else change(next);
 }
 
-export function useAppearance(): Appearance {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => current,
-  );
-}
+export const useAppearance = (): Appearance => useStore(look);

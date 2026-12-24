@@ -8,7 +8,7 @@ export function useItems(): { items: Item[]; loaded: boolean } {
   const answered = useHeld();
   const out = useLater();
   return {
-    items: inboxItems(inbox, (id) => answered.has(id) || out(id)),
+    items: inboxItems(inbox, (id) => answered.has(id) || out.has(id)),
     loaded: inbox.loaded,
   };
 }

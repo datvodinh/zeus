@@ -1,6 +1,5 @@
-import { Row, Rows, Sheet } from "@app/ui";
+import { Row, Rows, Sheet, useDesk } from "@app/ui";
 import { useRef, useState } from "react";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useModels } from "../../hooks/useModels.ts";
 import { harnessName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
@@ -52,7 +51,7 @@ export function ModelChoice({
   from,
   onClose,
 }: ModelPick & { from?: HTMLElement | null; onClose: () => void }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const [agent, setAgent] = useState(harness || (agents[0] ?? ""));
   const body = (
     <>

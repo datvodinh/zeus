@@ -25,7 +25,7 @@ const allowed = (offered: string[], on: string[]): string[] => {
 };
 
 /** What you choose for a computer that asks to join: its agents, and whether Agents is open. */
-export function useApprove(machine: WaitingMachine | undefined, onApproved?: (name: string) => void) {
+export function useApprove(machine: WaitingMachine | undefined) {
   const c = useClient();
   // An owner with no passkey passes step-up, so only an owner with one is asked for it.
   const passkey = (useAuth().auth.passkeys ?? 0) > 0;
@@ -56,7 +56,6 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
         });
       // Approving trusts the computer with runs and secrets, so the broker asks for the passkey; removing never does.
       await (decision === "approve" ? stepped(send) : send());
-      if (decision === "approve") onApproved?.(machine.name);
     } catch (e) {
       setErr((e as Error).message);
     }

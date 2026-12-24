@@ -1,7 +1,7 @@
 import type { Look } from "@app/ui";
+import { useDesk } from "@app/ui";
 import type { ReactNode } from "react";
 import { usePlace } from "../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { Face, type Mood } from "../glass/index.ts";
 
 const clear: Look = { hat: "classic", color: "clear", item: "" };
@@ -18,7 +18,7 @@ export interface NothingProps {
 
 export function Nothing({ words, look, item, mood = "ready", size, children, testId }: NothingProps) {
   const inside = usePlace() === "embedded";
-  const wide = useWideWindow();
+  const wide = useDesk();
   const own = look ? (wide ? 110 : 128) : inside ? 128 : wide ? 170 : 200;
   const drawn = look ?? clear;
   return (

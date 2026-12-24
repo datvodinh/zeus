@@ -1,7 +1,5 @@
 import type { ConnectionUse, CredentialInfo } from "@app/protocol";
-import { age } from "../../lib/format.ts";
-
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+import { age, count } from "../../lib/format.ts";
 
 export const threadsOf = (c: CredentialInfo) => c.allowed.filter((u) => u.thread);
 export const schedulesOf = (c: CredentialInfo) => c.allowed.filter((u) => u.schedule);

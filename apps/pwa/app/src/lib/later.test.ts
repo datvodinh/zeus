@@ -19,7 +19,7 @@ test("what is taken away is gone at once, sent after five seconds, and forgotten
   const now = seen();
   const send = vi.fn(() => Promise.resolve());
   act(() => later("a", "Deleted", send));
-  expect(now.current.out("a")).toBe(true);
+  expect(now.current.out.has("a")).toBe(true);
   expect(now.current.stage).toBe("waits");
   expect(send).not.toHaveBeenCalled();
   await act(() => vi.advanceTimersByTimeAsync(5000));
@@ -28,7 +28,7 @@ test("what is taken away is gone at once, sent after five seconds, and forgotten
   act(() => undo("a"));
   expect(now.current.stage).toBe("sent");
   await act(() => vi.advanceTimersByTimeAsync(10_000));
-  expect(now.current.out("a")).toBe(false);
+  expect(now.current.out.has("a")).toBe(false);
 });
 
 test("Undo brings it back and sends nothing", async () => {
@@ -56,14 +56,14 @@ test("several of a kind share one Undo, and it brings back all of them", () => {
   });
   expect(now.current.toast?.text).toBe("3 deleted");
   act(() => void takeToastAction());
-  expect(["a", "b", "c", "d"].map(now.current.out)).toEqual([false, false, true, false]);
+  expect(["a", "b", "c", "d"].filter((id) => now.current.out.has(id))).toEqual(["c"]);
 });
 
 test("a refusal brings it back and says why", async () => {
   const now = seen();
   act(() => later("a", "Deleted", () => Promise.reject(new Error("It is in use"))));
   await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(now.current.out("a")).toBe(false);
+  expect(now.current.out.has("a")).toBe(false);
   expect(now.current.toast?.text).toBe("It is in use");
 });
 

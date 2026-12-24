@@ -15,7 +15,6 @@ function client(expiresIn = 600000) {
     return {
       case: "setupCode",
       value: {
-        code: `CODE-${n}`,
         command: `curl install | sh -s CODE-${n}`,
         windowsCommand: `irm install | iex CODE-${n}`,
         expiresMs: BigInt(Date.now() + expiresIn),
@@ -47,12 +46,12 @@ test("a code that runs out is replaced, never silently: the old command is marke
   const { Wrap } = wrapper({ client: c });
   const { result } = renderHook(() => usePairCode(), { wrapper: Wrap });
   await act(() => vi.advanceTimersByTimeAsync(0));
-  expect(result.current.code).toBe("CODE-1");
+  expect(result.current.command).toContain("CODE-1");
   expect(result.current.expired).toBe(false);
   await act(() => vi.advanceTimersByTimeAsync(15000));
-  expect(result.current.code).toBe("CODE-1");
+  expect(result.current.command).toContain("CODE-1");
   await act(() => vi.advanceTimersByTimeAsync(10000));
-  expect(result.current.code).toBe("CODE-2");
+  expect(result.current.command).toContain("CODE-2");
   expect(result.current.expired).toBe(true);
   act(() => result.current.copy());
   expect(result.current.expired).toBe(false);

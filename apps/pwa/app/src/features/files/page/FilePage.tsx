@@ -1,4 +1,4 @@
-import { Button } from "@app/ui";
+import { Button, useDesk } from "@app/ui";
 import { type MouseEvent, useState } from "react";
 import { Gone } from "../../../components/chrome/Gone.tsx";
 import { MoreMenu } from "../../../components/chrome/MoreMenu.tsx";
@@ -19,7 +19,6 @@ import {
 import { openMenu, toggles } from "../../../components/menu/menu.ts";
 import { AskBox } from "../../../components/upload/AskBox.tsx";
 import { usePlace } from "../../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../../hooks/page/useWide.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { filePath, useOpenedFile } from "../../../lib/fileOpen.ts";
 import { dayTime } from "../../../lib/format.ts";
@@ -33,7 +32,7 @@ import { useFile } from "./useFile.ts";
 
 export function FilePage({ project, path }: { project: string; path: string }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const main = usePlace() === "main" && wide;
   const seed = useOpenedFile(project, path);
   const [version, setVersion] = useState(seed?.version ?? 0);

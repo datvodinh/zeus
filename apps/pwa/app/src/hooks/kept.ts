@@ -1,11 +1,11 @@
 import type { Client } from "@app/client";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
+import { type Store, store, useStore } from "../lib/store.ts";
 import { useClient } from "./useClient.ts";
 
 interface Entry<T> {
-  now?: T;
+  now: Store<T | undefined>;
   sent: Promise<unknown>;
-  listeners: Set<() => void>;
 }
 
 export interface Kept<T> {
@@ -19,62 +19,48 @@ export interface Kept<T> {
 export function kept<T>(load: (c: Client) => Promise<T>): Kept<T> {
   const all = new WeakMap<Client, Entry<T>>();
   const entryOf = (c: Client): Entry<T> => {
-    const e = all.get(c) ?? { sent: Promise.resolve(), listeners: new Set() };
+    const e = all.get(c) ?? { now: store<T | undefined>(undefined), sent: Promise.resolve() };
     all.set(c, e);
     return e;
   };
-  const put = (c: Client, now: T) => {
-    const e = entryOf(c);
-    e.now = now;
-    for (const f of e.listeners) f();
-  };
+  const put = (c: Client, now: T) => entryOf(c).now.set(now);
   const read = async (c: Client) => {
     const now = await load(c);
     put(c, now);
     return now;
   };
   const again = (c: Client) => {
-    const e = entryOf(c);
-    const shown = e.now;
+    const { now } = entryOf(c);
+    const shown = now.get();
     load(c).then(
-      (now) => e.now === shown && put(c, now),
+      (fresh) => now.get() === shown && now.set(fresh),
       () => {},
     );
   };
   return {
-    now: (c) => entryOf(c).now,
+    now: (c) => entryOf(c).now.get(),
     put,
     read,
     async change(c, next, send) {
       const e = entryOf(c);
-      const before = e.now;
-      put(c, next);
+      const before = e.now.get();
+      e.now.set(next);
       const sent = e.sent.then(send);
       e.sent = sent.catch(() => {});
       try {
         await sent;
       } catch (err) {
-        if (e.now === next) {
-          if (before !== undefined) put(c, before);
+        if (e.now.get() === next) {
+          if (before !== undefined) e.now.set(before);
           again(c);
         }
         throw err;
       }
-      if (e.now === next) again(c);
+      if (e.now.get() === next) again(c);
     },
     useNow() {
       const c = useClient();
-      const e = entryOf(c);
-      const now = useSyncExternalStore(
-        useCallback(
-          (f) => {
-            e.listeners.add(f);
-            return () => e.listeners.delete(f);
-          },
-          [e],
-        ),
-        () => e.now,
-      );
+      const now = useStore(entryOf(c).now);
       useEffect(() => void read(c).catch((err: Error) => console.warn(err.message)), [c]);
       return now;
     },

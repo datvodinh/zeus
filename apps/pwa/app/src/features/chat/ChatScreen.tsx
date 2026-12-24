@@ -1,4 +1,4 @@
-import { lookOf } from "@app/ui";
+import { lookOf, useDesk } from "@app/ui";
 import { useRef, useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
@@ -13,7 +13,6 @@ import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
 import { useAbout } from "../../hooks/chat/useAbout.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient, useConnection, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { moodOf } from "../../lib/project.ts";
@@ -28,7 +27,7 @@ import { Status, troubleOf } from "./Status.tsx";
 
 export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbox }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const offline = useConnection() === "offline";
   const { projects, reload } = useProjects();
   const p = projects.find((x) => x.id === project);

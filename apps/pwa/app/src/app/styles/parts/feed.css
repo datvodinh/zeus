@@ -10,9 +10,6 @@
 .turn > .under:first-child {
   margin-top: 0;
 }
-.me {
-  transition: opacity var(--fade);
-}
 button.quietline {
   font-weight: 600;
 }

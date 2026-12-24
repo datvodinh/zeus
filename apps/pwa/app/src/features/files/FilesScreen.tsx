@@ -1,13 +1,12 @@
 import type { ArtifactVm } from "@app/client";
 import type { FileEntry } from "@app/protocol";
-import { Button } from "@app/ui";
+import { Button, useDesk } from "@app/ui";
 import { useEffect, useRef, useState } from "react";
 import { ArtifactMade } from "../../components/artifacts/index.ts";
 import { Empty } from "../../components/chrome/Empty.tsx";
 import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { isDir, readOnly } from "../../components/files/words.ts";
 import { useHostOff } from "../../hooks/machines/useOff.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
 import { navigate } from "../../lib/router.ts";
@@ -51,7 +50,7 @@ function useFresh(files: FileEntry[] | undefined): ReadonlySet<string> {
 }
 
 export function FilesScreen({ project }: { project: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const look = useLook(project);
   const off = useHostOff(project);
   const artifacts = useView([`chat:${project}`], (c) => c.core.artifacts(project));

@@ -1,4 +1,5 @@
-import { type ReactNode, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { store, useStore } from "../../lib/store.ts";
 
 export interface MenuItem {
   label: string;
@@ -30,36 +31,20 @@ export interface MenuSpec extends MenuContent {
   from?: HTMLElement;
 }
 
-let current: MenuSpec | null = null;
-const listeners = new Set<() => void>();
-
-function show(spec: MenuSpec | null) {
-  current = spec;
-  for (const f of listeners) f();
-}
+const current = store<MenuSpec | null>(null);
 
 export function openMenu(spec: MenuSpec | (MenuContent & { from: HTMLElement })) {
-  if ("anchor" in spec) return show(spec);
+  if ("anchor" in spec) return current.set(spec);
   const anchor = spec.from.getBoundingClientRect();
-  show({ ...spec, anchor, x: anchor.left, y: anchor.bottom, touch: false });
+  current.set({ ...spec, anchor, x: anchor.left, y: anchor.bottom, touch: false });
 }
 
-export function closeMenu() {
-  if (current) show(null);
-}
+export const closeMenu = () => current.set(null);
 
 export function toggles(from: Element): boolean {
-  if (current?.from !== from) return true;
+  if (current.get()?.from !== from) return true;
   closeMenu();
   return false;
 }
 
-export function useMenu(): MenuSpec | null {
-  return useSyncExternalStore(
-    (f) => {
-      listeners.add(f);
-      return () => listeners.delete(f);
-    },
-    () => current,
-  );
-}
+export const useMenu = (): MenuSpec | null => useStore(current);

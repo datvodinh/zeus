@@ -15,20 +15,12 @@ export function AddMachineSheet({ onClose }: { onClose: () => void }) {
   const c = useClient();
   const { pair, stage, progress, machine } = usePairing();
   const [about, setAbout] = useState("");
-  const describe = (id: string | undefined) => {
-    const description = about.trim();
-    if (id && description)
-      void c.request("machineDecide", { machine: id, decision: "update", description }).catch(() => {});
-  };
-  const legacy = !pair.id;
-  const approve = useApprove(machine, () => {
-    if (!legacy) return;
-    describe(machine?.id);
-    onClose();
-  });
+  const approve = useApprove(machine);
   const approved = stage === "approved" || stage === "online" ? (progress?.machine ?? "") : "";
   useEffect(() => {
-    if (approved) describe(approved);
+    const description = about.trim();
+    if (approved && description)
+      void c.request("machineDecide", { machine: approved, decision: "update", description }).catch(() => {});
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when the machine is approved
   }, [approved]);
   const asking = stage === "approve" && !!machine;

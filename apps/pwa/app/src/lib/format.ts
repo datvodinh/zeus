@@ -38,6 +38,8 @@ function dayWord(d: Date, now: number): string {
 
 export const nice = (words: string) => words.replaceAll("'", "’");
 
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
 export const midway = (when: string) => when.replace(/^(Today|Tomorrow|Yesterday)\b/, (w) => w.toLowerCase());
 
 export function plainTime(time: string): string {

@@ -2,8 +2,9 @@ import type { FileEntry } from "@app/protocol";
 import { Sheet } from "@app/ui";
 import { useState } from "react";
 import { useLoad } from "../../hooks/useClient.ts";
+import { count } from "../../lib/format.ts";
 import { PlainRow } from "../files/FileCard.tsx";
-import { count, folder, isDir, madeAt, madeBy, parent } from "../files/words.ts";
+import { folder, isDir, madeAt, madeBy, parent } from "../files/words.ts";
 
 export function PickSheet({
   project,
@@ -30,7 +31,7 @@ export function PickSheet({
           <PlainRow
             key={e.path}
             name={isDir(e) ? folder(e.path) : e.name}
-            by={isDir(e) ? count(e.childCount) : madeBy(e)}
+            by={isDir(e) ? count(e.childCount, "file") : madeBy(e)}
             at={madeAt(e)}
             onClick={() => (isDir(e) ? setPrefix(e.path) : onPick(e))}
             testId={isDir(e) ? "file-folder" : "file-row"}

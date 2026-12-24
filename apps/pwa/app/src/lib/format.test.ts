@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   age,
   clock,
+  count,
   dayTime,
   mark,
   midway,
@@ -17,6 +18,10 @@ const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo -
 const noon = at(2026, 3, 10, 12);
 const own = (h: number, m: number) =>
   new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+test("one of a thing is named alone, none and many with an s", () => {
+  expect([0, 1, 2].map((n) => count(n, "file"))).toEqual(["0 files", "1 file", "2 files"]);
+});
 
 test("clock is empty for no time and a time of day otherwise", () => {
   expect(clock(0)).toBe("");

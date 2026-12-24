@@ -1,9 +1,8 @@
 import type { ArtifactCommentVm, ArtifactVm } from "@app/client";
-import { AnswerField, Button, type Look, Sheet, Toggle } from "@app/ui";
+import { AnswerField, Button, type Look, Sheet, Toggle, useDesk } from "@app/ui";
 import { useState } from "react";
 import type { At } from "../../components/artifacts/index.ts";
 import { Popover } from "../../components/overlays/Popover.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { Talk } from "./Talk.tsx";
 import { post } from "./useSent.ts";
@@ -56,7 +55,7 @@ export function CommentPanel({
   onShowLive: () => void;
   onClose: () => void;
 }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const newer = live.version > a.version && comments.some((x) => x.answeredIn > a.version);
   const inside = (
     <>

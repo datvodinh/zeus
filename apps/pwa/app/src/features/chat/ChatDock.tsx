@@ -1,5 +1,6 @@
 import type { QuestionVm, ThreadVm } from "@app/client";
 import type { Project } from "@app/protocol";
+import { useDesk } from "@app/ui";
 import { type ReactNode, type RefObject, useState } from "react";
 import { Dock, type Down } from "../../components/chrome/Dock.tsx";
 import {
@@ -14,7 +15,6 @@ import { useUploads } from "../../components/upload/uploads.ts";
 import { MessageBox } from "../../feed/actions/MessageBox.tsx";
 import { AskOr } from "../../feed/question/AskOr.tsx";
 import { useAbout } from "../../hooks/chat/useAbout.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { Lost } from "./Lost.tsx";
 import { useCoordinatorModel } from "./useCoordinatorModel.ts";
 
@@ -49,7 +49,7 @@ export function ChatDock(props: ChatDockProps) {
 }
 
 function Box({ project, send, giveBack, onListen, tucked }: ChatDockProps & { tucked: ReactNode }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const tray = useUploads(project);
   const about = useAbout(project);
   const pick = useCoordinatorModel();

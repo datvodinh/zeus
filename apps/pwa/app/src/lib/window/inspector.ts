@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
+import { mapStore, put, useStore } from "../store.ts";
 
 const LAST = "pane:last:";
 export const lastKey = (home: string) => `${LAST}${home}`;
@@ -8,31 +9,14 @@ export function forgetPane(path: string) {
     if (key.startsWith(LAST) && sessionStorage.getItem(key) === path) sessionStorage.removeItem(key);
 }
 
-const firsts = new Map<string, string>();
-const listeners = new Set<() => void>();
-
-function tell() {
-  for (const f of listeners) f();
-}
+const firsts = mapStore<string>();
 
 export function useOfferFirst(home: string, path: string | undefined) {
   useEffect(() => {
     if (!path) return;
-    firsts.set(home, path);
-    tell();
-    return () => {
-      firsts.delete(home);
-      tell();
-    };
+    put(firsts, home, path);
+    return () => put(firsts, home, undefined);
   }, [home, path]);
 }
 
-export function useFirst(home: string | undefined): string | undefined {
-  return useSyncExternalStore(
-    (f) => {
-      listeners.add(f);
-      return () => listeners.delete(f);
-    },
-    () => firsts.get(home ?? ""),
-  );
-}
+export const useFirst = (home: string | undefined): string | undefined => useStore(firsts).get(home ?? "");

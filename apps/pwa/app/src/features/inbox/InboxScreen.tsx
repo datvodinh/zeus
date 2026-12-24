@@ -1,5 +1,5 @@
 import { type ApprovalVm, stepped } from "@app/client";
-import { cx, SwipeDelete } from "@app/ui";
+import { cx, SwipeDelete, useDesk } from "@app/ui";
 import { type KeyboardEvent, type ReactNode, useEffect } from "react";
 import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
@@ -10,7 +10,6 @@ import { outcome } from "../../feed/question/answers.ts";
 import { undoAnswer } from "../../feed/question/held.ts";
 import type { InInbox } from "../../feed/question/inInbox.tsx";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
 import { useNow } from "../../hooks/useNow.ts";
@@ -36,7 +35,7 @@ const go = (it: Item | undefined) => navigate(pathOf(it), true);
 
 export function InboxScreen({ id, beside }: { id?: string; beside?: (p: Place) => ReactNode }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const now = useNow(30_000);
   const { items, loaded } = useItems();
   const found = id ? named(items, id) : undefined;

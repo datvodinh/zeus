@@ -1,7 +1,6 @@
-import { cx } from "@app/ui";
+import { cx, useDesk } from "@app/ui";
 import { type HTMLAttributes, type ReactNode, type Ref, type UIEvent, useState } from "react";
 import { usePlace } from "../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useConnection } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 import { NavButton } from "./NavButton.tsx";
@@ -68,7 +67,7 @@ export function Page(props: PageProps) {
     titleTestId,
     ...rest
   } = props;
-  const wide = useWideWindow();
+  const wide = useDesk();
   const place = usePlace();
   const offline = useConnection() === "offline";
   const [y, setY] = useState<"top" | "under" | "past">("top");

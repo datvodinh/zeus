@@ -48,8 +48,7 @@ export function usePairCode() {
   const [copied, setCopied] = useState(false);
   const sc = useLoad((c) => c.call("setupCodeCreate", { name: "", role: "computer" }, "setupCode"), [turn.n]);
   const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const id = sc.data?.id ?? "";
-  const progress = id ? fleet.setupCodes.find((p) => p.id === id) : undefined;
+  const progress = fleet.setupCodes.find((p) => p.id === sc.data?.id);
   const now = useNow(5000);
   // When this code arrived: a minute later with nothing heard, the card says what to check (D5).
   const [madeAt, setMadeAt] = useState(0);
@@ -74,9 +73,7 @@ export function usePairCode() {
     os,
     setOs,
     command,
-    code: sc.data?.code ?? "",
-    id,
-    /** The broker's word on this code's pairing; undefined from a broker before v1.62. */
+    /** The broker's word on this code's pairing. */
     progress,
     expired: turn.expired,
     minutesLeft: expiresMs ? Math.max(0, Math.ceil((expiresMs - Math.max(now, madeAt)) / 60000)) : 0,

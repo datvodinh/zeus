@@ -1,10 +1,9 @@
 import { addPasskey, oauthURL } from "@app/client";
-import { Button, Row, Rows } from "@app/ui";
+import { Button, Row, Rows, useDesk } from "@app/ui";
 import { useState } from "react";
 import { CodesSheet } from "../../components/backup/CodesSheet.tsx";
 import { Face } from "../../components/glass/index.ts";
 import { Confirm } from "../../components/overlays/Confirm.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { credentials } from "../../hooks/useConnections.ts";
@@ -32,7 +31,7 @@ function GitHubAccess() {
   const out = useLater();
   const has = credentials.useNow()?.some((x) => x.kind === "github_token");
   const [asks, setAsks] = useState(false);
-  if (!has || out(token)) return null;
+  if (!has || out.has(token)) return null;
   const remove = () => {
     setAsks(false);
     later(token, "Removed", async () => {
@@ -67,7 +66,7 @@ function GitHubAccess() {
 }
 
 export function Accounts() {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { auth, refresh } = useAuth();
   const [codes, setCodes] = useState<string[]>([]);
   const add = async () => {

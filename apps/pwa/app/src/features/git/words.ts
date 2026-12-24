@@ -1,14 +1,12 @@
 import type { PullVm } from "@app/client";
 import type { ChangedFile, ChangedFiles, CheckRun } from "@app/protocol";
-import { clock } from "../../lib/format.ts";
+import { clock, count } from "../../lib/format.ts";
 import { splitPath } from "../../lib/git.ts";
-
-const counted = (n: number) => `${n} ${n === 1 ? "check" : "checks"}`;
 
 export function checksWords(state: string, checks: CheckRun[]): string {
   if (state !== "failed" && state !== "running" && state !== "passed") return "";
   return checks.length
-    ? `${counted(checks.filter((c) => c.state === state).length)} ${state}`
+    ? `${count(checks.filter((c) => c.state === state).length, "check")} ${state}`
     : `Checks ${state}`;
 }
 

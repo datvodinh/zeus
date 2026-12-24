@@ -1,4 +1,4 @@
-import { lookOf } from "@app/ui";
+import { lookOf, useDesk } from "@app/ui";
 import { useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Nothing } from "../../components/chrome/Nothing.tsx";
@@ -6,7 +6,6 @@ import { Page } from "../../components/chrome/Page.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { folder, isDir, parent, readOnly } from "../../components/files/words.ts";
 import { AddFile } from "../../components/upload/AddFile.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useLoad } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { navigate } from "../../lib/router.ts";
@@ -23,7 +22,7 @@ export const folderPath = (project: string, dir: string) =>
   `/p/${project}/files/all${dir ? `/${encodeURIComponent(dir)}` : ""}`;
 
 export function AllFilesScreen({ project, dir = "" }: { project: string; dir?: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const p = useProjects().projects.find((x) => x.id === project);
   const machines = useLoad((c) => c.call("machineList", {}, "machines"), []);
   const editor = (machines.data?.machines ?? []).some((m) => m.editor && m.online && m.status === "approved");

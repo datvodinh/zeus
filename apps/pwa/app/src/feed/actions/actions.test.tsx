@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { closeMenu } from "../../components/menu/menu.ts";
+import { clearLater } from "../../lib/later.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { showFeed as show } from "../../test/feed.tsx";
 import { messageItem } from "../../test/feedItems.ts";
@@ -27,6 +28,7 @@ const marks = (over: Partial<MarksVm> = {}): MarksVm => ({
 const thumb = { emoji: "👍", by: "human", thread: "", threadTitle: "" };
 
 afterEach(() => {
+  clearLater();
   actions.cancel();
   actions.forward(null);
   closeMenu();
@@ -99,6 +101,17 @@ test("a deleted message can be brought back for five seconds, then the delete is
   expect(c.sentOf("messageDelete")).toEqual([{ stream: "chat:p1", message: "d1" }]);
   await waitFor(() => expect(screen.queryByTestId("deleted-message")).toBeNull());
   expect(screen.queryByText("oops")).toBeNull();
+});
+
+test("a delete that still waits is sent when the page goes away; one the broker refuses comes back", async () => {
+  const client = new FakeClient().fail("messageDelete", "gone", "It was sent on");
+  show([messageItem({ id: "d3", author: "human", text: "oops" })], { client });
+  hold("oops");
+  fireEvent.click(screen.getByTestId("message-delete"));
+  fireEvent(window, new Event("pagehide"));
+  expect(client.sentOf("messageDelete")).toEqual([{ stream: "chat:p1", message: "d3" }]);
+  expect(await screen.findByText("oops")).toBeTruthy();
+  expect(screen.getByTestId("said").textContent).toBe("It was sent on");
 });
 
 test("Forward To lists the project's threads, the finished ones apart, and sends to the one picked", async () => {

@@ -28,12 +28,7 @@ export function useLiveFiles(
       clearTimeout(t);
     };
   }, [c, stream, reload]);
-  const going = (all ?? []).filter((e) => out(removal(project, e))).map((e) => e.path);
-  const gone = going.join("\n");
-  const data = useMemo(() => {
-    const paths = new Set(gone.split("\n"));
-    return gone ? all?.filter((e) => !paths.has(e.path)) : all;
-  }, [all, gone]);
+  const data = useMemo(() => all?.filter((e) => !out.has(removal(project, e))), [all, out, project]);
   return { data, error, reload };
 }
 

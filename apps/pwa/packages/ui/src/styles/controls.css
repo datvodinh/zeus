@@ -289,8 +289,7 @@
   line-height: 23px;
   resize: none;
 }
-.sheet .field,
-.pop .field {
+.sheet .field {
   background: var(--fill-card);
   box-shadow: none;
 }

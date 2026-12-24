@@ -1,6 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
-import { useToast } from "../../lib/toast.ts";
+import { expect, test } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { wrapper } from "../../test/render.tsx";
 import { useApprove, type WaitingMachine } from "./useApprove.ts";
@@ -15,55 +14,48 @@ const waiting = (over: Partial<WaitingMachine> = {}): WaitingMachine => ({
 });
 
 function setup(machine: WaitingMachine | undefined, client = new FakeClient()) {
-  const onApproved = vi.fn();
   const { Wrap } = wrapper({ client });
-  const hook = renderHook(({ m }) => ({ a: useApprove(m, onApproved), toast: useToast() }), {
-    wrapper: Wrap,
-    initialProps: { m: machine },
-  });
-  return { ...hook, client, onApproved };
+  const hook = renderHook(({ m }) => useApprove(m), { wrapper: Wrap, initialProps: { m: machine } });
+  return { ...hook, client };
 }
 
-test("revoke sends no agents or role and tells nobody it is ready", async () => {
-  const { result, client, onApproved } = setup(waiting());
-  act(() => result.current.a.setThreads(false));
-  await act(() => result.current.a.decide("revoke"));
+test("revoke sends no agents or role", async () => {
+  const { result, client } = setup(waiting());
+  act(() => result.current.setThreads(false));
+  await act(() => result.current.decide("revoke"));
   expect(client.sentOf("machineDecide")).toEqual([
     { machine: "m1", decision: "revoke", harnesses: [], role: "" },
   ]);
-  expect(onApproved).not.toHaveBeenCalled();
-  expect(result.current.toast).toBeNull();
 });
 
 test("a refusal shows the broker's message, and the next try clears it", async () => {
   const client = new FakeClient().fail("machineDecide", "denied", "Only the owner can approve");
-  const { result, onApproved } = setup(waiting(), client);
-  await act(() => result.current.a.decide("approve"));
-  expect(result.current.a.err).toBe("Only the owner can approve");
-  expect(onApproved).not.toHaveBeenCalled();
+  const { result } = setup(waiting(), client);
+  await act(() => result.current.decide("approve"));
+  expect(result.current.err).toBe("Only the owner can approve");
   client.on("machineDecide", () => undefined);
-  await act(() => result.current.a.decide("approve"));
-  expect(result.current.a.err).toBe("");
+  await act(() => result.current.decide("approve"));
+  expect(result.current.err).toBe("");
 });
 
 test("another computer asking starts the choices over", () => {
   const { result, rerender } = setup(waiting());
   act(() => {
-    result.current.a.setAgents(true);
-    result.current.a.setThreads(false);
-    result.current.a.toggle("claude-code", false);
+    result.current.setAgents(true);
+    result.current.setThreads(false);
+    result.current.toggle("claude-code", false);
   });
   rerender({ m: waiting({ id: "m2", harnesses: ["codex", "opencode"] }) });
-  expect(result.current.a.agents).toBe(false);
-  expect(result.current.a.threads).toBe(true);
-  expect(result.current.a.on).toEqual(["codex", "opencode"]);
+  expect(result.current.agents).toBe(false);
+  expect(result.current.threads).toBe(true);
+  expect(result.current.on).toEqual(["codex", "opencode"]);
 });
 
 test("agents the machine names a moment later start on, and one you turned off stays off", () => {
   const { result, rerender } = setup(waiting({ harnesses: [] }));
-  act(() => result.current.a.toggle("codex", false));
+  act(() => result.current.toggle("codex", false));
   rerender({ m: waiting() });
-  expect(result.current.a.on).toEqual(["claude-code", "opencode"]);
+  expect(result.current.on).toEqual(["claude-code", "opencode"]);
 });
 
 test.each([
@@ -72,7 +64,7 @@ test.each([
   ["none but its own scripts", ["claude-code", "codex", "opencode"], ["script"]],
 ])("approving allows %s", async (_, off, sent) => {
   const { result, client } = setup(waiting());
-  for (const h of off) act(() => result.current.a.toggle(h, false));
-  await act(() => result.current.a.decide("approve"));
+  for (const h of off) act(() => result.current.toggle(h, false));
+  await act(() => result.current.decide("approve"));
   expect(client.sentOf("machineDecide")[0]?.harnesses).toEqual(sent);
 });

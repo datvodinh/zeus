@@ -1,5 +1,5 @@
+import { useDesk } from "@app/ui";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { SearchField } from "../chrome/SearchField.tsx";
 import { NoGithubApp, NoRepositories, ReposFailed } from "./NoRepositories.tsx";
 import { RepoResults } from "./RepoResults.tsx";
@@ -46,7 +46,7 @@ function Picker({
   computers = nowhere,
   usedBy,
 }: Omit<RepositoryPickerProps, "reach"> & { known: Reachable; reload: () => void }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(-1);
   const found = findRepositories(known, query, (name) => computers(name) !== "", fresh?.name);

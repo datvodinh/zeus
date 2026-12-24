@@ -2,7 +2,8 @@ import type { OutputVm, PullVm } from "@app/client";
 import { cx } from "@app/ui";
 import { trail } from "../components/files/words.ts";
 import { filePath } from "../lib/fileOpen.ts";
-import { counts, files, pullWords } from "../lib/git.ts";
+import { count } from "../lib/format.ts";
+import { counts, pullWords } from "../lib/git.ts";
 import { navigate } from "../lib/router.ts";
 import type { At } from "./at.ts";
 
@@ -109,7 +110,7 @@ export function ChangeRows({ at }: { at: At }) {
         >
           <span className="w t-strong one">What changed</span>
           <span className="r mid t-sub num">{counts(t.changes)}</span>
-          <span className="w t-sub t2 one">{files(t.changes.files)}</span>
+          <span className="w t-sub t2 one">{count(t.changes.files, "file")}</span>
         </button>
       )}
     </div>

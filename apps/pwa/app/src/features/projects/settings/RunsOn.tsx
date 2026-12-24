@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RestoreSheet } from "../../../components/backup/RestoreSheet.tsx";
 import { Popup } from "../../../components/form/Popup.tsx";
 import { backupTime } from "../../../lib/backup.ts";
+import { count } from "../../../lib/format.ts";
 import { systemName } from "../../../lib/names.ts";
 import { Integration } from "./Integration.tsx";
 import { useCoordinator } from "./useCoordinator.ts";
@@ -72,11 +73,7 @@ export function RunsOn({ project }: { project: string }) {
             />
           )}
           {!!p?.stateUnpushed && (
-            <Row
-              label="Not pushed yet"
-              value={p.stateUnpushed === 1 ? "1 change" : `${p.stateUnpushed} changes`}
-              testId="state-unpushed"
-            />
+            <Row label="Not pushed yet" value={count(p.stateUnpushed, "change")} testId="state-unpushed" />
           )}
           {at.backsUp && (
             <Row

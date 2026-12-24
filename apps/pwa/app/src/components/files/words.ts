@@ -43,8 +43,6 @@ export const madeBy = (e: FileEntry) => (e.conflictOf ? line(["Conflict copy", w
 
 export const madeAt = (e: FileEntry, now = Date.now()) => when(Number(e.modifiedMs), now);
 
-export const count = (n: number) => (n === 1 ? "1 file" : `${n} files`);
-
 function link(what: string, project: string, path: string, version = 0): string {
   const q = new URLSearchParams({ path });
   if (version > 0) q.set("v", String(version));

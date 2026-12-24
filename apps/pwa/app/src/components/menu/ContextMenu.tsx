@@ -1,4 +1,4 @@
-import { cx, Icon, useLeave } from "@app/ui";
+import { cx, Icon, useDesk, useLeave } from "@app/ui";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { rootZoom } from "../../lib/window/textSize.ts";
 import { closeMenu, type MenuItem, type MenuSpec, useMenu } from "./menu.ts";
 import { EDGE, GAP, place, placeReactions, type Spot, unzoom } from "./place.ts";
@@ -28,7 +27,7 @@ export function ContextMenuHost() {
 }
 
 function OpenMenu({ m }: { m: MenuSpec }) {
-  const phone = !useWideWindow();
+  const phone = !useDesk();
   const panel = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLDivElement>(null);
   const held = useRef<HTMLDivElement>(null);

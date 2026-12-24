@@ -1,6 +1,5 @@
-import { Icon } from "@app/ui";
+import { Icon, useDesk } from "@app/ui";
 import { type KeyboardEvent, useRef } from "react";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { openMenu, toggles } from "../menu/menu.ts";
 
 export interface Choice<T extends string = string> {
@@ -25,7 +24,7 @@ export function Popup<T extends string>({
   label: string;
   testId?: string;
 }) {
-  const desk = useWideWindow();
+  const desk = useDesk();
   const box = useRef<HTMLSpanElement>(null);
   const mouse = useRef(false);
   const menus = desk && options.length <= MOST;

@@ -35,6 +35,7 @@
   background: var(--you);
   color: var(--on-you);
   white-space: pre-wrap;
+  transition: opacity var(--fade);
 }
 .brief {
   max-width: min(330px, 92%);

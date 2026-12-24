@@ -1,13 +1,13 @@
-import { Segmented } from "@app/ui";
+import { Segmented, useDesk } from "@app/ui";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { openMenu, toggles } from "../../components/menu/menu.ts";
 import { usePlace } from "../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useLook } from "../../hooks/useLook.ts";
-import { counts, files as filesWord } from "../../lib/git.ts";
+import { count } from "../../lib/format.ts";
+import { counts } from "../../lib/git.ts";
 import { backTo, navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Checks } from "./Checks.tsx";
@@ -80,7 +80,7 @@ function Head({ change, just }: { change: Change; just: boolean }) {
             ))}
           {change.files.length > 1 && (
             <span data-testid="change-counts">
-              {(says || !said.endsWith(".")) && "."} {filesWord(change.files.length)}{" "}
+              {(says || !said.endsWith(".")) && "."} {count(change.files.length, "file")}{" "}
               <span className="num">{counts(change)}</span>
             </span>
           )}
@@ -96,7 +96,7 @@ const views = ["Unified", "Split"] as const;
 export function ChangePage({ place, path }: { place: Place; path?: string }) {
   const change = useChange(place.target, place.stream);
   const { pull, files, thread } = change;
-  const wide = useWideWindow();
+  const wide = useDesk();
   const alone = usePlace() === "main" && wide;
   const look = useLook(pull?.project ?? thread?.project ?? "");
   const [view, setView] = useState<(typeof views)[number]>("Unified");
@@ -147,7 +147,7 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
       sub={about}
       face={wide ? undefined : look}
       onTitle={files.length > 1 ? list : undefined}
-      titleLabel={`${wide ? "What changed" : about}, ${filesWord(files.length)}`}
+      titleLabel={`${wide ? "What changed" : about}, ${count(files.length, "file")}`}
       right={
         <>
           {alone && (

@@ -2,7 +2,8 @@ import type { Item, PullVm, ThreadVm } from "@app/client";
 import { cx, type Look } from "@app/ui";
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { outbox, type Post } from "../components/upload/outbox.ts";
-import { useActions } from "./actions/actions.ts";
+import { useLater } from "../lib/later.ts";
+import { removal } from "./actions/actions.ts";
 import { DeletedLine } from "./actions/Marks.tsx";
 import type { At } from "./at.ts";
 import { toolsOf } from "./calls/group.ts";
@@ -41,12 +42,12 @@ export function Feed(props: FeedProps) {
   const { items, stream, project, look, now, live, thread, threads = noThreads, pulls = noPulls } = props;
   const { loaded = true, posts = noPosts, onEdit, end, aside } = props;
   const inThread = stream.startsWith("thread:");
-  const { deleting, deleted } = useActions();
+  const out = useLater();
   const held = useHeld();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const steps = useSteps(inThread ? stream.slice("thread:".length) : "");
   const rows = rowsOf(
-    items.filter((it) => !deleted.has(it.id) && !(marksOf(it)?.deleted && !deleting.has(it.id))),
+    items.filter((it) => !marksOf(it)?.deleted && !out.get(removal(it.id))?.sent),
     inThread,
     held,
   );
@@ -92,7 +93,7 @@ export function Feed(props: FeedProps) {
         key={found.get(r.id) ?? outbox.keyOf(r.id)}
         className={cx("turn", first && !first.has(r.id) && "new")}
       >
-        {deleting.has(r.id) ? (
+        {out.has(removal(r.id)) ? (
           <DeletedLine id={r.id} theirs={!isYours(r)} />
         ) : (
           <FeedItem r={r} at={at} continued={sameSpeaker(rows[i - 1], r)} />

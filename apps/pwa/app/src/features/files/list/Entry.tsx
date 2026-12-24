@@ -2,10 +2,11 @@ import type { FileEntry } from "@app/protocol";
 import type { ReactNode } from "react";
 import { FileArt } from "../../../components/files/FileArt.tsx";
 import { FileCard, FileLine, PlainRow } from "../../../components/files/FileCard.tsx";
-import { count, folder, isDir, madeAt, madeBy } from "../../../components/files/words.ts";
+import { folder, isDir, madeAt, madeBy } from "../../../components/files/words.ts";
 import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
+import { count } from "../../../lib/format.ts";
 import { navigate } from "../../../lib/router.ts";
 import { fileMenu } from "./menu.ts";
 
@@ -39,7 +40,7 @@ export function Entry({
     <Made
       hold={hold}
       name={title ?? (dir ? folder(e.path) : e.name)}
-      by={dir ? count(e.childCount) : madeBy(e)}
+      by={dir ? count(e.childCount, "file") : madeBy(e)}
       line={line}
       at={madeAt(e)}
       art={as === "row" ? undefined : <FileArt project={project} file={file} />}

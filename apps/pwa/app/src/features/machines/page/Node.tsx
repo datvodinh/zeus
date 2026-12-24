@@ -1,13 +1,12 @@
 import type { MachineVm } from "@app/client";
-import { Row, Rows } from "@app/ui";
+import { Row, Rows, useDesk } from "@app/ui";
 import { MoreMenu } from "../../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../../components/chrome/Page.tsx";
-import { useWideWindow } from "../../../hooks/page/useWide.ts";
 import { useLoad } from "../../../hooks/useClient.ts";
 import { useNow } from "../../../hooks/useNow.ts";
-import { mark } from "../../../lib/format.ts";
+import { count, mark } from "../../../lib/format.ts";
 import { navigate } from "../../../lib/router.ts";
-import { count, lineOf } from "../words.ts";
+import { lineOf } from "../words.ts";
 import { useRemoval } from "./useRemoval.tsx";
 
 function outcome(status: string, rows: number): string {
@@ -17,7 +16,7 @@ function outcome(status: string, rows: number): string {
 }
 
 export function NodePage({ m }: { m: MachineVm }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const now = useNow(15000);
   const calls =
     useLoad((c) => c.call("nodeCalls", { machine: m.id }, "nodeCalls"), [m.id, now]).data?.calls ?? [];

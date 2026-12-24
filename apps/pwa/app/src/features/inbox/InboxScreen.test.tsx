@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { undoAnswer } from "../../feed/question/held.ts";
 import { clearLater } from "../../lib/later.ts";
 import { match, usePath } from "../../lib/router.ts";
 import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
@@ -19,7 +18,6 @@ beforeEach(() => {
 
 afterEach(() => {
   clearLater();
-  for (const id of ["q1", "q2"]) undoAnswer(id);
   hideToast();
   vi.useRealTimers();
 });

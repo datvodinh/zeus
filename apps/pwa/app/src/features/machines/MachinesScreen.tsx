@@ -31,7 +31,7 @@ export function MachinesScreen({
   const [add, setAdd] = useState(!!adding);
   usePress(addPress, () => setAdd(true));
   const out = useLater();
-  const all = fleet.machines.filter((m) => m.status !== "revoked" && !out(m.id));
+  const all = fleet.machines.filter((m) => m.status !== "revoked" && !out.has(m.id));
   const shown = all.filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase()));
   useOfferFirst("/machines", all[0] && machinePath(all[0].id));
   const close = () => {

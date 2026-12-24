@@ -1,5 +1,5 @@
 import type { MachineVm } from "@app/client";
-import { Segmented } from "@app/ui";
+import { Segmented, useDesk } from "@app/ui";
 import { type CSSProperties, useState } from "react";
 import { NavButton } from "../components/chrome/NavButton.tsx";
 import { Page } from "../components/chrome/Page.tsx";
@@ -9,7 +9,6 @@ import { DesktopGrid } from "../features/desktops/index.ts";
 import { MachineScreen, MachinesScreen } from "../features/machines/index.ts";
 import { PlaceContext } from "../hooks/page/usePlace.ts";
 import { useWay } from "../hooks/page/useWay.ts";
-import { useWideWindow } from "../hooks/page/useWide.ts";
 import { navigate } from "../lib/router.ts";
 import { addressOf } from "./mac/pane.ts";
 
@@ -54,7 +53,7 @@ export function machineItem({ tab, id, part }: MachinePlace) {
 }
 
 export function MachinesPage({ tab, id, adding }: MachinePlace) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const [added, setAdded] = useState(0);
   const turn = useWay(machineTabs.indexOf(tab));
   const add = adds[tab];

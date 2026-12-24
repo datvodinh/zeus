@@ -1,4 +1,4 @@
-import { lookOf, Segmented } from "@app/ui";
+import { lookOf, Segmented, useDesk } from "@app/ui";
 import { type CSSProperties, useState } from "react";
 import { NavButton } from "../components/chrome/NavButton.tsx";
 import { Page } from "../components/chrome/Page.tsx";
@@ -8,7 +8,6 @@ import { SchedulesScreen } from "../features/schedules/index.ts";
 import { ThreadsScreen } from "../features/threads/index.ts";
 import { PlaceContext } from "../hooks/page/usePlace.ts";
 import { useWay } from "../hooks/page/useWay.ts";
-import { useWideWindow } from "../hooks/page/useWide.ts";
 import { useProjects } from "../hooks/useProjects.ts";
 import { openProjectSettings } from "../lib/projectSettings.ts";
 import { navigate } from "../lib/router.ts";
@@ -19,7 +18,7 @@ export type OverviewTab = (typeof overviewTabs)[number];
 const names: Record<OverviewTab, string> = { threads: "Threads", files: "Files", schedules: "Schedules" };
 
 export function Overview({ project, tab }: { project: string; tab: OverviewTab }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { projects } = useProjects();
   const p = projects.find((x) => x.id === project);
   const [adding, setAdding] = useState(0);

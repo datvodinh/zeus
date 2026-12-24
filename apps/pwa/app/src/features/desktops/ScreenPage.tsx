@@ -1,11 +1,10 @@
 import type { DesktopVm } from "@app/client";
-import { Button, cx } from "@app/ui";
+import { Button, cx, useDesk } from "@app/ui";
 import { type CSSProperties, useState } from "react";
 import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { Face } from "../../components/glass/index.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { backTo, navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
@@ -23,7 +22,7 @@ const noMods = (): Mods => ({ held: new Set(), locked: new Set() });
 
 export function ScreenPage({ machine, id, control }: { machine: string; id: string; control?: boolean }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const fleet = useView(["fleet"], (x) => x.core.fleet());
   const d = findDesktop(fleet.desktops, id);
   const m = fleet.machines.find((x) => x.id === (d?.machine ?? machine));

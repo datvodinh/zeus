@@ -1,10 +1,10 @@
 import type { Schedule } from "@app/protocol";
+import { useDesk } from "@app/ui";
 import { useState } from "react";
 import { Empty } from "../../components/chrome/Empty.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { usePress } from "../../hooks/page/usePress.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { clock, plainTime } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { HeldSlot } from "./HeldSlot.tsx";
@@ -28,7 +28,7 @@ export function SchedulesScreen({
   adding?: number;
   agenda?: boolean;
 }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { list, loaded, reload, act, remove } = useSchedules([project], project);
   const [add, setAdd] = useState(false);
   usePress(adding, () => setAdd(true));

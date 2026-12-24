@@ -1,10 +1,10 @@
 import type { Client } from "@app/client";
 import type { Project } from "@app/protocol";
+import { useDesk } from "@app/ui";
 import { useState } from "react";
 import { Nothing } from "../../../components/chrome/Nothing.tsx";
 import { Page } from "../../../components/chrome/Page.tsx";
 import type { MenuContent } from "../../../components/menu/menu.ts";
-import { useWideWindow } from "../../../hooks/page/useWide.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { lastAt } from "../../../lib/project.ts";
@@ -39,7 +39,7 @@ export function archivedMenu(c: Client, p: Project, reload: () => void, onDelete
 
 export function ArchivedScreen() {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { archived = [], reload } = useProjects();
   const [deleting, setDeleting] = useState<Project | null>(null);
   const rows = archived.toSorted((a, b) => lastAt(b) - lastAt(a));

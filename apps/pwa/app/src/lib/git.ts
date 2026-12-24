@@ -12,8 +12,6 @@ export interface Line {
 export const counts = (n: { additions: number; deletions: number }) =>
   [n.additions && `+${n.additions}`, n.deletions && `−${n.deletions}`].filter(Boolean).join(" ");
 
-export const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
-
 const checked: Record<string, string> = {
   passed: "checks passed",
   failed: "a check failed",

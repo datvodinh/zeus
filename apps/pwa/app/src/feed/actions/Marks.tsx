@@ -3,8 +3,9 @@ import { cx } from "@app/ui";
 import { useContext } from "react";
 import { reactions } from "../../components/menu/ContextMenu.tsx";
 import { ClientContext } from "../../hooks/useClient.ts";
+import { undo } from "../../lib/later.ts";
 import { navigate } from "../../lib/router.ts";
-import { actions, chips, type MessageRef } from "./actions.ts";
+import { actions, chips, type MessageRef, removal } from "./actions.ts";
 
 export function Reactions({ marks, m }: { marks?: MarksVm; m: MessageRef }) {
   const c = useContext(ClientContext);
@@ -66,7 +67,7 @@ export function DeletedLine({ id, theirs }: { id: string; theirs: boolean }) {
   return (
     <p className={cx("under", theirs && "theirs")} data-testid="deleted-message">
       Deleted{" "}
-      <button type="button" onClick={() => actions.undo(id)} data-testid="undo-delete">
+      <button type="button" onClick={() => undo(removal(id))} data-testid="undo-delete">
         <b>Undo</b>
       </button>
     </p>

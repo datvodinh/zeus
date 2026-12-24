@@ -1,12 +1,11 @@
 import type { DesktopVm, MachineVm } from "@app/client";
 import type { Machine } from "@app/protocol";
-import { Button, LiveScreen, Row, Rows, Toggle } from "@app/ui";
+import { Button, LiveScreen, Row, Rows, Toggle, useDesk } from "@app/ui";
 import type { ReactNode } from "react";
 import { MoreMenu } from "../../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../../components/chrome/Page.tsx";
 import { accessOf } from "../../../components/machines/machineAccess.ts";
 import { ThreadRow } from "../../../components/thread/ThreadRow.tsx";
-import { useWideWindow } from "../../../hooks/page/useWide.ts";
 import { useClient, useView } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { useThreadsOn } from "../../../hooks/useThreadsOn.ts";
@@ -35,7 +34,7 @@ export function MainPage({
   info: Machine | undefined;
   screens?: ReactNode;
 }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { projects } = useProjects();
   const threads = useThreadsOn().get(m.id) ?? [];
   const src = usePicture(m, info, wide ? [] : threads);

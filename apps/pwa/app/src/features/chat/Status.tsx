@@ -2,6 +2,7 @@ import type { ThreadVm } from "@app/client";
 import type { Project } from "@app/protocol";
 import type { ReactNode } from "react";
 import { stateOf } from "../../components/thread/state.ts";
+import { count } from "../../lib/format.ts";
 import { repoLine } from "../../lib/repos.ts";
 import type { Host } from "./host.ts";
 
@@ -28,9 +29,7 @@ export function Status(s: StatusOf): ReactNode {
       {trouble ? (
         <span data-testid={trouble.id}>{trouble.words}</span>
       ) : working > 0 ? (
-        <span data-testid="status-working">
-          {working} {working === 1 ? "thread" : "threads"} at work
-        </span>
+        <span data-testid="status-working">{count(working, "thread")} at work</span>
       ) : standsIn && name ? (
         <span data-testid="coordinator-standby-line">
           On {name} until {standsIn} is back

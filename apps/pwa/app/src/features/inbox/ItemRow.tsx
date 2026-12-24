@@ -1,7 +1,6 @@
-import { cx } from "@app/ui";
+import { cx, useDesk } from "@app/ui";
 import { Face } from "../../components/glass/index.ts";
 import { useHold } from "../../components/menu/useHold.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useLook } from "../../hooks/useLook.ts";
 import { age } from "../../lib/format.ts";
 import { aboutOf, type Item } from "./items.ts";
@@ -19,7 +18,7 @@ export function ItemRow({
   onOpen: () => void;
   onDelete?: () => void;
 }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { ask, from, project } = aboutOf(it);
   const look = useLook(project);
   const hold = useHold(() =>

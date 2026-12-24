@@ -1,4 +1,4 @@
-import { Composer } from "@app/ui";
+import { Composer, useDesk } from "@app/ui";
 import { useState } from "react";
 import { Dock } from "../../components/chrome/Dock.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
@@ -6,7 +6,6 @@ import { ModelCapsule } from "../../components/form/ModelChoice.tsx";
 import { Pill } from "../../components/form/Pill.tsx";
 import { Face } from "../../components/glass/index.ts";
 import { openMenu, toggles } from "../../components/menu/menu.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
 import { pickHarnesses } from "../../lib/names.ts";
@@ -17,7 +16,7 @@ import { anyMachine, useComputers } from "./useComputers.ts";
 
 export function NewThreadPage({ project }: { project: string }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const look = useLook(project);
   const [words, setWords] = useState(takeSeed);
   const [on, setOn] = useState("");

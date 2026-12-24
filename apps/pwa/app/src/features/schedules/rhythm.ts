@@ -1,4 +1,5 @@
 import type { Schedule } from "@app/protocol";
+import { count } from "../../lib/format.ts";
 
 export type Repeat = "hourly" | "daily" | "weekdays" | "weekly" | "every" | "cron" | "once";
 
@@ -45,7 +46,10 @@ export function timesOf(r: Rhythm): { cron: string; every: string } {
 export function spanWords(every: string): string {
   const [, h = "", m = ""] = /^(?:(\d+)h)?(?:(\d+)m)?/.exec(every) ?? [];
   if (Number(h) === 1 && !Number(m)) return "hour";
-  return [Number(h) ? `${h} hours` : "", Number(m) ? `${m} min` : ""].filter(Boolean).join(" ") || every;
+  return (
+    [Number(h) ? count(Number(h), "hour") : "", Number(m) ? `${m} min` : ""].filter(Boolean).join(" ") ||
+    every
+  );
 }
 
 export function repeatWords(s: Schedule): string {

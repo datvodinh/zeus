@@ -6,6 +6,7 @@ import { base, line, who } from "../../../components/files/words.ts";
 import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
+import { count } from "../../../lib/format.ts";
 import { toast } from "../../../lib/toast.ts";
 import { removeFile, restoreFile } from "../removing.ts";
 import { listFiles, useLiveFiles } from "../useFiles.ts";
@@ -18,10 +19,7 @@ const restoreAction = {
   buttonTestId: "file-restore",
 };
 
-const left = (e: FileEntry) => {
-  const n = daysLeft(Number(e.deletedMs));
-  return n === 1 ? "1 day left" : `${n} days left`;
-};
+const left = (e: FileEntry) => `${count(daysLeft(Number(e.deletedMs)), "day")} left`;
 
 export function Trash({ project }: { project: string }) {
   const c = useClient();

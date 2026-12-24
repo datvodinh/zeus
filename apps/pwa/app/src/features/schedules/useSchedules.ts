@@ -38,7 +38,7 @@ export function useSchedules(projects: string[], project = ""): Schedules {
       await c.request("scheduleAct", { id, action: "delete" });
       reload();
     });
-  const list = (data?.schedules ?? []).filter((s) => !out(s.id));
+  const list = (data?.schedules ?? []).filter((s) => !out.has(s.id));
   return { list, loaded: !!data, reload, act, remove };
 }
 

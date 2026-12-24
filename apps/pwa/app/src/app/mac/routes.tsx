@@ -44,25 +44,6 @@ const besideInbox = ({ project, thread, ...inbox }: InboxPlace) =>
     <ChatScreen key={project} project={project} inbox={inbox} />
   );
 
-const connectionKey = (rest: string) => rest.replace(/^\/connection(:|%3A)/i, "/");
-
-export function movedTo(path: string): string | undefined {
-  if (path === "/workers" || path.startsWith("/workers/")) return `/machines${path.slice(8)}`;
-  if (path === "/connections" || path.startsWith("/connections/"))
-    return `/machines/connections${path.slice(12)}`;
-  if (path === "/credentials" || path.startsWith("/credentials/"))
-    return `/machines/connections${connectionKey(path.slice(12))}`;
-  if (path === "/machines/credentials" || path.startsWith("/machines/credentials/"))
-    return `/machines/connections${connectionKey(path.slice(21))}`;
-  if (path === "/settings/agents" || path.startsWith("/settings/agents/"))
-    return `/machines/agents${path.slice(16)}`;
-  const old =
-    match("/p/:project/outputs", path) ??
-    match("/p/:project/library", path) ??
-    match("/p/:project/artifacts", path);
-  return old ? `/p/${old.project}/files` : undefined;
-}
-
 export function useMacRoute(path: string, fallback?: string): MacPlace {
   const under = isSettingsPath(path) ? pageUnderSettings() : "";
   const place = usePage(under || path, fallback);

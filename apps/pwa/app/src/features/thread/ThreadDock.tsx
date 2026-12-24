@@ -1,4 +1,5 @@
 import type { QuestionVm, ThreadView } from "@app/client";
+import { useDesk } from "@app/ui";
 import type { ReactNode } from "react";
 import { Dock, type Down } from "../../components/chrome/Dock.tsx";
 import { ModelCapsule } from "../../components/form/ModelChoice.tsx";
@@ -9,7 +10,6 @@ import { MessageBox } from "../../feed/actions/MessageBox.tsx";
 import { threadAct } from "../../feed/actions/threadMenu.ts";
 import { AskOr } from "../../feed/question/AskOr.tsx";
 import { BoxOr } from "../../feed/question/BoxOr.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { holdQuote, useQuote } from "../../lib/quotes.ts";
 import { toast } from "../../lib/toast.ts";
@@ -28,7 +28,7 @@ export function ThreadDock({
   scroll: Down;
 }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const quote = useQuote(id);
   const t = tv.thread;
   const stream = `thread:${id}`;

@@ -15,6 +15,7 @@ body {
   overflow: hidden;
   font: var(--w) var(--body) / var(--body-l) var(--app);
   letter-spacing: calc(var(--k) * -0.02em);
+  tab-size: 4;
   color: var(--t1);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

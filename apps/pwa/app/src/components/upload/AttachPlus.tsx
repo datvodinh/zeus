@@ -1,6 +1,5 @@
-import { Icon } from "@app/ui";
+import { Icon, useDesk } from "@app/ui";
 import { useRef, useState } from "react";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { toast } from "../../lib/toast.ts";
 import { type MenuItem, openMenu, toggles } from "../menu/menu.ts";
 import { PickSheet } from "./PickSheet.tsx";
@@ -22,7 +21,7 @@ export function AttachPlus({
   more?: MenuItem[];
   u?: Uploads;
 }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const input = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
   return (

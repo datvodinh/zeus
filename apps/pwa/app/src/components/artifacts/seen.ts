@@ -1,54 +1,40 @@
-import { useSyncExternalStore } from "react";
+import { store, useStore } from "../../lib/store.ts";
 
 // The newest version of each artifact this browser has opened, so a card can mark one that changed since.
 const key = "artifacts-seen";
-const listeners = new Set<() => void>();
-let kept: string | null | undefined;
-let seen: Record<string, number> = {};
 
-function stored(): string | null {
+function stored(): Record<string, number> {
   try {
-    return localStorage.getItem(key);
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    return v && typeof v === "object" ? (v as Record<string, number>) : {};
   } catch {
-    return null;
+    return {};
   }
 }
 
-function read(): Record<string, number> {
-  const now = stored();
-  if (now === kept) return seen;
-  kept = now;
-  try {
-    const v: unknown = JSON.parse(now ?? "{}");
-    seen = v && typeof v === "object" ? (v as Record<string, number>) : {};
-  } catch {
-    seen = {};
-  }
-  return seen;
-}
+const seen = store(stored());
+
+window.addEventListener("storage", (e) => {
+  if (e.key === key) seen.set(stored());
+});
 
 const id = (project: string, name: string) => `${project}/${name}`;
 
 /** Remembers that a version was opened here. */
 export function markSeen(project: string, name: string, version: number): void {
-  const all = read();
+  const all = seen.get();
   if ((all[id(project, name)] ?? 0) >= version) return;
-  seen = { ...all, [id(project, name)]: version };
+  const next = { ...all, [id(project, name)]: version };
+  seen.set(next);
   try {
-    const text = JSON.stringify(seen);
-    localStorage.setItem(key, text);
-    kept = text;
+    localStorage.setItem(key, JSON.stringify(next));
   } catch {
     // A browser that keeps nothing still marks it for this visit.
   }
-  for (const f of listeners) f();
 }
 
 /** Whether a version is newer than any this browser opened. */
 export function useUnseen(): (a: { project: string; name: string; version: number }) => boolean {
-  const all = useSyncExternalStore((f) => {
-    listeners.add(f);
-    return () => listeners.delete(f);
-  }, read);
+  const all = useStore(seen);
   return (a) => (all[id(a.project, a.name)] ?? 0) < a.version;
 }

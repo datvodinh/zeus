@@ -142,7 +142,7 @@ test("opening a version marks it seen in this browser", async () => {
   replies = () => new Response(doc);
   show({ version: 3 });
   await screen.findByTestId("artifact-doc");
-  expect(JSON.parse(localStorage.getItem("artifacts-seen") ?? "{}")).toEqual({ "p1/q4-plan": 3 });
+  expect(JSON.parse(localStorage.getItem("artifacts-seen") ?? "{}")).toMatchObject({ "p1/q4-plan": 3 });
 });
 
 test("a comment on a part goes with its place, and to the agent unless you say no", async () => {

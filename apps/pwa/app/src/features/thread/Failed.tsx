@@ -1,8 +1,7 @@
 import type { ThreadVm } from "@app/client";
-import { AnswerField, Button } from "@app/ui";
+import { AnswerField, Button, useDesk } from "@app/ui";
 import { threadAct } from "../../feed/actions/threadMenu.ts";
 import { Tuck } from "../../feed/question/Tuck.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 
 export function Failed({
@@ -15,7 +14,7 @@ export function Failed({
   onTuck: () => void;
 }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const field = <AnswerField placeholder="Tell it what to do" onSend={send} testId="failed-text" />;
   const buttons = (
     <>
