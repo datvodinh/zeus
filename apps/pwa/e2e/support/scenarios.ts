@@ -80,7 +80,7 @@ export const coordinator = JSON.stringify({
 /** A code worker: checklist, a failing then passing test run, an edit with a diff, an output, then waits for you. */
 export const worker = JSON.stringify({
   rules: [
-    { match: ["Continue where you stopped"], steps: [{ text: "Picked up again." }] },
+    { match: ["stopped"], steps: [{ text: "Picked up again." }] },
     {
       match: ["start: fix"],
       steps: [

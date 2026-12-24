@@ -16,16 +16,16 @@ import (
 )
 
 const workerSteps = `{"rules":[
+ {"match":["once more"],"steps":[
+   {"mcp":"computer_click","args":{"x":40,"y":50,"intent":"navigate","why":"open the menu"}},
+   {"text":"Opened it."}]},
  {"match":["start: screen"],"steps":[
    {"mcp":"post_progress","args":{"checklist":[{"text":"Open the app","state":"done"},{"text":"Fill the form","state":"now"},{"text":"Save","state":"todo"}]}},
    {"tool":"Bash","input":{"command":"echo ready","description":"Check the folder"}},
    {"mcp":"computer_screenshot","args":{}},
    {"mcp":"computer_click","args":{"x":300,"y":230,"intent":"fill","why":"focus the name field"}},
    {"mcp":"computer_type","args":{"text":"hello","why":"enter the name"}},
-   {"text":"Filled it."}]},
- {"match":["once more"],"steps":[
-   {"mcp":"computer_click","args":{"x":40,"y":50,"intent":"navigate","why":"open the menu"}},
-   {"text":"Opened it."}]}
+   {"text":"Filled it."}]}
 ]}`
 
 // A card counts its checklist ("2 of 3"); the steps list holds every tool call and computer action in order, numbered

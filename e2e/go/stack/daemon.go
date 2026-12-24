@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -112,6 +114,7 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 		m.bin = Bin(b.t, "daemon")
 	}
 	m.Scenario = filepath.Join(m.FakeDir, "scenario.json")
+	b.t.Cleanup(m.endKeepers)
 	b.t.Cleanup(func() {
 		if b.t.Failed() {
 			b.t.Logf("---- %s harness calls ----\n%s", m.Name, tail(m.Calls(), 60))
@@ -210,6 +213,37 @@ func (m *Machine) Run() {
 // exit ends it. Stopping it stops the command.
 const supervise = `trap 'kill "$p" 2>/dev/null; wait "$p"; exit 0' TERM INT
 while :; do "$0" "$@" & p=$!; wait "$p"; c=$?; echo "supervisor: exit $c"; [ "$c" -eq 75 ] || exit "$c"; done`
+
+// keepers are the processes of this machine that hold an agent's program while daemons come and go.
+func (m *Machine) keepers() []string {
+	out, _ := exec.Command("pgrep", "-f", filepath.Join(m.State, "boxes")).Output()
+	return strings.Fields(string(out))
+}
+
+// PowerCut ends the daemon, the keepers and everything they started, at once.
+func (m *Machine) PowerCut() {
+	all := append(m.keepers(), strconv.Itoa(m.Proc.Cmd.Process.Pid))
+	for i := 0; i < len(all); i++ {
+		children, _ := exec.Command("pgrep", "-P", all[i]).Output()
+		all = append(all, strings.Fields(string(children))...)
+	}
+	_ = exec.Command("kill", append([]string{"-9"}, all...)...).Run()
+	<-m.Proc.done
+}
+
+// endKeepers has nothing of the machine outlive its test: a keeper ends itself and its program once its box is gone.
+func (m *Machine) endKeepers() {
+	boxes, _ := filepath.Glob(filepath.Join(m.State, "boxes", "*", "box.json"))
+	for _, box := range boxes {
+		_ = os.Remove(box)
+	}
+	for end := time.Now().Add(20 * time.Second); len(m.keepers()) > 0; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(end) {
+			m.t.Errorf("keepers of %s are left: %v", m.Name, m.keepers())
+			return
+		}
+	}
+}
 
 // RunSupervised starts the daemon under a stand-in service manager, with DAEMON_SERVICE set as the install scripts
 // set it. Stop the daemon Pair started first.

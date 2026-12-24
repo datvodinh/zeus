@@ -128,7 +128,7 @@ func TestBrokerRestartLeavesARunWhoseProjectIsAway(t *testing.T) {
 	home.Proc.Stop()
 	b.Restart()
 	stack.Eventually(t, 30*time.Second, "the agent reaches its second step", func() bool {
-		return len(kit.Calls(box.Calls(), "hook")) == 2
+		return len(kit.Calls(box.Calls(), "asks")) == 2
 	})
 	home.Run()
 	app2 := br.Open()
@@ -148,7 +148,7 @@ func TestBrokerRestartLeavesARunWhoseProjectIsAway(t *testing.T) {
 }
 
 const workerLimit = `{"rules":[
- {"match":["start: limit","Continue where you stopped"],"steps":[{"text":"Finished after the reset."}]},
+ {"match":["start: limit","stopped"],"steps":[{"text":"Finished after the reset."}]},
  {"match":["start: limit"],"steps":[{"usage":0.97},{"text":"Halfway."},{"limit":true}]}
 ]}`
 

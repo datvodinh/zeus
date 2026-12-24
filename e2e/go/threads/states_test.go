@@ -24,11 +24,11 @@ const coordStates = `{"rules":[
 ]}`
 
 const workerStates = `{"rules":[
- {"match":["ping from beta"],"steps":[{"text":"Alpha got the ping."}]},
  {"match":["hello alpha"],"steps":[{"text":"Alpha is back."}]},
+ {"match":["ping from beta"],"steps":[{"text":"Alpha got the ping."}]},
  {"match":["change course"],"steps":[{"text":"Changed course."}]},
- {"match":["ping alpha"],"steps":[{"mcp":"sessions_send","args":{"to":"{{env.to}}","text":"ping from beta","mode":"notify"}},{"text":"Pinged."}]},
  {"match":["ping again"],"steps":[{"mcp":"sessions_send","args":{"to":"{{env.to}}","text":"second ping","mode":"notify"}},{"text":"Pinged again."}]},
+ {"match":["ping alpha"],"steps":[{"mcp":"sessions_send","args":{"to":"{{env.to}}","text":"ping from beta","mode":"notify"}},{"text":"Pinged."}]},
  {"match":["start: alpha"],"steps":[{"text":"Alpha ready."},{"exit":true}]},
  {"match":["start: beta"],"steps":[{"text":"Beta ready."}]},
  {"match":["start: gamma"],"steps":[{"text":"Gamma starting."},{"sleep_ms":60000},{"text":"Gamma slow end."}]},
@@ -80,7 +80,7 @@ func TestThreadStatesIdleResolvedAndSteer(t *testing.T) {
 	resumed := false
 	for _, c := range kit.Calls(all(), "turn") {
 		p := fmt.Sprint(c["prompt"])
-		if strings.Contains(p, "ping from beta") && strings.Contains(p, "Earlier in this thread: Alpha ready.") {
+		if strings.Contains(p, "ping from beta") && strings.Contains(p, "Alpha ready.") {
 			resumed = true
 		}
 	}

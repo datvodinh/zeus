@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -77,8 +78,20 @@ func Bin(t testing.TB, name string) string {
 }
 
 func build() {
-	binDir, errBuild = os.MkdirTemp("", "e2e-bin-")
-	if errBuild != nil {
+	// The run's number is in the name, so that the binaries of runs that are over can go.
+	const name = "e2e-run-"
+	olds, _ := filepath.Glob(filepath.Join(os.TempDir(), name+"*"))
+	for _, old := range olds {
+		pid, err := strconv.Atoi(strings.TrimPrefix(filepath.Base(old), name))
+		if err != nil {
+			continue
+		}
+		if p, err := os.FindProcess(pid); err != nil || errors.Is(p.Signal(syscall.Signal(0)), os.ErrProcessDone) {
+			_ = os.RemoveAll(old)
+		}
+	}
+	binDir = filepath.Join(os.TempDir(), name+strconv.Itoa(os.Getpid()))
+	if errBuild = os.MkdirAll(binDir, 0o700); errBuild != nil {
 		return
 	}
 	for _, c := range []struct{ dir, pkg, out, tags string }{
@@ -311,17 +324,6 @@ func (p *Proc) Stop() {
 // Kill ends the process at once, like a machine losing power.
 func (p *Proc) Kill() {
 	_ = p.Cmd.Process.Kill()
-	<-p.done
-}
-
-// PowerCut ends the process and everything it started, at once.
-func (p *Proc) PowerCut() {
-	all := []string{strconv.Itoa(p.Cmd.Process.Pid)}
-	for i := 0; i < len(all); i++ {
-		children, _ := exec.Command("pgrep", "-P", all[i]).Output()
-		all = append(all, strings.Fields(string(children))...)
-	}
-	_ = exec.Command("kill", append([]string{"-9"}, all...)...).Run()
 	<-p.done
 }
 

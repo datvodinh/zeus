@@ -1,6 +1,7 @@
 package threads
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -71,13 +72,13 @@ func TestMessageWhileTheComputerIsAwayStartsNoSecondRun(t *testing.T) {
 }
 
 const workerLost = `{"rules":[
- {"match":["start: lost","Continue where you stopped"],"steps":[{"text":"Back after the restart."}]},
+ {"match":["start: lost","stopped"],"steps":[{"text":"Back after the restart."}]},
  {"match":["start: lost"],"steps":[{"text":"Working on it."},{"sleep_ms":60000},{"text":"never"}]}
 ]}`
 
-// A run the broker shows as running is alive on its computer (docs/engineering/formal/Runs.tla, NoLostRun). A daemon that dies and
-// comes back before its runs would move no longer has them: the heartbeat shows that, the lost run fails and the
-// thread starts again on the same computer.
+// A run the broker shows as running is alive on its computer (docs/engineering/formal/Runs.tla, NoLostRun). When that computer
+// loses its power and is back before the run would move, the thread goes on there, and one run has it: the same, or a
+// new one in place of a run that failed.
 func TestRunLostInADaemonRestartStartsAgain(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{MoveAfter: 30 * time.Second})
 	_, app := b.Owner()
@@ -87,14 +88,14 @@ func TestRunLostInADaemonRestartStartsAgain(t *testing.T) {
 
 	th := kit.StartThread(t, app, pr.Id, "start: lost")
 	app.Wait("thread:"+th.Id, 20*time.Second, "first words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
-	m.Proc.Kill()
+	m.PowerCut()
 	m.Run()
-	stack.Eventually(t, 20*time.Second, "the lost run failed and one new run took over", func() bool {
-		runs := kit.RunsOf(t, app, th.Id)
-		return len(runs) == 2 && runs[0].State == "failed" && activeRuns(runs) == 1
-	})
 	kit.WaitFinished(t, app, th.Id, 1)
 	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Back after the restart." {
 		t.Fatalf("texts %q", txt)
+	}
+	runs := kit.RunsOf(t, app, th.Id)
+	if n := activeRuns(runs); n != 1 || slices.ContainsFunc(runs[:len(runs)-1], func(r *pb.Run) bool { return r.State != "failed" }) {
+		t.Fatalf("%d active runs: %v", n, runs)
 	}
 }
