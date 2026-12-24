@@ -30,6 +30,7 @@
 - A wide window has the sidebar, the chat and a pane beside it, and a narrow one the iPhone's pages and tab bar.
 - A file, a change, an artifact or a live screen can open in a tab of its own, and in the Windows and Linux app in a
   window of its own. A link there opens in your browser.
+- A setting you change right after its page opens stays changed. A slow answer could put the old one back.
 
 ### Broker
 
