@@ -80,7 +80,7 @@ sizes ([the iPad](#the-ipad)).
 
 - 400 wide, 560 for a file, an artifact or a change; each of the two keeps the width you drag it to, never under 320.
 - Its first page is the project's Threads, Files and Schedules. What you open there goes one level deeper in the
-  pane; Back or Escape returns.
+  pane; Back returns.
 - What the main column holds decides what stands in the pane: a machine beside Machines, a schedule beside the Agenda.
 
 ### Inbox

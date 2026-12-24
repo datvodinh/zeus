@@ -17,14 +17,7 @@ struct NewProjectPage: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    Button {
-                        dressing = true
-                    } label: {
-                        Face(draft.look, mood: .hello, size: 132, seat: .whole)
-                    }
-                    .buttonStyle(.press)
-                    .accessibilityLabel("Look")
-                    .accessibilityIdentifier("project-look")
+                    LookButton(look: draft.look, mood: .hello, size: 132) { dressing = true }
                     NewProjectName(draft: draft, create: create)
                 }
                 .padding(.horizontal, 24)
@@ -104,14 +97,7 @@ struct NewProjectDialog: View {
                 }
             case .look: LookPicker(look: $draft.look)
             case nil:
-                Button {
-                    part = .look
-                } label: {
-                    Face(draft.look, mood: .hello, size: Kit.pick(88, pad: 104, mac: 88), seat: .whole)
-                }
-                .buttonStyle(.press)
-                .accessibilityLabel("Look")
-                .accessibilityIdentifier("project-look")
+                LookButton(look: draft.look, mood: .hello, size: Kit.pick(88, pad: 104, mac: 88)) { part = .look }
                 NewProjectName(draft: draft, create: create).padding(.top, 2).padding(.bottom, 6)
                 NewProjectRows(draft: draft, code: { part = .code }, add: { adding = true })
             }

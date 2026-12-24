@@ -46,8 +46,9 @@ the app sends what waits. A refusal brings the thing back and says so for 4 seco
 - **Some steps ask instead**, in a small sheet with one question: removing a machine, deleting a project with its
   data, a new recovery phrase, turning the backup off.
 - **Some ask for your passkey** (Face ID, Touch ID or a security key): a new machine, Always Allow for a machine,
-  scripts outside the sandbox, a machine's real screen and its editor, a secret's value. The sheet says what happens
-  and its button is "Continue with Passkey". These have no Undo.
+  deleting a project, and what opens a machine further: scripts outside the sandbox, its real screen and pictures of
+  it, its editor, a folder to work in. The sheet says what happens and its button is "Continue with Passkey". These
+  have no Undo.
 - Approvals never wait in a queue: offline, their buttons are off.
 
 ## Holding, swiping and scrolling
@@ -105,7 +106,7 @@ or Control, less the ones a browser keeps for itself (`app/mac/keys.ts`).
 
 - Up and Down move through the Inbox, search, menus and the lists; Return opens, Delete deletes an Inbox item. Arrows
   typed in a field stay in the field.
-- Escape closes one layer at a time: a menu, a popover, a dialog, search, then a level of the pane, then the pane.
+- Escape closes one layer at a time: a menu, a popover, a dialog, search. On the Mac and the iPad it then closes the pane.
 - The window is named after the open project, for the Window menu, Mission Control and a browser's tabs.
 
 ## Motion

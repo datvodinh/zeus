@@ -1,7 +1,6 @@
 import AppRules
 import ClientKit
 import DesignSystem
-import Mochi
 import SwiftUI
 
 struct ProjectMain: View {
@@ -17,14 +16,7 @@ struct ProjectMain: View {
         let machines = client.fleet().machines
         let own = machines.filter { $0.status == "approved" && $0.role != "capability" }
         VStack(spacing: Kit.pick(14, pad: 8, mac: 4)) {
-            Button {
-                open(.look)
-            } label: {
-                Face(edits.look(p), size: Kit.pick(104, pad: 84, mac: 72), seat: .whole)
-            }
-            .buttonStyle(.press)
-            .accessibilityLabel("Look")
-            .accessibilityIdentifier("project-look")
+            LookButton(look: edits.look(p), size: Kit.pick(104, pad: 84, mac: 72)) { open(.look) }
             SavedTitle(label: "Name", value: edits.name(p), role: Kit.pick(.title, pad: .name, mac: .name), id: "project-name") {
                 edits.rename(p, $0, model: model)
             }

@@ -20,7 +20,7 @@ struct MachinePicture: View {
         let facts = client.info(m.id)?.snapshots
         ZStack {
             if let open, source != .none, image != nil {
-                Button(action: open) { drawn(source) }.buttonStyle(.press).accessibilityLabel("Open Screen").accessibilityIdentifier("machine-live")
+                Button(action: open) { drawn(source).contentShape(.rect) }.buttonStyle(.press).accessibilityLabel("Open Screen").accessibilityIdentifier("machine-live")
             } else {
                 drawn(source)
             }
