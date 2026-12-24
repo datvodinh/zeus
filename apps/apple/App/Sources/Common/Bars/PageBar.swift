@@ -43,6 +43,10 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             }
             .sharedBackgroundVisibility(.hidden)
             if title.width == nil { DeskBarCenter() }
+            if let choice = title.choice {
+                ToolbarItem(placement: .primaryAction) { choice }.sharedBackgroundVisibility(.hidden)
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             beside
             if hasButtons { ToolbarItem(placement: .primaryAction) { buttons } }
         } else if place == .page {

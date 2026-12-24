@@ -40,6 +40,11 @@ final class Kept<Value: Equatable & Sendable> {
         if now == next { await load(client) }
     }
 
+    func take(_ next: Value, from client: Client) {
+        own(client)
+        now = next
+    }
+
     private func own(_ client: Client) {
         guard owner !== client else { return }
         owner = client
@@ -56,6 +61,14 @@ enum Stores {
 
     static let credentials = Kept { client in
         try await client.call(.credentialList(.init())) { if case .credentials(let x) = $0 { x.credentials } else { nil } }
+    }
+
+    static let backups = Kept { client in
+        try await client.call(.backupList(.init())) { if case .backups(let x) = $0 { x } else { nil } }
+    }
+
+    static let rules = Kept { client in
+        try await client.call(.ruleList(.init())) { if case .rules(let x) = $0 { x.rules } else { nil } }
     }
 }
 

@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct PickCell<V: Hashable>: View {
+    @Environment(\.asForm) private var asForm
     private let label: String
     private let sub: String
     private let selection: Binding<V>
@@ -20,16 +21,23 @@ public struct PickCell<V: Hashable>: View {
     private var value: String { options.first { $0.0 == selection.wrappedValue }?.1 ?? "" }
 
     public var body: some View {
+        if asForm {
+            FormRow(label: label, sub: sub) { menu { Text(value) }.buttonStyle(FormButton(opens: true)) }
+        } else {
+            menu { Cell(label, sub: sub, value: value) }.buttonStyle(.row)
+        }
+    }
+
+    private func menu<Shown: View>(@ViewBuilder _ shown: () -> Shown) -> some View {
         Menu {
             Picker(label, selection: selection) {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, option in Text(option.1).tag(option.0).selectionDisabled(off.contains(option.0)) }
             }
             .pickerStyle(.inline)
         } label: {
-            Cell(label, sub: sub, value: value)
+            shown()
         }
         .menuStyle(.button)
-        .buttonStyle(.row)
         .menuIndicator(.hidden)
         .accessibilityLabel(label)
         .accessibilityValue(value)
@@ -60,6 +68,7 @@ public struct ToggleCell: View {
 }
 
 public struct TickCell: View {
+    @Environment(\.asForm) private var asForm
     private let label: String
     private let sub: String
     private let on: Bool
@@ -73,8 +82,10 @@ public struct TickCell: View {
     }
 
     public var body: some View {
-        Cell(label, sub: sub, action: action) { Tick(on: on) }
-            .accessibilityAddTraits(on ? .isSelected : [])
+        Group {
+            if asForm { FormRadio(label: label, on: on, action: action) } else { Cell(label, sub: sub, action: action) { Tick(on: on) } }
+        }
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

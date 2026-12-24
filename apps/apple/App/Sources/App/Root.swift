@@ -7,11 +7,12 @@ import SwiftUI
 
 struct Root: View {
     @Environment(AppModel.self) private var model
+    @Environment(Nav.self) private var nav
 
     var body: some View {
         ZStack(alignment: .bottom) {
             page.background(Theme.bg.ignoresSafeArea())
-            UndoCapsule()
+            if !nav.account, !nav.saysInSettings { UndoCapsule() }
         }
         .tint(Theme.text)
         .toggleStyle(.app)

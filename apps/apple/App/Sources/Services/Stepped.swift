@@ -1,3 +1,4 @@
+import AuthenticationServices
 import ClientKit
 import CoreFFI
 
@@ -18,11 +19,21 @@ extension AppModel {
         do {
             try await stepped(params)
             return true
-        } catch is CancellationError {
-            return false
         } catch {
-            show(error.localizedDescription)
+            if !error.isCancel { show(error.localizedDescription) }
             return false
+        }
+    }
+}
+
+extension Error {
+    var isCancel: Bool {
+        switch self {
+        case is CancellationError: true
+        case let e as BrokerError: e.message == "Canceled"
+        case let e as ASAuthorizationError: e.code == .canceled
+        case let e as ASWebAuthenticationSessionError: e.code == .canceledLogin
+        default: false
         }
     }
 }

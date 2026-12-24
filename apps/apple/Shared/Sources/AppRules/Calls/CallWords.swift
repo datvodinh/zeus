@@ -101,7 +101,7 @@ public enum CallWords {
         for l in diff.split(separator: "\n", omittingEmptySubsequences: false) {
             if l.hasPrefix("+"), !l.hasPrefix("+++") { added += 1 } else if l.hasPrefix("-"), !l.hasPrefix("---") { removed += 1 }
         }
-        return "+\(added) \u{2212}\(removed)"
+        return GitWords.counts(added, removed)
     }
 
     public static func failure(_ c: CallFact) -> String {

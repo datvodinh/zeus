@@ -38,7 +38,7 @@ test("thread: the plan, one line of steps that opens to output and diff, what it
   await expect(list).toHaveCount(0);
   await line.click();
   const rows = list.getByTestId("call-row");
-  await expect(rows).toHaveText([/^Ran the checkout tests/, /^Wrote pay\.ts\s*\+1 −0$/, /^Ran them again/]);
+  await expect(rows).toHaveText([/^Ran the checkout tests/, /^Wrote pay\.ts\s*\+1$/, /^Ran them again/]);
   await rows.first().click();
   await expect(list.getByTestId("call-command")).toContainText("echo '2 failed, 38 passed'");
   await expect(list.getByTestId("call-output")).toContainText("2 failed, 38 passed");

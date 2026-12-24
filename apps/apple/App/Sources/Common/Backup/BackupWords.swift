@@ -4,7 +4,6 @@ import Foundation
 
 #if os(iOS)
     import UIKit
-    import UniformTypeIdentifiers
 #else
     import AppKit
 #endif
@@ -24,19 +23,6 @@ enum BackupWords {
     /// The words typed so far, lower case.
     static func typed(_ text: String) -> [String] {
         text.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
-    }
-
-    /// Copies the words for this device only; on iPhone the copy is gone after two minutes.
-    static func copy(_ words: String) {
-        #if os(iOS)
-            UIPasteboard.general.setItems(
-                [[UTType.utf8PlainText.identifier: words]],
-                options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)]
-            )
-        #else
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(words, forType: .string)
-        #endif
     }
 
     /// What is on the clipboard, to paste a phrase.

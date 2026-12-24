@@ -54,6 +54,7 @@ function Head({ change, just }: { change: Change; just: boolean }) {
   const [open, setOpen] = useState<boolean>();
   const says = pull && isLive(pull.state) && !denied ? checksWords(pull.checks, checks) : "";
   const shown = says !== "" && checks.length > 0 && (open ?? pull?.checks === "failed");
+  const said = pull ? pullWords(pull, just) : work ? workWords(work) : "";
   return (
     <>
       <div className="change-head" data-testid="change-head">
@@ -61,7 +62,7 @@ function Head({ change, just }: { change: Change; just: boolean }) {
           {pull ? pull.title : thread?.title}
         </h1>
         <p className="t-sub t2" data-testid="change-state">
-          {pull ? pullWords(pull, just) : work && workWords(work)}
+          {said}
           {says && (pull?.state === "draft" ? ", " : " ")}
           {says &&
             (checks.length ? (
@@ -79,7 +80,8 @@ function Head({ change, just }: { change: Change; just: boolean }) {
             ))}
           {change.files.length > 1 && (
             <span data-testid="change-counts">
-              {says && "."} {filesWord(change.files.length)} <span className="num">{counts(change)}</span>
+              {(says || !said.endsWith(".")) && "."} {filesWord(change.files.length)}{" "}
+              <span className="num">{counts(change)}</span>
             </span>
           )}
         </p>

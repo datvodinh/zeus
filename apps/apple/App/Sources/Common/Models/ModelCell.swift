@@ -3,6 +3,7 @@ import DesignSystem
 import SwiftUI
 
 struct ModelCell: View {
+    var label = "Model"
     let harness: String
     let model: String
     var id = ""
@@ -10,7 +11,7 @@ struct ModelCell: View {
     @State private var open = false
 
     var body: some View {
-        Cell("Model", value: ModelLists.shared.choice(harness, model)) { open = true }
+        Cell(label, value: ModelLists.shared.choice(harness, model)) { open = true }
             .loadsModels(harness)
             .accessibilityIdentifier(id)
             .modifier(OpensModels(pick: ModelPick(harness: harness, model: model, agents: [harness]) { _, model in pick(model) }, open: $open))

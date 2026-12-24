@@ -35,9 +35,7 @@
             }
             .menuBarExtraStyle(.window)
             Settings {
-                MacSceneHost(model: model, nav: nav) {
-                    MacSettings().frame(width: 640).frame(minHeight: 420, idealHeight: 520)
-                }
+                MacSceneHost(model: model, nav: nav) { MacSettings() }
             }
             WindowGroup(id: Self.screen, for: String.self) { $thread in
                 MacSceneHost(model: model, nav: nav) { MacScreenWindow(id: thread ?? "") }

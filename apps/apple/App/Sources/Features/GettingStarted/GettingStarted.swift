@@ -28,9 +28,6 @@ struct GettingStarted: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    #if os(macOS)
-        @Environment(\.openSettings) private var openSettings
-    #endif
     @AppStorage("gettingStarted") private var kept = ""
     @State private var seen: String?
     @State private var reach: Protocol_V1_Repositories?
@@ -116,12 +113,8 @@ struct GettingStarted: View {
         switch key {
         case .claim: break
         case .passkey:
-            #if os(macOS)
-                openSettings()
-            #else
-                nav.settingsPath = [.accounts]
-                nav.account = true
-            #endif
+            nav.settingsPath = [.accounts]
+            nav.account = true
         case .computer: nav.addMachine = true
         case .github: github = true
         case .project: nav.newProject = true

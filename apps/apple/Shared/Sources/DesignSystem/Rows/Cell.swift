@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct Cell<Right: View>: View {
+    @Environment(\.asForm) private var asForm
     private let label: String
     private let sub: String
     private let mono: Bool
@@ -25,10 +26,22 @@ public struct Cell<Right: View>: View {
     }
 
     public var body: some View {
-        if let action {
+        if asForm {
+            form
+        } else if let action {
             Button(action: action) { row }.buttonStyle(.row)
         } else {
             row
+        }
+    }
+
+    @ViewBuilder private var form: some View {
+        if let action, Right.self == EmptyView.self {
+            Button(label, action: action).buttonStyle(FormButton(danger: danger)).modifier(FormLine(atStart: true))
+        } else {
+            FormRow(label: label, sub: sub) {
+                if let action { Button(action: action) { right }.buttonStyle(FormButton(opens: true)) } else { right }
+            }
         }
     }
 

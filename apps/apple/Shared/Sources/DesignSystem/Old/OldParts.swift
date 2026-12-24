@@ -29,7 +29,7 @@ public struct Group2<Content: View>: View {
         self.content = content()
     }
 
-    public var body: some View { Rows(head) { content } }
+    public var body: some View { Rows(head ?? "") { content } }
 }
 
 public struct Sep: View {

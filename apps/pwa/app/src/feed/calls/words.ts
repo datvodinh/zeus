@@ -1,4 +1,5 @@
 import { took } from "../../lib/format.ts";
+import { counts } from "../../lib/git.ts";
 import type { Entry, Tool } from "./group.ts";
 
 export interface Live {
@@ -127,7 +128,7 @@ export function titleOf(t: Tool, now: boolean): string {
   return v && what ? `${v[now ? 1 : 0]} ${what}` : t.native;
 }
 
-const counts: Record<string, [string, string]> = {
+const tallies: Record<string, [string, string]> = {
   search: ["searched the code", "searched the code {n} times"],
   read: ["read 1 file", "read {n} files"],
   edit: ["edited 1 file", "edited {n} files"],
@@ -149,14 +150,14 @@ function countKey(t: Tool): string {
     if (n.includes("type") || n.includes("key")) return "type";
     return n.includes("scroll") ? "scroll" : "click";
   }
-  return Object.hasOwn(counts, kind) ? kind : "other";
+  return Object.hasOwn(tallies, kind) ? kind : "other";
 }
 
 export function summary(tools: Tool[]): string {
   const n = new Map<string, number>();
   for (const t of tools) n.set(countKey(t), (n.get(countKey(t)) ?? 0) + 1);
   const parts = [...n].map(([k, c]) => {
-    const [one, many] = counts[k] ?? ["", ""];
+    const [one, many] = tallies[k] ?? ["", ""];
     return c === 1 ? one : many.replace("{n}", String(c));
   });
   const all = parts.join(", ");
@@ -169,13 +170,13 @@ export function clockOf(ms: number): string {
 }
 
 export function diffStat(diff: string): string {
-  let a = 0;
-  let d = 0;
+  let additions = 0;
+  let deletions = 0;
   for (const l of diff.split("\n")) {
-    if (l.startsWith("+") && !l.startsWith("+++")) a++;
-    else if (l.startsWith("-") && !l.startsWith("---")) d++;
+    if (l.startsWith("+") && !l.startsWith("+++")) additions++;
+    else if (l.startsWith("-") && !l.startsWith("---")) deletions++;
   }
-  return `+${a} −${d}`;
+  return counts({ additions, deletions });
 }
 
 export const outputOf = (t: Tool) =>

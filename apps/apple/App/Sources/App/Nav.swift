@@ -45,6 +45,7 @@ final class Nav {
 
     var account = false
     var settingsPath: [SettingsPage] = []
+    var saysInSettings = false
     var newProject = false
     var addMachine = false
     var newSchedule: ScheduleDraftIn?

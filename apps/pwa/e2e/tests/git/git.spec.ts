@@ -166,12 +166,12 @@ test("a thread's work before it is a pull request, live and after its machine we
 }) => {
   const p = await gitProject(broker);
   await startThread(app, broker, p, "start: draft the fix");
-  await expect(app.getByTestId("changes-chip")).toHaveText("What changed+3 −02 files");
+  await expect(app.getByTestId("changes-chip")).toHaveText("What changed+32 files");
   await app.getByTestId("changes-chip").click();
   const page = app.getByTestId("pane").getByTestId("change");
   await expect(page.getByTestId("change-title")).toHaveText("start: draft the fix");
   await expect(page.getByTestId("change-state")).toContainText("not pushed yet");
-  await expect(page.getByTestId("file-head")).toHaveText(["README.md+2 −0", "fee.tssrc/billing+1 −0"]);
+  await expect(page.getByTestId("file-head")).toHaveText(["README.md+2", "fee.tssrc/billing+1"]);
   await expect(page.getByTestId("diff").last()).toContainText("export const fee = 1;");
   await expect(page.getByTestId("merge")).toHaveCount(0);
 

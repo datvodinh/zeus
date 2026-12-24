@@ -1,25 +1,16 @@
+import AppRules
 import DesignSystem
 import SwiftUI
 
-struct CodeLines<Row: View>: View {
-    let lines: [PatchLine]
-    let plain: Bool
-    @ViewBuilder let row: (Int, CodeLine) -> Row
+struct LineScroll<Content: View>: View {
+    @ViewBuilder let content: Content
     @State private var width: CGFloat = 0
 
     var body: some View {
         ScrollView(.horizontal) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { n, line in
-                    if line.kind == .hunk {
-                        HunkLine(words: line.text, plain: plain, first: n == 0)
-                    } else {
-                        row(n, CodeLine(line: line, plain: plain))
-                    }
-                }
-            }
-            .fixedSize(horizontal: true, vertical: false)
-            .frame(minWidth: width, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) { content }
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minWidth: width, alignment: .leading)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
@@ -27,22 +18,43 @@ struct CodeLines<Row: View>: View {
     }
 }
 
-extension CodeLines where Row == CodeLine {
-    init(lines: [PatchLine], plain: Bool = false) {
-        self.init(lines: lines, plain: plain) { _, line in line }
+struct CodeLines: View {
+    let lines: [PatchLine]
+    var plain = false
+
+    var body: some View {
+        let gutter = CodeLine.gutter(plain ? [] : lines)
+        LineScroll {
+            ForEach(Array(lines.enumerated()), id: \.offset) { n, line in
+                if line.kind == .hunk {
+                    HunkLine(words: line.text, inset: plain ? 14 : gutter, first: n == 0)
+                } else {
+                    CodeLine(line: line, plain: plain, gutter: gutter)
+                }
+            }
+        }
     }
 }
 
 struct CodeLine: View {
     let line: PatchLine
-    let plain: Bool
+    var plain = false
+    let gutter: CGFloat
+    var old = false
     var held = false
 
     static var high: CGFloat { CGFloat(Kit.pick(22, pad: 20, mac: 18)).grown }
 
+    private static var size: CGFloat { TextScale.shared.font(Kit.pick(13, pad: 13, mac: 12)) }
+
+    static func gutter(_ lines: [PatchLine]) -> CGFloat {
+        let most = lines.reduce(Int32(0)) { max($0, $1.old, $1.new) }
+        return max(CGFloat(Kit.pick(38, pad: 36, mac: 34)).grown, 18 + size * 0.6 * CGFloat(String(most).count))
+    }
+
     var body: some View {
-        let size = TextScale.shared.font(Kit.pick(13, pad: 13, mac: 12))
-        let number = line.new > 0 ? line.new : line.old
+        let size = Self.size
+        let number = line.number(old: old)
         HStack(spacing: 0) {
             if plain {
                 Color.clear.frame(width: 14, height: 1)
@@ -50,7 +62,8 @@ struct CodeLine: View {
                 Text(verbatim: number > 0 ? "\(number)" : "")
                     .foregroundStyle(held ? Theme.text : Theme.text3)
                     .padding(.trailing, 10)
-                    .frame(width: CGFloat(Kit.pick(38, pad: 36, mac: 34)).grown, alignment: .trailing)
+                    .frame(width: gutter, alignment: .trailing)
+                    .accessibilityHidden(true)
             }
             Text(verbatim: line.text.isEmpty ? " " : line.text)
                 .strikethrough(line.kind == .del, color: Theme.text3)
@@ -66,20 +79,22 @@ struct CodeLine: View {
     }
 }
 
-private struct HunkLine: View {
+struct HunkLine: View {
     let words: String
-    let plain: Bool
+    let inset: CGFloat
     let first: Bool
 
+    static func high(_ words: String, first: Bool) -> CGFloat {
+        words.isEmpty ? first ? 0 : 10 : 10 + Role.small.line
+    }
+
     var body: some View {
-        if !words.isEmpty {
-            Text(verbatim: words)
-                .words(.small)
-                .foregroundStyle(Theme.text3)
-                .lineLimit(1)
-                .padding(EdgeInsets(top: 7, leading: plain ? 14 : CGFloat(Kit.pick(38, pad: 36, mac: 34)).grown, bottom: 3, trailing: 14))
-        } else if !first {
-            Color.clear.frame(height: 10)
-        }
+        Text(verbatim: words)
+            .font(.role(.small))
+            .foregroundStyle(Theme.text3)
+            .lineLimit(1)
+            .padding(EdgeInsets(top: 7, leading: inset, bottom: 3, trailing: 14))
+            .frame(height: Self.high(words, first: first), alignment: .leading)
+            .clipped()
     }
 }

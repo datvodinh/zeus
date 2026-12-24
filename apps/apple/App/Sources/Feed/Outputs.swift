@@ -114,7 +114,7 @@ struct ChangeRows: View {
         Button {
             nav.open(.change(.work(thread: t.id)))
         } label: {
-            ThreadLines(title: Text("What changed"), line: Text(GitWords.files(t.changes.files)), bare: false, centered: true) {
+            ThreadLines(title: Text("What changed"), line: Text(Fmt.count(Int(t.changes.files), "file")), bare: false, centered: true) {
                 ChangeCounts(words: GitWords.counts(t.changes.additions, t.changes.deletions))
             }
         }

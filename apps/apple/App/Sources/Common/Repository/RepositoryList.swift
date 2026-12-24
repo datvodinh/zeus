@@ -66,7 +66,7 @@ struct RepositoryList: View {
             }
         }
         ForEach(found.groups) { group in
-            Rows(group.head.isEmpty ? nil : group.head) {
+            Rows(group.head) {
                 ForEach(group.items) { r in
                     RepoRow(
                         name: Self.name(r.name, query), sub: about(r), on: repo == r.name,

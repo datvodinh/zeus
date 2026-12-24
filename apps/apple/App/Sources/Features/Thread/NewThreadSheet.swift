@@ -36,7 +36,7 @@ struct NewThreadSheet: View {
                 PickCell(
                     "Runs on", selection: $machine, options: [("", FleetView.anyMachine)] + client.fleet().workers.map { ($0, $0) }, id: "new-thread-runs-on")
             }
-            if !failed.isEmpty { Note(failed).foregroundStyle(Theme.danger) }
+            if !failed.isEmpty { Note(failed, danger: true) }
         } foot: {
             Button("Start") { Task { await start() } }
                 .buttonStyle(.main.wide)

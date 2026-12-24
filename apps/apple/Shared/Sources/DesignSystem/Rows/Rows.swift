@@ -41,27 +41,42 @@ public struct Lined<Content: View>: View {
 }
 
 public struct Rows<Content: View>: View {
-    private let head: String?
-    private let note: String?
+    @Environment(\.asForm) private var asForm
+    @Environment(\.ground) private var ground
+    private let head: String
+    private let note: String
     private let content: Content
 
-    public init(_ head: String? = nil, note: String? = nil, @ViewBuilder content: () -> Content) {
+    public init(_ head: String = "", note: String = "", @ViewBuilder content: () -> Content) {
         self.head = head
         self.note = note
         self.content = content()
     }
 
     public var body: some View {
-        Group(subviews: content) { rows in
+        Group(subviews: content.environment(\.ground, ground == .page ? .card : ground).environment(\.underHead, !head.isEmpty)) { rows in
             if !rows.isEmpty {
-                VStack(alignment: .leading, spacing: Kit.pick(10, pad: 8, mac: 7)) {
-                    if let head { Head(head) }
-                    LinedRows(rows: rows).card()
-                    if let note { Note(note) }
+                VStack(alignment: .leading, spacing: asForm ? 6 : Kit.pick(10, pad: 8, mac: 7)) {
+                    if asForm {
+                        VStack(spacing: 0) { ForEach(rows) { $0 } }.overlay(alignment: .topLeading) { side }
+                    } else {
+                        if !head.isEmpty { Head(head) }
+                        LinedRows(rows: rows).card()
+                    }
+                    if !note.isEmpty { Note(note) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    private var side: some View {
+        Text(head)
+            .words(.body)
+            .foregroundStyle(Theme.text2)
+            .frame(width: FormSlots.label, alignment: .trailing)
+            .frame(minHeight: FormSlots.line.grown)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -85,28 +100,45 @@ public struct Head: View {
 }
 
 public struct Note: View {
+    @Environment(\.asForm) private var asForm
     private let words: String
+    private let danger: Bool
 
-    public init(_ words: String) {
+    public init(_ words: String, danger: Bool = false) {
         self.words = words
+        self.danger = danger
     }
 
     public var body: some View {
         Text(words)
             .words(.sub)
-            .foregroundStyle(Theme.text3)
+            .foregroundStyle(danger ? Theme.danger : Theme.text3)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Kit.now.rowSide)
+            .padding(.leading, asForm ? FormSlots.start : Kit.now.rowSide)
+            .padding(.trailing, asForm ? FormSlots.end : Kit.now.rowSide)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct RowBox: ViewModifier {
+    @Environment(\.asForm) private var asForm
+    let height: CGFloat?
+
+    func body(content: Content) -> some View {
+        if asForm {
+            content.modifier(FormLine())
+        } else {
+            content
+                .padding(.horizontal, Kit.now.rowSide)
+                .padding(.vertical, Kit.now.rowTop)
+                .frame(maxWidth: .infinity, minHeight: (height ?? Kit.now.row).grown, alignment: .leading)
+                .contentShape(Rectangle())
+        }
     }
 }
 
 extension View {
     public func lineInset(_ inset: CGFloat) -> some View { containerValue(\.lineInset, inset) }
 
-    public func row(min height: CGFloat? = nil) -> some View {
-        padding(.horizontal, Kit.now.rowSide)
-            .padding(.vertical, Kit.now.rowTop)
-            .frame(maxWidth: .infinity, minHeight: (height ?? Kit.now.row).grown, alignment: .leading)
-            .contentShape(Rectangle())
-    }
+    public func row(min height: CGFloat? = nil) -> some View { modifier(RowBox(height: height)) }
 }

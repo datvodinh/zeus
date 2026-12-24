@@ -2,6 +2,7 @@ import DesignSystem
 import SwiftUI
 
 struct WordRows: View {
+    @Environment(\.asForm) private var asForm
     let words: [String]
     let prompt: String
     let ids: (word: String, add: String)
@@ -19,7 +20,7 @@ struct WordRows: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: asForm ? nil : .infinity, alignment: .leading)
                 RoundButton("xmark", label: "Remove \(word)", size: Kit.pick(32, pad: 32, mac: 24)) { remove(word) }
                     .padding(.trailing, Kit.pick(-8, pad: -8, mac: -6))
                     .padding(.vertical, -4)
@@ -38,11 +39,20 @@ struct WordRows: View {
             .focused($typing)
             .onSubmit { Task { await enter() } }
             .onChange(of: typing) { _, on in if !on, trimmed != tried { Task { await enter() } } }
+            .modifier(WordField(asForm: asForm))
             .row()
             .onTapGesture { typing = true }
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(prompt)
             .accessibilityIdentifier(ids.add)
+    }
+
+    private struct WordField: ViewModifier {
+        let asForm: Bool
+
+        func body(content: Content) -> some View {
+            if asForm { content.formField().frame(maxWidth: 240) } else { content }
+        }
     }
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

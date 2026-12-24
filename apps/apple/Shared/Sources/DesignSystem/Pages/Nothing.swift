@@ -3,6 +3,7 @@ import Mochi
 import SwiftUI
 
 public struct Nothing<Below: View>: View {
+    @Environment(\.asForm) private var asForm
     private let words: String
     private let look: Look?
     private let mood: Mood
@@ -31,10 +32,12 @@ public struct Nothing<Below: View>: View {
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .padding(.top, 22)
-            below.padding(.top, 20)
+            below.padding(.top, asForm ? 14 : 20)
         }
         .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.top, asForm ? 8 : 0)
+        .padding(.bottom, asForm ? 12 : 0)
+        .frame(maxWidth: .infinity, maxHeight: asForm ? nil : .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("empty")
     }

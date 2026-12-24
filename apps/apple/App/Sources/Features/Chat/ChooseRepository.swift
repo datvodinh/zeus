@@ -49,7 +49,7 @@ private struct Chooser: View {
     var body: some View {
         SheetPage("Choose a Repository", size: .tall) {
             RepositoryList(reach: reach, repo: repo) { choice = $0 }
-            if !failed.isEmpty { Note(failed).foregroundStyle(Theme.danger).accessibilityIdentifier("choose-repository-failed") }
+            if !failed.isEmpty { Note(failed, danger: true).accessibilityIdentifier("choose-repository-failed") }
         } foot: {
             Button(busy ? "Saving" : "Choose") { Task { await save() } }
                 .buttonStyle(.main.wide)
