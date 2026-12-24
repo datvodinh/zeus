@@ -151,6 +151,7 @@ func TestTheRecordsAreReadWhileTheyAreWritten(t *testing.T) {
 		all = 2_000 // no file goes there while it is open, and every look reads the whole folder
 	}
 	l := newRecords(t.TempDir())
+	defer l.close()
 	l.piece = 100
 	var read atomic.Uint64
 	go func() {
