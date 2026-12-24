@@ -39,7 +39,7 @@ func (s *Service) checkout(p string) error {
 	st, err := os.Stat(p)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		return errors.New("no such folder on this computer")
+		return errors.New("no such folder on this machine")
 	case err != nil:
 		return errors.New("this folder cannot be read")
 	case !st.IsDir():
@@ -55,7 +55,7 @@ func (s *Service) checkout(p string) error {
 		return errors.New("the daemon keeps its own files there")
 	}
 	if !ownedByUs(st) {
-		return errors.New("another user of this computer owns this folder")
+		return errors.New("another user of this machine owns this folder")
 	}
 	switch git, err := os.Lstat(filepath.Join(p, ".git")); {
 	case errors.Is(err, os.ErrNotExist):

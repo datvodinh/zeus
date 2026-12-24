@@ -1,195 +1,188 @@
-// A thread: its bar with the plan under its capsule, the status line, a computer thread's screen strip, the conversation with its calls as lines, and Details.
-import type { StepRowVm, ThreadView } from "@app/client";
-import { LiveScreen } from "@app/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
-import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
-import { QuoteChip } from "../../components/git/index.ts";
-import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
-import { MessageBox } from "../../feed/actions/MessageBox.tsx";
+import type { ThreadView } from "@app/client";
+import { Button, useDesk } from "@app/ui";
+import { useCallback, useState } from "react";
+import { Gone } from "../../components/chrome/Gone.tsx";
+import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
+import { Page } from "../../components/chrome/Page.tsx";
+import { stateOf } from "../../components/thread/state.ts";
+import { threadAct } from "../../feed/actions/threadMenu.ts";
 import { Feed } from "../../feed/Feed.tsx";
-import { useDock } from "../../hooks/chat/useDock.ts";
+import { threadNow } from "../../feed/now.ts";
+import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
+import { useFront } from "../../feed/question/front.ts";
+import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
+import { usePlace } from "../../hooks/page/usePlace.ts";
+import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
-import { useScreen } from "../../hooks/useScreen.ts";
-import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
-import { useWide } from "../../hooks/useWide.ts";
-import { pickHarnesses } from "../../lib/names.ts";
-import { closePip, floatPip, floatsOnLeave } from "../../lib/pip.ts";
-import { holdQuote, useQuote } from "../../lib/quotes.ts";
-import { navigate } from "../../lib/router.ts";
-import { toast } from "../../lib/toast.ts";
+import { useLook } from "../../hooks/useLook.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
+import { backTo, navigate } from "../../lib/router.ts";
+import { desktopPath } from "../../lib/window/desktop.ts";
 import { Details } from "./Details.tsx";
+import { HeroPicture } from "./HeroPicture.tsx";
+import { LivePage } from "./LivePage.tsx";
 import { NewThreadSheet } from "./NewThreadSheet.tsx";
-import { StepPicture } from "./steps/StepPicture.tsx";
-import { ScreenStrip, ThreadBar } from "./ThreadBar.tsx";
+import { PlanPanel } from "./PlanPanel.tsx";
+import { machineOf, stepOf, whereOf } from "./plan.ts";
+import { ThreadDock } from "./ThreadDock.tsx";
+import { useFloat } from "./useFloat.ts";
 import { useThreadEditor } from "./useThreadEditor.ts";
 
-/** The thread's screen; `small` in the 72 strip, whose own text already says the step. */
-function Screen({ tv, small }: { tv: ThreadView; small?: boolean }) {
-  const sc = tv.screen;
-  const frame = useScreen(sc?.run, !!sc?.live);
-  if (!sc) return null;
-  return (
-    <LiveScreen
-      src={frame?.url}
-      live={sc.live && !!frame}
-      caption={small ? undefined : sc.caption}
-      driving={sc.driving === "you"}
-      style={{ borderRadius: 12 }}
-    />
-  );
-}
+type Over = "plan" | "details" | "live" | "new" | null;
 
-export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
+export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox; fixed?: boolean }) {
   const c = useClient();
-  const wide = useWide();
+  const wide = useDesk();
+  const pane = usePlace() === "pane";
   const tv = useView([`thread:${id}`], (c) => c.core.thread(id));
   const t = tv.thread;
   const project = t?.project ?? "";
-  const editor = useThreadEditor(tv);
-  const [details, setDetails] = useState(false);
-  const [big, setBig] = useState(false);
-  const [spawning, setSpawning] = useState(false);
-  const [looked, setLook] = useState<{ thread: string; step: StepRowVm } | null>(null);
-  const look = looked?.thread === id ? looked.step : null;
-  const leaving = useRef(false);
-  useEffect(() => {
-    leaving.current = floatsOnLeave(big, !!tv.screen, t?.state);
-  });
-  useEffect(() => {
-    closePip(id);
-    return () => {
-      if (leaving.current) floatPip(id);
-    };
-  }, [id]);
-  const feed = useStickToBottom(tv.items.length + (tv.items.at(-1)?.tsMs ?? 0));
-  const scroll = useScrollDown(feed);
-  const col = useRef<HTMLDivElement>(null);
-  useDock(col);
-  const back = project ? `/p/${project}` : "/";
-  const quote = useQuote(id);
-  const send = async (text: string, replyTo = "") => {
-    try {
-      await c.request("threadSend", { thread: id, text, quote, ...(replyTo && { replyTo }) });
-      holdQuote(id, null);
-    } catch (e) {
-      toast((e as Error).message);
-      throw e;
-    }
+  const look = useLook(project);
+  const name = useProjects().projects.find((p) => p.id === project)?.name;
+  const front = useFront(project);
+  const questions = useOpenQuestions(tv.items);
+  const beside = wide && pane && !!front && front === questions[0]?.id;
+  const open = beside ? [] : questions;
+  const asks = questions.length > 0;
+  const [over, setOver] = useState<Over>(null);
+  const close = useCallback(() => setOver(null), []);
+  const menu = useMenuOf(id, tv, setOver);
+  useFloat(id, over === "live", tv);
+  const feed = useStickToBottom(`${tv.items.length} ${tv.items.at(-1)?.tsMs ?? 0}`);
+  const scroll = useScrollDown(feed, tv.items.length);
+  if (tv.loaded && !t) return <Gone what="Thread" home="/" />;
+  const watch = () => {
+    const run = tv.screen?.run;
+    const d = wide && run ? c.core.fleet().desktops.find((x) => x.run === run) : undefined;
+    if (d) navigate(desktopPath(d));
+    else setOver("live");
   };
-  const showInsp = wide || details;
-  const act = async (action: "resolve" | "reopen", undo = true) => {
-    try {
-      await c.request("threadAct", { thread: id, action });
-      if (undo)
-        toast(
-          action === "resolve" ? "Resolved" : "Reopened",
-          "Undo",
-          () => void act(action === "resolve" ? "reopen" : "resolve", false),
-        );
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
-  const done = t?.state === "done";
-  const pause = (action: "pause" | "resume") =>
-    c.request("threadAct", { thread: id, action }).catch((e: Error) => toast(e.message));
+  const list = `/p/${project}/threads`;
+  const step = stepOf(tv);
+  const sheet = over === "details" || over === "live";
+  const on = machineOf(tv);
   return (
     <>
-      <ThreadBar
-        tv={tv}
-        back={back}
-        menu={[
-          { label: "New Thread", onClick: () => setSpawning(true), testId: "new-thread" },
-          {
-            label: details ? "Conversation" : "Details",
-            onClick: () => setDetails(!details),
-            testId: "toggle-details",
-          },
-          ...(editor
-            ? [{ label: "Open VS Code", onClick: () => navigate(`/t/${id}/editor`), testId: "thread-editor" }]
-            : []),
-          done
-            ? { label: "Reopen", onClick: () => void act("reopen"), testId: "reopen" }
-            : { label: "Resolve", onClick: () => void act("resolve"), testId: "resolve" },
-          ...(t?.state === "paused"
-            ? [{ label: "Resume", onClick: () => void pause("resume"), testId: "resume" }]
-            : t?.state === "working" && t.active
-              ? [{ label: "Pause", onClick: () => void pause("pause"), testId: "pause" }]
-              : []),
-        ]}
-      />
-      <div className="mcols">
-        <div className={`mdet mchat ${details && !wide ? "hide-mob" : ""}`} ref={col}>
-          {look ? (
-            <StepPicture thread={id} step={look} onLive={() => setLook(null)} />
-          ) : big && tv.screen ? (
-            <div className="sbig" data-testid="screen-big">
-              <Screen tv={tv} />
-            </div>
+      <Page
+        kind="feed"
+        left={inbox?.left}
+        back={
+          inbox || fixed || (wide && !project)
+            ? undefined
+            : wide
+              ? list
+              : backTo(project ? `/p/${project}` : "/")
+        }
+        backLabel={wide ? "Threads" : "Back"}
+        title={t?.title ?? ""}
+        face={wide && !inbox ? undefined : look}
+        extra={step && <span data-testid="plan-count">{`${step.at}/${step.of}`}</span>}
+        sub={
+          inbox ? (
+            [name, on && `on ${on}`].filter(Boolean).join(", ")
           ) : (
-            <ScreenStrip tv={tv} face={<Screen tv={tv} small />} onOpen={() => setBig(true)} />
-          )}
-          <div className="feed" ref={feed} data-testid="thread-feed">
+            <span data-testid="thread-status">{whereOf(tv)}</span>
+          )
+        }
+        onTitle={() =>
+          inbox ? navigate(`/t/${id}`) : setOver(over === "plan" ? null : tv.plan.length ? "plan" : "details")
+        }
+        titleOpen={!inbox && tv.plan.length ? over === "plan" : undefined}
+        titleTestId="thread-capsule"
+        right={
+          inbox ? (
+            <MoreMenu testId="item-more" items={inbox.menu} />
+          ) : (
+            t && <MoreMenu testId="thread-more" items={menu} />
+          )
+        }
+        scrollRef={feed}
+        inert={sheet && (wide || over === "live")}
+        testId="thread-page"
+        dock={
+          inbox ? (
+            <InboxDock scroll={scroll} ask={inbox.ask} />
+          ) : (
+            <ThreadDock id={id} tv={tv} open={open} scroll={scroll} />
+          )
+        }
+        over={over === "plan" && <PlanPanel tv={tv} look={look} onClose={close} />}
+      >
+        <div className="feed end" data-testid="thread-feed">
+          {t && (
             <Feed
               items={tv.items}
               stream={`thread:${id}`}
               project={project}
+              look={look}
+              now={threadNow(tv, t, asks, beside)}
+              live={{ inTurn: t.active || asks, blocked: asks }}
+              loaded={tv.loaded}
               thread={t}
               threads={c.core.threads(project)}
               pulls={tv.pulls}
-              onLook={(step) => setLook({ thread: id, step })}
+              end={stateOf(t) !== "done" && <HeroPicture tv={tv} onOpen={watch} />}
+              aside={<Aside id={id} tv={tv} />}
             />
-          </div>
-          {t?.state === "needs_you" && t.signIn && (
-            <div className="row over-composer">
-              <OpenSignIn t={t} />
-            </div>
           )}
-          {t?.state === "review_ready" && (
-            <div className="row over-composer">
-              <button
-                type="button"
-                className="mbtn"
-                onClick={() => void act("resolve")}
-                data-testid="resolve-capsule"
-              >
-                Resolve
-              </button>
-            </div>
-          )}
-          <ScrollDown shown={scroll.away} onClick={scroll.down} />
-          <MessageBox
-            stream={`thread:${id}`}
-            send={send}
-            lead={quote && <QuoteChip quote={quote} onDrop={() => holdQuote(id, null)} />}
-            accessory={
-              t && pickHarnesses.includes(t.harness) && t.state !== "done" ? (
-                <ModelCapsule
-                  harness={t.harness}
-                  model={t.model}
-                  agents={pickHarnesses}
-                  onPick={(harness, model) =>
-                    c.request("threadSetModel", {
-                      thread: id,
-                      model,
-                      harness: harness === t.harness ? "" : harness,
-                    })
-                  }
-                />
-              ) : undefined
-            }
-          />
         </div>
-        {pane}
-        {!pane && showInsp && (
-          <aside className="insp" data-testid="thread-inspector">
-            <Details tv={tv} />
-          </aside>
-        )}
-      </div>
-      {spawning && <NewThreadSheet from={id} onClose={() => setSpawning(false)} />}
+      </Page>
+      {over === "details" && <Details tv={tv} onClose={close} />}
+      {over === "live" && <LivePage tv={tv} onClose={close} />}
+      {over === "new" && <NewThreadSheet from={id} onClose={close} />}
     </>
   );
+}
+
+function Aside({ id, tv }: { id: string; tv: ThreadView }) {
+  const c = useClient();
+  const t = tv.thread;
+  if (t?.state === "needs_you" && t.signIn)
+    return (
+      <Button
+        main
+        small
+        onClick={() => navigate(`/inbox/${encodeURIComponent(t.signIn)}`)}
+        testId="open-sign-in"
+      >
+        Sign In
+      </Button>
+    );
+  if (t?.state === "review_ready")
+    return (
+      <Button small onClick={() => void threadAct(c, id, "resolve")} testId="resolve-capsule">
+        Resolve
+      </Button>
+    );
+  return null;
+}
+
+function useMenuOf(id: string, tv: ThreadView, show: (over: Over) => void): MoreItem[] {
+  const c = useClient();
+  const editor = useThreadEditor(tv);
+  const t = tv.thread;
+  const act = (action: "pause" | "resume" | "resolve" | "reopen" | "stop") => () =>
+    void threadAct(c, id, action);
+  const runs = t?.state === "working" && t.active;
+  const items: MoreItem[] = [];
+  if (t?.state === "paused") items.push({ label: "Resume", onClick: act("resume"), testId: "resume" });
+  else if (runs) items.push({ label: "Pause", onClick: act("pause"), testId: "pause" });
+  items.push(
+    { label: "New Thread", onClick: () => show("new"), testId: "new-thread" },
+    { label: "Details", onClick: () => show("details"), testId: "toggle-details" },
+  );
+  if (editor)
+    items.push({
+      label: "Open VS Code",
+      onClick: () => navigate(`/t/${id}/editor`),
+      testId: "thread-editor",
+    });
+  items.push(
+    t?.state === "done"
+      ? { label: "Reopen", onClick: act("reopen"), divider: true, testId: "reopen" }
+      : { label: "Resolve", onClick: act("resolve"), divider: true, testId: "resolve" },
+  );
+  if (runs) items.push({ label: "Stop", onClick: act("stop"), danger: true, testId: "stop" });
+  return items;
 }

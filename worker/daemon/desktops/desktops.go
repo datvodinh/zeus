@@ -122,9 +122,9 @@ func (k *Desktop) Boot() {
 		return
 	}
 	if len(k.cmd) == 0 {
-		k.err = errors.New("this computer has no desktops (it needs Docker or Podman and the sandbox)")
+		k.err = errors.New("this machine has no desktops (it needs Docker or Podman and the sandbox)")
 		if k.kind == "host" {
-			k.err = errors.New("this computer cannot show its real screen (start the daemon with -host-screen)")
+			k.err = errors.New("this machine cannot show its real screen (start the daemon with -host-screen)")
 		}
 		k.mu.Unlock()
 		return

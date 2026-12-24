@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -29,7 +28,6 @@ import (
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/editor"
-	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/host"
 	"example.com/app/worker/daemon/link"
 	"example.com/app/worker/daemon/logins"
@@ -116,6 +114,7 @@ type Daemon struct {
 	mount *bucket.Mount
 	// setup is the Finish setup list it sends with its facts and heartbeats.
 	setup finishSetup
+	had   []string
 	// remote is the remote desktop (nil without a capture helper); remoteReady says its first still went up.
 	remote      *remote.Remote
 	remoteReady atomic.Bool
@@ -179,20 +178,8 @@ func Facts(cfg Config) *pb.Machine {
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
-		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Agents: os.Getenv("AGENT_CORE") != "0",
-	}
-	for _, n := range adapters.Names() {
-		a, _ := adapters.Get(n)
-		if bin := cfg.HarnessBins[n]; bin != "" {
-			m.Harnesses = append(m.Harnesses, n)
-		} else if a.Binary() == "" {
-			// Built into the daemon; the computer-use agent needs a screen to drive.
-			if n != "computer-use" || len(cfg.SidecarCmd) > 0 {
-				m.Harnesses = append(m.Harnesses, n)
-			}
-		} else if _, err := exec.LookPath(a.Binary()); err == nil {
-			m.Harnesses = append(m.Harnesses, n)
-		}
+		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Harnesses: harnessesOf(cfg),
+		Agents: os.Getenv("AGENT_CORE") != "0",
 	}
 	for name := range cfg.Repos {
 		m.Repos = append(m.Repos, name)
@@ -229,7 +216,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer d.snaps.Off()
 	// How busy the computer is, read apart from the heartbeats that carry it.
 	go hardware.Watch(ctx, 10*time.Second)
-	go d.logins.WatchFound(ctx, func() []string { return d.Facts().Harnesses }, d.cfg.SignInLook)
+	go d.logins.WatchFound(ctx, d.harnessesNow, d.cfg.SignInLook)
 	d.setup.look(d.cfg)
 	go d.setup.watch(ctx, d.cfg, time.Hour)
 	go d.settings.Watch(ctx, time.Hour)

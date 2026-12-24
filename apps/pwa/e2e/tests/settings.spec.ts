@@ -1,14 +1,13 @@
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, openDetails, startThread, test, threadMenu } from "../support/stack.ts";
 
-test("Agents: Ask every step asks even for work inside the thread's folder", async ({ app, broker }) => {
+test("Agents ask every step: a thread asks even for work inside its own folder", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/approvals`);
-  await app.getByTestId("agent-mode").selectOption("ask_every");
-  // The save is on its way when the option is chosen: a reload at once could cut it off, so wait until the broker
-  // has it.
+  await app.getByTestId("mode-ask_every").click();
+  // The save is on its way when the option is chosen: a reload at once could cut it off.
   await expect
     .poll(async () => {
       const st = await broker.do<{ settings: { agentMode?: string } }>({ settingsGet: {} });
@@ -16,23 +15,26 @@ test("Agents: Ask every step asks even for work inside the thread's folder", asy
     })
     .toBe("ask_every");
   await app.reload();
-  await expect(app.getByTestId("agent-mode")).toHaveValue("ask_every");
+  await expect(app.getByTestId("agent-mode")).toHaveAttribute("data-mode", "ask_every");
   await startThread(app, broker, p, "start: fix the button");
-  await expect(app.getByTestId("pane").getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
+  await expect(app.getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
   await app.goto(`${broker.url}/inbox`);
-  await app.getByTestId("inbox-row").first().click();
   await expect(app.getByTestId("approval-detail")).toContainText("echo '2 failed, 38 passed'");
 });
 
-test("Threads at once per subscription: the next thread waits until one stops", async ({ app, broker }) => {
+test("Threads at once: the next thread waits until one stops", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/advanced`);
-  // The control shows the saved value, so this waits for the save before the next step.
   const atOnce = app.getByRole("combobox", { name: "Threads at once" });
   await atOnce.selectOption("1");
-  await expect(atOnce).toHaveValue("1");
+  await expect
+    .poll(async () => {
+      const st = await broker.do<{ settings: { maxParallelPerSubscription?: number } }>({ settingsGet: {} });
+      return st.settings.maxParallelPerSubscription;
+    })
+    .toBe(1);
   await startThread(app, broker, p, "start: slow one");
   await startThread(app, broker, p, "start: slow two");
   await expect(app.getByTestId("thread-feed")).not.toContainText("Working on it.");
@@ -47,23 +49,31 @@ test("Threads at once per subscription: the next thread waits until one stops", 
   await expect(app.getByTestId("agent-text").first()).toHaveText("Working on it.", { timeout: 20_000 });
 });
 
-test("Model for new threads, and no daily brief", async ({ app, broker }) => {
+test("New threads use the model you picked", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/general`);
-  const model = app.getByRole("combobox", { name: "Model for new threads" });
+  const model = app.getByRole("combobox", { name: "New threads use" });
   await model.selectOption("haiku");
   await expect(model).toHaveValue("haiku");
   await startThread(app, broker, p, "start: slow one");
   await openDetails(app);
   await expect(app.getByTestId("model")).toHaveValue("haiku");
+});
 
-  // There is no daily brief: Settings has no row for it and the chat gets none.
-  await app.goto(`${broker.url}/settings/approvals`);
-  await expect(app.getByText("How you approve")).toBeVisible();
-  await expect(app.getByText("Daily brief")).toHaveCount(0);
-  await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("thread-chip").first()).toBeVisible();
-  await expect(app.getByTestId("brief")).toHaveCount(0);
+test("Settings opens over the page you were on, keeps its last tab and closes back to it", async ({
+  app,
+  broker,
+}) => {
+  await broker.project("Billing web");
+  await app.goto(`${broker.url}/machines/agents`);
+  await app.getByTestId("side-account").click();
+  await app.getByTestId("go-notifications").click();
+  await expect(app).toHaveURL(/\/settings\/notifications$/);
+  await expect(app.getByTestId("machines-page")).toBeVisible();
+  await app.keyboard.press("Escape");
+  await expect(app).toHaveURL(/\/machines\/agents$/);
+  await app.getByTestId("side-account").click();
+  await expect(app.getByTestId("settings-notifications")).toBeVisible();
 });

@@ -65,7 +65,7 @@ func TestScriptSandbox(t *testing.T) {
 			Egress: []string{"granted.localhost"},
 		})
 		th := pausedFor(sc)
-		if th.PauseReason != "no_computer" || th.Reason != "No computer can run this script in a sandbox" || !strings.Contains(th.Fix, "host scripts") {
+		if th.PauseReason != "no_computer" || th.Reason != "No machine can run this script in a sandbox" || !strings.Contains(th.Fix, "host scripts") {
 			t.Fatalf("paused %q / %q / %q", th.PauseReason, th.Reason, th.Fix)
 		}
 		// Allowing host scripts on the computer lets it run there, with the proxy still in the way.
@@ -84,7 +84,7 @@ func TestScriptSandbox(t *testing.T) {
 		}
 		// A script that must be sandboxed still waits.
 		strict := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Strict", Every: "6h", Kind: "script", Run: "echo hi", Runtime: "sandbox", Notify: "never"})
-		if th := pausedFor(strict); th.Reason != "No computer can run this script in a sandbox" {
+		if th := pausedFor(strict); th.Reason != "No machine can run this script in a sandbox" {
 			t.Fatalf("strict paused %q", th.Reason)
 		}
 		t.Skip("bubblewrap cannot make a sandbox on this computer (unprivileged user namespaces are blocked); the sandboxed half runs in tools/verify/sandbox.sh")
@@ -114,7 +114,7 @@ func TestScriptSandbox(t *testing.T) {
 		Project: pr.Id, Name: "Host", Every: "6h", Kind: "script", Run: probe, Runtime: "host", Notify: "never",
 		Egress: []string{"granted.localhost"},
 	})
-	if th := pausedFor(host); th.Reason != "No computer allows scripts outside a sandbox" {
+	if th := pausedFor(host); th.Reason != "No machine allows scripts outside a sandbox" {
 		t.Fatalf("host paused %q", th.Reason)
 	}
 	on := true

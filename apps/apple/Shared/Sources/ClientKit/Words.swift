@@ -10,16 +10,6 @@ extension OutputVm: Identifiable {}
 extension RunVm: Identifiable {}
 
 extension ThreadVm {
-    /// The one line under a thread's title.
-    public var stateLine: String {
-        if !scheduleLabel.isEmpty, state == "done" || state == "review_ready" { return "Scheduled · \(scheduleLabel)" }
-        if state == "paused", !reason.isEmpty { return "Paused · \(reason)" }
-        if state == "needs_you" { return reason.isEmpty ? "Needs you" : reason }
-        if state == "failed" { return reason.isEmpty ? "Failed" : reason }
-        if !latest.isEmpty { return latest }
-        return ["working": "Working", "review_ready": "Review ready", "done": "Done", "paused": "Paused"][state] ?? ""
-    }
-
     public var inTurn: Bool { active && state == "working" }
 }
 
@@ -38,8 +28,6 @@ public struct ToolCall: Identifiable, Sendable, Equatable {
     /// The hosts the call reached first, as notes on its page.
     public var hosts: [String] = []
 
-    public var isCommand: Bool { category == "execute" || native == "Bash" || native == "shell" }
-
     public var command: String? {
         guard let d = input.data(using: .utf8),
             let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any]
@@ -47,26 +35,10 @@ public struct ToolCall: Identifiable, Sendable, Equatable {
         return o["command"] as? String
     }
 
-    public var displayTitle: String {
-        if isCommand, let c = command { return c }
-        return title.isEmpty ? native : title
-    }
-
     public var running: Bool { status == "pending" || status == "in_progress" }
 
     public var text: String {
         output.isEmpty ? content.filter { $0.type != "diff" }.map(\.text).joined(separator: "\n") : output
-    }
-
-    public var result: String {
-        if running { return "Running" }
-        if let diff = content.first(where: { $0.type == "diff" }) { return Feed.diffStat(diff.diff) }
-        if isCommand {
-            if let r = text.range(of: #"(\d+) (failed|passed)"#, options: .regularExpression) { return String(text[r]) }
-            if exitCode != 0 { return "exit \(exitCode)" }
-            return status == "failed" ? "failed" : ""
-        }
-        return status == "failed" ? "failed" : ""
     }
 }
 
@@ -75,7 +47,8 @@ extension ToolCall {
     public var fact: CallFact {
         CallFact(
             title: title, native: native, category: category, status: status, exitCode: exitCode, input: input, output: text,
-            path: content.first { !$0.path.isEmpty }?.path ?? "", diff: content.first { $0.type == "diff" }?.diff ?? "")
+            path: content.first { !$0.path.isEmpty }?.path ?? "",
+            diff: content.filter { $0.type == "diff" }.map(\.diff).joined(separator: "\n"))
     }
 }
 
@@ -122,9 +95,23 @@ public enum FeedRow: Identifiable, Sendable {
         case .calls(let id, _): return id
         }
     }
+
+    public var tsMs: Int64 {
+        switch self {
+        case .item(let it): return it.tsMs
+        case .calls(_, let entries): return entries.first?.tsMs ?? 0
+        }
+    }
 }
 
 extension Item {
+    public var call: ToolCall? {
+        guard case .tool(let id, let ts, let status, let category, let title, let native, let input, let output, let exit, let content) = self else { return nil }
+        return ToolCall(
+            id: id, tsMs: ts, status: status, category: category, title: title, native: native, input: input, output: output, exitCode: exit,
+            content: content)
+    }
+
     /// Reactions, edit, delete, reply and forward marks on a message (contract 19); nil for every other item.
     public var marks: MarksVm? {
         switch self {
@@ -169,11 +156,8 @@ extension Item {
 }
 
 public enum Feed {
-    /// The agent's own bookkeeping (checklist, outputs, messages, looking up its tools) is no row of a feed.
-    public static func bookkeeping(_ native: String) -> Bool { Housekeeping.hides(native) }
-
-    /// A feed's rows: calls in a row fold into one group. In a thread the thoughts between them join the group and
-    /// a host a call reached becomes a note on that call; the chat keeps both as items, since it draws no calls.
+    /// A feed's rows: calls in a row fold into one group, and a host a call reached becomes a note on that call. In
+    /// a thread the thoughts between calls join the group; the chat shows none.
     public static func rows(_ items: [Item], inThread: Bool = false) -> [FeedRow] {
         var out: [FeedRow] = []
         func add(_ e: CallEntry) {
@@ -186,17 +170,14 @@ public enum Feed {
         }
         for (i, it) in items.enumerated() {
             switch it {
-            case .tool(let id, let ts, let status, let category, let title, let native, let input, let output, let exit, let content):
-                if bookkeeping(native) { continue }
-                add(
-                    .call(
-                        ToolCall(
-                            id: id, tsMs: ts, status: status, category: category, title: title, native: native,
-                            input: input, output: output, exitCode: exit, content: content)))
-            case .thought(let id, let ts, let text) where inThread:
+            case .tool:
+                guard let call = it.call, !Housekeeping.hides(call.native, failed: call.status == "failed") else { continue }
+                add(.call(call))
+            case .thought(let id, let ts, let text):
+                guard inThread else { continue }
                 let ms: Int64? = i + 1 < items.count ? max(1000, items[i + 1].tsMs - ts) : nil
                 add(.thought(id: id, tsMs: ts, text: text, ms: ms))
-            case .quiet(let id, _, let text) where inThread && id.hasPrefix("host:") && text.hasPrefix(reached):
+            case .quiet(let id, _, let text) where id.hasPrefix("host:") && text.hasPrefix(reached):
                 guard case .calls(let gid, var list)? = out.last, let at = list.lastIndex(where: { $0.call != nil }),
                     var call = list[at].call
                 else {
@@ -214,81 +195,4 @@ public enum Feed {
     }
 
     private static let reached = "Reached "
-
-    public static func diffStat(_ diff: String) -> String {
-        var a = 0
-        var d = 0
-        for l in diff.split(separator: "\n", omittingEmptySubsequences: false) {
-            if l.hasPrefix("+"), !l.hasPrefix("+++") { a += 1 } else if l.hasPrefix("-"), !l.hasPrefix("---") { d += 1 }
-        }
-        return "+\(a) −\(d)"
-    }
-
-    /// The last command a code thread ran and its last lines: the face of a thread without a screen.
-    public static func lastTerminal(_ tv: ThreadView) -> (caption: String, lines: [String]) {
-        for it in tv.items.reversed() {
-            guard case .tool(_, _, let status, _, let title, let native, let input, let output, _, let content) = it,
-                !native.hasPrefix("mcp__")
-            else { continue }
-            var cmd = title
-            if let d = input.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-                let c = o["command"] as? String
-            {
-                cmd = c
-            }
-            let text = output.isEmpty ? content.map(\.text).joined(separator: "\n") : output
-            let lines = text.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n", omittingEmptySubsequences: false)
-                .suffix(7).map(String.init)
-            let verb = status == "in_progress" || status == "pending" ? "Running" : "Ran"
-            return (String("\(verb) \(cmd)".prefix(60)), lines)
-        }
-        return ("", [])
-    }
-}
-
-/// How an approval reads in the Inbox.
-extension ApprovalVm {
-    public static let monoActions: Set<String> = [
-        "shell", "secret", "push", "push_branch", "file_write", "file_read", "network",
-        "capability", "schedule", "cu_action"
-    ]
-
-    public var isMono: Bool { Self.monoActions.contains(action) }
-
-    public var isNode: Bool { action == "capability" && !nodeName.isEmpty }
-
-    public var actionText: String {
-        if action == "pair" { return "Add \(detail.isEmpty ? machine : detail)" }
-        if action == "peer_message" { return why.isEmpty ? String(detail.split(separator: "\n").first ?? "") : why }
-        return detail.isEmpty ? action : detail
-    }
-
-    public var consequence: String {
-        if action == "peer_message" { return "To \(threadTitle)" }
-        if action == "schedule" { return why }
-        if isNode { return "\(nodeName) · \(write ? "Write" : "Read")" }
-        if !why.isEmpty { return why }
-        return [
-            "push": "Publishes outside the machine", "file_write": "Writes a file", "file_read": "Reads outside the project",
-            "network": "Reaches the network", "capability": "Uses a capability", "cu_action": "Acts on the screen",
-            "pair": "Joins your machines", "secret": "Hands a connection to this thread until it resolves"
-        ][action] ?? ""
-    }
-
-    public var threadWord: String {
-        if action == "peer_message" { return "from \(fromTitle)" }
-        return action == "schedule" ? "New schedule" : threadTitle
-    }
-
-    public var amount: String? {
-        guard let r = detail.range(of: #"\$[\d,]+(\.\d+)?"#, options: .regularExpression) else { return nil }
-        return String(detail[r])
-    }
-
-    public var factLines: [(key: String, value: String)] {
-        facts.map { f in
-            guard let i = f.firstIndex(of: " ") else { return (f, "") }
-            return (String(f[..<i]), String(f[f.index(after: i)...]))
-        }
-    }
 }

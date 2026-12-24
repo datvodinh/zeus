@@ -1,50 +1,50 @@
-import { CommandBox, GITHUB_APP_COMMAND } from "../form/CommandBox.tsx";
-import { Grp } from "../form/Grp.tsx";
-import { MCell } from "../form/MCell.tsx";
+import { Button } from "@app/ui";
+import type { ReactNode } from "react";
+import { Command, GITHUB_APP_COMMAND } from "../form/Command.tsx";
 import { GithubAppAction } from "./GithubAppAction.tsx";
 
-/** With no GitHub App no project can be made: the owner makes one here, or runs the command on the server. */
+function Told({
+  title,
+  words,
+  testId,
+  children,
+}: {
+  title: string;
+  words?: string;
+  testId: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="told-by" data-testid={testId}>
+      <b className="t-name">{title}</b>
+      {words && <p className="t-sub t2">{words}</p>}
+      {children}
+    </div>
+  );
+}
+
 export function NoGithubApp() {
   return (
     <>
-      <Grp head="Repository">
-        <MCell
-          testId="no-github-app"
-          label={
-            <span className="col" style={{ gap: 1 }}>
-              <span className="err">This broker has no GitHub App.</span>
-              <span className="t-fn l2" style={{ whiteSpace: "normal" }}>
-                A project keeps its work and its state in a GitHub repository. Whoever runs the broker adds
-                the App on its server:
-              </span>
-            </span>
-          }
-        />
-      </Grp>
+      <Told
+        title="This broker has no GitHub App"
+        words="A project keeps its work in a GitHub repository. Whoever runs the broker adds the App on its server."
+        testId="no-github-app"
+      />
       <GithubAppAction app={false} />
-      <CommandBox command={GITHUB_APP_COMMAND} testId="github-app-command" />
+      <Command text={GITHUB_APP_COMMAND} copy testId="github-app-command" />
     </>
   );
 }
 
-/** An App that reaches nothing and may make nothing. */
 export function NoRepositories() {
   return (
     <>
-      <Grp head="Repository">
-        <MCell
-          testId="no-repositories"
-          label={
-            <span className="col" style={{ gap: 1 }}>
-              <span>No repositories yet</span>
-              <span className="t-fn l2" style={{ whiteSpace: "normal" }}>
-                The list is every repository the GitHub App can reach. To add one, give the App access to it
-                on GitHub.
-              </span>
-            </span>
-          }
-        />
-      </Grp>
+      <Told
+        title="No repositories yet"
+        words="Install the GitHub App where your projects live, and its repositories show here."
+        testId="no-repositories"
+      />
       <GithubAppAction app />
     </>
   );
@@ -52,21 +52,8 @@ export function NoRepositories() {
 
 export function ReposFailed({ onRetry }: { onRetry: () => void }) {
   return (
-    <Grp head="Repository">
-      <MCell
-        testId="repos-failed"
-        label={<span className="err">Couldn’t load the repositories</span>}
-        right={
-          <button
-            type="button"
-            className="mbtn"
-            style={{ marginLeft: "auto", flex: "none" }}
-            onClick={onRetry}
-          >
-            Try Again
-          </button>
-        }
-      />
-    </Grp>
+    <Told title="Couldn’t load the repositories" testId="repos-failed">
+      <Button onClick={onRetry}>Try Again</Button>
+    </Told>
   );
 }

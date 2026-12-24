@@ -109,7 +109,7 @@ func TestGeminiNeedsAKey(t *testing.T) {
 	signInRow(t, app, "gemn", "gemini-cli", "no")
 	th := kit.StartThread(t, app, pr.Id, "start: gemini")
 	paused := kit.WaitState(t, app, pr.Id, th.Id, "paused")
-	if paused.Reason != "No worker has a Gemini key" || paused.Fix != "Set GEMINI_API_KEY in a worker's daemon environment" {
+	if paused.Reason != "No machine has a Gemini key" || paused.Fix != "Set GEMINI_API_KEY where a machine's daemon runs" {
 		t.Fatalf("paused %q / %q", paused.Reason, paused.Fix)
 	}
 	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "google", Value: "AIzaSyE2EGeminiLater0123456789abcdefgh"}}); err == nil {

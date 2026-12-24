@@ -1,6 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { pullVm } from "../test/vm.ts";
-import { namesIn, patchLines, pullKey, splitLines, splitPath } from "./git.ts";
+import { counts, namesIn, patchLines, pullKey, splitLines, splitPath } from "./git.ts";
+
+test.each([
+  [6, 3, "+6 −3"],
+  [41, 0, "+41"],
+  [0, 2, "−2"],
+  [0, 0, ""],
+])("%i added and %i removed lines read %j", (additions, deletions, want) => {
+  expect(counts({ additions, deletions })).toBe(want);
+});
 
 test("pullKey is repo#number", () => {
   expect(pullKey({ repo: "acme/site", number: 7 })).toBe("acme/site#7");

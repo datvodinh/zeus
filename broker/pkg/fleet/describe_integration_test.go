@@ -3,8 +3,10 @@
 package fleet
 
 import (
+	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"example.com/app/shared/computers"
@@ -31,6 +33,30 @@ func TestDescribeRefusals(t *testing.T) {
 	}
 	if n := r.host.eventCount(); n != 0 || len(r.host.said()) != 0 {
 		t.Fatalf("a refused change was told: %d events, %v", n, r.host.said())
+	}
+}
+
+func TestADescriptionAndLabelsWrittenAtOnceAreBothKept(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.add(t, "m_1", "computer", "approved", "")
+	for i := range 20 {
+		text, label := fmt.Sprintf("builds %d", i), fmt.Sprintf("n=%d", i)
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			if err := r.machines.Describe(ctx, "u_me", "m_1", &text, nil); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Go(func() {
+			if err := r.machines.Describe(ctx, "u_me", "m_1", nil, &pb.MachineLabels{Labels: []string{label}}); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Wait()
+		if f := computers.FactsOf(r.get(t, "m_1")); f.Description != text || !slices.Equal(f.Labels, []string{label}) {
+			t.Fatalf("wrote %q and %q, kept %q and %v", text, label, f.Description, f.Labels)
+		}
 	}
 }
 

@@ -1,139 +1,140 @@
-/* Every color of the web and desktop apps, dark and light, from design/tokens.json; `data-theme` and `data-accent` on
- * <html> are set before first paint (apps/pwa/app/index.html). The only stylesheet that may write a color value
- * (tools/lint/colors.mjs); a part that stays dark in both modes (Full Screen) sets data-theme="dark" on itself. */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: var(--native-color-bg);
-  --bg2: var(--native-color-bg-2);
-  --bg3: var(--native-color-bg-3);
-  --bg4: var(--native-color-bg-4);
-  --sep: var(--native-color-sep);
-  --l1: var(--native-color-text);
-  --l2: var(--native-color-text-2);
-  --l3: var(--native-color-text-3);
-  --l4: var(--native-color-text-4);
+  --page: var(--native-color-bg);
+  --card: var(--native-color-bg-2);
+  --raised: var(--native-color-bg-3);
+  --high: var(--native-color-bg-4);
+  --t1: var(--native-color-text);
+  --t2: var(--native-color-text-2);
+  --t3: var(--native-color-text-3);
+  --faint: var(--native-color-sep);
+  --hover: var(--native-color-hover);
+  --down: var(--native-color-down);
+  --lens: var(--native-color-lens);
   --fill: var(--native-color-fill);
-  --fill2: var(--native-color-switch-off);
-  --fill3: var(--native-color-fill-3);
-  --fill4: var(--native-color-fill-4);
+  --fill-card: var(--native-color-fill-card);
+  --fill-pane: var(--native-color-fill-pane);
+  --well: var(--native-color-well);
+  --bubble: var(--native-color-bubble);
+  --sheet: var(--native-color-sheet);
+  --panel-a: var(--native-color-panel-top);
+  --panel-b: var(--native-color-panel-bottom);
+  --glass-solid: var(--native-color-glass-solid);
   --red: var(--native-color-danger);
-  --on-red: var(--native-color-switch-knob-off);
-  --code: var(--native-color-code);
-  --inspector: var(--native-color-mac-inspector);
-  --row-on: var(--native-color-mac-row-on);
-  --git-open: var(--native-color-git-open);
-  --git-merged: var(--native-color-git-merged);
-  --git-closed: var(--native-color-git-closed);
-  --diff-added: var(--native-color-diff-added);
-  --diff-removed: var(--native-color-diff-removed);
-  --toggle-on: var(--native-color-switch-on);
-  --knob-on: var(--native-color-switch-knob);
-  --knob-off: var(--native-color-switch-knob-off);
-  --art1: var(--native-color-art-1);
-  --art2: var(--native-color-art-2);
-  --art3: var(--native-color-art-3);
-  --art4: var(--native-color-art-4);
+  --off: var(--native-color-switch-off);
+  --dim: var(--native-color-dim);
+  --veil: var(--native-color-veil);
   --chart1: var(--native-color-chart-1);
   --chart2: var(--native-color-chart-2);
   --chart3: var(--native-color-chart-3);
   --chart4: var(--native-color-chart-4);
   --chart5: var(--native-color-chart-5);
   --chart6: var(--native-color-chart-6);
-  --accent: var(--accent-dark);
-  --on-accent: var(--native-accent-on-dark);
-  /* A faint fill over the page: white at N% in dark, black at half of N% in light. */
-  --ov: 255 255 255;
-  --ovk: 1;
-  /* Shadows and dims: black, half as strong in light. */
-  --shade: 0 0 0;
-  --shk: 1;
-  /* The chosen segment of a segmented control: raised gray in dark, white on the gray track in light. */
-  --seg-on: var(--bg4);
-  --glass: color-mix(in srgb, var(--bg3) 52%, transparent);
-  --glass-hi: rgb(255 255 255 / 14%);
-  /* A popover that holds code: nearly solid, so what is under it never reads through; its arrow is the solid tone. */
-  --pop: color-mix(in srgb, var(--bg3) 86%, transparent);
-  --pop-solid: var(--bg3);
-  --hi: 255 255 255;
-  /* Behind a held message's menu: black 40% in dark, 20% in light, never a blur. */
-  --dim: var(--native-color-dim);
+  --you: var(--accent-dark);
+  --on-you: var(--native-accent-on-dark);
+  --glass: linear-gradient(180deg, var(--native-color-glass-top), var(--native-color-glass-bottom));
+  --glass-ask: linear-gradient(
+    180deg,
+    var(--native-color-glass-ask-top),
+    var(--native-color-glass-ask-bottom)
+  );
+  --glass-menu: linear-gradient(
+    180deg,
+    var(--native-color-glass-menu-top),
+    var(--native-color-glass-menu-bottom)
+  );
+  --rim: linear-gradient(
+    150deg,
+    var(--native-color-rim-1),
+    var(--native-color-rim-2) 28%,
+    var(--native-color-rim-3) 60%,
+    var(--native-color-rim-4)
+  );
+  --wait: 0.5;
+  --brighter: 1.12;
+  --dimmer: 0.92;
+  --lit: inset 0 0.5px 0 rgb(255 255 255 / 0.1), inset 0 0 0 0.5px rgb(255 255 255 / 0.03);
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 24px 60px rgb(0 0 0 / 0.55);
+  --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+  --over: 0 18px 50px rgb(0 0 0 / 0.55), 0 2px 8px rgb(0 0 0 / 0.3);
+  --above:
+    0 0 0 0.5px rgb(0 0 0 / 0.4), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 30px 90px rgb(0 0 0 / 0.5);
+  --edge-line: inset 0 0 0 0.5px rgb(255 255 255 / 0.12);
 }
 [data-theme="light"] {
   color-scheme: light;
-  --bg: var(--native-light-bg);
-  --bg2: var(--native-light-bg-2);
-  --bg3: var(--native-light-bg-3);
-  --bg4: var(--native-light-bg-4);
-  --sep: var(--native-light-sep);
-  --l1: var(--native-light-text);
-  --l2: var(--native-light-text-2);
-  --l3: var(--native-light-text-3);
-  --l4: var(--native-light-text-4);
+  --page: var(--native-light-bg);
+  --card: var(--native-light-bg-2);
+  --raised: var(--native-light-bg-3);
+  --high: var(--native-light-bg-4);
+  --t1: var(--native-light-text);
+  --t2: var(--native-light-text-2);
+  --t3: var(--native-light-text-3);
+  --faint: var(--native-light-sep);
+  --hover: var(--native-light-hover);
+  --down: var(--native-light-down);
+  --lens: var(--native-light-lens);
   --fill: var(--native-light-fill);
-  --fill2: var(--native-light-switch-off);
-  --fill3: var(--native-light-fill-3);
-  --fill4: var(--native-light-fill-4);
+  --fill-card: var(--native-light-fill-card);
+  --fill-pane: var(--native-light-fill-pane);
+  --well: var(--native-light-well);
+  --bubble: var(--native-light-bubble);
+  --sheet: var(--native-light-sheet);
+  --panel-a: var(--native-light-panel-top);
+  --panel-b: var(--native-light-panel-bottom);
+  --glass-solid: var(--native-light-glass-solid);
   --red: var(--native-light-danger);
-  --on-red: var(--native-light-bg);
-  --code: var(--native-light-code);
-  --inspector: var(--native-light-mac-inspector);
-  --row-on: var(--native-light-mac-row-on);
-  --git-open: var(--native-light-git-open);
-  --git-merged: var(--native-light-git-merged);
-  --git-closed: var(--native-light-git-closed);
-  --diff-added: var(--native-light-diff-added);
-  --diff-removed: var(--native-light-diff-removed);
-  --toggle-on: var(--native-light-switch-on);
-  --knob-on: var(--native-light-switch-knob);
-  --knob-off: var(--native-light-switch-knob-off);
-  --art1: var(--native-light-art-1);
-  --art2: var(--native-light-art-2);
-  --art3: var(--native-light-art-3);
-  --art4: var(--native-light-art-4);
+  --off: var(--native-light-switch-off);
+  --dim: var(--native-light-dim);
+  --veil: var(--native-light-veil);
   --chart1: var(--native-light-chart-1);
   --chart2: var(--native-light-chart-2);
   --chart3: var(--native-light-chart-3);
   --chart4: var(--native-light-chart-4);
   --chart5: var(--native-light-chart-5);
   --chart6: var(--native-light-chart-6);
-  --accent: var(--accent-light);
-  --on-accent: var(--native-accent-on-light);
-  --ov: 0 0 0;
-  --ovk: 0.5;
-  --shk: 0.5;
-  --seg-on: var(--bg);
-  --glass: color-mix(in srgb, var(--bg) 72%, transparent);
-  --glass-hi: rgb(255 255 255 / 60%);
-  --pop: color-mix(in srgb, var(--bg) 88%, transparent);
-  --pop-solid: var(--bg);
-  --dim: var(--native-light-dim);
+  --you: var(--accent-light);
+  --on-you: var(--native-accent-on-light);
+  --glass: linear-gradient(180deg, var(--native-light-glass-top), var(--native-light-glass-bottom));
+  --glass-ask: linear-gradient(
+    180deg,
+    var(--native-light-glass-ask-top),
+    var(--native-light-glass-ask-bottom)
+  );
+  --glass-menu: linear-gradient(
+    180deg,
+    var(--native-light-glass-menu-top),
+    var(--native-light-glass-menu-bottom)
+  );
+  --rim: linear-gradient(
+    150deg,
+    var(--native-light-rim-1),
+    var(--native-light-rim-2) 30%,
+    var(--native-light-rim-3) 62%,
+    var(--native-light-rim-4)
+  );
+  --wait: 0.6;
+  --brighter: 0.96;
+  --dimmer: 1.6;
+  --lit: 0 0 0 0.5px rgb(0 0 0 / 0.03), 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px rgb(0 0 0 / 0.035);
+  --lift: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 24px 60px rgb(0 0 0 / 0.16);
+  --glass-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.05), 0 10px 30px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06);
+  --over: 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 18px 50px rgb(0 0 0 / 0.17), 0 2px 8px rgb(0 0 0 / 0.07);
+  --above: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 30px 90px rgb(0 0 0 / 0.24);
+  --edge-line: inset 0 0 0 0.5px rgb(0 0 0 / 0.1);
 }
 
-/* The accent: what waits for you and the one main action. Default is white in dark and near-black in light. */
 :root {
   --accent-dark: var(--native-accent-default-dark);
   --accent-light: var(--native-accent-default-light);
-  /* The old names of the main button's fill and label. */
-  --tint: var(--accent);
-  --tint-on: var(--on-accent);
-  /* Content, the same in both modes: a drawn stand-in for a web page or a terminal, what sits on a picture, and the
-   * canvas under a page an agent made, white as a browser draws one. */
+  --panel: linear-gradient(180deg, var(--panel-a), var(--panel-b));
+  --knob: var(--native-color-knob);
+  --knob-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
   --page-canvas: #fff;
-  --shot-page: #f2f2f7;
-  --shot-bar: #e5e5ea;
-  --shot-dot: #aeaeb2;
-  --shot-field: #fff;
-  --shot-line: #d1d1d6;
-  --shot-pay: #1c1c1e;
-  --shot-term: #2c2c30;
-  --shot-term-line: #3a3a3c;
-  --shot-term-hi: #8e8e93;
-  --shot-cursor: #fff;
-  --shot-cursor-edge: #000;
-  --on-picture: var(--native-color-always-text);
-  --picture-scrim: color-mix(in srgb, var(--native-color-always-bg) 60%, transparent);
-  --device: #000;
+  --screen: var(--native-picture-bg);
+  --on-picture: var(--native-picture-text);
+  --picture-scrim: color-mix(in srgb, var(--native-picture-bg) 60%, transparent);
 }
 :root[data-accent="mint"] {
   --accent-dark: var(--native-accent-mint-dark);
@@ -150,4 +151,32 @@
 :root[data-accent="sand"] {
   --accent-dark: var(--native-accent-sand-dark);
   --accent-light: var(--native-accent-sand-light);
+}
+:root[data-desk][data-theme="dark"] {
+  --t3: var(--native-color-text-3-desk);
+}
+
+[data-tone] {
+  --c: var(--page-canvas);
+}
+[data-tone="honey"] {
+  --c: var(--native-project-honey);
+}
+[data-theme="light"] [data-tone="honey"] {
+  --c: var(--native-project-honey-light);
+}
+[data-tone="coral"] {
+  --c: var(--native-project-coral);
+}
+[data-tone="rose"] {
+  --c: var(--native-project-rose);
+}
+[data-tone="grape"] {
+  --c: var(--native-project-grape);
+}
+[data-tone="sky"] {
+  --c: var(--native-project-sky);
+}
+[data-tone="mint"] {
+  --c: var(--native-project-mint);
 }

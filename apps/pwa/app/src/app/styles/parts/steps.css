@@ -1,0 +1,248 @@
+.quiet > .i {
+  transition: transform var(--snap);
+}
+.quiet.on > .i {
+  transform: rotate(90deg);
+}
+.under-line {
+  margin-top: -12px;
+}
+.under-line > div > * {
+  margin-top: 12px;
+}
+[data-desk] .under-line {
+  margin-top: -14px;
+}
+[data-desk] .under-line > div > * {
+  margin-top: 14px;
+}
+.steps {
+  padding: 6px 0;
+}
+.steps > button {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 18px;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+}
+.steps > .was {
+  color: var(--t2);
+}
+.steps > button > .num {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-desk] .steps > button {
+  padding: 5px 14px;
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-desk] .turn > .under-line {
+  align-self: flex-start;
+  width: calc(100% - 118px);
+}
+[data-desk] .slim .turn > .under-line {
+  width: 100%;
+}
+
+.step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 21px;
+}
+.step-body.thought > p {
+  color: var(--t2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.step-note {
+  padding: 0 6px;
+  color: var(--t2);
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 500;
+}
+.outw .step-body {
+  padding: 2px 12px 10px;
+}
+.outw .step-body.thought > p {
+  padding: 0 6px 4px;
+}
+.step-body .cmd {
+  font-size: 13px;
+  line-height: 20px;
+}
+.alone-step .cmd {
+  background: var(--card);
+}
+.panel .alone-step .cmd {
+  background: var(--fill-pane);
+}
+.cmd > .head {
+  position: relative;
+  padding-right: 28px;
+}
+.cmd > .head > i {
+  font-style: normal;
+  color: var(--t3);
+}
+.copy-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--t3);
+}
+.cmd > .head > .copy-icon {
+  position: absolute;
+  right: -9px;
+  top: -6px;
+}
+.cmd > .out {
+  color: var(--t2);
+}
+.cmd > .head + .out {
+  margin-top: 6px;
+}
+.show-all {
+  display: block;
+  padding: 4px 0;
+  font: 600 13px / 18px var(--app);
+  letter-spacing: 0;
+  color: var(--t1);
+  text-align: left;
+}
+.step-file {
+  padding: 8px 0;
+  border-radius: var(--r-in);
+  overflow: hidden;
+  background: var(--well);
+}
+.alone-step .step-file {
+  background: var(--card);
+}
+.panel .alone-step .step-file {
+  background: var(--fill-pane);
+}
+.step-file > .t-small {
+  display: block;
+  padding: 1px 14px 5px;
+  color: var(--t2);
+}
+.step-file > .show-all {
+  padding: 6px 14px 2px;
+}
+.step-pic {
+  width: 100%;
+  border-radius: var(--r-in);
+  background: var(--screen);
+}
+[data-desk] .step-body {
+  font-size: 13px;
+  line-height: 19px;
+}
+[data-desk] .step-body .cmd {
+  font-size: 12px;
+  line-height: 18px;
+}
+[data-desk] .copy-icon {
+  width: 26px;
+  height: 26px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+[data-desk] .copy-icon:hover {
+  background: var(--lens);
+  color: var(--t1);
+}
+[data-desk] .cmd > .head > .copy-icon {
+  right: -8px;
+  top: -4px;
+}
+[data-desk] .show-all {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.lines-of {
+  display: grid;
+  grid-template-columns: minmax(100%, max-content);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.cl {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  font: 500 13px / 22px var(--code-font);
+  font-variant-ligatures: none;
+  letter-spacing: -0.02em;
+  white-space: pre;
+}
+.cl > span {
+  padding-right: 18px;
+}
+.cl > i {
+  padding-right: 10px;
+  font-style: normal;
+  text-align: right;
+  color: var(--t3);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plain > .cl {
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: 14px;
+}
+.cl.add {
+  background: var(--fill);
+}
+.cl.del > span {
+  color: var(--t3);
+  text-decoration: line-through;
+}
+.cl[data-held] {
+  background: var(--lens);
+  box-shadow: inset 3px 0 0 var(--t1);
+}
+.cl[data-held] > i {
+  color: var(--t1);
+}
+.hunk {
+  padding: 7px 14px 3px 38px;
+  font: 500 var(--small) / var(--small-l) var(--app);
+  letter-spacing: 0;
+  color: var(--t3);
+  white-space: pre;
+}
+.plain > .hunk {
+  padding-left: 14px;
+}
+.hunk:empty {
+  height: 10px;
+  padding: 0;
+}
+[data-desk] .cl {
+  grid-template-columns: 34px minmax(0, 1fr);
+  font-size: 12px;
+  line-height: 18px;
+}
+[data-desk] .plain > .cl {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-desk] .hunk {
+  padding-left: 34px;
+}
+[data-desk] .plain > .hunk {
+  padding-left: 14px;
+}

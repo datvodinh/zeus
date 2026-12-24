@@ -70,6 +70,14 @@ struct FeedLayingTests {
         #expect(!FeedLaying.near(fromEnd: 81))
     }
 
+    @Test func aFeedAtItsEndStaysThereWhileItsWidthChangesUnlessSomethingElseMovesIt() {
+        #expect(FeedLaying.holds(near: true, moving: false, revealing: false, unfolding: false))
+        #expect(!FeedLaying.holds(near: false, moving: false, revealing: false, unfolding: false))
+        #expect(!FeedLaying.holds(near: true, moving: true, revealing: false, unfolding: false))
+        #expect(!FeedLaying.holds(near: true, moving: false, revealing: true, unfolding: false))
+        #expect(!FeedLaying.holds(near: true, moving: false, revealing: false, unfolding: true))
+    }
+
     @Test func theArrowWantsMostOfAScreenAndNeverLessThan240() {
         #expect(!FeedLaying.far(fromEnd: 438, room: 730))
         #expect(FeedLaying.far(fromEnd: 439, room: 730))

@@ -111,7 +111,7 @@ func TestWhatYouWroteReachesAnAgent(t *testing.T) {
 			given(step)
 		}
 		w.side.Hub.MoveRun(w.ctx, w.run(begin()), "offline")
-		if got := given(""); !strings.HasPrefix(got, "Make the first page\n\nYou are continuing on another computer. Where the last one stopped: On it.") {
+		if got := given(""); !strings.HasPrefix(got, "Make the first page\n\nYou are continuing on another machine. Where the last one stopped: On it.") {
 			rt.Fatalf("moved after its agent began, the thread was given %q", got)
 		}
 	})

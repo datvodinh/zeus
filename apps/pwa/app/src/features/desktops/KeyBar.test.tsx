@@ -3,25 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Input } from "./control.ts";
-import { KeyBar } from "./KeyBar.tsx";
+import { KeyBar, type Mods } from "./KeyBar.tsx";
 
 afterEach(() => vi.unstubAllGlobals());
 
 function Bar({ send }: { send: (e: Input) => void }) {
-  const [held, setHeld] = useState(new Set<string>());
-  const [locked, setLocked] = useState(new Set<string>());
+  const [mods, setMods] = useState<Mods>({ held: new Set(), locked: new Set() });
   return (
     <>
-      <KeyBar
-        held={held}
-        locked={locked}
-        onMods={(h, l) => {
-          setHeld(h);
-          setLocked(l);
-        }}
-        send={send}
-      />
-      <output data-testid="mods">{`${[...held].join(",")}|${[...locked].join(",")}`}</output>
+      <KeyBar mods={mods} onMods={setMods} send={send} />
+      <output data-testid="mods">{`${[...mods.held].join(",")}|${[...mods.locked].join(",")}`}</output>
     </>
   );
 }
@@ -79,6 +70,18 @@ test("words dropped into the field at once go as one typed run", () => {
   const { send } = show();
   fireEvent.change(screen.getByTestId("screen-keys"), { target: { value: "hello" } });
   expect(send).toHaveBeenCalledWith({ action: "type", text: "hello" });
+});
+
+test("a letter the keyboard changes afterwards, as an accent does, is taken back first", () => {
+  const { send } = show();
+  const field = screen.getByTestId("screen-keys");
+  fireEvent.change(field, { target: { value: "viet" } });
+  fireEvent.change(field, { target: { value: "việt" } });
+  expect(send.mock.calls.slice(1).map((c) => c[0])).toEqual([
+    { action: "key", text: "backspace" },
+    { action: "key", text: "backspace" },
+    { action: "type", text: "ệt" },
+  ]);
 });
 
 test("Paste sends the clipboard, and nothing when it is empty or refused", async () => {

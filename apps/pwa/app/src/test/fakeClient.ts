@@ -51,6 +51,7 @@ export class FakeClient {
 
   private handlers = new Map<string, Handler>();
   private listeners = new Set<(stream: string) => void>();
+  private revs = new Map<string, number>();
   private connListeners = new Set<(c: Connection) => void>();
   private modelListeners = new Set<(harness: string) => void>();
   private removedListeners = new Set<(project: string) => void>();
@@ -131,7 +132,12 @@ export class FakeClient {
 
   /** Tells the screens a stream's view changed, as a folded event would. */
   emit(stream: string): void {
+    this.revs.set(stream, this.rev(stream) + 1);
     for (const f of this.listeners) f(stream);
+  }
+
+  rev(stream: string): number {
+    return this.revs.get(stream) ?? 0;
   }
 
   onRemoved(f: (project: string) => void): () => void {

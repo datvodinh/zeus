@@ -181,3 +181,25 @@ func TestTheFirstPasskeyOfAnOwnerWhoSignedUpAnotherWayComesWithRecoveryCodes(t *
 		t.Fatalf("recovery codes = %v for %q, want eight for %q", codes, pk.userID, uid)
 	}
 }
+
+func TestAddingAPasskeyKeepsTheSessionSoItsStepUpCountsAtOnce(t *testing.T) {
+	t.Parallel()
+	l := newLive(t, nil)
+	uid := l.addUser(t, "Ada", "ada@example.com", testWorkspace)
+	in := l.session(t, uid, true)
+	before, _ := l.identity(t, in)
+	pk := newPasskey(t)
+	rec := l.register(t, pk, registerReq{Name: "Laptop"}, in)
+	wantStatus(t, rec, http.StatusOK)
+	if setCookie(t, rec, CookieName) != nil {
+		t.Fatal("a new session started: an app that is open still speaks with the old one")
+	}
+	if l.a.SteppedUp(t.Context(), before) {
+		t.Fatal("stepped up before the passkey confirmed")
+	}
+	opts, ceremony := l.begin(t, "/v1/auth/stepup/begin", nil, in)
+	wantStatus(t, call(t, l.h, http.MethodPost, "/v1/auth/stepup/finish", pk.assertion(t, opts), in, ceremony), http.StatusOK)
+	if !l.a.SteppedUp(t.Context(), before) {
+		t.Fatal("the open app's session is not stepped up after its passkey confirmed")
+	}
+}

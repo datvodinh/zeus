@@ -3,7 +3,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import { useClient } from "../../hooks/useClient.ts";
 
 /** A call a page's bridge sends (/lib/bridge.js): list, put or remove one of its rows. */
-export interface BridgeCall {
+interface BridgeCall {
   bridge: 1;
   id: number;
   op: string;

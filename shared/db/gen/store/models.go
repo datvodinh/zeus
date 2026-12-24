@@ -681,6 +681,7 @@ type UsageMeter struct {
 	SpendDay      pgtype.Date
 	SpendTodayUsd float64
 	UpdatedAt     pgtype.Timestamptz
+	Windows       []byte
 }
 
 type User struct {

@@ -108,7 +108,7 @@ export interface MediaItemVm {
 }
 
 /** A doc's part under one heading; the part before the first heading has no anchor. */
-export interface DocSectionVm {
+interface DocSectionVm {
   anchor: string;
   label: string;
   markdown: string;
@@ -138,7 +138,7 @@ export interface ArtifactCommentVm {
   answers: CommentAnswerVm[];
 }
 
-export interface CommentAnswerVm {
+interface CommentAnswerVm {
   id: string;
   text: string;
   authorName: string;

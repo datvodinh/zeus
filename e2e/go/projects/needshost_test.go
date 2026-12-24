@@ -31,7 +31,7 @@ func TestAProjectNeedsAComputer(t *testing.T) {
 	}
 
 	_, err := create("")
-	refused(err, "no_host", "Pair a computer that can run a coordinator first")
+	refused(err, "no_host", "Pair a machine that can run a coordinator first")
 
 	host := b.StartCoordinator(`{"rules":[]}`)
 	var id string
@@ -42,7 +42,7 @@ func TestAProjectNeedsAComputer(t *testing.T) {
 	}
 	host.Proc.Stop()
 	_, err = create(id)
-	refused(err, "away", stack.CoordinatorName+" is offline: choose another computer or wait for it")
+	refused(err, "away", stack.CoordinatorName+" is offline: choose another machine or wait for it")
 
 	host.Run()
 	res, err := create(id)

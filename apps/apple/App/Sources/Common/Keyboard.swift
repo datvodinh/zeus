@@ -2,9 +2,24 @@ import SwiftUI
 
 #if os(iOS)
     import UIKit
+    import WebKit
 #endif
 
+extension View {
+    func tapTypes(_ focused: FocusState<Bool>.Binding) -> some View {
+        contentShape(Rectangle()).onTapGesture { focused.wrappedValue = true }
+    }
+}
+
 enum Keyboard {
+    @MainActor static var inPage: Bool {
+        #if os(iOS)
+            KeyboardWatch.shared.inPage
+        #else
+            false
+        #endif
+    }
+
     @MainActor
     static func hide() {
         #if os(iOS)
@@ -22,20 +37,48 @@ enum Keyboard {
         static let shared = KeyboardWatch()
 
         private(set) var up = false
+        private(set) var inPage = false
         @ObservationIgnored private var watch: [Any] = []
 
         private init() {
             for (name, shown) in [(UIResponder.keyboardWillShowNotification, true), (UIResponder.keyboardWillHideNotification, false)] {
                 watch.append(
                     NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
-                        MainActor.assumeIsolated { Self.shared.up = shown }
+                        MainActor.assumeIsolated {
+                            Self.shared.up = shown
+                            Self.shared.inPage = shown && Responder.inPage
+                        }
                     })
             }
         }
     }
+
+    @MainActor
+    enum Responder {
+        static func current() -> UIResponder? {
+            UIResponder.firstFound = nil
+            UIApplication.shared.sendAction(#selector(UIResponder.reportFirst), to: nil, from: nil, for: nil)
+            return UIResponder.firstFound
+        }
+
+        static var inPage: Bool {
+            var view = current() as? UIView
+            while let now = view {
+                if now is WKWebView { return true }
+                view = now.superview
+            }
+            return false
+        }
+    }
+
+    extension UIResponder {
+        fileprivate static weak var firstFound: UIResponder?
+
+        @objc fileprivate func reportFirst() { Self.firstFound = self }
+    }
 #endif
 
-/// A touch outside the message box puts the software keyboard away (design system 67). Alone, it does nothing else:
+/// A touch outside the message box puts the software keyboard away. Alone, it does nothing else:
 /// while the keyboard is up what is under this view stands down, and a scroll view around it still scrolls. Not
 /// alone (a header, the space around a feed), what is touched still acts.
 struct TouchClosesKeyboard: ViewModifier {

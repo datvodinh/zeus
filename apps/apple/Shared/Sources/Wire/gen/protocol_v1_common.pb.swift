@@ -132,7 +132,7 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._activeThreads = newValue}
   }
 
-  /// The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+  /// Its Glass: <hat>.<color>[.<item>], keys from design/avatars.json (contract 18). Assigned at creation.
   public var avatar: String {
     get {_storage._avatar}
     set {_uniqueStorage()._avatar = newValue}
@@ -991,6 +991,26 @@ public nonisolated struct Protocol_V1_Usage: Sendable {
   public var spendTodayUsd: Double = 0
 
   public var spendCapUsd: Double = 0
+
+  /// Each limit the agent reports, as last heard.
+  public var windows: [Protocol_V1_UsageWindow] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
+public nonisolated struct Protocol_V1_UsageWindow: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var utilization: Double = 0
+
+  public var resetsMs: Int64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2827,7 +2847,7 @@ nonisolated extension Protocol_V1_CapabilityCallInfo: SwiftProtobuf.Message, Swi
 
 nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Usage"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}login\0\u{1}provider\0\u{1}utilization\0\u{1}window\0\u{3}resets_ms\0\u{1}status\0\u{1}running\0\u{3}max_parallel\0\u{3}spend_today_usd\0\u{3}spend_cap_usd\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}login\0\u{1}provider\0\u{1}utilization\0\u{1}window\0\u{3}resets_ms\0\u{1}status\0\u{1}running\0\u{3}max_parallel\0\u{3}spend_today_usd\0\u{3}spend_cap_usd\0\u{1}windows\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2845,6 +2865,7 @@ nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._M
       case 8: try { try decoder.decodeSingularInt32Field(value: &self.maxParallel) }()
       case 9: try { try decoder.decodeSingularDoubleField(value: &self.spendTodayUsd) }()
       case 10: try { try decoder.decodeSingularDoubleField(value: &self.spendCapUsd) }()
+      case 11: try { try decoder.decodeRepeatedMessageField(value: &self.windows) }()
       default: break
       }
     }
@@ -2881,6 +2902,9 @@ nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._M
     if self.spendCapUsd.bitPattern != 0 {
       try visitor.visitSingularDoubleField(value: self.spendCapUsd, fieldNumber: 10)
     }
+    if !self.windows.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.windows, fieldNumber: 11)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2895,6 +2919,47 @@ nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.maxParallel != rhs.maxParallel {return false}
     if lhs.spendTodayUsd != rhs.spendTodayUsd {return false}
     if lhs.spendCapUsd != rhs.spendCapUsd {return false}
+    if lhs.windows != rhs.windows {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_UsageWindow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".UsageWindow"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}utilization\0\u{3}resets_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularDoubleField(value: &self.utilization) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.resetsMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if self.utilization.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.utilization, fieldNumber: 2)
+    }
+    if self.resetsMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.resetsMs, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_UsageWindow, rhs: Protocol_V1_UsageWindow) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.utilization != rhs.utilization {return false}
+    if lhs.resetsMs != rhs.resetsMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

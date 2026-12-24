@@ -17,22 +17,23 @@ How a computer is paired with the broker and the daemon installed.
    Windows: `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts the daemon as a user
    service ([The daemon as a user service](#the-daemon-as-a-user-service)). No admin rights are needed.
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
-   waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there, in the
-   Add a Machine sheet or from Machines, with its agents. Details of the handshake: [identity.md](identity.md#machine-identity).
+   waits (up to 15 minutes) while your Inbox asks "Does linux-02 show this code?". Add it there, in the Add a Machine
+   sheet or on its page in Machines, with its agents. Details of the handshake:
+   [identity.md](identity.md#machine-identity).
 4. A pairing that was cut off (the command stopped, the network dropped, the wait ran out) is finished by running
    `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name and role it
    first joined with, asks for the key proof again, and does not ask you twice if you already
    approved it. Until then the computer is `expired`: its Inbox card is resolved, no app offers it, and approving it
    is refused. A computer you removed stays out until its key file is deleted.
 
-The app follows each pairing on the code it made (contract v1.62, `setup_code.updated`): waiting, the computer
-joining with its name and system, waiting for your approval, approved, online; or the failure and what to do (code
-used, code expired, signature, denied, no approval in time, the command stopped), with New Command. The broker sees
-nothing before `daemon pair` reaches it, so after a minute with no word the card lists what to check: the
-terminal's error, `curl -I` of the broker's address, and the daemon's log. A code that runs out unused is replaced
-with a notice that the command copied before has expired; a used one is never replaced. The card shows the
-fingerprint the computer printed while it waits, from the approval until it is ready, and for an owner with a
-passkey its button is Approve with Passkey ([security.md](security.md)).
+The app follows each pairing on the code it made (contract v1.62, `setup_code.updated`): waiting, the computer joining
+with its name and system, waiting for your approval, approved, online; or the failure and what to do (code used, code
+expired, signature, denied, no approval in time, the command stopped), with New Command. The broker sees nothing
+before `daemon pair` reaches it, so after a minute with no word the sheet lists what to check: the terminal's error,
+`curl -I` of the broker's address, and the daemon's log. A code that runs out unused is replaced with a notice that
+the command copied before has expired; a used one is never replaced. When the computer waits for you the sheet becomes
+that computer: its name, the code to compare with the one it printed, the agents it has, and Yes, Add It, which asks
+an owner with a passkey for it ([security.md](security.md)).
 
 ```mermaid
 sequenceDiagram
@@ -45,8 +46,8 @@ sequenceDiagram
   C->>B: downloads the daemon
   C->>B: daemon pair: pins the CA from the code's fingerprint, sends its key and facts
   C->>B: proves the key
-  B->>Y: an approve this computer card in the Inbox
-  Y->>B: approves it, with its agents
+  B->>Y: "Does linux-02 show this code?" in the Inbox and in the sheet
+  Y->>B: adds it, with its agents
   B-->>C: approved
   C->>B: daemon run: one mTLS socket, its certificate signed at every hello
 ```
@@ -64,7 +65,7 @@ The install script prints it last (`daemon setup`), and the apps show it on the 
 | `service` | `DAEMON_SERVICE` is unset: no service manager runs the daemon | It won't come back after a reboot; the `--service` command (the broker writes in its own address) |
 | `linger` | Linux booted with systemd, and `/var/lib/systemd/linger/<user>` is missing | It stops when you log out; `sudo loginctl enable-linger <user>` |
 | `autologin` | macOS with no `autoLoginUser` in `/Library/Preferences/com.apple.loginwindow`, or Windows with `AutoAdminLogon` not `1` | It waits for a login after a reboot; where to turn on automatic login (an administrator, once) |
-| `harness` | No agent CLI on the daemon's `PATH` and none given with `-harness-bin` | It can't run a coordinator yet; install Claude Code, Codex or another harness CLI for the account |
+| `harness` | No agent CLI on the daemon's `PATH` and none given with `-harness-bin` | It can't run projects yet; install Claude Code, Codex or another agent for the account. It goes within a minute of the install |
 
 A setting the daemon cannot read (linger without systemd, a command that cannot run) leaves its item out.
 

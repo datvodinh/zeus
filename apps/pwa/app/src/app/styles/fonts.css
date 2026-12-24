@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "Inter V";
+  src: url("../../assets/fonts/inter.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono V";
+  src: url("../../assets/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Open Runde";
+  src: url("../../assets/fonts/open-runde.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}

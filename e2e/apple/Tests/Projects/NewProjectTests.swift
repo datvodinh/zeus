@@ -1,18 +1,25 @@
 import XCTest
 
-/// New Project and a project's new chat (component 54) on iPhone.
-final class NewProjectTests: ShotCase {
-    private func picture(_ board: String) { if shots { shot(board) } }
-
+/// New Project and a project's new chat on iPhone.
+final class NewProjectTests: AppCase {
     private func repo(_ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "identifier == 'repo' AND label BEGINSWITH %@", name)).firstMatch
+        app.buttons.matching(NSPredicate(format: "identifier == 'repo' AND label CONTAINS %@", "acme/\(name)")).firstMatch
     }
 
-    private func openSheet() {
+    private func openPage() {
         tap("new-project-phone")
         see(el("new-project-sheet"))
-        see(el("mochi-row"))
     }
+
+    /// Picks a repository under Code; the page is back with it.
+    private func choose(_ name: String) {
+        tap("project-code")
+        see(repo(name))
+        repo(name).tap()
+        gone(el("code-sheet"))
+    }
+
+    private func value(_ id: String) -> String { "\(el(id).label) \(el(id).value ?? "")" }
 
     private func row(_ name: String) async throws -> JSON? {
         try await broker.projectList().first { $0["name"] as? String == name }
@@ -22,87 +29,64 @@ final class NewProjectTests: ShotCase {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         _ = try await broker.project("Ledger")
-        for name in ["pricing-study", "billing-web", "docs-site", "checkout", "mobile-ci"] { try await broker.repository(name) }
-        let first = try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web", "acme/docs-site"])
-        let studio = try await broker.machine("mac-studio", repos: ["acme/billing-web", "acme/checkout", "acme/mobile-ci"])
+        for name in ["pricing-study", "billing-web", "docs-site", "checkout"] { try await broker.repository(name) }
+        try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web", "acme/docs-site"])
+        let studio = try await broker.machine("mac-studio", repos: ["acme/billing-web", "acme/checkout"])
         try await launch()
-        openSheet()
-        see(repo("checkout"))
-        XCTAssertFalse(el("create-project").isEnabled, "a project needs a name and a repository")
-        XCTAssertTrue(repo("billing-web").label.contains("linux-01 \u{00B7} mac-studio"), repo("billing-web").label)
-        XCTAssertEqual(app.keyboards.count, 0, "no keyboard until you ask for it")
-        picture("NewProject")
-        print("SIZE row \(el("mochi-row").frame) name \(el("project-name").frame) create \(el("create-project").frame) screen \(app.frame)")
+        openPage()
+        XCTAssertFalse(el("create-project").isEnabled, "a project needs a name")
+        tap("project-look")
+        see(el("look-sheet"))
+        tap("tint-rose")
+        tap("sheet-close")
+        gone(el("look-sheet"))
 
-        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String, "the project's face is in the middle")
-
-        // Another Mochi: the row moves, and its three fills are its own.
-        let face = el("mochi-row").value as? String ?? "", mochi = el("mochi-row").frame
-        el("mochi-row").swipeLeft()
-        try await eventually("another Mochi is in the middle") { (self.el("mochi-row").value as? String ?? "") != face }
-        tap("mascot-fill-3")
-        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
-        picture("NewProjectLook")
-
-        // A repository fills the name in, moves the coordinator to a computer that has it, and lets go of both. It is
-        // one choice: another replaces it.
+        // A repository fills the name in and moves the project to a machine that has it. It is one choice: another
+        // replaces it.
+        tap("project-code")
+        see(repo("billing-web"))
+        XCTAssertTrue(repo("billing-web").label.contains("linux-01, mac-studio"), repo("billing-web").label)
         repo("checkout").tap()
+        gone(el("code-sheet"))
         XCTAssertEqual(el("project-name").value as? String, "Checkout")
-        XCTAssertTrue(el("project-coordinator").label.contains("mac-studio"), el("project-coordinator").label)
-        XCTAssertTrue(el("create-project").isEnabled)
-        repo("checkout").tap()
-        XCTAssertFalse(el("create-project").isEnabled)
-        repo("pricing-study").tap()
+        try await eventually("it runs on mac-studio") { self.value("project-coordinator").contains("mac-studio") }
+        choose("pricing-study")
         XCTAssertEqual(el("project-name").value as? String, "Pricing study")
-        XCTAssertTrue(el("project-coordinator").label.contains("linux-01"), el("project-coordinator").label)
-        XCTAssertEqual(el("mochi-row").frame, mochi, "only the repositories scroll")
-        picture("NewProjectPicked")
+        XCTAssertTrue(value("project-code").contains("acme/pricing-study"), value("project-code"))
+        try await eventually("it runs on linux-01") { self.value("project-coordinator").contains("linux-01") }
 
-        // The computer you choose stays, whatever you pick after it.
-        tap("project-coordinator")
-        let other = app.buttons["mac-studio"].firstMatch
-        see(other)
-        picture("NewProjectHost")
-        other.tap()
-        try await eventually("the coordinator is on mac-studio") { self.el("project-coordinator").label.contains("mac-studio") }
-        repo("docs-site").tap()
-        XCTAssertTrue(el("project-coordinator").label.contains("mac-studio"), "your choice stays")
+        // The machine you choose stays, whatever you pick after it.
+        pick("project-coordinator", "mac-studio")
+        try await eventually("it runs on mac-studio") { self.value("project-coordinator").contains("mac-studio") }
+        choose("docs-site")
+        XCTAssertTrue(value("project-coordinator").contains("mac-studio"), "your choice stays")
         XCTAssertEqual(el("project-name").value as? String, "Docs site", "another repository replaces the name it filled")
-        repo("pricing-study").tap()
-        XCTAssertFalse(repo("docs-site").isSelected)
 
-        tap("create-project")
+        try await startProject()
         see(el("new-chat-name"))
-        XCTAssertEqual(el("new-chat-name").label, "Pricing study")
-        XCTAssertTrue(el("new-chat-line").label.contains("pricing-study") && el("new-chat-line").label.contains("mac-studio"), el("new-chat-line").label)
+        XCTAssertEqual(el("new-chat-name").label, "Docs site")
         XCTAssertEqual(all("first-message").count, 3)
-        picture("NewChat")
-        let made = try await row("Pricing study")
+        let made = try await row("Docs site")
         XCTAssertEqual(made?["coordinatorMachine"] as? String, studio)
-        XCTAssertEqual(made?["repository"] as? String, "acme/pricing-study")
-        XCTAssertEqual(made?["repos"] as? [String], ["acme/pricing-study"])
-        XCTAssertEqual((made?["avatar"] as? String)?.suffix(2), "-3")
-        XCTAssertNotEqual(first, studio)
+        XCTAssertEqual(made?["repository"] as? String, "acme/docs-site")
+        XCTAssertTrue((made?["avatar"] as? String ?? "").contains(".rose"), "\(made?["avatar"] ?? "")")
 
         // Until there is a message the row says its repository, and it is first.
-        backFrom("Pricing study")
+        leave()
         let top = all("project-row").firstMatch
         see(top)
-        XCTAssertTrue(top.label.contains("Pricing study") && top.label.contains("pricing-study"), top.label)
-        picture("NewProjectRow")
+        XCTAssertTrue(top.label.contains("Docs site") && top.label.contains("acme/docs-site"), top.label)
         top.tap()
 
         // Your own words: the lines stay while you type.
         see(el("new-chat-name"))
-        type("composer", "Check March prices")
+        type("composer", "Check")
         XCTAssertEqual(all("first-message").count, 3)
-        picture("NewChatTyped")
-        el("composer").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 18))
+        el("composer").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
         app.buttons.matching(NSPredicate(format: "identifier == 'first-message' AND label BEGINSWITH 'Run the tests'")).firstMatch.tap()
         see(el("you-message"))
         gone(el("first-message"))
         XCTAssertFalse(el("new-chat-name").exists)
-        picture("NewChatSent")
     }
 
     func testANameAndANewRepository() async throws {
@@ -113,27 +97,21 @@ final class NewProjectTests: ShotCase {
         tap("new-project-zero")
         see(el("new-project-sheet"))
         see(el("coordinator-row"))
-        XCTAssertFalse(el("project-coordinator").exists, "one computer is not a choice")
-        see(el("make-repository"))
-        tap("make-repository")
-        picture("NewProjectNoRepos")
+        XCTAssertFalse(el("project-coordinator").exists, "one machine is not a choice")
         type("project-name", "Market notes")
-        XCTAssertTrue(el("create-project").isHittable, "Create rides above the keyboard")
+        try await eventually("the new repository has its name") { self.value("project-code").contains("acme/market-notes") }
+        XCTAssertTrue(el("create-project").isHittable, "Start Project rides above the keyboard")
         XCTAssertTrue(el("project-name").isHittable)
-        XCTAssertLessThanOrEqual(el("coordinator-row").frame.maxY, el("create-project").frame.minY, "the Coordinator row is whole")
-        picture("NewProjectTyped")
+        XCTAssertLessThanOrEqual(el("coordinator-row").frame.maxY, el("create-project").frame.minY, "the rows are whole")
+        try await eventually("the project can start") { self.el("create-project").isEnabled }
         el("project-name").typeText("\n")
         see(el("new-chat-name"))
-        XCTAssertTrue(el("new-chat-line").label.contains("linux-01"), el("new-chat-line").label)
-        picture("NewChatNoRepos")
         let made = try await row("Market notes")
         XCTAssertEqual(made?["coordinatorMachine"] as? String, host)
         XCTAssertEqual(made?["repository"] as? String, "acme/market-notes", "the GitHub App made it")
     }
 
-    /// The keyboard never holds the sheet: Done, a touch outside the name and the start of a scroll each put it away,
-    /// and every repository is in reach after it.
-    func testTheKeyboardGoesAndTheFormStaysInReach() async throws {
+    func testYourNameStaysWhateverRepositoryYouFind() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         _ = try await broker.project("Ledger")
@@ -141,68 +119,35 @@ final class NewProjectTests: ShotCase {
         for name in names { try await broker.repository(name) }
         try await broker.machine("linux-01", repos: names.map { "acme/\($0)" })
         try await launch()
-        openSheet()
-        see(repo("checkout"))
-        let up = { self.app.keyboards.count > 0 }, down = { self.app.keyboards.count == 0 }
-
+        openPage()
         type("project-name", "Trials")
-        XCTAssertTrue(up())
-        XCTAssertTrue(el("create-project").isHittable, "Create rides above the keyboard")
-        picture("NewProjectKeyboard")
-        let done = app.keyboards.buttons.matching(NSPredicate(format: "identifier ==[c] 'done' OR label ==[c] 'done'")).firstMatch
-        see(done)
-        done.tap()
-        try await eventually("Done puts the keyboard away") { down() }
-        see(el("new-project-sheet"))
-        XCTAssertFalse(el("create-project").isEnabled, "a name alone creates nothing")
-        XCTAssertEqual(el("project-name").value as? String, "Trials")
-
-        el("project-name").tap()
-        try await eventually("the keyboard is back") { up() }
-        app.staticTexts["New Project"].firstMatch.tap()
-        try await eventually("a touch outside the name puts the keyboard away") { down() }
-        see(el("new-project-sheet"))
-
-        el("project-name").tap()
-        try await eventually("the keyboard is back") { up() }
-        let from = el("coordinator-row").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -160)))
-        try await eventually("the start of a scroll puts the keyboard away") { down() }
-        picture("NewProjectKeyboardGone")
-
-        // A row touched with the keyboard up is still chosen.
-        el("project-name").tap()
-        try await eventually("the keyboard is back") { up() }
-        let top = repo("pricing-study")
-        top.tap()
-        try await eventually("the keyboard is away") { down() }
-        XCTAssertTrue(top.isSelected, "what is touched still acts")
+        tap("project-code")
+        see(repo("checkout"))
+        type("repo-search", "infra")
+        see(repo("infra"))
+        gone(repo("checkout"))
         repo("infra").tap()
-        XCTAssertTrue(repo("infra").isSelected, "the last repository is in reach")
+        gone(el("code-sheet"))
         XCTAssertEqual(el("project-name").value as? String, "Trials", "your name stays")
-        XCTAssertTrue(el("create-project").isEnabled)
+        XCTAssertTrue(value("project-code").contains("acme/infra"), value("project-code"))
+        try await eventually("the project can start") { self.el("create-project").isEnabled }
     }
 
-    func testNoComputerThenAddingOne() async throws {
+    func testNoMachineThenAddingOne() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
-        // No project yet: once there is one, a computer holds it.
+        // No project yet: once there is one, a machine holds it.
         try await launch()
-        openSheet()
+        openPage()
         type("project-name", "Website")
-        hideKeyboard()
-        XCTAssertFalse(el("create-project").isEnabled, "a coordinator needs a computer")
-        picture("NewProjectNoHost")
+        XCTAssertFalse(el("create-project").isEnabled, "a project needs a machine")
         tap("coordinator-add")
         see(el("add-machine-sheet"))
-        tap("add-machine-close")
+        tap("sheet-close")
         gone(el("add-machine-sheet"))
-        try await broker.repository("pricing-study")
-        try await broker.machine("linux-01", repos: ["acme/pricing-study"])
+        try await broker.machine("linux-01")
         see(el("coordinator-row"))
-        XCTAssertFalse(el("create-project").isEnabled, "a project needs a repository")
-        tap("make-repository")
-        try await eventually("Create is on") { self.el("create-project").isEnabled }
+        try await eventually("the project can start") { self.el("create-project").isEnabled }
     }
 
     func testCreatingAndWhatCouldNotBeCreated() async throws {
@@ -212,53 +157,23 @@ final class NewProjectTests: ShotCase {
         try await broker.repository("pricing-study")
         try await broker.machine("linux-01", repos: ["acme/pricing-study"])
         try await launch(state: "failing")
-        openSheet()
-        see(repo("pricing-study"))
-        repo("pricing-study").tap()
-        let at = el("create-project").frame
+        openPage()
+        choose("pricing-study")
         tap("create-project")
         see(el("create-failed"))
-        try await eventually("Create is where it was: the line was already there", 4) { self.el("create-project").frame == at }
         XCTAssertEqual(el("project-name").value as? String, "Pricing study", "nothing you entered is lost")
-        picture("NewProjectFailed")
+        XCTAssertTrue(el("create-project").isEnabled, "it can be tried again")
 
         app.terminate()
         try await launch(state: "slow", slow: 6)
-        openSheet()
+        tap("new-project-phone")
+        see(el("new-project-sheet"), 60)
+        tap("project-code")
         see(repo("pricing-study"), 60)
         repo("pricing-study").tap()
+        gone(el("code-sheet"))
         tap("create-project")
-        try await eventually("it says it is creating", 4) { self.el("create-project").label == "Creating" }
-        // A button just tapped is still springing back to its size.
-        try await eventually("Create is where it was", 4) { self.el("create-project").frame == at }
-        picture("NewProjectCreating")
+        try await eventually("it says it is starting", 4) { self.el("create-project").label == "Starting" }
         see(el("new-chat-name"), 60)
-    }
-
-    /// The sheet and the new chat at the largest Text size, for the design review.
-    func testLargestText() async throws {
-        try XCTSkipIf(wide || ProcessInfo.processInfo.environment["E2E_SHOTS"] != "1")
-        try await broker.onboarded()
-        _ = try await broker.project("Billing web")
-        try await broker.repository("pricing-study")
-        try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web"])
-        try await launch(textSize: 4)
-        openSheet()
-        see(el("project-name"))
-        // At this size the last row is under the list's own fold: drag from inside the part of the list that shows.
-        let list = el("coordinator-row").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1)).withOffset(CGVector(dx: 0, dy: 140))
-        for _ in 0..<4 where !el("make-repository").isHittable {
-            list.press(forDuration: 0.05, thenDragTo: list.withOffset(CGVector(dx: 0, dy: -220)))
-        }
-        tap("make-repository")
-        XCTAssertTrue(el("make-repository").isSelected)
-        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
-        picture("NewProjectLarge")
-        // Not the name of the repository there already: the App would be asked to make it again.
-        type("project-name", "Pricing notes")
-        picture("NewProjectLargeTyped")
-        el("project-name").typeText("\n")
-        see(el("new-chat-name"))
-        picture("NewChatLarge")
     }
 }

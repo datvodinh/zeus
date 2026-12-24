@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { failureCopy, pairStage } from "./pairStage.ts";
+import { failureCopy, NO_CONTACT_MS, pairStage } from "./pairStage.ts";
 
 const code = (state: string, failure = "") => ({
   id: "sc1",
@@ -24,9 +24,13 @@ test.each([
   expect(pairStage(code(state, failure), 0)).toBe(want);
 });
 
-test("a failure names the computer when the broker knows it", () => {
-  expect(failureCopy("stopped", "Mini").title).toBe("Mini Stopped Waiting");
-  expect(failureCopy("stopped", "").title).toBe("Your Computer Stopped Waiting");
-  expect(failureCopy("denied", "Mini").done).toBe(true);
-  expect(failureCopy("code_used", "Mini").title).toBe("This Code Was Already Used");
+test("a minute with nothing from the machine offers what to check", () => {
+  expect(pairStage(undefined, NO_CONTACT_MS - 1)).toBe("waiting");
+  expect(pairStage(code("waiting"), NO_CONTACT_MS)).toBe("nocontact");
+});
+
+test("a failure names the machine when the broker knows it", () => {
+  expect(failureCopy("stopped", "Mini").title).toBe("Mini stopped waiting");
+  expect(failureCopy("stopped", "").title).toBe("Your machine stopped waiting");
+  expect(failureCopy("code_used", "Mini").title).toBe("This code was already used");
 });

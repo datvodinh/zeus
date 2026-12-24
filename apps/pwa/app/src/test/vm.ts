@@ -193,6 +193,7 @@ export function usageVm(over: Partial<UsageVm> = {}): UsageVm {
     maxParallel: 4,
     spendTodayUsd: 0,
     spendCapUsd: 0,
+    windows: [],
     ...over,
   };
 }

@@ -1,26 +1,33 @@
-import { Composer } from "@app/ui";
-import { useEffect, useState } from "react";
-import { Back } from "../../components/chrome/Back.tsx";
-import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
-import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
+import { Composer, useDesk } from "@app/ui";
+import { useState } from "react";
+import { Dock } from "../../components/chrome/Dock.tsx";
+import { Page } from "../../components/chrome/Page.tsx";
+import { ModelCapsule } from "../../components/form/ModelChoice.tsx";
+import { Pill } from "../../components/form/Pill.tsx";
+import { Face } from "../../components/glass/index.ts";
+import { openMenu, toggles } from "../../components/menu/menu.ts";
 import { useClient } from "../../hooks/useClient.ts";
-import { usePlace } from "../../hooks/usePlace.ts";
+import { useLook } from "../../hooks/useLook.ts";
 import { pickHarnesses } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
+import { takeSeed } from "../../lib/threadSeed.ts";
 import { toast } from "../../lib/toast.ts";
+import { anyMachine, useComputers } from "./useComputers.ts";
 
-/** New thread from the Overview's plus (the Apple apps' NewThreadPage): an empty thread page, the box focused. The
- * first message starts the thread in the project and its page takes this one's place; back leaves nothing behind. */
 export function NewThreadPage({ project }: { project: string }) {
   const c = useClient();
-  const place = usePlace();
-  const [harness, setHarness] = useState("");
-  const [model, setModel] = useState("");
-  const [focus, setFocus] = useState(0);
-  useEffect(() => setFocus(1), []);
-  const send = async (text: string) => {
+  const wide = useDesk();
+  const look = useLook(project);
+  const [words, setWords] = useState(takeSeed);
+  const [on, setOn] = useState("");
+  const [pick, setPick] = useState({ harness: "", model: "" });
+  const send = async (goal: string) => {
     try {
-      const d = await c.call("threadSpawn", { project, goal: text, harness, model }, "threadDetail");
+      const d = await c.call(
+        "threadSpawn",
+        { project, goal, ...pick, ...(on && { needs: { prefer: [on] } }) },
+        "threadDetail",
+      );
       navigate(`/t/${d.thread?.id ?? ""}`, true);
     } catch (e) {
       toast((e as Error).message);
@@ -28,44 +35,71 @@ export function NewThreadPage({ project }: { project: string }) {
     }
   };
   return (
-    <>
-      {place === "pane" && (
-        <div className="tbar ptbar">
-          <span className="tl" />
-          <span className="tt" />
-          <span className="tr">
-            <ThreadsButton project={project} />
-          </span>
-        </div>
-      )}
-      <div className="thbar">
-        <Back to={`/p/${project}/threads`} />
-        <span className="tcap glass" data-testid="thread-capsule">
-          <b data-testid="title">New thread</b>
-        </span>
-      </div>
-      <div className="mcols" data-testid="new-thread-page">
-        <div className="mdet mchat">
-          <div className="feed" />
+    <Page
+      kind="free"
+      back={`/p/${project}/threads`}
+      backLabel="Threads"
+      title={wide ? "New Thread" : "New thread"}
+      face={wide ? undefined : look}
+      titleTestId="thread-capsule"
+      testId="new-thread-page"
+      dock={
+        <Dock>
           <Composer
-            placeholder="Message thread"
+            className="fresh"
+            placeholder="What should it do?"
+            text={words}
+            onText={setWords}
             onSend={send}
-            focusKey={focus}
+            autoFocus
             accessory={
-              <ModelCapsule
-                harness={harness}
-                model={model}
-                agents={pickHarnesses}
-                onPick={(h, m) => {
-                  setHarness(h);
-                  setModel(m);
-                  return Promise.resolve();
-                }}
-              />
+              <span className="pills">
+                <MachinePill on={on} onPick={setOn} />
+                <ModelCapsule
+                  {...pick}
+                  agents={pickHarnesses}
+                  onPick={(harness, model) => {
+                    setPick({ harness, model });
+                    return Promise.resolve();
+                  }}
+                />
+              </span>
             }
           />
+        </Dock>
+      }
+    >
+      {wide && (
+        <div className="center" style={{ bottom: 120 }}>
+          <Face look={look} mood="hello" size={96} whole />
         </div>
-      </div>
-    </>
+      )}
+    </Page>
+  );
+}
+
+function MachinePill({ on, onPick }: { on: string; onPick: (name: string) => void }) {
+  const computers = useComputers();
+  return (
+    <Pill
+      label={`Runs on: ${on || anyMachine}`}
+      onClick={(e) => {
+        const from = e.currentTarget;
+        if (!toggles(from)) return;
+        openMenu({
+          from,
+          label: "Runs on",
+          testId: "machine-menu",
+          items: ["", ...computers].map((name) => ({
+            label: name || anyMachine,
+            on: name === on,
+            onSelect: () => onPick(name),
+          })),
+        });
+      }}
+      testId="machine-pill"
+    >
+      {on || anyMachine}
+    </Pill>
   );
 }

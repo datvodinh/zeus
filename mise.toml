@@ -164,7 +164,7 @@ run = "git config core.hooksPath .githooks"
 
 [vars]
 # Every path `mise run gen` writes, on Linux as on a Mac. The Swift wire types are compared on the Mac (apple.yml).
-generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
+generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/pwa/app/src/components/glass/places.gen.ts apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Mochi/Places.gen.swift apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date or was never committed"

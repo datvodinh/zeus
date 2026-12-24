@@ -9,12 +9,10 @@ struct CallWordsTests {
             input: "{\"command\":\"\(command)\"}", output: output)
     }
 
-    private func read(_ name: String) -> CallFact { CallFact(title: "Read \(name)", native: "Read", category: "read") }
     private func edit(_ name: String) -> CallFact { CallFact(title: "Edit \(name)", native: "Edit", category: "edit") }
-    private var grep: CallFact { CallFact(title: "Search for onPay", native: "Grep", category: "search") }
 
-    private func line(_ calls: [CallFact], inTurn: Bool = false, blocked: Bool = false) -> CallWords.Line? {
-        CallWords.line(calls.map { .call($0) }, inTurn: inTurn, blocked: blocked)
+    private func line(_ calls: [CallFact], inTurn: Bool = false, counted: Bool = true) -> CallWords.Line? {
+        CallWords.line(calls.map { .call($0) }, inTurn: inTurn, counted: counted)
     }
 
     @Test(arguments: [
@@ -47,13 +45,6 @@ struct CallWordsTests {
         #expect(CallWords.title(CallFact(native: "mcp__x__y", category: "mcp"), now: false) == "mcp__x__y")
     }
 
-    @Test func kindsAreCountedInTheOrderTheyFirstAppear() {
-        #expect(CallWords.summary([grep, read("a"), read("b")]) == "Searched the code, read 2 files")
-        #expect(CallWords.summary([edit("a"), edit("b"), edit("c"), cmd("x")]) == "Edited 3 files, ran 1 command")
-        #expect(CallWords.summary([cmd("a"), cmd("b")]) == "Ran 2 commands")
-        #expect(CallWords.summary([grep, grep]) == "Searched the code 2 times")
-    }
-
     @Test func pagesOtherToolsAndComputerActionsHaveTheirOwnWords() {
         let click = CallFact(native: "mcp__agent__computer_click", category: "computer")
         let type = CallFact(native: "mcp__agent__computer_type", category: "computer")
@@ -63,43 +54,38 @@ struct CallWordsTests {
         #expect(CallWords.summary([CallFact(native: "X", category: "other"), CallFact(native: "Y")]) == "Did 2 steps")
     }
 
-    @Test func oneCallIsItsTitleInThePast() {
-        #expect(line([cmd("x", title: "Run the checkout tests")]) == CallWords.Line(words: "Ran the checkout tests"))
+    @Test func oneStepIsItsTitleAndMoreAreCountedInAThreadAndSummedUpInTheChat() {
+        #expect(line([edit("a.ts")]) == CallWords.Line(words: "Edited a.ts"))
+        let three = [edit("a"), edit("b"), cmd("x")]
+        #expect(line(three)?.words == "Ran 3 steps")
+        #expect(line(three, counted: false)?.words == "Edited 2 files, ran 1 command")
     }
 
-    @Test func severalCallsAreCounted() {
-        #expect(line([grep, read("a"), read("b")])?.words == "Searched the code, read 2 files")
-    }
-
-    @Test func aRunningCallNamesItselfAsItRunsWithTheDots() {
-        let l = line([read("a"), cmd("x", title: "Run the checkout tests", status: "in_progress")], inTurn: true)
-        #expect(l == CallWords.Line(words: "Running the checkout tests", running: true))
-    }
-
-    @Test func aCallTheThreadWaitsOnYouForIsHeld() {
-        let l = line([cmd("x", title: "Run it", status: "pending")], inTurn: true, blocked: true)
-        #expect(l == CallWords.Line(words: "Running it"))
-    }
-
-    @Test func aCallLeftRunningByATurnThatEndedReadsAsDone() {
-        #expect(line([cmd("x", title: "Run it", status: "in_progress")]) == CallWords.Line(words: "Ran it"))
-    }
-
-    @Test func failedCallsAreCountedAlsoWhileAnotherRuns() {
+    @Test func failedCallsAreCountedAndOneThatStillRunsIsNotInTheLineYet() {
         let bad = cmd("x", exit: 1)
-        #expect(line([edit("a"), bad])?.failed == "1 failed")
-        let l = line([bad, CallFact(status: "failed"), cmd("y", status: "in_progress")], inTurn: true)
-        #expect(l?.running == true)
-        #expect(l?.failed == "2 failed")
+        #expect(line([bad])?.said == "Ran x, failed")
+        let runs = cmd("y", status: "in_progress")
+        #expect(line([bad, CallFact(status: "failed"), runs], inTurn: true) == CallWords.Line(words: "Ran 2 steps", failed: "2 failed"))
+        #expect(line([runs], inTurn: true) == nil)
+        #expect(line([runs])?.words == "Ran y")
     }
 
     @Test func thoughtsAloneSayHowLongTheyTookTogether() {
-        #expect(CallWords.line([.thought(ms: 4000), .thought(ms: 2000)], inTurn: false, blocked: false)?.words == "Thought for 6s")
+        #expect(CallWords.line([.thought(ms: 4000), .thought(ms: 2000)], inTurn: false, counted: true)?.words == "Thought for 6 s")
     }
 
     @Test func aThoughtStillOpenDrawsNoLineWhileTheTurnRuns() {
-        #expect(CallWords.line([.thought(ms: nil)], inTurn: true, blocked: false) == nil)
-        #expect(CallWords.line([.thought(ms: nil)], inTurn: false, blocked: false)?.words == "Thought for 1s")
-        #expect(CallWords.line([], inTurn: false, blocked: false) == nil)
+        #expect(CallWords.line([.thought(ms: nil)], inTurn: true, counted: true) == nil)
+        #expect(CallWords.line([.thought(ms: nil)], inTurn: false, counted: true)?.words == "Thought for 1 s")
+        #expect(CallWords.line([], inTurn: false, counted: true) == nil)
+    }
+
+    @Test func theLinesACallChangedAndWhyItFailed() {
+        #expect(CallWords.changed("-old\n+new\n+more") == "+2 \u{2212}1")
+        #expect(CallWords.changed("").isEmpty)
+        #expect(CallWords.failure(cmd("x", exit: 1, output: "2 failed, 10 passed")) == "2 failed")
+        #expect(CallWords.failure(cmd("x", exit: 3)) == "Failed")
+        #expect(CallWords.failure(CallFact(status: "failed")) == "Failed")
+        #expect(CallWords.failure(cmd("x", output: "0 failed")).isEmpty)
     }
 }

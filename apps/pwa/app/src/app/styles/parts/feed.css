@@ -1,0 +1,332 @@
+.turn.new {
+  animation: turn-in var(--settle);
+}
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.turn > .under:first-child {
+  margin-top: 0;
+}
+button.quietline {
+  font-weight: 600;
+}
+.speaker {
+  display: block;
+  max-width: 100%;
+  margin-bottom: 2px;
+  overflow: hidden;
+  color: var(--t2);
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.requote {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+  font-weight: 500;
+  opacity: 0.65;
+}
+.about {
+  align-self: flex-end;
+  max-width: 270px;
+  margin-bottom: -6px;
+  padding-right: 6px;
+  color: var(--t2);
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 500;
+  text-align: right;
+}
+
+.glass.mtools {
+  position: absolute;
+  top: 4px;
+  z-index: 28;
+  display: flex;
+  padding: 2px;
+  color: var(--t2);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.12s ease-out 0.14s,
+    visibility 0s 0.26s;
+}
+.mtools::after {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+  z-index: -1;
+}
+.me > .mtools {
+  right: calc(100% + 6px);
+}
+.says > .mtools {
+  left: calc(100% + 6px);
+}
+.mtools > button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+.mtools > button:hover {
+  background: var(--lens);
+  color: var(--t1);
+}
+:is(.me, .says):hover > .mtools,
+.mtools:focus-within {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.12s ease-out;
+}
+:is(.me, .says)[data-lit] > .mtools {
+  visibility: hidden;
+  transition: none;
+}
+
+.sent {
+  align-self: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: min(312px, 88%);
+  transition: opacity var(--fade);
+}
+.sent.wait {
+  opacity: var(--wait);
+}
+.sent > :is(.photo, .file) {
+  width: 148px;
+}
+.photo {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-in);
+  overflow: hidden;
+  background: var(--card);
+}
+.photo > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sent > .photo.alone {
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: var(--r-card);
+}
+.photo.alone > img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 280px;
+}
+.feed .files {
+  align-self: stretch;
+  padding: 0;
+}
+[data-desk] .sent {
+  max-width: 72%;
+}
+[data-desk] .feed .files {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 216px));
+}
+
+.tray {
+  display: flex;
+  gap: 8px;
+  padding: 10px 10px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.held-file {
+  position: relative;
+  flex: none;
+  width: 92px;
+}
+.held-file > .pv {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 17px;
+  overflow: hidden;
+  background: var(--fill);
+  transition: opacity var(--fade);
+}
+.held-file > .pv > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.held-file:is(.uploading, .failed) > .pv {
+  opacity: 0.5;
+}
+.held-file > .nm {
+  display: block;
+  margin: 4px 4px 0;
+  color: var(--t2);
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 500;
+  text-align: center;
+}
+.held-file > :is(.ring, .again) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 92px;
+  height: 69px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+}
+.ring circle {
+  fill: none;
+  stroke: var(--lens);
+  stroke-width: 3;
+}
+.ring .done {
+  stroke: var(--t1);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s;
+}
+.held-file > .away {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--picture-scrim);
+  color: var(--on-picture);
+}
+.held-file > .away::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.ask {
+  display: block;
+}
+.tuck {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--t2);
+}
+.tuck::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.ask:has(> .tuck) > .words {
+  padding-right: 48px;
+}
+.q.long {
+  font-size: var(--voice);
+  line-height: var(--voice-l);
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.tucked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 42px;
+  padding: 7px 20px 0;
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+  font-weight: 600;
+  text-align: left;
+}
+.tucked > .i {
+  color: var(--t2);
+}
+.asked {
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.offered > div > * {
+  margin-top: 6px;
+}
+.offered > div > .cmd {
+  margin: 8px 0 2px;
+}
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-desk] .tuck {
+  right: 12px;
+  top: 12px;
+  width: 26px;
+  height: 26px;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+[data-desk] .tuck:hover {
+  background: var(--lens);
+  color: var(--t1);
+}
+[data-desk] .ask:has(> .tuck) > .words {
+  padding-right: 36px;
+}
+[data-desk] .tucked {
+  height: 34px;
+  padding: 6px 18px 0;
+}
+
+.told {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.told > .voice {
+  align-self: stretch;
+}
+.told > .btn {
+  background: var(--fill);
+}
+.panel .told {
+  background: var(--fill-pane);
+}
+[data-desk] .told {
+  padding: 9px 14px 12px;
+}
+:is(.askcard, .asks) .told {
+  margin-bottom: 10px;
+  padding: 11px 15px;
+  border-radius: var(--r-in);
+  background: var(--well);
+}
+[data-desk] :is(.askcard, .asks) .told {
+  padding: 8px 14px;
+}

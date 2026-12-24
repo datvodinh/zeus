@@ -133,19 +133,3 @@ private final class AudioFeed: @unchecked Sendable {
         stop()
     }
 }
-
-/// The live waveform: one capsule per recent level, centered.
-struct Waveform: View {
-    let levels: [CGFloat]
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 3) {
-            ForEach(Array(levels.enumerated()), id: \.offset) { _, l in
-                Capsule().fill(Theme.text).frame(width: 3, height: max(3, 28 * l))
-            }
-        }
-        .frame(height: 30)
-        .animation(.linear(duration: 0.08), value: levels)
-        .accessibilityHidden(true)
-    }
-}

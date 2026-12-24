@@ -11,5 +11,3 @@ export interface Place {
 export function page(p: Place): string {
   return p.target.kind === "pull" ? `${p.base}/pr/${p.target.repo}/${p.target.number}` : `${p.base}/changes`;
 }
-
-export const filePage = (p: Place, path: string) => `${page(p)}/files/${encodeURIComponent(path)}`;

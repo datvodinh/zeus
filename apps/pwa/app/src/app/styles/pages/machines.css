@@ -1,0 +1,175 @@
+.tabbody > .tiles {
+  padding: 0 16px;
+}
+[data-desk] .tabbody > .tiles {
+  padding: 4px 24px 0;
+}
+.over-list {
+  padding: 0 16px 14px;
+}
+[data-desk] .over-list {
+  max-width: 304px;
+  padding: 0 24px 14px;
+}
+.col.over-list {
+  gap: 12px;
+  padding: 0 16px;
+}
+.tile .pv > .face {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: auto;
+  height: 88%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.tile.off .pv > .face {
+  opacity: 0.85;
+}
+.center-text {
+  padding: 0 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+[data-desk] .sheet .center-text {
+  text-align: left;
+}
+.bigmark {
+  display: grid;
+  place-items: center;
+  padding: 14px 0 18px;
+}
+.mark {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+.bigmark > .mark {
+  width: 64px;
+  height: 64px;
+}
+[data-desk] .mark {
+  width: 20px;
+  height: 20px;
+}
+[data-desk] .bigmark {
+  padding: 8px 0 14px;
+}
+[data-desk] .bigmark > .mark {
+  width: 52px;
+  height: 52px;
+}
+.k-host {
+  cursor: grab;
+  transition: opacity var(--fade);
+}
+.k-host[data-held] {
+  opacity: 0.45;
+}
+.k-host > .ib {
+  margin: -6px -10px -6px 0;
+  color: var(--t3);
+}
+.k-host > .ib + .ib {
+  margin-left: -8px;
+}
+.k-value > input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+}
+.k-value > .ib {
+  margin: -6px -10px -6px 0;
+  color: var(--t3);
+}
+
+.joins,
+.stepin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stepin {
+  animation: come-tab var(--settle);
+}
+.joins > .cmd.tall {
+  min-height: 74px;
+  padding: 16px 18px;
+}
+.sheet .joins > .q {
+  padding: 6px 20px 8px;
+}
+.joins > .code-big {
+  margin: 0;
+  padding: 26px 10px;
+}
+.told-by {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 14px 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+.told-by > .face + .t-name {
+  margin-top: 10px;
+}
+.told-by > .btn {
+  margin-top: 12px;
+}
+.hints {
+  display: grid;
+  gap: 8px;
+  padding: 2px 6px 0;
+  list-style: none;
+}
+.waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 8px 0;
+  text-align: center;
+}
+.foot > .waiting {
+  padding: 0 0 2px;
+}
+[data-desk] .joins,
+[data-desk] .stepin {
+  gap: 10px;
+}
+[data-desk] .joins > .cmd.tall {
+  min-height: 62px;
+  padding: 12px 16px;
+}
+[data-desk] .joins > .code-big {
+  padding: 18px 10px;
+  font-size: 22px;
+  line-height: 28px;
+}
+[data-desk] .joins > .q {
+  padding: 0 0 2px;
+}
+[data-desk] .page .joins > .q {
+  padding: 0 14px;
+}
+[data-desk] :is(.sfoot, .foot) > .waiting {
+  order: -2;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0;
+  white-space: nowrap;
+  text-align: left;
+}
+[data-desk] :is(.sfoot, .foot):has(> .waiting.red) {
+  flex-wrap: wrap;
+}
+[data-desk] :is(.sfoot, .foot) > .waiting.red {
+  flex: 1 0 100%;
+  padding: 0 4px 6px;
+  white-space: normal;
+}
+[data-desk] :is(.sfoot, .foot) > .pair {
+  display: flex;
+}

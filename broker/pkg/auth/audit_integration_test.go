@@ -47,7 +47,8 @@ func (h *heard) want(t *testing.T, what string, want ...string) {
 }
 
 // Every way of signing in tells OnSignIn, for the workspace's audit: a session that starts, a first factor that
-// still owes the passkey, a refusal for a known person, step-up and sign-out. A try for nobody known tells nothing.
+// still owes the passkey, a refusal for a known person, an added passkey, step-up and sign-out. A try for nobody
+// known tells nothing.
 func TestOnSignInHearsEverySignIn(t *testing.T) {
 	t.Parallel()
 	l := newLive(t, nil)
@@ -55,6 +56,9 @@ func TestOnSignInHearsEverySignIn(t *testing.T) {
 	pk, session, codes := l.owner(t)
 	ada := pk.userID
 	h.want(t, "registering the first passkey", "auth.sign_in passkey "+ada)
+
+	wantStatus(t, l.register(t, newPasskey(t), nil, session), http.StatusOK)
+	h.want(t, "one more passkey where you are signed in", "auth.passkey_added passkey "+ada)
 
 	wantStatus(t, l.login(t, pk), http.StatusOK)
 	h.want(t, "a passkey sign-in", "auth.sign_in passkey "+ada)

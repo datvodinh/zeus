@@ -1,8 +1,8 @@
-// On a phone the editor stands alone: no Trees or Thread panel, the page is VS Code.
+// On a phone the editor stands alone: no list of trees or thread beside it, the page is VS Code.
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test, threadMenu } from "../../support/stack.ts";
 
-test("the editor alone at a phone's width, from the thread's ··· menu", async ({ app, broker }) => {
+test("the editor alone at a phone's width, from the thread's menu", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.editorMachine("dev-box", worker);

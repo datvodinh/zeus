@@ -12,7 +12,6 @@ lanes_of() {
     docs/engineering/formal/*.md) ;;
     docs/engineering/formal/*|tools/formal/*) row="formal" ;;
     *.md) ;;
-    design/boards/*) ;;
     proto/*|mise.toml) row="$all" ;;
     # What the generators write from it has rows of its own below.
     design/*) row="proto ts apple" ;;

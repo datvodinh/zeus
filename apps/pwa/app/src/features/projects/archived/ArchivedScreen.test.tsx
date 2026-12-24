@@ -1,7 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { ContextMenuHost } from "../../../components/menu/ContextMenu.tsx";
 import { closeMenu } from "../../../components/menu/menu.ts";
 import { FakeClient } from "../../../test/fakeClient.ts";
 import { project, renderScreen } from "../../../test/render.tsx";
@@ -29,13 +28,7 @@ const test1 = project({
 function show(client = new FakeClient()) {
   client.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "linux-01" })] });
   const reload = vi.fn();
-  renderScreen(
-    <>
-      <ArchivedScreen />
-      <ContextMenuHost />
-    </>,
-    { client, archived: [test1, old], reloadProjects: reload },
-  );
+  renderScreen(<ArchivedScreen />, { client, archived: [test1, old], reloadProjects: reload });
   return { client, reload };
 }
 

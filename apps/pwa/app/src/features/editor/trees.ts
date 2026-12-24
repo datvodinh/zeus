@@ -13,7 +13,7 @@ export interface Tree {
 }
 
 /** What the project's chat says of a thread now. */
-export interface LiveThread {
+interface LiveThread {
   id: string;
   title: string;
   state: string;

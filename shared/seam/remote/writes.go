@@ -46,7 +46,7 @@ func (s *Server) pushPermit(ctx context.Context, host, to, repo string, refs []s
 	case s.Permits == nil:
 		return "", wire.Errf("unavailable", "this broker has no gate for pushes")
 	case to == "":
-		return "", wire.Errf("forbidden", "a permit to push is given only to a computer")
+		return "", wire.Errf("forbidden", "a permit to push is given only to a machine")
 	case strings.Count(repo, "/") != 1 || len(refs) == 0:
 		return "", wire.Errf("bad_request", "a permit names a repository (owner/name) and its branches")
 	}
@@ -66,7 +66,7 @@ func (s *Server) pushPermit(ctx context.Context, host, to, repo string, refs []s
 func stateOnly(changes []seam.FileChange) error {
 	for _, c := range changes {
 		if p := path.Clean(c.Path); p != c.Path || !strings.HasPrefix(p, stategit.Folder+"/") {
-			return wire.Errf("forbidden", "a project's computer commits only under %s/: %q", stategit.Folder, c.Path)
+			return wire.Errf("forbidden", "a project's machine commits only under %s/: %q", stategit.Folder, c.Path)
 		}
 	}
 	return nil

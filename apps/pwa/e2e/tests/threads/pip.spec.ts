@@ -1,7 +1,7 @@
 import { coordinator, screenWorker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
-test("leaving a working thread with its screen open floats it; a drag settles it in a corner; a click opens the thread", async ({
+test("leaving a screen an agent works on floats it; a drag settles it in a corner; a click opens the thread", async ({
   app,
   broker,
 }) => {
@@ -11,18 +11,18 @@ test("leaving a working thread with its screen open floats it; a drag settles it
   await startThread(app, broker, p, "start: screen check");
   const thread = new URL(app.url()).pathname;
   const strip = app.getByTestId("pane").getByTestId("screen-strip");
-  await expect(strip.getByTestId("live-screen").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, {
-    timeout: 60_000,
-  });
+  await expect(strip.locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, { timeout: 60_000 });
   await strip.getByTestId("screen-open").click();
+  const page = app.getByTestId("desktop-page");
+  await expect(page.locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
 
-  // Leaving the thread for the Inbox floats its screen in the top right corner, 306 wide as the Mac's tile.
-  await app.getByTestId("sidebar").getByText("Inbox").click();
+  // Leaving it for the Inbox floats the screen in the top right corner.
+  await app.getByTestId("show-sidebar").click();
+  await app.getByTestId("side-inbox").click();
   const pip = app.getByTestId("pip");
   await expect(pip).toHaveAttribute("data-corner", "tr");
-  await expect(pip.getByTestId("live-screen").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect(pip.locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
   await expect(pip).toContainText("Typing");
-  expect((await pip.boundingBox())?.width).toBe(306);
 
   // A drag towards the bottom left settles it there.
   const box = (await pip.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };

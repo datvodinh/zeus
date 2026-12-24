@@ -133,7 +133,7 @@ func TestARunThatCannotStartIsReportedAsFailed(t *testing.T) {
 	}{
 		{"a harness this daemon does not know", "nope", false, leaseOf(nil), "could not start nope: "},
 		{"a lease the broker refuses", "script", false, refuse, "could not start script: forbidden: no lease for you"},
-		{"a sandbox this computer cannot make", "script", true, leaseOf(nil), "could not start script: this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)"},
+		{"a sandbox this computer cannot make", "script", true, leaseOf(nil), "could not start script: this machine cannot run scripts in a sandbox (bubblewrap is missing or blocked)"},
 	}
 	for i, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

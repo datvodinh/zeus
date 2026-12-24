@@ -1,48 +1,42 @@
 import XCTest
 
-/// Machines › Agents on iPhone: each harness says which workers it is signed in on, nothing signs in or out from the
+/// Machines › Agents on iPhone: each agent says which machines it is signed in on, nothing signs in or out from the
 /// app, and its model comes from the list its CLI gives.
-final class AgentSignInTests: ShotCase {
-    private func harnessRow(_ h: String) -> XCUIElement { el("harness-row-\(h)") }
+final class AgentSignInTests: AppCase {
+    private func agent(_ name: String) -> XCUIElement {
+        all("agent-row").matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
 
-    func testAgentsSayWhereTheyAreSignedInAndPickAModelFromTheCLIsList() async throws {
+    func testAgentsSayWhereTheyAreSignedInAndTheirModelIsFromTheCLIsList() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await launch()
         openMachines("agents")
-        see(el("harness-list"))
-        XCTAssertFalse(el("add-agent").exists)
-        for h in ["claude-code", "codex", "opencode", "grok-build", "gemini-cli", "computer-use"] { see(harnessRow(h)) }
-        // No worker yet, so no worker says Codex is signed in.
-        XCTAssertTrue(harnessRow("codex").label.contains("Not signed in on any worker yet"), harnessRow("codex").label)
-        shot("Agents")
+        for name in ["Claude Code", "Codex", "Gemini CLI", "OpenCode", "Grok Build"] { see(agent(name)) }
+        XCTAssertTrue(agent("Codex").label.contains("Not on a machine yet"), agent("Codex").label)
 
-        // The page of one harness: where it is signed in, and no way to sign in or out from here.
         try await broker.machine("linux-02", harnesses: ["claude-code", "codex", "opencode", "computer-use"])
-        // On iPhone a signed-in agent's card moves up to Ready: tap it once it has.
-        try await eventually("Codex says it is signed in on linux-02", 60) { self.harnessRow("codex").label.contains("Signed in on linux-02") }
-        harnessRow("codex").tap()
-        see(el("agent-signed-in"))
-        XCTAssertTrue(el("agent-signed-in").label.localizedCaseInsensitiveContains("signed in"), el("agent-signed-in").label)
-        XCTAssertFalse(el("sign-in").exists)
-        XCTAssertFalse(el("sign-out-harness").exists)
-        shot("Harness")
+        try await eventually("Codex is on linux-02; it says \(agent("Codex").label)", 60) { self.agent("Codex").label.contains("On linux-02") }
+        agent("Codex").tap()
+        see(el("agent-detail"))
+        let there = all("agent-machine").matching(NSPredicate(format: "label CONTAINS %@", "linux-02")).firstMatch
+        see(there)
+        XCTAssertFalse(el("agent-sign-in").exists)
 
         // The model list is what Codex's model/list says, Default first.
-        tap("harness-model")
-        let small = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'model-row' AND label CONTAINS 'Fake Small'")).firstMatch
-        see(small, 60)
-        see(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'model-row' AND label BEGINSWITH 'Default'")).firstMatch)
-        shot("ModelPicker")
-        small.tap()
+        tap("agent-model")
+        let models = all("model-row")
+        see(models.matching(NSPredicate(format: "label BEGINSWITH %@", "Fake Small")).firstMatch, 60)
+        XCTAssertTrue(models.firstMatch.label.hasPrefix("Default"), models.firstMatch.label)
+        models.matching(NSPredicate(format: "label BEGINSWITH %@", "Fake Small")).firstMatch.tap()
         try await eventually("Codex starts on the picked model") {
             let a = ((try await broker.do(["agentList": [:]])["agents"] as? JSON)?["agents"] as? [JSON]) ?? []
             return a.contains { $0["harness"] as? String == "codex" && $0["model"] as? String == "fake-codex-small" }
         }
-        see(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'harness-model' AND label CONTAINS 'Fake Small'")).firstMatch)
+        see(all("agent-model").matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Fake Small", "Fake Small")).firstMatch)
     }
 
-    /// The page stays open while the worker signs in: `Client.workers` reads `machine.list` again on the worker's
+    /// The page stays open while the machine signs in: `Client.workers` reads `machine.list` again on the machine's
     /// `computer.updated`, so the row changes without leaving the page.
     func testASignInShowsWhileThePageIsOpen() async throws {
         try XCTSkipIf(wide)
@@ -50,34 +44,36 @@ final class AgentSignInTests: ShotCase {
         try await broker.machine("linux-08", harnesses: ["claude-code", "codex"], extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
         try await launch()
         openMachines("agents")
-        see(harnessRow("codex"))
-        try await eventually("Codex is not signed in on linux-08", 90) { !self.harnessRow("codex").label.contains("linux-08") }
-        // The fake Codex takes this file as the device sign-in finished on the worker.
+        try await eventually("Codex is signed out; it says \(agent("Codex").label)", 90) { self.agent("Codex").label.contains("Not signed in") }
+        agent("Codex").tap()
+        tap("agent-sign-in")
+        see(el("sign-in-sheet"))
+        see(text("codex login"))
+        leave()
+        // The fake Codex takes this file as the device sign-in finished on the machine.
         try await broker.touch("linux-08", "codex-device-ok")
-        try await eventually("the open page says Codex is signed in on linux-08", 90) {
-            self.harnessRow("codex").label.contains("Signed in on linux-08")
-        }
-        see(el("harness-list"))
+        see(all("agent-machine").matching(NSPredicate(format: "label CONTAINS %@", "linux-08")).firstMatch, 90)
+        XCTAssertFalse(el("agent-sign-in").exists)
     }
 
-    /// A worker's page says which agents are signed in on it, as the worker found.
-    func testAMachinesSignedInGroup() async throws {
+    /// A machine's page says which agents are signed in on it, as the machine found.
+    func testAMachinesAgents() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await broker.machine("linux-02", harnesses: ["claude-code", "codex"])
         try await launch()
         openMachines()
         tap("machine-card")
-        machineMenu("machine-details")
-        see(el("machine-signins"), 90)
-        try await eventually("Codex says its subscription") { self.el("signin-codex").label.contains("Subscription") }
-        XCTAssertFalse(el("sign-in").exists, "nothing signs in from the app")
-        shot("MachineSignedIn")
+        tap("machine-agents")
+        see(el("machine-signins"))
+        try await eventually("Codex is signed in; it says \(el("signin-codex").label)", 90) {
+            self.el("signin-codex").label.contains("Signed in")
+        }
     }
 
-    /// A thread that waits for a worker's sign-in offers Open Sign In; it opens the sign-in, and the thread goes on once
-    /// the worker is signed in.
-    func testOpenSignInOnAWaitingThread() async throws {
+    /// A thread that waits for a machine's sign-in offers Sign In; it opens the sign-in in the Inbox, and nothing waits
+    /// once the machine is signed in.
+    func testSignInOnAWaitingThread() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Codex web")
         try await broker.coordinator(Self.codexCoordinator)
@@ -86,8 +82,9 @@ final class AgentSignInTests: ShotCase {
         try await launch()
         openChat("Codex web")
         send("start: codex build")
+        openThread(threadLink())
         see(el("open-sign-in"), 90)
-        el("open-sign-in").tap()
+        tap("open-sign-in")
         see(el("open-login"))
         see(text("linux-08"))
         try await broker.touch("linux-08", "codex-device-ok")

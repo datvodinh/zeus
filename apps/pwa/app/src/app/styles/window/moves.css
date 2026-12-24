@@ -1,0 +1,187 @@
+:root {
+  --way: 1;
+}
+[data-desk] .stage .page > .scroll,
+[data-desk] .stage .page > .dockwrap {
+  animation: come-y var(--settle);
+}
+[data-desk] .stage .tbar > .ttl {
+  animation: title-in var(--fade);
+}
+[data-desk] .pane .page > .scroll,
+[data-desk] .pane .page > .foot {
+  animation: come-x var(--settle);
+}
+[data-desk] .tabbody {
+  animation: come-tab var(--settle);
+}
+.window[data-moving] .pane .page > * {
+  animation: none;
+}
+@keyframes come-y {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--way) * 10px));
+  }
+}
+@keyframes come-x {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--deep, 0) * 24px));
+  }
+}
+@keyframes come-tab {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--turn, 0) * 28px));
+  }
+}
+@keyframes title-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 699.98px) {
+  html:not([data-ripple]) .phone > main > .page:not([inert]) {
+    view-transition-name: page;
+  }
+  html:not([data-ripple]) .phone .page:not([inert]) > .nav > :first-child:not(.void) {
+    view-transition-name: nav-left;
+  }
+  html:not([data-ripple]) .phone .page:not([inert]) > .nav > .mid > * {
+    view-transition-name: nav-mid;
+  }
+  html:not([data-ripple]) .phone .page:not([inert]) > .nav > .right {
+    view-transition-name: nav-right;
+  }
+  html:not([data-ripple]) .phone .bar > .tabs,
+  html:not([data-ripple]) .phone .page:not([inert]) > .seg.low,
+  html:not([data-ripple]) .phone .page:not([inert]) > .dockwrap {
+    view-transition-name: low;
+  }
+  html:not([data-ripple]) .phone .bar > .find {
+    view-transition-name: find;
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+}
+::view-transition-group(*) {
+  animation-duration: calc(var(--native-motion-travel) * var(--pace));
+  animation-timing-function: var(--ease-travel);
+}
+::view-transition-group(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(page) {
+  z-index: 1;
+}
+::view-transition-group(nav-left),
+::view-transition-group(nav-mid),
+::view-transition-group(nav-right),
+::view-transition-group(low),
+::view-transition-group(find) {
+  z-index: 5;
+}
+::view-transition-old(nav-left),
+::view-transition-old(nav-mid),
+::view-transition-old(nav-right),
+::view-transition-old(low),
+::view-transition-old(find) {
+  height: 100%;
+  object-fit: none;
+  animation: part-out calc(var(--native-motion-travel) * var(--pace) * 0.45) ease-out both;
+}
+::view-transition-new(nav-left),
+::view-transition-new(nav-mid),
+::view-transition-new(nav-right),
+::view-transition-new(low),
+::view-transition-new(find) {
+  height: 100%;
+  object-fit: none;
+  animation: part-in calc(var(--native-motion-travel) * var(--pace) * 0.5)
+    calc(var(--native-motion-travel) * var(--pace) * 0.2) ease-out both;
+}
+html[data-nav="push"]::view-transition-new(page) {
+  z-index: 1;
+  animation: page-in var(--travel) both;
+}
+html[data-nav="push"]::view-transition-old(page) {
+  animation: page-under var(--travel) both;
+}
+html[data-nav="pop"]::view-transition-old(page) {
+  z-index: 1;
+  animation: page-out var(--travel) both;
+}
+html[data-nav="pop"]::view-transition-new(page) {
+  animation: page-back var(--travel) both;
+}
+@keyframes part-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes part-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-under {
+  to {
+    opacity: 0.4;
+    transform: translateX(-28%);
+  }
+}
+@keyframes page-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-back {
+  from {
+    opacity: 0.4;
+    transform: translateX(-28%);
+  }
+}
+html[data-ripple]::view-transition-old(root) {
+  display: block;
+  animation: none;
+}
+html[data-ripple]::view-transition-new(root) {
+  animation: ripple var(--travel) both;
+}
+@keyframes ripple {
+  from {
+    clip-path: circle(0 at var(--rx) var(--ry));
+  }
+  to {
+    clip-path: circle(var(--rr) at var(--rx) var(--ry));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .window {
+    transition: none;
+  }
+  html[data-nav]::view-transition-old(page) {
+    animation-name: part-out;
+  }
+  html[data-nav]::view-transition-new(page) {
+    animation-name: part-in;
+  }
+}

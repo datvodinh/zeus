@@ -27,8 +27,9 @@ flowchart LR
   int -->|"integration.propose, merged by you (pr.merge)"| def
 ```
 
-A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
-both open one page (contract 21). Code: `project/forge/`, requests in `project/side/git.go`.
+A pull request is a link in the sentence that names it and a row under the message, a thread's unpushed work is a card
+under its last message, and both open one page (contract 21). Code: `project/forge/`, requests in
+`project/side/git.go`.
 
 - **Naming.** Agents write `[#142](pr:<owner>/<repo>#142)` (their briefs say so); an address on the code host counts
   too. Before an agent's message is stored, a link to a pull request that is not the project's own becomes a plain link
@@ -44,7 +45,7 @@ both open one page (contract 21). Code: `project/forge/`, requests in `project/s
   line end) and `pr.checks` the checks; neither is stored.
 - **Integration.** `integration.get` says how many commits the integration branch is ahead of the default branch and
   which pull request between them is open; `integration.propose` opens it ("Integration into main"), or answers the
-  open one. The web app shows both on the coordinator's page and opens the pull request's page to merge it.
+  open one. The apps show both under Runs on in the project's settings and open the pull request's page to merge it.
 - **Merge.** `pr.merge {head_sha}` is an app request only, and the only way into the default branch. The broker asks GitHub first and refuses with a reason when
   the pull request is not open (`not_open`), a check failed or runs (`checks_failed`, `checks_running`), the head is not
   the one you looked at (`head_moved`), or GitHub says no (`blocked`). With checks `unknown` GitHub's own branch rules

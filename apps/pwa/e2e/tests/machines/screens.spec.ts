@@ -20,7 +20,7 @@ function sent(page: Page): Req[] {
 const watches = (reqs: Req[], desktop: string) =>
   reqs.map((r) => r.screenWatch).filter((w) => w?.desktop === desktop);
 
-test("a computer's Screen grid: the real screen's tile, its page, Open, Control and Hand Back, one watch per desktop", async ({
+test("a machine's own screen: Open Screen, Open, Take Control and Hand Back, watched only while it is open", async ({
   app,
   broker,
 }) => {
@@ -32,26 +32,21 @@ test("a computer's Screen grid: the real screen's tile, its page, Open, Control 
   await broker.do({ machineDecide: { machine: id, decision: "update", harnesses: [], hostScreen: true } });
   const reqs = sent(app);
   await app.goto(`${broker.url}/machines/${id}`);
-
-  const grid = app.getByTestId("desktops");
-  await expect(grid.getByText("Screen", { exact: true })).toBeVisible();
-  const tile = grid.getByTestId("desktop-host");
-  await expect(tile).toContainText("Real screen");
-  await expect(tile.getByTestId("desktop-status")).toHaveText("Off");
-  await tile.click();
+  await app.getByTestId("machine-screen").click();
 
   await expect(app).toHaveURL(new RegExp(`/machines/${id}/desktops/${encodeURIComponent(desk)}$`));
-  await expect(app.getByTestId("desktop-driver")).toHaveText("Off · desk");
-  await app.getByTestId("desktop-open").click();
-  await expect(app.getByTestId("desktop-driver")).toHaveText("Nobody · ready · desk", { timeout: 60_000 });
-  await expect(app.getByTestId("live-screen").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, {
-    timeout: 30_000,
-  });
+  const page = app.getByTestId("desktop-page");
+  await expect(page.getByTestId("title")).toHaveText("desk");
+  await expect(page.locator(".ts")).toHaveText("Off");
+  await page.getByTestId("desktop-open").click();
+  await expect(page.locator(".ts")).toHaveText("Free", { timeout: 60_000 });
+  const screen = page.getByTestId("live-screen");
+  await expect(screen.locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, { timeout: 30_000 });
   expect(watches(reqs, desk).some((w) => w?.on && w.frames)).toBe(true);
 
-  await app.getByTestId("desktop-control").click();
+  await page.getByTestId("desktop-control").click();
   await expect(app).toHaveURL(/\/control$/);
-  const screen = app.getByTestId("live-screen");
+  await expect(page.getByTestId("control-status")).toHaveText("You have control");
   await expect(screen).toHaveClass(/drive/);
   await screen.click({ position: { x: 200, y: 150 } });
   await app.keyboard.type("hi");
@@ -60,23 +55,20 @@ test("a computer's Screen grid: the real screen's tile, its page, Open, Control 
     .toEqual(expect.arrayContaining(["click", "type"]));
   expect(reqs.some((r) => r.screenControl?.desktop === desk && r.screenControl.takeOver)).toBe(true);
 
-  await app.getByTestId("hand-back").click();
+  await page.getByTestId("hand-back").click();
   await expect(app).toHaveURL(new RegExp(`/desktops/${encodeURIComponent(desk)}$`));
   await expect
     .poll(() => reqs.some((r) => r.screenControl?.desktop === desk && !r.screenControl.takeOver))
     .toBe(true);
-  await expect(app.getByTestId("desktop-driver")).toHaveText("Nobody · ready · desk");
+  await expect(page.locator(".ts")).toHaveText("Free");
 
-  // Back on the grid, the tile shows a live thumbnail: the full view steps down to one thumbnail watch.
-  await app.getByRole("button", { name: "desk", exact: true }).click();
-  await expect(tile.getByTestId("desktop-thumb").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, {
-    timeout: 30_000,
-  });
-  await expect(tile.getByTestId("desktop-status")).toHaveText("Nobody · ready");
-  await expect.poll(() => watches(reqs, desk).filter((w) => w?.on && w.thumb).length).toBe(1);
+  // Left for the machine's page, only its tile's small picture is still asked for.
+  await page.getByTestId("back").click();
+  await expect(app).toHaveURL(new RegExp(`/machines/${id}$`));
+  await expect.poll(() => watches(reqs, desk).at(-1)).toMatchObject({ on: true, thumb: true });
 });
 
-test("an agent's desktop: who drives it and its steps, only watched: no Control, and Open Thread", async ({
+test("an agent's screen is only watched: its thread's title, no control, and Open Thread", async ({
   app,
   broker,
 }) => {
@@ -86,24 +78,22 @@ test("an agent's desktop: who drives it and its steps, only watched: no Control,
   await startThread(app, broker, p, "start: screen check");
   const thread = new URL(app.url()).pathname.split("/").pop() ?? "";
 
+  // The machine's page lists the thread, and its screen opens from there.
   await app.goto(`${broker.url}/machines/${id}`);
-  const tile = app.getByTestId(`desktop-${thread}`);
-  await expect(tile.getByTestId("desktop-status")).toHaveText(/driving$/, { timeout: 60_000 });
-  await expect(tile.getByTestId("desktop-thumb").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, {
+  await expect(app.getByTestId("machine-threads")).toContainText("start: screen check");
+  await app.getByTestId("machine-screen").click();
+  const page = app.getByTestId("desktop-page");
+  await expect(page.locator(".ts")).toHaveText("start: screen check", { timeout: 60_000 });
+  await expect(page.getByTestId("live-screen").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, {
     timeout: 30_000,
   });
-  await tile.click();
-
-  await expect(app.getByTestId("desktop-driver")).toContainText("driving · mac-studio");
-  await expect(app.getByTestId("desktop-steps")).toBeVisible();
-  await expect(app.getByTestId("open-thread")).toBeVisible();
-  await expect(app.getByTestId("desktop-control")).toHaveCount(0);
-  await expect(app.getByTestId("desktop-open")).toHaveCount(0);
-  await app.getByTestId("open-thread").click();
+  await expect(page.getByTestId("desktop-control")).toHaveCount(0);
+  await expect(page.getByTestId("desktop-open")).toHaveCount(0);
+  await page.getByTestId("desktop-thread").click();
   await expect(app).toHaveURL(new RegExp(`/t/${thread}$`));
 });
 
-test("Show Real Screen asks for your passkey, then the real screen's tile unlocks and you can control it", async ({
+test("Control its screen asks for your passkey, then you can open the screen and take it", async ({
   page,
   context,
   newBroker,
@@ -111,49 +101,43 @@ test("Show Real Screen asks for your passkey, then the real screen's tile unlock
   const b = await newBroker();
   await virtualPasskey(page);
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
-  await page.getByTestId("welcome").getByRole("button", { name: "Create a Passkey" }).click();
-  await page.getByTestId("codes-continue").click();
+  await page.getByTestId("claim-passkey").click();
+  await page.getByTestId("codes-saved").click();
   await b.adopt(context);
   await b.project("Desk");
   const id = await b.screenMachine("desk");
   await page.goto(`${b.url}/machines/${id}`);
 
-  const host = page.getByTestId("desktop-host");
-  await expect(host.getByTestId("desktop-status")).toHaveText("Off");
   const group = page.getByTestId("real-screen");
-  const agents = group.getByRole("switch", { name: "Let Agents Use It" });
+  const own = group.getByRole("switch", { name: "Control its screen" });
+  const agents = group.getByRole("switch", { name: "Agents use it too" });
   await expect(agents).toBeDisabled();
 
-  // Cancel changes nothing.
-  await group.getByRole("switch", { name: "Show Real Screen" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Turn on the real screen of desk?");
-  await page.getByTestId("host-cancel").click();
+  // Closing the sheet changes nothing.
+  await own.click();
+  await expect(page.getByTestId("host-sheet")).toContainText("Open and control its screen from here?");
+  await page.getByTestId("sheet-close").click();
   await expect(page.getByTestId("host-sheet")).toHaveCount(0);
-  await expect(group.getByRole("switch", { name: "Show Real Screen" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  await expect(own).toHaveAttribute("aria-checked", "false");
 
-  await group.getByRole("switch", { name: "Show Real Screen" }).click();
+  await own.click();
   const stepped = page.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
   await page.getByTestId("host-continue").click();
   await stepped;
   await expect(page.getByTestId("host-sheet")).toHaveCount(0);
-  await expect(group.getByRole("switch", { name: "Show Real Screen" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  await expect(own).toHaveAttribute("aria-checked", "true");
   await expect(agents).toBeEnabled();
 
-  await host.click();
-  await page.getByTestId("desktop-open").click();
-  await expect(page.getByTestId("desktop-driver")).toHaveText("Nobody · ready · desk", { timeout: 60_000 });
-  await page.getByTestId("desktop-control").click();
+  await page.getByTestId("machine-screen").click();
+  const screen = page.getByTestId("desktop-page");
+  await screen.getByTestId("desktop-open").click();
+  await expect(screen.locator(".ts")).toHaveText("Free", { timeout: 60_000 });
+  await screen.getByTestId("desktop-control").click();
   await expect(page).toHaveURL(/\/control$/);
-  await expect(page.getByTestId("live-screen")).toHaveClass(/drive/);
-  await expect(page.getByTestId("live-screen").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, {
+  await expect(screen.getByTestId("live-screen")).toHaveClass(/drive/);
+  await expect(screen.getByTestId("live-screen").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/, {
     timeout: 30_000,
   });
-  await page.getByTestId("hand-back").click();
+  await screen.getByTestId("hand-back").click();
   await expect(page).toHaveURL(/\/desktops\/[^/]+$/);
 });

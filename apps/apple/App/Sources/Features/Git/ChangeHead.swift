@@ -1,124 +1,103 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The first lines of a pull request (its title, state and branches), or of a thread's work before it is one.
 struct ChangeHead: View {
     @Environment(Client.self) private var client
     let change: ChangeModel
+    let pull: PullVm?
+    let title: String
+    let justMerged: Bool
+    @State private var open: Bool?
+
+    private var checks: String {
+        guard let pull, pull.open, !change.denied else { return "" }
+        return ChangeWords.checks(pull.checks, change.checks.map(\.state))
+    }
+
+    private var said: String {
+        if let pull { return ChangeWords.pull(pull.number, into: pull.base, state: pull.state, justMerged: justMerged) }
+        guard let work = change.work else { return "" }
+        return ChangeWords.work(
+            on: work.branch, pushed: work.pushed, machine: work.machineName, online: work.machineOnline, asOfMs: work.asOfMs)
+    }
 
     var body: some View {
-        let pull = change.pull(client)
-        let id = change.thread(client)
-        let thread = id.isEmpty ? nil : client.thread(id).thread
-        VStack(alignment: .leading, spacing: 8) {
-            Text(pull?.title ?? thread?.title ?? "")
-                .font(.scaled(size: 24, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .lineLimit(3)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("change-title")
-            if let pull {
-                HStack(spacing: 8) {
-                    GitMark(state: pull.state, size: 18)
-                    Text(GitMark.word(pull.state)).fontWeight(.semibold).foregroundStyle(GitMark.color(pull.state))
-                        .accessibilityIdentifier("change-state")
-                    dot
-                    Text(verbatim: "#\(pull.number)").font(Theme.mono(17)).foregroundStyle(Theme.text2).fixedSize()
-                    if !pull.thread.isEmpty {
-                        dot
-                        ThreadTag(id: pull.thread, title: pull.threadTitle, thread: thread)
-                    }
-                }
-                .font(.scaled(size: 17))
-                .frame(minHeight: CGFloat(26).grown)
-                Text("\(pull.head) \(Text(verbatim: "\u{2192}").foregroundStyle(Theme.text3)) \(pull.base)")
-                    .font(Theme.mono(15))
-                    .foregroundStyle(Theme.text2)
-                    .accessibilityLabel("\(pull.head) into \(pull.base)")
-                    .accessibilityIdentifier("change-branch")
-            } else if let work = change.work {
-                WorkLines(work: work, thread: thread)
+        let checks = checks
+        let shown = !checks.isEmpty && !change.checks.isEmpty && (open ?? (pull?.checks == "failed"))
+        VStack(alignment: .leading, spacing: Kit.pick(12, pad: 10, mac: 10)) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(title)
+                    .words(.title)
+                    .foregroundStyle(Theme.text)
+                    .balanced()
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("change-title")
+                state(checks, shown)
             }
+            .padding(EdgeInsets(top: 4, leading: 2, bottom: 2, trailing: 2))
+            if shown { list.transition(.opacity) }
         }
-        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .region("change-head")
     }
 
-    private var dot: some View { Text(verbatim: "\u{00B7}").foregroundStyle(Theme.text3) }
-}
-
-/// Where a thread's work is: what the thread does, or the computer that is off and when it was saved; then its branch.
-private struct WorkLines: View {
-    let work: Protocol_V1_ChangedFiles
-    let thread: ThreadVm?
-
-    var body: some View {
-        let off = !work.machineOnline && !work.machineName.isEmpty
-        Group {
-            if off {
-                StatusWords(.offline, Text("\(work.machineName) is offline").font(.scaled(size: 17)))
-            } else if let thread {
-                HStack(spacing: 8) {
-                    ThreadIcon(live: thread.inTurn, size: ThreadIcon.label)
-                    state(thread).font(.scaled(size: 17)).foregroundStyle(Theme.text2)
+    private func state(_ checks: String, _ shown: Bool) -> some View {
+        let said = said
+        let draft = pull?.state == "draft"
+        let counted = change.files.count > 1
+        let files = counted ? "\(Fmt.count(change.files.count, "file")) \(change.counts(client))" : ""
+        let first = checks.isEmpty ? counted && !said.isEmpty && !said.hasSuffix(".") ? "." : "" : draft ? "," : ""
+        let says = draft ? checks.lowercased() : checks
+        return Wrap(spacing: Kit.pick(4, pad: 4, mac: 3), lines: 0) {
+            if !said.isEmpty { Text(said + first).words(.sub) }
+            if !says.isEmpty {
+                if change.checks.isEmpty {
+                    Text(says + (counted ? "." : "")).words(.sub).accessibilityIdentifier("checks-row")
+                } else {
+                    Button {
+                        withAnimation(.settle) { open = !shown }
+                    } label: {
+                        Text("\(Text(says).underline(color: Theme.text3))\(counted ? "." : "")").words(.sub).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.press)
+                    .accessibilityLabel(says)
+                    .accessibilityValue(shown ? "Shown" : "Hidden")
+                    .accessibilityIdentifier("checks-row")
                 }
             }
+            if counted { Text(files).words(.sub).monospacedDigit().accessibilityIdentifier("change-counts") }
         }
-        .frame(minHeight: CGFloat(26).grown)
-        .accessibilityElement(children: .combine)
+        .foregroundStyle(Theme.text2)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel([said + first, says, files].filter { !$0.isEmpty }.joined(separator: " "))
         .accessibilityIdentifier("change-state")
-        branch(off)
-            .font(.scaled(size: 15))
-            .foregroundStyle(Theme.text2)
-            .accessibilityIdentifier("change-branch")
     }
 
-    private func state(_ t: ThreadVm) -> Text {
-        let word =
-            switch t.state {
-            case "needs_you": "Needs you"
-            case "review_ready": "Ready for review"
-            case "done": "Done"
-            case "failed": "Failed"
-            case "paused": "Paused"
-            default: "Working"
-            }
-        return work.asOfMs > 0 ? Theme.timed("\(word) \u{00B7} \(Fmt.clock(work.asOfMs))", 17) : Text(word)
-    }
-
-    private func branch(_ off: Bool) -> Text {
-        let name = Text(verbatim: work.branch).font(Theme.mono(15))
-        if off, work.asOfMs > 0 { return Text("\(name) \(Theme.timed("\u{00B7} as of \(Fmt.clock(work.asOfMs))", 15))") }
-        return work.pushed ? name : Text("\(name) \u{00B7} not pushed yet")
+    private var list: some View {
+        let sorted = change.checks.enumerated().sorted { a, b in
+            (ChangeWords.rank(a.element.state), a.offset) < (ChangeWords.rank(b.element.state), b.offset)
+        }
+        return Rows {
+            ForEach(sorted, id: \.offset) { _, check in CheckRow(check: check) }
+        }
+        .region("checks")
     }
 }
 
-/// A thread's tag outside a sentence: its glyph and name in the 26 tall capsule. Opens the thread.
-struct ThreadTag: View {
-    @Environment(Nav.self) private var nav
-    let id: String
-    let title: String
-    let thread: ThreadVm?
+private struct CheckRow: View {
+    @Environment(\.openURL) private var openURL
+    let check: Protocol_V1_CheckRun
 
     var body: some View {
-        Button {
-            nav.returnToThread(id)
-        } label: {
-            HStack(spacing: 6) {
-                if let thread { ThreadIcon(live: thread.inTurn, size: ThreadIcon.label) }
-                Text(title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-            }
-            .padding(.leading, 5)
-            .padding(.trailing, 10)
-            .frame(height: CGFloat(26).grown)
-            .background(Capsule().fill(Theme.bg))
-            .overlay(Capsule().strokeBorder(Theme.sep, lineWidth: 1))
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("change-thread")
+        let url = check.url.isEmpty ? nil : URL(string: check.url)
+        Cell(
+            check.name, value: check.detail.isEmpty ? ChangeWords.check(check.state) : check.detail, chevron: url != nil,
+            action: url.map { url in { openURL(url) } }
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("check")
     }
 }

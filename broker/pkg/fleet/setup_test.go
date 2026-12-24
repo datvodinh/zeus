@@ -34,7 +34,7 @@ func TestMachineViewCarriesItsSetupList(t *testing.T) {
 	inst := installs(InstallConfig{PublicURL: "https://app.example.com/"})
 	s := NewMachines(nil, nil, nil, online, nil, inst, viewHost{})
 	said := []*pb.SetupItem{
-		{Key: "service", Title: "It won't come back after a reboot", Text: "Run this once on this computer to start it with your login:"},
+		{Key: "service", Title: "It won't come back after a reboot", Text: "Run this once on this machine to start it with your login:"},
 		{Key: "autologin", Title: "It waits for a login after a reboot", Text: "Turn on automatic login."},
 	}
 	for _, c := range []struct{ os, want string }{

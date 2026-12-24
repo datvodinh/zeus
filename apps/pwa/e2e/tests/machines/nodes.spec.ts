@@ -37,7 +37,7 @@ const worker = JSON.stringify({
   ],
 });
 
-test("capability node: a read runs on its own, a write asks, the node card and detail list its commands and calls", async ({
+test("a machine with commands: a read runs on its own, a write asks, its tile and page list its commands and calls", async ({
   app,
   broker,
 }) => {
@@ -51,36 +51,31 @@ test("capability node: a read runs on its own, a write asks, the node card and d
   await startThread(app, broker, p, "start: read orders");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Two failed orders.");
   await startThread(app, broker, p, "start: refund");
-  const panel = app.getByTestId("pane").getByTestId("question");
-  await expect(panel).toContainText("refund_order");
-  await panel.getByTestId("question-option").first().click();
+  await expect(app.getByTestId("question")).toContainText("refund_order");
+  await app.getByRole("button", { name: /^Allow/ }).click();
   await expect(app.getByTestId("agent-text").last()).toHaveText("Refunded.", { timeout: 30_000 });
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
 
-  // Machines: the node keeps a card with its command count and a Node pill instead of a screen.
-  await app.goto(`${broker.url}/workers`);
+  // Machines: its tile counts its commands.
+  await app.goto(`${broker.url}/machines`);
   const card = app.getByTestId("machine-card").filter({ hasText: "orders-db" });
-  await expect(card.getByTestId("node-face")).toHaveText("3 commands");
-  await expect(card).toContainText("Node");
-  await expect(card).toContainText("Idle");
+  await expect(card.getByTestId("machine-line")).toHaveText("3 commands");
   await card.click();
   await expect(app).toHaveURL(new RegExp(`/machines/${node}$`));
-  await expect(app.locator(".tbar").first()).toContainText("Node · Idle");
   const nd = app.getByTestId("node-detail");
   const cmds = nd.getByTestId("node-command");
   await expect(cmds).toHaveCount(3);
   await expect(cmds.nth(0)).toContainText("failed_orders(hours)");
-  await expect(cmds.nth(0)).toContainText("Read");
+  await expect(cmds.nth(0)).toContainText("Reads");
   await expect(cmds.nth(1)).toContainText("refund_order(order)");
-  await expect(cmds.nth(1)).toContainText("Write");
+  await expect(cmds.nth(1)).toContainText("Writes");
   const calls = nd.getByTestId("node-call");
   await expect(calls).toHaveCount(2, { timeout: 20_000 });
   await expect(calls.nth(0)).toContainText("start: refund");
-  await expect(calls.nth(0)).toContainText("Succeeded · 1 row");
+  await expect(calls.nth(0)).toContainText("1 row");
   await expect(calls.nth(1)).toContainText("start: read orders");
-  await expect(calls.nth(1)).toContainText("Succeeded · 2 rows");
-  await expect(nd).toContainText("All projects");
-  await expect(nd).not.toContainText("LIVE");
+  await expect(calls.nth(1)).toContainText("2 rows");
+  await expect(nd).toContainText("ProjectsAll");
   await calls.nth(1).click();
   await expect(app).toHaveURL(/\/t\//);
   await expect(app.getByTestId("agent-text").last()).toHaveText("Two failed orders.");

@@ -118,7 +118,7 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	}
 	prompt := from.Prompt
 	if prompt == "" {
-		prompt = t.Goal + "\n\nYou are continuing on another computer."
+		prompt = t.Goal + "\n\nYou are continuing on another machine."
 		if summary != "" {
 			prompt += " Where the last one stopped: " + summary
 		}
@@ -135,7 +135,7 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	}
 	toM, _ := s.q.GetMachine(ctx, pgval.Text(to.MachineID))
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "move:" + r.ID, Body: &pb.StreamEvent_RunMoved{RunMoved: &pb.RunMoved{From: RunPB(from, fromM.Name), To: RunPB(to, toM.Name), Reason: reason}}})
-	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Title + " moved to another computer, nothing lost"}}})
+	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Title + " moved to another machine, nothing lost"}}})
 }
 
 // Pickable are the agents you can put a thread on. The computer-use agent and a schedule's script are placed, never

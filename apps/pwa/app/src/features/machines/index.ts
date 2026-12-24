@@ -1,4 +1,4 @@
-// What the app shell may use from this feature. Everything else in the folder is private to it.
-
+export { AddMachineSheet } from "./AddMachineSheet.tsx";
 export { MachineEditorScreen } from "./MachineEditorScreen.tsx";
+export { MachineScreen } from "./MachineScreen.tsx";
 export { MachinesScreen } from "./MachinesScreen.tsx";

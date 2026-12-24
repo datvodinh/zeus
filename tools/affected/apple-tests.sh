@@ -13,8 +13,8 @@ also="Chat MessagesTests
 Inbox QuestionTests MachineAccessTests"
 
 # "<class> <file under Tests>" for every test class, as apple.yml's parts find them.
-index="$(cd "$tests" && grep -rnoE '^[[:space:]]*(final )?class [A-Za-z0-9]+: *(AppCase|ShotCase)' --include='*.swift' . |
-  sed -E 's|^\./([^:]+):[0-9]+:[[:space:]]*(final )?class ([A-Za-z0-9]+):.*|\3 \1|' | grep -vE '^(AppCase|ShotCase) ' | sort || true)"
+index="$(cd "$tests" && grep -rnoE '^[[:space:]]*(final )?class [A-Za-z0-9]+: *(AppCase|ShotCase|WorldCase)' --include='*.swift' . |
+  sed -E 's|^\./([^:]+):[0-9]+:[[:space:]]*(final )?class ([A-Za-z0-9]+):.*|\3 \1|' | grep -vE '^(AppCase|ShotCase|WorldCase) ' | sort || true)"
 
 if [ -n "$all" ]; then
   awk '{ print "AppUITests/" $1 }' <<< "$index" | sort

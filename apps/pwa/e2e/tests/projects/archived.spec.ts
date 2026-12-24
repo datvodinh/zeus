@@ -3,7 +3,7 @@ import { expect, test, virtualPasskey } from "../../support/stack.ts";
 type Listed = { projects: { projects?: { id: string }[] } };
 
 // Archived projects (contract 18): the sidebar ends with Archived and its count; the list unarchives a project, and
-// deletes one for good after the passkey. Every open page of a deleted project closes with the toast.
+// deletes one for good after the passkey. Every open page of a deleted project closes and says so.
 test("Archived counts the archived projects, Unarchive brings one back, and Delete asks for the passkey and the project is gone", async ({
   page,
   context,
@@ -13,8 +13,8 @@ test("Archived counts the archived projects, Unarchive brings one back, and Dele
   const broker = await newBroker();
   await virtualPasskey(app);
   await app.goto(`${broker.url}/#setup=${broker.setupToken}`);
-  await app.getByTestId("welcome").getByRole("button", { name: "Create a Passkey" }).click();
-  await app.getByTestId("codes-continue").click();
+  await app.getByTestId("claim-passkey").click();
+  await app.getByTestId("codes-saved").click();
   await broker.adopt(context);
   await broker.project("Billing web");
   const kept = await broker.project("Old landing");

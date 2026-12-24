@@ -150,23 +150,24 @@ uses the rows in four places:
 
 - **Placement.** Gemini CLI and the computer-use agent run only on a key, so they are placed only on a computer whose
   row for them says `yes` (a computer whose daemon sends no row for them is taken at its word). When only the key is
-  missing the thread pauses with "No worker has a Gemini key", fix "Set GEMINI_API_KEY in a worker's daemon
-  environment" (for computer use: "No worker has an Anthropic key", "Set ANTHROPIC_API_KEY in a worker's daemon
-  environment"). The other agents are placed whatever the row says: the run raises the device sign-in or fails in the
-  CLI's own words. A change in a computer's rows places paused threads again.
-- **Coordinator hosts.** `SettingsGet` sets `no_login` on a host when no approved computer that can host says `yes`
-  or `unknown` for its harness; a computer with no row counts as possible, and OpenCode's free models are never
-  flagged. The apps show "No worker is signed in to \<agent\>". Saving the hosts refuses none.
+  missing the thread pauses with "No machine has a Gemini key", fix "Set GEMINI_API_KEY where a machine's daemon runs"
+  (for computer use: "No machine has an Anthropic key", "Set ANTHROPIC_API_KEY where a machine's daemon runs"). The
+  other agents are placed whatever the row says: the run raises the device sign-in or fails in the CLI's own words. A
+  change in a computer's rows places paused threads again.
+- **Coordinator hosts.** `SettingsGet` sets `no_login` on a host when no approved computer that can host says `yes` or
+  `unknown` for its harness; a computer with no row counts as possible, and OpenCode's free models are never flagged.
+  The apps show "No machine is signed in" at that agent. Saving the hosts refuses none.
 - **Model lists.** The probe runs on a connected computer with the CLI, preferring one whose row says `yes`.
-- **The apps.** A worker's page lists its rows under Signed in, and Add an Agent and an agent's page say where it is
-  signed in ([apps.md](../apps.md)).
+- **The apps.** A machine's Agents list has each agent there with its plan or Sign In, and an agent's page says where
+  it is signed in ([apps.md](../apps.md#agents)).
 
 ### Usage meters
 
 Each adapter reports rate-limit samples (`UsageReport`). The meter is named by what the run was on, as its computer
 reports: `<harness>:subscription`, or `<harness>:api_key` when the daemon ran the agent on a key from its own
-environment. The broker keeps utilization, window, reset time and spend today for each, shown in Settings > Agents
-and, on the web, all together in Settings > Usage. Spend and the daily cap (`daily_spend_cap_usd`, default 20) apply
+environment. The broker keeps spend today and, for each limit the provider reports, how full it is and when it starts
+again (`Usage.windows`: this session and this week). An agent's page shows both limits, and the desk's list of agents
+what is left of them ([apps.md](../apps.md#agents)). Spend and the daily cap (`daily_spend_cap_usd`, default 20) apply
 only to `api_key` runs: over the cap, that agent is not placed on computers whose row says `api_key`. A meter lives
 where the project's records are, so usage of a project held on its computer does not reach the apps' `fleet` stream
 ([gaps.md](../../engineering/gaps.md)).
@@ -185,8 +186,8 @@ way round it is open today: a thread paused
 at a limit can be placed at once on another worker that runs the same agent on its own key, because that worker's
 meter is `<harness>:api_key` and has room ([gaps.md](../../engineering/gaps.md)).
 
-**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model capsule, a thread's
-Details; the coordinator's `set_thread_model` changes the model only):
+**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model in the message box, a
+thread's Details; the coordinator's `set_thread_model` changes the model only):
 
 - **A model on the same agent** must be one its CLI lists (on OpenCode also within the thread's provider). It goes to
   the live run and applies from its next turn. An empty model is the CLI's default, from the thread's next run.
@@ -216,9 +217,9 @@ sequenceDiagram
     end
 ```
 
-Both show as one quiet line in the conversation (`thread.model_changed`): "Model: Sonnet from now on", or "Now on Codex
-· gpt-6.2" when the agent changed. `thread.spawn` takes the same `harness` and `model` for a thread that starts on a
-chosen agent (the New thread page).
+Both show as one quiet line in the conversation (`thread.model_changed`): "Model: Sonnet from now on", or "Now on
+Codex · gpt-6.2" when the agent changed. `thread.spawn` takes the same `harness` and `model` for a thread that starts
+on a chosen agent (the New Thread page).
 
 ## Model lists
 
@@ -258,4 +259,4 @@ has no model set. A thread whose model its CLI stopped listing keeps it, but its
 3. Add it to `agents.KnownHarnesses` (`project/agents`) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
 4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the
    e2e test that drives it.
-5. Update this page, the contract's section 9, and Settings > Agents in every app.
+5. Update this page, the contract's section 9, and [Agents](../apps.md#agents) in every app.

@@ -1,136 +1,111 @@
 #if os(macOS)
     import AppKit
+    import AppRules
     import ClientKit
     import CoreFFI
     import DesignSystem
+    import Mochi
     import SwiftUI
 
-    /// In the menu bar (mac-spec, Menu bar and Dock): what needs you, answerable right there, then what is working with
-    /// its x/y and current step, and the way back to the window. This is the Mac's Follow on Lock Screen.
     struct MacMenuBar: View {
         @Environment(AppModel.self) private var model
         @Environment(Client.self) private var client
         @Environment(Nav.self) private var nav
         @Environment(\.openWindow) private var openWindow
 
-        static let product = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
-
         var body: some View {
-            let questions = client.inbox().questions
-            let working = model.allThreads().filter { $0.state == "working" }.sorted { $0.updatedMs > $1.updatedMs }
-            VStack(alignment: .leading, spacing: 0) {
-                if questions.isEmpty, working.isEmpty {
-                    VStack(spacing: 11) {
-                        Mochi(state: .idle, size: 126)
-                        Text("Nothing needs you").font(.mac(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+            let item = client.inbox().items.last
+            let busy = model.allThreads().filter { $0.phase() == .busy }.sorted { $0.updatedMs > $1.updatedMs }
+            VStack(spacing: 0) {
+                if let item { asks(item) }
+                if !busy.isEmpty {
+                    VStack(spacing: 0) { ForEach(busy.prefix(item == nil ? 5 : 3), id: \.id, content: row) }.padding(.top, item == nil ? 0 : 6)
+                }
+                if item == nil, busy.isEmpty {
+                    VStack(spacing: 4) {
+                        Face(mood: .sleep, size: 120, seat: .large)
+                        Text("Nothing needs you").words(.strong).foregroundStyle(Theme.text)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 22)
-                    .padding(.bottom, 14)
+                    .padding(.top, 8)
+                    .padding(.bottom, 18)
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("menubar-quiet")
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            if !questions.isEmpty {
-                                label("Needs you", questions.count)
-                                VStack(alignment: .leading, spacing: 16) { ForEach(questions, id: \.id) { question($0) } }
-                            }
-                            if !working.isEmpty {
-                                label("Working", working.count)
-                                VStack(alignment: .leading, spacing: 16) { ForEach(working) { row($0) } }
-                            }
-                        }
-                    }
-                    .scrollIndicators(.never)
-                    .frame(maxHeight: 520)
-                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Button {
-                    open()
+                    MacScenes.front(openWindow)
                 } label: {
                     HStack {
-                        Text("Open \(Self.product)").font(.mac(size: 16, weight: .medium)).foregroundStyle(Theme.text)
+                        Text("Open \(AppInfo.product)").words(.body, .medium).foregroundStyle(Theme.text)
                         Spacer()
-                        Text(verbatim: "\u{2318}O").font(.mac(size: 14)).foregroundStyle(Theme.text3)
+                        Text(verbatim: "\u{2318}O").font(.role(.small)).tracking(0.44).foregroundStyle(Theme.text3)
                     }
-                    .padding(.horizontal, 5)
-                    .frame(height: 40)
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 10)
+                    .frame(height: 32)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.row(10))
                 .keyboardShortcut("o")
-                .padding(.top, 9)
+                .padding(.top, 6)
                 .accessibilityIdentifier("menubar-open")
             }
-            .padding(EdgeInsets(top: 2, leading: 16, bottom: 9, trailing: 16))
-            .frame(width: 432)
-            .environment(\.groupFill, Theme.overlay(0.07))
+            .padding(8)
+            .frame(width: 380)
+            .environment(\.ground, .pane)
             .region("menubar")
             .task(id: model.projects.map(\.id)) {
                 await client.watching([Streams.inbox, Streams.fleet] + model.projects.map { Streams.chat($0.id) })
             }
         }
 
-        private func label(_ title: String, _ count: Int) -> some View {
-            Text("\(title)\(Text(verbatim: " \u{00B7} \(count)").foregroundStyle(Theme.text3))")
-                .font(.mac(size: 15, weight: .medium))
-                .foregroundStyle(Theme.text2)
-                .padding(.top, 18)
-                .padding(.bottom, 11)
-                .accessibilityAddTraits(.isHeader)
-        }
-
-        private func question(_ q: QuestionVm) -> some View {
-            VStack(alignment: .leading, spacing: 7) {
-                Text([q.projectName, q.from == "coordinator" ? "" : q.threadTitle].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
-                    .font(.mac(size: 14))
-                    .foregroundStyle(Theme.text2)
-                    .lineLimit(1)
-                    .padding(.horizontal, 5)
-                QuestionPanel(q: q, from: "inbox")
+        private func asks(_ item: InboxItem) -> some View {
+            let about = item.about
+            let look = about.project.isEmpty ? nil : model.look(about.project)
+            let open = { nav.select(.inboxItem(item.id)) }
+            return Group {
+                if case .question(let q, _) = item {
+                    Ask(q: q, from: .inbox, who: about.from, look: look, opens: open, takesKeys: false)
+                } else {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        AskWords(question: about.ask, look: look, who: about.from).opening(open)
+                        Button("Open", action: open).buttonStyle(.main)
+                    }
+                    .padding(12)
+                }
             }
+            .background(Theme.fillPane, in: Theme.rounded(18))
+            .id(item.id)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("menubar-question")
         }
 
         private func row(_ t: ThreadVm) -> some View {
             Button {
-                open(t)
+                nav.select(.thread(t.id))
             } label: {
-                HStack(alignment: .top, spacing: 11) {
-                    ThreadIcon(live: t.inTurn).frame(width: 20, height: 22)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(alignment: .firstTextBaseline, spacing: 9) {
-                            Text(t.title).font(.mac(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                            Spacer(minLength: 0)
-                            OverviewTime(ms: t.updatedMs)
-                        }
-                        Text(ThreadWords.sub(t)).font(.mac(size: 15)).foregroundStyle(Theme.text2).lineLimit(1)
+                HStack(spacing: 10) {
+                    Face(model.look(t.project), mood: t.mood(), size: 28)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(t.title).words(.strong).foregroundStyle(Theme.text)
+                        Text(t.line()).words(.small).foregroundStyle(Theme.text2)
                     }
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .contentShape(Rectangle())
+                .padding(.horizontal, 9)
+                .frame(height: 44)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.row(10))
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("menubar-working")
-        }
-
-        /// Brings the window forward, opening one when none is left, on a thread when one was clicked.
-        private func open(_ thread: ThreadVm? = nil) {
-            if let thread { nav.showThread(thread.project, thread.id) }
-            MacScenes.front(openWindow)
         }
     }
 
-    /// The menu bar icon: Mochi's template glyph, and the same glyph with a dot while something needs you (both on one
-    /// 21 x 18 canvas, so the item never changes width). It also keeps the Dock icon's badge on the same count, and the
-    /// Inbox subscribed while no window is open.
     struct MacMenuBarLabel: View {
         let model: AppModel
 
         var body: some View {
-            let count = model.client?.inbox().needsYou ?? 0
-            Image(count > 0 ? "mochi-menubar-dot" : "mochi-menubar")
-                .accessibilityLabel(count > 0 ? "\(MacMenuBar.product), \(count) need you" : MacMenuBar.product)
+            let count = model.client?.inbox().waiting ?? 0
+            Image(count > 0 ? "menubar-ask" : "menubar")
+                .accessibilityLabel(count > 0 ? "\(AppInfo.product), \(count) waiting" : AppInfo.product)
                 .task(id: model.client != nil) { await model.client?.watching([Streams.inbox]) }
                 .onChange(of: count, initial: true) { _, n in NSApp.dockTile.badgeLabel = n > 0 ? "\(n)" : nil }
         }

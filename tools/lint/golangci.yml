@@ -4,6 +4,8 @@ run:
   build-tags: [e2e, apicheck, integration]
   # Paths in the rules below are from the repository root, not from this file's folder.
   relative-path-mode: gitroot
+  # Two worktrees lint at the same moment: the second waits instead of failing.
+  allow-serial-runners: true
 linters:
   # standard = errcheck, govet, ineffassign, staticcheck, unused.
   default: standard

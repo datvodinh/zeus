@@ -1,6 +1,5 @@
 import { slugOf } from "../../lib/repos.ts";
 
-/** What the broker's GitHub App reaches, as RepositoryList answers it. */
 export type Reachable = {
   app: boolean;
   repositories: { name: string; private: boolean; takenBy: string }[];
@@ -9,27 +8,22 @@ export type Reachable = {
 
 export type Repository = Reachable["repositories"][number];
 
-/** A piece of a repository's name: whether the search found it there, and whether it is the owner's part, and where it starts. */
-export type Piece = { at: number; text: string; found: boolean; owner: boolean };
+type Piece = { at: number; text: string; found: boolean; owner: boolean };
 
-export type Group = { head: string; items: Repository[] };
+type Group = { head: string; items: Repository[] };
+
+export type Made = { owner: string; name: string };
 
 export type Found = {
   groups: Group[];
-  /** The rows that can be chosen, in the order they show. */
   free: Repository[];
-  /** Each owner with how many repositories the search finds there. */
-  owners: { name: string; count: number }[];
-  /** "acme/web" when a GitHub address was typed or pasted. */
   link: string;
-  /** The new repository on offer, its name empty until one is typed; absent when there is none to offer. */
-  make?: { owner: string; name: string };
+  make: Made[];
 };
 
 const ownerOf = (repo: string) => repo.slice(0, repo.indexOf("/"));
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/** "acme/web" for a GitHub address of it (a page, a clone address, https or ssh), else "". */
 export function linkedRepository(text: string): string {
   const m = /github\.com[/:]([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i.exec(text.trim());
   return m ? `${m[1]}/${m[2]}` : "";
@@ -49,63 +43,56 @@ function rank(repo: string, words: string[]): number {
   return name.includes(whole) ? 2 : 3;
 }
 
-/** Finds repositories by every word typed, in any order, in owner/name; a GitHub address finds only its own. */
 export function findRepositories(
   reach: Reachable,
   query: string,
-  within: { owner: string; makeIn: string; has: (repo: string) => boolean },
+  has: (repo: string) => boolean,
+  called?: string,
 ): Found {
   const link = linkedRepository(query);
   const words = wordsOf(query);
-  const hits = reach.repositories.filter((r) =>
+  const shown = reach.repositories.filter((r) =>
     link ? same(r.name, link) : words.every((w) => r.name.toLowerCase().includes(w)),
   );
-  const shown = hits.filter((r) => !within.owner || ownerOf(r.name) === within.owner);
   if (words.length > 0) shown.sort((a, b) => rank(a.name, words) - rank(b.name, words));
   const open = shown.filter((r) => !r.takenBy);
+  const near = open.filter((r) => has(r.name));
+  const far = open.filter((r) => !has(r.name));
   const groups = (
     words.length > 0
-      ? [{ head: "Matches", items: open }]
+      ? [{ head: "", items: open }]
       : [
-          { head: "On your computers", items: open.filter((r) => within.has(r.name)) },
-          { head: "Other repositories", items: open.filter((r) => !within.has(r.name)) },
+          { head: "On your machines", items: near },
+          { head: near.length > 0 ? "Others" : "Your repositories", items: far },
         ]
   ).filter((g) => g.items.length > 0);
   const free = groups.flatMap((g) => g.items);
   const taken = shown.filter((r) => r.takenBy);
   if (taken.length > 0) groups.push({ head: "Used by another project", items: taken });
-  const names = [...new Set(reach.repositories.map((r) => ownerOf(r.name)))];
-  return {
-    groups,
-    free,
-    owners: names.map((name) => ({ name, count: hits.filter((r) => ownerOf(r.name) === name).length })),
-    link,
-    make: link ? undefined : toMake(reach, query, within),
-  };
+  return { groups, free, link, make: link || called === undefined ? [] : toMake(reach, query, called) };
 }
 
-function toMake(reach: Reachable, query: string, within: { owner: string; makeIn: string }) {
+function toMake(reach: Reachable, query: string, called: string): Made[] {
   const typed = query.trim();
   const slash = typed.lastIndexOf("/");
-  const asked = [typed.slice(0, Math.max(slash, 0)), within.owner];
-  const owner = reach.owners.find((o) => asked.some((a) => same(a, o))) ?? within.makeIn;
-  const name = slugOf(typed.slice(slash + 1));
-  if (!owner || (name && existing(reach, `${owner}/${name}`))) return undefined;
-  return { owner, name };
+  const asked = typed.slice(0, Math.max(slash, 0));
+  const name = slugOf(typed.slice(slash + 1)) || called;
+  return reach.owners
+    .filter((o) => !asked || same(o, asked))
+    .map((owner) => ({ owner, name }))
+    .filter((m) => !m.name || !existing(reach, `${m.owner}/${m.name}`));
 }
 
-/** Whether the App already reaches a repository of this name, whatever its capitals. */
 export const existing = (reach: Reachable, repo: string) =>
   reach.repositories.some((r) => same(r.name, repo));
 
-/** A repository's name cut where the search found it, so what matched can be marked. */
 export function piecesOf(repo: string, query: string): Piece[] {
   const found = Array.from({ length: repo.length }, () => false);
   for (const w of wordsOf(query)) {
     const at = repo.toLowerCase().lastIndexOf(w);
     if (at >= 0) found.fill(true, at, at + w.length);
   }
-  const cut = repo.indexOf("/") + 1;
+  const cut = ownerOf(repo).length + 1;
   const out: Piece[] = [];
   for (const [i, hit] of found.entries()) {
     const owner = i < cut;

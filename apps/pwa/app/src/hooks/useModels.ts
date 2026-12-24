@@ -6,6 +6,12 @@ import { useClient } from "./useClient.ts";
 // Model names come from the lists each harness's CLI gave (models.list); nothing here names a model.
 const modelNames = new Map<string, string>();
 
+function named(m: Models): Models {
+  const models = m.models.map((x) => ({ ...x, name: x.name.replace(" (recommended)", "") }));
+  for (const x of models) modelNames.set(x.id, x.name);
+  return { ...m, models };
+}
+
 /** The name a CLI gave the model, once its list was loaded; else the id itself ("Default" for none). */
 export function modelName(m: string): string {
   if (!m) return "Default";
@@ -30,7 +36,7 @@ export function useModelNames(harnesses: string[]): void {
   useEffect(() => {
     let live = true;
     const loaded = (m: Models) => {
-      for (const x of m.models) modelNames.set(x.id, x.name);
+      named(m);
       if (live) bump((n) => n + 1);
     };
     for (const harness of key.split(",").filter(Boolean))
@@ -53,8 +59,7 @@ export function useModels(harness: string | undefined): ModelList {
       if (!harness || !listedHarnesses.has(harness)) return;
       c.call("modelsList", { harness, refresh }, "models")
         .then((m) => {
-          for (const x of m.models) modelNames.set(x.id, x.name);
-          setList(m);
+          setList(named(m));
           setError(m.error);
         })
         .catch((e: Error) => setError(e.message));

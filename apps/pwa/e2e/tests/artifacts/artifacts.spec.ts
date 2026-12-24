@@ -1,5 +1,5 @@
-// Artifacts in the web app: a worker thread publishes a doc and a page; the chat's card, the thread's card, the
-// Overview's row and chip, See all, and the viewer show them, the page only in its sandbox.
+// Artifacts in the web app: a thread publishes a doc and a page; the chat's card, the thread's card and the project's
+// Files show them, and the viewer opens them beside the chat or in a tab of its own, the page only in its sandbox.
 import { expect, startThread, test } from "../../support/stack.ts";
 
 const coordinator = JSON.stringify({
@@ -77,7 +77,7 @@ const worker = JSON.stringify({
   ],
 });
 
-test("a doc and a page a thread published show in the chat, the thread, the Overview and the viewer", async ({
+test("a doc and a page a thread published show in the chat, the thread, Files and the viewer", async ({
   app,
   broker,
 }) => {
@@ -85,36 +85,33 @@ test("a doc and a page a thread published show in the chat, the thread, the Over
   await broker.coordinator(coordinator);
   await broker.machine("linux-01", worker, [], false, [], ["claude-code"]);
   const pane = app.getByTestId("pane");
+  const viewer = pane.getByTestId("artifact-viewer");
 
   await startThread(app, broker, p, "start: plan");
-  await expect(pane.getByTestId("artifact-card")).toHaveText("Q4 planDoc · v1");
-  const card = app.getByTestId("main").getByTestId("artifact-card");
-  await expect(card).toHaveText("Q4 planDoc · v1");
-  await card.click();
+  await expect(pane.getByTestId("artifact-card")).toContainText("Q4 plan");
+  await app.getByTestId("main").getByTestId("artifact-card").click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/artifacts/q4-plan$`));
-  const doc = pane.getByTestId("artifact-doc");
+  const doc = viewer.getByTestId("artifact-doc");
   await expect(doc.getByRole("heading", { name: "Q4 plan" })).toBeVisible();
   await expect(doc).toContainText("Ship on Friday.");
-  await expect(pane.getByTestId("artifact-thread")).toContainText("start: plan");
-  await expect(pane.getByTestId("artifact-sandbox")).toHaveCount(0);
-
-  await app.goto(`${broker.url}/p/${p}/threads`);
-  await expect(pane.getByTestId("artifacts-fold")).toHaveText("Artifacts · 1");
-  await expect(pane.getByTestId("artifact-unseen")).toHaveCount(0);
-  await expect(pane.getByTestId("artifact-chip")).toHaveText("Q4 plan");
+  await expect(viewer.getByTestId("artifact-cap")).toContainText("v1, start: plan");
+  await viewer.getByTestId("artifact-more").click();
+  await expect(app.getByTestId("artifact-thread")).toBeVisible();
+  await expect(app.getByTestId("artifact-sandbox")).toHaveCount(0);
+  await app.keyboard.press("Escape");
 
   await startThread(app, broker, p, "start: board");
-  await expect(pane.getByTestId("artifact-card")).toHaveText("Release boardPage · v1");
-  await app.goto(`${broker.url}/p/${p}/artifacts`);
-  const cards = pane.getByTestId("artifact-preview");
-  await expect(cards.locator("b")).toHaveText(["Release board", "Q4 plan"]);
-  await expect(cards.first().getByTestId("artifact-unseen")).toHaveCount(1);
+  await expect(pane.getByTestId("artifact-card")).toContainText("Release board");
+  await app.goto(`${broker.url}/p/${p}/files`);
+  const made = pane.getByTestId("files-list").getByTestId("artifact-open");
+  await expect(made).toHaveCount(2);
+  await expect(made.nth(1)).toHaveAttribute("aria-label", "Open Q4 plan");
   await pane.getByRole("button", { name: "Open Release board, updated" }).click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/artifacts/board$`));
 
-  const frame = pane.getByTestId("artifact-frame");
+  const frame = viewer.getByTestId("artifact-frame");
   await expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-forms");
-  const inside = pane.frameLocator("[data-testid=artifact-frame]");
+  const inside = viewer.frameLocator("[data-testid=artifact-frame]");
   await expect(inside.locator("#n")).toHaveText("42");
   await expect(inside.locator("#c")).toHaveText("no cookie");
   await inside.locator("#add").click();
@@ -128,12 +125,15 @@ test("a doc and a page a thread published show in the chat, the thread, the Over
   await inside.locator("#post").click();
   await expect(inside.locator("#s")).toHaveText("added");
   expect(sent.filter((u) => u.includes("/v1/settings"))).toEqual([]);
-  await pane.getByTestId("artifact-sandbox").click();
+  await viewer.getByTestId("artifact-more").click();
+  await app.getByTestId("artifact-sandbox").click();
   await expect(app.getByTestId("artifact-about")).toContainText("No internet");
   await app.keyboard.press("Escape");
 
-  await pane.getByRole("button", { name: "Fill the window" }).click();
-  await expect(app.getByTestId("artifact-viewer")).toHaveClass("aview full");
-  await app.keyboard.press("Escape");
-  await expect(app.getByTestId("artifact-viewer")).toHaveClass("aview");
+  const opened = app.context().waitForEvent("page");
+  await viewer.getByTestId("artifact-window").click();
+  const tab = await opened;
+  await expect(tab.getByTestId("main").getByTestId("artifact-cap")).toContainText("Release board");
+  await expect(tab.frameLocator("[data-testid=artifact-frame]").locator("#n")).toHaveText("42");
+  await expect(tab.getByTestId("pane")).toHaveCount(0);
 });

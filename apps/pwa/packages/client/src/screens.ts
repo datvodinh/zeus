@@ -24,7 +24,7 @@ interface Watcher {
   f: (fr: ScreenFrame) => void;
 }
 
-export interface WatchParams {
+interface WatchParams {
   run?: string;
   desktop?: string;
   on?: boolean;

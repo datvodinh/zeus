@@ -8,11 +8,20 @@ export interface Line {
   text: string;
 }
 
-/** Added and removed lines, nothing for a change without lines (a picture, a rename). */
+/** Added and removed lines, each only where there are some. */
 export const counts = (n: { additions: number; deletions: number }) =>
-  n.additions + n.deletions ? `+${n.additions} −${n.deletions}` : "";
+  [n.additions && `+${n.additions}`, n.deletions && `−${n.deletions}`].filter(Boolean).join(" ");
 
-export const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
+const checked: Record<string, string> = {
+  passed: "checks passed",
+  failed: "a check failed",
+  running: "checks running",
+};
+
+export function pullWords(p: Pick<PullVm, "number" | "state" | "checks">): string {
+  const open = p.state === "open" || p.state === "draft";
+  return [`#${p.number}`, p.state, open ? checked[p.checks] : ""].filter(Boolean).join(", ");
+}
 
 export const pullKey = (p: { repo: string; number: number }) => `${p.repo}#${p.number}`;
 
@@ -22,7 +31,7 @@ export function splitPath(path: string): { name: string; dir: string } {
 }
 
 /** What a name in a message stands for. */
-export type Named =
+type Named =
   | { kind: "thread"; id: string; label: string }
   | { kind: "pull"; repo: string; number: number }
   | { kind: "commit"; repo: string; sha: string; url: string };
@@ -82,7 +91,7 @@ export function patchLines(patch: string): Line[] {
     if (h) {
       o = Number(h[1]);
       n = Number(h[2]);
-      out.push({ kind: "hunk", old: 0, new: 0, text: h[3] || `−${o} +${n}` });
+      out.push({ kind: "hunk", old: 0, new: 0, text: h[3] ?? "" });
     } else if (raw.startsWith("+")) out.push({ kind: "add", old: 0, new: n++, text: raw.slice(1) });
     else if (raw.startsWith("-")) out.push({ kind: "del", old: o++, new: 0, text: raw.slice(1) });
     else if (raw.startsWith(" ") || raw === "")

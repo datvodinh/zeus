@@ -112,7 +112,7 @@ impl Core {
             Body::RunMoved(_) => Item::Quiet {
                 id,
                 ts_ms,
-                text: "Moved to another computer".to_owned(),
+                text: "Moved to another machine".to_owned(),
             },
             Body::Decision(d) => Item::Decision {
                 id,
@@ -215,7 +215,7 @@ fn host_line(h: &protocol::v1::HostChanged) -> String {
     };
     if h.reason == "no_login" {
         format!(
-            "Coordinator on {who}: no worker is signed in for {}",
+            "Coordinator on {who}: no machine is signed in for {}",
             h.skipped_model
         )
     } else if h.until_ms > 0 {

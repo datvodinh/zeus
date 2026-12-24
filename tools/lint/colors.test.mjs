@@ -91,23 +91,6 @@ test("text that falls under 12 to 1 on any ground is refused, with the ratio it 
   );
 });
 
-test("the phone's grounds are held to the same contrast as the page's", () => {
-  refuses(
-    (n) => {
-      n.color["phone-bg"] = value("#000000");
-      n.color["phone-bg-2"] = value("#1c1c1e");
-      n.color["phone-bg-3"] = value("#2c2c2e");
-      n.light["phone-bg"] = value("#f5f5f7");
-      n.light["phone-bg-2"] = value("#ffffff");
-      n.light["phone-bg-3"] = value("#bbbbbb");
-    },
-    {},
-    /light text on phone-bg-3 is \d+\.\d\d to 1, the spec asks for 12/,
-    /light text-2 on phone-bg-3 /,
-    /light text-3 on phone-bg-3 is \d\.\d\d to 1, the spec asks for 4\.5/,
-  );
-});
-
 test("secondary text under 4.5 to 1 is refused in both modes, and the quietest text only in light", () => {
   refuses(
     (n) => {
@@ -229,7 +212,7 @@ test("the theme files, generated files and files outside the apps may write colo
     "apps/pwa/app/src/styles/theme.css": ":root { --bg: #000000; }\n",
     "apps/pwa/packages/ui/src/tokens.gen.css": ":root { --bg: #000; }\n",
     "apps/pwa/packages/ui/src/gen/x.ts": 'export const c = "#fff";\n',
-    "apps/apple/App/Sources/DesignSystem/Theme.swift": "let bg = Color(hex: 0x000000)\n",
+    "apps/apple/Shared/Sources/DesignSystem/Theme/Theme.swift": "let bg = Color(hex: 0x000000)\n",
     "apps/apple/Shared/Sources/Tokens/Palette.swift": "let bg = Color(red: 0, green: 0, blue: 0)\n",
     "apps/apple/Shared/Sources/Palette.gen.swift": "let bg = Color.black\n",
     "apps/landing/src/a.css": ".a { color: #fff; }\n",

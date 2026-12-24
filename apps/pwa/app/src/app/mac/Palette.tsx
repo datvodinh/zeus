@@ -1,122 +1,111 @@
-import { Icon, type IconName } from "@app/ui";
-import { useEffect, useState } from "react";
-import type { Hit } from "../../components/search/hits.ts";
+import { cx, Icon, lookOf, useLeave } from "@app/ui";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Face } from "../../components/glass/index.ts";
+import { type Hit, paletteHits } from "../../components/search/hits.ts";
+import { Marked } from "../../components/search/Marked.tsx";
+import { openHit } from "../../components/search/openHit.ts";
 import { useSearchHits } from "../../components/search/useSearchHits.ts";
-import { stateLine } from "../../components/thread/stateLine.ts";
-import { useAllThreads, useProjects } from "../../hooks/useProjects.ts";
-import { openFile } from "../../lib/fileOpen.ts";
-import { navigate } from "../../lib/router.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
 
-const glyph: Record<Hit["kind"], IconName> = {
-  project: "folder",
-  thread: "chat",
-  message: "reply",
-  file: "doc",
-};
-
-/** The Command K palette: with nothing typed, the newest threads and every project; typed, MacPaletteHits' groups.
- * A result is one row with its kind's glyph. Up and Down move, Return opens, Escape or a click outside closes. */
-export function Palette({ onClose }: { onClose: () => void }) {
+export function Palette({ project, onClose }: { project?: string; onClose: () => void }) {
   const { projects } = useProjects();
-  const threads = useAllThreads();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
-  const k = q.trim().toLowerCase();
-  const found = useSearchHits(q);
-  const name = (id: string) => projects.find((p) => p.id === id)?.name ?? "";
-  const groups: [string, Hit[]][] = k
-    ? found
-    : [
-        [
-          "Threads",
-          threads
-            .toSorted((a, b) => b.updatedMs - a.updatedMs)
-            .slice(0, 8)
-            .map((t) => ({
-              id: `t:${t.id}`,
-              kind: "thread",
-              title: t.title,
-              sub: [name(t.project), stateLine(t)].filter(Boolean).join(" · "),
-              to: `/t/${t.id}`,
-            })),
-        ],
-        [
-          "Projects",
-          projects.slice(0, 6).map((p) => ({
-            id: `p:${p.id}`,
-            kind: "project",
-            title: p.name,
-            sub: p.repository,
-            to: `/p/${p.id}`,
-          })),
-        ],
-      ];
-  const flat = groups.flatMap(([, hits]) => hits);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useLeave(box, 160);
+  const hits = paletteHits(q, useSearchHits(q), projects, project);
   const go = (h?: Hit) => {
     if (!h) return;
     onClose();
-    if (h.file) openFile(h.file);
-    else if (h.to) navigate(h.to);
+    openHit(h, q);
   };
-  useEffect(() => setAt(0), [k]);
+  const move = (to: number) => {
+    const next = Math.max(0, Math.min(to, hits.length - 1));
+    setAt(next);
+    list.current?.children[next]?.scrollIntoView({ block: "nearest" });
+  };
+  const key = (e: KeyboardEvent) => {
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (step) move(at + step);
+    else if (e.key === "Enter" && !e.nativeEvent.isComposing) go(hits[at]);
+    else return;
+    e.preventDefault();
+  };
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onClose();
     };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
   }, [onClose]);
-  const starts = groups.map((_, g) => groups.slice(0, g).reduce((n, [, hits]) => n + hits.length, 0));
   return (
-    <div className="palette-wrap" onMouseDown={onClose} data-testid="palette">
-      <div className="palette glass-panel" onMouseDown={(e) => e.stopPropagation()} data-testid="search">
-        <label className="pfield">
-          <Icon name="search" />
+    <div className="palbox" data-testid="palette">
+      <div className="dim" aria-hidden="true" onPointerDown={onClose} />
+      <div ref={box} className="glass palette" role="dialog" aria-label="Search" data-testid="search">
+        <label className="pal-in">
+          <Icon name="search" size={18} />
           <input
             aria-label="Search"
             placeholder="Search"
             value={q}
             autoFocus
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setAt((n) => Math.min(n + 1, flat.length - 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setAt((n) => Math.max(n - 1, 0));
-              } else if (e.key === "Enter") go(flat[at]);
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(e) => {
+              setQ(e.target.value);
+              setAt(0);
             }}
+            onKeyDown={key}
           />
         </label>
-        <div className="phits">
-          {groups.map(([head, hits], g) =>
-            hits.length === 0 ? null : (
-              <div key={head}>
-                <div className="phead">{head}</div>
-                {hits.map((h, j) => {
-                  const n = (starts[g] ?? 0) + j;
-                  return (
-                    <button
-                      type="button"
-                      key={h.id}
-                      className={n === at ? "phit on" : "phit"}
-                      onMouseEnter={() => setAt(n)}
-                      onClick={() => go(h)}
-                      data-testid={`search-${h.kind}`}
-                    >
-                      <Icon name={glyph[h.kind]} size="s" />
-                      <b>{h.title}</b>
-                      {h.sub && <small>{h.sub}</small>}
-                    </button>
-                  );
-                })}
-              </div>
-            ),
-          )}
-          {k && flat.length === 0 && <p className="pnone">No results for “{q}”</p>}
+        <div className="hits" ref={list}>
+          {hits.map((h, i) => (
+            <HitRow key={h.id} h={h} q={q} on={i === at} onHover={() => setAt(i)} onPick={() => go(h)} />
+          ))}
         </div>
       </div>
     </div>
+  );
+}
+
+function HitRow({
+  h,
+  q,
+  on,
+  onHover,
+  onPick,
+}: {
+  h: Hit;
+  q: string;
+  on: boolean;
+  onHover: () => void;
+  onPick: () => void;
+}) {
+  const { projects } = useProjects();
+  const p = projects.find((x) => x.id === h.project);
+  return (
+    <button
+      type="button"
+      className={cx("lrow", on && "on")}
+      onPointerMove={() => !on && onHover()}
+      onClick={onPick}
+      data-testid={`search-${h.kind}`}
+    >
+      {p ? (
+        <Face look={lookOf(p.id, p.avatar)} />
+      ) : (
+        <span className="gl">{h.icon && <Icon name={h.icon} size={16} />}</span>
+      )}
+      <span className="grow one">
+        <span className="t-strong">
+          <Marked text={h.title} q={h.kind === "new" ? "" : q} />
+        </span>
+        {h.sub && <span className="t2">{h.sub}</span>}
+      </span>
+      <span className="t3 t-small num">{on ? <kbd>↩</kbd> : h.mark}</span>
+    </button>
   );
 }

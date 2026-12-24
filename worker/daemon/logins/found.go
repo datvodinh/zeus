@@ -125,7 +125,7 @@ func (d *Service) Found() *pb.MachineSignIns {
 // FoundChanged fires when WatchFound read something new.
 func (d *Service) FoundChanged() <-chan struct{} { return d.foundCh }
 
-// WatchFound reads which of the harnesses this computer has are signed in, now and then every interval, until ctx
+// WatchFound reads which of the harnesses this computer has then are signed in, now and every interval, until ctx
 // ends. It runs apart from the connection: a slow CLI never holds a hello or a heartbeat.
 func (d *Service) WatchFound(ctx context.Context, harnesses func() []string, every time.Duration) {
 	t := time.NewTicker(every)

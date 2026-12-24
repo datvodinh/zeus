@@ -1,8 +1,7 @@
 import type { PullVm } from "@app/client";
+import { pullWords } from "../../lib/git.ts";
 import { navigate } from "../../lib/router.ts";
-import { GitMark } from "./GitMark.tsx";
 
-/** A pull request named in a message: its mark and number, and nothing else. */
 export function PullChip({
   repo,
   number,
@@ -12,20 +11,20 @@ export function PullChip({
   repo: string;
   number: number;
   pulls: PullVm[];
-  /** The chat or thread it sits in. */
   base: string;
 }) {
   const p = pulls.find((x) => x.repo === repo && x.number === number);
   return (
     <button
       type="button"
-      className="gchip"
+      className="tag"
       aria-label={`Pull request ${number}${p ? `, ${p.state}` : ""}`}
+      title={p && [p.title, pullWords(p)].filter(Boolean).join("\n")}
       onClick={() => navigate(`${base}/pr/${repo}/${number}`)}
       data-testid="pull-chip"
+      data-state={p?.state || "unknown"}
     >
-      <GitMark state={p?.state ?? ""} />
-      <span className="mono">#{number}</span>
+      #{number}
     </button>
   );
 }

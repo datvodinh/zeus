@@ -8,7 +8,7 @@ export const editorPage = (project: string, thread?: string) => (
     key={`${project}:${thread ?? ""}`}
     project={project}
     thread={thread}
-    threadPanel={(id) => <ThreadScreen key={id} id={id} />}
+    threadPanel={(id) => <ThreadScreen key={id} id={id} fixed />}
   />
 );
 

@@ -90,7 +90,7 @@ first row a path matches decides:
 
 | Changed path | Lanes |
 | --- | --- |
-| A page (`*.md` anywhere), `design/boards/` | none |
+| A page (`*.md` anywhere) | none |
 | `docs/engineering/formal/`, `tools/formal/` | formal |
 | `proto/`, `mise.toml` | proto, go, rust, ts, python, desktop, e2e-go, e2e-web, apple |
 | `design/` | proto, ts, apple (what the generators write from it has the rows of its own paths) |
@@ -173,21 +173,27 @@ now names a branch that does not exist (`manual-only-no-branch`): never create o
 ## The Mac app's pictures
 
 `gh workflow run apple.yml --ref <branch> -f mac_pictures=true` builds the Mac app, starts it with `open -g` (in the
-background) against brokers from the `e2e/go` stack, and runs `e2e/apple/mac_pictures.py`: every step is an
+background) against brokers from the `e2e/go` stack, and runs `e2e/apple/mac/pictures.py`: every step is an
 [agent-desktop](https://github.com/vercel-labs/agent-desktop) accessibility action on a ref (`find`, `click`,
 `set-value`), and each picture is `agent-desktop screenshot` of the app's own window, in dark and then in light
-(`E2E_APPEARANCE`). `E2E_SETTINGS=1` opens the Settings window at launch and `E2E_MENU_BAR_WINDOW=1` the menu bar's
-panel in a plain window. The `mac-pictures` artifact holds only the named PNGs (`M<board>.png`, `M<board>-light.png`,
+(`E2E_APPEARANCE`), at the size the design is drawn in (`E2E_WINDOW=1280x800`). The workspace in the pictures is the one of
+the iPhone's and the iPad's (`e2e/apple/Tests/Shots/WorldScripts.swift`, read by both), so the three can be laid side by
+side. The run may press no key and open no menu, so what is behind one opens at launch: `E2E_SETTINGS=1` the Settings
+window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
+`E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. The boards are in
+`e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact holds only the named PNGs (`M<board>.png`, `M<board>-light.png`,
 `-2` for a second window), the windows' accessibility trees and the run's notes. agent-desktop needs Accessibility and
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never
 prompts) and stops before building when one is missing. A hosted runner has neither the tool nor a desktop-sized
 display: the run installs agent-desktop (a pinned version) and, with `displayplacer`, moves the display from 1024 by
-768 to 1920 by 1080, so the window opens at its own size with the sidebar showing. `e2e/apple/mac-pictures.sh <folder>`
-takes the same pictures from a shell on a Mac that has both. The pictures' build has its own bundle ID
+768 to 1920 by 1080, so the window opens at its own size with the sidebar showing. A hosted runner also has Reduce
+Transparency and Reduce Motion turned on; the run turns both off, so the pictures have the glass a person sees and
+the app moves as it does for them. `e2e/apple/mac/pictures.sh <folder>` takes the same pictures from a shell on a Mac
+that has both. The pictures' build has its own bundle ID
 (`<prefix>.e2e`), so it never shares saved state with an installed app.
 
 The Mac app's UI tests (`MacUITests`) are not in `apple.yml`: they run on Xcode Cloud once its workflow has a Test
-action for `AppMac` ([gaps.md](gaps.md), The Apple apps' unrun tests).
+action for `AppMac` ([gaps.md](gaps.md), Tests on the Mac).
 
 ## Where a job runs
 

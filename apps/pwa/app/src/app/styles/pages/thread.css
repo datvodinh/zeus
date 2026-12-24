@@ -1,0 +1,138 @@
+.page > .dim {
+  position: absolute;
+  z-index: 15;
+}
+.glass.plan {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: var(--navt);
+  z-index: 25;
+  max-width: 480px;
+  max-height: 60vh;
+  margin: 0 auto;
+  padding: 12px 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-radius: var(--r-card);
+  background: var(--glass-ask);
+  font-size: 17px;
+  line-height: 23px;
+  transform-origin: 50% 0;
+  animation: menu-in var(--travel);
+}
+.plan.leaving {
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 0.14s ease-out,
+    transform 0.14s ease-out;
+}
+.plan > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 20px;
+}
+.plan .now {
+  font-weight: 600;
+}
+.plan .face {
+  --s: 34px;
+  margin: -6px -4px -6px 0;
+}
+[data-desk] .glass.plan {
+  z-index: 45;
+  max-width: none;
+  margin: 0;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--glass-menu);
+  box-shadow: var(--over);
+  font-size: 13px;
+  line-height: 18px;
+  transform-origin: 60px 0;
+}
+[data-desk] .at-pane > .plan {
+  left: 10px;
+  right: 10px;
+  top: 44px;
+}
+[data-desk] .at-main > .plan {
+  left: 12px;
+  right: auto;
+  top: 52px;
+  width: 372px;
+}
+[data-desk] .plan > div {
+  min-height: 28px;
+  padding: 5px 10px;
+}
+[data-desk] .plan .face {
+  --s: 24px;
+}
+
+.i.count {
+  --i: 25px;
+}
+.i.count text {
+  fill: currentColor;
+  stroke: none;
+  font: 700 11.8px var(--app);
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+[data-desk] .i.count {
+  --i: 20px;
+}
+
+.pills {
+  display: contents;
+}
+:root:not([data-desk]) .fresh > .line,
+:root:not([data-desk]) .fresh.line {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 5px 5px 12px;
+}
+:root:not([data-desk]) .fresh .in {
+  flex: 1 0 100%;
+  max-height: 190px;
+  margin-left: -12px;
+  padding: 12px 20px 4px;
+}
+:root:not([data-desk]) .fresh .pill {
+  margin: 0;
+}
+:root:not([data-desk]) .fresh .ends {
+  margin-left: auto;
+}
+[data-desk] .dock.fresh > .line {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "in in in" "model . right";
+}
+[data-desk] .fresh .pills {
+  grid-area: model;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  margin-left: -4px;
+}
+[data-desk] .dock.fresh .in {
+  min-height: 66px;
+}
+
+.turn > .hero-pic {
+  transition: transform var(--snap);
+}
+.hero-pic.seat > .face {
+  width: auto;
+  height: 88%;
+  aspect-ratio: 1;
+}
+[data-desk] .at-main .turn > .hero-pic {
+  width: 480px;
+  max-width: 100%;
+  border-radius: var(--r-in);
+}

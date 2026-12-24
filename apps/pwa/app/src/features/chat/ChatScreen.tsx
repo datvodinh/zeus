@@ -1,227 +1,153 @@
-import { type ReactNode, useRef } from "react";
-import { Back } from "../../components/chrome/Back.tsx";
-import { Gb } from "../../components/chrome/Gb.tsx";
-import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
-import { Tbar } from "../../components/chrome/Tbar.tsx";
-import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
-import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
+import { lookOf, useDesk } from "@app/ui";
+import { useRef, useState } from "react";
+import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
+import { Page } from "../../components/chrome/Page.tsx";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
 import { useDropFiles } from "../../components/upload/AddFile.tsx";
-import { AttachPlus } from "../../components/upload/AttachPlus.tsx";
-import { PendingSends } from "../../components/upload/Pending.tsx";
-import { sendWithFiles } from "../../components/upload/send.ts";
-import { Tray } from "../../components/upload/Tray.tsx";
-import { uploads, useUploads } from "../../components/upload/uploads.ts";
-import { MessageBox } from "../../feed/actions/MessageBox.tsx";
+import { outbox, usePosts } from "../../components/upload/outbox.ts";
+import { uploads } from "../../components/upload/uploads.ts";
 import { Feed } from "../../feed/Feed.tsx";
-import { useDock } from "../../hooks/chat/useDock.ts";
+import { chatNow } from "../../feed/now.ts";
+import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
+import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
+import { useAbout } from "../../hooks/chat/useAbout.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
-import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
+import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
+import { useClient, useConnection, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
-import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
-import { useWide } from "../../hooks/useWide.ts";
-import { hostHarnesses } from "../../lib/names.ts";
-import { openProjectSettings, useProjectSettings } from "../../lib/projectSettings.ts";
-import { usePath } from "../../lib/router.ts";
+import { moodOf } from "../../lib/project.ts";
+import { openProjectSettings } from "../../lib/projectSettings.ts";
+import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
+import { ChatDock } from "./ChatDock.tsx";
 import { ChooseRepository } from "./ChooseRepository.tsx";
-import { Lost } from "./Lost.tsx";
-import { NewChat } from "./NewChat.tsx";
-import { StatusLine } from "./StatusLine.tsx";
+import { hostOf } from "./host.ts";
+import { NewChat, Starts } from "./NewChat.tsx";
+import { Status, troubleOf } from "./Status.tsx";
 
-/** Project chat with the coordinator (design system 40). On the desk the project's name leads the toolbar with the
- * status as its second line; a phone draws the status under the bar. */
-export function ChatScreen({ project, pane }: { project: string; pane?: ReactNode }) {
+export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbox }) {
   const c = useClient();
-  const wide = useWide();
-  const settingsOpen = useProjectSettings() === project;
-  // The pane beside the chat is open: its own bar carries the threads button at the window's edge.
-  const paneOpen = usePath() !== `/p/${project}`;
+  const wide = useDesk();
+  const offline = useConnection() === "offline";
   const { projects, reload } = useProjects();
   const p = projects.find((x) => x.id === project);
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
-  const feed = useStickToBottom(chat.items.length + (chat.items.at(-1)?.tsMs ?? 0));
-  const scroll = useScrollDown(feed);
-  const col = useRef<HTMLDivElement>(null);
-  useDock(col);
-  // The coordinator runs on one of your computers: while that one is off, the chat says so and messages wait.
-  const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const host = fleet.machines.find((m) => m.id === p?.coordinatorMachine);
-  const away = host ? !host.online : p?.coordinatorState === "away";
-  // It runs on its standby until the computer it was taken for is back.
-  const home = fleet.machines.find((m) => m.id === p?.standbyFor);
-  // It is being restored from its backup on another computer: the chat says where, and messages wait for that.
-  const restoring =
-    p?.coordinatorState === "restoring" ? fleet.machines.find((m) => m.id === p.restoringOn) : undefined;
-  // It is being carried to the computer chosen for it: the chat says where it goes.
-  const moving = p?.coordinatorState === "moving" ? host : undefined;
-  const last = chat.items.at(-1);
-  const waits = away && !!host && last?.type === "message" && last.author === "human";
-  // The coordinator's agent and model are the first entry of its order; a pick puts its entry first (design system 59).
-  const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
-  const first = settings.data?.coordinatorHosts[0];
-  const pick = async (harness: string, model: string) => {
-    const st = settings.data;
-    if (!st) return;
-    const host = {
-      $typeName: "protocol.v1.CoordinatorHost" as const,
-      harness,
-      model,
-      noLogin: false,
-    };
-    const rest = st.coordinatorHosts.filter((h) => h.harness !== harness);
-    await c.request("settingsSet", {
-      ...st,
-      coordinatorHosts: [host, ...rest],
-    });
-    settings.reload();
-  };
-  const files = useUploads(project);
+  const host = hostOf(
+    p,
+    useView(["fleet"], (c) => c.core.fleet()),
+  );
+  const posts = usePosts(project);
+  const open = useOpenQuestions(chat.items);
+  const about = useAbout(project);
   const drop = useDropFiles(project);
-  // A message that waited for its uploads and did not go: its words go back in the box.
+  const [listens, setListens] = useState(false);
+  const last = chat.items.at(-1);
+  const feed = useStickToBottom(`${chat.items.length} ${last?.tsMs ?? 0} ${posts.length}`);
+  const scroll = useScrollDown(feed, chat.items.length);
   const giveBack = useRef<(text: string) => void>(() => {});
-  const send = async (text: string, replyTo = "") => {
+  const look = lookOf(project, p?.avatar ?? "");
+  const trouble = troubleOf({ p, host, threads: chat.threads });
+  const waits = host.away && !!host.name && last?.type === "message" && last.author === "human";
+  const blank = chat.loaded && chat.items.length === 0 && posts.length === 0;
+  const send = (text: string, replyTo = "") => {
+    if (about && wide) uploads.reference(project, about, 0, "");
     try {
-      await sendWithFiles(
-        uploads,
-        project,
-        text,
-        async (attachments) => {
-          await c.request("chatSend", {
-            project,
-            text,
-            ...(attachments.length > 0 && { attachments }),
-            ...(replyTo && { replyTo }),
-          });
-        },
-        (t, why) => {
-          toast(why);
-          giveBack.current(t);
-        },
-      );
+      outbox.send(c, project, text, { replyTo, after: last?.id });
+      return Promise.resolve();
     } catch (e) {
       toast((e as Error).message);
-      throw e;
+      return Promise.reject(e instanceof Error ? e : new Error(String(e)));
     }
   };
-  const status = (
-    <StatusLine
-      chat={chat}
-      lost={!!p?.lostWith}
-      away={away && host ? host.name : ""}
-      standby={host && home ? `On ${host.name} until ${home.name} is back` : ""}
-      restoring={restoring?.name ?? ""}
-      moving={moving?.name ?? ""}
-      inline={wide}
-    />
-  );
+  const now = chatNow({
+    items: chat.items,
+    working: chat.working,
+    asks: open.length > 0,
+    offline,
+    failed: posts.some((x) => x.state === "failed"),
+    listens,
+  });
+  const away =
+    trouble && !offline ? { ...now, mood: "sleep" as const, words: trouble.words, live: false } : now;
   return (
-    <>
-      {wide ? (
-        <div className="tbar chatbar">
-          <span className="tl" />
-          <span className="tt">
-            <button
-              type="button"
-              className="pcap"
-              title="Project Settings (⌘I)"
-              aria-expanded={settingsOpen}
-              onClick={() => openProjectSettings(project)}
-              data-testid="project-name-capsule"
-            >
-              {p && <MochiAvatar id={p.id} avatar={p.avatar} size={28} />}
-              <span className="ptt">
-                <b data-testid="project-title">{p?.name ?? ""}</b>
-                {status}
-              </span>
-            </button>
-          </span>
-          <span className="tr">{!paneOpen && <ThreadsButton project={project} />}</span>
-        </div>
-      ) : (
-        <Tbar
-          title={p?.name ?? ""}
-          left={<Back to="/" label="Projects" />}
-          right={
-            <>
-              <Gb
-                icon="gear"
-                label="Project Settings"
-                onClick={() => openProjectSettings(project)}
-                testId="open-project-settings"
-              />
-              <ThreadsButton project={project} />
-            </>
-          }
-        />
-      )}
-      {!wide && status}
-      <div className="mcols">
-        <div
-          className={drop.over ? "mdet mchat dropping" : "mdet mchat"}
-          ref={col}
-          onDragOver={drop.onDragOver}
-          onDragLeave={drop.onDragLeave}
-          onDrop={drop.onDrop}
-          data-testid="chat-drop"
-        >
-          {p && <ChooseRepository project={p} onChosen={reload} />}
-          <div className="feed" ref={feed} data-testid="chat-feed">
-            {chat.loaded && chat.items.length === 0 ? (
-              <NewChat
-                name={p?.name ?? ""}
-                repos={p?.repos ?? []}
-                host={host?.name ?? ""}
-                away={away}
-                onSend={(text) => void send(text).catch(() => undefined)}
-              />
-            ) : (
-              <Feed
-                items={chat.items}
-                stream={`chat:${project}`}
-                project={project}
-                threads={chat.threads}
-                pulls={chat.pulls}
-                working={chat.working}
-              />
+    <Page
+      kind="feed"
+      back={wide ? undefined : "/"}
+      backLabel="Projects"
+      title={p?.name ?? ""}
+      face={look}
+      mood={p && moodOf(p)}
+      sub={<Status p={p} host={host} threads={chat.threads} />}
+      state={!wide && offline ? <span data-testid="offline">Connecting</span> : undefined}
+      left={inbox?.left}
+      onTitle={() => (inbox ? navigate(`/p/${project}`) : openProjectSettings(project))}
+      titleLabel={inbox ? `Open ${p?.name ?? ""}` : `${p?.name ?? ""}, settings`}
+      titleTestId="project-name-capsule"
+      right={
+        inbox ? (
+          <MoreMenu testId="item-more" items={inbox.menu} />
+        ) : wide ? undefined : (
+          <ThreadsButton project={project} />
+        )
+      }
+      scrollRef={feed}
+      className={drop.over ? "dropping" : undefined}
+      onDragOver={drop.onDragOver}
+      onDragLeave={drop.onDragLeave}
+      onDrop={drop.onDrop}
+      testId="chat-drop"
+      dock={
+        inbox ? (
+          <InboxDock scroll={scroll} ask={inbox.ask} />
+        ) : (
+          <>
+            {blank && p && !p.lostWith && !(p.repository && host.away) && (
+              <div className="starts" data-testid="first-messages">
+                {p.repository ? (
+                  <Starts onSend={(text) => void send(text)} />
+                ) : (
+                  <ChooseRepository project={p} onChosen={reload} />
+                )}
+              </div>
             )}
-            <PendingSends project={project} pending={files.pending} />
-            {waits && (
-              <p
-                className="t-fn l3"
-                style={{ textAlign: "right", padding: "4px 16px 0" }}
-                data-testid="chat-waits"
-              >
-                {restoring ? "Sends after the restore" : `Sends when ${host.name} is back`}
-              </p>
-            )}
-          </div>
-          <ScrollDown shown={scroll.away} onClick={scroll.down} />
-          {p?.lostWith ? (
-            <Lost project={p} onArchived={reload} />
-          ) : (
-            <MessageBox
-              stream={`chat:${project}`}
-              send={send}
-              giveBackRef={giveBack}
-              plus={<AttachPlus project={project} />}
-              tray={files.tray.length > 0 && <Tray project={project} items={files.tray} />}
-              ready={files.tray.length > 0}
-              accessory={
-                first && (
-                  <ModelCapsule
-                    harness={first.harness}
-                    model={first.model}
-                    agents={hostHarnesses}
-                    onPick={pick}
-                  />
-                )
-              }
+            <ChatDock
+              {...{ project, p, open, scroll, send, giveBack, reload }}
+              threads={chat.threads}
+              onListen={setListens}
             />
-          )}
-        </div>
-        {pane}
+          </>
+        )
+      }
+    >
+      <div className="feed end" data-testid="chat-feed">
+        {blank ? (
+          <NewChat name={p?.name ?? ""} look={look} away={host.away ? host.name : ""} />
+        ) : (
+          <Feed
+            items={chat.items}
+            stream={`chat:${project}`}
+            project={project}
+            look={look}
+            now={away}
+            live={{ inTurn: chat.working, blocked: false }}
+            loaded={chat.loaded}
+            threads={chat.threads}
+            pulls={chat.pulls}
+            posts={posts}
+            onEdit={(text) => giveBack.current(text)}
+            end={
+              <>
+                {waits && (
+                  <p className="under" data-testid="chat-waits">
+                    {host.restoring ? "Sends after the restore" : `Sends when ${host.name} is back`}
+                  </p>
+                )}
+                {p && !p.lostWith && <ChooseRepository project={p} onChosen={reload} />}
+              </>
+            }
+          />
+        )}
       </div>
-    </>
+    </Page>
   );
 }

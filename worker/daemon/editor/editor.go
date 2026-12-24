@@ -151,7 +151,7 @@ func (s *Service) Start(ctx context.Context, st *pb.EditorStart) {
 func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorReport) error {
 	cmd := s.cfg.Cmd()
 	if !Offered(cmd) {
-		return errors.New("this computer has no editor")
+		return errors.New("this machine has no editor")
 	}
 	if !safeID.MatchString(st.Session) {
 		return errors.New("bad session")
@@ -188,7 +188,7 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 	// Turned off since it was asked for: whoever turned it off stopped the ones it knew.
 	if !s.Available() {
 		close(se.done)
-		return errors.New("this computer has no editor")
+		return errors.New("this machine has no editor")
 	}
 	if err := se.cmd.Start(); err != nil {
 		close(se.done)

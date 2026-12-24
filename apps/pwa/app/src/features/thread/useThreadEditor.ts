@@ -1,8 +1,6 @@
 import type { ThreadView } from "@app/client";
 import { useLoad } from "../../hooks/useClient.ts";
 
-/** The worker whose VS Code can open this thread's tree: the one its latest run is on, while that worker offers an
- * editor and is on. A phone opens it too, the editor alone without its panels. */
 export function useThreadEditor(tv: ThreadView): { id: string; name: string } | undefined {
   const machine = tv.runs.at(-1)?.machine ?? "";
   const list = useLoad(

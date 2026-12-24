@@ -244,7 +244,7 @@ func TestCodexLimitWaitsAndTheWorkersKey(t *testing.T) {
 	})
 	const key = "sk-proj-e2eOpenAIsecretValue0123456789"
 	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "openai", Value: key}}); err == nil ||
-		!strings.Contains(err.Error(), "A model key or sign-in is set on the worker, not stored here") {
+		!strings.Contains(err.Error(), "A model key or sign-in is set on the machine, not stored here") {
 		t.Fatalf("an OpenAI key for the control side: %v", err)
 	}
 	time.Sleep(3 * time.Second)

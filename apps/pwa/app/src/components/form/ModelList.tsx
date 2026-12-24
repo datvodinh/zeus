@@ -1,9 +1,7 @@
-import { Icon } from "@app/ui";
 import { useModels } from "../../hooks/useModels.ts";
 import { harnessName } from "../../lib/names.ts";
+import { PickRow } from "./PickRow.tsx";
 
-/** An agent's models as rows (design system 38 and 59): Default first, then what its CLI lists, with a check on the
- * choice. `selected` is undefined while the list is of another agent than the one in use. */
 export function ModelList({
   harness,
   selected,
@@ -17,8 +15,8 @@ export function ModelList({
   const name = harnessName[harness] ?? harness;
   if (l.error && !l.models.length)
     return (
-      <p className="mpopnote" data-testid="models-error">
-        {l.error === "offline" ? `No computer is online to ask ${name}` : l.error}{" "}
+      <p className="note" data-testid="models-error">
+        {l.error === "offline" ? `No machine is online to ask ${name}` : l.error}{" "}
         <button type="button" className="link" onClick={l.retry} data-testid="models-retry">
           Retry
         </button>
@@ -26,40 +24,34 @@ export function ModelList({
     );
   if (l.loading)
     return (
-      <p className="mpopnote" data-testid="models-loading">
+      <p className="note" data-testid="models-loading">
         Getting models from {name}
       </p>
     );
   const def = l.models.find((m) => m.isDefault);
   const rows = [
-    { id: "", name: "Default", note: def ? `${def.name}. ${name} chooses.` : `${name} chooses.` },
+    { id: "", name: "Default", note: (def?.id === "default" ? def.description : def?.name) ?? "" },
     ...l.models
       .filter((m) => !m.hidden && m.id !== "default")
       .map((m) => ({
         id: m.id,
-        name: harness === "opencode" && m.provider ? `${m.provider} \u00b7 ${m.name}` : m.name,
+        name: harness === "opencode" && m.provider ? `${m.provider} · ${m.name}` : m.name,
         note: m.description,
       })),
   ];
   return (
-    <ul className="mpoplist" data-testid="model-list">
+    <div className="rows" role="radiogroup" aria-label="Model" data-testid="model-list">
       {rows.map((r) => (
-        <li key={r.id}>
-          <button
-            type="button"
-            aria-pressed={r.id === selected}
-            onClick={() => onPick(r.id)}
-            data-testid="model-option"
-            data-model={r.id || "default"}
-          >
-            <span>
-              <b>{r.name}</b>
-              {r.note && <small>{r.note}</small>}
-            </span>
-            {r.id === selected && <Icon name="check" size="s" />}
-          </button>
-        </li>
+        <PickRow
+          key={r.id}
+          label={r.name}
+          sub={r.note}
+          on={r.id === selected}
+          onPick={() => onPick(r.id)}
+          model={r.id || "default"}
+          testId="model-option"
+        />
       ))}
-    </ul>
+    </div>
   );
 }

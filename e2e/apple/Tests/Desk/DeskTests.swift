@@ -1,61 +1,66 @@
 import XCTest
 
 /// The desk: an iPad in a regular width draws the Mac's window. The sidebar, a project's chat in the main column, and
-/// the Overview, a thread or a folder in the pane beside it; no project tabs. Search opens a message at the message,
-/// and Escape closes the live frame, then the pane.
+/// its threads, a thread or a file in the pane beside it. Search opens a message at the message, and Escape closes the
+/// palette, then the pane.
 final class DeskTests: AppCase {
-    func testSidebarChatAndPane() async throws {
+    private func start() async throws {
         try XCTSkipUnless(wide)
-        turn(landscape: true)
+        landscape()
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02")
         try await launch()
+    }
+
+    func testSidebarChatAndPane() async throws {
+        try await start()
         see(el("sidebar"))
-        for id in ["new-project", "side-search", "side-inbox", "side-schedules", "side-machines", "account-menu"] {
-            see(el(id))
-        }
+        for id in ["hide-sidebar", "side-search", "side-inbox", "side-schedules", "side-machines", "new-project", "side-account"] { see(el(id)) }
         openChat("Billing web")
         XCTAssertFalse(el("pane").exists, "the pane opens only when asked")
 
         tap("open-threads")
         see(el("pane"))
         see(el("overview"))
-        see(el("overview-plus"))
+        see(el("new-thread"))
         see(el("composer"))
-        XCTAssertTrue(el("side-inbox").isHittable, "1376 wide keeps the sidebar beside the chat and the pane")
+        XCTAssertTrue(el("side-inbox").isHittable, "on its side an iPad keeps the sidebar beside the chat and the pane")
+        XCTAssertLessThan(el("project-name-capsule").frame.maxX, el("overview-threads").frame.minX, "the chat's bar and the pane's stand apart")
+        XCTAssertGreaterThan(el("new-thread").frame.minX, el("composer").frame.maxX, "the pane's buttons stand over the pane")
 
         send("start: push the branch")
-        see(needsYou(), 60)
+        see(asking(), 60)
         openThread(threadLink())
-        see(el("pane"))
         see(el("thread-more"))
         XCTAssertTrue(el("side-inbox").isHittable)
+        tap("pane-back")
+        see(el("overview"))
+        tap("new-thread")
+        see(el("new-thread-page"))
+        tap("pane-back")
+        see(el("new-thread"))
 
         tap("open-threads")
         gone(el("pane"))
-        gone(el("thread-feed"))
-        see(el("composer"))
+        see(asking())
+        tap("hide-sidebar")
+        see(el("show-sidebar"))
+        XCTAssertEqual(el("show-sidebar").value as? String, "1 waiting", "the Inbox's count stays with the button")
+        tap("show-sidebar")
+        see(el("side-inbox"))
     }
 
-    func testNoProjectTabsAndThePlaces() async throws {
-        try XCTSkipUnless(wide)
-        turn(landscape: true)
-        _ = try await broker.project("Billing web")
-        try await broker.machine("linux-02")
-        try await launch()
+    func testThePlacesAndThePalette() async throws {
+        try await start()
         openChat("Billing web")
-        XCTAssertFalse(el("project-tabs").exists)
-        XCTAssertEqual(app.segmentedControls.count, 0, "a chat has no segmented control on the desk")
-
         tap("side-schedules")
-        see(el("all-schedules"))
+        see(el("new-schedule-zero"))
         gone(el("composer"))
         tap("side-machines")
-        see(el("machines-tabs"))
         see(el("machine-card"))
         tap("side-inbox")
-        see(el("inbox-list"))
+        see(el("inbox-clear"))
 
         tap("side-search")
         let field = el("palette-field")
@@ -64,40 +69,45 @@ final class DeskTests: AppCase {
         tap("palette-project")
         gone(el("palette"))
         see(el("composer"))
-
-        #if os(iOS)
-            // The Mac's account row opens its Settings window; the iPad's opens the Account sheet.
-            openSettings()
-            see(el("settings-phone"))
-        #endif
     }
 
-    func testNarrowHidesTheSidebar() async throws {
-        try XCTSkipUnless(wide)
-        try XCTSkipIf(onMac, "the iPad upright; the Mac's window width is the pictures' to check")
-        turn(landscape: false)
-        _ = try await broker.project("Billing web")
-        try await launch()
-        openChat("Billing web")
-        see(el("side-inbox"))
-        XCTAssertTrue(el("side-inbox").isHittable, "the pane closed leaves the sidebar")
+    #if os(iOS)
+        /// The 11-inch iPad is 1210 wide on its side and 834 upright, either side of the 1100 that hides the sidebar.
+        func testNarrowHidesTheSidebar() async throws {
+            try await start()
+            XCUIDevice.shared.orientation = .portrait
+            openChat("Billing web")
+            see(el("side-inbox"))
+            XCTAssertTrue(el("side-inbox").isHittable, "the pane closed leaves the sidebar")
 
-        tap("open-threads")
-        see(el("pane"))
-        hidden(el("side-inbox"))
-        see(el("show-sidebar"))
-        see(el("composer"))
+            tap("open-threads")
+            see(el("pane"))
+            hidden(el("side-inbox"))
+            see(el("composer"))
 
-        tap("show-sidebar")
-        see(el("side-inbox"))
-        tap("open-threads")
-        gone(el("pane"))
-        XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
-    }
+            tap("show-sidebar")
+            see(el("side-inbox"))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+            hidden(el("side-inbox"))
+            see(el("pane"))
+
+            tap("open-threads")
+            gone(el("pane"))
+            see(el("side-inbox"))
+            XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
+        }
+
+        /// Waits until an element is gone or out of reach: a hidden sidebar column may stay in the tree off screen.
+        private func hidden(_ e: XCUIElement, _ timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+            let p = NSPredicate(format: "exists == false OR hittable == false")
+            let r = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: p, object: e)], timeout: timeout)
+            if r != .completed { XCTFail("still in reach: \(e)", file: file, line: line) }
+        }
+    #endif
 
     func testSearchOpensTheMessage() async throws {
         try XCTSkipUnless(wide)
-        turn(landscape: true)
+        landscape()
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         let wanted = "Fix the currency rounding first."
@@ -105,8 +115,8 @@ final class DeskTests: AppCase {
         for i in 1...24 { try await broker.chat(p, "Note \(i) on the release checklist.") }
         try await launch()
         openChat("Billing web")
-        see(text("Note 24 on the release checklist."))
-        XCTAssertFalse(text(wanted).exists && text(wanted).isHittable, "the chat opens at its end")
+        see(said("Noted."))
+        XCTAssertFalse(said(wanted).exists && said(wanted).isHittable, "the chat opens at its end")
 
         tap("side-search")
         let field = el("palette-field")
@@ -115,67 +125,31 @@ final class DeskTests: AppCase {
         tap("palette-message")
         gone(el("palette"))
         see(el("composer"))
-        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: text(wanted))
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: said(wanted))
         XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed, "the chat scrolls to the found message")
-        XCTAssertFalse(text("Note 24 on the release checklist.").isHittable, "and leaves its end")
+        see(el("scroll-to-bottom"))
     }
 
-    /// Refused: with nothing open Escape does nothing. Open, it closes the live frame, then the pane.
-    func testEscapeOrder() async throws {
-        try XCTSkipUnless(wide)
-        try XCTSkipIf(onMac, "the Mac's Escape is MacKeyboardTests', on Xcode Cloud")
-        turn(landscape: true)
-        _ = try await broker.project("Billing web")
-        try await broker.coordinator(Scenarios.coordinator)
-        try await broker.machine("mac-studio", scenario: Scenarios.screenWorker)
-        try await launch()
-        openChat("Billing web")
-        escape()
-        see(el("composer"))
-        XCTAssertFalse(el("pane").exists)
-        XCTAssertTrue(el("side-inbox").isHittable)
+    #if os(macOS)
+        func testEscapeClosesThePaletteThenThePane() async throws {
+            try await start()
+            openChat("Billing web")
+            escape()
+            see(el("composer"))
+            XCTAssertTrue(el("side-inbox").isHittable, "with nothing open Escape does nothing")
 
-        send("start: screen check")
-        openThread(el("thread-chip"))
-        see(el("live-screen"), 150)
-        tap("open-screen")
-        see(el("frame-close"))
-        escape()
-        gone(el("frame-close"))
-        see(el("thread-feed"))
-        see(el("pane"))
+            tap("open-threads")
+            see(el("pane"))
+            tap("side-search")
+            see(el("palette-field"))
+            escape()
+            gone(el("palette"))
+            see(el("pane"))
+            escape()
+            gone(el("pane"))
+            see(el("composer"))
+        }
 
-        escape()
-        gone(el("pane"))
-        see(el("composer"))
-        escape()
-        see(el("composer"))
-        XCTAssertFalse(el("pane").exists)
-    }
-
-    private func escape() {
-        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
-    }
-
-    private var onMac: Bool {
-        #if os(macOS)
-            true
-        #else
-            false
-        #endif
-    }
-
-    /// The 13-inch iPad is 1376 wide on its side and 1032 upright, either side of the 1100 that hides the sidebar.
-    private func turn(landscape: Bool) {
-        #if os(iOS)
-            XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
-        #endif
-    }
-
-    /// Waits until an element is gone or out of reach: a hidden sidebar column may stay in the tree off screen.
-    private func hidden(_ e: XCUIElement, _ timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
-        let p = NSPredicate(format: "exists == false OR hittable == false")
-        let r = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: p, object: e)], timeout: timeout)
-        if r != .completed { XCTFail("still in reach: \(e)", file: file, line: line) }
-    }
+        private func escape() { app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: []) }
+    #endif
 }

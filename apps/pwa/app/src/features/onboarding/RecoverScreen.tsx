@@ -1,55 +1,31 @@
 import { recoverPasskey } from "@app/client";
+import { Button } from "@app/ui";
 import { useState } from "react";
-import { Onb } from "./Onb.tsx";
+import { Intro } from "./Intro.tsx";
 import { RecoveryCodes } from "./RecoveryCodes.tsx";
+import { useTries } from "./useTries.ts";
 
-/** Opened from the link `mise run owner-link` printed: the owner who lost their passkey adds a new one. */
 export function RecoverScreen({ token, onDone }: { token: string; onDone: () => void }) {
-  const [codes, setCodes] = useState<string[] | null>(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const add = async () => {
-    setBusy(true);
-    setErr("");
-    try {
+  const [codes, setCodes] = useState<string[]>();
+  const { error, busy, run } = useTries();
+  const add = () =>
+    run(async () => {
       const r = await recoverPasskey(token);
       if (r.recoveryCodes?.length) setCodes(r.recoveryCodes);
       else onDone();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   if (codes) return <RecoveryCodes codes={codes} onContinue={onDone} />;
   return (
-    <Onb
+    <Intro
       testId="recover"
-      title="Add a New Passkey"
+      title="Add a new passkey"
+      words="The link you opened signs you in once, for 10 minutes."
+      error={error}
       foot={
-        <>
-          <span className="sp" />
-          <button
-            type="button"
-            className="mbtn pri lg"
-            disabled={busy}
-            onClick={add}
-            data-testid="recover-add"
-          >
-            Add Passkey
-          </button>
-        </>
+        <Button main wide disabled={busy} onClick={() => void add()} testId="recover-add">
+          Add a Passkey
+        </Button>
       }
-    >
-      <p className="l2" style={{ lineHeight: "22px" }}>
-        This link from the server adds a passkey for the broker's owner and signs you in. It works once, for
-        10 minutes.
-      </p>
-      {err && (
-        <p className="err" data-testid="error">
-          {err}
-        </p>
-      )}
-    </Onb>
+    />
   );
 }

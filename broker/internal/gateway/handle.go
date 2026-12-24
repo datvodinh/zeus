@@ -8,7 +8,19 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
+func endsWithTheSocket(req *pb.Request) bool {
+	switch req.Params.(type) {
+	case *pb.Request_Subscribe, *pb.Request_ScreenWatch, *pb.Request_ScreenControl, *pb.Request_ScreenInput,
+		*pb.Request_RemoteWatch, *pb.Request_RemoteAnswer:
+		return true
+	}
+	return false
+}
+
 func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	if !endsWithTheSocket(req) {
+		ctx = context.WithoutCancel(ctx)
+	}
 	s := a.s
 	switch p := req.Params.(type) {
 	case *pb.Request_Subscribe:
@@ -67,7 +79,7 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		// An approved computer is trusted with runs and secrets, so a stolen session cookie must not approve its own.
 		if md.Decision == "approve" && !s.host.SteppedUp(ctx, a.who) {
-			return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new computer", Reason: "passkey"}
+			return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new machine", Reason: "passkey"}
 		}
 		if md.Role != "" && (md.Decision == "update" || md.Decision == "approve") {
 			if err := s.host.SetMachineRole(ctx, a.who, md.Machine, md.Role); err != nil {

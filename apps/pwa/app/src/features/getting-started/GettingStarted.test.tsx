@@ -73,7 +73,7 @@ const card = () => screen.findByTestId("getting-started");
 const item = (key: string) => screen.getByTestId(`gs-${key}`);
 
 describe("GettingStarted", () => {
-  test("the passkey item opens Settings > Accounts, the computer item Add a Machine, the project item New Project", async () => {
+  test("the passkey item opens Settings, Accounts, the machine item Add a Machine, the project item New Project", async () => {
     const { onNewProject } = show();
     await card();
     await userEvent.click(item("passkey"));
@@ -135,7 +135,9 @@ describe("GettingStarted", () => {
 
   test("with every item done it shows ticked once, then not on the next visit", async () => {
     const first = show({ passkeys: 1, computers: 1, app: true, repositories: 1, projects: 1 });
-    expect((await card()).textContent).toContain("5 of 5");
+    await card();
+    const keys = ["claim", "passkey", "computer", "github", "project"];
+    expect(keys.map((k) => item(k).getAttribute("data-done"))).toEqual(Array(5).fill("true"));
     first.unmount();
     show({ passkeys: 1, computers: 1, app: true, repositories: 1, projects: 1 });
     await act(async () => {});

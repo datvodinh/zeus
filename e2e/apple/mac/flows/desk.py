@@ -1,0 +1,151 @@
+"""A project's chat and its pane: threads, a thread with its plan and details, files, schedules and a change, then what
+opens over them. A popover's own window takes no press, so each one ends its session."""
+
+from app import boards
+
+
+def billing(app):
+    """The project whose chat has everything, a question in the place of its message box among it."""
+    app.click("project-row", "Billing web", 60)
+    app.see("question", 40)
+
+
+def run(broker, steps, **extra):
+    boards(broker, billing, steps, **extra)
+
+
+def desk(broker):
+    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("plan", plan), ("files", files), ("file", file),
+                 ("projectSchedules", schedules), ("change", change), ("artifact", artifact), ("newThread", new_thread)))
+    run(broker, (("palette", palette),))
+    run(broker, (("projectSettings", project_settings),))
+    run(broker, (("model", model),))
+    run(broker, (("newProject", new_project),))
+    run(broker, (("newSchedule", new_schedule),))
+    run(broker, (("details", details),), E2E_THREAD_DETAILS="1")
+
+
+def overview(app):
+    """The pane on the project's own pages."""
+    if app.matches("pane-back"):
+        app.click("pane-back")
+    elif not app.matches("overview"):
+        app.click("open-threads")
+    app.see("overview")
+
+
+def chat(app):
+    app.shot("chat", 3)
+    app.tree("chat")
+
+
+def threads(app):
+    overview(app)
+    app.shot("threads", 2)
+    app.tree("threads")
+
+
+def thread(app):
+    overview(app)
+    app.click("thread-card", "Prepare refunds")
+    app.see("thread-feed")
+    app.shot("thread", 3)
+    app.tree("thread")
+
+
+def plan(app):
+    app.click("thread-capsule", seconds=5)
+    app.see("plan-panel", 8)
+    app.shot("plan")
+    app.click("plan-close")
+
+
+def files(app):
+    overview(app)
+    app.click("overview-files")
+    app.see("files-list")
+    app.shot("files", 2)
+
+
+def file(app):
+    app.click("file-row", "refund-plan")
+    app.see("file-viewer")
+    app.shot("file", 3)
+
+
+def schedules(app):
+    overview(app)
+    app.click("overview-schedules")
+    app.see("schedule-row")
+    app.shot("projectSchedules", 2)
+
+
+def change(app):
+    overview(app)
+    app.click("overview-threads")
+    app.click("thread-card", "Rename the pay button")
+    app.click("pull-row")
+    app.see("diff-line")
+    app.shot("change", 3)
+    app.tree("change")
+
+
+def artifact(app):
+    if app.matches("pane-back"):
+        app.click("pane-back")
+    overview(app)
+    app.click("overview-files")
+    app.click("artifact-open", "Launch shots")
+    app.see("artifact-viewer")
+    app.shot("artifact", 3)
+
+
+def new_thread(app):
+    overview(app)
+    app.click("overview-threads")
+    app.click("new-thread")
+    app.see("new-thread-page")
+    app.shot("newThread", 2)
+
+
+def palette(app):
+    app.click("side-search")
+    app.see("palette-field")
+    app.shot("palette", 2)
+    app.write("palette-field", "refund")
+    app.shot("paletteFound", 3)
+
+
+def project_settings(app):
+    app.click("project-name-capsule")
+    app.held("project-instructions")
+    app.shot("projectSettings", 2)
+
+
+def model(app):
+    """The picker belongs to the message box, which the question gives its place."""
+    app.click("question-fold")
+    app.click("model-capsule")
+    app.held("model-list")
+    app.shot("model", 3)
+
+
+def new_project(app):
+    app.click("new-project")
+    app.held("project-name")
+    app.shot("newProject", 3)
+
+
+def new_schedule(app):
+    overview(app)
+    app.click("overview-schedules")
+    app.click("new-schedule")
+    app.held("schedule-what")
+    app.shot("newSchedule", 2)
+
+
+def details(app):
+    overview(app)
+    app.click("thread-card", "Prepare refunds")
+    app.see("details")
+    app.shot("details", 2)

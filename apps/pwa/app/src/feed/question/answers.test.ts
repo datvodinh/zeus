@@ -1,10 +1,9 @@
-import type { AnswerVm, QuestionVm } from "@app/client";
+import type { AnswerVm } from "@app/client";
 import { expect, test } from "vitest";
 import { questionVm } from "../../test/vm.ts";
-import { closedWords, folded, isMachineAsk, systemName } from "./answers.ts";
+import { blank, closedWords, isMachineAsk, outcome, pick, saidOf, systemName } from "./answers.ts";
 
-const said = (q: QuestionVm, a: AnswerVm | undefined) => folded(q, 0, a);
-const pick = (...chosen: number[]): AnswerVm => ({ chosen, text: "" });
+const chose = (...chosen: number[]): AnswerVm => ({ chosen, text: "" });
 
 const policy = questionVm({
   from: "policy",
@@ -29,31 +28,36 @@ const machine = questionVm({
   machines: [{ id: "m1", name: "box", os: "darwin", usedBy: "" }],
 });
 
-test("a question folds to its header, or its prompt, and the labels you chose with your own words last", () => {
+test("one choice takes the place of the last one, several are ticked and unticked", () => {
   const q = questionVm();
-  expect(said(q, pick(0))).toEqual({ small: "Database", said: "Postgres", no: false });
-  expect(said(q, { chosen: [1], text: "on a volume" })).toEqual({
-    small: "Database",
-    said: "SQLite, on a volume",
-    no: false,
-  });
-  expect(said(q, undefined).said).toBe("");
-  const bare = questionVm();
-  for (const it of bare.items) it.header = "";
-  expect(said(bare, pick(9))).toEqual({ small: "Which database?", said: "", no: false });
+  const once = pick(blank(q), 0, 1, false);
+  expect(once).toEqual([chose(1)]);
+  expect(pick(once, 0, 0, false)).toEqual([chose(0)]);
+  const two = pick(pick(blank(q), 0, 1, true), 0, 0, true);
+  expect(two).toEqual([chose(1, 0)]);
+  expect(pick(two, 0, 1, true)).toEqual([chose(0)]);
 });
 
-test("a confirmation folds to the command and what happened to it", () => {
-  expect(said(policy, pick(0))).toEqual({ small: "terraform apply", said: "Allowed", no: false });
-  expect(said(policy, pick(1))).toEqual({ small: "terraform apply", said: "Not allowed", no: true });
+test("you said the labels you chose, with your own words under them", () => {
+  const q = questionVm();
+  expect(saidOf(q, 0, chose(0))).toBe("Postgres");
+  expect(saidOf(q, 0, { chosen: [1], text: "on a volume" })).toBe("SQLite\non a volume");
+  expect(saidOf(q, 0, chose(9))).toBe("");
+  expect(saidOf(q, 0, undefined)).toBe("");
 });
 
-test("a machine ask folds to the machine and one of three answers", () => {
+test("the Inbox says what an answer did", () => {
+  expect(outcome(policy, [chose(0)])).toBe("Allowed");
+  expect(outcome(policy, [chose(1)])).toBe("Not allowed");
   expect(isMachineAsk(machine)).toBe(true);
-  expect(said(machine, pick(0))).toEqual({ small: "box · macOS", said: "Allowed once", no: false });
-  expect(said(machine, pick(1)).said).toBe("Always allowed");
-  expect(said(machine, pick(2))).toEqual({ small: "box · macOS", said: "Not allowed", no: true });
+  expect([0, 1, 2].map((i) => outcome(machine, [chose(i)]))).toEqual([
+    "Allowed once",
+    "Always allowed",
+    "Not allowed",
+  ]);
   expect(isMachineAsk({ ...machine, machines: [] })).toBe(false);
+  expect(outcome(questionVm(), [chose(0)])).toBe("Answered");
+  expect(outcome(questionVm(), [{ chosen: [], text: "both" }])).toBe("Answered");
 });
 
 test("a system is named as its maker writes it, and an unknown one as it came", () => {

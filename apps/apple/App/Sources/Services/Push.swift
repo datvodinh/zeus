@@ -1,6 +1,7 @@
 import AppRules
 import ClientKit
 import DesignSystem
+import Glance
 import SwiftUI
 import UserNotifications
 #if os(iOS)
@@ -9,8 +10,6 @@ import UserNotifications
     import AppKit
 #endif
 
-/// Approval pushes: permission, the device token for this session, Allow and Deny on non-production items, and
-/// opening the approval from a tap.
 @MainActor
 final class Push: NSObject, UNUserNotificationCenterDelegate {
     static let shared = Push()
@@ -24,12 +23,13 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         super.init()
         let c = UNUserNotificationCenter.current()
         c.delegate = self
-        let allow = UNNotificationAction(identifier: "allow", title: "Approve", options: [.authenticationRequired])
-        let deny = UNNotificationAction(identifier: "deny", title: "Deny", options: [.authenticationRequired, .destructive])
+        let allow = UNNotificationAction(identifier: "allow", title: "Allow", options: [.authenticationRequired])
+        let deny = UNNotificationAction(identifier: "deny", title: "Don\u{2019}t Allow", options: [.authenticationRequired])
         c.setNotificationCategories([
-            UNNotificationCategory(identifier: "approval", actions: [allow, deny], intentIdentifiers: []),
+            UNNotificationCategory(identifier: "approval", actions: [deny, allow], intentIdentifiers: []),
             UNNotificationCategory(identifier: "approval.open", actions: [], intentIdentifiers: [])
         ])
+        GlanceAnswer.give = { [weak self] id, isQuestion, allows in await self?.answer(id, isQuestion: isQuestion, allows: allows) }
     }
 
     /// Asks once, then registers with APNs; the token goes to the broker for this signed-in session.
@@ -93,22 +93,34 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
 
     private func handle(id: String, action: String) {
         if action == "allow" || action == "deny" {
-            Task { await resolve(id, action) }
+            Task { await answer(id, isQuestion: false, allows: action == "allow") }
             return
         }
-        nav?.select(.approval(id))
+        nav?.select(.inboxItem(id))
     }
 
-    /// Allow or Deny from the notification (non-production items only; the broker re-checks).
-    private func resolve(_ id: String, _ decision: String) async {
+    private func answer(_ id: String, isQuestion: Bool, allows: Bool) async {
         guard let model else { return }
         if model.client == nil { await model.refresh() }
         guard let client = model.client else { return }
-        _ = try? await client.send(
-            .approvalResolve(
+        let params: Params =
+            isQuestion
+            ? .questionAnswer(
                 .with {
-                    $0.id = id; $0.decision = decision; $0.scope = "once"
-                }))
+                    $0.id = id
+                    $0.from = "inbox"
+                    $0.answers = [.with { $0.chosen = [Int32(allows ? AnswerRules.yes : AnswerRules.no)] }]
+                })
+            : .approvalResolve(
+                .with {
+                    $0.id = id
+                    $0.decision = allows ? "allow" : "deny"
+                    $0.scope = "once"
+                })
+        let sent = (try? await client.send(params)) != nil
+        #if os(iOS)
+            await Activities.answered(id, sent: sent)
+        #endif
     }
 }
 
@@ -132,6 +144,8 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
     }
 #else
     final class AppDelegate: NSObject, NSApplicationDelegate {
+        private var left = false
+
         func applicationDidFinishLaunching(_ notification: Notification) {
             _ = Push.shared
         }
@@ -141,6 +155,25 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         }
 
         func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+
+        func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+            guard !left, Later.shared.anyWaits else { return .terminateNow }
+            Task {
+                await Later.shared.sendAll()
+                leave(sender)
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                leave(sender)
+            }
+            return .terminateLater
+        }
+
+        private func leave(_ app: NSApplication) {
+            guard !left else { return }
+            left = true
+            app.reply(toApplicationShouldTerminate: true)
+        }
     }
 #endif
 
@@ -152,7 +185,7 @@ enum Links {
             let parts = url.pathComponents.filter { $0 != "/" }
             switch url.host() {
             case "inbox": nav.select(.inbox)
-            case "approval": if let id = parts.first { nav.select(.approval(id)) }
+            case "approval": if let id = parts.first { nav.select(.inboxItem(id)) }
             case "thread": if let id = parts.first { nav.open(.thread(id)) }
             default: break
             }
@@ -176,9 +209,10 @@ enum Links {
         guard p.count >= 1 else { return }
         switch p[0] {
         case "p" where p.count >= 2:
-            if p.count >= 3, p[2] == "threads" { nav.select(.threads(p[1])) } else { nav.select(.chat(p[1])) }
+            nav.select(.chat(p[1]))
+            if p.count >= 3, let tab = OverviewTab(rawValue: p[2].capitalized) { nav.openOverview(p[1], tab) }
         case "t" where p.count >= 2: nav.open(.thread(p[1]))
-        case "inbox": if p.count >= 2 { nav.select(.approval(p[1])) } else { nav.select(.inbox) }
+        case "inbox": nav.select(p.count >= 2 ? .inboxItem(p[1]) : .inbox)
         default: break
         }
     }

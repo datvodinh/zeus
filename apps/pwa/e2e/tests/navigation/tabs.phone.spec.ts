@@ -1,53 +1,55 @@
-// The phone's tab bar copies the iPhone's: Projects, Inbox, Schedules, Machines; search on Projects; the Overview
-// pushed from the chat with the Library in Outputs; Agents and Connections on Machines, not in Settings.
+// The phone's tab bar copies the iPhone's: Projects, Inbox, Agenda and Machines as icons with Search beside them;
+// a project's threads, files and schedules behind its chat; Connections behind Agents, on Machines.
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
-test("four tabs with the Inbox's count, and no Search button", async ({ app, broker }) => {
+test("four tabs as icons with the Inbox's count, and Search beside them", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: push the branch");
   await app.goto(broker.url);
   const bar = app.getByTestId("tab-bar");
-  await expect(bar.getByRole("button")).toHaveText(["Projects", "Inbox1", "Schedules", "Machines"]);
+  await expect(bar.getByRole("navigation").getByRole("button")).toHaveCount(4);
+  await expect(bar.getByRole("button", { name: "Inbox, 1 waiting" })).toBeVisible();
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
-  await expect(app.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
-  await expect(app.getByRole("button", { name: "Library" })).toHaveCount(0);
+  await expect(app.getByTestId("open-search")).toBeVisible();
 
-  await bar.getByRole("button", { name: "Schedules" }).click();
+  await bar.getByRole("button", { name: "Agenda" }).tap();
   await expect(app).toHaveURL(/\/schedules$/);
-  await expect(app.getByTestId("agenda")).toBeVisible();
-  await bar.getByRole("button", { name: "Inbox" }).click();
-  await expect(app.getByTestId("inbox-row")).toHaveCount(1);
-  await bar.getByRole("button", { name: "Projects" }).click();
+  await expect(app.getByTestId("agenda-empty")).toContainText("Nothing is scheduled");
+  await bar.getByRole("button", { name: /^Inbox/ }).tap();
+  await expect(app.getByTestId("approval-detail").getByTestId("item-title")).toHaveText("Push the branch");
+  await bar.getByRole("button", { name: "Projects" }).tap();
   await expect(app.getByTestId("title")).toHaveText("Projects");
 });
 
-test("Projects' field finds projects and threads; /search opens it focused", async ({ app, broker }) => {
+test("Search finds projects and threads, and /search opens it", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.project("Data reports");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: fix Safari checkout");
   await app.goto(broker.url);
-  const field = app.getByRole("textbox", { name: "Search" });
-  await expect(field).toBeVisible();
-  await expect(field).not.toBeFocused();
+  await app.getByTestId("open-search").tap();
+  await expect(app).toHaveURL(/\/search$/);
+  await expect(app.getByTestId("tab-bar")).toHaveCount(0);
+  const field = app.getByRole("searchbox", { name: "Search" });
+  await expect(field).toBeFocused();
   await field.fill("data");
-  await expect(app.getByTestId("project-card")).toHaveCount(0);
-  await expect(app.getByTestId("search-project")).toHaveText(["Data reports"]);
+  await expect(app.getByTestId("search-project")).toHaveCount(1);
+  await expect(app.getByTestId("search-project")).toContainText("Data reports");
   await field.fill("safari");
-  await app.getByTestId("search-thread").click();
+  await app.getByTestId("search-thread").tap();
   await expect(app.getByTestId("title")).toHaveText("start: fix Safari checkout");
 
   await app.goto(`${broker.url}/search`);
-  await expect(app.getByRole("textbox", { name: "Search" })).toBeFocused();
+  await expect(field).toBeFocused();
+  await app.getByTestId("search-close").tap();
   await expect(app.getByTestId("tab-bar")).toBeVisible();
-  await expect(app.getByTestId("tab-bar").getByRole("button", { name: "Projects" })).toHaveClass(/on/);
 });
 
-test("the chat's threads button pushes the Overview; Outputs holds the Library; /library opens Projects", async ({
+test("the chat's button opens the project's threads, files and schedules; /library opens Projects", async ({
   app,
   broker,
 }) => {
@@ -55,29 +57,25 @@ test("the chat's threads button pushes the Overview; Outputs holds the Library; 
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: fix the button");
-  await expect(app.getByTestId("output-chip").first()).toContainText("PR #486", { timeout: 20_000 });
   await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("open-threads").click();
+  await app.getByTestId("open-threads").tap();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/threads$`));
-  await expect(app.getByTestId("title")).toHaveText("Overview");
+  const page = app.getByTestId("overview");
+  await expect(page.getByTestId("title")).toHaveText("Billing web");
   await expect(app.getByTestId("tab-bar")).toHaveCount(0);
-  await expect(app.getByTestId("thread-card")).toContainText("start: fix the button");
-  await expect(app.getByRole("button", { name: "New thread" })).toBeVisible();
+  await expect(page.getByTestId("thread-card")).toContainText("start: fix the button");
+  await expect(page.getByRole("button", { name: "New thread" })).toBeVisible();
 
-  await app.getByTestId("overview-files").click();
+  await page.getByTestId("overview-files").tap();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/files$`));
-  await expect(app.getByTestId("files-list")).toBeVisible();
-  await expect(app.getByTestId("add-file")).toHaveCount(1);
-  await expect(app.getByTestId("library-tile")).toHaveCount(0);
-  await app.getByTestId("overview-outputs").click();
-  await expect(app).toHaveURL(new RegExp(`/p/${p}/outputs$`));
-  await expect(app.getByTestId("library-tile")).toContainText("PR #486");
-  await app.getByTestId("overview-schedules").click();
-  await expect(app.getByTestId("schedules-empty")).toBeVisible();
-  await app.getByRole("button", { name: "New Schedule" }).click();
+  await expect(page.getByTestId("files-empty")).toContainText("No files yet");
+  await expect(page.getByTestId("add-file")).toHaveCount(1);
+  await page.getByTestId("overview-schedules").tap();
+  await expect(page.getByTestId("schedules-empty")).toBeVisible();
+  await page.getByRole("button", { name: "New Schedule" }).tap();
   await expect(app.getByTestId("new-schedule-sheet")).toBeVisible();
   await app.goto(`${broker.url}/p/${p}/threads`);
-  await app.getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("back").tap();
   await expect(app).toHaveURL(new RegExp(`/p/${p}$`));
 
   await app.goto(`${broker.url}/library`);
@@ -85,30 +83,30 @@ test("the chat's threads button pushes the Overview; Outputs holds the Library; 
   await expect(app.getByTestId("title")).toHaveText("Projects");
 });
 
-test("Machines lists Agents and Connections rows over the machines; Settings has neither", async ({
+test("Machines has the machines and the agents, with Connections behind them; Settings has none of these", async ({
   app,
   broker,
 }) => {
   await broker.machine("linux-02", worker);
   await broker.project("Billing web");
   await app.goto(broker.url);
-  await app.getByTestId("tab-bar").getByRole("button", { name: "Machines" }).click();
-  await expect(app.getByTestId("title")).toHaveText("Machines");
-  await expect(app.getByTestId("machines-label")).toHaveText("Machines");
-  await expect(app.getByTestId("machine-card")).toContainText("linux-02");
-  await app.getByTestId("open-agents").click();
-  await expect(app.getByTestId("coordinator-detail")).toBeVisible();
-  await app.getByRole("button", { name: "Machines" }).click();
-  await expect(app).toHaveURL(/\/machines$/);
-  await app.getByTestId("open-connections").click();
+  await app.getByTestId("tab-bar").getByRole("button", { name: "Machines" }).tap();
+  await expect(app.getByTestId("machine-card").filter({ hasText: "linux-02" })).toBeVisible();
+  await app.getByTestId("machines-tab-agents").tap();
+  await expect(app).toHaveURL(/\/machines\/agents$/);
+  await expect(app.getByTestId("agent-row").filter({ hasText: "Claude Code" })).toBeVisible();
+  await app.getByTestId("open-connections").tap();
   await expect(app.getByTestId("title")).toHaveText("Connections");
-  await app.getByRole("button", { name: "Back" }).click();
-  await expect(app).toHaveURL(/\/machines$/);
+  await app.getByTestId("back").tap();
+  await expect(app).toHaveURL(/\/machines\/agents$/);
 
-  await app.goto(broker.url);
-  await app.getByTestId("open-settings").click();
-  await expect(app.getByTestId("title")).toHaveText("Settings");
-  await expect(app.getByTestId("profile")).toBeVisible();
+  await app.getByTestId("open-settings").tap();
+  const settings = app.getByTestId("settings-phone");
+  await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Dana");
+  for (const page of ["accounts", "notifications", "approvals", "network", "backup", "advanced"])
+    await expect(settings.getByTestId(`go-${page}`)).toBeVisible();
   for (const row of ["go-machines", "go-agents", "go-connections"])
-    await expect(app.getByTestId(row)).toHaveCount(0);
+    await expect(settings.getByTestId(row)).toHaveCount(0);
+  await settings.getByTestId("go-accounts").tap();
+  await expect(app.getByTestId("settings-accounts")).toContainText("Passkeys");
 });

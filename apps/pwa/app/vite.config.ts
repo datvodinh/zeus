@@ -25,5 +25,8 @@ export default defineConfig({
     proxy: { "/v1": { target: broker, ws: true, changeOrigin: false } },
   },
   clearScreen: false,
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    assetsInlineLimit: (file) => (file.endsWith(".webp") || file.endsWith(".woff2") ? false : undefined),
+  },
 });

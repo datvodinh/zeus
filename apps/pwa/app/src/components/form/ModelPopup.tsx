@@ -1,8 +1,6 @@
 import { useModels } from "../../hooks/useModels.ts";
 import { Popup } from "./Popup.tsx";
 
-/** A model picker filled from the harness's own CLI list (models.list): "Default" first, then the CLI's models,
- * updated in place; while nothing is listed yet it says so, and a failed list offers Retry. */
 export function ModelPopup({
   harness,
   value,
@@ -16,14 +14,13 @@ export function ModelPopup({
   onChange: (v: string) => void;
   label?: string;
   testId?: string;
-  /** Offer "Default" (the CLI's own pick) where none is listed; a running thread only moves to a listed model. */
   withDefault?: boolean;
 }) {
   const l = useModels(harness);
   if (l.error && !l.models.length)
     return (
-      <span className="row" style={{ marginLeft: "auto", gap: 8 }} data-testid="models-error">
-        <small>{l.error === "offline" ? "No computer online to list models" : l.error}</small>
+      <span className="val" data-testid="models-error">
+        {l.error === "offline" ? "No machine online to list models" : l.error}{" "}
         <button type="button" className="link" onClick={l.retry} data-testid="models-retry">
           Retry
         </button>
@@ -31,8 +28,8 @@ export function ModelPopup({
     );
   if (l.loading)
     return (
-      <span className="v" style={{ marginLeft: "auto" }} data-testid="models-loading">
-        Loading models…
+      <span className="val" data-testid="models-loading">
+        Loading models
       </span>
     );
   const listed = l.models.filter((m) => !m.hidden || m.id === value);

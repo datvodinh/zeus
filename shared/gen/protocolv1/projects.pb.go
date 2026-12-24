@@ -37,7 +37,8 @@ type ProjectCreate struct {
 	// Optional appearance keys from design/icons.json; unknown keys are refused.
 	Icon  string `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty"`
 	Color string `protobuf:"bytes,8,opt,name=color,proto3" json:"color,omitempty"`
-	// A key from design/avatars.json; empty: the broker picks one (contract 18).
+	// A look, <hat>.<color> or <hat>.<color>.<item> from design/avatars.json; empty: the broker picks one
+	// (contract 18).
 	Avatar string `protobuf:"bytes,9,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	// The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
 	// at the project's first turn.
@@ -171,7 +172,7 @@ type ProjectUpdate struct {
 	SessionVisibility string   `protobuf:"bytes,7,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
 	Icon              string   `protobuf:"bytes,8,opt,name=icon,proto3" json:"icon,omitempty"`
 	Color             string   `protobuf:"bytes,9,opt,name=color,proto3" json:"color,omitempty"`
-	// Empty keeps the current avatar.
+	// A look as in ProjectCreate; empty keeps the current one.
 	Avatar string `protobuf:"bytes,10,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	// Empty keeps the current computer. Another one starts a new host session there.
 	CoordinatorMachine string `protobuf:"bytes,11,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`

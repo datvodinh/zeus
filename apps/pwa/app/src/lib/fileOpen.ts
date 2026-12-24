@@ -1,8 +1,7 @@
 import type { FileEntry } from "@app/protocol";
-import { useSyncExternalStore } from "react";
+import { navigate } from "./router.ts";
+import { store, useStore } from "./store.ts";
 
-/** A file to open over the window: its project and path, an earlier version, the line search found, and its entry
- * when the list that opened it had one (the Apple apps' FileOpen). */
 export interface FileOpen {
   project: string;
   path: string;
@@ -11,31 +10,17 @@ export interface FileOpen {
   entry?: FileEntry;
 }
 
-let open: FileOpen | null = null;
-const listeners = new Set<() => void>();
+const opened = store<FileOpen | null>(null);
 
-function tell() {
-  for (const f of listeners) f();
-}
+export const filePath = (project: string, path: string) =>
+  `/p/${encodeURIComponent(project)}/file/${encodeURIComponent(path)}`;
 
-/** Opens the viewer from anywhere: Files, search, a file in the chat. */
 export function openFile(f: FileOpen) {
-  open = f;
-  tell();
+  opened.set(f);
+  navigate(filePath(f.project, f.path));
 }
 
-export function closeFile() {
-  if (!open) return;
-  open = null;
-  tell();
-}
-
-export function useOpenFile(): FileOpen | null {
-  return useSyncExternalStore(
-    (f) => {
-      listeners.add(f);
-      return () => listeners.delete(f);
-    },
-    () => open,
-  );
+export function useOpenedFile(project: string, path: string): FileOpen | null {
+  const f = useStore(opened);
+  return f?.project === project && f.path === path ? f : null;
 }

@@ -3,9 +3,11 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	"google.golang.org/protobuf/proto"
 
+	"example.com/app/shared/common/modelkeys"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
@@ -13,7 +15,8 @@ import (
 )
 
 // signIns keeps which agents a computer says are signed in on it, when that differs from what is stored. It is all
-// the broker ever has of a sign-in: the token or key stays on the computer.
+// the broker ever has of a sign-in: the token or key stays on the computer. A computer says one for each agent it
+// has, so an agent installed or removed while it is connected shows too.
 func (s *Daemons) signIns(ctx context.Context, d *computers.Machine, said *pb.MachineSignIns) {
 	if said == nil {
 		return
@@ -27,7 +30,7 @@ func (s *Daemons) signIns(ctx context.Context, d *computers.Machine, said *pb.Ma
 	if proto.Equal(&pb.MachineSignIns{SignIns: f.SignIns}, &pb.MachineSignIns{SignIns: now}) {
 		return
 	}
-	patch, _ := json.Marshal(map[string]any{"signIns": now})
+	patch, _ := json.Marshal(map[string]any{"signIns": now, "harnesses": harnessesWith(f.Harnesses, now)})
 	b, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: d.ID, Patch: patch})
 	if err != nil {
 		s.logger.Error("sign-ins", "err", err)
@@ -42,4 +45,16 @@ func (s *Daemons) signIns(ctx context.Context, d *computers.Machine, said *pb.Ma
 		s.Homes.Sync(bg)
 		s.host.ReplacePaused(bg)
 	}()
+}
+
+func harnessesWith(has []string, now []*pb.MachineSignIn) []string {
+	signs := func(h string) bool { _, ok := modelkeys.ByHarness[h]; return ok }
+	out := slices.DeleteFunc(slices.Clone(has), signs)
+	for _, s := range now {
+		if signs(s.Harness) {
+			out = append(out, s.Harness)
+		}
+	}
+	slices.Sort(out)
+	return out
 }

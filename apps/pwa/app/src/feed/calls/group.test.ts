@@ -49,9 +49,19 @@ describe("in a thread", () => {
   });
 });
 
+const start = (status: string) => toolItem({ native: "mcp__coordinator__start_thread", status });
+
 describe("in the chat", () => {
-  test("calls fold, and thoughts and hosts stay items of their own", () => {
+  test("thoughts stay out, and calls on both sides of one are one group", () => {
     const rows = fold([toolItem(), thought("why"), toolItem(), host("github.com")], false);
-    expect(rows.map((r) => r.type)).toEqual(["calls", "thought", "calls", "quiet"]);
+    expect(rows.map((r) => r.type)).toEqual(["calls"]);
+    expect(kinds(rows[0] as CallsRow)).toEqual(["call", "call"]);
+  });
+
+  test("what the chat draws itself is no step, unless it failed", () => {
+    const list = toolItem({ native: "mcp__coordinator__list_threads" });
+    expect(toolsOf(fold([start("completed"), list], false)[0] as CallsRow)).toHaveLength(1);
+    expect(fold([start("completed")], false)).toEqual([]);
+    expect(fold([start("failed")], false)).toHaveLength(1);
   });
 });

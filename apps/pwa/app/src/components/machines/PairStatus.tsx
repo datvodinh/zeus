@@ -1,22 +1,16 @@
-import { StatusMark } from "@app/ui";
+import { Face } from "../glass/index.ts";
 
-/** The reserved line over the pinned buttons: waiting (or the words given), or what went wrong. */
-export function PairStatus({ waiting, error, text }: { waiting?: boolean; error?: string; text?: string }) {
+export function PairStatus({ error, text = "Waiting for your machine" }: { error?: string; text?: string }) {
+  if (error)
+    return (
+      <p className="waiting red t-sub" role="status" data-testid="pair-error">
+        {error}
+      </p>
+    );
   return (
-    <div className="pairstatus" role="status" data-testid={error ? "pair-error" : "pair-waiting"}>
-      {error ? (
-        <>
-          <StatusMark kind="err" />
-          <span>{error}</span>
-        </>
-      ) : (
-        waiting && (
-          <>
-            <span className="pulse" />
-            <span>{text ?? "Waiting for your computer"}</span>
-          </>
-        )
-      )}
-    </div>
+    <p className="waiting t2 t-sub" role="status" data-testid="pair-waiting">
+      <Face mood="search" size={28} />
+      {text}
+    </p>
   );
 }

@@ -1,11 +1,118 @@
-/* The four motions (design system 69): every transition and animation reads one of these, so two things that move at
- * the same moment move alike. The lengths are the motion tokens in design/tokens.json. */
 :root {
-  /* Something that appears or changes in place: a mark, a count, a label, a pressed state. */
+  --pace: 1.6;
+  --ease-travel: linear(
+    0,
+    0.069,
+    0.215,
+    0.382,
+    0.537,
+    0.668,
+    0.771,
+    0.848,
+    0.904,
+    0.942,
+    0.968,
+    0.984,
+    0.994,
+    0.999,
+    1.002,
+    1.003,
+    1.003,
+    1.003,
+    1.002,
+    1.002,
+    1.001,
+    1.001,
+    1.001,
+    1,
+    1
+  );
+  --ease-settle: linear(
+    0,
+    0.067,
+    0.205,
+    0.358,
+    0.499,
+    0.619,
+    0.715,
+    0.79,
+    0.848,
+    0.89,
+    0.921,
+    0.944,
+    0.96,
+    0.972,
+    0.981,
+    0.986,
+    0.991,
+    0.993,
+    0.995,
+    0.997,
+    0.998,
+    0.999,
+    0.999,
+    0.999,
+    1
+  );
+  --ease-snap: linear(
+    0,
+    0.072,
+    0.233,
+    0.423,
+    0.605,
+    0.757,
+    0.874,
+    0.955,
+    1.006,
+    1.034,
+    1.045,
+    1.045,
+    1.039,
+    1.031,
+    1.022,
+    1.014,
+    1.008,
+    1.004,
+    1.001,
+    0.999,
+    0.998,
+    0.998,
+    0.998,
+    0.998,
+    1
+  );
+}
+:root[data-desk] {
+  --pace: 1.2;
+}
+:root,
+:root[data-desk] {
+  --travel: calc(var(--native-motion-travel) * var(--pace)) var(--ease-travel);
+  --settle: calc(var(--native-motion-settle) * var(--pace)) var(--ease-settle);
+  --snap: calc(var(--native-motion-snap) * var(--pace)) var(--ease-snap);
   --fade: var(--native-motion-fade) ease-out;
-  /* Something that changes size or place: a message unfolding, a row arriving, the bar growing a line. */
-  --move: var(--native-motion-move) cubic-bezier(0.2, 0.85, 0.25, 1);
-  /* A surface that opens over the page (the plan, a sheet, a menu), and the same surface leaving, which is quicker. */
-  --panel-in: var(--native-motion-panel-in) cubic-bezier(0.2, 0.85, 0.25, 1);
-  --panel-out: var(--native-motion-panel-out) cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.unfold {
+  align-self: stretch;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--settle),
+    opacity var(--fade);
+}
+.unfold.on {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.unfold > div {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+@starting-style {
+  .unfold.on {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
 }

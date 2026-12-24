@@ -1,90 +1,85 @@
-import ClientKit
-import CoreFFI
-import DesignSystem
-import Observation
+import AppRules
 import SwiftUI
 
 extension EnvironmentValues {
-    /// iPhone: the tab whose stack a screen is in.
     @Entry var phoneTab: PhoneTab?
 }
 
-/// Words typed in the composer to answer a question.
-struct OwnAnswer: Equatable {
-    let id: String
-    let text: String
-    let nonce = UUID()
+enum ProjectPart: Hashable { case main, look, machines, runsOn }
+
+struct ProjectPopover: Equatable {
+    let project: String
+    var part = ProjectPart.main
+}
+
+enum FullPage: Hashable, Codable, Identifiable {
+    case screen(String)
+    case file(FileSpot)
+    case artifact(String, String)
+    case change(ChangeTarget)
+
+    var id: Self { self }
+}
+
+struct ScheduleDraftIn: Identifiable, Equatable {
+    let project: String
+    var id: String { project }
 }
 
 @MainActor
 @Observable
 final class Nav {
-    /// iPhone: one stack per tab, and what opens as a sheet over it.
     var tab: PhoneTab = .projects
     var projectsPath: [Route] = []
     var inboxPath: [Route] = []
-    var schedulesPath: [Route] = []
+    var agendaPath: [Route] = []
     var machinesPath: [Route] = []
-    /// The one search, on Projects.
+    var searchPath: [Route] = []
+
+    var part = MachinesPart.machines
+    var overviewTab = OverviewTab.threads
+    var inboxItem: String?
+    var archived = false
     var query = ""
     var searching = false
-    /// The search's project token (from Files); backspacing it searches every project.
-    var searchProject: String?
-    /// Sheets: the account (from the avatar), an approval, a new schedule.
-    var account = false
-    /// iPhone: the tab the next Overview opens on. The desk's Overview stays open in the pane, so it also takes the
-    /// tab each time `overviewAsks` moves.
-    var overviewTab = OverviewTab.threads
-    var overviewAsks = 0
-    /// iPhone: a project's Settings, its own sheet from the chat's title capsule.
-    var projectSettings: String?
-    /// The Mac: the project whose Coordinator page is open as a sheet, from the Project Settings popover.
-    var coordinatorPage: String?
-    var approval: String?
-    /// iPhone: the thread a New Thread sheet starts from, shown over the thread's page.
-    var newThreadFrom: String?
-    /// The thread whose screen floats over the app in picture in picture.
-    var pip: String?
-    /// The thread whose live frame is open over its feed. Here, not in the thread page, so Escape reaches it.
-    var frame: String?
-    /// The desk: the artifact filling the window, at the version the pane showed. Here, so Escape reaches it.
-    var fill: ArtifactVm?
-    /// A message search found, which its chat scrolls to and marks.
-    var found: FoundMessage?
-    /// The message in a thread that a "From" or "Sent to" line of the chat opened it on.
-    var target: ThreadTarget?
-    /// iPhone: the thread an Overview row opened, so its page zooms out of that row.
-    var zoomThread: String?
-    var newSchedule = false
-    var newScheduleProject = ""
-    var inspector = true
-    var focusComposer = 0
-    /// The question the composer answers in your own words, and the words it sent.
-    var answering: QuestionVm?
-    var answered: OwnAnswer?
-    var newProject = false
-    /// The desk (the Mac, an iPad in a regular width) lays the iPhone's stacks side by side: `tab` is the main column,
-    /// `projectsPath` the pane beside the chat with the Overview at its root, `pane` whether it is open. `lay` moves
-    /// between the two layouts.
-    private(set) var desk = Nav.onMac
-    var pane = false
-    var lastProject: String?
-    /// The Archived list, as a sheet over the app.
-    var archived = false
-    /// Mac: counts presses of the toolbar's plus while the pane shows the Overview, which acts on its open tab.
-    var overviewPlus = 0
 
-    /// The tab and its stacks as one value, so the rules in `Stacks` move them. Writes only what changed, and views
-    /// read the stored stacks, so a view watching one stack is not redrawn when another moves.
-    private var stacks: Stacks {
-        get { Stacks(tab: tab, projects: projectsPath, inbox: inboxPath, schedules: schedulesPath, machines: machinesPath) }
-        set {
-            if tab != newValue.tab { tab = newValue.tab }
-            if projectsPath != newValue.projects { projectsPath = newValue.projects }
-            if inboxPath != newValue.inbox { inboxPath = newValue.inbox }
-            if schedulesPath != newValue.schedules { schedulesPath = newValue.schedules }
-            if machinesPath != newValue.machines { machinesPath = newValue.machines }
-        }
+    var account = false
+    var settingsPath: [SettingsPage] = []
+    var saysIn: String?
+    var newProject = false
+    var addMachine = false
+    var newSchedule: ScheduleDraftIn?
+    var newThreadFrom: String?
+    var projectSettings: ProjectPopover?
+    var threadDetails: String?
+    var threadPlan: String?
+    var full: FullPage?
+    var pip: String?
+    var control: String?
+    var addConnection = false
+    var showsKeys = false
+
+    var found: FoundMessage?
+    var target: ThreadTarget?
+    var threadWords = ""
+    var focusComposer = 0
+    var driving = false
+    private(set) var zooms: [Route: String] = [:]
+
+    private(set) var desk = Nav.onMac
+    var lastProject: String?
+    private(set) var sideShown = true
+    private(set) var sideKept = true
+    private(set) var tight = false
+    private var panes: [PhoneTab: Bool] = [:]
+    @ObservationIgnored private var kept: [String: Kept] = [:]
+    private var offers: [String: Route] = [:]
+    @ObservationIgnored var projectOf: (String) -> String? = { _ in nil }
+    @ObservationIgnored var fronts: (() -> Void)?
+
+    private struct Kept {
+        var pages: [Route]
+        var tab: OverviewTab
     }
 
     private static let onMac: Bool = {
@@ -95,202 +90,293 @@ final class Nav {
         #endif
     }()
 
+    private var stacks: Stacks {
+        get {
+            Stacks(tab: tab, [.projects: projectsPath, .inbox: inboxPath, .agenda: agendaPath, .machines: machinesPath, .search: searchPath])
+        }
+        set {
+            if tab != newValue.tab { tab = newValue.tab }
+            if projectsPath != newValue[.projects] { projectsPath = newValue[.projects] }
+            if inboxPath != newValue[.inbox] { inboxPath = newValue[.inbox] }
+            if agendaPath != newValue[.agenda] { agendaPath = newValue[.agenda] }
+            if machinesPath != newValue[.machines] { machinesPath = newValue[.machines] }
+            if searchPath != newValue[.search] { searchPath = newValue[.search] }
+        }
+    }
+
+    func path(_ t: PhoneTab) -> Binding<[Route]> {
+        switch t {
+        case .projects: Binding(get: { self.projectsPath }, set: { self.projectsPath = $0 })
+        case .inbox: Binding(get: { self.inboxPath }, set: { self.inboxPath = $0 })
+        case .agenda: Binding(get: { self.agendaPath }, set: { self.agendaPath = $0 })
+        case .machines: Binding(get: { self.machinesPath }, set: { self.machinesPath = $0 })
+        case .search: Binding(get: { self.searchPath }, set: { self.searchPath = $0 })
+        }
+    }
+
+    var current: [Route] { path(tab).wrappedValue }
+
+    func barHidden(_ t: PhoneTab) -> Bool { !path(t).wrappedValue.isEmpty }
+
+    func top(_ r: Route) -> Bool { current.last == r && (!desk || paneShown) }
+
     func select(_ r: Route) {
-        switch r {
-        case .inbox: stacks.select(.inbox)
-        case .inboxItem: stacks.select(.inbox, [r])
-        case .approval(let id): approval = id
-        case .library(let p):
-            if let p {
-                openOverview(p, .files)
-            } else {
-                stacks.select(.projects)
-            }
-        case .threads(let p): openOverview(p, .threads)
-        case .search where desk: searching = true
-        case .search:
-            stacks.select(.projects)
-            searching = true
-        case .chat(let p) where desk:
-            tab = .projects
-            if lastProject != p { projectsPath = [] }
-            lastProject = p
-            if let found, !found.kept(opening: p) { self.found = nil }
-        case .settings: account = true
-        case .machines: stacks.select(.machines)
-        case .agents, .credentials, .machine, .agent, .harness, .credential: stacks.select(.machines, [r])
-        case .schedules: stacks.select(.schedules)
-        case .allSchedules, .schedule, .scheduleRun: stacks.select(.schedules, [r])
-        case .thread(let id): openThread(id)
-        default:
-            stacks.select(.projects, [r])
-            pane = desk
-        }
-    }
-
-    /// Opens a screen on top of the current one (a thread from the chat, an approval from a thread).
-    func open(_ r: Route) {
-        switch r {
-        case .approval(let id): approval = id
-        case .threads(let p): openOverview(p, .threads)
-        case .library(let p): if let p { openOverview(p, .files) } else { select(r) }
-        case .settings, .search, .inbox, .machines, .schedules: select(r)
-        case .chat where desk: select(r)
-        case .thread(let id): openThread(id)
-        default:
-            push(r)
-        }
-    }
-
-    /// iPhone: pushes on the current tab, closing any sheet over it.
-    private func push(_ r: Route) {
-        if approval != nil { approval = nil }
-        if account { account = false }
-        if r != .thread(zoomThread ?? "") { zoomThread = nil }
-        if desk, tab == .projects { pane = true }
-        stacks.push(r)
-    }
-
-    /// iPhone: a thread is a pushed page on the tab you are on (design system 51). The page already on top stays.
-    func openThread(_ id: String) {
-        inspector = false
-        if let target, !target.kept(opening: id) { self.target = nil }
-        if pip == id { pip = nil }
-        guard !top(.thread(id)) else { return }
-        push(.thread(id))
-    }
-
-    /// A thread opened on one of its messages (a line of the chat).
-    func openThread(_ id: String, at target: ThreadTarget) {
-        self.target = target
-        openThread(id)
-    }
-
-    /// iPhone: a project's Overview, pushed from the chat's threads button, on the tab asked for.
-    func openOverview(_ project: String, _ tab: OverviewTab) {
-        overviewTab = tab
         if desk {
-            showPane(project)
-            overviewAsks += 1
+            open(r)
+            if tight, paneShown { showSide(false) }
             return
         }
-        guard !top(.overview(project)) else { return }
-        push(.overview(project))
+        if goes(to: r) { return }
+        account = false
+        switch r {
+        case .machine, .harness, .credentials, .credential: stacks.select(.machines, [r])
+        case .schedule, .scheduleRun: stacks.select(.agenda, [r])
+        default: stacks.select(.projects, [r])
+        }
     }
 
-    /// iPhone: back to the project's chat when it is under the current page, else the chat pushed fresh.
-    func returnToChat(_ project: String) {
-        if stacks.returnTo(.chat(project)) { return }
-        open(.chat(project))
+    func open(_ r: Route, from source: String? = nil) {
+        zooms[r] = source
+        if case .desktop = r {} else { comeForward() }
+        if goes(to: r) { return }
+        account = false
+        if case .thread(let id) = r {
+            if let target, !target.kept(opening: id) { self.target = nil }
+            if pip == id { pip = nil }
+        }
+        if desk { beside(r) } else if current.last != r { stacks.push(r) }
     }
 
-    /// Back to a thread's page when it is under the current page, else the page pushed fresh.
-    func returnToThread(_ id: String) {
-        if stacks.returnTo(.thread(id)) { return }
+    func openThread(_ id: String, at target: ThreadTarget) {
+        self.target = target
         open(.thread(id))
     }
 
-    /// iPhone: swaps the page on top of the current tab for another (a New thread page for its thread).
-    func replaceTop(with r: Route) {
-        guard stacks.replaceTop(with: r) else {
+    func openOverview(_ project: String, _ tab: OverviewTab) {
+        if desk {
+            comeForward()
+            land(on: project)
+            projectsPath = []
+            overviewTab = tab
+            pane = true
+        } else {
+            overviewTab = tab
+            open(.overview(project))
+        }
+    }
+
+    func reveal(_ project: String, message: String) {
+        found = FoundMessage(project: project, message: message)
+        open(.chat(project))
+    }
+
+    func returnTo(_ r: Route) {
+        if desk, case .chat = r {
             open(r)
             return
         }
+        comeForward()
+        if !stacks.returnTo(r) { open(r) }
     }
 
-    /// iPhone: whether this page is the one on top of the current tab.
-    func top(_ r: Route) -> Bool { current.last == r }
-
-    /// iPhone: a tab's stack.
-    func stack(_ t: PhoneTab) -> [Route] {
-        switch t {
-        case .projects: projectsPath
-        case .inbox: inboxPath
-        case .schedules: schedulesPath
-        case .machines: machinesPath
-        }
+    private func comeForward() {
+        if full != nil { full = nil }
+        fronts?()
     }
 
-    /// iPhone: whether a tab's bar is hidden, read by every screen in its stack from this one state, so the bar comes
-    /// back as the pop starts rather than after the page has gone.
-    func barHidden(_ t: PhoneTab) -> Bool { Stacks.barHidden(stack(t)) }
-
-    /// iPhone: the current tab's stack.
-    var current: [Route] { stack(tab) }
-
-    /// Mac: the pane on a project's Overview, beside that project's chat.
-    func showPane(_ project: String) {
-        tab = .projects
-        lastProject = project
-        projectsPath = []
-        pane = true
-    }
-
-    /// Mac: a thread in the pane, beside its own project's chat (from search, a notification or the menu bar).
-    func showThread(_ project: String, _ id: String) {
-        showPane(project)
-        projectsPath = [.thread(id)]
-    }
-
-    /// The chat's threads button: the Overview, pushed on iPhone; on the Mac it opens and closes the pane.
-    func threads(_ project: String) {
-        if desk, pane { closePane() } else { openOverview(project, .threads) }
-    }
-
-    /// Mac: the threads button and Escape. Closing leaves the Overview for the next time.
-    func closePane() {
-        pane = false
-        projectsPath = []
-        frame = nil
-        fill = nil
-    }
-
-    /// What the desk's Escape closes next: the palette, then the live frame, then the pane.
-    func escapes(paneShown: Bool) -> EscapeStep {
-        let filled = fill.map { Route.artifact($0.project, $0.name) }
-        return EscapeStep.next(searching: searching, filled: filled, frame: frame, pane: paneShown, pages: projectsPath)
-    }
-
-    func escape(paneShown: Bool) {
-        switch escapes(paneShown: paneShown) {
-        case .palette:
-            searching = false
-            query = ""
-        case .fill: fill = nil
-        case .frame: frame = nil
-        case .pane: closePane()
-        case .nothing: break
-        }
-    }
-
-    /// A message from search: its project's chat, which scrolls to it.
-    func reveal(_ project: String, message: String) {
-        select(.chat(project))
-        found = FoundMessage(project: project, message: message)
-    }
-
-    /// A project was deleted: every page of it closes to Projects. `gone` says a thread's page is of it (the core let
-    /// go of the thread).
-    func forget(_ project: String, gone: @escaping (String) -> Bool) {
-        let of: (Route) -> Bool = { r in
-            switch r {
-            case .chat(let p), .threads(let p), .schedules(let p), .overview(let p), .newThread(let p), .files(let p, _),
-                .schedule(let p, _), .scheduleRun(let p, _, _), .library(.some(let p)), .artifacts(let p), .artifact(let p, _):
-                p == project
-            case .thread(let id): gone(id)
-            default: false
-            }
-        }
-        if lastProject == project { lastProject = nil }
-        if fill?.project == project { fill = nil }
-        if projectsPath.contains(where: of) { projectsPath = [] }
-        if projectSettings == project { projectSettings = nil }
+    func replaceTop(with r: Route) {
+        if !stacks.replaceTop(with: r) { open(r) }
     }
 
     func back() { stacks.back() }
 
-    /// An iPad that changes width moves between the iPhone's tabs and the desk. The other tabs' stacks mean the same
-    /// on both; the Projects stack becomes the chat and the pane, or back, keeping the page on top (`DeskPane`).
+    func leave(_ r: Route) { if current.last == r { back() } }
+
+    private func goes(to r: Route) -> Bool {
+        switch r {
+        case .inbox: land(.inbox)
+        case .inboxItem(let id):
+            land(.inbox)
+            inboxItem = id
+        case .agenda: land(.agenda)
+        case .machines, .agents: land(.machines, part: r.part)
+        case .credentials where desk: land(.machines, part: .connections)
+        case .settings: account = true
+        case .search where desk: searching = true
+        case .search: land(.search)
+        default: return false
+        }
+        return true
+    }
+
+    private func land(_ to: PhoneTab, part next: MachinesPart? = nil) {
+        account = false
+        if desk {
+            move {
+                tab = to
+                if let next { part = next }
+            }
+        } else {
+            stacks.select(to)
+            if let next { part = next }
+        }
+    }
+}
+
+extension Nav {
+    var pane: Bool {
+        get { panes[tab] ?? false }
+        set { panes[tab] = newValue }
+    }
+
+    var paneShown: Bool { !archived && Desk.paneShown(tab: tab, chat: lastProject, open: pane, pages: current) }
+
+    var hasPane: Bool {
+        switch tab {
+        case .projects: lastProject != nil && !archived
+        case .agenda, .machines: !current.isEmpty || offers[home] != nil
+        case .inbox, .search: false
+        }
+    }
+
+    var paneWide: Bool {
+        switch current.last {
+        case .change, .file, .artifact: true
+        default: false
+        }
+    }
+
+    var home: String {
+        switch tab {
+        case .projects: lastProject ?? ""
+        case .inbox, .search: "inbox"
+        case .agenda: "agenda"
+        case .machines: part.rawValue
+        }
+    }
+
+    func turn(_ to: MachinesPart) {
+        if !desk { part = to } else if part != to { move { part = to } }
+    }
+
+    private func move(_ change: () -> Void) {
+        kept[home] = Kept(pages: current, tab: overviewTab)
+        archived = false
+        change()
+        let was = kept[home]
+        stacks.current = was?.pages ?? []
+        overviewTab = was?.tab ?? .threads
+    }
+
+    func land(on project: String) {
+        guard tab != .projects || lastProject != project || archived else { return }
+        if let found, !found.kept(opening: project) { self.found = nil }
+        move {
+            tab = .projects
+            lastProject = project
+        }
+    }
+
+    private func beside(_ r: Route) {
+        switch r {
+        case .chat(let p): land(on: p)
+        case .overview(let p): openOverview(p, overviewTab)
+        case .project(let p): settings(p, .main)
+        case .projectMachines(let p): settings(p, .machines)
+        case .runsOn(let p): settings(p, .runsOn)
+        case .archived:
+            move { tab = .projects }
+            archived = true
+        case .desktop(let id): full = .screen(id)
+        case .machine, .harness, .credential:
+            move {
+                tab = .machines
+                part = r.part ?? part
+            }
+            show(r)
+        case .schedule where tab == .agenda: show(r)
+        case .scheduleRun where tab == .agenda: push(r)
+        default:
+            if let p = r.project(of: projectOf), tab != .projects || lastProject != p || archived {
+                land(on: p)
+                projectsPath = []
+            }
+            push(r)
+        }
+    }
+
+    private func settings(_ project: String, _ part: ProjectPart) {
+        land(on: project)
+        projectSettings = ProjectPopover(project: project, part: part)
+    }
+
+    private func show(_ r: Route) {
+        stacks.current = [r]
+        pane = true
+    }
+
+    private func push(_ r: Route) {
+        if current.last != r { stacks.push(r) }
+        pane = true
+    }
+
+    var paneGoesBack: Bool { tab == .projects ? !current.isEmpty : current.count > 1 }
+
+    func offer(_ r: Route?, for home: String) { if offers[home] != r { offers[home] = r } }
+
+    var mainTight: Bool { tight || Self.onMac && !sideShown && paneShown }
+
+    func showSide(_ on: Bool) {
+        if on, tight, Self.onMac {
+            sideKept = true
+            pane = false
+            return
+        }
+        if sideShown != on { sideShown = on }
+        if !tight, sideKept != on { sideKept = on }
+    }
+
+    func tighten(_ on: Bool) {
+        guard on != tight else { return }
+        tight = on
+        let shown = !on && sideKept
+        if sideShown != shown { sideShown = shown }
+    }
+
+    func togglePane() {
+        if paneShown {
+            pane = false
+            return
+        }
+        if tab != .projects, current.isEmpty, let first = offers[home] { stacks.current = [first] }
+        pane = true
+    }
+
+    var escapes: Bool { EscapeStep.next(searching: searching, pane: paneShown) != .nothing }
+
+    func escape() {
+        switch EscapeStep.next(searching: searching, pane: paneShown) {
+        case .palette:
+            searching = false
+            query = ""
+        case .pane: pane = false
+        case .nothing: break
+        }
+    }
+
+    func forget(_ project: String) {
+        let gone: (Route) -> Bool = { r in
+            if case .thread(let id) = r, self.projectOf(id) == nil { return true }
+            return r.project(of: self.projectOf) == project
+        }
+        kept[project] = nil
+        if lastProject == project { lastProject = nil }
+        if projectSettings?.project == project { projectSettings = nil }
+        var next = stacks
+        for t in PhoneTab.allCases { next[t] = Array(next[t].prefix { !gone($0) }) }
+        stacks = next
+    }
+
     func lay(_ layout: AppLayout) {
         let on = layout == .desk
         guard on != desk else { return }
@@ -298,70 +384,23 @@ final class Nav {
             let moved = DeskPane(phone: projectsPath)
             if let p = moved.project { lastProject = p }
             projectsPath = moved.pages
-            // The phone keeps the pane closed, so this only adds to what the window restored at launch.
-            if moved.open { pane = true }
+            if machinesPath.first == .credentials {
+                part = .connections
+                machinesPath.removeFirst()
+            } else if let p = machinesPath.first?.part {
+                part = p
+            }
+            panes = [.projects: moved.open, .machines: !machinesPath.isEmpty, .agenda: !agendaPath.isEmpty]
+            if tab == .search { tab = .projects }
         } else {
-            projectsPath = DeskPane(project: lastProject, open: pane, pages: projectsPath).phone
-            pane = false
+            projectsPath = DeskPane(project: lastProject, open: panes[.projects] ?? false, pages: projectsPath).phone
+            if panes[.machines] != true { machinesPath = [] }
+            if panes[.agenda] != true { agendaPath = [] }
+            if part == .connections {
+                part = .agents
+                machinesPath.insert(.credentials, at: 0)
+            }
         }
         desk = on
-    }
-
-    /// The Go menu's Command 1 to 4: the open project's chat, or its Overview on that tab.
-    func go(_ page: GoPage) {
-        guard let p = lastProject else { return }
-        if let t = page.overview { openOverview(p, t) } else { select(.chat(p)) }
-    }
-}
-
-/// The view for a pushed route.
-struct RouteView: View {
-    @Environment(Nav.self) private var nav
-    let route: Route
-
-    var body: some View {
-        #if os(iOS)
-            screen.modifier(TabBarShown()).modifier(EdgeSwipe(on: !route.drivesScreen))
-        #else
-            screen
-        #endif
-    }
-
-    @ViewBuilder private var screen: some View {
-        switch route {
-        case .chat(let p): ChatScreen(project: p).modifier(ZoomDestination(id: p))
-        case .threads(let p): ThreadsScreen(project: p)
-        case .schedules(let p): SchedulesScreen(project: p)
-        case .allSchedules: AllSchedulesScreen()
-        case .schedule(let p, let id): ScheduleDetailScreen(project: p, id: id)
-        case .scheduleRun(let p, let id, let run): ScheduleRunScreen(project: p, schedule: id, run: run)
-        case .library(let p): LibraryScreen(project: p)
-        case .call(let thread, let call): CallScreen(thread: thread, call: call)
-        case .thread(let id): ThreadScreen(id: id).fileHost().modifier(ZoomDestination(id: "thread-\(id)", on: nav.zoomThread == id))
-        case .change(let t): ChangeScreen(target: t)
-        case .changedFile(let t, let path): DiffPage(target: t, path: path)
-        case .newThread(let p): NewThreadPage(project: p)
-        case .overview(let p): OverviewScreen(project: p).fileHost()
-        case .files(let p, let path): FolderPage(project: p, path: path).fileHost()
-        case .artifacts(let p): ArtifactsScreen(project: p)
-        case .artifact(let p, let name): ArtifactScreen(project: p, name: name).id("\(p)/\(name)")
-        case .inbox: InboxScreen()
-        case .inboxItem(let id): InboxItemScreen(id: id)
-        case .approval(let id): ApprovalScreen(id: id)
-        case .machines: MachinesScreen()
-        case .machine(let id): MachineDetailScreen(id: id)
-        case .machineDetails(let id): MachineDetailScreen(id: id, details: true)
-        case .machineThreads(let id): MachineThreadsScreen(machine: id)
-        case .desktops(let id): DesktopsScreen(machine: id)
-        case .desktop(let id): DesktopScreen(id: id)
-        case .control(let id): ControlScreen(desktop: id)
-        case .agents: AgentsScreen()
-        case .agent(let id): AgentDetailScreen(id: id)
-        case .harness(let h): HarnessScreen(harness: h)
-        case .credentials: ConnectionsScreen()
-        case .credential(let key): ConnectionDetailScreen(key: key)
-        case .settings: SettingsScreen()
-        case .search: SearchScreen()
-        }
     }
 }

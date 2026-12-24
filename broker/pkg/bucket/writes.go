@@ -74,7 +74,7 @@ func (s *Service) may(ctx context.Context, host, project, what, p string) error 
 	}
 	if host == "" || s.holds == nil || !s.holds(ctx, host, project) {
 		s.note(ctx, host, "asset.refused", map[string]any{"project": project, "path": p, "what": what})
-		return wire.Errf("forbidden", "only the computer that holds the project writes its assets")
+		return wire.Errf("forbidden", "only the machine that holds the project writes its assets")
 	}
 	return nil
 }

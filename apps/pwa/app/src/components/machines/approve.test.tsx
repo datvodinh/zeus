@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
-import type { Approve } from "../../hooks/useApprove.ts";
-import type { PairCode } from "../../hooks/usePairCode.ts";
-import { ApproveCount } from "./ApproveCount.tsx";
-import { ApproveGroups } from "./ApproveGroups.tsx";
+import type { Approve } from "../../hooks/machines/useApprove.ts";
+import type { PairCode } from "../../hooks/machines/usePairCode.ts";
+import { ApproveButtons } from "./ApproveButtons.tsx";
+import { ApproveGroups, countWord } from "./ApproveGroups.tsx";
 import { CopyCommand } from "./CopyCommand.tsx";
 import { PairCommand } from "./PairCommand.tsx";
 import { PairStatus } from "./PairStatus.tsx";
@@ -30,7 +30,6 @@ function pair(over: Partial<PairCode> = {}): PairCode {
   return {
     os: 0,
     setOs: vi.fn(),
-    code: "amber#x9k2",
     command: "curl https://b.example/i | sh -s amber#x9k2",
     copied: false,
     copy: vi.fn(),
@@ -38,23 +37,20 @@ function pair(over: Partial<PairCode> = {}): PairCode {
   } as PairCode;
 }
 
-describe("ApproveCount", () => {
-  test.each([
-    [0, 3, "None"],
-    [3, 3, "All"],
-    [2, 3, "2 of 3"],
-    [0, 0, "None"],
-  ])("%i of %i reads %s", (on, of, want) => {
-    const { container } = render(<ApproveCount on={on} of={of} />);
-    expect(container.textContent).toBe(want);
-  });
+test.each([
+  [0, 3, "None"],
+  [3, 3, "All"],
+  [2, 3, "2 of 3"],
+  [0, 0, "None"],
+])("%i of %i agents reads %s", (on, of, want) => {
+  expect(countWord(on, of)).toBe(want);
 });
 
 describe("ApproveGroups", () => {
   test("the threads switch and the agents row report what was chosen", async () => {
     const a = approve();
     render(<ApproveGroups approve={a} />);
-    await userEvent.click(screen.getByRole("switch", { name: "Runs Threads" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Runs threads" }));
     expect(a.setThreads).toHaveBeenCalledWith(false);
     await userEvent.click(screen.getByTestId("approve-agents"));
     expect(a.setAgents).toHaveBeenCalledWith(true);
@@ -77,29 +73,52 @@ describe("ApproveGroups", () => {
   });
 });
 
+test("the question is the code where the machine showed one, else its name", () => {
+  const { rerender } = render(<ApproveGroups approve={approve()} />);
+  expect(screen.getByText("Add Studio?")).toBeTruthy();
+  expect(screen.queryByTestId("machine-fingerprint")).toBeNull();
+  const machine = { ...approve().machine, fingerprint: "7F2C-91AB" } as Approve["machine"];
+  rerender(<ApproveGroups approve={approve({ machine, threads: false })} />);
+  expect(screen.getByText("Does it show this code?")).toBeTruthy();
+  expect(screen.getByTestId("machine-fingerprint").textContent).toBe("7F2C-91AB");
+  expect(screen.queryByTestId("approve-agents")).toBeNull();
+});
+
+test("No sends the machine away, Yes adds it", async () => {
+  const a = approve();
+  render(<ApproveButtons approve={a} />);
+  await userEvent.click(screen.getByRole("button", { name: "No" }));
+  await userEvent.click(screen.getByRole("button", { name: "Yes, Add It" }));
+  expect(vi.mocked(a.decide).mock.calls).toEqual([["revoke"], ["approve"]]);
+});
+
 describe("CopyCommand", () => {
-  test("copies, and says Copied with a check once it has", async () => {
+  test("copies, and says Copied once it has", async () => {
     const p = pair();
     const { rerender } = render(<CopyCommand pair={p} />);
     const b = screen.getByTestId("copy-command");
     expect(b.textContent).toBe("Copy Command");
-    expect(b.querySelector("svg")).toBeNull();
     await userEvent.click(b);
     expect(p.copy).toHaveBeenCalledTimes(1);
     rerender(<CopyCommand pair={pair({ copied: true })} />);
     expect(b.textContent).toBe("Copied");
-    expect(b.querySelector("svg")).not.toBeNull();
   });
 });
 
 describe("PairCommand", () => {
   test.each([
-    ["no code yet", { code: "", command: "Getting a code" }],
-    ["a command that does not carry the code", { code: "amber#x9k2", command: "curl | sh" }],
-  ])("with %s the command is shown plain", (_, over) => {
-    render(<PairCommand pair={pair(over)} />);
-    expect(screen.getByTestId("command").textContent).toBe(over.command);
-    expect(screen.getByTestId("command").querySelector("b")).toBeNull();
+    [0, "It works once."],
+    [1, "It works once, for 1 minute."],
+    [12, "It works once, for 12 minutes."],
+  ])("with %i minutes left it says %j", (minutesLeft, words) => {
+    render(<PairCommand pair={pair({ minutesLeft })} />);
+    expect(screen.getByTestId("pair-time").textContent).toBe(`Paste this in its terminal. ${words}`);
+  });
+
+  test("the command waits for its code, and says when the one before has expired", () => {
+    render(<PairCommand pair={pair({ command: "", expired: true })} />);
+    expect(screen.getByTestId("command").textContent).toContain("Getting a code");
+    expect(screen.getByTestId("pair-expired").textContent).toContain("has expired");
   });
 
   test("the system picker shows the chosen system and reports another", async () => {
@@ -113,7 +132,7 @@ describe("PairCommand", () => {
 
 describe("PairStatus", () => {
   test("an error replaces the waiting line", () => {
-    render(<PairStatus waiting error="That code has expired" />);
+    render(<PairStatus error="That code has expired" />);
     expect(screen.queryByTestId("pair-waiting")).toBeNull();
     expect(screen.getByTestId("pair-error").textContent).toBe("That code has expired");
   });

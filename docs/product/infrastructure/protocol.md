@@ -47,7 +47,7 @@ From an app, about a project and its work:
 | `question.list`, `question.answer`, `decision.answer` | Open questions across projects; answer one (the first answer wins everywhere); answer a decision card |
 | `approval.list`, `approval.resolve` | The Inbox's pending items; answer one (an app only; allowing a pair card needs step-up) |
 | `rule.list`, `rule.delete` | Saved "Always" rules; remove one |
-| `output.list` | A project's outputs, for the Library |
+| `output.list` | A project's outputs, for its Files |
 | `schedule.list`, `schedule.set`, `schedule.act`, `schedule.runs` | Schedules of a project or of every project; create or change one (active at once); run now, pause, resume or delete; its history |
 | `files.list`, `files.search`, `file.versions`, `file.move`, `file.delete`, `file.restore`, `conflict.resolve` | The project folder ([Project files](../apps.md#project-files)) |
 | `asset.list` | The objects in a project's bucket folder, for a project with a repository ([storage](storage.md)) |
@@ -105,8 +105,11 @@ Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`
 
 Compatibility rules: `buf lint` and `buf breaking` against `main` on every pull request, checked per package
 (`PACKAGE` in `proto/buf.yaml`), so a message may move between files of `protocol.v1`; a breaking change
-is a new `protocol.v2` beside v1; event bodies are a `oneof`, and clients render unknown kinds as `other`. Event
-`Other { harness, raw_json }` keeps any native event an adapter does not map, so nothing is dropped.
+is a new `protocol.v2` beside v1. An app may be older than its broker (a tab left open, an app not updated yet), so
+it passes over a field or a kind of event it does not know and reads the rest (`ignore_unknown_fields` in
+`proto/buf.gen.yaml`, `ignoreUnknownFields` in `Client.swift`). What it refuses is an event that is cut, malformed or
+names no stream. Event `Other { harness, raw_json }` keeps any native event an adapter does not map, so nothing is
+dropped.
 
 ### Journals
 
@@ -129,7 +132,7 @@ moves the head on by their count and inserts every row at its seq, all or none.
 
 | Stream | Carries |
 | --- | --- |
-| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), questions (`question.asked`, `question.answered`), relays, quiet lines, host changes, the coordinator's live output, the pull requests it names (`pr.changed`), the project's artifacts (`artifact.changed`, one id an artifact, so the latest version wins) and the comments on them (`artifact.comment`, one id a comment, so its answer replaces it) |
+| `chat:<project>` | Chat messages, the rows of its threads (`thread.started`, `thread.state`), questions (`question.asked`, `question.answered`), relays, quiet lines, host changes, the coordinator's live output, the pull requests it names (`pr.changed`), the project's artifacts (`artifact.changed`, one id an artifact, so the latest version wins) and the comments on them (`artifact.comment`, one id a comment, so its answer replaces it) |
 | `thread:<id>` | How it started (`thread.origin`, once), then everything one thread does: user and agent messages, thoughts, tool calls, plan, steps, turn ends, placement and moves, screen info, peer messages, relays, questions, outputs, the pull requests it names, each version of an artifact it published (`artifact.changed`, one id a version) |
 | `inbox` | `question.asked` / `question.answered`, `approval.requested` / `approval.resolved`, sign-in rows (`login.required`) |
 | `fleet` | `computer.joined`, `computer.offline`, `computer.updated`, `desktop.changed`, `models.updated`, usage meters |

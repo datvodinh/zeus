@@ -11,7 +11,7 @@ let teamId = Environment.appleTeamId.getString(default: "")
 // TUIST_BROKER_HOSTS; none by default. Others use the broker's passkey page in a browser sheet.
 let brokerHosts = Environment.brokerHosts.getString(default: "")
     .split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-// The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, e2e/apple/mac-pictures.sh),
+// The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, e2e/apple/mac/pictures.sh),
 // so a test run never reads or writes what the installed app saved. Empty everywhere else.
 let macBundleSuffix = Environment.macBundleSuffix.getString(default: "")
 let appGroup = "group.\(bundlePrefix).shared"
@@ -20,6 +20,8 @@ let scheme = bundlePrefix.lowercased()
 let baseSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0",
     "SWIFT_STRICT_CONCURRENCY": "complete",
+    // A view whose result is unused is a view nobody sees: the compiler took it for another closure.
+    "OTHER_SWIFT_FLAGS": "$(inherited) -Werror NoUsage",
     "DEVELOPMENT_TEAM": .string(teamId),
     "CODE_SIGN_STYLE": "Automatic",
     // CI overrides CURRENT_PROJECT_VERSION with the next TestFlight build number.
@@ -52,13 +54,13 @@ let appInfo: [String: Plist.Value] = [
     "NSAppTransportSecurity": ["NSAllowsLocalNetworking": true],
     // The chat composer's + takes a photo to send; live screens only play video and never turn the camera on.
     "NSCameraUsageDescription": "The camera is on only while you take a photo to send in a chat.",
-    // The composer's + shows your recent photos to pick from.
-    "NSPhotoLibraryUsageDescription": "Your recent photos show in the chat's + so you can send them.",
+    // The chat composer's + picks photos to send, through the system's own picker.
+    "NSPhotoLibraryUsageDescription": "The photos you pick are sent in the chat.",
     // Dictation in the chat composer.
     "NSMicrophoneUsageDescription": "The microphone is on only while you dictate a message.",
     "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into the message you send.",
     // Confirming a sensitive step (a real screen, a production approval) signs with a key in the Secure Enclave.
-    "NSFaceIDUsageDescription": "Face ID confirms it\u{2019}s you before a sensitive step, such as showing a computer\u{2019}s real screen.",
+    "NSFaceIDUsageDescription": "Face ID confirms it\u{2019}s you before a sensitive step, such as showing a machine\u{2019}s real screen.",
 ]
 
 let sources: SourceFilesList = ["App/Sources/**"]
@@ -79,8 +81,8 @@ let project = Project(
             deploymentTargets: .iOS("26.0"),
             infoPlist: info(appInfo.merging([
                 "UILaunchScreen": ["UIColorName": "LaunchBackground"],
-                // Geist Mono for times, amounts, counts and commands (SIL Open Font License, App/Resources/Fonts).
-                "UIAppFonts": ["GeistMono-Regular.ttf", "GeistMono-Medium.ttf", "GeistMono-SemiBold.ttf"],
+                // Commands and code (SIL Open Font License, App/Resources/Fonts).
+                "UIAppFonts": ["JetBrainsMonoNL-Medium.ttf", "JetBrainsMonoNL-Bold.ttf"],
                 "PasskeyHosts": .array(brokerHosts.map { .string($0) }),
                 "NSSupportsLiveActivities": true,
             ]) { _, new in new }),
@@ -110,7 +112,7 @@ let project = Project(
             infoPlist: info(appInfo.merging([
                 "PasskeyHosts": .array([]),
                 "LSApplicationCategoryType": "public.app-category.developer-tools",
-                // Geist Mono on the Mac: the fonts sit at the top of the bundle's Resources.
+                // On the Mac the fonts sit at the top of the bundle's Resources.
                 "ATSApplicationFontsPath": ".",
             ]) { _, new in new }),
             sources: sources,
@@ -133,10 +135,11 @@ let project = Project(
             infoPlist: info([
                 "CFBundleDisplayName": .string(displayName),
                 "AppGroup": .string(appGroup),
+                "UIAppFonts": ["JetBrainsMonoNL-Medium.ttf"],
                 "NSExtension": ["NSExtensionPointIdentifier": "com.apple.widgetkit-extension"],
             ]),
-            sources: ["Widgets/Sources/**"],
-            resources: ["Widgets/Resources/**"],
+            sources: ["Widgets/Sources/**", "App/Sources/Intents/**"],
+            resources: ["Widgets/Resources/**", "App/Resources/Fonts/JetBrainsMonoNL-Medium.ttf"],
             entitlements: .dictionary([
                 "com.apple.security.application-groups": [.string(appGroup)],
             ]),

@@ -63,7 +63,7 @@ func TestTheEndOfAWakeWithNoRecordStillFreesTheComputer(t *testing.T) {
 
 func TestNoHostLeftSpeaksOfSignIns(t *testing.T) {
 	t.Parallel()
-	if got := noHostLeft("no_login"); got != "The coordinator can't answer right now: no worker is signed in for its model" {
+	if got := noHostLeft("no_login"); got != "The coordinator can't answer right now: no machine is signed in for its model" {
 		t.Fatalf("no_login: %q", got)
 	}
 	if got := noHostLeft("limit"); got != "The coordinator can't answer right now: every host is at its limit" {

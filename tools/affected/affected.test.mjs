@@ -88,7 +88,6 @@ test("a path outside the table selects no lane", () => {
     "broker/AGENTS.md",
     "apps/apple/README.md",
     "tools/AGENTS.md",
-    "design/boards/inbox.html",
     ".github/workflows/release.yml",
     ".github/workflows/testflight.yml",
     ".github/CODEOWNERS",

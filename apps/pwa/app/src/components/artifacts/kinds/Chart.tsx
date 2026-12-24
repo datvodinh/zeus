@@ -5,7 +5,7 @@ import { useSize } from "./useWidth.ts";
 // A chart drawn from the core's view: its ticks, its values as shown and one of the app's six chart grays a series,
 // in pixels at the width it gets, so its words stay the app's size.
 const charW = 6.6;
-const shade = (n: number): CSSProperties => ({ ["--k" as string]: `var(--chart${n})` });
+const shade = (n: number): CSSProperties => ({ ["--ink" as string]: `var(--chart${n})` });
 const sliceShade = (i: number) => (i % 6) + 1;
 
 const fit = (s: string, px: number) => {

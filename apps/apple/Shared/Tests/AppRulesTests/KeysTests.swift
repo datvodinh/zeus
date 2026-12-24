@@ -1,20 +1,28 @@
 import AppRules
 import Testing
 
-/// Number keys answer the open question on screen; Up in an empty composer edits your last message.
 struct KeysTests {
     @Test func keysOneToNinePickThatOption() {
-        #expect(AnswerKey.option("1", inText: false, options: 3) == 0)
-        #expect(AnswerKey.option("3", inText: false, options: 3) == 2)
-        #expect(AnswerKey.option("9", inText: false, options: 12) == 8)
+        #expect(AnswerKey.press("1", command: false, inText: false, options: 3) == .option(0))
+        #expect(AnswerKey.press("3", command: false, inText: false, options: 3) == .option(2))
+        #expect(AnswerKey.press("9", command: false, inText: false, options: 12) == .option(8))
     }
 
     @Test func refusedInATextFieldPastTheLastOptionAndForOtherKeys() {
-        #expect(AnswerKey.option("1", inText: true, options: 3) == nil, "in the composer the key types the digit")
-        #expect(AnswerKey.option("4", inText: false, options: 3) == nil)
-        #expect(AnswerKey.option("0", inText: false, options: 3) == nil)
-        #expect(AnswerKey.option("a", inText: false, options: 3) == nil)
-        #expect(AnswerKey.option("1", inText: false, options: 0) == nil)
+        #expect(AnswerKey.press("1", command: false, inText: true, options: 3) == nil, "in a text field the key types the digit")
+        #expect(AnswerKey.press("4", command: false, inText: false, options: 3) == nil)
+        #expect(AnswerKey.press("0", command: false, inText: false, options: 3) == nil)
+        #expect(AnswerKey.press("a", command: false, inText: false, options: 3) == nil)
+        #expect(AnswerKey.press("1", command: false, inText: false, options: 0) == nil)
+        #expect(AnswerKey.press("1", command: true, inText: false, options: 3) == nil, "Command 1 opens the threads")
+    }
+
+    @Test func aStepIsAllowedOrNotWithCommandReturnAndCommandDelete() {
+        #expect(AnswerKey.press("\r", command: true, inText: false, options: 0) == .yes)
+        #expect(AnswerKey.press("\u{7F}", command: true, inText: false, options: 0) == .no)
+        #expect(AnswerKey.press("\r", command: false, inText: false, options: 0) == nil)
+        #expect(AnswerKey.press("\r", command: true, inText: true, options: 0) == nil, "in a text field Command Return sends")
+        #expect(AnswerKey.press("\r", command: true, inText: false, options: 3) == nil)
     }
 
     @Test func theKeysAnswerTheNewestOpenQuestionOnScreen() {
@@ -25,29 +33,10 @@ struct KeysTests {
         #expect(AnswerKey.target([]) == nil)
     }
 
-    @Test func onlyTheFirstNineShowTheirNumberAndOnlyWithAKeyboard() {
-        #expect(AnswerKey.label(0, keyboard: true) == "1")
-        #expect(AnswerKey.label(8, keyboard: true) == "9")
-        #expect(AnswerKey.label(9, keyboard: true) == nil)
-        #expect(AnswerKey.label(0, keyboard: false) == nil)
-    }
-
-    @Test func upEditsOnlyFromAnEmptyComposer() {
-        #expect(ComposerKey.upEdits(text: "", editing: false, answering: false))
-        #expect(ComposerKey.upEdits(text: "  \n", editing: false, answering: false))
-        #expect(!ComposerKey.upEdits(text: "Fix it", editing: false, answering: false), "with words Up moves the caret")
-        #expect(!ComposerKey.upEdits(text: "", editing: true, answering: false))
-        #expect(!ComposerKey.upEdits(text: "", editing: false, answering: true))
-    }
-
-    @Test func upPicksYourLastMessageWithWords() {
-        let said = [
-            Said(id: "a", text: "Fix the currency rounding", mine: true),
-            Said(id: "b", text: "On it.", mine: false),
-            Said(id: "c", text: "", mine: true),
-            Said(id: "d", text: "Done.", mine: false)
-        ]
-        #expect(ComposerKey.lastMine(said)?.id == "a", "a message of files only has no words to edit")
-        #expect(ComposerKey.lastMine(said.filter { !$0.mine }) == nil)
+    @Test func upEditsOnlyFromAnEmptyBox() {
+        #expect(BoxKey.upEdits(text: "", editing: false))
+        #expect(BoxKey.upEdits(text: "  \n", editing: false))
+        #expect(!BoxKey.upEdits(text: "Fix it", editing: false), "with words Up moves the caret")
+        #expect(!BoxKey.upEdits(text: "", editing: true))
     }
 }

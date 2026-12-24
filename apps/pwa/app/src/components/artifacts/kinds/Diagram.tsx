@@ -1,6 +1,6 @@
 import type { DiagramEdgeVm, DiagramNodeVm, DiagramVm, PointVm } from "@app/client";
-import type { Parts } from "./parts.ts";
-import { pickKeys } from "./parts.ts";
+import type { KeyboardEvent } from "react";
+import type { At, Parts } from "./parts.ts";
 import { useSize } from "./useWidth.ts";
 
 // A diagram as the core laid it out, the same on every app: boxes, decisions and the arrows between them, at the
@@ -58,15 +58,27 @@ function EdgeLabel({ e }: { e: DiagramEdgeVm }) {
   );
 }
 
-function Node({ n, pick }: { n: DiagramNodeVm; pick: Parts["pick"] }) {
+const opens = (comment: (at: At) => void, { anchor, label }: DiagramNodeVm) => ({
+  role: "button",
+  tabIndex: 0,
+  "aria-label": `Comment on ${label}`,
+  onClick: (e: { currentTarget: SVGElement }) => comment({ anchor, label, from: e.currentTarget }),
+  onKeyDown: (e: KeyboardEvent<SVGElement>) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    comment({ anchor, label, from: e.currentTarget });
+  },
+});
+
+function Node({ n, comment }: { n: DiagramNodeVm; comment: Parts["comment"] }) {
   const cx = n.x + n.w / 2;
   const cy = n.y + n.h / 2;
   const lines = n.lines.length ? n.lines : [n.label];
   return (
     <g
-      className={pick ? "knode pick" : "knode"}
+      className={comment ? "knode opens" : "knode"}
       data-anchor={n.anchor}
-      {...pickKeys(pick, n.anchor, n.label)}
+      {...(comment && opens(comment, n))}
     >
       {n.shape === "diamond" ? (
         <polygon
@@ -86,7 +98,7 @@ function Node({ n, pick }: { n: DiagramNodeVm; pick: Parts["pick"] }) {
 }
 
 /** `whole` shrinks it to fit with no floor, as a card's preview does. */
-export function DiagramView({ d, pick, pins, whole = false }: { d: DiagramVm; whole?: boolean } & Parts) {
+export function DiagramView({ d, comment, pin, whole = false }: { d: DiagramVm; whole?: boolean } & Parts) {
   const { ref, w } = useSize<HTMLDivElement>({ w: d.width, h: 0 });
   const k = Math.min(1, whole ? w / d.width : Math.max(0.75, w / d.width));
   return (
@@ -96,22 +108,22 @@ export function DiagramView({ d, pick, pins, whole = false }: { d: DiagramVm; wh
           viewBox={`0 0 ${d.width} ${d.height}`}
           width={d.width * k}
           height={d.height * k}
-          role={pick ? "group" : "img"}
+          role={comment ? "group" : "img"}
           aria-label={d.nodes.map((n) => n.label).join(", ")}
         >
           {d.edges.map((e, i) => (
             <Edge key={i} e={e} />
           ))}
           {d.nodes.map((n) => (
-            <Node key={n.id} n={n} pick={pick} />
+            <Node key={n.id} n={n} comment={comment} />
           ))}
           {d.edges.map((e, i) => (
             <EdgeLabel key={i} e={e} />
           ))}
         </svg>
-        {pins &&
+        {pin &&
           d.nodes.map((n) => {
-            const p = pins.get(n.anchor);
+            const p = pin(n.anchor, n.label);
             return p ? (
               <span key={n.id} className="kdgpin" style={{ left: (n.x + n.w) * k, top: n.y * k }}>
                 {p}

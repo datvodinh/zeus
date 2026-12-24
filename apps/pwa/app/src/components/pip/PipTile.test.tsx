@@ -1,7 +1,7 @@
 import type { ThreadView } from "@app/client";
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { closePip, floatPip, pipNow, settlePip } from "../../lib/pip.ts";
+import { closePip, floatPip, pipNow, settlePip } from "../../lib/window/pip.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { threadView, threadVm } from "../../test/vm.ts";

@@ -1,17 +1,26 @@
 import { expect, test } from "../../support/stack.ts";
 
-// The stand-in Codex on a test worker is signed in; nothing was ever sent to the broker for it.
-test("a worker's page and Usage say which agents are signed in on it", async ({ app, broker }) => {
+// The stand-in Codex on a test machine is signed in and its Grok Build is not; nothing was ever sent to the broker
+// for either.
+test("a machine's page says which agents are signed in on it, and allows one it was added without", async ({
+  app,
+  broker,
+}) => {
   await broker.project("Billing web");
-  const id = await broker.machine("linux-02");
-  await app.goto(`${broker.url}/workers/${id}`);
-  const row = app.getByTestId("machine-signins").getByTestId("signin-codex");
-  await expect(row).toContainText("Codex");
-  await expect(row).toContainText("Subscription");
-  // Grok Build is installed there and nobody signed it in.
-  await expect(app.getByTestId("signin-grok-build")).toContainText("Not signed in");
+  const id = await broker.machine("linux-02", undefined, [], false, [], ["claude-code", "codex"]);
+  await app.goto(`${broker.url}/machines/${id}/agents`);
+  const codex = app.getByTestId("signin-codex");
+  await expect(codex).toHaveText("CodexSigned in");
+  await expect(app.getByTestId("signin-grok-build")).toHaveCount(0);
+  await expect(app.getByTestId("allow-grok-build")).toContainText("Not allowed here");
+  await app.getByTestId("allow-grok-build").click();
+  const grok = app.getByTestId("signin-grok-build");
+  await expect(grok).toContainText("Not signed in");
+  await grok.click();
+  await expect(app.getByTestId("sign-in-sheet")).toContainText("Run this on linux-02.");
+  await app.getByTestId("sheet-close").click();
 
-  await app.goto(`${broker.url}/settings/usage`);
-  await expect(app.getByTestId("usage-signin-codex")).toContainText("linux-02");
-  await expect(app.getByTestId("usage-signin-grok-build")).toHaveCount(0);
+  await codex.click();
+  await expect(app).toHaveURL(/\/machines\/agents\/codex$/);
+  await expect(app.getByTestId("agent-machine").filter({ hasText: "linux-02" })).toContainText("Signed in");
 });
