@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -217,6 +218,11 @@ func TestNothingIsLeftOfClosedDoors(t *testing.T) {
 	if !slices.Contains(left(), d.File()) {
 		t.Fatalf("there is %v, want the file of values among it", left())
 	}
+	reads, err := os.Open(d.File())
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(50*time.Millisecond, func() { _ = reads.Close() })
 	d.Close()
 	d.Close()
 	if err := d.Let(Given{Values: map[string]string{"TOKEN": "tok-9876543210"}}); err != nil || len(left()) != 0 {
