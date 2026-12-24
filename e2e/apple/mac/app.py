@@ -38,16 +38,17 @@ def running():
 
 
 class App:
-    def __init__(self, broker, **extra):
+    def __init__(self, broker, args=(), keep="", **extra):
+        self.keep = keep
         env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie, "E2E_APPEARANCE": look[0],
                "E2E_WINDOW": SIZE, **extra}
         self.began = time.time()
-        self.words = OUT / f"app-{int(self.began - START)}.txt"
+        self.words = OUT / (f"probe-{keep}.txt" if keep else f"app-{int(self.began - START)}.txt")
         cmd = ["open", "-g", "-n", "-a", str(APP), "--stdout", str(self.words), "--stderr", str(self.words)]
         for k, v in env.items():
             cmd += ["--env", f"{k}={v}"]
         # After a crash the system would ask whether to open the windows again, in front of the app's own.
-        subprocess.run([*cmd, "--args", "-ApplePersistenceIgnoreState", "YES"], check=True)
+        subprocess.run([*cmd, "--args", "-ApplePersistenceIgnoreState", "YES", *args], check=True)
         self.pid = until("the app to start", 30, running)
         try:
             self.window = self.until("the app's window", 40, lambda: next(iter(self.windows()), None))
@@ -63,7 +64,8 @@ class App:
         if not self.alive():
             self.ended()
             return
-        self.words.unlink(missing_ok=True)
+        if not self.keep:
+            self.words.unlink(missing_ok=True)
         os.kill(self.pid, signal.SIGTERM)
         try:
             until("the app to quit", 15, lambda: running() != self.pid)

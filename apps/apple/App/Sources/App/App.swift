@@ -19,6 +19,9 @@ struct MainApp: App {
         TestHooks.apply()
         #if os(macOS)
             MacScrollBars.stayAway()
+            #if DEBUG
+                LayoutProbe.start()
+            #endif
         #endif
         #if os(iOS)
             _ = KeyboardWatch.shared

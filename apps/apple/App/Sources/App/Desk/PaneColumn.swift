@@ -21,6 +21,13 @@ private struct PanePages: View {
     @Environment(Nav.self) private var nav
     let project: String?
     @State private var stands = false
+    private var slides: Bool {
+        #if DEBUG && os(macOS)
+            LayoutProbe.slides
+        #else
+            false
+        #endif
+    }
 
     private struct Layer: Identifiable {
         let depth: Int
@@ -49,7 +56,7 @@ private struct PanePages: View {
                     .transition(Deeper(by: layer.depth == 0 ? 0 : 24))
             }
         }
-        .animation(stands ? .travel : nil, value: layers.map(\.id))
+        .animation(stands || slides ? .travel : nil, value: layers.map(\.id))
         .modifier(Arrives(by: 0))
         .id(nav.home)
         .task(id: nav.paneShown) {

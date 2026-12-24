@@ -25,6 +25,7 @@ from flows.machines import machines
 from flows.menubar import menubar
 from flows.places import places
 from flows.settings import settings
+from flows.stress import stress
 from flows.windows import windows
 from screen import screen
 from tool import APP, OUT, STACK, board, look, note, notes, permitted
@@ -40,6 +41,9 @@ def walk(asked):
             for name, flow in FLOWS.items():
                 if name in asked:
                     board(f"{name} ({look[0]})", lambda flow=flow: flow(broker))
+        look[0] = "dark"
+        if "stress" in asked:
+            board("stress", lambda: stress(broker))
     finally:
         broker.stop()
 
@@ -61,7 +65,7 @@ def main():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
-        asked = os.environ.get("MAC_PICTURES_ONLY", "").split() or ["first", *FLOWS]
+        asked = os.environ.get("MAC_PICTURES_ONLY", "").split() or ["first", *FLOWS, "stress"]
         if set(asked) & set(FLOWS):
             board("the workspace", lambda: walk(asked))
         if "first" in asked:
