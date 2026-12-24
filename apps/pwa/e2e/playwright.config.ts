@@ -21,9 +21,6 @@ function chromium(): string | undefined {
   return undefined;
 }
 
-// "1/2" runs the first half of the tests: GitHub runs the halves side by side.
-const [part = 1, parts = 1] = (process.env.E2E_WEB_SHARD ?? "1/1").split("/").map(Number);
-
 export default defineConfig({
   testDir: "tests",
   timeout: 120_000,
@@ -31,7 +28,6 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
   retries: 0,
-  shard: { current: part, total: parts },
   reporter: [["list"]],
   globalSetup: "./setup.ts",
   use: {
