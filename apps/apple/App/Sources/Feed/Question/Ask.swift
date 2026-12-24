@@ -8,6 +8,7 @@ import SwiftUI
 
 struct Ask: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.connecting) private var connecting
     let q: QuestionVm
     let from: AskPlace
     var who = ""
@@ -31,7 +32,7 @@ struct Ask: View {
                 .overlay(alignment: .topTrailing) { if let tuck { TuckButton(action: tuck) } }
                 .environment(\.ground, .card)
                 .onAppear { if picked.count != q.items.count { picked = q.blank } }
-                .answerKeys(OpenAsk(id: q.id, createdMs: q.createdMs, options: q.isConfirm ? 0 : q.items[now].options.count), on: takesKeys) { key in
+                .answerKeys(OpenAsk(id: q.id, createdMs: q.createdMs, options: q.isConfirm ? 0 : q.items[now].options.count), on: takesKeys && !connecting) { key in
                     switch key {
                     case .option(let i): choose(i)
                     case .yes: if q.isConfirm { choose(AnswerRules.yes) }
@@ -75,6 +76,7 @@ struct Ask: View {
             }
             AskPair(narrow: width <= 420, keys: keyed, pick: choose)
                 .environment(\.asksInRow, Kit.wide)
+                .disabled(connecting)
         }
     }
 
@@ -84,14 +86,16 @@ struct Ask: View {
             AskChoices(
                 options: item.options.enumerated().map { i, option in
                     AskChoice(label: Fmt.nice(option.label), detail: Fmt.nice(option.detail), on: chosen.contains(Int32(i)))
-                }, main: q.main(item), multi: item.multi, keys: keyed, pick: choose)
+                }, main: q.main(item), multi: item.multi, keys: keyed, pick: choose
+            )
+            .disabled(connecting)
             if item.multi || (Kit.wide && q.allowText) {
                 HStack(alignment: .bottom, spacing: 8) {
                     if Kit.wide, q.allowText { field } else { Spacer(minLength: 0) }
                     if item.multi {
                         Button(now + 1 < q.items.count ? "Next" : "Done") { next(picked) }
                             .buttonStyle(.main)
-                            .disabled(chosen.isEmpty)
+                            .disabled(chosen.isEmpty || connecting)
                             .accessibilityIdentifier("question-next")
                     }
                 }
@@ -100,7 +104,7 @@ struct Ask: View {
     }
 
     private var field: some View {
-        AnswerField(placeholder: Kit.wide ? "Your own words" : "Answer in your own words", text: $words, id: "question-text") { said in
+        AnswerField(placeholder: Kit.wide ? "Your own words" : "Answer in your own words", text: $words, id: "question-text", off: connecting) { said in
             guard picked.indices.contains(step) else { return }
             picked[step].text = said
             words = ""

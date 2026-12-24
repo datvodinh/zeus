@@ -121,6 +121,7 @@ struct AskChoice {
 }
 
 struct AskChoices: View {
+    @Environment(\.isEnabled) private var enabled
     let options: [AskChoice]
     let main: Int
     var multi = false
@@ -140,6 +141,8 @@ struct AskChoices: View {
                 .accessibilityIdentifier("question-option")
             }
         }
+        .opacity(enabled ? 1 : 0.45)
+        .animation(.fade, value: enabled)
     }
 
     private func label(_ option: AskChoice, _ i: Int) -> some View {

@@ -6,6 +6,7 @@ struct AnswerField: View {
     @Binding var text: String
     var id = "answer"
     var focuses = false
+    var off = false
     let send: (String) -> Void
     @State private var dictation = Dictation()
     @FocusState private var focused: Bool
@@ -20,8 +21,11 @@ struct AnswerField: View {
                 .padding(.vertical, WordsField.side(role, in: high))
                 .padding(.leading, 14)
                 .padding(.trailing, 6)
-            Ends(dictation: dictation, full: dictation.on || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, busy: false, small: true, hear: hear, send: submit)
-                .padding(.bottom, Kit.pointer ? 2 : 0)
+            Ends(
+                dictation: dictation, full: dictation.on || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, busy: false, off: off, small: true, hear: hear,
+                send: submit
+            )
+            .padding(.bottom, Kit.pointer ? 2 : 0)
         }
         .padding(Kit.pointer ? EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 2) : EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2))
         .background(Theme.well, in: Theme.rounded(Kit.pick(24, pad: 22, mac: 14)))
@@ -38,6 +42,6 @@ struct AnswerField: View {
     private func submit() {
         if dictation.on { text = dictation.ends(text) }
         let said = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !said.isEmpty { send(said) }
+        if !said.isEmpty, !off { send(said) }
     }
 }

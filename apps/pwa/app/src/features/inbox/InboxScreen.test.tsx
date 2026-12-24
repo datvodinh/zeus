@@ -97,6 +97,21 @@ test("a step waits for its Undo, then goes to the broker once", async () => {
   expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "allow", scope: "once" }]);
 });
 
+test("while the app is away a step can't be allowed, by hand or by key", async () => {
+  const client = new FakeClient();
+  client.connection = "offline";
+  show(
+    { pending: [approvalVm({ id: "a1", thread: "t1", why: "Clean the build?" })] },
+    { wide: true, client },
+  );
+  const off = ["approve", "deny", "ask-why"].map((id) => screen.getByTestId<HTMLButtonElement>(id).disabled);
+  expect(off).toEqual([true, true, true]);
+  fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+  await wait(FIVE * 2);
+  expect(client.sentOf("approvalResolve")).toEqual([]);
+  expect(open()).toBe("Clean the build?");
+});
+
 test("a message between threads can be allowed for the whole conversation", async () => {
   const c = show({ pending: [approvalVm({ id: "a1", action: "peer_message", detail: "hello" })] });
   expect(screen.getByTestId("message-text").textContent).toBe("hello");

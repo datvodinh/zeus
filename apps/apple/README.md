@@ -111,11 +111,12 @@ What threads publish (`docs/product/artifacts.md`). Addresses, a card's line and
   fades to the content. Nothing shimmers and nothing spins.
 - **Nothing to show** and **what went wrong** are one part, `Nothing`: Mochi in the mood of it, one line, and at most
   one button (Try Again after a failure).
-- **Offline.** The title says "Connecting" and what can't be done now is off. What the app holds stays readable. A
-  cold start with no network and nothing kept shows Mochi offline and tries again when the network is back.
+- **Offline.** The title says "Connecting", and the answers of a question and of a step are off, by hand and by key.
+  What the app holds stays readable, and what you were typing stays. A cold start with no network and nothing kept
+  shows Mochi offline and tries again when the network is back.
 - **Sends.** Messages go through `ClientKit/Outbox.swift`: while offline a message waits under the others, half drawn,
   and goes out in order when the connection is back; one that is refused stays with Try Again. An answer to a question
-  never waits for a connection: its buttons are off.
+  never waits for a connection.
 - **Undo.** What can be taken back is held on the device for five seconds and then sent (`Common/Undo/Later.swift`),
   at once when the app leaves the screen. One that the broker refuses comes back with the reason.
 - **Haptics** (iPhone): a send and the end of a turn, an answer, a stop, a failure. The table is in

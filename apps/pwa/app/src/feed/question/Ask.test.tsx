@@ -151,6 +151,25 @@ describe("an answer", () => {
   });
 });
 
+test("while the app is away nothing can be answered, by hand or by key, and what you typed stays", async () => {
+  const { client } = show(questionVm(), { wide: true });
+  const text = screen.getByTestId<HTMLTextAreaElement>("question-text");
+  fireEvent.change(text, { target: { value: "MySQL" } });
+  for (const away of ["offline", "connecting"] as const) {
+    act(() => client.setConnection(away));
+    expect(options().every((o) => o.disabled)).toBe(true);
+    fireEvent.keyDown(window, { key: "1" });
+    fireEvent.keyDown(text, { key: "Enter" });
+  }
+  await wait(10_000);
+  expect([states(), client.sent]).toEqual([["open"], []]);
+  act(() => client.setConnection("open"));
+  expect(options().some((o) => o.disabled)).toBe(false);
+  fireEvent.keyDown(text, { key: "Enter" });
+  await wait(5000);
+  expect(answers(client)).toEqual([[{ chosen: [], text: "MySQL" }]]);
+});
+
 const step = () => screen.getByTestId("question-step").textContent;
 
 describe("several questions in one", () => {

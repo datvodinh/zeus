@@ -2,6 +2,7 @@ import type { AnswerVm, QuestionVm } from "@app/client";
 import { AnswerField, cx, Icon, type Look } from "@app/ui";
 import { type ReactNode, useRef } from "react";
 import { useWideWindow } from "../../hooks/page/useWide.ts";
+import { useConnection } from "../../hooks/useClient.ts";
 import { nice } from "../../lib/format.ts";
 import { isApple } from "../../lib/window/appearance.ts";
 import { AskFrom } from "./AskFrom.tsx";
@@ -26,11 +27,12 @@ export interface AskProps {
 
 export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: AskProps) {
   const wide = useWideWindow();
+  const away = useConnection() !== "open";
   const box = useRef<HTMLDivElement>(null);
   const a = useAnswer(q, from, onDone);
   const { it, step } = a;
   const confirm = isConfirm(q);
-  useAskKeys(box, wide && keys, {
+  useAskKeys(box, wide && keys && !away, {
     choose: a.choose,
     count: confirm ? 0 : (it?.options.length ?? 0),
     yes: confirm ? () => a.choose(0) : undefined,
@@ -44,6 +46,7 @@ export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: Ask
       key={step}
       placeholder={wide ? "Your own words" : "Answer in your own words"}
       onSend={a.say}
+      off={away}
       testId="question-text"
     />
   );
@@ -67,7 +70,7 @@ export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: Ask
         </div>
       )}
       {confirm ? (
-        <Confirm onPick={a.choose} field={wide && field} />
+        <Confirm onPick={a.choose} field={wide && field} away={away} />
       ) : (
         <>
           <div className="choices">
@@ -79,6 +82,7 @@ export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: Ask
                   key={i}
                   className={cx("choice press", (it.multi ? on : i === main) && "main", o.detail && "k-two")}
                   aria-pressed={it.multi ? on : undefined}
+                  disabled={away}
                   onClick={() => a.choose(i)}
                   data-testid="question-option"
                 >
@@ -102,7 +106,7 @@ export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: Ask
                 <button
                   type="button"
                   className="btn press main"
-                  disabled={!a.chosen.length}
+                  disabled={away || !a.chosen.length}
                   onClick={a.next}
                   data-testid="question-next"
                 >
@@ -119,18 +123,25 @@ export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: Ask
   );
 }
 
-function Confirm({ onPick, field }: { onPick: (i: number) => void; field: ReactNode }) {
+function Confirm({ onPick, field, away }: { onPick: (i: number) => void; field: ReactNode; away: boolean }) {
   const wide = useWideWindow();
   const key = isApple() ? "⌘" : "Ctrl ";
   const buttons = (
     <>
-      <button type="button" className="btn press" onClick={() => onPick(1)} data-testid="question-option">
+      <button
+        type="button"
+        className="btn press"
+        disabled={away}
+        onClick={() => onPick(1)}
+        data-testid="question-option"
+      >
         Don’t Allow
         <span className="hint">{key}⌫</span>
       </button>
       <button
         type="button"
         className="btn press main"
+        disabled={away}
         onClick={() => onPick(0)}
         data-testid="question-option"
       >

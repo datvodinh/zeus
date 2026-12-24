@@ -226,8 +226,8 @@
     "AnswerField": {
       "swift": "AnswerField",
       "web": "AnswerField",
-      "props": { "placeholder": "string", "text": "string" },
-      "states": ["rest", "focus", "sending"]
+      "props": { "placeholder": "string", "text": "string", "off": "bool" },
+      "states": ["rest", "focus", "sending", "off"]
     },
     "Tray": {
       "swift": "Tray",

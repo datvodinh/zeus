@@ -8,7 +8,7 @@ export function AnswerField({
   text,
   onText,
   onSend,
-  disabled,
+  off,
   autoFocus,
   testId,
 }: {
@@ -16,19 +16,22 @@ export function AnswerField({
   text?: string;
   onText?: (text: string) => void;
   onSend: (text: string) => Promise<void> | void;
-  disabled?: boolean;
+  off?: boolean;
   autoFocus?: boolean;
   testId?: string;
 }) {
   const d = useDraft({ text, onText, onSend });
   const field = useRef<HTMLTextAreaElement>(null);
   useGrow(field, d.draft);
+  const send = () => {
+    if (!off) void d.send();
+  };
   return (
     <form
       className="line fieldlet"
       onSubmit={(e) => {
         e.preventDefault();
-        void d.send();
+        send();
       }}
     >
       <textarea
@@ -38,18 +41,17 @@ export function AnswerField({
         placeholder={placeholder}
         value={d.draft}
         rows={1}
-        disabled={disabled}
         autoFocus={autoFocus}
         onChange={(e) => d.setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
-            void d.send();
+            send();
           }
         }}
         data-testid={testId}
       />
-      <Ends dictation={d.dictation} full={d.full} busy={d.busy || !!disabled} small />
+      <Ends dictation={d.dictation} full={d.full} busy={d.busy} off={off} small />
     </form>
   );
 }

@@ -50,15 +50,3 @@ struct TellsConnection: ViewModifier {
             }
     }
 }
-
-private struct OfflineDimmed: ViewModifier {
-    @Environment(\.online) private var online
-
-    func body(content: Content) -> some View {
-        content.disabled(!online).opacity(online ? 1 : 0.4).animation(.fade, value: online)
-    }
-}
-
-extension View {
-    func offlineDimmed() -> some View { modifier(OfflineDimmed()) }
-}

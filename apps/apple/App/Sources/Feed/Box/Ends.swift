@@ -5,6 +5,7 @@ struct Ends: View {
     let dictation: Dictation
     let full: Bool
     let busy: Bool
+    var off = false
     var small = false
     var saves = false
     var stop: (() -> Void)?
@@ -17,7 +18,7 @@ struct Ends: View {
             if dictation.on || ((stop == nil || full) && (Kit.wide || !sends)) { mic }
             if sends {
                 round(saves ? "checkmark" : "arrow.up", saves ? "Save" : "Send", main: true, action: send)
-                    .disabled(busy || !full)
+                    .disabled(off || busy || !full)
                     .keyboardShortcut(.return, modifiers: .command)
                     .accessibilityIdentifier("send")
                     .transition(.scale(scale: 0.6).combined(with: .opacity))

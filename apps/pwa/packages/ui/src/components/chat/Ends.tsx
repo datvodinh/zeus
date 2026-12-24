@@ -7,12 +7,14 @@ export function Ends({
   dictation,
   full,
   busy,
+  off,
   onStop,
   small,
 }: {
   dictation: Dictation;
   full: boolean;
   busy: boolean;
+  off?: boolean;
   onStop?: () => void;
   small?: boolean;
 }) {
@@ -49,7 +51,7 @@ export function Ends({
           className="round press send"
           aria-label="Send"
           title="Send"
-          disabled={busy || !full}
+          disabled={off || busy || !full}
         >
           <Icon name="up" weight={2.5} size={size} />
         </button>

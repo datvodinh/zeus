@@ -7,6 +7,7 @@ import SwiftUI
 struct StepAsk: View {
     private static let quiet: Set = ["pair", "peer_message", "repository_change"]
 
+    @Environment(\.connecting) private var connecting
     let a: ApprovalVm
     let head: AskHead
     let decide: (_ allows: Bool, _ scope: String) -> Void
@@ -23,17 +24,7 @@ struct StepAsk: View {
             if !words.code.isEmpty { BigCode(code: words.code).padding(.bottom, 10) }
             if !words.command.isEmpty { CommandBox(text: words.command).padding(.bottom, 10) }
             if !Self.quiet.contains(a.action), !a.facts.isEmpty { CommandBox(text: StepWords.facts(a.facts), id: "facts").padding(.bottom, 10) }
-            if Kit.wide {
-                HStack(spacing: 8) {
-                    more
-                    Spacer(minLength: 0)
-                    pair(words)
-                }
-                .environment(\.asksInRow, true)
-            } else {
-                HStack(spacing: 8) { pair(words) }
-                more.frame(maxWidth: .infinity).padding(.top, 4)
-            }
+            buttons(words).disabled(connecting)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) {
@@ -43,7 +34,7 @@ struct StepAsk: View {
         }
         .padding(Kit.pick(10, pad: 12, mac: 12))
         .environment(\.ground, .card)
-        .answerKeys(OpenAsk(id: a.id, createdMs: a.createdMs, options: 0), on: true) { key in
+        .answerKeys(OpenAsk(id: a.id, createdMs: a.createdMs, options: 0), on: !connecting) { key in
             switch key {
             case .yes: decide(true, "once")
             case .no: decide(false, "once")
@@ -52,6 +43,22 @@ struct StepAsk: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("step-ask")
+    }
+
+    @ViewBuilder private func buttons(_ words: StepWords) -> some View {
+        if Kit.wide {
+            HStack(spacing: 8) {
+                more
+                Spacer(minLength: 0)
+                pair(words)
+            }
+            .environment(\.asksInRow, true)
+        } else {
+            VStack(spacing: 4) {
+                HStack(spacing: 8) { pair(words) }
+                more.frame(maxWidth: .infinity)
+            }
+        }
     }
 
     private func pair(_ words: StepWords) -> some View {
