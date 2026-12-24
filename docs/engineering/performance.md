@@ -144,3 +144,27 @@ The feeds these tests scroll are long, so they are lazy as before.
 For the 80-message chat alone it was a small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
 frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.
+
+### The durable core (2026-12-25)
+
+Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,
+the lines that come back. On the way to the first words that is a few disk flushes more than before, and none of it grows
+with the thread. Both cores of 1.30.0 on the same server (`AGENT_CORE`), medians while the disk had little else to do (a
+chat message took 3 ms):
+
+| Path | Old core | Durable core |
+| --- | --- | --- |
+| First words of a reply | 14 ms | 16 to 17 ms |
+| Start a thread, to the thread | 17 ms | 23 ms |
+| Start a thread, to its first words | 81 ms | 90 to 98 ms |
+| Open a 20,064-event thread | 97 to 109 ms | 96 to 100 ms, with the same `open_thread.fold_print` |
+
+With a busy disk (a chat message took 10 ms) both cores took two to three times as long, and a new thread's first words
+came after 125 to 320 ms on either.
+
+What it saves is not in this table, because the harness of these tests starts at once. A coordinator's program is not
+started again for each message, and a thread's agent begins before its folder is there: behind a slow line after 3.2 s, and
+not after 23.4 s (`TestAThreadStartsAtOnce`).
+
+`TestSpeedIngest` does not run since the project's own computer takes a coordinator's wakes: the test plays the
+coordinator itself, and waits for a wake that never comes. It goes with the old core.

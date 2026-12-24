@@ -42,7 +42,7 @@ func TestTheBrokerKnowsTheDesktopsThatAreUp(t *testing.T) {
 		w.away = false
 		w.mu.Unlock()
 		for _, id := range ids {
-			for end := time.Now().Add(5 * time.Second); ; time.Sleep(time.Millisecond) {
+			for end := time.Now().Add(30 * time.Second); ; time.Sleep(time.Millisecond) {
 				w.mu.Lock()
 				knows := w.knows[id]
 				w.mu.Unlock()

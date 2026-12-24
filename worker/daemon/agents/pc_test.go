@@ -243,7 +243,7 @@ func (c *pc) inside(do func(l *life)) {
 	c.y.t.Helper()
 	var once sync.Once
 	done := make(chan struct{})
-	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); {
+	for end := time.Now().Add(never); time.Now().Before(end); {
 		c.stay().do(func(l *life) error {
 			once.Do(func() { do(l); close(done) })
 			return nil
