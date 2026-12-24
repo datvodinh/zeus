@@ -19,7 +19,7 @@
   gap: 4px;
   padding: 6px 6px 6px 8px;
   border-radius: 999px;
-  background: rgb(38 38 42 / 0.66);
+  background: var(--glass);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
   box-shadow:
@@ -60,7 +60,7 @@
 .nav .cta {
   font-size: 14.5px;
   font-weight: 600;
-  background: var(--hi);
+  background: var(--you);
   color: var(--ink);
   text-decoration: none;
   padding: 8px 15px;

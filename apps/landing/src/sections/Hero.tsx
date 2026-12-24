@@ -50,7 +50,7 @@ export function Hero({ tag, headline, lede, phoneFilm, media = "" }: HeroProps) 
               loop
               playsInline
               preload="none"
-              poster={`${media}img/m-chat.webp`}
+              poster={`${media}img/m-mac.webp`}
               data-src={`${media}films/mac.mp4`}
               aria-label={`${product} on the Mac, in use`}
             />
@@ -62,7 +62,7 @@ export function Hero({ tag, headline, lede, phoneFilm, media = "" }: HeroProps) 
               loop
               playsInline
               preload="none"
-              poster={`${media}img/p-projects.webp`}
+              poster={`${media}img/f-hero.webp`}
               data-src={`${media}films/hero.mp4`}
               aria-label={`${product} on iPhone, in use: ${phoneFilm}`}
             />

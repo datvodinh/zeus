@@ -32,7 +32,7 @@ export interface Graph {
   scale: number;
 }
 
-const SHADES = ["#2e2e33", "#3a3a41", "#4a4a52", "#5d5d66", "#74747e", "#8d8d96", "#b4b4bc"];
+const SHADES = ["#2a2a2d", "#3b3b3f", "#4b4b50", "#5e5e64", "#75757b", "#8e8e94", "#b5b5ba"];
 
 function makeNode(x: number, y: number, kind: NodeKind, parent: GraphNode | null, t: number): GraphNode {
   return {

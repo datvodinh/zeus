@@ -5,16 +5,16 @@
   width: 97%;
   margin: 1.5%;
   height: auto;
-  aspect-ratio: 393 / 852;
+  aspect-ratio: 402 / 874;
   border-radius: 14% / 6.5%;
-  background: #161618;
+  background: #000;
   object-fit: cover;
 }
 .mac video {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 1440 / 900;
+  aspect-ratio: 1280 / 800;
   object-fit: cover;
 }
 .pin .phone video + video {

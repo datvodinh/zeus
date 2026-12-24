@@ -15,20 +15,20 @@ export const LINKS: SectionLink[] = [
 ];
 
 export const STEPS: StoryStep[] = [
-  { title: "Say what you need.", poster: "p-projects", film: "say" },
-  { title: `${product} builds the team.`, poster: "p-chat", film: "staff" },
-  { title: "They ask only when it matters.", poster: "p-ask", film: "ask" },
-  { title: "Watch the work happen.", poster: "p-chat", film: "see" },
-  { title: "Approve from anywhere.", poster: "p-inbox", film: "inbox" },
+  { title: "Say what you need.", film: "say" },
+  { title: `${product} builds the team.`, film: "staff" },
+  { title: "They ask only when it matters.", film: "ask" },
+  { title: "Watch the work happen.", film: "see" },
+  { title: "Approve from anywhere.", film: "inbox" },
 ];
 
 export const WALL = [
-  ["projects", "chat", "thread", "agenda", "b-words"],
-  ["ask", "tlive", "sched", "ovfiles", "sum"],
-  ["inbox", "plan", "n-coord", "agents", "brief"],
-  ["ov", "asked", "inbox2", "thread", "all"],
-  ["inboxclear", "replay", "ovsched", "n-hoststby", "welcome"],
-  ["chat", "b-on", "ask", "sched", "projects"],
+  ["projects", "chat", "newSchedule", "phrase", "artifact"],
+  ["inbox", "live", "agenda", "threadDone", "chatChoice"],
+  ["lock", "thread", "mochiPicker", "threads", "files"],
+  ["chatReport", "threadPlan", "chatFiles", "control", "schedule"],
+  ["home", "account", "table", "machines", "welcome"],
+  ["agents", "chatWorking", "search", "file", "machine"],
 ];
 
 /** The map of a business: the product in the middle, a team at every other hub, a tool on every tile. */

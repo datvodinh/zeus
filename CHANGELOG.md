@@ -5,6 +5,12 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.28.0 (2026-12-24)
+
+### iPhone, iPad and Mac
+
+- A worker's Details set its editor, agent desktops, the time after which idle sessions close, and its checkouts.
+
 ## 1.27.0 (2026-12-24)
 
 ### Web and desktop

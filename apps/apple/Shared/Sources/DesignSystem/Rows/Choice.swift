@@ -4,18 +4,25 @@ public struct PickCell<V: Hashable>: View {
     @Environment(\.asForm) private var asForm
     private let label: String
     private let sub: String
+    private let wrong: String
     private let selection: Binding<V>
     private let options: [(V, String)]
     private let id: String
     private let off: Set<V>
+    private let going: Bool
 
-    public init(_ label: String, sub: String = "", selection: Binding<V>, options: [(V, String)], id: String = "", off: Set<V> = []) {
+    public init(
+        _ label: String, sub: String = "", wrong: String = "", selection: Binding<V>, options: [(V, String)], id: String = "", off: Set<V> = [],
+        going: Bool = false
+    ) {
         self.label = label
         self.sub = sub
+        self.wrong = wrong
         self.selection = selection
         self.options = options
         self.id = id
         self.off = off
+        self.going = going
     }
 
     private var value: String { options.first { $0.0 == selection.wrappedValue }?.1 ?? "" }
@@ -24,7 +31,7 @@ public struct PickCell<V: Hashable>: View {
         if asForm {
             FormRow(label: label, sub: sub) { menu { Text(value) }.buttonStyle(FormButton(opens: true)) }
         } else {
-            menu { Cell(label, sub: sub, value: value) }.buttonStyle(.row)
+            menu { Cell(label, sub: sub, wrong: wrong) { Text(value).going(going) } }.buttonStyle(.row)
         }
     }
 
@@ -39,7 +46,7 @@ public struct PickCell<V: Hashable>: View {
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
-        .accessibilityLabel(label)
+        .accessibilityLabel(going ? "\(label), on its way" : label)
         .accessibilityValue(value)
         .accessibilityIdentifier(id)
     }
@@ -48,18 +55,20 @@ public struct PickCell<V: Hashable>: View {
 public struct ToggleCell: View {
     private let label: String
     private let sub: String
+    private let wrong: String
     private let isOn: Binding<Bool>
     private let id: String
 
-    public init(_ label: String, sub: String = "", isOn: Binding<Bool>, id: String = "") {
+    public init(_ label: String, sub: String = "", wrong: String = "", isOn: Binding<Bool>, id: String = "") {
         self.label = label
         self.sub = sub
+        self.wrong = wrong
         self.isOn = isOn
         self.id = id
     }
 
     public var body: some View {
-        Cell(label, sub: sub) {
+        Cell(label, sub: sub, wrong: wrong) {
             Switch(isOn: isOn)
                 .accessibilityRepresentation { Toggle(label, isOn: isOn) }
                 .accessibilityIdentifier(id)

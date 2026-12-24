@@ -81,7 +81,7 @@ export function EditorRow({
           onClose={() => setAsking("")}
         >
           {asking === "vscode" && (
-            <p className="note">You accept Microsoft’s license for the VS Code server.</p>
+            <p className="lead t-sub t2">You accept Microsoft’s license for the VS Code server.</p>
           )}
         </PasskeySheet>
       )}

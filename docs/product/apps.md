@@ -75,10 +75,10 @@ After a deploy, open `/` and `/team` on the live address at phone and desktop wi
 | Network graph | `src/network/` | The canvas graph: a seeded layout (the same on every visit), packets on the links, and the marks of the systems and agent tools. Every broker is a living Mochi (`hubs.ts`): the first is clear, the others each have a color, and it perks up when one of its computers asks the phone or the pointer is on it. Given a `map`, it draws a business in place of computers: at each hub a team's name and its own Mochi, with a color and a hat, and a tool's mark on each tile |
 | Mascot | `src/glass/`, `public/glass/` | Mochi, the clear glass cat with pixel eyes. `Glass.tsx` puts one on the page: the navigation, the closing, the footer, and on the business page the message bar, the morning note and the trust diagram. The rest draws it live on a canvas from one still picture of the body, plus a hat or an item: the pictures are in `public/glass/`, and only the ones these pages use. It stands on the page itself, never on a disc or in a ring. With "reduce motion" on it rests in one pose |
 | Business page | `src/business/` | What only the business page has: its sections (the departments with their message bar, the night's timeline, the row of systems, the trust diagram), their effects and stylesheets, its words (`content.ts`) and the marks of the tools on its map (`tools.ts`). Its stylesheets load after `src/styles/`, so the look stays the same; where they change a shared section they hang on the `business` class the page puts on the document, so they never reach the main page |
-| Media | `public/img/`, `public/films/`, `public/business/` | The screens (WebP) and screen recordings (MP4) the pages show. They are rendered from the design system's boards outside the repo and committed as files. The business page has its own set, recorded with business wording, in `public/business/` |
+| Media | `public/img/`, `public/films/`, `public/business/` | The screens (WebP) and screen recordings (MP4) the pages show. They show the new design of the apps and are recorded from its clickable prototypes outside the repo, on a clock that moves one frame at a time, then committed as files. An iPhone picture is 804 × 1748 and the Mac film 1920 × 1200. `img/f-<film>.webp` (`m-mac.webp` for the Mac) is a film's first frame, shown until it plays, and a film fades back to that frame so it loops without a jump. `img/p-<name>.webp` is a screen that stands still. The business page has its own set, told as a small shop's own work with its teams in the colors and hats of the page's map, in `public/business/` |
 
-The page has its own look, the app's neutral dark gray with the soft white accent, written in its own stylesheets: it
-does not import `@app/tokens` or `@app/ui`, and the color check (`tools/lint/colors.mjs`) does not cover it. The
+The page has the colors of the apps' new design in the dark: a black page, soft gray cards and glass, and white for
+what is yours. They are tokens at the top of `src/styles/base.css`, written in the page's own stylesheets: it does not import `@app/tokens` or `@app/ui`, and the color check (`tools/lint/colors.mjs`) does not cover it. The
 product name comes from `product.json`, as in the web app. With "reduce motion" on, nothing animates: the graph is
 drawn once, films get controls, and the pinned scenes lie flat.
 
@@ -811,7 +811,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   page has a "Signed in" group with that line and the plan's Used meter with its reset time, then Model. There is no
   Sign In, Sign Out or API key in the app: a sign-in is made on the worker itself. Add Agent and an agent's page show
   the same line (`agent-signed-in`). A coordinator host shows "No worker is signed in to \<agent\>" when the broker
-  flags it `noLogin`. A machine's details page has a "Signed in" group (`Features/Machines/MachineSignIns.swift`):
+  flags it `noLogin`. A machine's details page has the Settings and Checkouts groups of the web's worker page
+  (`Features/Machines/Settings/`): a change that needs it asks for Face ID or the passkey at once, VS Code's license
+  is a dialog, and Add Checkout an alert with the path. Then a "Signed in" group (`Features/Machines/MachineSignIns.swift`):
   each agent with "Subscription · account · plan", "API key", "Not signed in" or "Not known until it runs". After
   it, a Hardware group (`Features/Machines/MachineHardware.swift`, the web's): Processor with its cores, Graphics,
   then Processor Load, Memory and Disk as meters while the machine is online ("61% of 64 GB", "600 GB free of

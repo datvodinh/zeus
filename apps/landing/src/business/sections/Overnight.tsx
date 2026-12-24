@@ -97,7 +97,7 @@ export function Overnight() {
               loop
               playsInline
               preload="none"
-              poster={`${MEDIA}img/p-agenda.webp`}
+              poster={`${MEDIA}img/f-sched.webp`}
               data-src={`${MEDIA}films/sched.mp4`}
               aria-label={`Scheduling work for the night in ${product}`}
             />

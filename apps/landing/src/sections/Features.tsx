@@ -20,7 +20,7 @@ export function Features() {
                 loop
                 playsInline
                 preload="none"
-                poster="img/p-projects.webp"
+                poster="img/f-newproj.webp"
                 data-src="films/newproj.mp4"
                 aria-label="Start a project in seconds."
               />
@@ -35,7 +35,7 @@ export function Features() {
                 loop
                 playsInline
                 preload="none"
-                poster="img/p-machines.webp"
+                poster="img/f-machines.webp"
                 data-src="films/machines.mp4"
                 aria-label="Pair any computer."
               />
@@ -50,7 +50,7 @@ export function Features() {
                 loop
                 playsInline
                 preload="none"
-                poster="img/p-agents.webp"
+                poster="img/f-agents.webp"
                 data-src="films/agents.mp4"
                 aria-label="Sign in every agent once."
               />
@@ -65,7 +65,7 @@ export function Features() {
                 loop
                 playsInline
                 preload="none"
-                poster="img/p-inbox.webp"
+                poster="img/f-inbox.webp"
                 data-src="films/inbox.mp4"
                 aria-label="Answer everything in one Inbox."
               />
@@ -80,7 +80,7 @@ export function Features() {
                 loop
                 playsInline
                 preload="none"
-                poster="img/p-agenda.webp"
+                poster="img/f-sched.webp"
                 data-src="films/sched.mp4"
                 aria-label="Schedule work for the night."
               />

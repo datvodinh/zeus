@@ -141,13 +141,13 @@ final class Broker: @unchecked Sendable {
 
     func pair(
         _ code: String, name: String, scenario: String = #"{"rules":[]}"#, repos: [String] = [], hostScreen: Bool = false,
-        extraEnv: [String] = []
+        extraEnv: [String] = [], findsTools: Bool = false
     ) async throws {
         try await Stack.call(
             "/broker/\(id)/pair",
             [
                 "code": code, "name": name, "scenario": scenario, "apps": [], "env": extraEnv, "commands": "",
-                "repos": repos, "hostScreen": hostScreen
+                "repos": repos, "hostScreen": hostScreen, "findsTools": findsTools
             ])
     }
 
@@ -180,11 +180,12 @@ final class Broker: @unchecked Sendable {
     func machine(
         _ name: String, scenario: String = Scenarios.worker, hostScripts: Bool = false,
         repos: [String] = [], hostScreen: Bool = false, harnesses: [String] = ["claude-code", "computer-use"],
-        extraEnv: [String] = []
+        extraEnv: [String] = [], findsTools: Bool = false
     ) async throws -> String {
         let sc = try await self.do(["setupCodeCreate": ["name": name, "role": "computer"]])
         let code = (sc["setupCode"] as? JSON)?["code"] as? String ?? ""
-        try await pair(code, name: name, scenario: scenario, repos: repos, hostScreen: hostScreen, extraEnv: extraEnv)
+        try await pair(
+            code, name: name, scenario: scenario, repos: repos, hostScreen: hostScreen, extraEnv: extraEnv, findsTools: findsTools)
         var id = ""
         for _ in 0..<200 where id.isEmpty {
             id = try await machines().first { $0["name"] as? String == name }?["id"] as? String ?? ""

@@ -82,9 +82,9 @@ export function Privacy() {
               loop
               playsInline
               preload="none"
-              poster="img/p-n-coord.webp"
+              poster="img/f-data.webp"
               data-src="films/data.mp4"
-              aria-label="Choosing a project's computer, a standby, and a recovery phrase"
+              aria-label="Moving a project to another computer, and a recovery phrase"
             />
           </figure>
         </div>

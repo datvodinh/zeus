@@ -90,6 +90,9 @@ func TestASandboxedScriptSeesACheckoutFromThePageOnly(t *testing.T) {
 	b.StartCoordinator(kit.CoordStart)
 	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code"})
 	if !box(app).Sandbox {
+		if os.Getenv("CI") != "" {
+			t.Fatal("no sandbox: ci.yml installs bubblewrap for this test")
+		}
 		t.Skip("bubblewrap cannot make a sandbox on this computer")
 	}
 	parent := t.TempDir()

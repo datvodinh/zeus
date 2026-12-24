@@ -1,8 +1,8 @@
 import { clamp01, easeInOutCubic } from "../network/math.ts";
 import { startStory } from "./story.ts";
 
-const WATCHING = "macbook-pro · Fix currency · Claude Code";
-const FULL_SCREEN = "Full Screen · you can take control";
+const WATCHING = "mac-studio · Fix Safari checkout · Claude Code";
+const FULL_SCREEN = "Full Screen · You have control";
 
 /**
  * Everything that follows the scroll position, once per frame: the hero's Mac and phone settling, the phone that

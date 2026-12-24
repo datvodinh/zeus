@@ -26,6 +26,7 @@ struct MachineDetails: View {
             }
             Labels(saved: info?.labels ?? []) { labels in await save { $0.labels = .with { $0.labels = labels } } }
             Rows { ForEach(facts(info), id: \.label) { Cell($0.label, value: $0.value).monospacedDigit() } }.region("machine-system")
+            if let info, info.role != "capability" { WorkerSettings(machine: info) }
             Rows("Scripts") {
                 Cell("Sandbox", value: m.sandbox ? "Available" : "Not on this machine").accessibilityIdentifier("machine-sandbox")
                 ToggleCell("Run outside the sandbox", isOn: scripts, id: "host-scripts")

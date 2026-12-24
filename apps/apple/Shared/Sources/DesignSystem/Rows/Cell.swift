@@ -4,6 +4,7 @@ public struct Cell<Right: View>: View {
     @Environment(\.asForm) private var asForm
     private let label: String
     private let sub: String
+    private let wrong: String
     private let mono: Bool
     private let bold: Bool
     private let chevron: Bool
@@ -12,11 +13,12 @@ public struct Cell<Right: View>: View {
     private let right: Right
 
     public init(
-        _ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, chevron: Bool = false, danger: Bool = false,
-        action: (() -> Void)? = nil, @ViewBuilder right: () -> Right
+        _ label: String, sub: String = "", wrong: String = "", mono: Bool = false, bold: Bool = false, chevron: Bool = false,
+        danger: Bool = false, action: (() -> Void)? = nil, @ViewBuilder right: () -> Right
     ) {
         self.label = label
         self.sub = sub
+        self.wrong = wrong
         self.mono = mono
         self.bold = bold
         self.chevron = chevron
@@ -39,7 +41,7 @@ public struct Cell<Right: View>: View {
         if let action, Right.self == EmptyView.self {
             Button(label, action: action).buttonStyle(FormButton(danger: danger)).modifier(FormLine(atStart: true))
         } else {
-            FormRow(label: label, sub: sub) {
+            FormRow(label: label, sub: wrong.isEmpty ? sub : wrong) {
                 if let action { Button(action: action) { right }.buttonStyle(FormButton(opens: true)) } else { right }
             }
         }
@@ -55,11 +57,11 @@ public struct Cell<Right: View>: View {
                         .words(mono ? .code : bold ? .strong : .body)
                         .foregroundStyle(danger ? Theme.danger : Theme.text)
                         .lineLimit(roomy ? 3 : 1)
-                    if !sub.isEmpty {
-                        Text(sub)
+                    if !sub.isEmpty || !wrong.isEmpty {
+                        Text(wrong.isEmpty ? sub : wrong)
                             .words(.sub)
-                            .foregroundStyle(Theme.text2)
-                            .lineLimit(roomy ? 4 : 2)
+                            .foregroundStyle(wrong.isEmpty ? Theme.text2 : Theme.danger)
+                            .lineLimit(wrong.isEmpty ? roomy ? 4 : 2 : nil)
                             .frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                     }
                 }

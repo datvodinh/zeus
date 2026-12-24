@@ -1,11 +1,9 @@
 import type { CSSProperties } from "react";
 
-/** One step of the story: its line, and the screen and film that show it. */
+/** One step of the story: its line, and the film that shows it. */
 export interface StoryStep {
   title: string;
-  /** Name of the screen shown before the film plays, as in `img/<poster>.webp`. */
-  poster: string;
-  /** Name of the film, as in `films/<film>.mp4`. */
+  /** Name of the film, as in `films/<film>.mp4`. `img/f-<film>.webp` is its first frame, shown until it plays. */
   film: string;
 }
 
@@ -40,7 +38,7 @@ export function Story({ title, steps, media = "" }: StoryProps) {
                     loop
                     playsInline
                     preload="none"
-                    poster={`${media}img/${step.poster}.webp`}
+                    poster={`${media}img/f-${step.film}.webp`}
                     data-src={`${media}films/${step.film}.mp4`}
                     aria-label={step.title}
                   />
@@ -58,7 +56,7 @@ export function Story({ title, steps, media = "" }: StoryProps) {
                   loop
                   playsInline
                   preload="none"
-                  poster={`${media}img/${step.poster}.webp`}
+                  poster={`${media}img/f-${step.film}.webp`}
                   data-src={`${media}films/${step.film}.mp4`}
                   data-hold="1"
                   aria-label=""
