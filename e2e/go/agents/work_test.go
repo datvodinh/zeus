@@ -76,7 +76,7 @@ func TestTheNewestWorkIsWhatGoesOn(t *testing.T) {
 }
 
 const workerAlong = `{"rules":[
- {"match":["start: along","another computer"],"steps":[{"text":"I have it all."}]},
+ {"match":["start: along","another machine"],"steps":[{"text":"I have it all."}]},
  {"match":["start: along"],"steps":[
    {"text":"I begin."},{"tool":"Bash","input":{"command":"echo half > half.txt; echo wrote it","description":"Write it"}},
    {"sleep_ms":60000},{"text":"never"}]}

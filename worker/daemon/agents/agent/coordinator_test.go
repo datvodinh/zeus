@@ -89,7 +89,7 @@ func TestACoordinatorHearsNothingOfFiles(t *testing.T) {
 	b.opt.File = func(string) string { return "" }
 	b.say(person("m2", "And hurry."))
 	got := b.given()
-	if !strings.Contains(got, "because its computer went away.") || !strings.Contains(got, "I look for somebody.") || !strings.Contains(got, "Plan the trip.") {
+	if !strings.Contains(got, "because its machine went away.") || !strings.Contains(got, "I look for somebody.") || !strings.Contains(got, "Plan the trip.") {
 		t.Errorf("it is told %q", got)
 	}
 	for _, word := range []string{"file", "folder", "The goal"} {

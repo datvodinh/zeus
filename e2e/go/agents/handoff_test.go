@@ -130,7 +130,7 @@ func TestASwitchInTheMiddleOfATurn(t *testing.T) {
 }
 
 const workerMoves = `{"rules":[
- {"match":["and the second","another computer"],"steps":[{"text":"I go on here."}]},
+ {"match":["and the second","another machine"],"steps":[{"text":"I go on here."}]},
  {"match":["and the second"],"steps":[
    {"text":"Halfway there."},{"tool":"Bash","input":{"command":"echo two > second.txt; echo wrote two","description":"Write it"}},
    {"tool":"Bash","input":{"command":"for n in $(seq 600); do echo $n > count.txt; sleep 0.1; done","description":"Count"}},{"text":"never"}]},
@@ -175,7 +175,7 @@ func TestAMoveInTheMiddleOfATurn(t *testing.T) {
 
 const workerLate = `{"rules":[
  {"match":["and back"],"steps":[{"text":"Here again."}]},
- {"match":["start: late","another computer"],"steps":[
+ {"match":["start: late","another machine"],"steps":[
    {"tool":"Bash","input":{"command":"echo there > there.txt","description":"Write it"}},{"text":"I go on there."}]},
  {"match":["start: late"],"steps":[
    {"text":"I begin."},{"tool":"Bash","input":{"command":"echo soon > soon.txt; sleep 4; echo late > late.txt","description":"Write it"}},

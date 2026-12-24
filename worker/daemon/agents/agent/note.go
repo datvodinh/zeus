@@ -69,7 +69,7 @@ func (t *talk) tell(takes []string) string {
 	}
 	note.WriteString(t.unread())
 	if t.restarted && t.s.Program.Told == 0 && !t.o.Coordinates {
-		note.WriteString("The computer was started again since. What was written in the minute before it stopped may be missing, " +
+		note.WriteString("The machine was started again since. What was written in the minute before it stopped may be missing, " +
 			"so look at your files before you rely on them.\n")
 	}
 	note.WriteString(t.away())
@@ -244,9 +244,9 @@ func (t *talk) became() string {
 	case strings.HasPrefix(t.turnAt, s.at("")):
 		b.WriteString("The last turn was cut off before its end, because another agent takes over.")
 	case t.o.Coordinates:
-		b.WriteString("The last turn was cut off before its end, because its computer went away.")
+		b.WriteString("The last turn was cut off before its end, because its machine went away.")
 	default:
-		b.WriteString("The last turn was cut off before its end, because its computer went away. You are on another computer now, " +
+		b.WriteString("The last turn was cut off before its end, because its machine went away. You are on another machine now, " +
 			"with the files as they were saved last, so look at them before you rely on a step.")
 	}
 	b.WriteString(" Go on where it stopped.\n")

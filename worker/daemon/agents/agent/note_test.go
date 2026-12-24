@@ -69,7 +69,7 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 			b.stay("A", "claude-code")
 		}, []string{noteOpen, "[the person] Add a door.", "There is a door now.", "Paint it."}, []string{"shed", "floor"}},
 		{"another computer", func(b *bench) { work(b); b.stay("B", "claude-code") }, []string{
-			noteOpen, "[the person] Build the shed.", "The floor is done.", cutOff, "You are on another computer now", "Paint it.",
+			noteOpen, "[the person] Build the shed.", "The floor is done.", cutOff, "You are on another machine now", "Paint it.",
 		}, nil},
 		{"a computer that was started again", func(b *bench) {
 			done(b)

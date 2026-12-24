@@ -198,7 +198,7 @@ func (l *life) lacks() error {
 	if l.place.RestoreError() != "" || !l.core.State().Lacks(saved.Line) {
 		return nil
 	}
-	return l.core.Take(l.ours("What you did last was done on another computer and is lost with it, so the files here are older than your journal. " +
+	return l.core.Take(l.ours("What you did last was done on another machine and is lost with it, so the files here are older than your journal. " +
 		"Look at them before you rely on what it says was done, and redo what is missing."))
 }
 

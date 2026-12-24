@@ -209,7 +209,7 @@ func (s *State) wasThere() bool {
 
 func (s *State) arrive(l *Line) {
 	if s.Program.Open {
-		s.gone(&Line{Text: "its computer went away", Failed: true})
+		s.gone(&Line{Text: "its machine went away", Failed: true})
 	}
 	if l.Harness != s.Harness {
 		s.Cuts = 0
