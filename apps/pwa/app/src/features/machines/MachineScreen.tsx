@@ -10,6 +10,7 @@ import { MainPage } from "./page/Main.tsx";
 import { NodePage } from "./page/Node.tsx";
 import { ProjectsPage } from "./page/Projects.tsx";
 import { WaitingPage } from "./page/Waiting.tsx";
+import { WorkerSettings } from "./settings/WorkerSettings.tsx";
 
 export function MachineScreen({
   id,
@@ -33,7 +34,15 @@ export function MachineScreen({
   if (m.status === "pending") return <WaitingPage machine={m} />;
   if (part === "agents") return <AgentsPage m={m} info={info} />;
   if (part === "projects") return <ProjectsPage m={m} />;
-  if (part === "details") return <DetailsPage m={m} info={info} reload={reload} />;
+  if (part === "details")
+    return (
+      <DetailsPage
+        m={m}
+        info={info}
+        reload={reload}
+        settings={info && <WorkerSettings m={info} reload={reload} />}
+      />
+    );
   if (m.role === "capability") return <NodePage m={m} />;
   return <MainPage m={m} info={info} screens={screens?.(m)} />;
 }

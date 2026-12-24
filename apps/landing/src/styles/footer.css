@@ -34,7 +34,7 @@
 .fm {
   position: absolute;
   right: 0.06em;
-  bottom: 0.475em;
+  bottom: 0.555em;
   width: 0.46em;
   height: auto;
   transform: translateY(0.5em);
@@ -42,17 +42,14 @@
   transition:
     transform 1.3s var(--ease) 0.55s,
     opacity 0.5s 0.55s;
-  filter: drop-shadow(0 0.03em 0.05em rgb(0 0 0 / 0.5));
 }
 .foot.on .fm {
   transform: none;
   opacity: 1;
 }
-.fm img {
+.fm .glass {
+  --s: 100%;
   display: block;
-  width: 100%;
-  height: auto;
-  animation: fbob 4.5s ease-in-out infinite;
 }
 .fdot {
   position: absolute;
@@ -71,11 +68,6 @@
 .foot.on .fdot {
   opacity: 1;
   transition: opacity 0.6s 1.6s;
-}
-@keyframes fbob {
-  50% {
-    transform: translateY(-3.5%) rotate(-1.5deg);
-  }
 }
 @keyframes fping {
   50% {
@@ -109,11 +101,6 @@
   letter-spacing: -0.02em;
   color: var(--hi);
 }
-.fledge .brand img {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-}
 .fledge nav {
   display: flex;
   gap: clamp(14px, 2.4vw, 30px);
@@ -137,7 +124,6 @@
     opacity: 1;
     transition: none;
   }
-  .fm img,
   .fdot {
     animation: none;
   }

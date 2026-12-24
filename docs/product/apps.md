@@ -72,9 +72,10 @@ After a deploy, open `/` and `/team` on the live address at phone and desktop wi
 | Sections | `src/sections/` | One component per section, in reading order in `src/App.tsx`: navigation, hero, the marquee of agent tools, the network graph, how it works, the phone that turns, the feature reel, privacy, the closing and the footer. The ones both pages use (navigation, hero, marquee, graph, how it works, closing, footer) take their words, links and media as props, and each page's `App.tsx` holds its own |
 | Styles | `src/styles/` | One stylesheet per section; `index.css` imports them in the order the cascade needs |
 | Effects | `src/effects/` | What moves: the scroll reveal, the films (loaded and played only near the viewport), the scroll-driven hero and turning phone, the lit step of the story. `startEffects` starts them once the page is mounted |
-| Network graph | `src/network/` | The canvas graph: a seeded layout (the same on every visit), packets on the links, and the marks of the systems and agent tools. Given a `map`, it draws a business in place of computers: a team's name under each hub, and a tool's mark on each tile |
+| Network graph | `src/network/` | The canvas graph: a seeded layout (the same on every visit), packets on the links, and the marks of the systems and agent tools. Every broker is a living Mochi (`hubs.ts`): the first is clear, the others each have a color, and it perks up when one of its computers asks the phone or the pointer is on it. Given a `map`, it draws a business in place of computers: at each hub a team's name and its own Mochi, with a color and a hat, and a tool's mark on each tile |
+| Mascot | `src/glass/`, `public/glass/` | Mochi, the clear glass cat with pixel eyes. `Glass.tsx` puts one on the page: the navigation, the closing, the footer, and on the business page the message bar, the morning note and the trust diagram. The rest draws it live on a canvas from one still picture of the body, plus a hat or an item: the pictures are in `public/glass/`, and only the ones these pages use. It stands on the page itself, never on a disc or in a ring. With "reduce motion" on it rests in one pose |
 | Business page | `src/business/` | What only the business page has: its sections (the departments with their message bar, the night's timeline, the row of systems, the trust diagram), their effects and stylesheets, its words (`content.ts`) and the marks of the tools on its map (`tools.ts`). Its stylesheets load after `src/styles/`, so the look stays the same; where they change a shared section they hang on the `business` class the page puts on the document, so they never reach the main page |
-| Media | `public/img/`, `public/films/`, `public/business/` | The screens (WebP) and screen recordings (MP4) the pages show. They are rendered from the design system's boards outside the repo and committed as files. The business page has its own set, recorded with business wording, in `public/business/`; the mascot art in `public/img/` is shared |
+| Media | `public/img/`, `public/films/`, `public/business/` | The screens (WebP) and screen recordings (MP4) the pages show. They are rendered from the design system's boards outside the repo and committed as files. The business page has its own set, recorded with business wording, in `public/business/` |
 
 The page has its own look, the app's neutral dark gray with the soft white accent, written in its own stylesheets: it
 does not import `@app/tokens` or `@app/ui`, and the color check (`tools/lint/colors.mjs`) does not cover it. The
@@ -447,6 +448,14 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Labels (`key=value`, added with Return and removed with the ×). The page asks the broker again every 15 seconds
   for the load. Add Worker has a line for the description; it is set on the worker once you approve it
   ([infrastructure/workers.md](infrastructure/workers.md#what-it-reports)).
+- **A worker's settings** (`features/machines/settings/WorkerSettings.tsx`): the Settings group on a worker's page, in
+  place of its daemon's flags ([infrastructure/workers.md](infrastructure/workers.md#settings)). Editor is a menu of
+  Off and the editors the worker found; on asks for your passkey, and for VS Code says that you accept Microsoft's
+  license. Close Idle Sessions is after 5, 10 or 30 minutes or 1 hour. A row shows what the worker says holds: dots
+  while a change is on its way, "When it is back online" for a worker that is away, "Set on this computer" where a flag
+  holds it, the worker's words when it failed. Editor says "Not installed" or "Not set up on the server" and opens what
+  to run there, and "Not available on Windows". A worker that takes no settings adds "Locked on this computer", and a
+  daemon too old for them shows "After its next update".
 - **Signed in** (`features/machines/MachineSignIns.tsx`): a worker's page lists each agent it has and whether it
   is signed in there (subscription with its account, API key, not signed in, or not known until it runs). Usage
   lists, for each agent, the workers it is signed in on. Nothing of a sign-in is shown, because the broker has none.

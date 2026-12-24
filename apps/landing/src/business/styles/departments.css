@@ -22,11 +22,8 @@
   font-weight: 500;
   letter-spacing: -0.015em;
 }
-.cmd img {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #2f2f33;
+.cmd .glass {
+  --s: 36px;
   flex: none;
 }
 .cmd span {

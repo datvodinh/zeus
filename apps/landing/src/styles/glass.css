@@ -1,0 +1,15 @@
+.glass {
+  position: relative;
+  display: inline-block;
+  width: var(--s);
+  aspect-ratio: 1;
+}
+.glass canvas {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.glass canvas.on {
+  opacity: 1;
+}

@@ -1,7 +1,7 @@
 import type { MachineVm } from "@app/client";
 import type { Machine } from "@app/protocol";
 import { Row, Rows } from "@app/ui";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Page } from "../../../components/chrome/Page.tsx";
 import { SavedRow, SavedWords } from "../../../components/form/SavedField.tsx";
 import { WordRows } from "../../../components/form/WordRows.tsx";
@@ -25,10 +25,12 @@ export function DetailsPage({
   m,
   info,
   reload,
+  settings,
 }: {
   m: MachineVm;
   info: Machine | undefined;
   reload: () => void;
+  settings?: ReactNode;
 }) {
   const c = useClient();
   const { projects } = useProjects();
@@ -84,6 +86,7 @@ export function DetailsPage({
             <Row key={label} label={label} value={<span className="num">{value}</span>} />
           ))}
       </Rows>
+      {settings}
       <Rows head="Scripts">
         <Row
           label="Sandbox"

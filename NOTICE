@@ -5,10 +5,10 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 Not covered by that license
 ---------------------------
-The product name, the app icon and the Mochi mascot artwork (apps/apple/Shared/Sources/Glass/Resources and
-apps/pwa/app/src/assets/glass) are not licensed for reuse. Forks and
-redistributed builds must use their own name, icon and artwork (Apache License 2.0, section 6). The name, the
-bundle identifier prefix and the registry are single settings in product.json; `mise run rename` applies them.
+The product name, the app icon and the Mochi mascot artwork (apps/apple/Shared/Sources/Mochi/Pictures,
+apps/pwa/app/src/assets/glass, apps/landing/public/glass) are not licensed for reuse. Forks and redistributed builds
+must use their own name, icon and artwork (Apache License 2.0, section 6). The name, the bundle identifier prefix and
+the registry are single settings in product.json; `mise run rename` applies them.
 
 Third-party material in this repository
 ---------------------------------------

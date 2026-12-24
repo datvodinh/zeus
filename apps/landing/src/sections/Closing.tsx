@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Glass } from "../glass/Glass.tsx";
 
 export interface ClosingProps {
   title: string;
@@ -37,13 +38,7 @@ export function Closing({ title, wall, media = "", children }: ClosingProps) {
         </div>
       </div>
       <div className="in">
-        <img
-          className="m rv"
-          src="img/mochi-hello.webp"
-          width={240}
-          height={240}
-          alt="Mochi, a gray British Shorthair cat, waving"
-        />
+        <Glass large mood="hello" className="m rv" label="Mochi, a cat made of clear glass, winking hello" />
         <h2 className="rv" style={{ "--i": "1" } as CSSProperties}>
           {title}
         </h2>

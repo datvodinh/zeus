@@ -38,11 +38,8 @@
   text-decoration: none;
   padding-right: 10px;
 }
-.brand img {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #2f2f33;
+.brand .glass {
+  --s: 30px;
 }
 .nav a.l {
   font-size: 14.5px;

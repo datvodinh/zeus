@@ -17,6 +17,9 @@ artwork is not part of the code's license (`NOTICE`).
 | The Mac menu bar | A template glyph | |
 | The app icon | The head over flat `#232326` | |
 
+The landing page shows the new Mochi, a cat of clear glass with pixel eyes, drawn live
+([The landing page](../apps.md#the-landing-page)). Its screens and films are of the apps, so they show the cat above.
+
 ## Motion
 
 Each state is a seamless 3 s loop. It plays muted once its first frame is ready and pauses off screen and in the

@@ -1,16 +1,18 @@
 import { stepped } from "@app/client";
 import { Button, Sheet } from "@app/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 export function PasskeySheet({
   title,
   question,
+  note,
   testId,
   send,
   onClose,
 }: {
   title: string;
   question: string;
+  note?: ReactNode;
   testId: string;
   send: () => Promise<unknown>;
   onClose: () => void;
@@ -42,6 +44,7 @@ export function PasskeySheet({
       }
     >
       <p className="q asks">{question}</p>
+      {note && <p className="note center-text">{note}</p>}
       {err && <p className="note red center-text">{err}</p>}
     </Sheet>
   );

@@ -68,7 +68,7 @@ Each phase is one pull request and can stay the last one shipped.
 | P1 | The daemon refuses a name it did not find, whatever the broker sends | a table in `worker/daemon/settings` | unit | `mise run //worker/daemon:check` |
 | P1 | Any order of changes, hellos and restarts ends with what was chosen last, or the flag | `settings_prop_test.go` in `worker/daemon/settings` | property | same |
 | P1 | A daemon from before settings connects and works, and its row carries none | a case of `TestAFlagWinsOverThePage` | e2e:go | `mise run e2e:go` |
-| P2 | Off to code-server: the passkey sheet, the dots, then Open VS Code | `machines/settings.spec.ts` in `apps/pwa/e2e` | e2e:web | `mise run e2e:web` |
+| P2 | Off to code-server: the passkey sheet, the dots, then Open VS Code | `machines/settings/settings.spec.ts` in `apps/pwa/e2e` | e2e:web | `mise run e2e:web` |
 | P2 | A cancelled passkey leaves the row as it was | same file | e2e:web | same |
 | P2 | Not installed, set here, locked, offline, failed, no address on the server, too old | a table in `features/machines/settings` | unit | `mise run //apps/pwa:check` |
 | P2 | Run Outside the Sandbox asks with the sheet | a case in `machines/machines.spec.ts` | e2e:web | `mise run e2e:web` |
@@ -77,10 +77,10 @@ Each phase is one pull request and can stay the last one shipped.
 | P3 | A sandboxed script sees an added checkout and nothing beside it | a case in `e2e/go/desktops/sandbox_test.go` | e2e:go | `mise run e2e:go` |
 | P3 | Desktops are on where the sidecar is found, off once you say so, and a run that has one keeps it | `TestDesktopsFollowThePage` in `e2e/go/desktops` | e2e:go | same |
 | P3 | Adding a checkout without a fresh passkey is refused | a case in `e2e/go/fleet/stepup_test.go` | e2e:go | same |
-| P3 | Adding and removing a checkout on the page | `machines/settings.spec.ts` | e2e:web | `mise run e2e:web` |
+| P3 | Adding and removing a checkout on the page | `machines/settings/settings.spec.ts` | e2e:web | `mise run e2e:web` |
 | P4 | The editor turned on from the iPhone; the rows on the Mac | `Machines` in `e2e/apple` | Apple | `apple.yml` |
 | P5 | A daemon with the helper beside it and no flag offers the remote desktop; without one it says `helper` | a case in `e2e/go/desktops/remote_test.go` | e2e:go | `mise run e2e:go` |
-| P5 | The row on the page: on with a passkey, not installed, not on Linux | `machines/settings.spec.ts` | e2e:web | `mise run e2e:web` |
+| P5 | The row on the page: on with a passkey, not installed, not on Linux | `machines/settings/settings.spec.ts` | e2e:web | `mise run e2e:web` |
 
 ## Release plan
 

@@ -18,9 +18,9 @@ One test run per item. Authoritative for test state. Files and commands are in t
 
 ## P2
 
-- [ ] T.11 Turning the editor on, on the web. Result:
-- [ ] T.12 A cancelled passkey changes nothing. Result:
-- [ ] T.13 Every state of the group. Result:
+- [x] T.11 Turning the editor on, on the web. Result: pass, 2026-12-24.
+- [x] T.12 A cancelled passkey changes nothing. Result: pass: Cancel on the sheet, 2026-12-24.
+- [x] T.13 Every state of the group. Result: pass, 2026-12-24.
 - [x] T.14 Run Outside the Sandbox asks. With P1. Result: pass on the web, 2026-12-23.
 
 ## P3

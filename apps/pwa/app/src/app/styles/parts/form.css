@@ -3,6 +3,7 @@
   align-items: center;
   gap: 6px;
   max-width: 62%;
+  transition: opacity var(--fade);
 }
 .popup .ud {
   display: none;
@@ -18,8 +19,12 @@
   appearance: none;
   -webkit-appearance: none;
 }
-.popup:has(select:disabled) {
+.popup:has(select:disabled),
+.rows > .going > .popup {
   opacity: 0.5;
+}
+.rows > .going > .popup {
+  transition-delay: 0.3s;
 }
 .rows > :has(> .popup > select:focus-visible) {
   outline: 2px solid var(--t1);
