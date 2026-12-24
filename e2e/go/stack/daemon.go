@@ -48,6 +48,8 @@ type MachineOpts struct {
 	Idle          time.Duration
 	// NoIdleFlag starts the daemon with no -idle, so its page may set the time.
 	NoIdleFlag bool
+	// NoSidecarFlag starts it with no -sidecar: it looks for the sidecar itself (SidecarOnPath).
+	NoSidecarFlag bool
 	// Bins override harness executables (harness=path), e.g. a broken script runner.
 	Bins map[string]string
 	// HostScripts allows scheduled scripts to run on the host when the computer has no sandbox.
@@ -132,7 +134,10 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	if idle == 0 {
 		idle = time.Minute
 	}
-	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-harness-bin", "gemini-cli=" + Bin(b.t, "gemini"), "-harness-bin", "grok-build=" + Bin(b.t, "grok"), "-sidecar", sidecar}
+	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-harness-bin", "gemini-cli=" + Bin(b.t, "gemini"), "-harness-bin", "grok-build=" + Bin(b.t, "grok")}
+	if !o.NoSidecarFlag {
+		m.args = append(m.args, "-sidecar", sidecar)
+	}
 	if !o.NoIdleFlag {
 		m.args = append(m.args, "-idle", idle.String())
 	}
@@ -193,6 +198,19 @@ func (b *Broker) ApprovePairing(app *App, name string) {
 // EditorsOnPath is the environment of a computer with the stand-in editors installed.
 func EditorsOnPath(t testing.TB) string {
 	return "PATH=" + filepath.Dir(Bin(t, "code-server")) + string(os.PathListSeparator) + os.Getenv("PATH")
+}
+
+// SidecarOnPath is the environment of a computer with the sandbox sidecar installed, which shows the drawn test screen,
+// and with Docker running.
+func SidecarOnPath(t testing.TB) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, does := range map[string]string{"sandbox-sidecar": "exec " + FakeSidecar(), "docker": "exit 0"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"+does+"\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return "PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH")
 }
 
 // SetArgs adds flags to the daemon's from its next start on.

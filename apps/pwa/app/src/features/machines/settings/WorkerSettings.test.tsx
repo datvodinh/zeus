@@ -17,6 +17,7 @@ type S = MessageInitShape<typeof MachineSettingsStateSchema>;
 type M = { os?: string; role?: string; version?: string; online?: boolean };
 
 const off = { editor: "off", idleMinutes: 10 };
+const more = { ...off, desktops: false, checkouts: { checkouts: [] } };
 const usual: S = { applied: off, editors: ["code-server"], editorAddress: true };
 
 async function show(settings: S | undefined, over: M = {}, client = new FakeClient()) {
@@ -43,7 +44,10 @@ async function show(settings: S | undefined, over: M = {}, client = new FakeClie
 
 /** Each row's words, its menu's choices left out, and whether it can be changed. */
 const rows = async () =>
-  [...(await screen.findByTestId("machine-settings")).querySelectorAll(".mcell")].map((c) => {
+  [
+    ...(await screen.findByTestId("machine-settings")).querySelectorAll(".mcell"),
+    ...(screen.queryByTestId("machine-checkouts")?.querySelectorAll(".mcell") ?? []),
+  ].map((c) => {
     const words = c.cloneNode(true) as HTMLElement;
     for (const s of words.querySelectorAll("select")) s.remove();
     return `${[...words.querySelectorAll("span,small")]
@@ -97,6 +101,49 @@ test.each<[string, S | undefined, M, string[]]>([
     { ...usual, editors: [], chosen: { editor: "vscode" }, errors: { editor: "vscode was not found" } },
     {},
     ["Editor | vscode was not found | VS Code ⌄", idle],
+  ],
+  [
+    "desktops are not installed, no checkout",
+    { ...usual, applied: more },
+    {},
+    ["Editor | Off ⌄", "Agent Desktops | Not installed", idle, "Add Checkout…"],
+  ],
+  [
+    "desktops gone after they were chosen, checkouts in every state",
+    {
+      ...usual,
+      applied: { ...more, checkouts: { checkouts: [{ repo: "acme/web", path: "/srv/web" }] } },
+      chosen: {
+        desktops: true,
+        checkouts: { checkouts: [{ path: "/srv/web" }, { path: "/srv" }, { path: "/new" }] },
+      },
+      errors: { desktops: "Docker is not running", "checkouts:/srv": "no git repository there" },
+    },
+    {},
+    [
+      "Editor | Off ⌄",
+      "Agent Desktops | Docker is not running",
+      idle,
+      "acme/web | /srv/web",
+      "/srv | no git repository there",
+      "/new",
+      "Add Checkout…",
+    ],
+  ],
+  [
+    "flags hold desktops and checkouts",
+    {
+      ...usual,
+      local: ["desktops", "checkouts"],
+      applied: { ...more, desktops: true, checkouts: { checkouts: [{ repo: "web", path: "/srv/web" }] } },
+    },
+    {},
+    [
+      "Editor | Off ⌄",
+      "Agent Desktops | Set on this computer | On",
+      idle,
+      "web | /srv/web | Set on this computer",
+    ],
   ],
 ])("%s", async (_, settings, over, want) => {
   await show(settings, over);
@@ -167,5 +214,52 @@ test("Not installed and Not set up open what to do", async () => {
   await user.click(screen.getByTestId("setting-editor"));
   expect(screen.getByTestId("editor-server").textContent).toContain(
     `EDITOR_HOST=editor.${location.hostname}`,
+  );
+});
+
+test("desktops turn on and off at once", async () => {
+  const { client, user, become } = await show({
+    ...usual,
+    desktopsFound: true,
+    applied: { ...more, desktops: true },
+  });
+  const toggle = await screen.findByRole("switch", { name: "Agent Desktops" });
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  await user.click(toggle);
+  expect(client.sentOf("machineDecide").map((d) => d.settings)).toEqual([{ desktops: false }]);
+  become({ ...usual, desktopsFound: true, chosen: { desktops: false }, applied: more });
+  await waitFor(() =>
+    expect(screen.getByRole("switch", { name: "Agent Desktops" }).getAttribute("aria-checked")).toBe("false"),
+  );
+});
+
+test("a checkout is added beside the others with your passkey, and removed at once", async () => {
+  const one: S = {
+    ...usual,
+    chosen: { checkouts: { checkouts: [{ path: "/srv/web" }] } },
+    applied: { ...more, checkouts: { checkouts: [{ repo: "acme/web", path: "/srv/web" }] } },
+  };
+  const { client, user } = await show(one);
+  await user.click(await screen.findByTestId("checkout-add"));
+  expect(screen.getByTestId("checkout-continue")).toHaveProperty("disabled", true);
+  await user.type(screen.getByTestId("checkout-path"), " /srv/api/ ");
+  await user.click(screen.getByTestId("checkout-continue"));
+  await waitFor(() => expect(screen.queryByTestId("checkout-sheet")).toBeNull());
+  await user.click(screen.getByRole("button", { name: "Remove acme/web" }));
+  const sent = client.sentOf("machineDecide").map((d) => d.settings.checkouts.checkouts);
+  expect(sent).toEqual([[{ path: "/srv/web" }, { path: "/srv/api" }], []]);
+});
+
+test("a path the broker refuses stays on the sheet with its words", async () => {
+  const { user } = await show(
+    { ...usual, applied: more },
+    {},
+    new FakeClient().fail("machineDecide", "bad_request", "give the whole path"),
+  );
+  await user.click(await screen.findByTestId("checkout-add"));
+  await user.type(screen.getByTestId("checkout-path"), "web");
+  await user.click(screen.getByTestId("checkout-continue"));
+  await waitFor(() =>
+    expect(screen.getByTestId("checkout-sheet").textContent).toContain("give the whole path"),
   );
 });

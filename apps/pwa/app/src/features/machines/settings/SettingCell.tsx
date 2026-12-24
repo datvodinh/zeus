@@ -30,7 +30,16 @@ export function SettingCell({
       return <MCell label={label} sub="When it is back online" right={control} testId={testId} />;
     case "failed":
       return (
-        <MCell label={label} sub={<span className="err">{error}</span>} right={control} testId={testId} />
+        <MCell
+          label={label}
+          sub={
+            <span className="err" style={{ whiteSpace: "normal" }}>
+              {error}
+            </span>
+          }
+          right={control}
+          testId={testId}
+        />
       );
     case "open":
       return <MCell label={label} right={control} testId={testId} />;

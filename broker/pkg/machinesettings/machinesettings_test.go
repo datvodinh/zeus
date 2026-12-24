@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"example.com/app/shared/common/who"
@@ -18,6 +21,7 @@ type hostStub struct{ changed, closed, audits int }
 func (h *hostStub) Audit(context.Context, string, string, any) { h.audits++ }
 func (h *hostStub) Changed(context.Context, string)            { h.changed++ }
 func (h *hostStub) CloseEditors(string)                        { h.closed++ }
+func (h *hostStub) ReplacePaused(context.Context)              {}
 
 type stepUp bool
 
@@ -53,17 +57,29 @@ func service(f computers.Facts, role string, stepped bool) (*Service, *table, *h
 	return s, tb, h
 }
 
-func editor(n string) *pb.MachineSettings { return &pb.MachineSettings{Editor: &n} }
-func idle(n int32) *pb.MachineSettings    { return &pb.MachineSettings{IdleMinutes: &n} }
+func editor(n string) *pb.MachineSettings  { return &pb.MachineSettings{Editor: &n} }
+func idle(n int32) *pb.MachineSettings     { return &pb.MachineSettings{IdleMinutes: &n} }
+func desktops(on bool) *pb.MachineSettings { return &pb.MachineSettings{Desktops: &on} }
+
+func checkouts(paths ...string) *pb.MachineSettings {
+	c := &pb.MachineCheckouts{}
+	for _, p := range paths {
+		c.Checkouts = append(c.Checkouts, &pb.MachineCheckout{Repo: "said/by-the-app", Path: p})
+	}
+	return &pb.MachineSettings{Checkouts: c}
+}
 
 func TestASettingTheComputerWouldNotTakeIsRefused(t *testing.T) {
 	t.Parallel()
-	yes := true
 	said := func(s *pb.MachineSettingsState) computers.Facts {
-		s.Editors = []string{"code-server"}
+		s.Editors, s.Applied = []string{"code-server"}, &pb.MachineSettings{Desktops: new(bool), Checkouts: &pb.MachineCheckouts{}}
 		return computers.Facts{SettingsSaid: s}
 	}
-	open := said(&pb.MachineSettingsState{})
+	open, old := said(&pb.MachineSettingsState{}), computers.Facts{SettingsSaid: &pb.MachineSettingsState{Applied: &pb.MachineSettings{}}}
+	var many []string
+	for i := range computers.MaxCheckouts + 1 {
+		many = append(many, fmt.Sprint("/srv/", i))
+	}
 	for _, c := range []struct {
 		name         string
 		role         string
@@ -80,8 +96,17 @@ func TestASettingTheComputerWouldNotTakeIsRefused(t *testing.T) {
 		{"a locked computer, even off", "computer", said(&pb.MachineSettingsState{Locked: true}), editor("off"), "conflict", "locked"},
 		{"an editor a flag holds", "computer", said(&pb.MachineSettingsState{Local: []string{"editor"}}), editor("off"), "conflict", "local"},
 		{"a time a flag holds", "computer", said(&pb.MachineSettingsState{Local: []string{"idle"}}), idle(5), "conflict", "local"},
-		{"desktops, not taken yet", "computer", open, &pb.MachineSettings{Desktops: &yes}, "unavailable", "version"},
-		{"checkouts, not taken yet", "computer", open, &pb.MachineSettings{Checkouts: &pb.MachineCheckouts{}}, "unavailable", "version"},
+		{"desktops, a daemon from before them", "computer", old, desktops(false), "unavailable", "version"},
+		{"checkouts, a daemon from before them", "computer", old, checkouts(), "unavailable", "version"},
+		{"desktops where nothing runs them", "computer", open, desktops(true), "unavailable", "missing"},
+		{"desktops a flag holds", "computer", said(&pb.MachineSettingsState{Local: []string{"desktops"}}), desktops(false), "conflict", "local"},
+		{"checkouts a flag holds", "computer", said(&pb.MachineSettingsState{Local: []string{"checkouts"}}), checkouts("/srv/web"), "conflict", "local"},
+		{"a path that is not whole", "computer", open, checkouts("src/web"), "bad_request", ""},
+		{"no path", "computer", open, checkouts(""), "bad_request", ""},
+		{"a path of two lines", "computer", open, checkouts("/srv/web\n/etc"), "bad_request", ""},
+		{"the same folder twice", "computer", open, checkouts("/srv/web", "/srv/web"), "bad_request", ""},
+		{"a path too long", "computer", open, checkouts("/" + strings.Repeat("a", computers.MaxPath)), "bad_request", ""},
+		{"too many", "computer", open, checkouts(many...), "bad_request", ""},
 	} {
 		s, tb, h := service(c.facts, c.role, true)
 		err := s.Set(t.Context(), who.Identity{}, "m", c.want)
@@ -120,5 +145,36 @@ func TestOneSettingKeepsTheOthersAndTheSameAgainSaysNothing(t *testing.T) {
 	tb.fail = errors.New("no database")
 	if err := s.Set(t.Context(), who.Identity{}, "m", idle(60)); !errors.Is(err, tb.fail) || h.audits != 3 {
 		t.Fatalf("a change that was not kept: %v, %d audits", err, h.audits)
+	}
+}
+
+// Only what reaches the computer itself asks for a passkey: a checkout that was not there before, never one taken
+// away. The app's word for which repository a folder is counts for nothing.
+func TestAddingACheckoutAsksAndRemovingDoesNot(t *testing.T) {
+	t.Parallel()
+	f := computers.Facts{
+		Desktops: true, Harnesses: []string{"codex", "computer-use"},
+		SettingsSaid: &pb.MachineSettingsState{DesktopsFound: true, Applied: &pb.MachineSettings{Desktops: new(true), Checkouts: &pb.MachineCheckouts{}}},
+	}
+	f.Settings = checkouts("/srv/web", "C:\\src\\docs")
+	s, tb, _ := service(f, "computer", false)
+	passkey := func(err error) bool {
+		we, ok := errors.AsType[*wire.Error](err)
+		return ok && we.Reason == "passkey"
+	}
+	if err := s.Set(t.Context(), who.Identity{}, "m", checkouts("/srv/web", "/srv/api")); !passkey(err) {
+		t.Fatalf("one added in place of another: %v", err)
+	}
+	for _, w := range []*pb.MachineSettings{checkouts("/srv/web"), desktops(false), desktops(true)} {
+		if err := s.Set(t.Context(), who.Identity{}, "m", w); err != nil {
+			t.Fatalf("%v: %v", w, err)
+		}
+		if now := computers.FactsOf(tb.machine()); w.Desktops != nil && !*w.Desktops && (now.Desktops || slices.Contains(now.Harnesses, "computer-use")) {
+			t.Fatal("turned off, desktops are still offered")
+		}
+	}
+	c := computers.FactsOf(tb.machine()).Settings.GetCheckouts().GetCheckouts()
+	if len(c) != 1 || c[0].Path != "/srv/web" || c[0].Repo != "" {
+		t.Fatalf("kept %v", c)
 	}
 }

@@ -1437,13 +1437,13 @@ pub struct MachineSettings {
     /// The editor it offers you: code-server | openvscode-server | vscode | off. A name, never a command.
     #[prost(string, optional, tag="1")]
     pub editor: ::core::option::Option<::prost::alloc::string::String>,
-    /// Its agents may have desktops of their own. Not taken yet: refused with reason version.
+    /// Its agents may have desktops of their own. Unset is on where desktops_found.
     #[prost(bool, optional, tag="2")]
     pub desktops: ::core::option::Option<bool>,
     /// Close an agent's idle session after this many minutes: 5 | 10 | 30 | 60.
     #[prost(int32, optional, tag="3")]
     pub idle_minutes: ::core::option::Option<i32>,
-    /// The checkouts threads may work in, replacing the ones it has. Not taken yet: refused with reason version.
+    /// The checkouts threads may work in, replacing the ones it has. In a choice only path is read: the daemon says the repo.
     #[prost(message, optional, tag="4")]
     pub checkouts: ::core::option::Option<MachineCheckouts>,
 }
@@ -1480,7 +1480,7 @@ pub struct MachineSettingsState {
     /// Its daemon runs with -lock-settings: it takes none from the page.
     #[prost(bool, tag="6")]
     pub locked: bool,
-    /// Why a chosen setting does not hold, in the daemon's words, by the names in local.
+    /// Why a chosen setting does not hold, in the daemon's words, by the names in local; one checkout's by checkouts:<path>.
     #[prost(map="string, string", tag="7")]
     pub errors: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
     /// The broker has an address to show editors on; the broker fills it.

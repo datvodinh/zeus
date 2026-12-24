@@ -1,7 +1,9 @@
 package computers
 
 import (
+	"maps"
 	"slices"
+	"strings"
 
 	"google.golang.org/protobuf/proto"
 
@@ -19,6 +21,26 @@ var IdleMinutes = []int32{5, 10, 30, 60}
 
 // SettingNames are the settings a daemon may say a flag holds, or failed.
 var SettingNames = []string{"editor", "desktops", "idle", "checkouts"}
+
+// MaxCheckouts is how many checkouts a computer's page may name.
+const MaxCheckouts = 50
+
+// checkoutError begins the name of one checkout's error; its path follows.
+const checkoutError = "checkouts:"
+
+// CheckedCheckouts keeps the checkouts a daemon said it uses, names and paths cut to a line; nil when it said nothing.
+func CheckedCheckouts(in *pb.MachineCheckouts) *pb.MachineCheckouts {
+	if in == nil {
+		return nil
+	}
+	out := &pb.MachineCheckouts{}
+	for _, c := range in.Checkouts[:min(len(in.Checkouts), MaxCheckouts)] {
+		if c.GetRepo() != "" {
+			out.Checkouts = append(out.Checkouts, &pb.MachineCheckout{Repo: cutLine(c.Repo), Path: cutPath(c.Path)})
+		}
+	}
+	return out
+}
 
 // CheckedSettings keeps what a daemon said of its settings: names the broker knows and errors cut to a line. chosen
 // and editor_address are the broker's own to fill. Nil for a daemon too old to say.
@@ -45,11 +67,16 @@ func CheckedSettings(s *pb.MachineSettingsState) *pb.MachineSettingsState {
 			out.Applied.Editor = &e
 		}
 		out.Applied.Desktops, out.Applied.IdleMinutes = a.Desktops, a.IdleMinutes
+		out.Applied.Checkouts = CheckedCheckouts(a.Checkouts)
 	}
-	for _, n := range SettingNames {
-		if e := s.Errors[n]; e != "" {
+	for _, n := range slices.Sorted(maps.Keys(s.Errors)) {
+		p, checkout := strings.CutPrefix(n, checkoutError)
+		if e := s.Errors[n]; e != "" && (checkout || slices.Contains(SettingNames, n)) && len(out.Errors) < MaxCheckouts+len(SettingNames) {
 			if out.Errors == nil {
 				out.Errors = map[string]string{}
+			}
+			if checkout {
+				n = checkoutError + cutPath(p)
 			}
 			out.Errors[n] = cutLine(e)
 		}
@@ -70,9 +97,17 @@ func SettingsView(role string, f Facts, editorAddress bool) *pb.MachineSettingsS
 	return v
 }
 
-func cutLine(s string) string {
-	if r := []rune(s); len(r) > 200 {
-		return string(r[:200])
+func cutLine(s string) string { return cut(s, 200) }
+
+// cutPath is for a path, which may be long: 1024 characters.
+func cutPath(s string) string { return cut(s, MaxPath) }
+
+// MaxPath is the longest path of a checkout.
+const MaxPath = 1024
+
+func cut(s string, most int) string {
+	if r := []rune(s); len(r) > most {
+		return string(r[:most])
 	}
 	return s
 }

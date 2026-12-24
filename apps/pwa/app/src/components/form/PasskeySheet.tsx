@@ -6,15 +6,17 @@ import { type ReactNode, useState } from "react";
 export function PasskeySheet({
   title,
   icon,
-  note,
+  children,
+  ready = true,
   testId,
   send,
   onClose,
 }: {
   title: string;
   icon?: IconName;
-  /** What Continue also says yes to, under the title. */
-  note?: ReactNode;
+  /** What Continue also says yes to, or what it needs from you; not ready keeps it off. */
+  children?: ReactNode;
+  ready?: boolean;
   testId: string;
   send: () => Promise<unknown>;
   onClose: () => void;
@@ -41,13 +43,13 @@ export function PasskeySheet({
             <Icon name={icon} size="l" />
           </span>
         )}
-        {note && <p className="l2">{note}</p>}
+        {children}
         {err && <p className="err">{err}</p>}
         <button
           type="button"
           className="mbtn pri lg"
           onClick={() => void go()}
-          disabled={busy}
+          disabled={busy || !ready}
           data-testid={`${testId}-continue`}
         >
           Continue with Passkey

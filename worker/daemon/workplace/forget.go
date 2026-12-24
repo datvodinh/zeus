@@ -28,7 +28,7 @@ func (d *Places) Forget(project string) {
 		return
 	}
 	srcs, _ := filepath.Glob(filepath.Join(d.cfg.WorkDir, clonesDir, "*", "*"))
-	for _, src := range d.cfg.Repos {
+	for _, src := range d.repos() {
 		srcs = append(srcs, src)
 	}
 	for _, src := range srcs {

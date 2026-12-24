@@ -37,7 +37,7 @@ What the daemon gives every worker (`worker/daemon/workplace`):
 
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
   folder there when the thread has no repo (a repo path without `.git` is used as is). The worktree comes from the
-  computer's `-repo` checkout of it, else from the daemon's own clone under `<work>/repos/`, cloned or fetched as the
+  computer's checkout of it (from its page or `-repo`), else from the daemon's own clone under `<work>/repos/`, cloned or fetched as the
   run starts with a read token the broker gives the run; a run whose repository cannot be cloned fails and says why. A thread that moved here is
   restored from its checkpoint first, and a folder that was only half made when its computer stopped is made again
   ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)). Its git reads with a token that cannot push, and pushes go through the

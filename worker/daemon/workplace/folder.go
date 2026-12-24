@@ -90,7 +90,7 @@ func (p *Place) source(ctx context.Context) (string, string, error) {
 	if repo == "" {
 		return "", "", nil
 	}
-	if src, ok := p.d.cfg.Repos[repo]; ok {
+	if src, ok := p.d.repos()[repo]; ok {
 		return src, "", nil
 	}
 	dir := clonePath(filepath.Join(p.d.cfg.WorkDir, clonesDir), repo)
