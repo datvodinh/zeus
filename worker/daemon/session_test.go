@@ -41,6 +41,7 @@ func running(t *testing.T, st *State, b *tlsBroker) (*Daemon, context.CancelFunc
 func runningWith(t *testing.T, st *State, b *tlsBroker, cfg Config) (*Daemon, context.CancelFunc, chan error) {
 	t.Helper()
 	st.DaemonURL = b.srv.URL
+	cfg.Rclone = "off" // or each daemon downloads one, and writes it when the test's folder is gone already
 	d, err := New(st, cfg, quiet)
 	if err != nil {
 		t.Fatal(err)
