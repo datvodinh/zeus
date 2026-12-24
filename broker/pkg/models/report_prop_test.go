@@ -10,8 +10,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Bug: for a moment a list that a computer was asked for counted as there before it was stored, so whoever looked was shown
-// the old one as the new one.
+// Bug: for a moment a list that a computer was asked for counted as there before it was stored, and one that came while
+// somebody looked counted as shown, so whoever looked then had the old one as the new one.
 // Property: whenever somebody looks, the list is the new one or it is still being asked for.
 func TestPropNobodyIsShownAnOldListAsTheNewOne(t *testing.T) {
 	t.Parallel()
@@ -35,10 +35,20 @@ func TestPropNobodyIsShownAnOldListAsTheNewOne(t *testing.T) {
 				looks++
 				f.db.meanwhile = look
 			}
-			if err := f.svc.Report(ctx, d, report(proto.CloneOf(nu))); err != nil {
-				rt.Fatal(err)
+			comes := func() {
+				if err := f.svc.Report(ctx, d, report(proto.CloneOf(nu))); err != nil {
+					rt.Fatal(err)
+				}
 			}
+			comes()
 			f.db.meanwhile = nil
+
+			_, _ = f.svc.List(ctx, "codex", true)
+			nu.FetchedMs += 10
+			f.db.meanwhile = func() { f.db.meanwhile = func() { f.db.meanwhile = nil; comes() } } // once the row is read
+			if m, err := f.svc.List(ctx, "codex", false); err != nil || !m.Refreshing && !sameList(m, nu) {
+				rt.Fatalf("list %d came meanwhile, and the one before is shown as the last one (%v)", at, err)
+			}
 		}
 		if looks < 12 {
 			rt.Fatalf("nobody looked: %d", looks)

@@ -88,10 +88,12 @@ func (s *Service) List(ctx context.Context, h string, refresh bool) (*pb.Models,
 	if !slices.Contains(Harnesses, h) {
 		return nil, bad("%q has no model list", h)
 	}
+	running := s.probeRunning(h) // first: one that ends from here on may not be in the list that is read
 	m := s.catalog(ctx, h)
 	if m == nil {
 		m = &pb.Models{Harness: h}
 	}
+	m.Refreshing = running
 	// A failed probe is shown with its reason until you ask again (Retry) or it is old.
 	if refresh || (len(m.Models) == 0 && m.Error == "") || time.Since(time.UnixMilli(m.FetchedMs)) > modelsFresh {
 		if s.Probe(ctx, h, "") {
@@ -99,9 +101,6 @@ func (s *Service) List(ctx context.Context, h string, refresh bool) (*pb.Models,
 		} else if len(m.Models) == 0 && m.Error == "" {
 			m.Error = "offline"
 		}
-	}
-	if s.probeRunning(h) {
-		m.Refreshing = true
 	}
 	return m, nil
 }
