@@ -1,10 +1,13 @@
 <div align="center">
 
-<img src="docs/readme/mochi-hello.webp" width="200" alt="Mochi, a gray British Shorthair, waving hello">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/readme/mochi-hello-light.webp">
+  <img src="docs/readme/mochi-hello.webp" width="200" alt="Mochi, a cat's head of clear glass with two pixel eyes, saying hello">
+</picture>
 
 # Zeus
 
-**Your agents, on every computer you own, in one chat.**
+**Your agents, on every machine you own, in one chat.**
 
 Pair your servers and desktops once. Plan at your desk, ask in a chat. A coordinator decides which machine and<br>
 which agent does the work, and you follow along and answer from your phone.
@@ -14,13 +17,13 @@ which agent does the work, and you follow along and answer from your phone.
 </div>
 
 <p align="center">
-  <img src="docs/readme/iphone-projects.png" width="24%" alt="Projects: one chat per project, each with a Mochi avatar and what needs you">
-  <img src="docs/readme/iphone-chat.png" width="24%" alt="A project chat: the coordinator starts a thread, and its question shows inline">
-  <img src="docs/readme/iphone-thread.png" width="24%" alt="A thread: an agent working through its plan, step 3 of 4">
-  <img src="docs/readme/iphone-settings.png" width="24%" alt="Project settings: its repository, its coordinator, and which machines it may use">
+  <img src="docs/readme/iphone-projects.png" width="24%" alt="Projects: one chat per project, each with its own Mochi, and what needs you">
+  <img src="docs/readme/iphone-chat.png" width="24%" alt="A project chat: the coordinator starts a thread, and what it asks stands where you write">
+  <img src="docs/readme/iphone-thread.png" width="24%" alt="A thread: an agent at work, with its plan's step in the title">
+  <img src="docs/readme/iphone-settings.png" width="24%" alt="Project settings: its look, its repository, the machine it runs on and the machines it may use">
 </p>
 
-<p align="center"><sub>Real screens of the iPhone app at version 1.19, taken by the end-to-end tests on a simulator against a real broker.</sub></p>
+<p align="center"><sub>Real screens of the iPhone app, taken by the end-to-end tests on a simulator against a real broker.</sub></p>
 
 ## What it is
 
@@ -34,23 +37,23 @@ machines.
 - **A project is a repository.** Each project has one GitHub repository, and its memory, instructions and files live
   in it under `.zeus/`. Threads open pull requests, the coordinator merges them into an integration branch, and only
   you merge into the default branch.
-- **You never pick a machine.** The broker places each thread on a computer that has the repository, the agent and
-  the room for it, and moves it when that computer goes away. A project starts with the computer its coordinator
-  runs on and asks before it uses another: Allow Once, Always Allow or Don't Allow.
+- **You never pick a machine.** The broker places each thread on a machine that has the repository, the agent and the
+  room for it, and moves it when that machine goes away. A project starts with the machine its coordinator runs on and
+  asks before it uses another: Allow Once, Always Allow or Don't Allow.
 - **The agents you already use.** Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, signed in once for every
-  computer, plus computer use on a desktop of its own. Pick the agent and model from the input bar, or leave it to
+  machine, plus computer use on a desktop of its own. Pick the agent and model from the input bar, or leave it to
   the coordinator.
 - **Agents work on their own.** They ask only when they have a question or reach a short list of steps that always
-  confirm (capability writes, publishing, pushing to a default branch). What needs you shows in the Inbox and inline
-  in the chat.
+  confirm (capability writes, publishing, pushing to a default branch). What needs you waits in the Inbox, and in the
+  chat where you write.
 - **Docs and pages to read.** A thread can publish a plan, a report or a page you click through as an artifact, in
   versions, shown in every app. Secrets an agent needs reach it as connections: allowed once per thread, kept in
   OpenBao, and redacted from what it prints.
-- **Watch the work.** See an agent's desktop live with its steps beside it. A Linux computer's real screen you can
+- **Watch the work.** See an agent's desktop live with its steps beside it. A Linux machine's real screen you can
   also drive yourself; a remote desktop of a Mac or a Windows PC is being built.
 - **Native apps.** SwiftUI on iPhone, iPad and Mac, a React web app, and a Tauri shell for Windows and Linux, all on
   one shared Rust core, in dark and light. The Mac window and a wide browser are drawn for a pointer and a keyboard,
-  with menu bar commands and their keys.
+  with menu bar commands and their keys. A question can be answered from the Lock Screen, and widgets show what runs.
 
 "Zeus" is a code name. The product name is one setting in [`product.json`](product.json).
 
@@ -93,7 +96,7 @@ sequenceDiagram
 | Daemon | Runs on every paired machine: starts agents, gates what they do, streams their output and screen | `worker/daemon/cmd/daemon` |
 | Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `worker/daemon/coordinator` |
 | Sandbox sidecar | Gives agents a desktop to work on for computer use | `worker/sandbox` (Python, Cua) |
-| Media process | Optional, beside the broker: carries a computer's remote desktop to the apps as video | `broker/cmd/media` |
+| Media process | Optional, beside the broker: carries a machine's remote desktop to the apps as video | `broker/cmd/media` |
 | Client core | One Rust library every app shares | `apps/shared/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |
 
@@ -107,55 +110,53 @@ agent CLIs standing in for the models.
 ### iPhone
 
 <p align="center">
-  <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: paired computers with their load, and the one that runs the coordinators">
-  <img src="docs/readme/iphone-pair.png" width="24%" alt="Pairing a computer: its system, fingerprint and agents, then Approve and Add">
-  <img src="docs/readme/iphone-all-clear.png" width="24%" alt="Inbox with Getting Started above it, and Mochi loafing: nothing needs you">
+  <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: each with its screen, what runs there, and the one that is off">
+  <img src="docs/readme/iphone-pair.png" width="24%" alt="Adding a machine: its code, its system and its agents, then Add">
+  <img src="docs/readme/iphone-all-clear.png" width="24%" alt="The Inbox with nothing in it: Mochi asleep">
 </p>
 
-<p align="center"><sub>Machines · pairing a computer · nothing needs you</sub></p>
+<p align="center"><sub>Machines · adding one · nothing needs you</sub></p>
 
 ### Mac
 
 <p align="center">
-  <img src="docs/readme/mac-thread.png" width="100%" alt="The Mac app: projects in the sidebar, the project chat in the middle, a finished thread with its steps and pull request beside it">
+  <img src="docs/readme/mac-thread.png" width="100%" alt="The Mac app: projects in the sidebar, the project's chat in the middle, a thread beside it">
 </p>
 
-<p align="center"><sub>Drawn for a pointer and a keyboard: projects in the sidebar, the chat in the middle, a finished thread beside it.</sub></p>
+<p align="center"><sub>Drawn for a pointer and a keyboard: projects in the sidebar, the chat in the middle, a thread beside it.</sub></p>
 
 <p align="center">
-  <img src="docs/readme/mac-inbox.png" width="100%" alt="The Mac app's Inbox: a list beside the selected item, an agent asking before it pushes to main">
+  <img src="docs/readme/mac-inbox.png" width="100%" alt="The Mac app's Inbox: a list, and beside it the question that is open over the chat that asks">
 </p>
 
-<p align="center"><sub>The Inbox, a list beside the item you select: an agent asks before pushing to main, one of the few steps that always confirm.</sub></p>
+<p align="center"><sub>The Inbox: what needs you, in one list, and beside it the chat that asks.</sub></p>
 
 ### Web
 
 <p align="center">
-  <img src="docs/readme/web-demo.webp" width="100%" alt="Recording of the web app: asking which account to use, the coordinator's question arriving, the answer folding it to one line, then a thread started and opened beside the chat">
+  <img src="docs/readme/web-demo.webp" width="100%" alt="Recording of the web app: asking for refunds, the coordinator's question coming up where you write, the answer standing in the chat, then a thread started and opened beside it">
 </p>
 
-<p align="center"><sub>A recording: the coordinator asks, the answer folds the question to one line, and a thread opens beside the chat.</sub></p>
+<p align="center"><sub>A recording: the coordinator asks where you write, your answer stands in the chat, and the thread it starts opens beside it.</sub></p>
 
 <p align="center">
-  <img src="docs/readme/web-chat.png" width="100%" alt="The web app: the project chat in the middle and a finished thread beside it, with its steps, pull request and diff">
+  <img src="docs/readme/web-chat.png" width="100%" alt="The web app: the project chat in the middle, with what a thread asks where you write, and a finished thread beside it with its steps and its pull request">
 </p>
 
 <p align="center"><sub>The web app, reached through the broker, at the Mac's sizes. It is also the frontend of the Windows and Linux desktop app.</sub></p>
 
 ## Meet Mochi
 
-Mochi is a British Shorthair who naps on your machines and wakes the moment there is work. Mochi is the app's empty,
-loading and error states, the app icon, the menu bar item on the Mac, and the face of every project.
+Mochi is a cat's head of clear glass with two pixel eyes, and says everything with them. Every project has its own, in
+one color with a hat, and you see from its eyes and the tool in its hand what an agent is doing: thinking, searching,
+running a command, waiting for you. Mochi is also the app icon, the menu bar item on the Mac, and every empty or
+failed page.
 
 <p align="center">
-  <img src="apps/apple/App/Resources/Mochi/mochi-hello.png" width="150" alt="Mochi waving: welcome">
-  <img src="apps/apple/App/Resources/Mochi/mochi-idle.png" width="150" alt="Mochi loafing on a laptop: nothing needs you">
-  <img src="apps/apple/App/Resources/Mochi/mochi-working.png" width="150" alt="Mochi typing: connecting">
-  <img src="apps/apple/App/Resources/Mochi/mochi-offline.png" width="150" alt="Mochi asleep: offline">
-  <img src="apps/apple/App/Resources/Mochi/mochi-error.png" width="150" alt="Mochi startled: something failed to load">
+  <img src="docs/readme/mochi-moods.webp" width="100%" alt="Five Mochis in the colors of five projects: running a command, writing, asking you, done, asleep">
 </p>
 
-<p align="center"><sub>Welcome · all clear · connecting · offline · error. In the apps each one is an animated loop.</sub></p>
+<p align="center"><sub>Running a command · writing · asking you · done · asleep</sub></p>
 
 Mochi's artwork is not part of the open license: a fork brings its own mascot ([NOTICE](NOTICE)).
 
@@ -171,12 +172,12 @@ Mochi's artwork is not part of the open license: a fork brings its own mascot ([
 | Computer use | Claude Code driving a desktop, or the daemon's own agent | The Claude sign-in, or an Anthropic API key |
 
 Subscriptions are the default and API keys the fallback. You sign in to each one once, from the app. One of your
-own computers keeps that sign-in and hands your other computers what a run needs, sealed for each one; the broker
+own machines keeps that sign-in and hands your other machines what a run needs, sealed for each one; the broker
 never holds it. Details and limits: [docs/product/infrastructure/harnesses.md](docs/product/infrastructure/harnesses.md).
 
 ## Run it
 
-You need Docker and [mise](https://mise.jdx.dev), which pins every tool, then one or more computers to pair.
+You need Docker and [mise](https://mise.jdx.dev), which pins every tool, then one or more machines to pair.
 
 ```sh
 mise install
@@ -185,9 +186,9 @@ mise run configure     # this computer only, or a domain with HTTPS; writes .env
 
 Open the setup link to become the owner. `mise run doctor` checks the stack, `mise run logs broker` follows it,
 and everything it keeps is under `volumes/`. On a domain the broker gets its own certificate from Let's Encrypt,
-so phones, other computers and the native apps can reach it.
+so phones, other machines and the native apps can reach it.
 
-Then, in the app, open Machines, choose Add, and run the command it shows on each computer you want to pair. There
+Then, in the app, open Machines, choose Add, and run the command it shows on each machine you want to pair. There
 is no coordinator to start: it runs in the daemon of a machine that has an agent CLI (`claude` at least).
 
 ```sh
@@ -200,7 +201,7 @@ upgrades. The iPhone and Mac apps are built from `apps/apple` with Xcode
 
 > [!WARNING]
 > Agents work on their own by default. Once a project may use a machine, they run commands and reach the network
-> there without asking first. Read [docs/product/infrastructure/security.md](docs/product/infrastructure/security.md) for what is protected today before you pair a computer you
+> there without asking first. Read [docs/product/infrastructure/security.md](docs/product/infrastructure/security.md) for what is protected today before you pair a machine you
 > care about. Signing in to a model with a subscription instead of an API key is subject to that provider's terms:
 > check them for your use.
 
@@ -226,7 +227,7 @@ does, from sandboxing outside Linux to installing the daemon as a service.
 | `apps/pwa/` | Web app (React), the Tauri shell around it, their shared packages and Playwright tests |
 | `apps/landing/` | The public landing page |
 | `proto/`, `design/` | The wire schema and the design tokens everything is generated from |
-| `worker/` | What runs on your computers: `daemon/` (Go module) and `sandbox/` (the computer-use desktop sidecar) |
+| `worker/` | What runs on your machines: `daemon/` (Go module) and `sandbox/` (the computer-use desktop sidecar) |
 | `e2e/` | End-to-end tests: real binaries, fake agent CLIs that speak the real protocols |
 | `docs/` | How it all works |
 
