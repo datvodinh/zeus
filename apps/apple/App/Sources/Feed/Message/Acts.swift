@@ -20,7 +20,7 @@ struct Acts: ViewModifier {
             shown
             .padding(bleed)
             .background { if bleed > 0 { Theme.rounded(radius).fill(ground.back) } }
-            .preview(Theme.rounded(radius))
+            .previewShape(Theme.rounded(radius))
             .contextMenu { menu }
             .padding(-bleed)
         let sided = Sided(at == .mine ? .trailing : .leading, most: most, part: part, less: less) {
@@ -41,15 +41,5 @@ struct Acts: ViewModifier {
         } else if !m.text.isEmpty {
             MessageMenu(m: m, marks: marks, model: model, nav: nav)
         }
-    }
-}
-
-extension View {
-    fileprivate func preview(_ shape: some Shape) -> some View {
-        #if os(iOS)
-            contentShape(.contextMenuPreview, shape)
-        #else
-            self
-        #endif
     }
 }

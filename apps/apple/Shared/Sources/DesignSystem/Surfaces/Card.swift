@@ -52,4 +52,12 @@ extension View {
         return clipShape(shape)
             .overlay { shape.strokeBorder(Theme.line(dark: 0.12, light: 0.1), lineWidth: 0.5).allowsHitTesting(false) }
     }
+
+    public func previewShape(_ shape: some Shape) -> some View {
+        #if os(iOS)
+            contentShape(.contextMenuPreview, shape)
+        #else
+            self
+        #endif
+    }
 }

@@ -25,7 +25,7 @@ struct HoldsThread: ViewModifier {
                 ThreadRow(t: t, asked: asked, inChat: inChat, bare: false)
                     .frame(width: inChat || Kit.wide ? wide : wide - 32)
                     .background(Theme.bg2)
-                    .contentShape(.contextMenuPreview, Theme.rounded(Kit.now.radius.card))
+                    .previewShape(Theme.rounded(Kit.now.radius.card))
                     .environment(client)
                     .environment(model)
                     .environment(nav)
