@@ -23,13 +23,15 @@ from flows.desk import desk
 from flows.first import first
 from flows.machines import machines
 from flows.menubar import menubar
+from flows.motion import active, motion, pointer
 from flows.places import places
 from flows.settings import settings
 from flows.windows import windows
 from screen import screen
 from tool import APP, OUT, STACK, board, look, note, notes, permitted
 
-FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar}
+FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar,
+         "active": active, "pointer": pointer, "motion": motion}
 
 
 def walk(asked):
@@ -38,7 +40,7 @@ def walk(asked):
         world(broker)
         for look[0] in ("dark", "light"):
             for name, flow in FLOWS.items():
-                if name in asked:
+                if name in asked and (name not in ("motion", "pointer") or look[0] == "dark"):
                     board(f"{name} ({look[0]})", lambda flow=flow: flow(broker))
     finally:
         broker.stop()

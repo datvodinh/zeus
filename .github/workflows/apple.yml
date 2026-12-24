@@ -435,6 +435,13 @@ jobs:
           id=$(displayplacer list | awk '/^Persistent screen id:/{print $4; exit}')
           displayplacer "id:$id res:1920x1080" || displayplacer "id:$id res:1600x900" || true
           system_profiler SPDisplaysDataType | grep Resolution || true
+      - name: Mac pictures want the look and the motion people have (a runner has both turned down)
+        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
+        run: |
+          for what in reduceTransparency reduceMotion; do
+            defaults write com.apple.universalaccess "$what" -bool false || true
+            echo "$what: $(defaults read com.apple.universalaccess "$what" 2>&1)"
+          done
       - name: Mac pictures (agent-desktop, the app in the background)
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |

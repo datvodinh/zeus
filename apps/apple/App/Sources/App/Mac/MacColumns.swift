@@ -21,17 +21,58 @@
                     .modifier(SideWidth(on: nav.sideShown))
             } detail: {
                 NavigationStack {
-                    HStack(spacing: 0) {
-                        DeskMain(chat: chat).steady().environment(\.barHost, .column)
-                        MacPane(project: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
+                    if Animation.kind < 7 {
+                        HStack(spacing: 0) {
+                            DeskMain(chat: chat).steady().environment(\.barHost, .column)
+                            MacPane(project: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
+                        }
+                        .steady()
+                    } else {
+                        MacDetail(chat: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
                     }
-                    .animation(.travel, value: nav.paneShown)
-                    .animation(.travel, value: nav.paneWide)
-                    .steady()
                 }
                 .steady()
             }
             .navigationSplitViewStyle(.balanced)
+            #if DEBUG
+                .overlay(alignment: .bottomTrailing) { Drive() }
+            #endif
+        }
+    }
+
+    private struct MacDetail: View {
+        @Environment(Nav.self) private var nav
+        let chat: String?
+        let most: Double
+
+        var body: some View {
+            HStack(spacing: 0) {
+                DeskMain(chat: chat).steady().environment(\.barHost, .column)
+                MacPane(project: chat, most: most)
+            }
+            .modifier(Opens(shown: nav.paneShown, wide: nav.paneWide))
+            .steady()
+        }
+    }
+
+    private struct Opens: ViewModifier {
+        let shown: Bool
+        let wide: Bool
+
+        @ViewBuilder func body(content: Content) -> some View {
+            if Animation.kind == 9 {
+                content
+                    .transaction(value: shown) {
+                        $0.disablesAnimations = false
+                        $0.animation = .travel
+                    }
+                    .transaction(value: wide) {
+                        $0.disablesAnimations = false
+                        $0.animation = .travel
+                    }
+            } else {
+                content.animation(.travel, value: shown).animation(.travel, value: wide)
+            }
         }
     }
 
@@ -54,26 +95,31 @@
         @AppStorage("paneWidth") private var base = DeskColumns.mac.pane
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
         @State private var began: Double?
+        @State private var here = false
         @State private var leaves = false
         let project: String?
         let most: Double
 
         var body: some View {
             let shown = nav.paneShown
+            let own = Animation.kind < 7
+            let open = own ? here : shown
             let width = CGFloat(DeskColumns.mac.pane(dragged: nav.paneWide ? wide : base, most: most))
             ZStack {
                 if shown || leaves {
                     PaneColumn(project: project)
                         .environment(\.paneRoom, width - 20)
                         .overlay(alignment: .leading) { edge(Double(width)) }
-                        .transition(.move(edge: .trailing))
+                        .transition(own ? .identity : .move(edge: .trailing))
                 }
             }
             .frame(width: width)
-            .frame(width: shown ? width : 0, alignment: .leading)
+            .frame(width: open ? width : 0, alignment: .leading)
             .accessibilityHidden(true, isEnabled: !shown)
+            .onAppear { here = shown }
+            .onChange(of: shown) { if own { withAnimation(.travel) { here = shown } } }
             .task(id: shown) {
-                if !shown { try? await Task.sleep(for: .milliseconds(500)) }
+                if !shown { try? await Task.sleep(for: .milliseconds(Int(500 * Animation.slow))) }
                 if !Task.isCancelled { leaves = shown }
             }
         }
@@ -92,6 +138,7 @@
                         }
                         .onEnded { _ in began = nil }
                 )
+                .onTapGesture(count: 2) { keep(nav.paneWide ? DeskColumns.mac.paneWide : DeskColumns.mac.pane) }
                 .offset(x: -4)
                 .accessibilityHidden(true)
         }
