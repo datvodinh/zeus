@@ -1,6 +1,6 @@
 import XCTest
 
-/// Markdown in a chat message (design system 58): a heading, lists, tasks, code, a quote and a table are drawn as
+/// Markdown in a chat message: a heading, lists, tasks, code, a quote and a table are drawn as
 /// blocks, and none of the Markdown's own signs are left on screen.
 final class MarkdownTests: AppCase {
     private static let text =

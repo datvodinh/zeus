@@ -115,7 +115,7 @@ opt_in_rules:
   - xct_specific_matcher
   - yoda_condition
 
-# Every color has a dark and a light value and comes from Theme (design system v3.1, Tokens). A color written in a
+# Every color has a dark and a light value and comes from Theme. A color written in a
 # screen would be wrong in one of the two modes, so only the theme, the palette and the generated tokens may write one.
 custom_rules:
   theme_colors_only:

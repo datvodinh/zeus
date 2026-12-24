@@ -2,8 +2,8 @@ import type { KeyboardEvent } from "react";
 
 const rows = "a[href], button:not(:disabled), [role=option], [tabindex='0']";
 
-/** The arrow keys in a list on the desk (design system 06, The desk's keys): Up and Down move the focus from row to
- * row, and Return opens the row as a click does. Typing in a field inside the list keeps its arrows. */
+/** The arrow keys in a list on the desk: Up and Down move the focus from row to row, and Return opens the row as a
+ * click does. Typing in a field inside the list keeps its arrows. */
 export function arrowKeys(e: KeyboardEvent<HTMLElement>, selector = rows) {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;

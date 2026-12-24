@@ -1,6 +1,6 @@
 import XCTest
 
-/// Your page › the look (design system 57): the mode and the accent apply at once, move nothing, and are still there
+/// Your page › the look: the mode and the accent apply at once, move nothing, and are still there
 /// after a relaunch.
 final class AppearanceTests: AppCase {
     override func setUp() async throws {

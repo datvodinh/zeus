@@ -128,7 +128,7 @@ const workerAgents = `{"rules":[
  {"match":["start: quick"],"steps":[{"text":"Did it."}]}
 ]}`
 
-// A thread moves to another agent (design system 59): between turns its run on the old agent ends and your next
+// A thread moves to another agent: between turns its run on the old agent ends and your next
 // message starts one on the new agent from the summary; mid-turn it goes on there at once. An agent you cannot pick
 // and a model the new agent does not list are refused, and New thread can name the agent it starts on.
 func TestThreadChangesAgent(t *testing.T) {

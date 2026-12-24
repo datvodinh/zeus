@@ -78,7 +78,7 @@ enum Keyboard {
     }
 #endif
 
-/// A touch outside the message box puts the software keyboard away (design system 67). Alone, it does nothing else:
+/// A touch outside the message box puts the software keyboard away. Alone, it does nothing else:
 /// while the keyboard is up what is under this view stands down, and a scroll view around it still scrolls. Not
 /// alone (a header, the space around a feed), what is touched still acts.
 struct TouchClosesKeyboard: ViewModifier {

@@ -1,4 +1,4 @@
-/** One block of a message's Markdown (design system 58). Inline marks stay in the text. */
+/** One block of a message's Markdown. Inline marks stay in the text. */
 export type Block =
   | { kind: "heading"; level: number; text: string }
   | { kind: "para"; text: string }

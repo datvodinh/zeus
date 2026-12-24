@@ -1,4 +1,4 @@
-// Markdown in a chat message (design system 58): headings, lists, tasks, code, quotes and tables are drawn as blocks,
+// Markdown in a chat message: headings, lists, tasks, code, quotes and tables are drawn as blocks,
 // inline marks as marks, and none of the Markdown's own signs are left on screen. With SHOTS=<dir> it saves pictures
 // in dark and in light.
 import { worker } from "../support/scenarios.ts";

@@ -1,6 +1,6 @@
 import Foundation
 
-/// One block of a message's Markdown (design system 58). Inline marks (bold, italic, code, links) stay in the text
+/// One block of a message's Markdown. Inline marks (bold, italic, code, links) stay in the text
 /// and are drawn by `InlineMarkdown`.
 enum MarkdownBlock: Equatable {
     struct Item: Equatable {
