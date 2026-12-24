@@ -38,7 +38,7 @@ func init() {
 	os.Exit(0)
 }
 
-// VS Code's own server, as the daemon runs it on Windows (keeper.yml, editor-windows): a browser that the broker joins
+// VS Code's own server, as the daemon runs it on Windows (native.yml, editor-windows): a browser that the broker joins
 // to it shows the thread's folder and a workspace of trees, and another account of the computer cannot open its pipes.
 func TestRealEditor(t *testing.T) {
 	name, password := os.Getenv("REAL_EDITOR"), os.Getenv("EDITOR_OTHER_PASSWORD")

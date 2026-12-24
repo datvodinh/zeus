@@ -41,8 +41,8 @@ refused when its SHA-256 is not the one in the script (`TLA2TOOLS_JAR` names ano
 longer parses, or names a rule the model lacks, fails the check, and so does a model without both files. On a
 failure it prints the end of TLC's output. The four models take about half a minute together.
 
-The `formal` job of `ci.yml` runs it every week and on a dispatch ([ci.md](../ci.md)), not on pull requests: no lane
-tracks the code a model describes, so whoever changes that code runs `mise run formal` (When to change one).
+`mise run verify` runs it before a push that changes a model or the checker ([ci.md](../ci.md#lanes)). No lane tracks
+the code a model describes, so whoever changes that code runs `mise run formal` (When to change one).
 
 One model by hand, to read a counterexample in full:
 

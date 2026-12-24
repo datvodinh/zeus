@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The changelog and the version (docs/engineering/development.md, Releases): CHANGELOG.md's newest heading is the
 // version every part is released at, and changes/ holds what the next one says. Commands: check, version,
-// notes [version], next, and cut, which release.yml runs on every push to main.
+// notes [version], next, and cut, which release.yml runs.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

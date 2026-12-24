@@ -1,46 +1,67 @@
 #!/usr/bin/env bash
-# Print the CI lanes a change touches, one per line. Usage: affected.sh [base-ref] (default origin/main).
-# A page (*.md) touches none, and a workflow only the lanes it runs: docs/engineering/ci.md, Lanes.
+# Print the lanes a change touches, one per line (docs/engineering/ci.md, Lanes). Usage: affected.sh [base-ref]
+# (default origin/main), or affected.sh --files, which reads paths and prints "<lane> <path>" for each lane of each.
 set -euo pipefail
+here="proto go rust ts python desktop e2e-go e2e-web"
+all="$here apple"
+
+# Sets $row to the lanes of one path. The first row that matches decides.
+lanes_of() {
+  row=""
+  case "$1" in
+    docs/engineering/formal/*.md) ;;
+    docs/engineering/formal/*|tools/formal/*) row="formal" ;;
+    *.md) ;;
+    design/boards/*) ;;
+    proto/*|mise.toml) row="$all" ;;
+    # What the generators write from it has rows of its own below.
+    design/*) row="proto ts apple" ;;
+    .github/actions/*|tools/affected/tools-key.sh) row="ts apple" ;;
+    .github/workflows/apple.yml) row="apple" ;;
+    .github/workflows/native.yml) row="keeper windows" ;;
+    .github/*) ;;
+    worker/daemon/keeper/*|worker/daemon/doors/*|worker/daemon/runenv/*|worker/daemon/harness/procgroup/*|worker/daemon/editor/*|worker/daemon/settings/*|shared/common/toolsock/*)
+      row="go e2e-go e2e-web keeper" ;;
+    shared/*|project/*|broker/*|worker/daemon/*) row="go e2e-go e2e-web" ;;
+    deploy/*|compose.yaml|.env.example) row="go ts e2e-go e2e-web" ;;
+    apps/shared/wasm/*) row="proto rust ts e2e-web" ;;
+    apps/shared/ffi/*|apps/shared/uniffi-bindgen/*) row="proto rust apple" ;;
+    apps/shared/*/*) row="proto rust apple ts e2e-web" ;;
+    apps/shared/*) row="proto rust apple desktop windows ts e2e-web" ;;
+    apps/pwa/desktop/*) row="desktop windows" ;;
+    apps/pwa/*.css) row="ts" ;;
+    apps/pwa/*/*) row="ts e2e-web" ;;
+    apps/pwa/*) row="ts desktop windows e2e-web" ;;
+    apps/landing/*) row="ts" ;;
+    apps/apple/*|e2e/apple/*) row="apple" ;;
+    worker/sandbox/*) row="python e2e-go e2e-web" ;;
+    e2e/go/webstack/*) row="e2e-go e2e-web apple" ;;
+    e2e/go/*_test.go) row="e2e-go" ;;
+    e2e/*) row="e2e-go e2e-web" ;;
+    tools/lint/*) row="ts go rust" ;;
+    tools/gen-*|tools/package.json|tools/pnpm-lock.yaml) row="ts proto" ;;
+    tools/affected/apple-tests.sh|tools/affected/apple-again.sh) row="ts apple" ;;
+    tools/affected/integration.sh) row="ts go" ;;
+    tools/verify/linux.Dockerfile) row="ts desktop e2e-go" ;;
+    tools/*) row="ts" ;;
+  esac
+}
+
+if [ "${1:-}" = --files ]; then
+  while IFS= read -r f; do
+    lanes_of "$f"
+    for l in $row; do printf '%s %s\n' "$l" "$f"; done
+  done
+  exit 0
+fi
+
 base="${1:-origin/main}"
 if ! git rev-parse --verify -q "$base" >/dev/null; then base="$(git rev-list --max-parents=0 HEAD | tail -1)"; fi
 files="$(git diff --name-only "$base"...HEAD; git diff --name-only; git ls-files --others --exclude-standard)"
-
-all="proto go rust ts python apple desktop e2e"
-linux="proto go rust ts python desktop e2e"
 lanes=""
-add() { for l in "$@"; do case " $lanes " in *" $l "*) ;; *) lanes="$lanes $l" ;; esac; done; }
 while IFS= read -r f; do
   [ -z "$f" ] && continue
-  case "$f" in
-    *.md) ;;
-    design/boards/*) ;;
-    proto/*|design/*|mise.toml) add $all ;;
-    .github/actions/*|tools/affected/tools-key.sh) add $all ;;
-    .github/workflows/ci.yml) add $linux ;;
-    .github/workflows/apple.yml) add apple ;;
-    .github/workflows/desktop.yml) add desktop ;;
-    .github/*) ;;
-    shared/*|project/*|broker/*|worker/daemon/*) add go e2e ;;
-    deploy/*|compose.yaml|.env.example) add go e2e ts ;;
-    apps/shared/wasm/*) add rust ts e2e ;;
-    apps/shared/ffi/*|apps/shared/uniffi-bindgen/*) add rust apple ;;
-    apps/shared/*/*) add rust apple ts e2e ;;
-    apps/shared/*) add rust apple desktop ts e2e ;;
-    apps/pwa/desktop/*) add desktop ;;
-    apps/pwa/*/*) add ts e2e ;;
-    apps/pwa/*) add ts desktop e2e ;;
-    apps/landing/*) add ts ;;
-    apps/apple/*) add apple ;;
-    worker/sandbox/*) add python e2e ;;
-    e2e/apple/*) add apple ;;
-    e2e/go/webstack/*) add e2e apple ;;
-    e2e/*) add e2e ;;
-    tools/lint/*) add ts go rust ;;
-    tools/gen-*|tools/package.json|tools/pnpm-lock.yaml) add ts proto ;;
-    tools/affected/apple-tests.sh|tools/affected/apple-again.sh) add ts apple ;;
-    tools/affected/integration.sh) add ts go ;;
-    tools/*) add ts ;;
-  esac
+  lanes_of "$f"
+  for l in $row; do case " $lanes " in *" $l "*) ;; *) lanes="$lanes $l" ;; esac; done
 done <<< "$files"
 for l in $lanes; do echo "$l"; done

@@ -7,18 +7,19 @@ page is the workflow around them.
 
 `mise` pins every tool (Go, Rust with the wasm and Apple targets, Node, pnpm, Python, uv, Buf, golangci-lint, sqlc,
 goose, cargo-deny, govulncheck, gitleaks for the publish check's secret scan, ...) in the root `mise.toml` and gives one task surface. A tool only
-one task needs is pinned on that task (`tools =`), so `mise install` and every CI job skip it: Java for TLC is on `formal`. Each
+one task needs is pinned on that task (`tools =`), so `mise install` skips it: Java for TLC is on `formal`. Each
 language keeps its own build tool. Folder tasks run as `mise run //<folder>:<task>`.
 
 Why: Go, Cargo, pnpm and Xcode already cache and build well, so the repo needs only pinned tools, one way to run
 tasks and affected detection (`tools/affected`). Turborepo and Nx are JavaScript-first; Bazel and Buck2 fight Xcode
-and Tauri. Move to moon (built-in affected runs, remote cache) when CI wall time passes 15 minutes or the repo has
+and Tauri. Move to moon (built-in affected runs, remote cache) when the repo has
 more than about 20 projects: each folder's mise tasks map one to one onto `moon.yml`.
 
 ```sh
 mise install                 # every pinned tool
 mise run gen                 # proto + tokens + component contracts + Swift core bindings; commit the output
-mise run check               # lint, type-check and build every Linux lane
+mise run verify              # the tests your change needs, before you push (ci.md)
+mise run check               # lint, type-check, build and unit-test every Linux lane
 mise run lint                # lint and format checks for every language (lint:fix rewrites)
 mise run //broker:check      # one Go module: shared, project, broker or worker/daemon
 mise run affected            # the lanes your diff touches
@@ -67,15 +68,16 @@ boundary ships with the one that drives it. Their lanes:
 | --- | --- | --- |
 | `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap. A test can speak as a paired machine (`Machine.Raw`) or take the broker's place in front of real daemons with the broker's own CA (`Broker.StandIn`) | `mise run e2e:go` |
 | `apps/pwa/e2e` | Playwright against the built web app on real brokers, at Mac and iPhone widths | `mise run e2e:web` |
-| `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On GitHub's `xcode-27` runners ([apple-runner.md](apple-runner.md)) |
+| `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On GitHub's `xcode-27` runners, once the work is ready ([apple-runner.md](apple-runner.md)) |
 
-Run **only what your change affects**, not the whole suite:
+While you work, run only the tests of what you are changing. `mise run verify` runs the suites the change needs before
+the push ([ci.md](ci.md#before-a-push)):
 
 ```sh
 cd e2e/go && go test -count=1 ./inbox                                          # one feature's Go e2e tests
 cd e2e/go && go test -count=1 -p 1 -run 'TestCapability|TestRetention' ./...  # some tests by name
 pnpm --filter e2e-web exec playwright test tests/inbox.spec.ts --project=phone  # one web spec
-gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         # one Apple test class
+gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         # one Apple test class that failed before
 ```
 
 `E2E_LOGS=1` prints every process log. The tests start their own Postgres from `e2e/compose.yaml`; each Go test creates and
@@ -106,16 +108,16 @@ mise run lint go ts          # the lanes named: go rust ts python proto swift ac
 mise run lint:fix            # rewrite what the tools can fix (formatting and safe lint fixes)
 ```
 
-How it is enforced (GitHub runs the same lint in each lane's check, [ci.md](ci.md)):
+How it is enforced:
 
 - `pre-commit` (`.githooks/pre-commit`): the formatters and the fast linters (Oxlint, Biome, ruff, buf, gofumpt,
   rustfmt) for the languages of the staged files. A second or two.
-- `pre-push` (`.githooks/pre-push`): the structure and docs checks, then the full linters, golangci-lint and
-  clippy included, for the languages the branch changed against `origin/main`.
+- `pre-push` (`.githooks/pre-push`), and `mise run verify` before it: the structure and docs checks, then the full linters, golangci-lint and
+  clippy included, for the languages the branch changed against `origin/main`, then the tests ([ci.md](ci.md#before-a-push)).
 - `mise install` points git at `.githooks` (`mise run hooks` by hand). A lane whose tool is not installed is skipped
   with a warning, and so is the Go lane when golangci-lint was built with an older Go than `shared/go.mod` asks
   for (it cannot load the module); the Swift lane runs on a Mac only (`gh workflow run apple.yml -f lint=true` from anywhere).
-- `ci.yml` runs the lint of every lane a pull request or a push to `main` touches ([ci.md](ci.md)), and `mise run check` includes `mise run lint`.
+- `mise run check` includes `mise run lint`. GitHub lints nothing but the Swift code, in a run of `apple.yml`.
 
 ### Comments
 
@@ -210,25 +212,19 @@ new one (12), since GitHub does not say which version it runs. It goes through `
 
 ## CI
 
-A pull request and a push to `main` run every test layer for the lanes they touch, on GitHub's own runners (free for
-a public repository), and a change to pages alone touches none. A pull request that touches the Apple apps also runs
-`apple.yml` on macOS. [ci.md](ci.md) has the jobs, the lanes, the runner rules and the "what to run before you push"
-table.
+Tests run on the computer the change is made on, before the push, and GitHub runs only what needs a Mac or Windows and
+the release, each started on purpose. [ci.md](ci.md) has the hooks, the lanes, what each one runs and when to start a
+run.
 
-| Workflow | When it runs | Does |
-| --- | --- | --- |
-| `release.yml` | Push to `main` | Cuts the next version when the push changes a part: writes it into `CHANGELOG.md` from `changes/`, tags it and opens its GitHub release, then builds the parts at the tag: the signed images on GHCR (the broker, the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([Releases](#releases), [ci.md](ci.md#what-runs-on-github)) |
-| `testflight.yml` | From `release.yml`, at the tag of each version that changes the app; on dispatch | Signed iPhone build uploaded to TestFlight, on `xcode-27`. It leaves alone a commit Xcode Cloud has uploaded |
-| `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
-| `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; weekly on `main`; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests the change touches on one simulator, on `xcode-27` (the whole suite weekly); dispatch inputs `only`, `full`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
-| `keeper.yml` | A change to the daemon's keeper or what it stands on (macOS and Windows), weekly and on dispatch | The keeper's tests |
-| `desktop.yml` | A change under `apps/pwa/desktop/` (Windows only), weekly and on dispatch (Windows and Linux) | Tauri builds (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
-| `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
+| Workflow | Does |
+| --- | --- |
+| `release.yml` | Cuts one version from everything merged since the last: writes it into `CHANGELOG.md` from `changes/`, tags it and opens its GitHub release, then builds the parts at the tag: the signed images on GHCR, the daemon's binaries, the Mac app's notarized DMG ([Releases](#releases)) |
+| `testflight.yml` | Called by `release.yml` when the app changed: the signed iPhone build, uploaded to TestFlight |
+| `apple.yml` | The Apple apps' lint, unit tests, builds and UI tests ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
+| `native.yml` | The daemon's keeper on macOS and Windows, and the Windows desktop shell |
 
 - Apple jobs run on GitHub's standard `xcode-27` runners, never a larger (billed) one.
 - Docs are updated in every change.
-
-Which lanes a change touches (`tools/affected/affected.sh`, `mise run affected`) is in [ci.md](ci.md#lanes).
 
 ## Releases
 
@@ -238,8 +234,21 @@ written, and a release is the tag `v<version>` with a GitHub release of the same
 parts speak one wire contract and change together: a person asks "what is in 1.3.0" once, and a change under
 `shared/` or `project/` is in the next release like any other.
 
-Nobody cuts a release. Every push to `main` that changes a part is the next version, cut by `release.yml` within
-minutes, so a merged pull request is a version of its own unless several land together.
+A release is started on purpose and carries everything merged since the last one. Merging a pull request releases
+nothing: its change file waits on `main` with the others until the work in flight is in, and then they go out
+together, as one version. A release costs Mac time and an update on every broker and phone, so one for each small
+merge is waste.
+
+```sh
+mise run changelog:next      # what the next version would say
+mise run release --check     # everything below but the start
+mise run release             # from an up-to-date checkout of main
+```
+
+`mise run release` (`tools/release/start.mjs`) prints the version and its lines, runs `mise run verify` over
+everything since the last release (what passed before the pushes is not run again), checks that GitHub's Macs and
+Windows have passed what only they can test ([ci.md](ci.md#one-run-when-the-work-is-ready)), and only then starts
+`release.yml`. `--without-github` releases without those runs, for a fix that cannot wait.
 
 ### Change files
 
@@ -274,30 +283,30 @@ only docs, tests, CI, `tools/`, `e2e/`, the landing page or a `mise.toml` (a fol
 change does alter what ships, its change file makes the version).
 
 `mise run changelog` (`tools/release/changelog.mjs check`) refuses a change file or a `CHANGELOG.md` of any other
-shape; it runs in `ci.yml`, in `mise run check` and in the pre-push hook. `mise run changelog:next` prints the
+shape; it runs in `mise run check` and in the pre-push hook. `mise run changelog:next` prints the
 version and the lines the next release would write.
 
 ### What a release does
 
-`release.yml` runs on every push to `main`, one run at a time:
+`release.yml`, started by `mise run release`, one run at a time:
 
 1. `cut` gathers the files in `changes/` and the commits since the last release that shipped something with no
    file. With neither it stops, and nothing is released. Otherwise it writes `## <version> (<today>)` with their
    lines into `CHANGELOG.md`, deletes the change files, writes the version into `apps/apple/Project.swift`
    (`MARKETING_VERSION`), commits that to `main` as `Release <version>` and tags the commit `v<version>`. The
    commit and the tag are pushed together or not at all; when `main` moved meanwhile it cuts again from the new
-   tip. Its own push starts no workflow, so a release never releases itself.
+   tip.
 2. `notes` opens the GitHub release `v<version>` with that version's lines as its notes.
-3. The other jobs build the parts at the tag ([ci.md](ci.md#what-runs-on-github)): the broker and web images, the
-   daemon's binaries, the Mac app's DMG and the sidecar.
+3. The other jobs build the parts at the tag ([ci.md](ci.md#what-github-still-runs)): the broker and web images, the
+   daemon's binaries and the Mac app's DMG.
 4. `testflight` uploads the iPhone app at that version to TestFlight (`testflight.yml`, at the tag) when the app, the
    core, `proto/`, `design/` or `testflight.yml` changed since the version before. A version that changes none of
    them uploads no build, so the newest build on TestFlight is the newest version that changed the app. It does not
    wait behind the tests: they leave one macOS runner free ([ci.md](ci.md)). The Mac app's DMG is built after it, so
    a release holds one macOS runner at a time.
 
-A job that fails is run again alone with Re-run failed jobs. A release does not wait for `ci.yml`: a pull request
-is checked before it merges, and a version that turns out broken is followed by the fix's version.
+A job that fails is run again alone with Re-run failed jobs. A version that turns out broken is followed by the fix's
+version.
 
 Releasing publishes, and installs nothing: a stack moves when its `.env` names the new `BROKER_VERSION`, and a
 daemon updates once the release is signed with the offline key and put in the broker's downloads
@@ -320,5 +329,6 @@ repo only.
 
 ## Pull requests
 
-Keep docs and tests in the same PR as the behavior they describe ([testing.md](testing.md)). Run the touched lanes'
-checks locally first; GitHub runs every layer. Use GitHub's standard runners only: larger runners are billed.
+One pull request for one piece of work, with its docs and tests ([testing.md](testing.md)). A larger piece is not cut
+into a chain of small pull requests: it is pushed when it is ready and merged once. GitHub shows no checks on it, so
+its text says what `mise run verify` ran, what `E2E=0` left out, and which Mac or Windows run it had.

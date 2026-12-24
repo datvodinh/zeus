@@ -146,7 +146,17 @@ func ensureOpenBao() error {
 		if out, err := exec.Command("docker", "compose", "-f", file, "up", "-d", "--wait", "openbao").CombinedOutput(); err != nil {
 			return fmt.Errorf("start openbao: %w\n%s", err, out)
 		}
-		if out, err := exec.Command("docker", "compose", "-f", file, "up", "openbao-init").CombinedOutput(); err != nil {
+		// A container of its own each time: `up` starts the old one again, with the setup script of the checkout that
+		// made it. One package at a time, since two cannot both initialize a new server.
+		lock, err := os.OpenFile(filepath.Join(os.TempDir(), "e2e-openbao.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = lock.Close() }()
+		if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+			return fmt.Errorf("lock the setup of openbao: %w", err)
+		}
+		if out, err := exec.Command("docker", "compose", "-f", file, "run", "--rm", "-T", "--no-deps", "openbao-init").CombinedOutput(); err != nil {
 			return fmt.Errorf("set openbao up: %w\n%s", err, out)
 		}
 	}
