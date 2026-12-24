@@ -6,10 +6,10 @@
 > light with Add a Machine and the menu bar window. Since 2026-12-14 GitHub's `xcode-27` runners build the apps and
 > run the unit tests and the iPhone UI tests a change touches, and the Mac's pictures run by dispatch (taken for
 > 1.18.0's desk and again on 2026-12-21). The iPad's UI tests ran on 2026-12-24, on the pages of
-> [new-look](../new-look/README.md); the Mac's (`gaps.md`, Tests on the Mac) have not, and spike S3 found no Xcode
+> [new-look](../finished/new-look/README.md); the Mac's (`gaps.md`, Tests on the Mac) have not, and spike S3 found no Xcode
 > Cloud run of them, so M.1 to M.3 are manual checks ([Left open](#left-open)). F.3 (moving to `finished/`) waits for
 > those.
-> The pages and the tests named here were drawn and written anew in [new-look](../new-look/README.md) (2026-12-24); what
+> The pages and the tests named here were drawn and written anew in [new-look](../finished/new-look/README.md) (2026-12-24); what
 > they do stayed, and what no run has checked is in `gaps.md` under the new names.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),

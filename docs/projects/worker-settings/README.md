@@ -3,7 +3,7 @@
 > Status, 2026-12-24: In execution. The owner answered D1 to D16 and approved the spec, the prototype and the plan on
 > 2026-12-23 (G.1 to G.3). P1 (the wire, the broker, the daemon, the passkey on Run Outside the Sandbox) is released
 > in 1.25.0. P2 (the web page), P3 (checkouts, agent desktops) and P4 (Apple) are released; no worker of the server runs them yet (R.2). P5 waits for the remote desktop's viewer.
-> The page is drawn in the new design since [new-look](../new-look/README.md) (2026-12-24): the settings stand under
+> The page is drawn in the new design since [new-look](../finished/new-look/README.md) (2026-12-24): the settings stand under
 > Details on the machine's page, the words say "machine", and P5's row goes in beside them
 > ([apps.md](../../product/apps.md)). What each setting does is unchanged.
 > Scope: `proto/`, `shared/computers`, `broker/` (gateway, fleet), `worker/daemon`, `apps/pwa`, `apps/apple`, `e2e/`;
