@@ -36,6 +36,10 @@ final class DeskTests: AppCase {
         XCTAssertTrue(el("side-inbox").isHittable)
         tap("pane-back")
         see(el("overview"))
+        tap("new-thread")
+        see(el("new-thread-page"))
+        tap("pane-back")
+        see(el("new-thread"))
 
         tap("open-threads")
         gone(el("pane"))
