@@ -83,7 +83,7 @@ jobs:
           New-LocalUser editor-other -Password (ConvertTo-SecureString $pw -AsPlainText -Force) | Out-Null
           Add-LocalGroupMember -Group Users -Member editor-other
           "EDITOR_OTHER_PASSWORD=$pw" >> $env:GITHUB_ENV
-      - run: go test -count=1 -timeout 20m -v -run TestRealEditor ./editor
+      - run: go test -count=4 -timeout 20m -v -run TestRealEditor ./editor
         env:
           REAL_EDITOR: code
         working-directory: worker/daemon

@@ -100,10 +100,29 @@ func TestRealEditor(t *testing.T) {
 		}
 		shows(t, filepath.Join(os.Getenv("ProgramFiles"), "Google", "Chrome", "Application", "chrome.exe"), at+query, want)
 		s.Stop(session)
-		if _, err := dial(pipes[0]); err == nil {
-			t.Errorf("%s still listens after it was stopped", session)
+		gone(t, pipes)
+	}
+}
+
+// gone waits until none of a stopped editor's pipes can be opened: Windows ends a killed process a moment later.
+func gone(t *testing.T, pipes []string) {
+	t.Helper()
+	from := time.Now()
+	for _, p := range pipes {
+		for {
+			c, err := dial(p)
+			if err != nil {
+				break
+			}
+			_ = c.Close()
+			if time.Since(from) > 15*time.Second {
+				out, _ := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-Command", `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'serve-web|server-main' } | Format-List ProcessId,ParentProcessId,CreationDate,CommandLine`).CombinedOutput()
+				t.Fatalf("a stopped editor still listens at %s:\n%s", p, out)
+			}
+			time.Sleep(20 * time.Millisecond)
 		}
 	}
+	t.Logf("the stopped editor's %d pipes were gone after %s", len(pipes), time.Since(from))
 }
 
 // serve joins each connection of a browser to the session's editor, as the broker does, and returns its address.
