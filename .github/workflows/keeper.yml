@@ -9,6 +9,8 @@ on:
       - "worker/daemon/doors/**"
       - "worker/daemon/runenv/**"
       - "worker/daemon/harness/procgroup/**"
+      - "worker/daemon/editor/**"
+      - "worker/daemon/settings/**"
       - "shared/common/toolsock/**"
       - ".github/workflows/keeper.yml"
   push:
@@ -49,7 +51,7 @@ jobs:
         working-directory: shared
       # The rest too when something failed, and what was skipped: a system that nobody has at hand says all that is wrong
       # with it at once.
-      - run: go test -count=1 -timeout 15m -v ./keeper/... ./doors ./runenv ./harness/procgroup
+      - run: go test -count=1 -timeout 15m -v ./keeper/... ./doors ./runenv ./harness/procgroup ./editor ./settings
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
@@ -60,3 +62,28 @@ jobs:
     timeout-minutes: 30
     env: *go
     steps: *steps
+  # VS Code's own server on Windows: it opens for the daemon's user and for no other account of the computer.
+  editor-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: *go
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_key: "{{cache_key_prefix}}-{{platform}}-go-${{ hashFiles('worker/daemon/go.mod') }}"
+      # The archive of the desktop VS Code, whose bin/code.cmd is what a person has on the PATH.
+      - run: |
+          Invoke-WebRequest 'https://update.code.visualstudio.com/latest/win32-x64-archive/stable' -OutFile "$env:RUNNER_TEMP\code.zip"
+          Expand-Archive "$env:RUNNER_TEMP\code.zip" "$env:RUNNER_TEMP\vscode"
+          "$env:RUNNER_TEMP\vscode\bin" >> $env:GITHUB_PATH
+          $pw = 'Aa1-' + [guid]::NewGuid().ToString('N')
+          echo "::add-mask::$pw"
+          New-LocalUser editor-other -Password (ConvertTo-SecureString $pw -AsPlainText -Force) | Out-Null
+          Add-LocalGroupMember -Group Users -Member editor-other
+          "EDITOR_OTHER_PASSWORD=$pw" >> $env:GITHUB_ENV
+      - run: go test -count=4 -timeout 20m -v -run TestRealEditor ./editor
+        env:
+          REAL_EDITOR: code
+        working-directory: worker/daemon

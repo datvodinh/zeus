@@ -19,7 +19,7 @@ import (
 func TestWhatWasChosenLastHolds(t *testing.T) {
 	t.Parallel()
 	if runtime.GOOS == "windows" {
-		t.Skip("no editor there")
+		t.Skip("code-server does not run there")
 	}
 	dir := t.TempDir()
 	rapid.Check(t, func(t *rapid.T) {

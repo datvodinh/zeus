@@ -42,7 +42,6 @@ struct EditorRow: View {
     /// Why there is nothing to choose; nil when there is.
     private func missing(_ row: WorkerSetting.Standing, _ now: String) -> String? {
         if row == .local || row == .locked { return nil }
-        if machine.os == "windows" { return "Not available on Windows" }
         if !machine.settings.editorAddress { return "Not set up on the server" }
         return machine.settings.editors.isEmpty && now == "off" ? "Not installed" : nil
     }

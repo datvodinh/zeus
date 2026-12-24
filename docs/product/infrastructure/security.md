@@ -96,7 +96,7 @@ sequenceDiagram
 | The frame moves the app's page to a look-alike, or another site frames the editor | The frame is sandboxed without top navigation; every answer from the editor's origin says `frame-ancestors <public-url>` (the server's own `X-Frame-Options` and `frame-ancestors` rules are taken off) | `EditorFrame.tsx`, `editor.headers` |
 | Someone else opens your editor | Its address holds a 256-bit random token, given only to the session that asked. Answers carry `Referrer-Policy: no-referrer`. The editor ends when you close it, when you sign out, when its computer goes off or is removed, and after 30 minutes with no request in flight | `editor.Hub` |
 | A broker that is taken over opens a terminal on every computer | It can on a computer that has an editor installed: you turn it on from the app, so a broker can too, without your passkey. It names one of three editors the daemon found and never a command, so it starts nothing you did not install; where none is installed, or the daemon runs with `-lock-settings` or an empty `-editor`, `editor_start` is refused whatever the broker says | `worker/daemon/settings`, `worker/daemon/editor` |
-| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
+| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port (on Windows a named pipe with a random name, which another account that is no administrator cannot open; `keeper.yml` tries it with VS Code's own server); the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
 | One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
 | You edit a file while the agent is in the middle of a turn in the same tree | The daemon writes the workspace with every tree whose agent is running a turn in `files.readonlyInclude`, and rewrites it when a turn starts or ends; the session's `pre-commit` hook refuses a commit there until the turn ends | `worker/daemon/editor` (`writeWorkspace`, `check`) |
 | The editor's git pushes over the coordinator's branch | Its git reads with a token that cannot push, and a push goes through the broker's gate with a permit for the session's threads' own branches, `thread/<id>`; any other ref is refused there. The session's hooks folder (`core.hooksPath`) catches a mistake first: `pre-push` lets a tree push only to its own thread's branch, and the repository's own hooks still run after it | `worker/daemon/editor` (`check`, `hookScript`), `project/forge/permit.go`, `broker/pkg/pushgate` |
@@ -124,7 +124,6 @@ What is left open, each in [gaps.md](../../engineering/gaps.md):
   the gate, so a remote over SSH, or a credential of your own on that computer, pushes wherever it may: the editor's
   user is already the daemon's user. What the broker's gate holds is that no computer has a key of the App's that
   writes.
-- **Not on Windows** (no unix socket for the server there yet).
 
 ## Artifacts' pages
 
