@@ -447,6 +447,14 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Labels (`key=value`, added with Return and removed with the ×). The page asks the broker again every 15 seconds
   for the load. Add Worker has a line for the description; it is set on the worker once you approve it
   ([infrastructure/workers.md](infrastructure/workers.md#what-it-reports)).
+- **A worker's settings** (`features/machines/settings/WorkerSettings.tsx`): the Settings group on a worker's page, in
+  place of its daemon's flags ([infrastructure/workers.md](infrastructure/workers.md#settings)). Editor is a menu of
+  Off and the editors the worker found; on asks for your passkey, and for VS Code says that you accept Microsoft's
+  license. Close Idle Sessions is after 5, 10 or 30 minutes or 1 hour. A row shows what the worker says holds: dots
+  while a change is on its way, "When it is back online" for a worker that is away, "Set on this computer" where a flag
+  holds it, the worker's words when it failed. Editor says "Not installed" or "Not set up on the server" and opens what
+  to run there, and "Not available on Windows". A worker that takes no settings adds "Locked on this computer", and a
+  daemon too old for them shows "After its next update".
 - **Signed in** (`features/machines/MachineSignIns.tsx`): a worker's page lists each agent it has and whether it
   is signed in there (subscription with its account, API key, not signed in, or not known until it runs). Usage
   lists, for each agent, the workers it is signed in on. Nothing of a sign-in is shown, because the broker has none.

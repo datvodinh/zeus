@@ -24,15 +24,16 @@ with its date and a note on what was done, or why its shape changed.
 - [x] P1.4 `worker/daemon/settings`: find the tools, flags first, the lock, the copy in the state folder, the report.
       Tests: T.4, T.8, T.9, T.10.
 - [x] P1.5 The editor and the runner read their value from it; off closes open editors. Tests: T.1, T.2, T.6.
-- [ ] P1.6 Run Outside the Sandbox asks for the passkey, in the broker, on the web and in the Apple apps. Tests: T.3, T.14.
-      2026-12-23: written in all three; the Swift is not compiled yet (this computer has no Xcode), so it waits for
-      `apple.yml`.
+- [x] P1.6 Run Outside the Sandbox asks for the passkey, in the broker, on the web and in the Apple apps. Tests: T.3, T.14.
+      2026-12-24: `apple.yml` compiled the Swift and passed on the pull request; released in 1.25.0.
 - [x] P1.7 Docs of the phase and its `changes/` file.
 
 ## P2: the web page
 
-- [ ] P2.1 `features/machines/settings/`: the group, its states, the sheets. Tests: T.11 to T.13.
-- [ ] P2.2 `docs/product/apps.md` and its `changes/` file.
+- [x] P2.1 `features/machines/settings/`: the group, its states, the sheets. Tests: T.11 to T.13. 2026-12-24: no state
+      for an editor that did not start, since the daemon starts one only when it is opened; "Not available on Windows"
+      added, where the daemon offers no editor.
+- [x] P2.2 `docs/product/apps.md` and its `changes/` file.
 
 ## P3: checkouts and agent desktops
 

@@ -1,17 +1,20 @@
 import { stepped } from "@app/client";
 import { Icon, type IconName, Sheet } from "@app/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /** Asks before a change that confirms with your passkey, sends it, and closes once the broker took it. */
 export function PasskeySheet({
   title,
   icon,
+  note,
   testId,
   send,
   onClose,
 }: {
   title: string;
   icon?: IconName;
+  /** What Continue also says yes to, under the title. */
+  note?: ReactNode;
   testId: string;
   send: () => Promise<unknown>;
   onClose: () => void;
@@ -38,6 +41,7 @@ export function PasskeySheet({
             <Icon name={icon} size="l" />
           </span>
         )}
+        {note && <p className="l2">{note}</p>}
         {err && <p className="err">{err}</p>}
         <button
           type="button"

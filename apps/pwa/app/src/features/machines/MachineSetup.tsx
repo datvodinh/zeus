@@ -1,8 +1,7 @@
 import type { SetupItem } from "@app/protocol";
-import { useEffect } from "react";
 import { CommandBox } from "../../components/form/CommandBox.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
-import { useClient, useLoad } from "../../hooks/useClient.ts";
+import { useMachineRow } from "./useMachineRow.ts";
 
 function Item({ it }: { it: SetupItem }) {
   return (
@@ -16,20 +15,7 @@ function Item({ it }: { it: SetupItem }) {
 
 /** What is left to finish on a computer, gone once the list is empty. Copy only puts a command on the clipboard. */
 export function MachineSetup({ id }: { id: string }) {
-  const c = useClient();
-  const list = useLoad((c) => c.call("machineList", {}, "machines"), [id]);
-  const { reload } = list;
-  useEffect(() => {
-    const stop = c.watch(["fleet"]);
-    const off = c.onChange((stream) => {
-      if (stream === "fleet") reload();
-    });
-    return () => {
-      off();
-      stop();
-    };
-  }, [c, reload]);
-  const items = list.data?.machines.find((m) => m.id === id)?.setup ?? [];
+  const items = useMachineRow(id).m?.setup ?? [];
   if (items.length === 0) return null;
   return (
     <div>
