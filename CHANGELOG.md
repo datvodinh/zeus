@@ -5,6 +5,18 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.28.1 (2026-12-24)
+
+### Everywhere
+
+- A thread that you resolve or pause in the moment its agent says something stays resolved or paused. It could go back
+  to working.
+
+### Daemon
+
+- A thread that you start in the moment its machine comes online starts there at once. It could stay paused with "No
+  computer is online".
+
 ## 1.28.0 (2026-12-24)
 
 ### iPhone, iPad and Mac
