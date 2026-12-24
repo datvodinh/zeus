@@ -140,6 +140,7 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 	}
 	whole := time.Since(from)
 
+	left := shortDir(t) // whatever one that is stopped had in its hands
 	rapid.Check(t, func(rt *rapid.T) {
 		moved := rapid.Bool().Draw(rt, "with saved work")
 		job, a := job(moved)
@@ -148,7 +149,7 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 			after := whole * time.Duration(rapid.IntRange(0, 110).Draw(rt, "after, % of the way")) / 100
 			alone := rapid.Bool().Draw(rt, "its git goes on")
 			cmd := exec.Command(os.Args[0])
-			cmd.Env = append(os.Environ(), makeFolderVar+"="+string(spec))
+			cmd.Env = append(os.Environ(), makeFolderVar+"="+string(spec), "TMPDIR="+left)
 			procgroup.Own(cmd)
 			out, err := cmd.StdoutPipe()
 			if err != nil {
