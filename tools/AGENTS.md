@@ -14,7 +14,7 @@ The repo's own checks and generators, in Node and shell, one pnpm project (`pack
 | `rename/`         | Apply `product.json` across the repo                                                                                       |
 | `publish/`        | Checks before going public (`check.sh`, `gitleaks.toml`) and the Actions history cleanup                                   |
 | `runner/`         | The self-hosted runners' pre-job hook that refuses forks' pull requests, and its installer                                 |
-| `release/`        | The changelog and the version (`changelog.mjs`), the stack's images (`images.sh`), their tests                             |
+| `release/`        | The changelog and version (`changelog.mjs`), a release (`start.mjs`), TestFlight (`testflight.mjs`), images (`images.sh`)  |
 | `stack/`          | Tests of the broker stack's scripts (`deploy/scripts`, `deploy/backup`), with stand-ins                                    |
 | `gen-components/` | Component contracts from `design/components.json`                                                                          |
 | `gen-icons/`      | Project icon maps from `design/icons.json`                                                                                 |

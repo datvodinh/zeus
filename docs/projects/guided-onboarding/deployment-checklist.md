@@ -18,7 +18,7 @@ it is verified, and only after a person confirms it.
       16:51Z); both computers reconnected. R.3's fresh stack and R.4's watched pairing are not done.
 - [ ] R.5 Watch R.4 for 24 hours: computers online stay at the count before; no pairing failure the card did not show.
       Stop if: a paired computer cannot reconnect. Result:
-- [ ] R.6 Apple apps with P2 to P4 to TestFlight (Xcode Cloud, after the merge). After: T.10, T.19, T.22. Confirmed
+- [ ] R.6 Apple apps with P2 to P4 to TestFlight (on the owner's word). After: T.10, T.19, T.22. Confirmed
       by: Verify: onboarding and Add a Machine on an iPhone and the Mac. Rollback: the previous build. Result:
 - [ ] R.7 Web app with P4. After: T.20 to T.24. Confirmed by: Verify: Getting started on a new workspace. Rollback:
       previous web image. Result:
