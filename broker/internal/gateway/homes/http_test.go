@@ -1,6 +1,7 @@
 package homes
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"io"
@@ -17,6 +18,7 @@ import (
 
 // handler is the computer's side of one HTTP request through the tunnel.
 type handler struct {
+	id     string // of its request, req1 when none is given
 	mu     sync.Mutex
 	opened []tunnel.HTTPOpen
 	pieces [][]byte
@@ -41,9 +43,9 @@ func (h *handler) serve(fr *pb.HostFrame) ([]byte, error) {
 			return nil, err
 		}
 		h.opened = append(h.opened, o)
-		return []byte("req1"), nil
+		return []byte(cmp.Or(h.id, "req1")), nil
 	case tunnel.KindHTTPWrite:
-		if fr.Stream != "req1" {
+		if fr.Stream != cmp.Or(h.id, "req1") {
 			return nil, errors.New("a piece for another request")
 		}
 		h.pieces = append(h.pieces, fr.Body)

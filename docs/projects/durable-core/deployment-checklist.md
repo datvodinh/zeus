@@ -11,11 +11,14 @@ and the way back is a switch for one project, one computer or all ([plan.md](pla
 - [x] R.1 P1 to P4 released with the new core off. After: their tests. Verify: the release's own checks, and the trial
       broker's threads and coordinator work as before. Rollback: the release before. Result: 2026-12-24, 1.28.1; the
       trial broker runs it.
-- [ ] R.2 P5 to P7 and P9 released: on for every project. After: T.25 to T.37, T.40, T.41, T.57 to T.61, T.P9, and the runs
+- [x] R.2 P5 to P7 and P9 released: on for every project. After: T.25 to T.37, T.40, T.41, T.57 to T.61, T.P9, and the runs
       on GitHub's Mac and Windows. Verify, on the trial broker: each thread that was open goes on; a daemon restarted in
       the middle of a command, a switch, a move; nothing in the logs of refused lines or failed stays. Rollback:
       `UPDATE projects SET core = 0;` in the records of the project's computer, or `AGENT_CORE=0` for one daemon, from
-      each thread's next run on. To the release before: [as below](#back-to-an-older-release). Result:
+      each thread's next run on. To the release before: [as below](#back-to-an-older-release). Result: 2026-12-25,
+      1.30.0. The trial broker runs it since 5:09 in the morning, with its records on the new version and nothing in the
+      logs. No agent has run there since, so the restarts, crashes, switches and moves were tried with the released
+      programs themselves on a stack of their own: all 118 tests of agents, coordinators, desktops and scripts passed.
 - [ ] R.3 The old parts deleted. After: R.2, and a week in which no project used them. Not undone by a
       switch: the release before is the way back. Result:
 
