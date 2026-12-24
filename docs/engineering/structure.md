@@ -214,26 +214,30 @@ and `deny` lists), and only `broker/internal/server` imports them all.
 
 ```
 App/Sources/
-  App/          App.swift, Root, Nav, ProjectTabs, sign-in; Mac/ holds the Mac window and scenes
-  Features/
-    Thread/     ThreadScreen.swift, ThreadHead.swift, PlanSteps.swift, ThreadInspector.swift, …
-    Chat/  Inbox/  Projects/  Machines/  Schedules/  Agents/  Credentials/
-    Files/  Desktops/  SignIn/  Onboarding/  Settings/  Agenda/
-  Feed/         the transcript Chat and Thread share
-  Common/       shared views that read the client
-  Services/     Passkeys, Push, Dictation, LiveScreens, GlanceWriter
+  App/          App.swift, Root, Nav and the sheets over every page; Phone/ the iPhone's tabs, Desk/ the sidebar,
+                columns, pane and search palette of the Mac and the iPad, Mac/ the Mac's scenes, menu bar item and
+                windows, Commands/ the menus and their keys
+  Features/     one folder a feature, one screen or sheet a file
+    Agenda/  Agents/  Artifacts/  Chat/  Connections/  Desktops/  Files/  GettingStarted/  Git/  Inbox/
+    Machines/  NewProject/  Onboarding/  Overview/  Projects/  Schedules/  Search/  Settings/  Thread/
+  Feed/         the conversation the chat and a thread share: Message/  Calls/  Question/  Box/  Markdown/
+                Actions/  Scroll/  Keyboard/
+  Common/       parts several features use, a folder for each: Agents/  Artifacts/  Bars/  Files/  Form/  …
+  Intents/      the two answers on the Lock Screen, compiled into the widgets too
+  Services/     Passkeys, DeviceKey, Push, Dictation, …; Glances/ feeds the widgets and the Live Activity
+Widgets/Sources/
 Shared/Sources/
-  DesignSystem/ theme, cells, controls, chips, Mochi, text size
-  ClientKit/  Wire/  CoreFFI/  Tokens/  Glance/
+  DesignSystem/ Theme/  Controls/  Rows/  Surfaces/  Pages/
+  Mochi/        Glass: moods, eyes, springs and pictures
+  AppRules/     rules with no view and no core, a folder for each feature; their tests are in Tests/AppRulesTests/
+  ClientKit/  Wire/  CoreFFI/  Tokens/  Components/  Glance/
 ```
 
-Today the screens are in `Features/`, one folder per feature and one screen or sheet per file (`Overview/` is a
-folder of its own beside the ones above). `Kit/` is gone too: the transcript is `Feed/`, the theme and shared views are
-`DesignSystem/`, and its feature pieces went to their features. `DesignSystem` is a target of the `Shared` package
-that depends on `Tokens` only, so the manifest stops it importing `ClientKit`; every type the app uses from it is
-`public`. Shared views that read the client (covers, faces, states, scenes, the toast) are `App/Sources/Common/`.
-The app's frame (`App.swift`, root, navigation, sign-in, and the Mac window in `App/Mac/`) is `App/`, and what talks
-to the system (passkeys, push, dictation, live screens, the widget snapshot) is `Services/`.
+A feature that grows gets folders of its own (`Machines/Page/`, `Projects/Settings/`). `DesignSystem`, `Mochi` and
+`AppRules` are targets of the `Shared` package that do not depend on `ClientKit`, so the manifest stops them importing
+it; every type the app uses from them is `public`. The app itself is one module, where nothing refuses a feature that
+reaches into another: what two features share goes to `Common/`, and a rule that needs no view goes to `AppRules/`
+with a test. What talks to the system (passkeys, push, dictation, what the widgets read) is in `Services/`.
 
 SwiftLint keeps the style: its defaults and a set of opt-in rules (no force unwraps, performance idioms, `Self` in
 static references; `docs/engineering/development.md`, Lint and format), minus the rules that fight this code (short names, long
@@ -245,33 +249,35 @@ SwiftUI bodies, one closure after another), with lines up to 180 characters. `sw
 ```
 apps/pwa/app/src/
   main.tsx
-  app/          App.tsx (gate, shell, routes, sidebar, tab bar), app.css and its parts in styles/
+  app/          App.tsx (gate, first run, shell), Overview.tsx, MachinesPage.tsx, the phone's routes and tabs; mac/
+                the wide window: sidebar, pane, search palette, keys; app.css imports styles/ in cascade order
+                (window/  parts/  pages/)
   features/
-    inbox/      index.ts, InboxScreen.tsx, ApprovalDetail.tsx, MessageDetail.tsx, RuleSheet.tsx, held.ts, words.ts
-    agents/  chat/  credentials/  library/  machines/  onboarding/  projects/
-    schedules/  search/  settings/  thread/  threads/
-  feed/         the transcript chat and thread share, and the question panel
-  components/   app-side parts more than one feature uses: chrome/, form/, thread/, machines/, credentials/, mochi/
-  hooks/        useClient (useView, useLoad), useScreen, useModels, useAuth, useProjects, useNow, useWide, …
-  lib/          router.ts, toast.ts, format.ts, names.ts
-  assets/
+    agents/  artifacts/  chat/  connections/  desktops/  editor/  files/  getting-started/  git/  inbox/
+    machines/  new-project/  onboarding/  projects/  schedules/  settings/  thread/  threads/
+  feed/         the conversation the chat and a thread share: message/  calls/  question/  actions/
+  components/   parts several features use, a folder for each: chrome/  form/  glass/  machines/  repository/  …
+  hooks/        useClient (useView, useLoad), useProjects, useNow, …; chat/  machines/  page/
+  lib/          router.ts, toast.ts, format.ts, later.ts, …; window/ the mode, the text size, the clock, the keys
+  assets/       fonts/  glass/
+  test/         the unit tests' kit: FakeClient, renderScreen, the builders
 apps/pwa/packages/ui/src/
-  components/<group>/<Name>.tsx   one component per file; groups: basics, lists, cards, chat, code,
-                                  inbox, screen, settings. index.ts lists what the package exports
-  styles/*.css, styles/mac/*.css  the board kit in parts; native.css imports them in cascade order
-  lib/cx.ts
+  components/<group>/<Name>.tsx   one component per file; groups: basics, chat, lists, overlays, screen.
+                                  index.ts lists what the package exports
+  styles/*.css                    theme.css holds every color, the others a part each; native.css imports them in
+                                  cascade order
+  lib/                            cx.ts, useDesk.ts, useLeave.ts, onTop.ts
 ```
 
-Both have this shape. A screen, a detail pane and a sheet are each their own file in the feature's folder; words and
-option lists a feature shares go in a small `.ts` file beside them. A new `@app/ui` component is a new file in its
-group plus a line in `components/index.ts`; its classes go in the matching `styles/` part. `@app/ui` is
-presentational and never imports `@app/client` (Oxlint).
+Both have this shape. A screen, a page and a sheet are each their own file in the feature's folder; words a feature
+uses in several places are in its `words.ts`, and a feature that grows gets folders of its own (`files/page/`,
+`machines/settings/`). A new `@app/ui` component is a new file in its group plus a line in `components/index.ts`; its
+classes go in the matching `styles/` part. `@app/ui` is presentational and never imports `@app/client` (Oxlint).
 
 Import rules (Oxlint, `apps/pwa/.oxlintrc.json`):
 
 - A feature never imports another feature or `app/`. What two features share lives in `components/`, `hooks/` or
-  `lib/` (`AddCredentialSheet`, `ApproveGroups`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
-  moved there for that reason).
+  `lib/`, like `ApproveGroups`, `PairCommand` and `RepositoryPicker`.
 - `components/`, `hooks/`, `lib/` and `feed/` never import a feature or `app/`.
 - `app/` uses a feature only through its `index.ts`, which lists what the shell may use.
 
@@ -336,7 +342,7 @@ similar) file anywhere else. Before adding one to an app, check that the app loa
 | A | Web: `@app/ui` per component, `apps/pwa/app` into features, Biome rules on | Done |
 | B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models`, `nodes` (capability nodes) and `forge` (git credentials, pull requests) moved out, `fleet` holds connected computers, pairing and installs. `steps` and `journals` hold what a thread keeps of its steps and of its agent's journal, and `threads` covers, checkpoints and the hub (`threads.Hub`: start, placement, runs, turns, moves, leases; it holds the feature services directly and reaches chat, sessions and the apps through its Host). `sessions` holds the session protocol (agent tools `sessions_*`, messages between threads, New Thread); like `threads` it sits above the features and uses the hub directly. `chat` holds messages (`chat.Messages`: reactions, edits, deletes, forwards, replies, thread tags) and the coordinator's side (`chat.Coordinator`: wake queue, the machine that runs each project's turns, its tools, the agents' tools that reach the chat, the daily brief). `gateway` holds the app socket (`gateway.App`: sessions, request routing, stream subscriptions) and the daemon socket (`gateway.Daemons`: hello, heartbeats, request routing); `fleet.Machines` manages computers for the apps (list, setup code, approve or remove, scope), your chat message and decision answers are in `chat`, thread detail and usage in `threads`. The root (`broker`, about 1,700 lines in 20 files) is the wiring: config, HTTP, housekeeping, settings, phone pushes and the host adapters. In the daemon, `coordinator` (the turns of the coordinators this machine hosts), `update` (self-update from a signed release) and `logins` (sign-ins run on the computer, the sign-ins found on it, model lists) and `desktops` (`desktops.Set`: the sandbox desktops and the real screen, live frames, your input) are their own packages with a Host; `runner` (`runner.Runner`) holds the agent runs: lifecycle (`run.go`), start and working folder (`start.go`), tool socket, asks and computer use (`tools.go`), holding a run for its sign-in (`login.go`), project files, checkpoints and the sandbox. No Go file is over the size limit any more: the broker's sign-in is split by provider (`auth/email.go`, `github.go`, `apple.go`, `stepup.go`) and each fake harness into `scenario.go`, `signin.go`, `turn.go` and `mcp.go`; the daemon root keeps only the wiring. `e2e/go` is one test package per feature with shared helpers in `kit/`; the packages run one after another (`-p 1`), as the single package did |
 | C | Generated names to one rule, one proto file per feature, `client-core` per screen | `client-core` done: `view/` has one file per screen (`chat`, `thread`, `inbox`, `fleet`) and `screens.rs` builds them, `core.rs` holds the folded streams, `lib.rs` only declares and exports. The web tests keep their support code in `apps/pwa/e2e/support/` the screenshot specs in `tests/shots/` and the machine specs in `tests/machines/`. The proto split is done: `proto/protocol/v1/` has one file per feature and every language regenerates from it (Swift into `Shared/Sources/Wire/gen`). The last generated names follow the rule too: `tokens.gen.css`, `Tokens.gen.swift` and `CoreFFI/gen`. Done |
-| D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | `Screens/` is gone: every screen is in `Features/<feature>/`, no screen file over the limit. `Kit/` is gone: `Feed/` and `DesignSystem/` hold it, no file over the limit. `Client` keeps the socket and requests in `Client.swift`, with its types, sign-ins, view models and live screens in `Client*.swift` extensions; the Apple tests have `AppCase.swift` and `PlanShotsTests.swift` out of the two long files. No Apple file is over the limit. `DesignSystem` is a target of `Shared`. `Shell/` is `App/` and `Support/` is `Services/`. SwiftLint checks the hand-written Swift (`apps/apple/.swiftlint.yml`, `mise run //apps/apple:lint`, or `apple.yml` with `-f lint=true`). The code is written with `swift format` (`apps/apple/.swift-format`, `mise run //apps/apple:format`), and the lint task checks that too |
+| D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | `Screens/` is gone: every screen is in `Features/<feature>/`, no screen file over the limit. `Kit/` is gone: `Feed/` and `DesignSystem/` hold it, no file over the limit. `Client` keeps the socket and requests in `Client.swift`, with its types, sign-ins, view models and live screens in `Client*.swift` extensions. No Apple file is over the limit. `DesignSystem` is a target of `Shared`. `Shell/` is `App/` and `Support/` is `Services/`. SwiftLint checks the hand-written Swift (`apps/apple/.swiftlint.yml`, `mise run //apps/apple:lint`, or `apple.yml` with `-f lint=true`). The code is written with `swift format` (`apps/apple/.swift-format`, `mise run //apps/apple:format`), and the lint task checks that too |
 
 A move is its own pull request: `git mv` and splits only, no behavior change, with the docs for the paths it moves and
 a smaller baseline.

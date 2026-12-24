@@ -577,6 +577,11 @@ The Windows and Linux app (`apps/pwa/desktop/src-tauri`, Tauri 2) is the web app
 - On start the Server page asks `start`: a stored broker that answers opens at once; none, or one that does not
   answer, leaves Server with the address filled in and the reason. The window's Broker menu has Use Another Broker,
   which forgets `broker.json` and shows Server.
+- **Windows.** A page that opens in a window of its own (a file, an artifact, a change, a live screen, "Open in a New
+  Tab") gets a second window of the app, with the same session and the page's title. Any other address (a pull
+  request, a link in a message, an editor, an agent's sign-in page) opens in the system's browser, and only `http`,
+  `https` and `mailto` do. Only a window made in code can say where its links open, so the main one is made there too
+  (`"create": false` in `tauri.conf.json`, `src/pages.rs`). Use Another Broker closes the other windows.
 - The Server page runs under the shell's content security policy (`tauri.conf.json`: scripts only from the shell, no
   `eval`, no plugins or frames of its own); the broker's pages run under the headers their server sends.
 
