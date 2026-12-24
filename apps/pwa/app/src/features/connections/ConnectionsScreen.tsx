@@ -32,7 +32,7 @@ export function ConnectionsScreen({ addPress = 0, on }: { addPress?: number; on?
         </div>
       )}
       {loaded && list.length === 0 && (
-        <Nothing words="No connections yet" size={150} testId="connections-empty">
+        <Nothing words="No connections yet" size={wide ? undefined : 150} testId="connections-empty">
           <Button main onClick={() => setOpen(true)} testId="empty-add-connection">
             Add a Connection
           </Button>

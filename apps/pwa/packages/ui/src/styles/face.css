@@ -73,6 +73,11 @@
 [data-desk] .none .t-name {
   margin-top: 14px;
 }
+[data-desk] .at-main > .scroll > .none:only-child {
+  position: absolute;
+  inset: 0 0 40px;
+  padding: 0 24px;
+}
 .center {
   position: absolute;
   inset: 0 24px;

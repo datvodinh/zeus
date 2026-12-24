@@ -56,6 +56,8 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
   const start = <GettingStarted onNewProject={onNewProject} />;
   const r = useMacRoute(path, fallback);
+  const first = useFirst(r.home);
+  const beside = r.pane ? r.home : r.home && paneOf(r.home, first);
   useWindowTitle(r.chat ? projects.find((p) => p.id === r.project)?.name : undefined);
   useEffect(() => {
     if (r.project) setLastProject(r.project);
@@ -108,7 +110,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       data-pane={r.pane ? "open" : undefined}
       data-moving={moving}
       data-side={side}
-      data-tools={r.home ? "" : undefined}
+      data-tools={beside ? "" : undefined}
       data-resizing={dragging}
       style={{ "--pane-w": `${width}px`, "--side-w": `${sideW}px`, "--way": way } as CSSProperties}
       data-testid="mac-window"
@@ -158,7 +160,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
           onDone={(w) => resize(w, true)}
         />
       )}
-      <Inspector place={r} />
+      {beside && <Inspector place={r} to={beside} />}
       {r.over && <PlaceContext.Provider value="main">{r.over}</PlaceContext.Provider>}
       {searching && (
         <Palette
@@ -173,14 +175,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   );
 }
 
-function Inspector({ place }: { place: MacPlace }) {
-  const { home, chat } = place;
-  const first = useFirst(home);
-  if (!home) return null;
+function Inspector({ place, to }: { place: MacPlace; to: string }) {
   const open = !!place.pane;
-  const to = open ? home : paneOf(home, first);
-  if (!to) return null;
-  const label = `${open ? "Hide" : "Show"} ${chat ? "Threads" : "Details"}`;
+  const label = `${open ? "Hide" : "Show"} ${place.chat ? "Threads" : "Details"}`;
   return (
     <button
       type="button"

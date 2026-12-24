@@ -128,11 +128,15 @@ describe("the inspector", () => {
     expect(at("new-schedule")).toBeTruthy();
   });
 
-  test("the Inbox has none, and an empty Machines tab has nothing to show in it", () => {
+  test("the Inbox has none, and an empty Machines tab has nothing to show in it, so no room is kept for its button", () => {
     show("/inbox");
-    expect(screen.queryByTestId("open-threads")).toBeNull();
-    act(() => navigate("/machines"));
-    expect(screen.queryByTestId("open-threads")).toBeNull();
+    for (const path of ["/inbox", "/machines"]) {
+      act(() => navigate(path));
+      expect(screen.queryByTestId("open-threads")).toBeNull();
+      expect(at("mac-window").dataset.tools).toBeUndefined();
+    }
+    act(() => navigate("/p/p1"));
+    expect(at("mac-window").dataset.tools).toBe("");
   });
 
   test("dragging its edge resizes it as you go, and the width is kept for the next window", () => {

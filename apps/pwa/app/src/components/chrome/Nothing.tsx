@@ -19,7 +19,7 @@ export interface NothingProps {
 export function Nothing({ words, look, item, mood = "ready", size, children, testId }: NothingProps) {
   const inside = usePlace() === "embedded";
   const wide = useWideWindow();
-  const own = look ? (wide ? 110 : 128) : inside ? 128 : 200;
+  const own = look ? (wide ? 110 : 128) : inside ? 128 : wide ? 170 : 200;
   const drawn = look ?? clear;
   return (
     <div className="none" data-testid={testId}>
