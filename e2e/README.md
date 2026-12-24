@@ -55,8 +55,10 @@ An agent's screen reaches the apps as frames over the broker's socket, so no med
 
 Fake Claude scenarios: rules match the prompt by substring, first match wins, so put rules for messages before
 `start:` rules (peer and resume prompts quote thread titles). Besides text, tools and MCP calls, a step can sleep
-(`sleep_ms`, cut short by an interrupt, which is how steer is tested), hit the usage limit (`limit`), crash (`fail`) or
-end the turn and then exit (`exit`, a process that closes between turns). Text and MCP arguments take templates: `{{env.x}}`, `{{last.x}}` (the last MCP result) and `{{var.x}}`; each
+(`sleep_ms`, cut short by an interrupt, which is how steer is tested), hit the usage limit (`limit`), end the turn with
+an error (`error`, as when the model's service refuses), crash (`fail`), answer the messages that came meanwhile
+(`reads`), end the turn without a word (`empty`) or end the turn and then exit (`exit`, a process that closes between
+turns). Text and MCP arguments take templates: `{{env.x}}`, `{{last.x}}` (the last MCP result) and `{{var.x}}`; each
 `start_thread` result sets `{{var.thread1}}`, `{{var.thread2}}` and so on, in order. A rule's `capture` keeps the first
 group of each pattern it finds in the prompt as `{{var.name}}`, such as the id of the comment a thread was woken to answer. `E2E_TIME_MARK_SECONDS` (debug
 builds) shortens the gap before the app draws a time mark in the chat. Fake Codex steps use `cmd` and `write`
@@ -75,7 +77,14 @@ do, with only the computer their coordinator runs on (`go/inbox/machines_test.go
 
 A lost connection is tested with a proxy between a computer and the broker (`Machine.Behind`, `go/stack/proxy`):
 `Cut` ends every connection as a restarted router does, `Lose` stops carrying anything and tells neither end, as
-leaving a Wi-Fi does, and both leave the daemon and the broker running (`go/chat/dropped_test.go`).
+leaving a Wi-Fi does, `Mute` loses only what comes back, and all leave the daemon and the broker running
+(`go/chat/dropped_test.go`).
+
+`AGENT_CORE=1` runs a suite with the new core ([durable-core](../docs/projects/durable-core/README.md)): every project
+is one of it. A test passes with both cores. A program is a process of its own there and outlives the daemon, so
+`Machine.PowerCut` ends both. The prompt of a program that goes on holds the talk so far, so a rule for a later message
+stands before those for earlier ones, and a rule for one that goes on matches a word that both cores say (`stopped`).
+`DAEMON_AGENT_LIMITS` in a machine's `ExtraEnv` shortens what an agent waits for, such as `{"Quiet":2000}`.
 
 Capability nodes are real daemons paired with role `capability` and a commands file (`MachineOpts.Commands`, the
 `-commands` flag); their commands run real programs (`sh`, `seq`, `echo`) and read their secret from the daemon's own

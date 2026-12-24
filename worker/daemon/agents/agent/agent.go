@@ -27,8 +27,8 @@ type World interface {
 	Order(o Order)                   // to the keeper of the box; after a Shut comes Lost, whatever the keeper does
 	Call(c Call)                     // of one of our tools, then Answered
 	Ship(after uint64, lines []Line) // to the project side, then Stored
-	Usage(u *pb.Usage)
-	Left(s *State) // the stay is over, and the project side has every line of it
+	Usage(after uint64, u *pb.Usage) // to the project side, between the lines up to one and those that follow
+	Left(s *State)                   // the stay is over, and the project side has every line of it
 }
 
 // Options are what an agent is run with.
@@ -39,6 +39,7 @@ type Options struct {
 	Reads  func(harness string) bool // whether a harness reads in the middle of a turn
 	Room   int                       // how much of a talk a program is told, in characters
 	File   func(talk string) string  // keeps a talk that is longer in a file, and names it
+	Idle   func() int64              // is asked for Limits.Idle whenever an agent may have nothing to do from then on, if set
 }
 
 // ErrBehind: the project side has lines of this stay that this computer does not, as when its disk is an old copy. Only
@@ -78,7 +79,15 @@ type Agent struct {
 func open(d Disk, w World, o *Options) *Agent {
 	a := &Agent{disk: d, world: w, opt: *o, s: NewState(), waits: map[string]bool{}, heard: map[string]bool{}}
 	a.v.Limits = o.Limits
+	a.idle()
 	return a
+}
+
+// idle has the time begin again that the agent has had nothing to do.
+func (a *Agent) idle() {
+	if a.v.Idle = 0; a.opt.Idle != nil {
+		a.v.Limits.Idle = a.opt.Idle()
+	}
 }
 
 // Load goes on with the stay that the journal is in. Nothing is done before Found or Lost says what is left of its box.
@@ -203,6 +212,7 @@ func (a *Agent) Tick(ms int64) error {
 	a.v.Cut += ms
 	a.v.Gone += ms
 	a.v.Idle += ms
+	a.v.Here += ms
 	return a.settle()
 }
 
@@ -219,12 +229,13 @@ func (a *Agent) Online() error {
 // Offline says that the connection is gone.
 func (a *Agent) Offline() { a.online = false }
 
-// Stored says that the project side has the journal up to a line. That can be less than before: what holds its records
-// now may be a copy that is behind.
+// Stored says that the project side has the journal up to a line, and that what waited there was taken. It can have less
+// than before: what holds its records now may be a copy that is behind.
 func (a *Agent) Stored(n uint64) error {
+	a.v.Word = true
 	switch {
 	case a.err != nil || n == a.stored:
-		return a.err
+		return a.settle()
 	case n > a.s.N:
 		a.err = ErrBehind
 		return a.err

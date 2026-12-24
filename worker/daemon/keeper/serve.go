@@ -71,7 +71,7 @@ func (k *keeper) newest(e *ear) bool {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	before := k.ear
-	if before != nil && before.n > e.n {
+	if k.deaf || before != nil && before.n > e.n {
 		return false
 	}
 	if k.ear = e; before != nil {

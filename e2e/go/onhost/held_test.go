@@ -17,7 +17,7 @@ const workerHeld = `{"rules":[
 
 // T3.1: a message for a run whose computer is away is held in the records of the computer that holds the project.
 // That computer's daemon restarts (and its project side with it) while the message waits; when the run's computer
-// is back, its run is found gone and the thread starts again with the message.
+// is back after a power cut, its run is found gone and the thread starts again with the message.
 func TestAHeldMessageSurvivesARestart(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{MoveAfter: 10 * time.Minute})
 	_, app := b.Owner()
@@ -29,15 +29,16 @@ func TestAHeldMessageSurvivesARestart(t *testing.T) {
 	ts := "thread:" + th.Id
 	stack.Eventually(t, 30*time.Second, "the run waits", func() bool { return slices.Contains(app.Text(ts), "Waiting.") })
 
-	worker.Proc.Kill()
+	worker.PowerCut()
 	stack.Eventually(t, 20*time.Second, "alpha is away", func() bool { return !machine(t, app, "alpha").Online })
 	// The computer that holds the project hears it from the broker's next mirror, a heartbeat later.
 	time.Sleep(3 * time.Second)
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "the held words"}})
 	schema := host.RecordsSchema()
-	stack.Eventually(t, 10*time.Second, "the message held in the records", func() bool {
-		return b.Strings(`SELECT count(*)::text FROM ` + schema + `.held_inputs`)[0] == "1"
-	})
+	held := func() string {
+		return b.Strings(`SELECT ((SELECT count(*) FROM ` + schema + `.held_inputs) + (SELECT count(*) FROM ` + schema + `.agent_mail))::text`)[0]
+	}
+	stack.Eventually(t, 10*time.Second, "the message held in the records", func() bool { return held() == "1" })
 
 	// While the computer says hello again the list may not have the project yet.
 	state := func() string {
@@ -56,7 +57,7 @@ func TestAHeldMessageSurvivesARestart(t *testing.T) {
 	stack.Eventually(t, 60*time.Second, "the agent got the held message", func() bool {
 		return slices.Contains(app.Text(ts), "Got the held words.")
 	})
-	if n := b.Strings(`SELECT count(*)::text FROM ` + schema + `.held_inputs`)[0]; n != "0" {
+	if n := held(); n != "0" {
 		t.Fatalf("%s messages still held after the agent got it", n)
 	}
 	time.Sleep(3 * time.Second)

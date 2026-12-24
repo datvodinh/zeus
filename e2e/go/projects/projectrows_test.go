@@ -92,10 +92,9 @@ func TestProjectsAreAChatList(t *testing.T) {
 
 	// A question counts on the row; its words stand in the Inbox and the chat, and the row keeps the last message.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: docs.Id, Text: "pick one"}})
-	q := waitRow(t, app, docs.Id, "the question on the row", func(p *pb.Project) bool { return p.OpenQuestions == 1 })
-	if q.LastMessage.GetText() != "pick one" || q.LastMessage.From != "user" {
-		t.Fatalf("question row %+v", q.LastMessage)
-	}
+	waitRow(t, app, docs.Id, "the question on the row", func(p *pb.Project) bool {
+		return p.OpenQuestions == 1 && p.LastMessage.GetFrom() == "user" && p.LastMessage.GetText() == "pick one"
+	})
 
 	// Pinned rows come first; archived ones leave the list and are listed on their own.
 	app.Do(&pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: billing.Id, Pinned: new(true)}})

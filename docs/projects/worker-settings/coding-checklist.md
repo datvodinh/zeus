@@ -56,6 +56,6 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: the list at the end of the plan.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [x] F.1 Current-state pages updated: the list at the end of the plan.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap.
 - [ ] F.3 Moved to `finished/`, row added.

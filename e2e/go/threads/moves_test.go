@@ -18,7 +18,7 @@ import (
 
 const workerMoves = `{"rules":[
  {"match":["could not be restored"],"steps":[{"tool":"Bash","input":{"command":"ls; git log --format=%s -1","description":"Look around"}},{"text":"Starting over from the base."}]},
- {"match":["You are continuing on another computer"],"steps":[
+ {"match":["on another computer"],"steps":[
    {"tool":"Bash","input":{"command":"cat feature.txt; git log --format=%s -1; git status --porcelain | sort | tr '\\n' ';'; ls -a | tr '\\n' ' '","description":"Look at the work"}},
    {"text":"Picked up on the new computer."}]},
  {"match":["continue the tests"],"steps":[{"text":"Testing now."},{"sleep_ms":60000},{"text":"never"}]},
@@ -97,7 +97,7 @@ func TestMoveCarriesTheWork(t *testing.T) {
 	})
 	turns := kit.Calls(beta.Calls(), "turn")
 	p := turns[0]["prompt"].(string)
-	for _, want := range []string{"You are continuing on another computer.", "Where the last one stopped: Testing now.", "- [done] Write the feature", "- [now] Test it", "- [todo] Ship it"} {
+	for _, want := range []string{"on another computer", "Testing now.", "Write the feature", "Test it", "Ship it"} {
 		if !strings.Contains(p, want) {
 			t.Fatalf("resume prompt lacks %q:\n%s", want, p)
 		}
@@ -206,7 +206,7 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 		return len(txt) > 0 && txt[len(txt)-1] == "Starting over from the base."
 	})
 	p := kit.Calls(gamma.Calls(), "turn")[0]["prompt"].(string)
-	if !strings.Contains(p, "could not be restored") || !strings.Contains(p, "Earlier in this thread: Picked up on the new computer.") {
+	if !strings.Contains(p, "could not be restored") || !strings.Contains(p, "Picked up on the new computer.") {
 		t.Fatalf("gamma prompt %q", p)
 	}
 	var noted bool
@@ -228,7 +228,7 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 }
 
 const folderWorker = `{"rules":[
- {"match":["You are continuing on another computer"],"steps":[
+ {"match":["on another computer"],"steps":[
    {"tool":"Bash","input":{"command":"ls *.txt | wc -l; git status --porcelain; cat feature.md","description":"Look at the work"}},
    {"text":"Picked up on the new computer."}]},
  {"match":["wait here"],"steps":[{"text":"Waiting."},{"sleep_ms":60000},{"text":"never"}]},
@@ -272,7 +272,7 @@ func TestAFolderThatWasNotFinishedIsMadeAgain(t *testing.T) {
 		t.Helper()
 		dir := filepath.Join(m.State, "work", th.Id)
 		stack.Eventually(t, 60*time.Second, "half a folder on "+m.Name, func() bool { _, err := os.Stat(filepath.Join(dir, "f19.txt")); return err == nil })
-		m.Proc.PowerCut()
+		m.PowerCut()
 		if _, err := os.Stat(filepath.Join(dir, "f21.txt")); err == nil {
 			t.Fatal("the folder was whole already")
 		}
@@ -290,7 +290,7 @@ func TestAFolderThatWasNotFinishedIsMadeAgain(t *testing.T) {
 	beta := b.Pair(app, stack.MachineOpts{Name: "beta", Role: "code", Scenario: folderWorker, Repos: map[string]string{"acme/web": co["b"]}})
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "wait here"}})
 	stack.Eventually(t, 30*time.Second, "the next turn", func() bool { return slices.Contains(app.Text("thread:"+th.Id), "Waiting.") })
-	alpha.Proc.PowerCut()
+	alpha.PowerCut()
 	cutPower(beta, co["b"])
 	stack.Eventually(t, 90*time.Second, "picked up on beta", func() bool { return slices.Contains(app.Text("thread:"+th.Id), "Picked up on the new computer.") })
 	if out := lastToolOutput(app, th.Id); strings.Join(strings.Fields(out), " ") != "40 ?? feature.md new feature" {

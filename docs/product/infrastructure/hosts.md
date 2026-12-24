@@ -107,8 +107,9 @@ computer you removed is not waited for. Until its project's computer is back, su
 project's rules are refused and its events wait in the daemon's spool. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
 The coordinator turns a heartbeat lists go the same way: each computer hears of those of its own projects, and of the
-ones nobody is found for now. What such a turn sends is `unavailable` while its project's computer may only be away,
-so the turn's computer keeps it and tries again, and `not_found` once no computer holds the wake.
+ones nobody is found for now. What a run or such a turn sends is `unavailable`, with reason `away`, while its project's
+computer may only be away, so that its own computer keeps it and tries again, and `not_found` once no computer holds
+the run or the wake.
 
 Not built for a project kept on a computer ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)):
 one say across places on which agent has a computer's real screen, one count of a subscription's running threads

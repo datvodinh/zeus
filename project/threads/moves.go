@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"example.com/app/project/journals"
 	"example.com/app/shared/common/wire"
-
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
@@ -25,8 +25,19 @@ func (s *Hub) Restart(ctx context.Context, id, from string) error {
 	if t.State != from {
 		return bad("the thread is not %s", from)
 	}
-	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+	run, none := s.q.ActiveRunForThread(ctx, t.ID)
+	if none == nil && run.Core != durable {
 		return nil
+	}
+	if none == nil {
+		// Its agent is still there: it goes on with what it left open.
+		s.SetTurn(ctx, t.ID, "working", true)
+		return s.tell(ctx, run, t, &pb.AgentItem{Do: journals.GoOn})
+	}
+	if s.mailed(ctx, t) {
+		if err := s.tell(ctx, run, t, &pb.AgentItem{Do: journals.GoOn}); err != nil {
+			return err
+		}
 	}
 	s.SetState(ctx, t.ID, "working", "", "")
 	t, _ = s.q.GetThread(ctx, t.ID)
@@ -94,7 +105,7 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	summary := s.LastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
 	held := s.takeHeld(ctx, r.ID)
-	if !t.InTurn && len(held) == 0 {
+	if !t.InTurn && len(held) == 0 && !s.waits(ctx, r) {
 		// Between turns there is nothing to carry on with now: the run closes, and the next message starts the thread
 		// on another computer from its last checkpoint.
 		if r2, err := s.SetRunState(ctx, r.ID, "finished"); err == nil {

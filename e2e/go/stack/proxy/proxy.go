@@ -15,10 +15,11 @@ type Proxy struct {
 	lines map[*line]bool
 }
 
-// line is one connection through the proxy; held says it carries nothing any more, and neither end is told.
+// line is one connection through the proxy; held says it carries nothing any more, and neither end is told, and mute
+// the same of what comes back.
 type line struct {
-	down, up net.Conn
-	held     chan struct{}
+	down, up   net.Conn
+	held, mute chan struct{}
 }
 
 // Start passes what connects to port on to target, both on this computer.
@@ -42,23 +43,23 @@ func Start(t testing.TB, port, target int) *Proxy {
 				_ = down.Close()
 				continue
 			}
-			ln := &line{down: down, up: up, held: make(chan struct{})}
+			ln := &line{down: down, up: up, held: make(chan struct{}), mute: make(chan struct{})}
 			p.mu.Lock()
 			p.lines[ln] = true
 			p.mu.Unlock()
-			go p.carry(ln, down, up)
-			go p.carry(ln, up, down)
+			go p.carry(ln, down, up, ln.held)
+			go p.carry(ln, up, down, ln.mute)
 		}
 	}()
 	return p
 }
 
-func (p *Proxy) carry(ln *line, from, to net.Conn) {
+func (p *Proxy) carry(ln *line, from, to net.Conn, until chan struct{}) {
 	buf := make([]byte, 32<<10)
 	for {
 		n, err := from.Read(buf)
 		select {
-		case <-ln.held:
+		case <-until:
 			_, _ = io.Copy(io.Discard, from)
 			return
 		default:
@@ -96,7 +97,25 @@ func (p *Proxy) Lose() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for ln := range p.lines {
-		close(ln.held)
+		stop(ln.held)
+		stop(ln.mute)
 		delete(p.lines, ln)
+	}
+}
+
+// Mute loses what comes back on every connection there is: what the computer says arrives, and it hears no answer.
+func (p *Proxy) Mute() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for ln := range p.lines {
+		stop(ln.mute)
+	}
+}
+
+func stop(c chan struct{}) {
+	select {
+	case <-c:
+	default:
+		close(c)
 	}
 }

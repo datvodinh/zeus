@@ -16,10 +16,10 @@ import (
 )
 
 const workerCodex = `{"rules":[
- {"match":["push it"],"steps":[{"cmd":"git push origin main"},{"text":"The push was refused."}]},
- {"match":["wait long"],"steps":[{"text":"Waiting."},{"sleep_ms":20000},{"text":"Never said."}]},
- {"match":["say hi"],"steps":[{"text":"Hi after the steer."}]},
  {"match":["again"],"steps":[{"text":"Back in the same session."}]},
+ {"match":["say hi"],"steps":[{"text":"Hi after the steer."}]},
+ {"match":["wait long"],"steps":[{"text":"Waiting."},{"sleep_ms":20000},{"text":"Never said."}]},
+ {"match":["push it"],"steps":[{"cmd":"git push origin main"},{"text":"The push was refused."}]},
  {"match":["start: openai"],"steps":[
    {"todo":[{"content":"Build it","status":"in_progress"},{"content":"Write notes","status":"pending"}]},
    {"think":"Plan the build."},
@@ -218,7 +218,7 @@ func TestCodexSignInAndThread(t *testing.T) {
 }
 
 const workerCodexLimit = `{"rules":[
- {"match":["Continue where you stopped"],"steps":[{"usage":0.2},{"text":"Finished on the key."}]},
+ {"match":["stopped"],"steps":[{"usage":0.2},{"text":"Finished on the key."}]},
  {"match":["start: openai limit"],"steps":[{"text":"Starting."},{"limit":true}]}
 ]}`
 

@@ -4,7 +4,16 @@ import Foundation
 /// request, schedules that ran, connections, and machines that are on, off and waiting to be let in.
 @MainActor
 extension Broker {
-    private static func list(_ key: String) -> [JSON] { WorldScripts.data[key] as? [JSON] ?? [] }
+    nonisolated private static func list(_ key: String) -> [JSON] { WorldScripts.data[key] as? [JSON] ?? [] }
+
+    nonisolated private static func pullRequest() -> JSON { (WorldScripts.data["pull"] as? JSON)?["pull"] as? JSON ?? [:] }
+
+    nonisolated private static func schedule(_ i: Int, in projects: [String]) -> JSON {
+        var schedule = list("schedules")[i]
+        let of = schedule.removeValue(forKey: "in") as? Int ?? 0
+        schedule.merge(["project": projects[of], "tz": TimeZone.current.identifier, "timeoutS": 600, "notify": "on_failure"]) { old, _ in old }
+        return schedule
+    }
 
     func world() async throws {
         var settings = try await settings()
@@ -32,7 +41,7 @@ extension Broker {
             try await chat(projects[0], say["text"] as? String ?? "")
             try await Task.sleep(for: .seconds(say["wait"] as? Int ?? 4))
         }
-        if let made = WorldScripts.data["pull"] as? JSON, let id = made["id"] as? String, let what = made["pull"] as? JSON { try? await pull(id, what) }
+        try? await pull("acme/web#1", Self.pullRequest())
         try await chat(projects[1], "Which account pays?")
         try await chat(projects[2], "Morning. What is new?")
         try await schedules(projects)
@@ -53,11 +62,10 @@ extension Broker {
 
     private func schedules(_ projects: [String]) async throws {
         var scripts: [String] = []
-        for var schedule in Self.list("schedules") {
-            let of = schedule.removeValue(forKey: "in") as? Int ?? 0
-            schedule.merge(["project": projects[of], "tz": TimeZone.current.identifier, "timeoutS": 600, "notify": "on_failure"]) { old, _ in old }
-            let made = try? await self.do(["scheduleSet": ["schedule": schedule]])
-            if schedule["kind"] as? String == "script", let id = (made?["schedule"] as? JSON)?["id"] as? String { scripts.append(id) }
+        for i in Self.list("schedules").indices {
+            let made = try? await self.do(["scheduleSet": ["schedule": Self.schedule(i, in: projects)]])
+            let kept = made?["schedule"] as? JSON
+            if kept?["kind"] as? String == "script", let id = kept?["id"] as? String { scripts.append(id) }
         }
         for _ in 0..<3 {
             for id in scripts {
@@ -70,10 +78,12 @@ extension Broker {
     private func connections() async throws {
         for c in Self.list("connections") {
             let name = c["name"] as? String ?? ""
+            let host = c["host"] as? String ?? ""
+            let about = c["about"] as? String ?? ""
             let key = name.replacingOccurrences(of: "-", with: "_").uppercased() + "_KEY"
             _ = try? await self.do([
                 "credentialSet": [
-                    "kind": "connection", "name": name, "hosts": [c["host"] ?? ""], "description": c["about"] ?? "",
+                    "kind": "connection", "name": name, "hosts": [host], "description": about,
                     "values": [["key": key, "value": "e2e-not-a-secret-0001"]]
                 ]
             ])

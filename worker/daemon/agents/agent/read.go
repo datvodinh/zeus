@@ -201,9 +201,12 @@ func (s *State) arrive(l *Line) {
 	if l.Harness != s.Harness {
 		s.Cuts = 0
 	}
+	if l.Stay != s.Stay {
+		s.Programs = 0 // one that begins again, on a computer that lost its journal, has none of its programs twice
+	}
 	s.Stay, s.Computer, s.Harness, s.Model = l.Stay, l.Computer, l.Harness, l.Model
 	s.Left, s.Rest, s.Limited = "", false, false
-	s.Programs, s.Blanks, s.Program, s.Marks, s.Box, s.Rec = 0, 0, Program{}, nil, "", 0
+	s.Blanks, s.Program, s.Marks, s.Box, s.Rec = 0, Program{}, nil, "", 0
 	if l.Fresh {
 		for k := range s.Sessions {
 			if strings.HasPrefix(k, s.at("")) {

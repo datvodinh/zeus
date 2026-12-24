@@ -72,11 +72,12 @@ type batch struct {
 	rows  []byte
 }
 
-func export(t *testing.T, pool *pgxpool.Pool, project string) []batch {
+// export is all that a project's records have of p1.
+func export(t *testing.T, pool *pgxpool.Pool) []batch {
 	t.Helper()
 	var out []batch
 	err := inTx(t, pool, func(tx pgx.Tx) error {
-		return Export(context.Background(), tx, project, func(table string, rows []byte) error {
+		return Export(context.Background(), tx, "p1", func(table string, rows []byte) error {
 			out = append(out, batch{table, slices.Clone(rows)})
 			return nil
 		})
@@ -97,7 +98,7 @@ func TestExportSplitsLargeTablesIntoPieces(t *testing.T) {
 	exec(t, pool, `INSERT INTO threads (id, project_id, title, goal, state, created_at) VALUES ('huge', 'p1', 't', $1, 'done', now() + interval '1 minute')`, strings.Repeat("y", 2*Piece))
 	var ids []string
 	pieces := 0
-	for _, b := range export(t, pool, "p1") {
+	for _, b := range export(t, pool) {
 		if b.table != "threads" {
 			continue
 		}

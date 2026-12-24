@@ -47,17 +47,17 @@ func TestSignInOfAHarnessThatRunsOnAKeyNeedsTheKey(t *testing.T) {
 	for _, c := range cases {
 		p := d.Open(assigned("r-"+c.harness, c.harness), Stream{})
 		env := map[string]string{}
-		if _, err := p.signIn(t.Context(), env, ""); err == nil || err.Error() != c.want {
+		if _, err := p.signIn(t.Context(), env, p.a.Run.Model, ""); err == nil || err.Error() != c.want {
 			t.Errorf("%s without a key: %v", c.harness, err)
 		}
 		t.Setenv(c.variable, "a-key-of-this-computer")
-		if _, err := p.signIn(t.Context(), env, ""); err != nil || env[c.variable] != "a-key-of-this-computer" || p.Login() != "api_key" {
+		if _, err := p.signIn(t.Context(), env, p.a.Run.Model, ""); err != nil || env[c.variable] != "a-key-of-this-computer" || p.Login() != "api_key" {
 			t.Errorf("%s with a key: %v, env %v, login %q", c.harness, err, env, p.Login())
 		}
 		t.Setenv(c.variable, "")
 	}
 	t.Setenv("GEMINI_API_KEY", "a-key-of-this-computer")
-	home, err := d.Open(assigned("r-g", "gemini-cli"), Stream{}).signIn(t.Context(), map[string]string{}, "")
+	home, err := d.Open(assigned("r-g", "gemini-cli"), Stream{}).signIn(t.Context(), map[string]string{}, "", "")
 	if err != nil || home != filepath.Join(d.cfg.Dir, "homes", "gemini-cli") {
 		t.Errorf("gemini's home = %q, %v", home, err)
 	}
@@ -87,7 +87,7 @@ func TestOpenCodeRunsOnTheKeyOfItsModelsProvider(t *testing.T) {
 			a.Run.Model = c.model
 			p := d.Open(a, Stream{})
 			env := map[string]string{}
-			home, err := p.signIn(t.Context(), env, "")
+			home, err := p.signIn(t.Context(), env, p.a.Run.Model, "")
 			if (err == nil) != (c.wantErr == "") || (err != nil && err.Error() != c.wantErr) {
 				t.Fatalf("signIn = %v, want %q", err, c.wantErr)
 			}
@@ -115,11 +115,11 @@ func TestAnOpenAIModelOnOpenCodeFallsBackToTheKeyOnceTheSignInIsKnownNotToWork(t
 	a.Run.Model = "openai/gpt-x"
 	p := d.Open(a, Stream{})
 	env := map[string]string{}
-	if err := p.openCodeSignIn(t.Context(), env); err == nil || err.Error() != "No openai key on this machine: set OPENAI_API_KEY in the daemon's environment" {
+	if err := p.openCodeSignIn(t.Context(), env, p.a.Run.Model); err == nil || err.Error() != "No openai key on this machine: set OPENAI_API_KEY in the daemon's environment" {
 		t.Fatalf("with no key: %v", err)
 	}
 	t.Setenv("OPENAI_API_KEY", "sk-openai-1")
-	if err := p.openCodeSignIn(t.Context(), env); err != nil || env["OPENAI_API_KEY"] != "sk-openai-1" {
+	if err := p.openCodeSignIn(t.Context(), env, p.a.Run.Model); err != nil || env["OPENAI_API_KEY"] != "sk-openai-1" {
 		t.Fatalf("with the key: %v, env %v", err, env)
 	}
 }

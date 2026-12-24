@@ -2,19 +2,20 @@ import Foundation
 
 /// The pictures' workspace: what it holds, and what the fake coordinator and the fake agents in it say and do. The Mac's
 /// pictures read the same text (`e2e/apple/mac/broker.py`).
-@MainActor
 enum WorldScripts {
-    /// The workspace, each `"@name"` in it replaced by that text's lines.
-    static let data: JSON = {
+    /// The workspace, each `"@name"` in it replaced by that text's lines. Read anew each time, so a part can be sent.
+    static var data: JSON { json(whole) }
+
+    private static let whole: String = {
         var whole = world
         for (name, lines) in json(world)["texts"] as? [String: [String]] ?? [:] {
             whole = whole.replacingOccurrences(of: "\"@\(name)\"", with: text([lines.joined(separator: "\n")]).dropFirst().dropLast())
         }
-        return json(whole)
+        return whole
     }()
 
     static var coordinator: String { text(["rules": rules(data["coordinator"])]) }
-    static var worker: String { text(["rules": rules(json(ArtifactKindScenarios.worker)["rules"]) + rules(data["worker"])]) }
+    @MainActor static var worker: String { text(["rules": rules(json(ArtifactKindScenarios.worker)["rules"]) + rules(data["worker"])]) }
 
     private static func rules(_ list: Any?) -> [Any] { list as? [Any] ?? [] }
 

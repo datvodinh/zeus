@@ -37,10 +37,16 @@ type Step struct {
 	ChunkMs int    `json:"chunk_ms,omitempty"`
 	Limit   bool   `json:"limit,omitempty"`
 	Fail    string `json:"fail,omitempty"`
+	// Error ends the turn with this error, as when the model's service refuses. Fail ends the process too.
+	Error string `json:"error,omitempty"`
 	// Usage sends a rate_limit_event with this utilization.
 	Usage float64 `json:"usage,omitempty"`
 	// Exit ends the turn and then the process (a crash or timeout between turns).
 	Exit bool `json:"exit,omitempty"`
+	// Reads takes the messages that came in the middle of the turn, as the CLI does between two steps.
+	Reads bool `json:"reads,omitempty"`
+	// Empty ends the turn without a word: the model gave nothing.
+	Empty bool `json:"empty,omitempty"`
 }
 
 var tmpl = regexp.MustCompile(`\{\{(env|last|var)\.([a-zA-Z0-9_]+)\}\}`)

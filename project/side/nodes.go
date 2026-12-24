@@ -67,7 +67,7 @@ func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, nod
 	if _, err := h.s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID)); err == nil {
 		return false, h.s.Inbox.RefuseUnattended(ctx, t, node.Name+" "+call).GetReason()
 	}
-	dec, err := h.s.Inbox.Wait(ctx, r.ID, t, ap, pattern)
+	dec, err := h.s.Inbox.Wait(ctx, r.ID, "", t, ap, pattern)
 	if err != nil {
 		return false, err.Error()
 	}

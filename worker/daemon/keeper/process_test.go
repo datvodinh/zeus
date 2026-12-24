@@ -21,6 +21,7 @@ import (
 	"example.com/app/shared/common/ids"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/doors"
+	"example.com/app/worker/daemon/harness/harnesstest"
 	"example.com/app/worker/daemon/keeper/apart"
 )
 
@@ -29,7 +30,7 @@ func TestMain(m *testing.M) {
 	var err error
 	switch args := os.Args[1:]; {
 	case len(args) == 2 && args[0] == "keep":
-		err = Keep(context.Background(), args[1], one(fake{process: true}), slog.New(slog.NewTextHandler(os.Stderr, nil)))
+		err = Keep(context.Background(), args[1], one(fake{Process: roleVar + "=program"}), slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	case len(args) == 3 && args[0] == "daemon":
 		err = beDaemon(args[1], args[2])
 	case len(args) == 3 && args[0] == "orders":
@@ -40,9 +41,7 @@ func TestMain(m *testing.M) {
 			time.Sleep(20 * time.Millisecond)
 		}
 	case os.Getenv(roleVar) == "program":
-		a := newAct(os.Stdin, os.Stdout, os.Getenv("DAEMON_SOCK"))
-		a.starts = starts
-		err = a.run()
+		err = harnesstest.Main(starts)
 	default:
 		os.Exit(m.Run())
 	}
@@ -57,11 +56,16 @@ func stat(dir, name string) error {
 	return err
 }
 
-// trace has a file in dir locked until this process ends.
+// trace has a file in dir locked until this process ends. Whoever counts them has it locked for a moment too.
 func trace(dir string) error {
-	f, err := apart.Lock(filepath.Join(dir, "pid-"+strconv.Itoa(os.Getpid())))
-	traces = append(traces, f)
-	return err
+	for {
+		f, err := apart.Lock(filepath.Join(dir, "pid-"+strconv.Itoa(os.Getpid())))
+		if f != nil || err != nil {
+			traces = append(traces, f)
+			return err
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
 
 var traces []*os.File
@@ -254,7 +258,7 @@ func TestWhatHoldsTheOutputEndsToo(t *testing.T) {
 // other could use: a jail has no way out any more.
 func TestWhatEndsWithItsProgram(t *testing.T) {
 	t.Parallel()
-	started := &proc{}
+	started := stubbornProc{}
 	for what, c := range map[string]struct {
 		p    program
 		want bool

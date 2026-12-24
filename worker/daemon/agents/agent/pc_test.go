@@ -274,7 +274,7 @@ func (c *pc) Ship(after uint64, lines []Line) {
 	c.there(func() { c.w.side.lines(c, stay, after, lines) })
 }
 
-func (c *pc) Usage(*pb.Usage) {}
+func (c *pc) Usage(uint64, *pb.Usage) {}
 
 func (c *pc) Left(s *State) {
 	stay, left, why := s.Stay, s.Left, s.Reason
@@ -299,19 +299,19 @@ func (c *pc) assigned(stay *Stay, has uint64, mail []Item) {
 		return
 	}
 	c.a, c.wants = nil, 0
-	after, err := Common(c.disk, has)
-	if err != nil {
-		c.w.fail("common: %v", err)
-	}
 	c.there(func() {
-		theirs := slices.Clone(c.w.side.log[after:])
+		theirs := slices.Clone(c.w.side.log)
 		c.back(func() {
 			if c.a != nil || c.w.side.latest != stay.ID {
 				return
 			}
-			c.w.say("%s: stay %s begins, with %s, after line %d", c.name, stay.ID, stay.Harness, after)
+			c.w.say("%s: stay %s begins, with %s, after line %d", c.name, stay.ID, stay.Harness, has)
 			own := slices.Clone(c.disk.lines)
-			a, err := Begin(c.disk, c, c.options(), stay, after, theirs, mail...)
+			p, err := past(c.disk, theirs)
+			if err != nil {
+				c.w.fail("the past: %v", err)
+			}
+			a, err := Begin(c.disk, c, c.options(), stay, p, mail...)
 			if c.a = a; err != nil {
 				c.did(err)
 				return

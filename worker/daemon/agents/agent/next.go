@@ -14,12 +14,13 @@ type Limits struct {
 	End   int64 // for a program to be over once it was told to end
 	Hand  int64 // for a program to go on by itself with what it was handed
 	Idle  int64 // for something to do, before the stay ends
+	Word  int64 // for the project side to say what was said meanwhile, before the next daemon starts a program
 }
 
 const minute = 60_000
 
 // Usual are the limits outside of tests.
-var Usual = Limits{Start: 5 * minute, Quiet: 30 * minute, Step: 180 * minute, Cut: minute / 4, End: minute, Hand: minute / 6, Idle: 10 * minute}
+var Usual = Limits{Start: 5 * minute, Quiet: 30 * minute, Step: 180 * minute, Cut: minute / 4, End: minute, Hand: minute / 6, Idle: 10 * minute, Word: minute / 6}
 
 // MaxBlanks is how many programs in a row may end before a word until the agent fails; MaxCuts how many may be lost in
 // one turn, so that a program that dies of its work does not do so forever.
@@ -53,6 +54,8 @@ type Env struct {
 	Cut     int64 // since its turn was interrupted, or it was told to end
 	Gone    int64 // since the last one was over
 	Idle    int64 // since the last turn
+	Word    bool  // the project side has said what waits there
+	Here    int64 // since the journal was read
 }
 
 // Deed is what Next can name.
@@ -116,16 +119,17 @@ func Next(s *State, v *Env) Action {
 		// Given once more, it could be done twice: a program that is slow may still go on with it.
 		return Action{Do: Close, Why: "it did not go on with what it was handed", Failed: true}
 	}
-	work, some := s.work()
+	more := s.More()
 	switch {
-	case !some && v.Idle >= v.Limits.Idle && p.Open:
+	case !more && p.Open && v.Idle >= v.Limits.Idle:
 		return Action{Do: Close, Why: "idle"}
-	case !some && v.Idle >= v.Limits.Idle:
+	case !more && !p.Open && (len(s.Calls) == 0 || v.Idle >= v.Limits.Idle):
+		// Without a program there is nothing to come back to, unless a result is still to come.
 		return Action{Do: Leave, Why: "idle"}
-	case !some:
+	case !more:
 		return Action{Do: Wait, Why: "nothing to do", In: v.Limits.Idle - v.Idle}
 	case p.Open:
-		return Action{Do: Give, Items: work}
+		return Action{Do: Give, Items: s.work()}
 	case v.Refused != "":
 		return Action{Do: Leave, Failed: true, Why: "could not start " + s.Harness + ": " + v.Refused}
 	case s.Blanks >= MaxBlanks:
@@ -136,6 +140,9 @@ func Next(s *State, v *Env) Action {
 		return Action{Do: Wait, Why: s.Harness + " is tried again: " + s.Why, In: pause(max(s.Blanks, s.Cuts)) - v.Gone}
 	case !v.Box:
 		return Action{Do: Prepare, Why: "there is work"}
+	case !v.Word && v.Here < v.Limits.Word:
+		// Later it would come in the middle of a turn, and not every harness reads it there.
+		return Action{Do: Wait, Why: "what was said meanwhile comes first", In: v.Limits.Word - v.Here}
 	}
 	return Action{Do: Open, Why: "there is work"}
 }
@@ -179,13 +186,13 @@ func (s *State) running() bool {
 	return s.InTurn && s.Program.Open && s.Turn.Program == s.Program.ID
 }
 
-// work is what the next turn takes: what one that did not come to its end had taken, then what waits.
-func (s *State) work() (items []Item, some bool) {
-	if !s.Limited && (s.InTurn || len(s.Waiting) > 0 || len(s.Open) > 0 && !s.Rest) {
-		return append(slices.Clone(s.Open), s.Waiting...), true
-	}
-	return nil, false
+// More says that there is something to do.
+func (s *State) More() bool {
+	return !s.Limited && (s.InTurn || len(s.Waiting) > 0 || len(s.Open) > 0 && !s.Rest)
 }
+
+// work is what the next turn takes: what one that did not come to its end had taken, then what waits.
+func (s *State) work() []Item { return append(slices.Clone(s.Open), s.Waiting...) }
 
 // resume is the session the next program goes on with. After a program that came to nothing it does without, in case
 // that was what was wrong.

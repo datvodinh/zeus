@@ -69,8 +69,11 @@ func (p *program) run(o *agent.Order, op *Opening, before *program) {
 }
 
 func (p *program) open(o *agent.Order, op *Opening) error {
-	if op == nil {
+	switch {
+	case op == nil:
 		return errors.New("its order came without an opening")
+	case op.Refused != "":
+		return errors.New(op.Refused)
 	}
 	a, err := p.k.get(o.Harness)
 	if err != nil {

@@ -42,7 +42,7 @@ func TestACallsValuesAreOnlyForItsTool(t *testing.T) {
 			}
 		}
 		got := value(t, given.Unveil(kept, call))
-		want := value(t, []byte(texts(string(raw), func(s string) string { return strings.ReplaceAll(s, " in "+call+"]", " in "+call+" ]") })))
+		want := value(t, []byte(Texts(string(raw), func(s string) string { return strings.ReplaceAll(s, " in "+call+"]", " in "+call+" ]") })))
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("the tool gets\n%v\nand the program gave\n%v\nkept as %s", got, want, kept)
 		}

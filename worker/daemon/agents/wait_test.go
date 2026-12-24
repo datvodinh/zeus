@@ -1,0 +1,80 @@
+package agents
+
+import (
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/harness/harnesstest"
+)
+
+// wait is a step of a program that is over once the story lets it go on.
+func (y *story) wait(name string) step { return harnesstest.Wait(y.thread.Id + name) }
+
+func (y *story) goOn(name string) { harnesstest.Go(y.thread.Id + name) }
+
+// until waits for a word of the agent.
+func (y *story) until(word string) {
+	y.t.Helper()
+	for end := time.Now().Add(10 * time.Second); !strings.Contains(y.text(), word); time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			y.t.Fatalf("%q is never said in\n%s", word, y)
+		}
+	}
+}
+
+// eventually waits for something that comes soon.
+func eventually(t *testing.T, what string, is func() bool) {
+	t.Helper()
+	for end := time.Now().Add(10 * time.Second); !is(); time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("not %s", what)
+		}
+	}
+}
+
+// says is a word that a program has said, whoever heard it.
+func (y *story) says(word string) func() bool {
+	return func() bool {
+		y.mu.Lock()
+		defer y.mu.Unlock()
+		for _, said := range y.said {
+			if slices.Contains(said, word) {
+				return true
+			}
+		}
+		return false
+	}
+}
+
+// received: a line shows everything that was said to the agent.
+func (y *story) received() bool {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	return len(y.mail) == 0
+}
+
+// rests: the agent has said a word, and its program has nothing more to say.
+func (y *story) rests(word string) func() bool {
+	return func() bool {
+		y.mu.Lock()
+		defer y.mu.Unlock()
+		words, _ := y.words()
+		return slices.Contains(words, word) && y.lines[len(y.lines)-1].Event.GetSessionState().GetState() == "idle"
+	}
+}
+
+// count is how often the project side was asked for something.
+func (y *story) count(what string) int {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	return len(slices.DeleteFunc(slices.Clone(y.heard), func(h string) bool { return h != what }))
+}
+
+func (y *story) first(before func(req *pb.Request) error) {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	y.before = before
+}

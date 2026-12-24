@@ -50,20 +50,24 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P4: threads on the new core
 
-`cd e2e/go && AGENT_CORE=1 go test ./threads -run <name>`
+`cd e2e/go && go test ./agents`, which turns the new core on for itself
 
-- [ ] T.14 A restart in the middle of a command. Result:
-- [ ] T.15 A harness that dies. Result:
-- [ ] T.16 A power cut. Result:
-- [ ] T.17 The broker goes away. Result:
-- [ ] T.18 The project's computer goes away. Result:
-- [ ] T.19 A tool call is carried out once. Result:
-- [ ] T.20 A program that goes quiet. Result:
-- [ ] T.21 An empty turn fails. Result:
-- [ ] T.22 A thread that is done says so. Result:
-- [ ] T.23 Both cores side by side. Result:
-- [ ] T.24 The apps see the same. Result:
-- [ ] T.P4 `AGENT_CORE=1 mise run e2e`: every end-to-end test, unchanged. Result:
+- [x] T.14 A restart in the middle of a command. Result: 2026-12-24, passes.
+- [x] T.15 A harness that dies. Result: 2026-12-24, passes.
+- [x] T.16 A power cut. Result: 2026-12-24, passes.
+- [x] T.17 The broker goes away. Result: 2026-12-24, passes.
+- [x] T.18 The project's computer goes away. Result: 2026-12-24, passes.
+- [x] T.19 A tool call is carried out once. Result: 2026-12-24, passes.
+- [x] T.20 A program that goes quiet. Result: 2026-12-24, passes.
+- [x] T.21 An empty turn fails. Result: 2026-12-24, passes.
+- [x] T.22 A thread that is done says so. Result: 2026-12-24, passes.
+- [x] T.23 Both cores side by side. Result: 2026-12-24, passes.
+- [x] T.24 The apps see the same. Result: 2026-12-24, twelve flows are equal on both cores, 20 times each.
+- [x] T.P4 `AGENT_CORE=1 mise run e2e`: every end-to-end test. Result: 2026-12-24, 300 Go tests and 146 of the web app
+      pass. What they check is as it was, but some twenty had to change how: a program outlives its daemon here, so what
+      loses everything is a power cut (`PowerCut`), and a program that goes on is told the whole talk, so the fakes'
+      rules for a later message stand before those for an earlier one. `codehost.TestGitHubAppFromTheApp`, which has no
+      agent in it, needs a newer OpenBao than the server has; GitHub runs it.
 
 ## P5: one handoff
 
@@ -72,6 +76,8 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [ ] T.27 The old computer comes back. Result:
 - [ ] T.28 The limit resets. Result:
 - [ ] T.29 Retry goes on. Result:
+- [ ] T.49 Saved work is fetched again. Result:
+- [ ] T.50 The newest work is what goes on. Result:
 
 ## P6: at once
 

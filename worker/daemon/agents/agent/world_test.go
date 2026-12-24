@@ -128,15 +128,14 @@ func (d *disk) Replace(after uint64, lines []Line) error {
 		if l.N != uint64(len(d.lines))+1 {
 			panic(broken{fmt.Sprintf("line %d follows line %d", l.N, len(d.lines))})
 		}
-		body, err := l.Body()
+		w, err := l.Wire()
 		if err != nil {
 			return err
 		}
-		back, err := Parse(l.N, l.Stay, l.Event, body)
+		back, err := Unwire(w)
 		if err != nil {
 			return err
 		}
-		back.More, back.Waits = l.More, l.Waits
 		d.lines = append(d.lines, back)
 	}
 	return nil

@@ -102,12 +102,24 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 	}
 }
 
-// AgentTool runs a session's agent MCP tool call (P1: message_coordinator, post_progress, report_output).
-func (s *Hub) AgentTool(ctx context.Context, d *computers.Machine, c *pb.AgentToolCall) (string, error) {
+// AgentTool runs a session's agent MCP tool call (P1: message_coordinator, post_progress, report_output). One that is in
+// its agent's journal is carried out once, however often it is sent.
+func (s *Hub) AgentTool(ctx context.Context, d *computers.Machine, c *pb.AgentToolCall) (*pb.AgentToolResult, error) {
 	r, err := s.host.OwnRun(ctx, d, c.Run)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
+	if c.Call != "" {
+		return s.Journals.Call(ctx, r.ThreadID, r.ID, c.Call, c.Line, func(ctx context.Context) (string, error) { return s.agentTool(ctx, d, r, c) })
+	}
+	out, err := s.agentTool(ctx, d, r, c)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.AgentToolResult{ResultJson: out}, nil
+}
+
+func (s *Hub) agentTool(ctx context.Context, d *computers.Machine, r store.Run, c *pb.AgentToolCall) (string, error) {
 	if c.Tool == "open_pull_request" {
 		return s.Forge.OpenPullRequest(ctx, d, c)
 	}

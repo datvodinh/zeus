@@ -11,6 +11,7 @@ import (
 
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/link/linktest"
+	"example.com/app/worker/daemon/runenv"
 )
 
 // Bug: what an agent typed on a desktop was kept in its thread as it was typed, the value of a connection too.
@@ -46,6 +47,25 @@ func TestNoStepShowsAValueThatWasTyped(t *testing.T) {
 		for _, ev := range evs {
 			if s := ev.String(); strings.Contains(s, string([]rune(secret)[:4])) {
 				rt.Fatalf("%q was typed and kept as %s", text, s)
+			}
+		}
+	})
+}
+
+// Property: whatever one of our tools says, as JSON or not, none of the values that the agent has is in it.
+func TestWhatAToolSaysHasNoValue(t *testing.T) {
+	t.Parallel()
+	rapid.Check(t, func(t *rapid.T) {
+		value := rapid.OneOf(rapid.StringMatching(`[0-3"\\\\<é\n]{4,9}`), rapid.StringMatching(`[1-9]{4,9}`)).Draw(t, "value")
+		p := &Place{hide: runenv.NewRedactor(map[string]string{"A": value})}
+		inJSON := func(v any) string {
+			b, _ := json.Marshal(v)
+			return string(b)
+		}
+		text := rapid.StringMatching(`[a-z ]{0,5}`).Draw(t, "before") + value + rapid.StringMatching(`[a-z ]{0,5}`).Draw(t, "after")
+		for _, said := range []string{text, "12 " + text, inJSON(text), inJSON(map[string]any{text: []any{1, text}, "text": text}), `{"pin":` + value + `}`} {
+			if got := p.Hidden(said); strings.Contains(got, value) || strings.Contains(got, strings.Trim(inJSON(value), `"`)) {
+				t.Fatalf("%q is in %s, said as %s", value, got, said)
 			}
 		}
 	})

@@ -35,7 +35,8 @@ func Tell(log []Line, room int, file func(talk string) string) string {
 	t := read(log[:len(log)-1])
 	var note strings.Builder
 	note.WriteString(t.unknown(room, file))
-	if t.s.InTurn || len(t.s.Open) > 0 {
+	goesOn := t.s.InTurn || len(t.s.Open) > 0
+	if goesOn {
 		note.WriteString(t.became())
 	}
 	note.WriteString(t.unread())
@@ -60,15 +61,24 @@ func Tell(log []Line, room int, file func(talk string) string) string {
 	if text := words(old); text != "" {
 		out += "\n\nYou were working on this:\n\n" + text
 	}
-	goesOn := func(i Item) bool { return i.Do == GoOn }
-	if text := words(slices.DeleteFunc(fresh, goesOn)); text != "" {
+	if goesOn {
+		// The note says so already.
+		fresh = slices.DeleteFunc(fresh, silent)
+	}
+	if text := words(fresh); text != "" {
 		out += "\n\nThis is new:\n\n" + text
 	}
 	return out
 }
 
+func silent(i Item) bool { return strings.TrimSpace(i.Text) == "" }
+
 // words are items as an agent reads them. What a person writes alone stays as it was written.
 func words(items []Item) string {
+	goesOn := slices.ContainsFunc(items, func(i Item) bool { return i.Do == GoOn })
+	if items = slices.DeleteFunc(slices.Clone(items), silent); len(items) == 0 && goesOn {
+		return "Go on where you stopped."
+	}
 	out := make([]string, 0, len(items))
 	for _, i := range items {
 		head := ""
@@ -84,12 +94,7 @@ func words(items []Item) string {
 		case System:
 			head = "Update:\n"
 		}
-		if i.Do == GoOn && i.Text == "" {
-			head, i.Text = "", "Go on where you stopped."
-		}
-		if strings.TrimSpace(i.Text) != "" {
-			out = append(out, head+plain(i.Text))
-		}
+		out = append(out, head+plain(i.Text))
 	}
 	return strings.Join(out, "\n\n")
 }

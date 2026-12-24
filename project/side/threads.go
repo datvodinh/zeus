@@ -19,6 +19,10 @@ func (h threadsHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent
 	return h.s.Emit(ctx, stream, ev)
 }
 
+func (h threadsHost) EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	return h.s.emitWith(ctx, stream, ev, also)
+}
+
 func (h threadsHost) Audit(ctx context.Context, actor, action string, detail any) {
 	h.s.Audit(ctx, actor, action, detail)
 }
@@ -78,6 +82,11 @@ func (h hubHost) SessionFinished(ctx context.Context, t store.Thread, summary st
 func (h hubHost) CaptionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
 	h.s.captionScreen(ctx, r, evs)
 }
+
+// journalsHost is what the journals need from the rest: the thread whose agent has an answer.
+type journalsHost struct{ s *Side }
+
+func (h journalsHost) Answered(ctx context.Context, agent string) { h.s.Hub.Answered(ctx, agent) }
 
 // sessionsHost is what agent sessions need from the rest of the broker (it is the hub's host, less what it does not use).
 type sessionsHost struct{ hubHost }

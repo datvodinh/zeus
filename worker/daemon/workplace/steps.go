@@ -3,8 +3,8 @@ package workplace
 import (
 	"fmt"
 	"sync"
-	"time"
 
+	"example.com/app/project/steps"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -14,10 +14,10 @@ type Steps struct {
 	seen map[string]bool
 }
 
-// Of is the step of an event, or nil. Computer tools make theirs when they act.
+// Of is the step of an event, or nil.
 func (s *Steps) Of(ev *pb.StreamEvent) *pb.StreamEvent {
-	tc := ev.GetToolCall()
-	if tc == nil || (tc.Status != "completed" && tc.Status != "failed") || tc.Tool.GetCategory() == "computer" || tc.Tool.GetTitle() == "" {
+	st := steps.Of(ev)
+	if st == nil {
 		return nil
 	}
 	s.mu.Lock()
@@ -29,17 +29,7 @@ func (s *Steps) Of(ev *pb.StreamEvent) *pb.StreamEvent {
 		return nil
 	}
 	s.seen[ev.Id] = true
-	status := "done"
-	if tc.Status == "failed" {
-		status = "failed"
-	}
-	return stepEvent(&pb.Step{Kind: "tool", Label: tc.Tool.GetTitle(), Detail: tc.Tool.GetNative(), Status: status})
-}
-
-// stepEvent records a step now; the broker numbers it and keeps its screenshot.
-func stepEvent(st *pb.Step) *pb.StreamEvent {
-	st.AtMs = time.Now().UnixMilli()
-	return &pb.StreamEvent{TsMs: st.AtMs, Body: &pb.StreamEvent_Step{Step: st}}
+	return st
 }
 
 // stepLabel words a computer action as a short verb and object.

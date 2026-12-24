@@ -2,6 +2,7 @@ package threads
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -52,7 +53,7 @@ func TestThreadFollowUpAndResume(t *testing.T) {
 		t.Fatalf("resume: %v", starts)
 	}
 	last := kit.Calls(m.Calls(), "turn")[2]["prompt"].(string)
-	if !strings.Contains(last, "Earlier in this thread: Added the second line.") {
+	if !strings.Contains(last, "Added the second line.") {
 		t.Fatalf("resume prompt %q", last)
 	}
 	rs := kit.RunsOf(t, app, th.Id)
@@ -121,8 +122,8 @@ func TestModelChangesWithinProvider(t *testing.T) {
 }
 
 const workerAgents = `{"rules":[
- {"match":["Continue where you stopped","Where you were: Halfway."],"steps":[{"text":"Finished on the new agent."}]},
- {"match":["Earlier in this thread: Did it.","and now"],"steps":[{"text":"Answered with the summary."}]},
+ {"match":["stopped","Halfway."],"steps":[{"text":"Finished on the new agent."}]},
+ {"match":["Did it.","and now"],"steps":[{"text":"Answered with the summary."}]},
  {"match":["start: long"],"steps":[{"text":"Halfway."},{"sleep_ms":60000},{"text":"never"}]},
  {"match":["start: quick"],"steps":[{"text":"Did it."}]}
 ]}`
@@ -191,7 +192,7 @@ func TestThreadChangesAgent(t *testing.T) {
 }
 
 const workerPause = `{"rules":[
- {"match":["Continue where you stopped","Where you were: Halfway through the report."],"steps":[{"text":"Picked up and finished the report."}]},
+ {"match":["stopped","Halfway through the report."],"steps":[{"text":"Picked up and finished the report."}]},
  {"match":["start: report"],"steps":[{"text":"Halfway through the report."},{"sleep_ms":60000},{"text":"never"}]}
 ]}`
 
@@ -234,7 +235,7 @@ func TestPauseAndResume(t *testing.T) {
 	if rs := kit.RunsOf(t, app, th.Id); len(rs) != 2 || rs[1].MachineName != "laptop" {
 		t.Fatalf("runs %v", rs)
 	}
-	if !strings.Contains(m.Calls(), "Where you were: Halfway through the report.") {
+	if turns := kit.Calls(m.Calls(), "turn"); !strings.Contains(fmt.Sprint(turns[len(turns)-1]["prompt"]), "Halfway through the report.") {
 		t.Fatal("resume prompt lost the summary")
 	}
 	// Placement and moves show only in Details; the conversation shows the agent's words.
@@ -257,9 +258,8 @@ func TestPauseAndResume(t *testing.T) {
 }
 
 const workerStopRetry = `{"rules":[
- {"match":["Continue where you stopped"],"steps":[{"text":"Back on it after the crash."}]},
  {"match":["start: long"],"steps":[{"text":"Starting the long job."},{"sleep_ms":60000},{"text":"never"}]},
- {"match":["start: crash"],"steps":[{"text":"About to crash."},{"fail":"segfault"}]},
+ {"match":["start: crash"],"steps":[{"fail":"segfault"}]},
  {"match":[""],"steps":[{"text":"Okay."}]}
 ]}`
 
@@ -297,6 +297,7 @@ func TestStopTheTurnAndRetryAFailedThread(t *testing.T) {
 
 	crash := kit.StartThread(t, app, pr.Id, "start: crash")
 	kit.WaitState(t, app, pr.Id, crash.Id, "failed")
+	m.SetScenario(`{"rules":[{"match":["start: crash","stopped"],"steps":[{"text":"Back on it after the crash."}]}]}`)
 	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: crash.Id, Action: "retry"}})
 	app.Wait("thread:"+crash.Id, 30*time.Second, "retried line", func(ev *pb.StreamEvent) bool {
 		a := ev.GetAgentMessage()

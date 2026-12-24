@@ -24,7 +24,7 @@ const coordGeminiGrok = `{"rules":[
 ]}`
 
 const workerGeminiGrok = `{"rules":[
- {"match":["Continue where you stopped"],"steps":[{"text":"Finished on the key."}]},
+ {"match":["stopped"],"steps":[{"text":"Finished on the key."}]},
  {"match":["start: gemini"],"steps":[{"text":"Building."},{"cmd":"echo built"},{"text":"Built on Gemini."}]},
  {"match":["start: grok"],"steps":[{"text":"Starting on Grok."},{"limit":true}]}
 ]}`

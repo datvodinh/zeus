@@ -1372,6 +1372,9 @@ pub struct Machine {
     /// What you set for it on its page. Unset for a daemon too old to take any.
     #[prost(message, optional, tag="31")]
     pub settings: ::core::option::Option<MachineSettingsState>,
+    /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
+    #[prost(bool, tag="32")]
+    pub agents: bool,
 }
 /// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
 /// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
@@ -3499,6 +3502,9 @@ pub struct ApprovalAsk {
     pub run: ::prost::alloc::string::String,
     #[prost(message, optional, tag="2")]
     pub approval: ::core::option::Option<Approval>,
+    /// The question's id (v1.96): asked again with the same one, it is the same card.
+    #[prost(string, tag="3")]
+    pub call: ::prost::alloc::string::String,
 }
 /// ApprovalDecision answers ApprovalAsk.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4042,7 +4048,7 @@ pub struct Projects {
     pub projects: ::prost::alloc::vec::Vec<Project>,
 }
 /// RunAssigned pushes a run to a machine.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunAssigned {
     #[prost(message, optional, tag="1")]
     pub run: ::core::option::Option<Run>,
@@ -4073,6 +4079,70 @@ pub struct RunAssigned {
     /// works in the project's repository. Empty: the checkout's own HEAD.
     #[prost(string, tag="11")]
     pub base_branch: ::prost::alloc::string::String,
+    /// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+    #[prost(message, optional, tag="12")]
+    pub agent: ::core::option::Option<AgentStay>,
+}
+/// AgentStay is what a computer needs to go on with an agent: how much of its journal the project has, and everything
+/// that was said to it and is in no line of that yet, in order.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AgentStay {
+    #[prost(uint64, tag="1")]
+    pub lines: u64,
+    #[prost(message, repeated, tag="2")]
+    pub items: ::prost::alloc::vec::Vec<AgentItem>,
+}
+/// AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AgentItem {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
+    /// work is over). Empty: a text to read and act on.
+    #[prost(string, tag="2")]
+    pub r#do: ::prost::alloc::string::String,
+    /// human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
+    #[prost(string, tag="3")]
+    pub from: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub text: ::prost::alloc::string::String,
+    /// The running turn stops first.
+    #[prost(bool, tag="5")]
+    pub now: bool,
+    /// do "model": the model from the next turn on.
+    #[prost(string, tag="6")]
+    pub model: ::prost::alloc::string::String,
+}
+/// AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
+/// computer that has the agent.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AgentLine {
+    /// From 1, without a gap, over all of the agent's runs.
+    #[prost(uint64, tag="1")]
+    pub n: u64,
+    /// The run that wrote it.
+    #[prost(string, tag="2")]
+    pub run: ::prost::alloc::string::String,
+    /// What the apps are shown of it, if anything.
+    #[prost(message, optional, tag="3")]
+    pub event: ::core::option::Option<StreamEvent>,
+    /// Set when a turn ends here.
+    #[prost(message, optional, tag="4")]
+    pub over: ::core::option::Option<AgentTurnOver>,
+    /// The id of the item, or of the call whose answer, that this line shows as received.
+    #[prost(string, tag="5")]
+    pub got: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="6")]
+    pub body: ::prost::alloc::vec::Vec<u8>,
+    /// The agent has something to do now.
+    #[prost(bool, tag="7")]
+    pub more: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AgentTurnOver {
+    /// The calls whose results the agent still wants. Nobody waits for any other that was made before.
+    #[prost(string, repeated, tag="1")]
+    pub waits: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4123,6 +4193,42 @@ pub struct RunEventsAck {
     #[prost(uint64, tag="1")]
     pub upto_dseq: u64,
 }
+/// RunLines brings the journal's next lines, those that follow line after. Without lines it asks how far the project has
+/// the journal, as at each new connection. Refused (conflict) once the agent has a newer run.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RunLines {
+    #[prost(string, tag="1")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(uint64, tag="2")]
+    pub after: u64,
+    #[prost(message, repeated, tag="3")]
+    pub lines: ::prost::alloc::vec::Vec<AgentLine>,
+}
+/// RunLinesAck says how far the project has the journal, which can be less than it said before, and all that waits there
+/// for the agent.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RunLinesAck {
+    #[prost(uint64, tag="1")]
+    pub upto: u64,
+    #[prost(message, repeated, tag="2")]
+    pub items: ::prost::alloc::vec::Vec<AgentItem>,
+}
+/// JournalGet asks for the lines of the run's agent after one, a page at a time.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct JournalGet {
+    #[prost(string, tag="1")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(uint64, tag="2")]
+    pub after: u64,
+}
+/// AgentLines answers JournalGet. more: there are others after these.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AgentLines {
+    #[prost(message, repeated, tag="1")]
+    pub lines: ::prost::alloc::vec::Vec<AgentLine>,
+    #[prost(bool, tag="2")]
+    pub more: bool,
+}
 /// RunFinish ends a run.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunFinish {
@@ -4141,7 +4247,7 @@ pub struct RunFinish {
     pub error: ::prost::alloc::string::String,
 }
 /// RunInput delivers your message (or the coordinator's) to a running thread.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunInput {
     #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
@@ -4153,6 +4259,10 @@ pub struct RunInput {
     /// Stop the current turn first, then continue with this message.
     #[prost(bool, tag="4")]
     pub steer: bool,
+    /// To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
+    /// again until a line shows each as received.
+    #[prost(message, repeated, tag="5")]
+    pub items: ::prost::alloc::vec::Vec<AgentItem>,
 }
 /// RunCancel stops a run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4179,12 +4289,22 @@ pub struct AgentToolCall {
     pub tool: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub args_json: ::prost::alloc::string::String,
+    /// Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
+    /// what came of it and not carried out again.
+    #[prost(string, tag="4")]
+    pub call: ::prost::alloc::string::String,
+    #[prost(uint64, tag="5")]
+    pub line: u64,
 }
 /// AgentToolResult answers AgentToolCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentToolResult {
     #[prost(string, tag="1")]
     pub result_json: ::prost::alloc::string::String,
+    /// What the tool said no with, to a call that has an id (v1.96). A response that is an error itself says nothing of
+    /// such a call, and it is sent again.
+    #[prost(string, tag="2")]
+    pub refused: ::prost::alloc::string::String,
 }
 /// ThreadSend talks to a thread directly.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4445,7 +4565,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -4699,6 +4819,11 @@ pub mod request {
         /// daemon: what holds of its settings, after each change; its hello carries the same
         #[prost(message, tag="187")]
         SettingsReport(super::MachineSettingsState),
+        /// daemon: an agent's journal, to the project and back
+        #[prost(message, tag="188")]
+        RunLines(super::RunLines),
+        #[prost(message, tag="189")]
+        JournalGet(super::JournalGet),
     }
 }
 /// Response answers the Request with the same id.
@@ -4710,7 +4835,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63, 72, 73, 74, 75, 76, 77, 78, 79")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -4829,6 +4954,10 @@ pub mod response {
         ArtifactRow(super::ArtifactRowResult),
         #[prost(message, tag="79")]
         ArtifactEdited(super::ArtifactEdited),
+        #[prost(message, tag="80")]
+        RunLinesAck(super::RunLinesAck),
+        #[prost(message, tag="81")]
+        AgentLines(super::AgentLines),
     }
 }
 /// Event is pushed without a request.

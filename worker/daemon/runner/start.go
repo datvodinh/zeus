@@ -18,6 +18,7 @@ func (r *run) start(ctx context.Context) error {
 	if err := r.place.Folder(ctx); err != nil {
 		return err
 	}
+	r.place.SyncDown(ctx)
 	if err := r.place.Lease(ctx); err != nil {
 		return err
 	}
@@ -40,7 +41,7 @@ func (r *run) start(ctx context.Context) error {
 	if want.File {
 		file = d.File()
 	}
-	prog, err := r.place.Program(ctx, r.a.ResumeSession, file)
+	prog, err := r.place.Program(ctx, r.a.Run.Model, r.a.ResumeSession, file)
 	if err != nil {
 		return err
 	}

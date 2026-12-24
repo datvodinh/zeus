@@ -13,6 +13,7 @@ func TestTheProjectSideGetsEveryLine(t *testing.T) {
 	lines := rapid.OneOf(few, few, few, rapid.IntRange(window-1, window+1))
 	rapid.Check(t, func(t *rapid.T) {
 		b := newBench(t, "claude-code")
+		b.say(person("m1", "one"))
 		var has uint64
 		online := false
 		arrives := func() {

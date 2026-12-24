@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/project/agents"
 	"example.com/app/project/placement"
@@ -30,7 +31,7 @@ func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumeP
 }
 
 // place is Place; it says true when it did nothing because the thread already has a run, which then does not carry
-// resumePrompt.
+// resumePrompt. An agent with a journal is not told it when the journal has what it is about (newRun).
 func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) (taken bool) {
 	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 		return true
@@ -65,11 +66,12 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	}
 	d, state := s.placeAllowed(ctx, t, needs, req, cands)
 	if d.Paused {
-		if t.State != state || t.Reason != d.Reason || t.Fix != d.Fix {
-			_, _ = s.q.SetThreadInTurn(ctx, store.SetThreadInTurnParams{ID: t.ID, InTurn: false})
-			s.SetState(ctx, t.ID, state, d.Reason, d.Fix)
+		if t.State == state && t.Reason == d.Reason && t.Fix == d.Fix {
+			return false
 		}
-		return false
+		t = s.set(ctx, store.SetThreadStateParams{ID: t.ID, State: state, Reason: d.Reason, Fix: d.Fix, InTurn: pgtype.Bool{Valid: true}})
+		// What it waits for may have come before it was among the threads that wait, so it looks again.
+		return t.State == state && s.place(ctx, t, avoid, resumePrompt)
 	}
 	harness := d.Harness
 	if t.Harness == "" {
@@ -88,10 +90,9 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	if line := retiredLine(t, model); line != nil {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), line)
 	}
-	if resumePrompt == "" {
-		resumePrompt = t.Goal + s.startedFor(ctx, t)
-	}
-	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model, Prompt: resumePrompt})
+	m, _ := s.q.GetMachine(ctx, d.Machine)
+	pr, _ := s.q.GetProject(ctx, t.ProjectID)
+	run, err := s.newRun(ctx, t, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model, Core: coreFor(pr, m, harness)}, resumePrompt)
 	if err != nil {
 		var pe *pgconn.PgError
 		if errors.As(err, &pe) && pe.ConstraintName == "runs_one_active" {
@@ -100,7 +101,6 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		s.logger.Error("create run", "err", err)
 		return false
 	}
-	m, _ := s.q.GetMachine(ctx, d.Machine)
 	s.MachineChanged(ctx, d.Machine)
 	s.SetTurn(ctx, t.ID, "working", true)
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + run.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(run, m.Name), Reason: d.Reason}}})
@@ -238,6 +238,15 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	ra := &pb.RunAssigned{
 		Run: RunPB(run, d.Name()), Thread: PB(t), Prompt: run.Prompt, ResumeSession: resume,
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
+	}
+	if run.Core == durable {
+		j, err := s.Journals.Read(ctx, t.ID)
+		if err != nil {
+			s.logger.Error("read an agent's journal", "run", run.ID, "err", err)
+			_, _ = s.SetRunState(ctx, run.ID, "queued")
+			return
+		}
+		ra.Prompt, ra.ResumeSession, ra.Agent = "", "", &pb.AgentStay{Lines: j.N, Items: j.Mail}
 	}
 	// A thread in the project's own repository starts from its integration branch.
 	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {

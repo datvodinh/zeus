@@ -38,7 +38,8 @@ func (h inboxHost) Wake(ctx context.Context, project, kind, env string) {
 }
 
 func (h inboxHost) SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return h.s.Hub.SetState(ctx, id, state, reason, fix)
+	t, _ := h.s.Hub.Move(ctx, id, state, reason, fix)
+	return t
 }
 
 func (h inboxHost) Deliver(ctx context.Context, thread, msg, trust string, steer bool) {

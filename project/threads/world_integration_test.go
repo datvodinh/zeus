@@ -9,10 +9,13 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/project/blob"
@@ -67,6 +70,60 @@ func (w *world) build(cfg side.Config) {
 		Leases: leases{}, Logins: logins{}, Credentials: credentials{}, Models: w.models, StepUp: stepUp{}, GitHub: gitHub{},
 		Control: w.ctl,
 	})
+}
+
+// inBetween does something right before one of the queries that are to come, or of those that write.
+type inBetween struct {
+	writes bool
+	left   atomic.Int64
+	do     func()
+}
+
+var writes = regexp.MustCompile(`(?m)^(INSERT|UPDATE|DELETE|WITH)\b`)
+
+func (h *inBetween) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
+	if (!h.writes || writes.MatchString(q.SQL)) && h.left.Add(-1) == 0 {
+		h.do()
+	}
+	return ctx
+}
+
+func (*inBetween) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+// inBetween builds the project side again, with a hook in its queries.
+func (w *world) inBetween(cfg side.Config) *inBetween {
+	w.t.Helper()
+	hook := &inBetween{}
+	pc := w.pool.Config()
+	pc.ConnConfig.Tracer = hook
+	pool, err := pgxpool.NewWithConfig(w.ctx, pc)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	w.t.Cleanup(pool.Close)
+	w.pool, w.q, w.log = pool, store.New(pool), eventlog.New(pool)
+	w.build(cfg)
+	return hook
+}
+
+// before has do happen right before the n-th query of what, and says whether what has so many. what goes on after a
+// while when do needs something that what holds.
+func (h *inBetween) before(n int, do, what func()) bool {
+	over := make(chan struct{})
+	h.do = func() {
+		go func() { defer close(over); do() }()
+		select {
+		case <-over:
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+	h.left.Store(int64(n))
+	what()
+	if h.left.Swap(0) > 0 {
+		return false
+	}
+	<-over
+	return true
 }
 
 func (w *world) project() store.Project {

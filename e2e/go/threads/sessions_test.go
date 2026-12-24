@@ -15,6 +15,7 @@ import (
 )
 
 const workerSessions = `{"rules":[
+ {"match": ["helper: check totals", "What is the total for order 8812?"], "steps": [{"mcp": "sessions_send", "args": {"to": "{{env.from}}", "reply_to": "{{env.msg}}", "text": "Total is 42.10", "mode": "notify"}}, {"mcp": "sessions_send", "args": {"to": "{{env.from}}", "text": "stop what you are doing", "mode": "steer"}}, {"mcp": "sessions_list", "args": {"text": "lead"}}, {"sleep_ms": 4000}, {"text": "Totals checked."}]},
  {"match": ["helper: check totals"], "steps": [{"text": "Looking at the totals."}, {"sleep_ms": 4000}, {"text": "Totals checked."}]},
  {"match": ["What is the total for order 8812?"], "steps": [{"mcp": "sessions_send", "args": {"to": "{{env.from}}", "reply_to": "{{env.msg}}", "text": "Total is 42.10", "mode": "notify"}}, {"mcp": "sessions_send", "args": {"to": "{{env.from}}", "text": "stop what you are doing", "mode": "steer"}}, {"mcp": "sessions_list", "args": {"text": "lead"}}, {"sleep_ms": 3000}, {"text": "Answered the lead."}]},
  {"match": ["sessions_wait:"], "steps": [{"text": "Helper done: {{env.finished}} {{env.state}}"}]},
