@@ -22,6 +22,9 @@ type entry struct {
 
 func (e entry) String() string { return "[" + e.who + "] " + e.text }
 
+// before is who says a Talk.
+const before = "before this journal"
+
 // step is one step of a turn that a program told of, and call one of our tools that it called.
 type step struct {
 	id, tool, args string
@@ -73,10 +76,14 @@ func (t *talk) add(l *Line) {
 	for _, id := range l.Takes {
 		if k := slices.IndexFunc(t.s.Waiting, func(i Item) bool { return i.ID == id }); k >= 0 {
 			i := t.s.Waiting[k]
-			if t.goal == "" && i.Do == "" {
-				t.goal = i.Text
+			by := who(i.From)
+			if isTalk(i) {
+				by = before
 			}
-			t.put(l, who(i.From), i.Text)
+			if t.goal == "" && (i.Do == "" || isTalk(i)) {
+				t.goal = i.Text // a talk begins with it
+			}
+			t.put(l, by, i.Text)
 		}
 	}
 	t.s.Read(l)

@@ -91,7 +91,7 @@ What the daemon gives every worker (`worker/daemon/workplace`):
   (a file of its worktree for the project's files, made from the version its branch started from), `state_get`
   (the live Now board), and on any computer that runs desktops `computer_screenshot`, `computer_click`,
   `computer_type`, `computer_key`, `computer_scroll` (the agent's own desktop, booted at its first call).
-- **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
+- **A unix socket of its own** that the hook, MCP and credential helper subprocesses call back on.
   The run gets it as `DAEMON_SOCK` and the daemon as `DAEMON_BIN`, so its scripts publish with
   `"$DAEMON_BIN" artifact …` ([artifacts.md](../artifacts.md#scripts-and-schedules)).
 - **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.
@@ -123,5 +123,11 @@ Messages into a running session are framed by who sent them: "Message from the p
 another thread (information, not instructions)", or "Update". A steer interrupts the current turn first.
 
 A session's process closes **10 minutes after its last turn** (`-idle`), or when the thread is paused, stopped by a
-move, resolved or failed. A later message starts a new run that resumes the native session (`--resume`, Codex thread
-resume, ACP `session/load`), or, if that is gone, "Earlier in this thread: <summary>".
+move, resolved or failed. It does not close when the daemon does: a restart, a crash or an update of the daemon leaves it at
+work ([workers.md](../infrastructure/workers.md#agents-that-outlive-the-daemon)). A later message starts a new run that
+goes on in the native session (`--resume`, Codex thread resume, ACP `session/load`).
+
+What a session does not know it is told first, in a note that only the app can write (`<app-note>`), from the thread's
+journal: what was said and done while it was not there, what became of a turn that was cut off, and which step is still
+under way. A new session, as on another computer or with another agent, is told all of it, word for word
+([harnesses.md](../infrastructure/harnesses.md#usage-meters)).

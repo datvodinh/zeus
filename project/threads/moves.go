@@ -191,8 +191,12 @@ const bringsFor = time.Minute
 // the agent still brings what that did last: the run waits until it has (letGo), or until the heartbeats of one of the
 // two say that it brings nothing any more (ReconcileRuns).
 func (s *Hub) give(ctx context.Context, t store.Thread, run store.Run) (store.Run, *journals.Journal, error) {
+	past, err := s.talk(ctx, t, run.ID)
+	if err != nil {
+		return run, nil, err
+	}
 	waits := false
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		j, err := journals.Open(ctx, q, t.ProjectID, t.ID)
 		if err != nil || j.Run == run.ID {
@@ -209,7 +213,7 @@ func (s *Hub) give(ctx context.Context, t store.Thread, run store.Run) (store.Ru
 		if run, err = q.GiveRun(ctx, run.ID); err != nil {
 			return err
 		}
-		if err := begin(ctx, q, t, j, had, words); err != nil {
+		if err := begin(ctx, q, t, j, had, append(past, &pb.AgentItem{Id: "goal", Text: words})); err != nil {
 			return err
 		}
 		return journals.Give(ctx, q, t.ID, run.ID)

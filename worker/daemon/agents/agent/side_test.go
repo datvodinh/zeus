@@ -38,6 +38,13 @@ type work struct {
 	was        Answer
 }
 
+// before: the agent was there before it had a journal, and the first computer has its session.
+func (s *side) before() {
+	const text, answer = "Do [m900].", "a900"
+	s.w.pcs[0].homes["claude-code/before"] = &session{id: "before", facts: []fact{{at: -60 * minute, text: text}, {at: -59 * minute, wrote: answer}}}
+	s.mail = append(s.mail, Item{ID: "talk", Do: Talk, Text: "[the person] " + text + "\n[the agent] Here is [" + answer + "]."})
+}
+
 // say is something for the agent. It goes out until a line shows it, always with everything that waits: one that came
 // without those before it would be taken out of order.
 func (s *side) say(i *Item) {
@@ -305,6 +312,9 @@ func (s *side) place() {
 	s.stays++
 	s.latest, s.last = fmt.Sprintf("st%d", s.stays), c
 	s.stay = &placed{Stay: Stay{ID: s.latest, Computer: c.name, Harness: s.harness, Model: s.model}, pc: c}
+	if h := c.homes[s.harness+"/before"]; h != nil && len(s.log) == 0 {
+		s.stay.Session = h.id
+	}
 	s.w.say("stay %s on %s, with %s, after line %d", s.latest, c.name, s.harness, len(s.log))
 	s.assign()
 }

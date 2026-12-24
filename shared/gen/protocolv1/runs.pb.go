@@ -244,8 +244,9 @@ func (x *AgentStay) GetSession() string {
 type AgentItem struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-	// work is over). Empty: a text to read and act on.
+	// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+	// work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+	// and act on.
 	Do string `protobuf:"bytes,2,opt,name=do,proto3" json:"do,omitempty"`
 	// human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
 	From string `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`

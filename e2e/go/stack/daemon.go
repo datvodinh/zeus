@@ -222,6 +222,9 @@ func (m *Machine) SetArgs(args ...string) { m.args = append(m.args, args...) }
 // SetEnv adds to the daemon's environment from its next start on (a later value of a variable wins).
 func (m *Machine) SetEnv(env ...string) { m.env = append(m.env, env...) }
 
+// SetDaemon has the machine run this daemon binary from its next start on.
+func (m *Machine) SetDaemon(bin string) { m.bin = bin }
+
 // Run starts (or restarts) the daemon.
 func (m *Machine) Run() {
 	m.Proc = Start(m.t, "daemon-"+m.Name, m.bin, m.env, append([]string{"run"}, m.args...)...)

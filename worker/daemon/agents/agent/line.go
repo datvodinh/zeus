@@ -30,6 +30,8 @@ const (
 	GoOn Do = "go on"
 	// Settle says that the work is over: the turn ends and nothing that was said before goes on.
 	Settle Do = "settle"
+	// Talk is what was said and done before the agent had a journal. There is nothing to do about it.
+	Talk Do = "talk"
 )
 
 // From is a sender.

@@ -55,19 +55,25 @@ func (t *talk) tell(takes []string) string {
 			"so look at your files before you rely on them.\n")
 	}
 	note.WriteString(t.away())
-	var old, fresh []Item
+	var past, old, fresh []Item
 	for _, id := range takes {
 		is := func(i Item) bool { return i.ID == id }
 		if k := slices.IndexFunc(t.s.Open, is); k >= 0 {
 			old = append(old, t.s.Open[k])
-		} else if k := slices.IndexFunc(t.s.Waiting, is); k >= 0 {
+		} else if k := slices.IndexFunc(t.s.Waiting, is); k >= 0 && !isTalk(t.s.Waiting[k]) {
 			fresh = append(fresh, t.s.Waiting[k])
+		} else if k >= 0 && !t.s.wasThere() {
+			past = append(past, t.s.Waiting[k])
 		}
 	}
+	old = slices.DeleteFunc(old, isTalk) // what a turn took is among the unknown, if it is
 	if note.Len() == 0 {
-		return words(append(old, fresh...))
+		return words(slices.Concat(past, old, fresh))
 	}
 	out := noteOpen + "\n" + strings.TrimSpace(plain(note.String())) + "\n" + noteClose
+	if text := words(past); text != "" {
+		out += "\n\n" + text
+	}
 	if text := words(old); text != "" {
 		out += "\n\nYou were working on this:\n\n" + text
 	}
@@ -82,6 +88,8 @@ func (t *talk) tell(takes []string) string {
 }
 
 func silent(i Item) bool { return strings.TrimSpace(i.Text) == "" }
+
+func isTalk(i Item) bool { return i.Do == Talk }
 
 // words are items as an agent reads them. What a person writes alone stays as it was written.
 func words(items []Item) string {
@@ -124,7 +132,7 @@ func lateAnswer(c Call, l *Line) string {
 func (t *talk) unknown() string {
 	p := t.s.Program
 	since := slices.DeleteFunc(slices.Clone(t.entries), func(e entry) bool {
-		return e.line <= max(p.Upto, p.Told) || p.Told > 0 && e.program == p.ID
+		return e.line <= max(p.Upto, p.Told) || p.Told > 0 && e.program == p.ID || e.who == before && t.s.wasThere()
 	})
 	text := lines(since)
 	switch {
@@ -154,6 +162,7 @@ func (t *talk) pack(since []entry, name string) string {
 		return "## " + title + "\n" + text + "\n\n"
 	}
 	plan := of("the checklist")
+	last := slices.DeleteFunc(slices.Clone(since), func(e entry) bool { return e.who == before })
 	out, goal := "You take over a long piece of work. This is the most of its journal that fits.", t.goal
 	if t.o.Coordinates {
 		out, goal = "You take over from another agent. This is the most of its journal that fits.", ""
@@ -163,10 +172,11 @@ func (t *talk) pack(since []entry, name string) string {
 	}
 	return out + "\n\n" +
 		part("The goal", cut(goal, packed/8), packed/8+100) +
+		part("What was said and done before this journal", lines(of(before)), packed/4) +
 		part("What was said to the agent", lines(of(who(Human), who(Coordinator), who(Peer))), packed/4) +
 		part("The checklist", lines(plan[max(0, len(plan)-1):]), packed/16) +
 		part("What the agent said", lines(of("the agent")), packed/4) +
-		part("The last steps", lines(since[max(0, len(since)-40):]), packed/4)
+		part("The last steps", lines(last[max(0, len(last)-40):]), packed/4)
 }
 
 // became is what became of a turn that did not come to its end.
@@ -208,8 +218,14 @@ func (t *talk) unread() string {
 		return ""
 	}
 	last := t.said[p.Session]
-	if len(last) == 0 {
+	switch {
+	case len(last) > 0:
+	case !t.s.wasThere():
 		return "Nobody has read what you said in this session, so say again what still matters.\n"
+	case len(t.s.Open) > 0:
+		return "Nobody has read what you said about what you were working on, so say again what still matters.\n"
+	default:
+		return ""
 	}
 	out := "Your last words that reached the app are:\n"
 	for _, k := range last[max(0, len(last)-3):] {

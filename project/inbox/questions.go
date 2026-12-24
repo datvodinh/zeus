@@ -168,8 +168,8 @@ func checkAnswers(q *pb.Question, answers []*pb.QuestionAnswerItem) error {
 	return nil
 }
 
-// answerWords puts your answers in plain words for the agent or the coordinator.
-func answerWords(q *pb.Question) string {
+// AnswerWords puts your answers in plain words for the agent or the coordinator.
+func AnswerWords(q *pb.Question) string {
 	var b strings.Builder
 	for i, a := range q.Answers {
 		prompt := q.Text
@@ -224,7 +224,7 @@ func answersJSON(q *pb.Question) []map[string]any {
 func (s *Service) deliverAnswer(ctx context.Context, q *pb.Question, who who.Identity, _ store.Question) {
 	switch q.From {
 	case "coordinator":
-		s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "Answered: "+answerWords(q)))
+		s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "Answered: "+AnswerWords(q)))
 		return
 	case "policy":
 		// The approval carried the decision; your own words also reach the thread.
@@ -243,7 +243,7 @@ func (s *Service) deliverAnswer(ctx context.Context, q *pb.Question, who who.Ide
 		return
 	}
 	if q.Thread != "" {
-		s.host.Deliver(ctx, q.Thread, "The person answered your question:\n"+answerWords(q), "human", false)
+		s.host.Deliver(ctx, q.Thread, "The person answered your question:\n"+AnswerWords(q), "human", false)
 	}
 }
 

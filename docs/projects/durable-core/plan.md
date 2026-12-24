@@ -10,8 +10,8 @@ code.
 - **No flow changes.** [What the apps see](README.md#what-the-apps-see) is the contract. `apps/**` and `design/**`
   belong to the new interface design; this project does not touch them before stage 4, and stage 4 starts after that
   design is merged.
-- **Beside, not instead.** Every part goes to `main` switched off. A project moves to the new core one at a time, and
-  back as long as the old one is there.
+- **Beside, not instead.** The old core stays until no project has needed it for a week, so a project can go back to it.
+  P1 to P4 went to `main` switched off; the release with P5 to P7 and P9 turns the new core on for every project.
 - **The seam stays.** The project side and a computer keep talking in runs (`RunAssigned`, `RunInput`, `RunFinish`,
   `Heartbeat.runs`). Additions only, so an older daemon and an older broker go on working. Contract numbers are taken
   at the merge: P4 has v1.96, P7 has v1.98.
@@ -53,8 +53,8 @@ macOS and Windows machines. The fakes in `e2e/go/fakes` stand for the CLIs, as t
 | P5 | **One handoff.** A switch and a move in the middle of a turn, the whole talk for another harness, a limit, a retry, a folder that goes on from its newest work, and one place that says where a thread runs | T.25 to T.29 and T.49 to T.54 pass |
 | P6 | **At once.** A stay asks for all that it needs at the same time, over one connection; an update no longer waits for agents | T.30 to T.32 pass; the timings are in this plan |
 | P7 | **The coordinator** on the new core | T.33 to T.37 pass; its end-to-end tests pass with the new core on |
-| P8 | **Commands that outlive the harness.** The keeper owns the commands of a harness that lets it (Claude Code, OpenCode) | T.38 and T.39 pass |
-| P9 | **Moving over.** On for new projects, then for the others; scripts and the computer-use loop too; the old parts deleted | The old parts are gone from the code and the docs |
+| P8 | **Commands that outlive the harness.** The keeper owns the commands of a harness that lets it (Claude Code, OpenCode). [Not built yet](#p8-commands-that-outlive-the-harness) | T.38 and T.39 pass |
+| P9 | **Moving over.** On for every project, new and old, with what was said and done in its threads so far; then scripts and the computer-use loop too, and the old parts deleted | The old parts are gone from the code and the docs |
 
 ### P1: the core
 
@@ -264,9 +264,9 @@ How both sides keep one journal:
 No line has the value of a connection. What a program calls a tool with has a mark in its place, which only this very
 call can turn back; what a tool says has the name of the variable.
 
-`AGENT_CORE=1` in the environment of the project side gives new projects the new core. A daemon says that it has it
-unless its own `AGENT_CORE` is 0. `DAEMON_AGENT_LIMITS` changes the limits of [P1](#p1-the-core) for an end-to-end
-test, as JSON in milliseconds.
+`AGENT_CORE=0` in a daemon's environment turns the new core off on its computer: it no longer says that it has it, and
+the projects made there get today's core. `DAEMON_AGENT_LIMITS` changes the limits of [P1](#p1-the-core) for an
+end-to-end test, as JSON in milliseconds.
 
 ### P5: one handoff
 
@@ -389,25 +389,65 @@ A thread's end, and the wake by which the coordinator hears of it, are one trans
 came after it and was lost when the project side was stopped in between: nobody told the coordinator that the thread was
 done, on either core.
 
+### P8: commands that outlive the harness
+
+Not in the release with the other parts. Most of what it was for is there without it: a daemon that restarts, is
+updated or crashes leaves the harness and its commands alone (P2). What is left is a harness that dies by itself in the
+middle of a command. It takes the command with it, and the next program hears which step was cut off, looks, and does
+it again.
+
+| Way to keep the command | Why it waits |
+| --- | --- |
+| The keeper runs every command, and the harness a stand-in that waits for it (a hook of Claude Code that rewrites the command, a plugin of OpenCode) | Every command of every thread runs another way for the sake of a rare case: its input, its time limit, how it is stopped and what of its output the agent reads would each have to stay as they are |
+| The command alone is left to run when its harness dies | The keeper has to know which of the harness's processes is the command of which step. No harness says so |
+
+### P9: moving over
+
+The new core is on for every project from the release that has P5 to P7: for new ones (`side.Config.Core`) and for those
+that are there (records migration `00064`, when the project's computer has the new version). A thread moves with its next
+run, so a run that is under way ends the way it began. A coordinator moves with the next thing that wakes it.
+
+An agent that had no journal so far does not begin from nothing:
+
+| What it had | What becomes of it |
+| --- | --- |
+| A session of the same harness on the same computer | The first program of its journal goes on in that session (`AgentStay.session`), and is told only what is new |
+| What was said and done in its thread | One item of a kind of its own (`talk`), made of what the thread shows: who said what, each step with what came of it, the last checklist, at most 100,000 characters (`threads/talk.go`). It is a line of the journal like any other. A program that goes on in the session of then is not told it; every other one is, today or after a later switch |
+| Something to do now | Comes after the talk, in today's words: your message, or where a turn that was cut off had stopped |
+| A run without a journal in between, on a computer with an older daemon | Works as today, from today's few words about the run before. When the thread is back in its journal, what was open there is settled, and what that run did is told as the talk |
+
+The way back, in case something is wrong with the new core. Each holds from a thread's next run on:
+
+| For | How |
+| --- | --- |
+| One project | `UPDATE projects SET core = 0 WHERE id = '...';` in the records of its computer |
+| One computer | `AGENT_CORE=0` in its daemon's environment |
+| An older release | The projects first: that release has the new core too, but not all of these parts |
+
+What is left, for the release after it: scripts and the computer-use loop have no journal yet and run in the daemon, and
+an update still waits for them and for a run's desktop. They have to come over before the old parts can be deleted, and
+the old parts are the way back for now, so both wait for the same week.
+
 ### Later stages
 
 | Stage | Starts when | First to settle |
 | --- | --- | --- |
-| 2. The wall | P9 is done | A container's image and what it may see; what Windows and macOS get (D8 and D9 of [agent-sandboxes](../agent-sandboxes/README.md)) |
+| 2. The wall | The new core is on for every project | A container's image and what it may see; what Windows and macOS get (D8 and D9 of [agent-sandboxes](../agent-sandboxes/README.md)) |
 | 3. The post office | Stage 2 is done | Whose key seals the lines, so that a new phone needs nobody's yes; the move of the records from Postgres to SQLite |
 | 4. Apps with a copy | Stage 3 is done and the new interface design is merged | What a copy holds and for how long, on a phone and in a browser |
 | 5. Lasting agents | Stage 4 is done | The [persistent agents](../persistent-agents/README.md) design, read again on the new core |
 
 ## Order
 
-P1, P2 and P3 do not depend on each other and are built in that order. P4 needs all three. P5, P6 and P7 need P4; P8
-needs P4; P9 needs all of them. Every part is one or more pull requests to `main`, each with its tests and its docs,
-and each is switched off until P9.
+P1, P2 and P3 do not depend on each other and are built in that order. P4 needs all three. P5, P6 and P7 need P4, and so
+does P8; P9 needs P5 to P7. P1 to P4 were pull requests of their own, switched off. From then on all that is ready goes
+out together, as one pull request and one release (the owner, 2026-12-24): P5 to P7 with P9's switch, then the rest of
+P9 with the next stage.
 
 ## Test design
 
 `e2e:go` tests live in `e2e/go/<feature>`; a property test's name ends in what it promises. The suite that proves that
-no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for a test stack.
+no flow changed is the one that exists. It runs on the new core, and with `AGENT_CORE=0` on today's.
 
 | # | Part | Behavior | Test |
 | --- | --- | --- | --- |
@@ -465,13 +505,14 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.56 | P7 | Whenever the project side is stopped, the coordinator hears once of a thread that is done | `TestTheCoordinatorHearsOnceOfAThreadThatIsDone` |
 | T.38 | P8 | The harness dies while a command runs: the command goes on, and the next program is told how it ended | `TestACommandOutlivesItsHarness` |
 | T.39 | P8 | Stopping a turn ends its command | `TestStopEndsTheCommand` |
+| T.40 | P9 | A project whose computers get the new version in the middle of its work: the turn under way ends as it began, each thread goes on in its session, and another harness knows the whole talk | `TestAProjectMovesOverInTheMiddleOfItsWork` in `e2e/go/agents` |
+| T.41 | P9 | The real Claude Code, Codex and OpenCode go on after a restart, a switch and a move, and know what was said | By hand, on the smallest models |
+| T.57 | P9 | What an agent from before the journal is told is what its thread shows, and it is told it once | `TestATalkSaysWhatTheThreadShows`, `TestTheTalkFromBeforeTheJournal`, `TestAThreadGoesFromOneCoreToTheOtherAndBack`; half of the made-up stories (T.1) begin with such an agent |
 
 ## Release plan
 
 | Step | What changes | Old daemon or app against it | How it is verified | Rollback |
 | --- | --- | --- | --- | --- |
-| Each part to `main` | New code, switched off; new empty tables | Nothing uses it | The suite, once with the core off and once with it on | The release before |
-| On for one project | The owner's trial broker, one project, by hand | A computer with an older daemon runs its threads as today | Threads, a restart of the daemon in the middle of one, a switch, a move, for some days | The project's switch, at a thread's next stay |
-| On for new projects | `project.create` sets the switch | As above | The same, and the broker's log of refused lines and failed stays, which has to stay empty | The default |
-| The others | Each project's switch, at a thread's next stay: its first journal line is the talk so far, from the thread's stream | As above | As above | The project's switch |
+| P1 to P4 to `main` | New code, switched off; new empty tables | Nothing uses it | The suite, once with the core off and once with it on | The release before |
+| P5 to P7 and P9's switch, in one release | On for every project, at a thread's next run | A computer with an older daemon runs its threads as today | The suite on both cores, T.40, T.41. Then on the owner's trial broker: threads, a restart in the middle of one, a switch, a move; its log of refused lines and failed stays, which has to stay empty | [The way back](#p9-moving-over), for one project, one computer or all |
 | The old parts go | The runner, held messages, the notes, the coordinator's turns | A daemon that is too old for the new core is told to update, as today | The whole suite | None after it: the step before stays until no project used the old core for a week |

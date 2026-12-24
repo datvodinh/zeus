@@ -145,7 +145,8 @@ A computer's records have every table: `users`, `passkeys`, `recovery_codes`, `w
 `schedules`, `schedule_runs`, `conversations`, `peer_messages`, `checkpoints`, `capability_calls`, `state_changes`,
 `questions`, `memory_entries`, `memory_versions`, `policy_files`, `project_files`, `project_file_versions`, `file_uploads`,
 `pull_requests`, `pull_request_streams`, `artifacts`, `artifact_versions`, and the control side's `workspaces`, `project_homes`, `project_asides`,
-`project_backups`, `machine_approvals` and `machine_runs`. Those of the [durable core](protocol.md#journals) are
+`project_backups`, `machine_approvals` and `machine_runs`. The copies of the [agents' journals](protocol.md#journals), what
+waits for the agents and what their calls came to are in
 `agent_journals`, `agent_lines`, `agent_mail`, `agent_calls` and `coordinator_agents`. The broker has the same less the project tables (the list
 in `project/carry`): no `projects`, `threads`, `runs`, `wakes`, `approvals`, `questions` or the
 rest, and none of a project's events ([hosts.md](hosts.md#the-brokers-own-records)). The cards of computers that want

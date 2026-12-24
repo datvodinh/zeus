@@ -59,7 +59,8 @@ type Config struct {
 	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
 	// otherwise.
 	PullPoll, PullIdle time.Duration
-	// Core is the core that the agents of a new project use: 1 for the durable one (docs/projects/durable-core).
+	// Core is the core that the agents of a new project use: 1, the durable one (docs/projects/durable-core), unless
+	// AGENT_CORE is 0 in the environment.
 	Core int32
 }
 
@@ -82,7 +83,7 @@ func (c Config) WithDefaults() Config {
 	if c.CheckpointMaxBytes == 0 {
 		c.CheckpointMaxBytes = 200 << 20
 	}
-	if c.Core == 0 && os.Getenv("AGENT_CORE") == "1" {
+	if os.Getenv("AGENT_CORE") != "0" {
 		c.Core = 1
 	}
 	return c

@@ -193,6 +193,24 @@ func DaemonAt(t testing.TB, version, dir, name string) string {
 	return out
 }
 
+// OlderDaemon is a daemon whose records stop one migration short of the newest: a computer that has not updated to
+// the release that brought the last migration. It is built with the migrations capped at link time.
+func OlderDaemon(t testing.TB) (bin string, schema int64) {
+	t.Helper()
+	versions := RecordsVersions(t)
+	if len(versions) < 2 {
+		t.Fatal("fewer than two migrations")
+	}
+	schema = versions[len(versions)-2]
+	bin = filepath.Join(t.TempDir(), "daemon")
+	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/db.upTo="+strconv.FormatInt(schema, 10), "-o", bin, "./cmd/daemon")
+	cmd.Dir = filepath.Join(Root, "worker", "daemon")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("build the older daemon: %v\n%s", err, out)
+	}
+	return bin, schema
+}
+
 func ensurePostgres() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	c, err := pgx.Connect(ctx, AdminDB)

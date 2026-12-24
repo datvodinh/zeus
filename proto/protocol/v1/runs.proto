@@ -53,8 +53,9 @@ message AgentStay {
 // AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
 message AgentItem {
   string id = 1;
-  // What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-  // work is over). Empty: a text to read and act on.
+  // What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+  // work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+  // and act on.
   string do = 2;
   // human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
   string from = 3;

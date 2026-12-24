@@ -11,8 +11,8 @@ agent, a schedule); the agent says when the goal is met and the requester accept
 with no agent is a one-off, exactly as threads are today.
 
 Each thread runs on its own: its own run, its own harness session, its own working copy. An agent with three open
-threads is three runs, possibly on three workers. A run can move to another worker between turns and lose nothing
-but its process ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
+threads is three runs, possibly on three workers. A thread can move to another worker, also in the middle of a turn, and
+lose nothing but the process ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
 
 A thread's working copy and its copy of the project's files stay on the worker between runs, so its next run goes
 on where the last one stopped. They go when the project is deleted: each worker removes the folders of the
@@ -47,12 +47,11 @@ stateDiagram-v2
 - `review_ready`: idle with outputs to look at.
 - `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
   process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.
-- `paused` has a reason: `user` (you paused it; Resume carries the last summary) or `no_computer` (nothing fits; the
+- `paused` has a reason: `user` (you paused it; Resume goes on with what was open) or `no_computer` (nothing fits; the
   card says why and how to fix it, e.g. "Pair a Mac to run Safari tests"). A thread that waits for a usage limit to
   reset, or for an agent sign-in with room, is paused as `no_computer` too, with that reason on the card
   ([harnesses.md](../infrastructure/harnesses.md#usage-meters)).
-- `failed` can be retried (`ThreadAct retry`: placed again with "Continue where you stopped", the last summary and the
-  checklist, or with the words the last run was started with when its agent never began).
+- `failed` can be retried (`ThreadAct retry`: it goes on where it stopped, with all that was said and done).
 - `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
   turns.
 

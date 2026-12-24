@@ -1,7 +1,8 @@
 # The durable core
 
-> Status, 2026-12-23: In execution. The owner approved the design and its five decisions on 2026-12-23 and asked for
-> all of it, stage after stage. Stage 1 is being built part by part, beside the core that runs today and switched off.
+> Status, 2026-12-24: In execution. The owner approved the design and its five decisions on 2026-12-23 and asked for
+> all of it, stage after stage. Stage 1 is built and on for every project, but for its part 8 and what the old parts
+> still do: scripts, the computer-use loop and a run's desktop.
 > Scope: `worker/daemon`, `project/`, `shared/`, `proto/`, `broker/`, `e2e/go`; the apps only in stage 4; contract
 > change: yes, additions only in stage 1; migrations: yes, in the records database.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -207,9 +208,9 @@ questions stand where this page does not say otherwise.
 
 ### Beside the old core
 
-The new core grows beside the one that runs. A project is on one of the two (`projects.core`), and an agent uses the
-new one where its project and its computer's daemon both have it. New projects come first, then the others, then the
-old parts are deleted.
+The new core grew beside the one that ran. A project is on one of the two (`projects.core`), and an agent uses the new
+one where its project and its computer's daemon both have it. All projects moved over with one release
+([P9](plan.md#p9-moving-over)); the old parts are deleted once none has needed them for a week.
 
 ## What the apps see
 

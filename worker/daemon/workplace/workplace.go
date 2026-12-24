@@ -155,11 +155,12 @@ func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
 // Ready does all at once that has to be asked for before a program can start: the folder, what the agent's connections
 // give, the project's files, and what the project remembers. try does what is not to fail, again if it has to.
 func (p *Place) Ready(ctx context.Context, try func(ctx context.Context, do func() error) error) (err error) {
+	began := time.Now()
 	if p.coordinates() {
-		p.cwd, err = p.d.cfg.Coordinator.Office(p.a.Thread.Project)
+		p.SyncDown(ctx, began)
+		p.cwd, err = p.d.cfg.Coordinator.Office()
 		return err
 	}
-	began := time.Now()
 	var beside sync.WaitGroup
 	defer beside.Wait()
 	ctx, stop := context.WithCancel(ctx)

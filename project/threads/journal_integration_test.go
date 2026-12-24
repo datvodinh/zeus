@@ -11,6 +11,7 @@ import (
 
 	"example.com/app/project/side"
 	"example.com/app/project/threads"
+	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -150,49 +151,21 @@ func TestTheNextStayIsToldWhatTheLastOneWasNot(t *testing.T) {
 	}
 }
 
-// A thread keeps going when it comes to a computer that has no journals yet, and back.
-func TestAThreadGoesFromOneCoreToTheOtherAndBack(t *testing.T) {
-	w := durableWorld(t)
-	w.core(0)
-	old, l := w.computer("m1")
-	th := w.start("Make a page")
-	finish := func(summary string) {
-		t.Helper()
-		run := w.activeRun(th).ID
-		if err := w.side.Hub.RunAccepted(w.ctx, old, &pb.RunAccept{Run: run, NativeSession: "native"}); err != nil {
-			t.Fatal(err)
-		}
-		if err := w.side.Hub.RunFinished(w.ctx, old, &pb.RunFinish{Run: run, State: "finished", Summary: summary}); err != nil {
-			t.Fatal(err)
-		}
+// finish is a run without a journal from its beginning to its end.
+func (w *world) finish(d *computers.Machine, thread, summary string) {
+	w.t.Helper()
+	run := w.activeRun(thread).ID
+	says := &pb.StreamEvent{Id: "m", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: summary}}}
+	err := w.side.Hub.RunAccepted(w.ctx, d, &pb.RunAccept{Run: run, NativeSession: "native"})
+	if err == nil {
+		_, err = w.side.Hub.RunEvents(w.ctx, d, &pb.RunEvents{Run: run, FirstDseq: 1, Events: []*pb.StreamEvent{says}})
 	}
-	finish("The page is made.")
-
-	w.core(1)
-	c := w.durably("m2")
-	w.online.Remove(old)
-	w.message(th, "In blue")
-	same(t, "its runs so far had no journal", c.l.told(t), "goal: Earlier in this thread: The page is made.", "human: In blue")
-	for c.hear() {
+	if err == nil {
+		err = w.side.Hub.RunFinished(w.ctx, d, &pb.RunFinish{Run: run, State: "finished", Summary: summary})
 	}
-	c.say("It is blue.")
-	c.end("done")
-	c.leave("")
-	c.post(100, true)
-
-	c.away()
-	w.online.Add(old)
-	w.message(th, "In red")
-	all := l.assigned()
-	if got, want := all[len(all)-1].Prompt, "Earlier in this thread: It is blue.\n\nNew message: In red"; all[len(all)-1].Agent != nil || got != want {
-		t.Errorf("a computer without journals is given %v and told %q, want %q", all[len(all)-1].Agent, got, want)
+	if err != nil {
+		w.t.Fatal(err)
 	}
-	finish("It is red.")
-
-	w.online.Remove(old)
-	c.back()
-	w.message(th, "In green")
-	same(t, "its last run had no journal", c.l.told(t), "settle settle:", "past: Earlier in this thread: It is red.", "human: In green")
 }
 
 // Messages that no agent has heard yet are not lost on the way to a computer without journals.

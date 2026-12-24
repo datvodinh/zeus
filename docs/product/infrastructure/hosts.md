@@ -454,7 +454,7 @@ on the wire). A project keeps its machine until you move it.
 - **Moving it.** The Coordinator page (Project settings > Coordinator; the cpu button on the web chat) shows the
   machine and its state, then Move To with the other machines that can host. It sends `project.update` with the new
   `coordinator_machine` (empty keeps the current one). The host's session lives on the machine that ran it, so the
-  project starts a new host session there with a fresh context pack. The apps do not offer a move while the
+  coordinator begins a new one there, with a fresh context pack and its journal. The apps do not offer a move while the
   project's machine is off.
 - **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet: a project
   the broker held from before, or one whose machine was removed) or
@@ -465,7 +465,7 @@ While the machine is offline the project's wakes stay queued and run when it is 
 shown, and the coordinator answers once its machine reconnects. The chat's status line reads "linux-01 is offline"
 and your last message shows "Sends when linux-01 is back". A turn that was running when the machine dropped goes on
 there, and what it said and did reaches the chat when the machine is back
-([coordinator.md](../agents/coordinator.md#when-the-connection-ends-during-a-turn)).
+([coordinator.md](../agents/coordinator.md#when-something-ends-during-a-turn)).
 
 ```mermaid
 stateDiagram-v2
@@ -500,7 +500,7 @@ machine puts its own rows aside if it returns. Meanwhile the project's state is 
 When the project's machine has been away for `-standby-after` (2 minutes), the standby opens its copy and runs the
 project: the row names the standby as `coordinator_machine`, the first machine as `standby_for`, and the state is
 `standby`. The chat has everything up to the last copy; what the first machine did after it is not there. A turn
-that was running is asked again on the standby, and runs on the lost machine move as they do when any machine is
+that was running goes on on the standby from there, and runs on the lost machine move as they do when any machine is
 lost. When the first machine is back it puts its own, older rows of the project aside (kept sealed in
 `project/copies/<project>.aside`), the project is carried back to it once nothing is in flight, with what happened
 on the standby, and the standby is its standby again
@@ -518,15 +518,15 @@ Settings > Agents > Coordinator holds an ordered host list (`Settings.coordinato
 Default: Claude Code with no model set, so the CLI picks. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
 CLI, Grok Build).
 
-On `WakeDone`:
+When a turn ends (`judge` in `project/chat/wakes.go`):
 
-- `ok`: the host session id is saved, so the next wake resumes it without a context pack.
-- `error`: retried on the same host up to twice, then treated like a limit.
-- `timed_out`: the wake fails without a retry (see the time limits above).
+- `ok`: the wake is done. The next one goes on in the same session.
+- `error`: tried again on the same host up to twice, then treated like a limit.
+- `timed_out`: the wake fails without a retry ([time limits](../agents/coordinator.md#one-wake-step-by-step)).
 - `limit`, `no_login`: the next host in the list takes over until the reported reset (or one hour). The chat shows a
-  quiet line ("Coordinator on Codex until 4:40 PM", event `coordinator.host_changed`), the new host starts fresh with
-  a context pack, and the wake is requeued. The first wake after the reset goes back to the primary; there is no
-  setting for either.
+  quiet line ("Coordinator on Codex until 4:40 PM", event `coordinator.host_changed`), and the new host goes on with the
+  wake where the last one stopped, with a context pack and up to 40,000 tokens of the journal. The first wake after the
+  reset goes back to the primary; there is no setting for either.
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
   its limit" (or "no worker is signed in for its model", or after an error "its turn failed on every host. Ask again
   in a moment"). A wake that ends any way but `ok` is one line in the daemon's log and one in the project side's,
@@ -539,9 +539,9 @@ on the computer's own sign-in, or on a key their CLI reads from the daemon's env
 set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in
 the host's own folder, or starts that device sign-in (the Inbox row "… for the coordinator") and takes
 `OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the daemon's environment, written
-to a `{file:}` in the host's own home and removed at turn end; its free `opencode/` models need nothing. A host with
-nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no worker is
-signed in for \<model\>".
+to a `{file:}` in the host's own home and removed when its program ends; its free `opencode/` models need nothing. A
+host with nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no
+worker is signed in for \<model\>".
 
 Settings shows a host the broker thinks cannot run anywhere: `SettingsGet` sets `no_login` on it when no approved
 computer that can host says `yes` or `unknown` for its harness (a computer whose daemon sends no row counts as
@@ -552,6 +552,5 @@ Saving the list refuses no host.
 
 Nothing to run: the daemon (`daemon run`) takes coordinator turns on its broker connection. The hosts keep their own
 folders under `<daemon state>/coordinator` (`homes/<harness>`, apart from your own CLI config), and `-harness-bin
-name=path` overrides a host executable as it does for agents. A turn outlives the connection it came on
-([coordinator.md](../agents/coordinator.md#when-the-connection-ends-during-a-turn)). A daemon that is running a turn does
-not swap itself for an update until the turn ends.
+name=path` overrides a host executable as it does for agents. A turn outlives the connection it came on, and a restart or an
+update of its daemon ([coordinator.md](../agents/coordinator.md#when-something-ends-during-a-turn)).

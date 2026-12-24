@@ -35,7 +35,12 @@ func (p *Place) copies() bool {
 
 // SyncDown brings the copy up to date before a turn, unless that was done a moment ago, and after since: newer files from
 // the broker replace ones the agent left unchanged; a file changed here and there keeps both, the local one renamed.
+// A coordinator has none: here it is the clone of the project's repository.
 func (p *Place) SyncDown(ctx context.Context, since time.Time) {
+	if p.coordinates() {
+		p.d.cfg.Coordinator.KeepClone(p.a.Thread.Project, since)
+		return
+	}
 	own := p.files
 	if own == nil {
 		return

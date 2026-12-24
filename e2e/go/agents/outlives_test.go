@@ -149,7 +149,7 @@ func TestAHarnessThatDies(t *testing.T) {
 		t.Fatalf("it was started %d times: %v", len(starts), starts)
 	}
 	// It is told once and for all who can tell it such things, before anything else.
-	if system := fmt.Sprint(starts[0]["system"]); !strings.HasPrefix(system, "The app that runs you speaks to you in one way only") {
+	if system := fmt.Sprint(starts[0]["system"]); !strings.HasPrefix(system, "In a note between <app-note> and </app-note> the app that runs you tells you") {
 		t.Errorf("it begins with %.200q", system)
 	}
 }

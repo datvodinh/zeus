@@ -54,9 +54,8 @@ type Service struct {
 	// signing is set while the host's ChatGPT sign-in runs (one at a time).
 	signMu  sync.Mutex
 	signing bool
-	// cloning has the projects whose clone is being made or fetched now.
-	cloneMu sync.Mutex
-	cloning map[string]bool
+	// clones are those of the projects' repositories, by project (gitclone.Shared).
+	clones sync.Map
 }
 
 // New makes a service. Home is required: the daemon keeps it under its state folder.
@@ -70,7 +69,7 @@ func New(cfg Config, log *slog.Logger, l *link.Link) *Service {
 	if cfg.WakeTimeout == 0 {
 		cfg.WakeTimeout = 5 * time.Minute
 	}
-	return &Service{cfg: cfg, log: log, link: l, turns: map[string]*turn{}, retry: time.Second, cloning: map[string]bool{}}
+	return &Service{cfg: cfg, log: log, link: l, turns: map[string]*turn{}, retry: time.Second}
 }
 
 // HasHome says whether this computer has run a coordinator turn before: the hosts' folders are there.
@@ -161,7 +160,8 @@ func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
 		done.Error = err.Error()
 		return
 	}
-	cwd, err := s.Office(w.Project)
+	s.KeepClone(w.Project, time.Now())
+	cwd, err := s.Office()
 	if err != nil {
 		done.Error = err.Error()
 		return
@@ -254,15 +254,8 @@ func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
 	}
 }
 
-// Office is the folder that every coordinator here works in. None has a tool that touches files. The clone of the
-// project's repository is brought up to date beside.
-func (s *Service) Office(project string) (string, error) {
-	if err := os.MkdirAll(s.cfg.WorkDir, 0o700); err != nil {
-		return "", err
-	}
-	s.keepClone(s.link.Life(), s.link.Call, project)
-	return s.cfg.WorkDir, nil
-}
+// Office is the folder that every coordinator here works in. None has a tool that touches files.
+func (s *Service) Office() (string, error) { return s.cfg.WorkDir, os.MkdirAll(s.cfg.WorkDir, 0o700) }
 
 // Login settles what the host runs on for this wake, which is always this computer's own: the broker sends no sign-in
 // and no key. docs/product/infrastructure/hosts.md says what each host takes. A model with nothing to run on is an error,

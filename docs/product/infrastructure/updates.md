@@ -49,10 +49,14 @@ Windows computer), and Linux needs none beyond the signed release.
 
 The broker notices a new `release.json` within 30 s and offers it to every connected daemon on another version. Each
 daemon checks the signature against the key it pinned at install, takes only newer versions, verifies the binary's
-SHA-256, waits until no work runs that would end with it (a run, a coordinator's turn, a run's desktop), swaps (keeping
-`daemon.old`), and rolls back if the new binary does not connect within 45 seconds. That is less than the minute after
+SHA-256, waits until no work runs that would end with it (a scheduled script, the computer-use agent, a run's desktop), swaps
+(keeping `daemon.old`), and rolls back if the new binary does not connect within 45 seconds. That is less than the minute after
 which the threads of a computer that is away go on somewhere else, so they are still its own when the last version is back.
 A new version that cannot open what the last one kept of its agents ends by itself and says no hello.
+
+Agents and coordinators work on meanwhile: their programs are not the daemon's children, and the new version goes on with
+them ([workers.md](workers.md#agents-that-outlive-the-daemon)). A keeper runs on from the version that started it, until its
+run is over.
 
 Windows uses the same scheme; a real Windows worker is not yet verified. It does not remove the file of a program that still
 runs: one that is in the way gets a name of its own (`daemon.exe.old.<number>`), and a later update removes it.

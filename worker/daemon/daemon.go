@@ -166,7 +166,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.runner = runner.New(runner.Config{IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
 	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.Call, log)
-	d.host.Kept = func(project string) { d.coord.KeepStandbyClone(d.Life(), d.Call, project) }
+	d.host.Kept = func(project string) { d.coord.KeepClone(project, time.Now()) }
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.host.Assets = keys

@@ -155,8 +155,9 @@ public nonisolated struct Protocol_V1_AgentItem: Sendable {
 
   public var id: String = String()
 
-  /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-  /// work is over). Empty: a text to read and act on.
+  /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+  /// work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+  /// and act on.
   public var `do`: String = String()
 
   /// human | coordinator | peer | system. Empty: the app itself, whose words get no heading.

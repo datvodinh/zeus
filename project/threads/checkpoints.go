@@ -309,8 +309,12 @@ func (s *Checkpoints) ChecklistText(ctx context.Context, thread string) string {
 	if err != nil || len(evs) == 0 {
 		return ""
 	}
+	return checklist(evs[0].GetPlan())
+}
+
+func checklist(p *pb.PlanUpdate) string {
 	var b strings.Builder
-	for _, st := range evs[0].GetPlan().GetSteps() {
+	for _, st := range p.GetSteps() {
 		fmt.Fprintf(&b, "- [%s] %s\n", st.State, st.Text)
 	}
 	return strings.TrimSpace(b.String())

@@ -501,6 +501,37 @@ func (q *Queries) LastRunForThread(ctx context.Context, threadID string) (Run, e
 	return i, err
 }
 
+const lastRunOfCore = `-- name: LastRunOfCore :one
+SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at, prompt, core FROM runs WHERE thread_id = $1 AND core = $2 ORDER BY created_at DESC LIMIT 1
+`
+
+type LastRunOfCoreParams struct {
+	ThreadID string
+	Core     int32
+}
+
+func (q *Queries) LastRunOfCore(ctx context.Context, arg LastRunOfCoreParams) (Run, error) {
+	row := q.db.QueryRow(ctx, lastRunOfCore, arg.ThreadID, arg.Core)
+	var i Run
+	err := row.Scan(
+		&i.ID,
+		&i.ThreadID,
+		&i.MachineID,
+		&i.State,
+		&i.Harness,
+		&i.Model,
+		&i.NativeSession,
+		&i.Summary,
+		&i.LastDseq,
+		&i.StartedAt,
+		&i.EndedAt,
+		&i.CreatedAt,
+		&i.Prompt,
+		&i.Core,
+	)
+	return i, err
+}
+
 const listRuns = `-- name: ListRuns :many
 SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.last_dseq, r.started_at, r.ended_at, r.created_at, r.prompt, r.core, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
 WHERE r.thread_id = $1 ORDER BY r.created_at

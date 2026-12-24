@@ -115,7 +115,7 @@ broker/                the broker
 project/               the project side: the work and its records
   threads/     threads, placement, runs, checkpoints
   steps/       a thread's steps, made of what its agent does
-  journals/    the project's copy of its agents' journals, what waits for them and what their calls came to (projects/durable-core)
+  journals/    the project's copy of its agents' journals, what waits for them and what their calls came to
   sessions/    agent sessions: list, send, spawn, wait
   chat/        messages, the coordinator and what wakes it, project rows
   inbox/       approvals, questions
@@ -142,7 +142,7 @@ worker/
     workplace/     what an agent has on this computer: its folder, the project's files, sign-in, connections, desktop, tools, brief and checkpoints
     runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
     doors/         what an agent's program reaches outside its folder: our tools and hooks, git's credentials, the network, its keys and values
-    agents/        the agents of the new core that are here, no project's yet (projects/durable-core): agent/ is an agent's journal and what to do next, disk/ keeps the journals
+    agents/        the agents that are here, threads' and coordinators': agent/ is an agent's journal and what to do next, disk/ keeps the journals
     keeper/        has a program of theirs in a process of its own (`daemon keep`), so that no daemon that ends takes it along; apart/ runs a process apart and ends all that it started
     pushgate/  bucket/  remote/  capture/  snapshots/  settings/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/, harnesstest/ (a made-up harness for tests)

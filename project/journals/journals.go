@@ -93,6 +93,7 @@ const (
 	Model  = "model"
 	GoOn   = "go on"
 	Settle = "settle"
+	Talk   = "talk"
 )
 
 var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}

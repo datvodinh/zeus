@@ -82,6 +82,7 @@ type State struct {
 	Why             string             // the last program ended, or the last turn failed
 	Did, Ended      Spot               // the last one of all, and of the turns that are over
 	Sessions        map[string]Session // by computer and harness
+	Given           string             // the session that is from before the journal
 	Calls           []Call             // of the running turn and those promised, without an answer yet
 	Answers         map[string]Answer  // to calls of the running turn, for a program that may not have heard them
 	Box             string             // the box whose records led to the last lines, and how far
@@ -181,7 +182,7 @@ func (s *State) settle(l *Line) {
 	p, at := &s.Program, s.at(s.Program.Harness)
 	loose := l.Failed || s.InTurn || len(s.Waiting) > 0
 	if !p.Worked || p.Session == "" {
-		if was := s.Sessions[at]; was.ID != "" && was.ID == p.Session {
+		if was := s.Sessions[at]; p.Told > 0 && was.ID != "" && was.ID == p.Session {
 			was.Loose = was.Loose || loose
 			s.Sessions[at] = was
 		}
@@ -200,6 +201,11 @@ func (s *State) settle(l *Line) {
 }
 
 func (s *State) at(harness string) string { return s.Computer + "/" + harness }
+
+// wasThere says that the program goes on with a session that knows what was before the journal.
+func (s *State) wasThere() bool {
+	return s.Program.Resumed && s.Program.Session == s.Given
+}
 
 func (s *State) arrive(l *Line) {
 	if s.Program.Open {
@@ -222,7 +228,7 @@ func (s *State) arrive(l *Line) {
 		}
 	}
 	if l.Session != "" {
-		s.Sessions[s.at(l.Harness)] = Session{ID: l.Session}
+		s.Given, s.Sessions[s.at(l.Harness)] = l.Session, Session{ID: l.Session}
 	}
 }
 

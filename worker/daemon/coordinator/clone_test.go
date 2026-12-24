@@ -1,10 +1,10 @@
 package coordinator
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -25,10 +25,10 @@ func TestKeepCloneRefusesAProjectNameThatIsNotAPlainFolder(t *testing.T) {
 	clones := filepath.Join(t.TempDir(), "repos")
 	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet(), l)
 	for _, p := range []string{"", "..", ".", ".hidden", "a/b", "../up", "/abs", "a/"} {
-		s.keepClone(context.Background(), l.Call, p)
+		s.KeepClone(p, time.Now())
 	}
 	none := New(Config{Home: t.TempDir()}, quiet(), l)
-	none.keepClone(context.Background(), l.Call, "proj1")
+	none.KeepClone("proj1", time.Now())
 	s.Wait()
 	none.Wait()
 	if len(b.all()) != 0 {

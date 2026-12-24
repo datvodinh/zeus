@@ -113,20 +113,28 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P8: commands that outlive the harness
 
-- [ ] P8.1 Claude Code's and OpenCode's commands belong to the keeper. Tests: T.38, T.39.
+- [ ] P8.1 Claude Code's and OpenCode's commands belong to the keeper. Tests: T.38, T.39. 2026-12-24: left out of the
+      release with P5 to P7, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harness).
 
 ## P9: moving over
 
-- [ ] P9.1 Scripts and the computer-use loop on the new core.
-- [ ] P9.2 A desktop is found again after its daemon was replaced.
-- [ ] P9.3 On for new projects.
-- [ ] P9.4 The others move, with their talk so far.
-- [ ] P9.5 The old parts deleted: `runner`'s own lifecycle, held messages, the notes, the coordinator's turns.
+- [ ] P9.1 Scripts and the computer-use loop on the new core. With P9.5: until then they run as today.
+- [ ] P9.2 A desktop is found again after its daemon was replaced. With P9.5: until then an update waits for a run's
+      desktop, as today.
+- [x] P9.3 On for new projects (`side.Config.Core`), with `AGENT_CORE=0` as the way back for a computer. The tests of
+      the project side and every end-to-end suite run on it. Tests: T.23, T.P9. 2026-12-24.
+- [x] P9.4 The others move, with their talk so far: `00064_durable_core_on.sql`, `threads/talk.go`, the item `talk` and
+      `AgentStay.session`. Not planned: an agent whose computer still has its session goes on in that, and is not told
+      the talk. The apps' way of putting a stream's events together (`eventlog.Fold`) lost what a tool call had said
+      before its end; the talk needed it whole. Tests: T.40, T.57. 2026-12-24.
+- [ ] P9.5 The old parts deleted: `runner`'s own lifecycle, held messages, the notes, the coordinator's turns. After a
+      week in which no project needed them.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: `docs/product/agents/{agents,threads,coordinator,communication}.md`,
-      `docs/product/infrastructure/{harnesses,workers,updates,protocol,storage}.md`,
-      `docs/product/interaction-contract.md`, `docs/engineering/{structure,property-tests}.md`.
+- [x] F.1 Current-state pages updated: `docs/product/agents/{agents,threads,coordinator,communication}.md`,
+      `docs/product/infrastructure/{README,harnesses,hosts,workers,placement,updates,protocol,storage}.md`,
+      `docs/product/interaction-contract.md`, `docs/engineering/{structure,property-tests,gaps}.md`, `e2e/README.md`.
+      2026-12-24, for stage 1 as it is on every project.
 - [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
 - [ ] F.3 Moved to `finished/`, row added. After stage 5.

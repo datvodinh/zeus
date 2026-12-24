@@ -82,6 +82,9 @@ SELECT * FROM runs WHERE id = $1;
 SELECT r.*, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
 WHERE r.thread_id = $1 ORDER BY r.created_at;
 
+-- name: LastRunOfCore :one
+SELECT * FROM runs WHERE thread_id = $1 AND core = $2 ORDER BY created_at DESC LIMIT 1;
+
 -- name: ActiveRunForThread :one
 SELECT * FROM runs WHERE thread_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
 ORDER BY created_at DESC LIMIT 1;

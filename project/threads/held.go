@@ -67,6 +67,15 @@ func quoted(q *pb.Quote) string {
 	return out
 }
 
+// asSaid is a message as its agent reads it.
+func asSaid(m *pb.UserMessage) string {
+	out := quoted(m.Quote) + m.Text
+	if r := m.GetMarks().GetReply(); r != nil {
+		out = "(Replying to your message: \"" + r.Excerpt + "\") " + out
+	}
+	return out
+}
+
 // input is one message for a run: yours, the coordinator's, another thread's or the system's.
 type input struct {
 	text, trust string

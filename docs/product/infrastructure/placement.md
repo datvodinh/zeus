@@ -65,7 +65,9 @@ stay out of the chat and the thread body.
 
 ## Moves and checkpoints
 
-A thread moves to another machine **between runs**; a running sandbox is never migrated live.
+A thread moves to another machine **between runs**; a program or a sandbox that runs is never migrated live. The next run
+goes on from the agent's journal ([protocol.md](protocol.md#journals)) and from the newest work of its folder, also in the
+middle of a turn.
 
 When moves happen today:
 
@@ -76,21 +78,31 @@ When moves happen today:
 - you remove (revoke) the machine;
 - a credential the run holds is revoked (a connection included).
 
-A run mid-turn is marked `failed` and the thread is placed again (avoiding that machine) with "You are continuing on
-another computer", the last summary and the checklist. A run between turns just closes; the next message starts on
-another computer.
+In the middle of a turn the run is marked `failed` and the thread is placed again, avoiding that machine. Its agent is told
+what was said and done, word for word, and that its turn was cut off because its computer went away, and goes on where
+it stopped. Between turns the run just closes, and the next message starts one on another computer.
 
 ```mermaid
 sequenceDiagram
   participant M1 as Old worker
-  participant B as Broker
+  participant P as Project side
   participant M2 as New worker
-  M1--xB: misses two heartbeats (30 s)
-  Note over B: waits move-after (1 minute) without a break
-  B->>B: a run mid-turn is marked failed
-  B->>M2: RunAssigned with the latest checkpoint
-  M2->>M2: restores the bundle, continues from the summary and checklist
+  M1->>P: the journal's lines as they come, and the work after each turn
+  M1--xP: misses two heartbeats (30 s)
+  Note over P: waits move-after (1 minute) without a break
+  P->>P: a run mid-turn is marked failed
+  P->>M2: RunAssigned with the latest checkpoint and what waits for the agent
+  M2->>P: journal.get, the lines it does not have
+  M2->>M2: restores the work, goes on from the journal
+  M1->>P: is back: ends its program, and what it did late is kept, but not gone on with
 ```
+
+**One handoff.** A move, another agent, a retry and the end of a usage limit are the same step. The old run ends, its
+machine brings what is not here yet (the last lines of the journal and the work folder), and the next run begins with
+both. It waits for them for a minute at most, and not at all when that machine is away (`Hub.give`, `Hub.letGo`). A save
+that does not arrive is sent again until it is here, and names the line of the journal it was made after, so that the
+newest one is known. An agent whose files are older than its journal is told so before it goes on. What a run that is
+moved in the middle of a turn changed in the project's own files since its last turn stays on its machine.
 
 **One active run per thread.** A thread never has two runs that are queued, starting, running or handing off:
 `Hub.Place` does nothing while one exists, and the `runs_one_active` unique index refuses a second one. A run that is
@@ -106,27 +118,18 @@ its next run. Every 20 seconds the project side looks for threads that have some
 them (`Hub.PlaceStrays`). When it starts, it shows the apps each thread that they were last shown otherwise than it is
 (`Hub.ShowThreads`).
 
-**A message while the run's computer is away** (its socket dropped, and `-move-after` has not passed) is held for that
-run (`threads/held.go`), not placed as a second run. It goes in when the computer is back and a heartbeat lists the
-run, moves with the run when the computer stays away (the new run's prompt ends with it), or starts the next run when
-this one ends. Pause and resolve drop it; it stays in the thread. Held messages are kept in the records of whoever runs
-the project's side (`held_inputs`, in line per run), so a restart of the broker or of the project's computer keeps
-them, and a move or copy of the project carries them; each is taken once, whoever takes it.
+**What is said to an agent** waits in the project's records until a line of its journal shows it (`agent_mail`): a message
+of yours, the coordinator's or another thread's, a new model, a stop. The run that is there gets it at once, else the next
+one gets it, and it is read once whatever is away or restarts. A pause keeps what waits. When a thread is resolved nothing
+that was said before goes on.
 
-**A run lost in a daemon restart.** A daemon that dies takes its harness processes with it. When it is back before
-`-move-after`, its runs do not move, and it no longer has them. Each heartbeat therefore also checks the other way
-(`threads/lost.go`): a run the broker shows as `running` that two heartbeats in a row did not list is lost. Mid-turn,
-or with a message held, it is marked `failed` and the thread is placed again from its summary and checklist, on the
-same computer when it fits (which resumes the harness session), with the line "`<computer>` restarted, so this run
-started again from where it stopped". Between turns it just closes.
+**A restart of the daemon** ends no run: the next daemon goes on with its agents
+([workers.md](workers.md#agents-that-outlive-the-daemon)). A computer that has lost their journals is given the same runs
+once more, with the lines that the project has.
 
-**A run that ends before its agent began** passes on the words it was started with. They stand with the run
-(`runs.prompt`) until its agent's first event or summary is stored: a computer that went away before that is given the
-same words when it is back, and a thread whose run was moved, lost, paused or failed before it gives them to its next
-run. Once the agent has begun, the next run gets the goal, where the last one stopped and the checklist instead
-(`goOn` in `threads/moves.go`).
-
-These rules are model-checked in [`formal/Runs.tla`](../../engineering/formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
+How runs follow each other is model-checked in [`formal/Runs.tla`](../../engineering/formal/README.md), and that an agent
+reads everything once whatever ends is tested with made-up stories ([property-tests.md](../../engineering/property-tests.md)).
+Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
 **Checkpoints** carry the work (`worker/daemon/checkpoint`, `project/threads/checkpoints.go`):
 
@@ -140,22 +143,14 @@ These rules are model-checked in [`formal/Runs.tla`](../../engineering/formal/RE
    thread's last run, so a machine that sends its work late does not take the thread back to it. Over 200 MB
    (`-checkpoint-max`) it refuses (413), and a git worktree is pushed to origin as the work branch `thread/<id>` with
    a quiet line in the thread and no card (audited as `checkpoint.push_branch`), so a move fetches it; a plain folder
-   that large is not carried, and a move starts from the summary.
+   that large is not carried, and a move starts with an empty one.
 3. A run that starts on a different machine gets the checkpoint in `RunAssigned` and restores it first (fetch the
    bundle, step back one commit so the changes are uncommitted again). An archive that does not get through whole is
    fetched again, up to ten times in about two minutes, not counting the time in which the project's computer is away.
-   If restoring fails, it starts from `origin/HEAD` with the checklist and summary in the prompt and a quiet line in
-   the thread. A folder a checkpoint was put into names it (`<thread id>.from`), and that checkpoint is not put over
-   the work done since.
+   If restoring fails, it starts from `origin/HEAD`, its agent is told so, and the thread has a quiet line about it. A
+   folder a checkpoint was put into names it (`<thread id>.from`), and that checkpoint is not put over the work done
+   since.
 4. Checkpoints are deleted 7 days after the thread is resolved (`-checkpoint-keep`).
-
-**On the durable core** ([durable-core](../../projects/durable-core/README.md), switched off for every project so far)
-a thread takes its newest work along. Its next run waits until the machine that had the agent has brought the last
-lines of the journal and the work folder, at most a minute, and not at all when that machine is away (`Hub.give`,
-`Hub.letGo`). A save that does not arrive is sent again until it is here, and names the line of the journal it was
-made after, so that the newest one is known. An agent whose files are older than its journal is told so before it goes
-on. What a run that is moved in the middle of a turn changed in the project's own files since its last turn stays on
-its machine.
 
 **A worktree is whole, or it is made again** (`worker/daemon/checkpoint/making.go`). From before git starts until the
 files, the base branch and the saved work are there, `<thread id>.making` stands beside the folder. A run that finds
@@ -171,3 +166,22 @@ request it opens.
 
 Thread history and state live in the project's records ([hosts.md](hosts.md#a-project-on-its-computer)), never on
 the worker that runs the thread, so a move loses nothing but the process and, for computer threads, the desktop.
+
+### Runs without a journal
+
+A scheduled script, the computer-use agent and an agent on a computer whose daemon keeps no journals
+([protocol.md](protocol.md#journals)) go on from less:
+
+- **The next run** gets the goal, the last thing the agent said and the checklist, not the talk (`goOn` in
+  `threads/moves.go`), in the harness's own session when it is on the same computer. One whose agent never began gets the
+  words of the run before it (`runs.prompt`).
+- **A message while the run's computer is away**, or before the run has begun, is held for that run (`threads/held.go`,
+  `held_inputs`). It goes in when the computer is back and a heartbeat lists the run, moves with the run, or starts the
+  next one. Pause and resolve drop it; it stays in the thread.
+- **A restart of the daemon** ends the run, because the daemon takes its processes with it. A run the project shows as
+  `running` that two heartbeats in a row did not list is lost (`threads/lost.go`). Mid-turn, or with a message held, it is
+  marked `failed` and the thread is placed again, with the line "`<computer>` restarted, so this run started again from
+  where it stopped". Between turns it just closes.
+
+When a thread's next run has a journal, that begins with what the thread shows of its talk until then
+(`threads/talk.go`), unless it goes on in the session that knows it.

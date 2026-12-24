@@ -234,23 +234,22 @@ func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
 	if trust == "coordinator" {
 		um.Author = "coordinator"
 	}
-	agentText := quoted(quote) + msg
 	if m.ReplyTo != "" {
 		reply, _, err := s.host.ReplyRef(ctx, stream, m.ReplyTo)
 		if err != nil {
 			return "", err
 		}
 		um.Marks = &pb.MessageMarks{Reply: reply}
-		agentText = "(Replying to your message: \"" + reply.Excerpt + "\") " + agentText
 	}
 	ev := &pb.StreamEvent{Id: ids.New("ev"), Body: &pb.StreamEvent_UserMessage{UserMessage: um}}
+	in := input{text: asSaid(um), trust: trust, steer: m.Steer}
 	if mailed, err := s.mailed(ctx, t); err != nil {
 		return "", err
 	} else if mailed {
-		return ev.Id, s.say(ctx, t, input{text: agentText, trust: trust, steer: m.Steer}, ev)
+		return ev.Id, s.say(ctx, t, in, ev)
 	}
 	s.host.Emit(ctx, stream, ev)
-	s.deliver(ctx, t, input{text: agentText, trust: trust, steer: m.Steer})
+	s.deliver(ctx, t, in)
 	return ev.Id, nil
 }
 

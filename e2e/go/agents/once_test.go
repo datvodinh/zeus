@@ -97,14 +97,13 @@ func TestAThreadThatIsDoneSaysSo(t *testing.T) {
 }
 
 // A project of the new core has computers with an older daemon, and a thread goes from one to the other and back. A
-// project from before goes on as it did, also on a computer that could do it otherwise.
+// project that is on the old one goes on as it did, also on a computer that could do it otherwise.
 func TestBothCoresSideBySide(t *testing.T) {
-	t.Setenv("AGENT_CORE", "")
 	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
 	_, app := b.Owner()
-	b.StartCoordinator(kit.CoordStart)
+	b.StartCoordinator(kit.CoordStart, "AGENT_CORE=0")
 	before := kit.NewProject(t, app, "Before")
-	b.StartCoordinator(kit.CoordStart, "AGENT_CORE=1")
+	b.StartCoordinator(kit.CoordStart, theNewCore)
 	since := kit.NewProject(t, app, "Since")
 	// A message may still go to a computer that has just left, and then to the next one: runs of one core count as one.
 	cores := func(th *pb.Thread) string {
@@ -128,7 +127,7 @@ func TestBothCoresSideBySide(t *testing.T) {
 	th := kit.StartThread(t, app, since.Id, "start: chat")
 	says(th, "", "First turn done.", "0")
 	older.Proc.Stop()
-	newer := b.Pair(app, stack.MachineOpts{Name: "newer", Role: "code", Scenario: kit.WorkerChat, Idle: time.Second})
+	newer := b.Pair(app, stack.MachineOpts{Name: "newer", Role: "code", Scenario: kit.WorkerChat, Idle: time.Second, ExtraEnv: []string{theNewCore}})
 	says(th, "Can you add a second line?", "Added the second line.", "0 1")
 	says(kit.StartThread(t, app, before.Id, "start: chat"), "", "First turn done.", "0")
 	newer.Proc.Stop()

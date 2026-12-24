@@ -164,8 +164,9 @@ export type AgentItem = Message<"protocol.v1.AgentItem"> & {
   id: string;
 
   /**
-   * What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-   * work is over). Empty: a text to read and act on.
+   * What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+   * work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+   * and act on.
    *
    * @generated from field: string do = 2;
    */

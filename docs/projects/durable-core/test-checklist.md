@@ -110,6 +110,11 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P9: moving over
 
-- [ ] T.40 A project that moves over in the middle of its work: each thread goes on, and knows its talk. Result:
+- [x] T.40 A project that moves over in the middle of its work: each thread goes on, and knows its talk. Result:
+      2026-12-24, passes, with an older version first and today's after it.
+- [x] T.57 What an agent from before the journal is told. Result: 2026-12-24, passes, and 25,000 made-up stories (T.1), of
+      which half begin with such an agent. They found that a program which was never given a turn made its session count
+      as one with words that nobody has read.
+- [ ] T.P9 `mise run e2e`, and once more with `AGENT_CORE=0`: every end-to-end test. Result:
 - [ ] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest
       models. Result:

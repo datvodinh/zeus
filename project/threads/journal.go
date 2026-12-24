@@ -103,8 +103,9 @@ func takeMail(ctx context.Context, q *store.Queries, t store.Thread, words, brie
 }
 
 // begin readies an agent's mail for its next stay. What its journal has open it goes on with by itself; what it knows
-// nothing of it has to be told first: all of it, or what a run without a journal did, which had the agent last.
-func begin(ctx context.Context, q *store.Queries, t store.Thread, j *journals.Journal, had store.Run, words string) error {
+// nothing of it has to be told first: all of it, or what a run without a journal did, which had the agent last. words is
+// that, and then what to do.
+func begin(ctx context.Context, q *store.Queries, t store.Thread, j *journals.Journal, had store.Run, words []*pb.AgentItem) error {
 	settled := -1
 	if j.N == 0 {
 		// It has begun nothing that could be settled.
@@ -128,14 +129,13 @@ func begin(ctx context.Context, q *store.Queries, t store.Thread, j *journals.Jo
 	if j.N > 0 && !other || slices.ContainsFunc(mail, ours) {
 		return nil
 	}
-	first := &pb.AgentItem{Id: "goal", Text: words}
 	if had.ID != "" {
-		first.Id = "past:" + had.ID
+		words[len(words)-1].Id = "past:" + had.ID
 	}
 	if j.N > 0 {
-		return journals.SayFirst(ctx, q, t.ID, &pb.AgentItem{Id: "settle:" + had.ID, Do: journals.Settle}, first)
+		words = append([]*pb.AgentItem{{Id: "settle:" + had.ID, Do: journals.Settle}}, words...)
 	}
-	return journals.SayFirst(ctx, q, t.ID, first)
+	return journals.SayFirst(ctx, q, t.ID, words...)
 }
 
 // ours is what the app itself tells an agent about its thread.
@@ -156,7 +156,7 @@ func asPrompt(words string, mail []*pb.AgentItem) string {
 		switch {
 		case i.Text == "":
 		case ours(i) || words == "":
-			words = i.Text
+			words = i.Text // in place of a talk, which always comes before what is ours
 		default:
 			words += "\n\nNew message: " + i.Text
 		}

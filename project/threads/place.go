@@ -241,11 +241,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 		run, stay = given, &pb.AgentStay{Lines: j.N, Items: j.Mail}
 	}
 	pr, _ := s.q.GetProject(ctx, t.ProjectID)
-	resume := ""
-	// Only the same agent on the same computer can open the earlier session.
-	if prev, err := s.previousRun(ctx, t.ID, run.ID); err == nil && pgval.Text(prev.MachineID) == pgval.Text(run.MachineID) && prev.Harness == run.Harness {
-		resume = prev.NativeSession
-	}
+	resume := s.session(ctx, run)
 	if _, err := s.SetRunState(ctx, run.ID, "starting"); err != nil {
 		return
 	}
@@ -254,6 +250,9 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
 	}
 	if stay != nil {
+		if stay.Lines == 0 {
+			stay.Session = resume
+		}
 		ra.Prompt, ra.ResumeSession, ra.Agent = "", "", stay
 	}
 	// A thread in the project's own repository starts from its integration branch.
@@ -278,6 +277,19 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	if err := d.Conn.Push(ctx, ev); err != nil {
 		_, _ = s.SetRunState(ctx, run.ID, "queued")
 	}
+}
+
+// session is the one that a run goes on with. Only the same agent on the same computer can open an earlier one. The
+// journal says which its own are, so for one that is still empty it is that of the last run which had none.
+func (s *Hub) session(ctx context.Context, run store.Run) string {
+	prev, err := s.previousRun(ctx, run.ThreadID, run.ID)
+	if run.Core == durable {
+		prev, err = s.q.LastRunOfCore(ctx, store.LastRunOfCoreParams{ThreadID: run.ThreadID})
+	}
+	if err != nil || pgval.Text(prev.MachineID) != pgval.Text(run.MachineID) || prev.Harness != run.Harness {
+		return ""
+	}
+	return prev.NativeSession
 }
 
 func (s *Hub) previousRun(ctx context.Context, thread, except string) (store.Run, error) {

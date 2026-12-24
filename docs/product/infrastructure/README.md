@@ -28,9 +28,9 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | Component | Code | Runs where | Job |
 | --- | --- | --- | --- |
 | Broker | `broker/cmd/broker`, `broker/internal/...`, `broker/pkg/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen frames |
-| Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes, and runs the capture helper that sends the remote desktop to the media process |
-| Coordinator turns | `worker/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
-| Harness adapters | `worker/daemon/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
+| Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, keeps the journal of each agent and coordinator that is there, answers their hooks and tools, checkpoints work, drives sandboxes, and runs the capture helper that sends the remote desktop to the media process |
+| Keepers | `daemon keep` (`worker/daemon/keeper`, `worker/daemon/doors`) | Beside the daemon, one process a run | Holds one harness session with its adapter, its tool socket and its egress proxy, so that it outlives the daemon ([workers.md](workers.md#agents-that-outlive-the-daemon)) |
+| Harness adapters | `worker/daemon/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside a keeper; the last two inside the daemon | Start one harness and map its native stream to protocol events |
 | Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; its frames reach the apps through the daemon and the broker. Holds no keys |
 | Client core | `apps/shared/client-core` (Rust), `apps/shared/ffi` (UniFFI), `apps/shared/wasm` | Inside every app | Folds stream events into state and builds view models |
 | Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by a web server of its own, reached through the broker's `/` | The UI on the web, and the desktop frontend |
@@ -54,9 +54,9 @@ flowchart LR
     s3[("S3 bucket, optional")]
   end
   subgraph worker [Every paired machine]
-    daemon[Daemon]
-    harness[Harness sessions]
-    coord[Coordinator turns]
+    daemon["Daemon: the agents' journals"]
+    keeper["Keepers: one a run, for threads and coordinators"]
+    harness[Harness session]
     sidecar["Sandbox sidecar: Cua desktop"]
     proxy[Egress proxy]
   end
@@ -67,8 +67,8 @@ flowchart LR
   broker -->|"connection values, keys"| bao
   broker -.->|sealed blobs| s3
   daemon -->|"mTLS socket /v1/daemon"| broker
-  daemon --> harness
-  daemon --> coord
+  daemon <--> keeper
+  keeper --> harness
   daemon --> sidecar
   harness --> proxy
   broker -->|GitHub App| gh

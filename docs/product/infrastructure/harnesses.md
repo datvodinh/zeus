@@ -79,7 +79,9 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
   (measured with Claude Code 2.1.336, Codex 0.179.0 and OpenCode 1.14.33 and 1.19.6 on 2026-12-23). Gemini CLI gives it
   ten minutes, which ACP has no way to change
   ([gaps.md](../../engineering/gaps.md#agents-on-their-own-questions-only-contract-16-2026-11-27-broker-built));
-- runs the process in its own process group (`worker/daemon/harness/procgroup`) so a stop kills its children.
+- runs the process in its own process group (`worker/daemon/harness/procgroup`) so a stop kills its children. An agent's
+  adapter and its process are in the agent's keeper, apart from the daemon
+  ([workers.md](workers.md#agents-that-outlive-the-daemon)); the two built-in loops are in the daemon.
 
 ## Sign-ins and limits
 
@@ -176,9 +178,9 @@ agent's own `max_parallel` overrides it). Idle sessions between turns, and runs 
 hold a slot; a thread paused for room is placed again as soon as one starts waiting. With no room the thread pauses
 with "No agent login has room right now", fix "It starts when a limit resets".
 
-**At a limit.** When a run's turn ends `limited`, the broker stops the run, keeps its summary and pauses the thread:
+**At a limit.** When a run's turn ends `limited`, the project side ends the run and pauses the thread:
 "Waiting for the limit reset at 16:40", fix "It goes on by itself when the limit resets". It is placed again after
-the reset (one hour if the harness reported none) and goes on in the same session. Today nothing is tried in its
+the reset (one hour if the harness reported none) and goes on with what it had open, in the same session. Today nothing is tried in its
 place: no key, no other provider, and a move to another computer keeps the harness. The design is a backup at a
 limit, another account or harness with room and back after the reset ([model.md](../model.md#usage-designed)). One
 way round it is open today: a thread paused
@@ -191,12 +193,14 @@ Details; the coordinator's `set_thread_model` changes the model only):
 - **A model on the same agent** must be one its CLI lists (on OpenCode also within the thread's provider). It goes to
   the live run and applies from its next turn. An empty model is the CLI's default, from the thread's next run.
 - **Another agent** (`harness`: `claude-code`, `codex`, `opencode`, `grok-build` or `gemini-cli`; the computer-use
-  agent and a schedule's script are placed, never picked) with a model that agent lists, or none. One CLI cannot open
-  another CLI's session, so the run on the old agent ends with its summary kept (`Hub.setAgent`,
-  `threads/moves.go`) and the thread's harness, provider and model change. If a turn was running, or the thread was
-  waiting on the old agent's limit, a run starts at once on the new agent with "Continue where you stopped", the
-  summary and the checklist; otherwise your next message starts it with "Earlier in this thread: …". A resolved thread, a script and
-  a computer-use thread refuse the change.
+  agent and a schedule's script are placed, never picked) with a model that agent lists, or none. The run on the old
+  agent ends (`Hub.setAgent`, `threads/moves.go`) and the thread's harness, provider and model change. One CLI cannot open
+  another CLI's session, so the new agent is told the thread from its journal: what was said and what was done, word for
+  word, up to 200,000 characters, and beyond that the goal, the messages, the checklist and the last steps, with a file
+  that has all of it. If a turn was running, or the thread was waiting on the old agent's limit, it begins at once and goes
+  on where the turn stopped; otherwise it begins with your next message. An agent that had the thread before goes on in the
+  session that it had there, and is told what happened since. A resolved thread, a script and a computer-use thread
+  refuse the change.
 
 ```mermaid
 sequenceDiagram
@@ -206,14 +210,16 @@ sequenceDiagram
     participant New as Run on the new agent
     App->>Hub: thread.set_model {harness: codex, model}
     Hub->>Hub: agent can be picked, model is listed
-    Hub->>Old: run.cancel (agent), summary kept
+    Hub->>Old: run.cancel (agent)
     Hub->>App: thread.model_changed {harness, model}, thread.state
+    Old-->>Hub: the last lines of the journal, the work folder
     alt a turn was running, or it waited on a limit
-        Hub->>New: run.assigned "Continue where you stopped" + summary
+        Hub->>New: run.assigned, what the turn had open
     else between turns
         App->>Hub: thread.send
-        Hub->>New: run.assigned "Earlier in this thread" + summary + message
+        Hub->>New: run.assigned, your message
     end
+    New->>New: told the talk so far, from the journal
 ```
 
 Both show as one quiet line in the conversation (`thread.model_changed`): "Model: Sonnet from now on", or "Now on Codex
