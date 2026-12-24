@@ -285,6 +285,9 @@
   line-height: var(--sub-l);
   text-wrap: pretty;
 }
+.note.red {
+  color: var(--red);
+}
 [data-desk] .rowset {
   gap: 7px;
 }

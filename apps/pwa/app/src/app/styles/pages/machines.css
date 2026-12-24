@@ -32,6 +32,9 @@
   text-align: center;
   text-wrap: balance;
 }
+[data-desk] .sheet .center-text {
+  text-align: left;
+}
 .bigmark {
   display: grid;
   place-items: center;
