@@ -1,5 +1,6 @@
 // Live pages and edits in the web app: a page keeps rows through its bridge, and every open app shows a change at
 // once; your edit of a doc is its next version.
+import type { Page } from "@playwright/test";
 import { expect, startThread, test } from "../../support/stack.ts";
 
 const coordinator = JSON.stringify({
@@ -63,6 +64,10 @@ const worker = JSON.stringify({
   ],
 });
 
+/** A press on a page inside the frame reaches it once the pane around it has come to rest. */
+const settled = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+
 test("a live page shows the rows the agent wrote, and a row put in one app shows at once in another", async ({
   app,
   context,
@@ -72,7 +77,7 @@ test("a live page shows the rows the agent wrote, and a row put in one app shows
   await broker.coordinator(coordinator);
   await broker.machine("linux-01", worker, [], false, [], ["claude-code"]);
   await startThread(app, broker, p, "start: board");
-  await expect(app.getByTestId("pane").getByTestId("artifact-card")).toHaveText("Release boardPage · v1");
+  await expect(app.getByTestId("pane").getByTestId("artifact-card")).toContainText("Release board");
 
   await app.goto(`${broker.url}/p/${p}/artifacts/board`);
   const rows = app.getByTestId("pane").frameLocator("[data-testid=artifact-frame]").locator("#rows");
@@ -82,6 +87,7 @@ test("a live page shows the rows the agent wrote, and a row put in one app shows
   await other.goto(`${broker.url}/p/${p}/artifacts/board`);
   const there = other.getByTestId("pane").frameLocator("[data-testid=artifact-frame]");
   await expect(there.locator("#rows")).toHaveText('ship="Friday"');
+  await settled(other);
   await there.locator("#add").click();
   await expect(there.locator("#rows")).toHaveText('clicks=1,ship="Friday"');
   await expect(rows).toHaveText('clicks=1,ship="Friday"');
@@ -92,12 +98,13 @@ test("your edit of a doc is its next version, which the viewer moves to", async 
   await broker.coordinator(coordinator);
   await broker.machine("linux-01", worker, [], false, [], ["claude-code"]);
   await startThread(app, broker, p, "start: notes");
-  await expect(app.getByTestId("pane").getByTestId("artifact-card")).toHaveText("NotesDoc · v1");
+  await expect(app.getByTestId("pane").getByTestId("artifact-card")).toContainText("Notes");
 
   await app.goto(`${broker.url}/p/${p}/artifacts/notes`);
   const pane = app.getByTestId("pane");
   await expect(pane.getByTestId("artifact-doc")).toContainText("Ship on Friday.");
-  await pane.getByTestId("artifact-edit-open").click();
+  await pane.getByTestId("artifact-more").click();
+  await app.getByTestId("artifact-edit-open").click();
   const text = app.getByTestId("artifact-edit-text");
   await expect(text).toHaveValue("# Notes\n\nShip on Friday.\n");
   await text.fill("# Notes\n\nShip on Tuesday.\n");

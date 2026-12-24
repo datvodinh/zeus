@@ -145,8 +145,11 @@ pub(super) fn from_csv(text: &str) -> Result<TableVm, String> {
     })
 }
 
-/// RFC 4180 records: commas between cells, quotes around a cell that holds a comma, a quote or a line break.
+/// RFC 4180 records: commas between cells, or tabs when the first line has one, and quotes around a cell that holds
+/// one of them, a quote or a line break.
 fn parse_csv(text: &str) -> Result<Vec<Vec<String>>, String> {
+    let first = text.lines().next().unwrap_or_default();
+    let cut = if first.contains('\t') { '\t' } else { ',' };
     let mut out = Vec::new();
     let mut rec = Vec::new();
     let mut cell = String::new();
@@ -160,7 +163,7 @@ fn parse_csv(text: &str) -> Result<Vec<Vec<String>>, String> {
             }
             (true, '"') => quoted = false,
             (false, '"') if cell.is_empty() => quoted = true,
-            (false, ',') => rec.push(std::mem::take(&mut cell)),
+            (false, c) if c == cut => rec.push(std::mem::take(&mut cell)),
             (false, '\r') => {}
             (false, '\n') => {
                 rec.push(std::mem::take(&mut cell));

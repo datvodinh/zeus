@@ -83,7 +83,7 @@ func (s *Coordinator) SendOutbox(ctx context.Context, now time.Time) {
 			continue
 		}
 		if now.Sub(r.CreatedAt.Time) > outboxKeep {
-			s.notSent(ctx, names, r, "its computer was away for 7 days")
+			s.notSent(ctx, names, r, "its machine was away for 7 days")
 			continue
 		}
 		err := s.host.MessageProject(ctx, seam.ProjectMessage{From: r.ProjectID, To: r.ToProject, Text: r.Text})

@@ -9,8 +9,8 @@ import (
 )
 
 // Every sign-in is in the workspace's audit with how and from where: GitHub, a passkey, an email code that still
-// owes the passkey, a recovery code; a wrong passkey or code for a known person is a refusal; step-up and sign-out
-// are written too. A try for nobody known writes nothing.
+// owes the passkey, a recovery code; a wrong passkey or code for a known person is a refusal; an added passkey,
+// step-up and sign-out are written too. A try for nobody known writes nothing.
 func TestSignInsAreAudited(t *testing.T) {
 	gh := stack.StartFakeGitHub(t, stack.GitHubUser{ID: 7, Login: "dana-gh", Name: "Dana", Email: "dana@example.com"})
 	b := stack.StartBroker(t, stack.Options{Env: gh.Env()})
@@ -39,7 +39,7 @@ func TestSignInsAreAudited(t *testing.T) {
 	if st != 200 || len(codes) == 0 {
 		t.Fatalf("first passkey %d %v", st, codes)
 	}
-	want("the first passkey", "auth.sign_in passkey - 127.0.0.1")
+	want("the first passkey", "auth.passkey_added passkey - 127.0.0.1")
 
 	other := b.NewBrowser()
 	other.Passkey = dana.Passkey
@@ -96,7 +96,7 @@ func TestSignInsAreAudited(t *testing.T) {
 	}
 	want("step-up and sign-out", "auth.step_up passkey - 127.0.0.1", "auth.sign_out - - 127.0.0.1")
 
-	if rows := b.Strings(`SELECT count(*)::text FROM audit WHERE action = 'auth.sign_in' AND detail->>'user_agent' = 'Go-http-client/1.1' AND actor LIKE 'u_%'`); len(rows) != 1 || rows[0] != "5" {
+	if rows := b.Strings(`SELECT count(*)::text FROM audit WHERE action = 'auth.sign_in' AND detail->>'user_agent' = 'Go-http-client/1.1' AND actor LIKE 'u_%'`); len(rows) != 1 || rows[0] != "4" {
 		t.Fatalf("sign-ins with the browser and the person: %v", rows)
 	}
 }

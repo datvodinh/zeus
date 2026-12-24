@@ -1,33 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ContextMenuHost, place } from "./ContextMenu.tsx";
-import { closeMenu, type MenuSpec } from "./menu.ts";
+import { ContextMenuHost } from "./ContextMenu.tsx";
+import { closeMenu, openMenu } from "./menu.ts";
 import { holdMs, useHold } from "./useHold.ts";
 
-const rect = (left: number, top: number, width: number, height: number) =>
-  ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
-
-const spec = (over: Partial<MenuSpec>): MenuSpec => ({
-  x: 0,
-  y: 0,
-  anchor: rect(0, 0, 0, 0),
-  touch: false,
-  items: [],
-  ...over,
-});
-
-describe("place", () => {
-  test("a hold opens it under what was held, on that side, or over it when there is no room below", () => {
-    const right = rect(200, 100, 170, 60);
-    expect(place(spec({ touch: true, anchor: right }), 250, 300, 390, 844)).toEqual({ left: 120, top: 168 });
-    const low = rect(20, 700, 200, 60);
-    expect(place(spec({ touch: true, anchor: low }), 250, 300, 390, 844)).toEqual({ left: 20, top: 392 });
-  });
-});
-
 function Row({ onPin }: { onPin: () => void }) {
-  const hold = useHold(() => ({ items: [{ label: "Pin", icon: "pin", onSelect: onPin, testId: "pin" }] }));
+  const hold = useHold(() => ({ items: [{ label: "Pin", onSelect: onPin, testId: "pin" }] }));
   return (
     <button type="button" {...hold} onClick={() => onPin()}>
       Site
@@ -51,7 +30,7 @@ describe("the glass menu", () => {
     );
     fireEvent.contextMenu(screen.getByText("Site"), { clientX: 30, clientY: 30 });
     expect(screen.getByTestId("context-menu")).toBeTruthy();
-    expect(document.querySelector(".cmenu-hole")).toBeNull();
+    expect(document.querySelector(".hole")).toBeNull();
     // The outside listener starts a tick later, so the right-click that opened it does not close it.
     await act(() => new Promise((r) => setTimeout(r, 0)));
     fireEvent.pointerDown(document.body);
@@ -78,9 +57,45 @@ describe("the glass menu", () => {
       vi.advanceTimersByTime(holdMs);
     });
     expect(screen.getByTestId("context-menu")).toBeTruthy();
-    expect(document.querySelector(".cmenu-hole")).toBeTruthy();
+    expect(document.querySelector(".hole")).toBeTruthy();
     fireEvent.pointerUp(row);
     fireEvent.click(row);
     expect(tap).not.toHaveBeenCalled();
+  });
+
+  test("what the menu is about stays lit while it is open", () => {
+    render(
+      <>
+        <Row onPin={() => {}} />
+        <ContextMenuHost />
+      </>,
+    );
+    const row = screen.getByText("Site");
+    fireEvent.contextMenu(row, { clientX: 30, clientY: 30 });
+    expect("lit" in row.dataset).toBe(true);
+    act(() => closeMenu());
+    expect("lit" in row.dataset).toBe(false);
+  });
+
+  test("the arrows go round, Escape closes it and the button that opened it has the focus again", async () => {
+    const from = { current: null as HTMLButtonElement | null };
+    render(
+      <>
+        <button type="button" ref={from}>
+          More
+        </button>
+        <ContextMenuHost />
+      </>,
+    );
+    const items = ["One", "Two"].map((label) => ({ label, onSelect: () => {} }));
+    const anchor = (from.current as HTMLElement).getBoundingClientRect();
+    act(() => openMenu({ x: 0, y: 0, anchor, touch: false, items, from: from.current as HTMLElement }));
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement?.textContent).toBe("Two");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement?.textContent).toBe("One");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("context-menu")).toBeNull();
+    expect(document.activeElement).toBe(from.current);
   });
 });

@@ -1,90 +1,120 @@
-:root {
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
-  --mono: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
-}
 * {
   box-sizing: border-box;
 }
 html,
+body,
+#root {
+  height: 100%;
+}
+html,
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--page);
 }
 body {
-  font-family: var(--font);
+  overflow: hidden;
+  font: var(--w) var(--body) / var(--body-l) var(--app);
+  letter-spacing: calc(var(--k) * -0.02em);
+  tab-size: 4;
+  color: var(--t1);
   -webkit-font-smoothing: antialiased;
-  color: var(--l1);
-  font-size: 17px;
-  line-height: 22px;
-  letter-spacing: -0.43px;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
 }
 a {
   color: inherit;
   text-decoration: none;
 }
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
-}
 p,
 h1,
 h2,
-h3 {
+h3,
+ul,
+pre {
   margin: 0;
 }
-.dk {
-  color: var(--l1);
+h1,
+h2,
+h3 {
+  font: inherit;
+}
+button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-desk] button,
+button:disabled {
+  cursor: default;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+  caret-color: var(--you);
+}
+::placeholder {
+  color: var(--t3);
+  opacity: 1;
+}
+:focus-visible {
+  outline: 2px solid var(--t1);
+  outline-offset: 2px;
+}
+:is(input, textarea):focus-visible {
+  outline: none;
+}
+img {
+  display: block;
+  -webkit-user-drag: none;
+}
+svg {
+  display: block;
+  flex: none;
+}
+::selection {
+  background: color-mix(in srgb, var(--you) 30%, transparent);
+}
+button,
+nav,
+[role="tablist"],
+[role="menu"],
+.sec {
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 .i {
-  width: 22px;
-  height: 22px;
-  flex: none;
+  --i: 22px;
+  width: var(--i);
+  height: var(--i);
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.45;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.i.s {
-  width: 17px;
-  height: 17px;
-  stroke-width: 1.6;
-}
-.i.xs {
-  width: 13px;
-  height: 13px;
-  stroke-width: 1.9;
-}
-.i.l {
-  width: 28px;
-  height: 28px;
-  stroke-width: 1.35;
-}
-.mono {
-  font-family: var(--mono);
-  letter-spacing: 0;
-}
-.l2 {
-  color: var(--l2);
-}
-.l3 {
-  color: var(--l3);
-}
-.red {
-  color: var(--red);
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.col {
-  display: flex;
-  flex-direction: column;
-}
-.sp {
-  flex: 1;
+[data-desk] .i {
+  --i: 17px;
 }

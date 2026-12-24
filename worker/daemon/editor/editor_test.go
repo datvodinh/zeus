@@ -186,7 +186,7 @@ func TestStartRefusals(t *testing.T) {
 		wait    time.Duration
 		want    string
 	}{
-		{"no editor on this computer", nil, "ses_1", time.Minute, "this computer has no editor"},
+		{"no editor on this computer", nil, "ses_1", time.Minute, "this machine has no editor"},
 		{"a session id that is a path", fake("ok"), "../ses_1", time.Minute, "bad session"},
 		{"an empty session id", fake("ok"), "", time.Minute, "bad session"},
 		{"an editor that exits", fake("exit"), "ses_1", time.Minute, "the license was not accepted"},

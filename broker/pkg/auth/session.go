@@ -18,6 +18,7 @@ import (
 const (
 	ActSignIn      = "auth.sign_in"
 	ActFirstFactor = "auth.first_factor"
+	ActKeyAdded    = "auth.passkey_added"
 	ActRefused     = "auth.refused"
 	ActStepUp      = "auth.step_up"
 	ActSignOut     = "auth.sign_out"

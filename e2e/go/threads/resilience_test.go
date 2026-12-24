@@ -17,7 +17,7 @@ import (
 )
 
 const workerLong = `{"rules":[
- {"match":["start: long","another computer"],"steps":[{"text":"Picked up where it stopped."}]},
+ {"match":["start: long","another machine"],"steps":[{"text":"Picked up where it stopped."}]},
  {"match":["start: long"],"steps":[{"text":"Working on it."},{"sleep_ms":60000},{"text":"never"}]},
  {"match":["start: steady"],"steps":[
    {"text":"step one"},{"tool":"Bash","input":{"command":"echo one","description":"First"}},{"sleep_ms":4000},
@@ -50,7 +50,7 @@ func TestRunMovesWhenAMachineDies(t *testing.T) {
 	}
 	app.Wait("chat:"+pr.Id, 5*time.Second, "quiet line", func(ev *pb.StreamEvent) bool {
 		q := ev.GetQuietLine()
-		return q != nil && strings.Contains(q.Text, "moved to another computer")
+		return q != nil && strings.Contains(q.Text, "moved to another machine")
 	})
 	kit.WaitFinished(t, app, th.Id, 1)
 	turns := kit.Calls(other.Calls(), "turn")

@@ -24,8 +24,8 @@ func TestADesktopThisComputerCannotRunSaysWhy(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "none")
 	for id, want := range map[string]string{
-		"run:r1":     "this computer has no desktops (it needs Docker or Podman and the sandbox)",
-		"host:mac_1": "this computer cannot show its real screen (start the daemon with -host-screen)",
+		"run:r1":     "this machine has no desktops (it needs Docker or Podman and the sandbox)",
+		"host:mac_1": "this machine cannot show its real screen (start the daemon with -host-screen)",
 	} {
 		sc, err := w.set.Get(id, "").Client(deadline(t))
 		if sc != nil || err == nil || err.Error() != want {

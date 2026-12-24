@@ -17,7 +17,8 @@ the fifth is free for a release; a test job waits when its lane is busy ([ci.md]
   tests do not stop the build: a failure there fails the job at its last step, after the UI tests ran.
 - `check` runs only with `lint` or `unit`.
 
-None of its jobs use a secret. `testflight.yml` builds and uploads when a release calls it, or when dispatched.
+None of its jobs use a secret. `testflight.yml` builds and uploads a released version's iPhone
+app, only when the owner says so (`mise run testflight`, [development.md](development.md#testflight)).
 
 ## Which UI tests a run takes
 
@@ -32,13 +33,13 @@ six parts.
 | --- | --- |
 | A test file under `e2e/apple/Tests/` | The classes in that file |
 | A helper under `e2e/apple/Tests/<folder>/` (no class of its own) | Every class in that folder |
-| `apps/apple/App/Sources/Features/<Feature>/` | The classes named after the feature (`Chat` finds `ChatTests`, `ChatTopEdgeTests`), the ones in the test folder of that name, the extras the script lists for it (`MessagesTests` for `Chat`), and the smoke set |
+| `apps/apple/App/Sources/Features/<Feature>/` | The classes named after the feature (`Chat` finds `ChatGestureTests`, `ChatLinesTests`), the ones in the test folder of that name, the extras the script lists for it (`MessagesTests` for `Chat`), and the smoke set |
 | Anything else of the apple lane ([ci.md](ci.md#lanes)): shared Swift, the core, `proto/`, the test base classes, the web stack | The smoke set: `SignInTests`, `ProjectsTests`, `ChatTests`, `ThreadTests`, `SettingsTests`, about ten minutes |
 | Docs (`*.md`) and the Shared package's unit tests | None: `build` only compiles |
 
-The classes go six to a part, in at most four parts. A change that can reach any screen (the core's contract, the
-design system) gets a run with `full` instead. A new feature whose tests carry another name gets a line in
-the script's `also` list.
+The classes go six to a part, in at most four parts, and so do the names given with `only`. A change that can reach
+any screen (the core's contract, the design system) gets a run with `full` instead. A new feature whose tests carry
+another name gets a line in the script's `also` list.
 
 A failed test runs once more in place (`-retry-tests-on-failure`, two iterations): on these runners most failures are
 a slow simulator, and the other way to try again is the whole job, with its build and its boot. xcodebuild repeats
@@ -72,8 +73,9 @@ to the end of its range, and each query takes half a second there.
 3. Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
    a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
-   `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
-   without a window (`simctl bootstatus -b`) and removes any earlier install of the app. A cold boot takes six to
+   `DeskTests`, `WideTests` and `LiveScreenTests` on an 11-inch iPad simulator, the size its design is drawn for. The
+   step first boots the simulator without a window (`simctl bootstatus -b`) and removes any earlier install of the app;
+   when the simulator dies before a test started, it is booted and tried once more. A cold boot takes six to
    seven minutes, and starting it earlier, behind the build or behind the stack's start, saves nothing: on the
    runner's three cores and 7 GB the build took 15 minutes instead of 5 in one try, and the stack's start 9 instead
    of 3 in the other (runs 49956881219 and 49966912564); in a third, behind Postgres, OpenBao and the stack, the
@@ -93,9 +95,9 @@ which it was.
 | Input | Effect |
 | --- | --- |
 | `full` | The whole iPhone suite in six parts |
-| `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `DeskTests`, `WideTests` and `LiveScreenTests` |
-| `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner |
-| `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
+| `only` | `-only-testing` filter, e.g. `AppUITests/InboxTests`: those tests on the iPhone, or with `pad` on the iPad alone. More than six names go to several Macs, in turn, so put the longest classes side by side in the list. With `mac_pictures`, the boards to take: the files in `e2e/apple/mac/flows/`, e.g. `desk settings` |
+| `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact, a second part's in `shots-2`); serial, one simulator. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner |
+| `pad` | Also runs the iPad's own tests (`DeskTests`, `WideTests` and `LiveScreenTests`), or its screenshots with `shots`. Without it only the iPhone suite runs |
 | `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests |
 | `mac_pictures` | Only the Mac app's pictures, every board in dark and in light, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The run installs agent-desktop when the runner lacks it and sets the display to 1920 by 1080 (a hosted runner starts at 1024 by 768, where the window loses its sidebar). It needs Accessibility and Screen Recording for the runner's process and stops before building when either is missing |
 | `lint` | Only the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`), then the Swift wire types against `proto/` (`mise run //apps/apple:gen:verify`). Nothing is built |

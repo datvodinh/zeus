@@ -30,7 +30,7 @@ test("an unknown argument is refused with exit code 2 before anything runs", () 
 test("--staged with nothing staged, or with a file in no lane, runs nothing", () => {
   const { r, lint } = fixture();
   assert.deepEqual([lint("--staged").code, lint("--staged").out], [0, ""]);
-  r.write({ LICENSE: "MIT\n", "design/components.json": "{}\n" });
+  r.write({ LICENSE: "MIT\n", "design/avatars.json": "{}\n" });
   r.git("add", "-A");
   assert.deepEqual([lint("--staged").code, lint("--staged").out], [0, ""]);
 });

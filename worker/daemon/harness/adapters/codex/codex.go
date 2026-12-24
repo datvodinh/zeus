@@ -21,7 +21,7 @@ import (
 )
 
 // ErrSignedOut: this computer's Codex has no ChatGPT sign-in and the run has no API key.
-var ErrSignedOut = errors.New("codex is not signed in to ChatGPT on this computer")
+var ErrSignedOut = errors.New("codex is not signed in to ChatGPT on this machine")
 
 // Adapter runs `codex app-server`, one process per session across turns.
 type Adapter struct{}

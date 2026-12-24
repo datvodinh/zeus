@@ -21,6 +21,7 @@ enum Stack {
     }
 
     /// A call a failed test makes ends it there; `always` is for what tearDown still has to do.
+    @discardableResult
     static func call(_ path: String, _ body: Any? = nil, method: String = "POST", always: Bool = false) async throws -> JSON {
         if !always { try Stop.check() }
         // swiftlint:disable:next force_unwrapping - a test fails loudly on a bad control URL
@@ -60,10 +61,10 @@ final class Broker: @unchecked Sendable {
     }
 
     static func start(
-        github: Bool = false, codeHost: Bool = false, args: [String] = []
+        github: Bool = false, codeHost: Bool = false, mail: Bool = true, args: [String] = []
     ) async throws -> Broker {
         let r = try await Stack.call(
-            "/broker", ["github": github, "codeHost": codeHost, "args": args])
+            "/broker", ["github": github, "codeHost": codeHost, "noMail": !mail, "args": args])
         return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
     }
 
@@ -101,7 +102,7 @@ final class Broker: @unchecked Sendable {
     func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
 
     /// A new project in a new private repository; with no computer named, the coordinator's is paired first.
-    func project(_ name: String, on machine: String = "") async throws -> String {
+    func project(_ name: String, on machine: String = "", extra: JSON = [:]) async throws -> String {
         if machine.isEmpty {
             _ = try await Stack.call("/broker/\(id)/coordinator", ["scenario": #"{"rules":[]}"#, "keep": true])
         }
@@ -109,7 +110,7 @@ final class Broker: @unchecked Sendable {
         let repository = "acme/\(slug.isEmpty ? "project" : slug)-\(UInt32.random(in: 0..<0xFFFFFF))"
         var create: JSON = ["name": name, "repository": repository, "makeRepository": true]
         if !machine.isEmpty { create["coordinatorMachine"] = machine }
-        let r = try await self.do(["projectCreate": create])
+        let r = try await self.do(["projectCreate": create.merging(extra) { _, new in new }])
         try await allow()
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
     }
@@ -196,7 +197,11 @@ final class Broker: @unchecked Sendable {
         _ = try await Stack.call("/broker/\(self.id)/stepup", ["off": true])
         for _ in 0..<200 {
             if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {
-                if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "hostScripts": true]]) }
+                if hostScripts {
+                    try await stepUp()
+                    try await self.do(["machineDecide": ["machine": id, "decision": "update", "hostScripts": true]])
+                    _ = try await Stack.call("/broker/\(self.id)/stepup", ["off": true])
+                }
                 try await allow()
                 return id
             }

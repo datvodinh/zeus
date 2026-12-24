@@ -142,7 +142,7 @@ func TestComputerUseAgentOnTheAPIKey(t *testing.T) {
 	// waits and says what to set.
 	th := kit.StartThread(t, app, pr.Id, "start: say hello")
 	paused := kit.WaitState(t, app, pr.Id, th.Id, "paused")
-	if paused.PauseReason != "no_computer" || paused.Reason != "No worker has an Anthropic key" || paused.Fix != "Set ANTHROPIC_API_KEY in a worker's daemon environment" {
+	if paused.PauseReason != "no_computer" || paused.Reason != "No machine has an Anthropic key" || paused.Fix != "Set ANTHROPIC_API_KEY where a machine's daemon runs" {
 		t.Fatalf("paused %+v", paused)
 	}
 	if n, _ := api.requests(); len(n) != 0 {

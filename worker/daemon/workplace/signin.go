@@ -21,7 +21,7 @@ import (
 // here at all.
 func (p *Place) ensureLogin(ctx context.Context, s logins.Signer) error {
 	if s.Bin == "" {
-		return errors.New(s.Harness + " is not installed on this computer")
+		return errors.New(s.Harness + " is not installed on this machine")
 	}
 	for {
 		ok, err := s.SignedIn(ctx)
@@ -71,7 +71,7 @@ func (p *Place) machineName() string {
 	if n := p.a.Run.GetMachineName(); n != "" {
 		return n
 	}
-	return "this computer"
+	return "this machine"
 }
 
 // noKey is why an agent that needs a provider's key cannot start here, with what to do about it.

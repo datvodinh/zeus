@@ -22,12 +22,4 @@ struct BriefFoldTests {
         #expect(BriefFold.likely(String(repeating: "Find why export does nothing. ", count: 13)))
         #expect(BriefFold.likely((1...9).map { "Step \($0)" }.joined(separator: "\n")))
     }
-
-    @Test func aMessageSentOnFoldsAfterTwoLines() {
-        #expect(!BriefFold.likely("Use the EU account for these refunds.", lines: BriefFold.relayLines))
-        #expect(BriefFold.likely(String(repeating: "Use the EU account. ", count: 7), lines: BriefFold.relayLines))
-        #expect(BriefFold.likely("One\nTwo\nThree\nFour\nFive", lines: BriefFold.relayLines))
-        #expect(!BriefFold.folds(whole: 70, cap: 53))
-        #expect(BriefFold.folds(whole: 80, cap: 53))
-    }
 }

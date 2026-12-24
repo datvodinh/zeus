@@ -223,7 +223,7 @@ func TestARequestAboutAProjectIsPassedToItsComputer(t *testing.T) {
 		t.Fatal(err)
 	}
 	w, called := serve(false, "there")
-	if called || w.Code != http.StatusServiceUnavailable || strings.TrimSpace(w.Body.String()) != "the project's computer is offline" {
+	if called || w.Code != http.StatusServiceUnavailable || strings.TrimSpace(w.Body.String()) != "the project's machine is offline" {
 		t.Fatalf("a project on a computer that is away: status %d body %q, own handler called = %v", w.Code, w.Body.String(), called)
 	}
 
@@ -239,7 +239,7 @@ func TestARequestAboutAProjectIsPassedToItsComputer(t *testing.T) {
 	mux.Handle("GET /x/{project}", s.onItsComputer(false, func(http.ResponseWriter, *http.Request) { called = true }))
 	w = httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/x/moving", http.NoBody).WithContext(ctx))
-	if called || w.Code != http.StatusServiceUnavailable || strings.TrimSpace(w.Body.String()) != "the project is moving to its computer" {
+	if called || w.Code != http.StatusServiceUnavailable || strings.TrimSpace(w.Body.String()) != "the project is moving to its machine" {
 		t.Fatalf("a project on its way: status %d body %q", w.Code, w.Body.String())
 	}
 }

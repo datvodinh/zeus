@@ -187,7 +187,7 @@ func (s *story) stay() []*pc {
 		return s.cs
 	}
 	s.cs[k].away()
-	s.w.side.MachineLost(s.w.ctx, s.cs[k].id, "the computer went offline")
+	s.w.side.MachineLost(s.w.ctx, s.cs[k].id, "the machine went offline")
 	return slices.Delete(slices.Clone(s.cs), k, k+1)
 }
 

@@ -33,9 +33,11 @@ extension AppModel {
     }
 
     /// Brings an archived project back to Projects.
-    public func unarchive(_ id: String) async {
-        await setFlags(id, archived: false)
+    @discardableResult
+    public func unarchive(_ id: String) async -> Bool {
+        guard await setFlags(id, archived: false) else { return false }
         archived.removeAll { $0.id == id }
         await loadArchived()
+        return true
     }
 }

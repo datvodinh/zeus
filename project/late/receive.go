@@ -61,7 +61,7 @@ func Record(ctx context.Context, tx pgx.Tx, project, from string, t Took) error 
 func (s *Service) Heads(ctx context.Context, project, from string) ([]byte, error) {
 	tk, err := s.q.LatestProjectTake(ctx, store.LatestProjectTakeParams{ProjectID: project, FromMachine: from})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, wire.Errf("not_found", "this computer took that project from no copy of that computer's")
+		return nil, wire.Errf("not_found", "this machine took that project from no copy of that machine's")
 	}
 	return tk.Heads, err
 }
@@ -87,7 +87,7 @@ func (s *Service) Have(ctx context.Context, in In) (bool, error) {
 func (s *Service) take(ctx context.Context, q *store.Queries, in In) (store.ProjectTake, error) {
 	tk, err := q.GetProjectTake(ctx, store.GetProjectTakeParams{ProjectID: in.Project, FromMachine: in.From, TakenAt: pgval.Tsz(time.UnixMilli(in.TakenMs))})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return tk, wire.Errf("not_found", "this computer did not take that project from that computer then")
+		return tk, wire.Errf("not_found", "this machine did not take that project from that machine then")
 	}
 	return tk, err
 }

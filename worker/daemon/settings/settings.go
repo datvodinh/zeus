@@ -248,13 +248,13 @@ func (s *Service) State() *pb.MachineSettingsState {
 		st.Applied.Checkouts.Checkouts = append(st.Applied.Checkouts.Checkouts, &pb.MachineCheckout{Repo: repo, Path: held[repo]})
 	}
 	if !s.cfg.Local.SidecarSet && s.chosen.GetDesktops() && !s.desks {
-		st.Errors["desktops"] = "this computer needs the sandbox sidecar, and Docker or Podman running"
+		st.Errors["desktops"] = "this machine needs the sandbox sidecar, and Docker or Podman running"
 	}
 	if e := s.chosen.GetEditor(); !s.cfg.Local.EditorSet && e != "" && e != computers.EditorOff && !slices.Contains(s.found, e) {
-		st.Errors["editor"] = e + " was not found on this computer"
+		st.Errors["editor"] = e + " was not found on this machine"
 	}
 	if m := s.chosen.GetIdleMinutes(); !s.cfg.Local.IdleSet && m != 0 && !slices.Contains(computers.IdleMinutes, m) {
-		st.Errors["idle"] = "this computer does not know that time"
+		st.Errors["idle"] = "this machine does not know that time"
 	}
 	return st
 }

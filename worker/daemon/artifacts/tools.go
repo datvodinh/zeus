@@ -59,7 +59,7 @@ func answer(res *http.Response) ([]byte, error) {
 	if res.StatusCode != http.StatusOK {
 		msg := strings.TrimSpace(string(b))
 		if res.StatusCode == http.StatusNotFound && msg == "404 page not found" {
-			msg = "the project's computer does not take artifacts yet: its daemon needs an update"
+			msg = "the project's machine does not take artifacts yet: its daemon needs an update"
 		}
 		return nil, errors.New(msg)
 	}

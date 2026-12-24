@@ -1,13 +1,9 @@
 import { type AuthState, authState, Client } from "@app/client";
-import { Toast } from "@app/ui";
+import { Light, useDesk } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { NewProject } from "../features/new-project/index.ts";
 import {
-  AddPasskeyStep,
-  ConnectScreen,
-  NewProjectSheet,
   NoOwnerScreen,
-  OnbStep,
-  PairScreen,
   PasskeyStep,
   RecoverScreen,
   RecoveryCodes,
@@ -15,21 +11,20 @@ import {
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
 import { useDeletedProjects } from "../features/projects/index.ts";
+import { useEdgeBack } from "../hooks/page/useEdgeBack.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
-import { useEdgeBack } from "../hooks/useEdgeBack.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
-import { useWideWindow as useWide } from "../hooks/useWide.ts";
-import { navigate, tabPaths, usePath } from "../lib/router.ts";
+import { useSettings } from "../hooks/useSettings.ts";
+import { isTab, navigate, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
+import { FirstSteps } from "./FirstSteps.tsx";
 import { Hosts } from "./Hosts.tsx";
 import { MacShell } from "./mac/MacShell.tsx";
-import { movedTo } from "./mac/routes.tsx";
+import { movedTo } from "./movedTo.ts";
 import { PhoneTabs } from "./PhoneTabs.tsx";
 import { phoneRoute } from "./phoneRoutes.tsx";
 
-// One-time values from the URL fragment: #setup=<token> (claim link), #recover=<token> (owner link),
-// #auth=<result> (OAuth return).
 type Hash = { setup?: string; auth?: string };
 function readHash(): Hash {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -58,7 +53,6 @@ export function App() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-  // A setup or sign-in link opened in this tab: start over with it.
   useEffect(() => {
     const f = () => {
       if (/^#(setup|recover|auth)=/.test(location.hash)) location.reload();
@@ -93,11 +87,7 @@ export function App() {
 
 function ToastHost() {
   const t = useToast();
-  return t ? (
-    <div className="dk">
-      <Toast key={t.id} text={t.text} action={t.action} onAction={t.onAction} />
-    </div>
-  ) : null;
+  return t && <Light key={t.id} text={t.text} action={t.action} onAction={t.onAction} />;
 }
 
 function Gate({
@@ -114,7 +104,7 @@ function Gate({
   client: Client | null;
 }) {
   const authCtx = useMemo(() => (auth ? { auth, refresh } : null), [auth, refresh]);
-  if (!auth || !authCtx) return <div className="center-page dk" />;
+  if (!auth || !authCtx) return <div className="page" />;
   if (!auth.signedIn) {
     const recover = sessionStorage.getItem("recover");
     if (recover && !auth.setup) {
@@ -127,7 +117,7 @@ function Gate({
     if (auth.needPasskey) return <PasskeyStep onDone={refresh} />;
     return <SignedOut auth={auth} setup={hash.setup} error={error} onSignedIn={refresh} />;
   }
-  if (!client) return <div className="center-page dk" />;
+  if (!client) return <div className="page" />;
   return (
     <ClientContext.Provider value={client}>
       <AuthContext.Provider value={authCtx}>
@@ -148,33 +138,26 @@ function SignedOut({
   error: string;
   onSignedIn: () => void;
 }) {
-  const [step, setStep] = useState<"welcome" | "signin">(auth.setup && !error ? "welcome" : "signin");
-  const [codes, setCodes] = useState<string[] | null>(null);
+  const [codes, setCodes] = useState<string[]>();
   if (codes) return <RecoveryCodes codes={codes} onContinue={onSignedIn} />;
-  // No owner and no setup link: nothing to sign in to, so no sign-in field.
-  if (auth.setup && !setup) return <NoOwnerScreen error={error} />;
-  if (step === "welcome" && setup)
-    return <WelcomeScreen auth={auth} setup={setup} onEmail={() => setStep("signin")} onClaimed={setCodes} />;
+  if (!auth.setup) return <SignInScreen auth={auth} initialError={error} onSignedIn={onSignedIn} />;
+  if (!setup) return <NoOwnerScreen error={error} />;
   return (
-    <SignInScreen
+    <WelcomeScreen
       auth={auth}
       setup={setup}
       initialError={error}
-      onBack={auth.setup ? () => setStep("welcome") : undefined}
+      onClaimed={(made) => (made.length > 0 ? setCodes(made) : onSignedIn())}
       onSignedIn={onSignedIn}
     />
   );
 }
 
-// ---------- signed in ----------
-
 function Signed() {
   const c = useClient();
-  const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
+  const { s: settings, put } = useSettings();
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
   const archived = useLoad((c) => c.call("projectList", { archived: true }, "projects"), []);
-  // Chat activity changes project counts, a computer going on or offline changes a coordinator's state, and a page
-  // that watches the projects stream hears of the rest; refresh the list then (cheap) and every half minute.
   const reloadActive = projects.reload;
   const reloadArchived = archived.reload;
   const reloadProjects = useCallback(() => {
@@ -189,7 +172,6 @@ function Signed() {
       t = setTimeout(reloadProjects, 600);
     });
     const iv = setInterval(reloadProjects, 30000);
-    // A deleted project is told on the projects stream (project.removed), which every page of it must hear.
     const unwatch = c.watch(["projects"]);
     return () => {
       unwatch();
@@ -205,16 +187,14 @@ function Signed() {
     () => ({ projects: list ?? [], archived: archivedList ?? [], reload: reloadProjects }),
     [list, archivedList, reloadProjects],
   );
-  if (!settings.data || !list) return <div className="center-page dk" />;
-  if (!settings.data.onboarded && list.length === 0) {
+  if (!settings || !list) return <div className="page" />;
+  if (!settings.onboarded && list.length === 0) {
     return (
       <ProjectsContext.Provider value={ctx}>
-        <Onboarding
+        <FirstSteps
           onDone={async (projectId) => {
-            const s = await c.call("settingsGet", {}, "settings");
-            await c.request("settingsSet", { ...s, onboarded: true });
+            await put({ onboarded: true });
             projects.reload();
-            settings.reload();
             navigate(projectId ? `/p/${projectId}` : "/", true);
           }}
         />
@@ -228,75 +208,29 @@ function Signed() {
   );
 }
 
-const onbSteps = { passkey: 2, connect: 3, pair: 4, project: 5 } as const;
-
-/** Onboarding's steps; Skip on Pair or New Project finishes it with no project, into Getting started. */
-function Onboarding({ onDone }: { onDone: (project?: string) => void }) {
-  const { auth, refresh } = useAuth();
-  // An owner with no passkey and no recovery codes owes the passkey step (a passkey claim has done it).
-  const [step, setStep] = useState<keyof typeof onbSteps>(
-    auth.passkeys === 0 && !auth.recoveryCodes ? "passkey" : "connect",
-  );
-  return <OnbStep value={onbSteps[step]}>{onboardingStep(step, setStep, refresh, onDone)}</OnbStep>;
-}
-
-function onboardingStep(
-  step: keyof typeof onbSteps,
-  setStep: (s: keyof typeof onbSteps) => void,
-  refresh: () => Promise<void>,
-  onDone: (project?: string) => void,
-) {
-  if (step === "passkey")
-    return <AddPasskeyStep onDone={() => void refresh().then(() => setStep("connect"))} />;
-  if (step === "connect") return <ConnectScreen onContinue={() => setStep("pair")} />;
-  if (step === "pair")
-    return (
-      <PairScreen
-        onBack={() => setStep("connect")}
-        onContinue={() => setStep("project")}
-        onSkip={() => onDone()}
-      />
-    );
-  return (
-    <div className="center-page dk">
-      <NewProjectSheet
-        standalone
-        onCreated={(id) => onDone(id)}
-        onClose={() => setStep("pair")}
-        onLater={() => onDone()}
-      />
-    </div>
-  );
-}
-
 function Shell() {
   const path = usePath();
-  const wide = useWide();
+  const wide = useDesk();
   const { projects } = useProjects();
   const conn = useConnection();
   const [newProject, setNewProject] = useState(false);
   const { refresh } = useAuth();
   useDeletedProjects();
-  useEdgeBack(!wide && !tabPaths.has(path));
+  useEdgeBack(!wide && !isTab(path));
   useEffect(() => {
     if (conn === "signed_out") void refresh();
   }, [conn, refresh]);
-
-  // Home: on a wide screen the last project's chat, on a phone the Projects list.
   useEffect(() => {
     const last = projects.find((p) => p.id === localStorage.getItem("lastProject")) ?? projects[0];
     if (path === "/" && wide && last) navigate(`/p/${last.id}`, true);
   }, [path, wide, projects]);
-
-  // An address from before the sections were renamed opens the page it named; the phone has no Library page, its
-  // Library is each project's Files tab.
   const moved = movedTo(path) ?? (!wide && path === "/library" ? "/" : undefined);
   useEffect(() => {
     if (moved) navigate(moved, true);
   }, [moved]);
 
   const sheet = newProject && (
-    <NewProjectSheet
+    <NewProject
       onCreated={(id) => {
         setNewProject(false);
         navigate(`/p/${id}`);
@@ -310,23 +244,15 @@ function Shell() {
   );
   if (wide)
     return (
-      <div className="app dk" data-desk="">
+      <>
         <MacShell path={moved ?? path} onNewProject={() => setNewProject(true)} />
         {sheet}
         <Hosts />
-      </div>
+      </>
     );
-  const r = phoneRoute(moved ?? path, () => setNewProject(true));
   return (
-    <div className="app dk">
-      <main className="mmain" data-testid="main">
-        {conn === "offline" && (
-          <p className="t-fn l2" style={{ textAlign: "center", padding: 4 }} data-testid="offline">
-            Reconnecting…
-          </p>
-        )}
-        {r}
-      </main>
+    <div className="phone">
+      <main data-testid="main">{phoneRoute(moved ?? path, () => setNewProject(true))}</main>
       <PhoneTabs path={path} />
       {sheet}
       <Hosts />

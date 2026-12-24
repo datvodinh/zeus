@@ -265,7 +265,7 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	}
 	if kind != "git" {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-			Text: "The work is over " + limit + ", too big to carry to another computer; a move would start from the summary",
+			Text: "The work is over " + limit + ", too big to carry to another machine; a move would start from the summary",
 		}}})
 		return
 	}

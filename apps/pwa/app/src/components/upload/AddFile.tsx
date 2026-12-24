@@ -1,23 +1,29 @@
-import { Icon } from "@app/ui";
 import { type DragEvent, useRef, useState } from "react";
+import { useClient } from "../../hooks/useClient.ts";
 import { toast } from "../../lib/toast.ts";
+import { NavButton } from "../chrome/NavButton.tsx";
 import { addFiles } from "./AttachPlus.tsx";
 import { type Uploads, uploads } from "./uploads.ts";
 
-/** Add File (the Overview's plus on Files): the browser's file picker, then each file straight into uploads/. */
-export function AddFile({ project, u = uploads }: { project: string; u?: Uploads }) {
+export function AddFile({ project, dir = "", u = uploads }: { project: string; dir?: string; u?: Uploads }) {
+  const c = useClient();
   const input = useRef<HTMLInputElement>(null);
+  const put = async (f: File) => {
+    try {
+      const { path } = await u.put(project, f);
+      if (dir && dir !== "uploads")
+        await c.call(
+          "fileMove",
+          { project, from: path, to: `${dir}/${path.split("/").at(-1) ?? f.name}` },
+          "file",
+        );
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
   return (
     <>
-      <button
-        type="button"
-        className="gbtn glass"
-        aria-label="Add File"
-        onClick={() => input.current?.click()}
-        data-testid="add-file"
-      >
-        <Icon name="plus" size="s" />
-      </button>
+      <NavButton icon="plus" label="Add a File" onClick={() => input.current?.click()} testId="add-file" />
       <input
         ref={input}
         type="file"
@@ -26,7 +32,7 @@ export function AddFile({ project, u = uploads }: { project: string; u?: Uploads
         onChange={(e) => {
           const files = [...(e.currentTarget.files ?? [])];
           e.currentTarget.value = "";
-          for (const f of files) void u.put(project, f).catch((err: Error) => toast(err.message));
+          for (const f of files) void put(f);
         }}
         data-testid="add-file-input"
       />
@@ -36,7 +42,6 @@ export function AddFile({ project, u = uploads }: { project: string; u?: Uploads
 
 const files = (e: DragEvent) => e.dataTransfer.types.includes("Files");
 
-/** Dropping files on the chat puts them in the tray, as Upload File does. */
 export function useDropFiles(project: string, u: Uploads = uploads) {
   const [over, setOver] = useState(false);
   return {

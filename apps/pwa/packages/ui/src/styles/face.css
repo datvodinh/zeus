@@ -1,0 +1,98 @@
+.face {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--s, 44px);
+  height: var(--s, 44px);
+}
+.face > canvas {
+  opacity: 0;
+  transition: opacity var(--fade);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.face > canvas.on {
+  opacity: 1;
+}
+.alive {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex: none;
+  min-height: 40px;
+  max-width: 100%;
+  text-align: left;
+  color: var(--t3);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: calc(var(--k) * -0.015em);
+}
+.alive.live {
+  color: var(--t1);
+}
+.alive > .face {
+  --s: 40px;
+}
+.alive > .aw {
+  flex: 1;
+}
+[data-desk] .alive {
+  gap: 13px;
+  min-height: 34px;
+  font-size: 13px;
+  line-height: 18px;
+  margin: 0 0 -2px -2px;
+}
+[data-desk] .alive > .face {
+  --s: 34px;
+}
+.none {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  padding: 132px 24px 60px;
+}
+.none .t-name {
+  margin-top: 22px;
+  text-wrap: balance;
+}
+.none .btn {
+  margin-top: 20px;
+}
+[data-desk] .none {
+  padding: 120px 24px 40px;
+}
+[data-desk] .none .t-name {
+  margin-top: 14px;
+}
+[data-desk] .at-main > .scroll > .none:only-child {
+  position: absolute;
+  inset: 0 0 40px;
+  padding: 0 24px;
+}
+.center {
+  position: absolute;
+  inset: 0 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.center .t-title,
+.center .t-body {
+  text-wrap: balance;
+}
+.center .t-body {
+  margin-top: 10px;
+  max-width: 320px;
+  color: var(--t2);
+}

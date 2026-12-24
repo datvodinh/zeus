@@ -1,12 +1,11 @@
 {
   "name": "tools",
-  "description": "Repo tools: token and component generators, parity check.",
+  "description": "Repo tools: the checks and the token and look generators.",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "gen:tokens": "style-dictionary build --config ../design/style-dictionary.config.mjs",
-    "gen:components": "node gen-components/gen-components.mjs",
     "gen:icons": "node gen-icons/gen-icons.mjs",
     "lint": "oxlint && biome check .",
     "lint:fix": "oxlint --fix && biome check --write ."

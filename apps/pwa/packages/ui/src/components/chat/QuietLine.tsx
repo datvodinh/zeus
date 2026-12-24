@@ -1,6 +1,8 @@
-export function QuietLine({ text }: { text: string }) {
+import type { ReactNode } from "react";
+
+export function QuietLine({ text }: { text: ReactNode }) {
   return (
-    <p className="t-fn l2" style={{ textAlign: "center", padding: "4px 0" }} data-testid="quiet-line">
+    <p className="quietline" data-testid="quiet-line">
       {text}
     </p>
   );

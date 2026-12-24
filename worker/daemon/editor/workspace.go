@@ -80,7 +80,7 @@ func writeWorkspace(path string, trees []*pb.EditorTree, dirs map[string]string,
 		}
 	}
 	if len(ws.Folders) == 0 {
-		return errors.New("none of those threads' folders is on this computer")
+		return errors.New("none of those threads' folders is on this machine")
 	}
 	ws.Settings["files.readonlyInclude"] = readonly
 	b, err := json.MarshalIndent(ws, "", "  ")

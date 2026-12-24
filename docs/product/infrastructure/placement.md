@@ -45,9 +45,9 @@ again with the paused ones.
 
 **Nothing fits:** the thread is `paused` with the most common reason and its fix. Paused threads are tried again
 whenever a place may have opened: a machine joins or changes scope, a turn ends, a run ends or is lost, a thread is
-paused or resolved, a computer's sign-in rows change, or a limit resets (also one that the project's computer was
-restarted before). Reasons and fixes include "No worker has a Gemini key" ("Set GEMINI_API_KEY in a worker's daemon
-environment"), "No agent login has room right now" ("It starts when a limit resets") and, for a missing secret, "Add
+paused or resolved, a computer's sign-in rows change, or a limit resets (also one that the project's machine was
+restarted before). Reasons and fixes include "No machine has a Gemini key" ("Set GEMINI_API_KEY where a machine's
+daemon runs"), "No agent login has room right now" ("It starts when a limit resets") and, for a missing secret, "Add
 \<names\> in Connections".
 
 ```mermaid

@@ -1,45 +1,81 @@
 # Mochi
 
-Mochi is the cat mascot. It appears only at moments with feeling, never as decoration on a working screen. The
-artwork is not part of the code's license (`NOTICE`).
+Mochi is the cat of the product: a head of clear liquid glass with pixel eyes and no mouth. Each project has its own
+Mochi in one color with a hat, and you have one that is clear and bare. It is the only thing in the apps that has a
+color, and the only thing that says what is going on. The artwork is not part of the code's license (`NOTICE`).
 
-## Where it appears
+## What it says
 
-| Place | State | Size |
+A mood is said with the eyes alone: no mouth, no sparkles, no signs around the head. The eyes are one flat color, white
+in dark and near-black in light.
+
+| Mood | When |
+| --- | --- |
+| `ready` | Nothing to do: it looks around |
+| `hello` | A first meeting: the sign-in page, a new project, a new thread |
+| `think`, `read`, `search`, `write`, `work`, `screen` | An agent works, by what it does right now |
+| `ship` | Something is on its way out: a push, a message to a thread |
+| `queue` | It waits for something that is not you |
+| `ask` | It waits for your answer |
+| `listen` | You are dictating |
+| `done`, `thanks` | A turn ended well; you answered |
+| `error` | Something failed |
+| `offline` | Its machine or the network is away |
+| `sleep` | Nothing waits, nothing runs |
+
+- **Work is a mood and a tool.** What an agent does is one of nine kinds, each with a mood, a tool in the hand and a
+  word: thinking, reading (books), searching (magnifier), running a command (laptop), writing (pencil), using an app
+  (controller), using a tool (wrench), sending, waiting (mug). The kind comes from the tool the agent calls, else from
+  the first word of its own sentence (`components/glass/work.ts`, `Mochi/Work.swift`).
+- **Color never means a state.** It says which project.
+- **A head without a mood is still.** It costs nothing. One with a mood moves at its own slow pace, stops off screen
+  and in the background, and when the mood goes it finishes and rests after 1.65 s. Under Reduce Motion it holds the
+  mood's picture.
+
+## Where it stands
+
+A small head sits a little below the middle of its place, so its ears and a tall hat have room. `large` draws it bigger
+with its item beside it.
+
+| Place | Mood | Size: phone, pointer desk |
 | --- | --- | --- |
-| Welcome | hello, after a 1 s entrance | 280 pt |
-| Projects first run, the Mac's first run board | hello | 200 pt |
-| Inbox all clear | idle | 200 pt |
-| Cold start with nothing cached ("Connecting to your machines") | working | 200 pt |
-| Offline | offline | 200 pt |
-| Load error | error | 200 pt |
-| The needs-you Live Activity | ask | 44 pt; the head at 24 pt in the compact and minimal Dynamic Island |
-| The Mac menu bar | A template glyph | |
-| The app icon | The head over flat `#232326` | |
+| A project's row, the sidebar, search | `ask` while a question is open, `work` while anything runs, else none | 62, 24 |
+| The title of a chat | The same | 32, 30 |
+| "You": the four pages, the sidebar's foot | None, clear | 34, 24 |
+| The last line of a conversation | What the work does, with the tool in its hand; `ask`, `sleep` or `ready` at rest | 40, 34 |
+| A thread's row in a list | What it does; `ask`; `queue`; the time when it rests | 32, 26 |
+| A question's first line, an Inbox row | None | 26 and 44, 26 and 28 |
+| An empty page, a page that failed | What fits: `sleep`, `search`, `offline`, `error` | 128 to 150 |
+| The first run | `hello`, `offline`, by the step; it follows the pointer | 270 |
+| A machine without a picture | Clear, whole tile high; `offline` when it is off, `ask` when it wants to join | |
+| Lock Screen, Dynamic Island, widgets | The mood of the thread it shows | 42 and 24 to 46 |
+| The menu bar | A one-color glyph, a second one while something waits | 18 |
+| The app icon, the browser's tab | The clear head on `#232326` | |
 
-The landing page shows the new Mochi, a cat of clear glass with pixel eyes, drawn live
-([The landing page](../apps.md#the-landing-page)). Its screens and films show the apps' new design, so they show the new Mochi too.
+Lists show the hat and the color. The item shows only where Mochi is large.
 
-## Motion
+## A project's look
 
-Each state is a seamless 3 s loop. It plays muted once its first frame is ready and pauses off screen and in the
-background. States cross-fade in 0.25 s, and the contact shadow is in the art. Reduce Motion or Low Power Mode shows
-the still poster.
+A look is a hat, a color and an item to keep, picked in the project's settings (Look). The wire carries
+`<hat>.<color>` or `<hat>.<color>.<item>` ([contract](../interaction-contract.md), section 18).
 
-## Avatars
-
-A project's avatar is a Mochi bust on a gray circle: twelve looks (classic, headphones, glasses, shades, beanie,
-hard hat, party hat, chef, cap, flower, goggles, scarf) on three circle tones, 36 in all (`design/avatars.json`).
-The wire carries `<look>-<tone>`. The broker assigns one when a project is created and picks the first unused.
-Project Settings has the Mascot picker. An avatar is static; while the project works it carries the three dots.
+- **22 hats**, `classic` being none; **six colors**: honey, coral, rose, grape, sky, mint; **14 items**, or none.
+  Names and the place of each on the head are in `design/avatars.json`, the colors in `design/tokens.json`
+  (`native.project`).
+- The broker gives a new project a hat no other project wears, in the color and with the item the fewest have, so two
+  projects are told apart at a glance. `classic` and `santa` are only ever picked by a person.
+- A color is strong at the edge of the glass and leaves the middle clear.
+- Shades and goggles sit on the forehead: the eyes are never covered.
 
 ## Files
 
 | What | Where |
 | --- | --- |
-| The loops and posters | `apps/apple/App/Resources/Mochi/mochi-<state>.mov` (HEVC with alpha, 720 px, about 1 MB) and `mochi-<state>.png` |
-| The busts | `apps/apple/App/Resources/Assets.xcassets/Avatars/mochi-<look>.imageset` |
-| The view | `apps/apple/Shared/Sources/DesignSystem/Mochi.swift` |
-| The README's picture | `docs/readme/mochi-hello.webp` |
+| Hats, colors, items, how a head is drawn | `design/avatars.json`; `mise run gen` writes `looks.gen.ts` and `places.gen.ts` for the web, `Look.gen.swift` and `Places.gen.swift` for Swift, and the broker's list |
+| The pictures: seven bodies, 21 hats, 14 items, in dark and light, two sizes each (`-s` is the small one) | `apps/pwa/app/src/assets/glass`, `apps/apple/Shared/Sources/Mochi/Pictures` |
+| The head on the web: eyes, moods, pace | `apps/pwa/app/src/components/glass`; the component is `Face` |
+| The head on Apple | `apps/apple/Shared/Sources/Mochi`; the view is `Face`, for a widget `GlassFace` |
+| The app icon, the menu bar's glyphs | `apps/apple/App/Resources/Assets.xcassets`: `AppIcon`, `MenuBar` |
 
-How the loops are made from the design kit's frames is in `apps/apple/README.md` (Mochi).
+The eyes and the movement are drawn by code, the same numbers on the web and in Swift; the body, the hats and the
+items are pictures. Both sides draw the eyes on whole pixels.

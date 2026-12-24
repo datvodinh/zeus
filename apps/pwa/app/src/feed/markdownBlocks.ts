@@ -1,4 +1,4 @@
-/** One block of a message's Markdown (design system 58). Inline marks stay in the text. */
+/** One block of a message's Markdown. Inline marks stay in the text. */
 export type Block =
   | { kind: "heading"; level: number; text: string }
   | { kind: "para"; text: string }
@@ -9,7 +9,7 @@ export type Block =
   | { kind: "rule" }
   | { kind: "image"; alt: string; src: string; text: string };
 
-export type Align = "left" | "center" | "right";
+type Align = "left" | "center" | "right";
 
 export interface Item {
   /** 0 for the list itself, 1 and up for a list inside an item. */

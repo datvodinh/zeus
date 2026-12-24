@@ -1,25 +1,21 @@
 import Foundation
 
-/// What a run of tool calls reads as in a thread: one gray line for the group, a title for each call, and the times
-/// and results its page shows. The web app's feed/calls/words.ts writes the same words.
 public enum CallWords {
-    /// One thing in a group: a call, or a thought between calls with how long it took (nil while it is still open).
     public enum Entry: Sendable, Equatable {
         case call(CallFact)
         case thought(ms: Int64?)
     }
 
-    /// A group's line: its words, whether the dots move, and "2 failed" or nothing.
     public struct Line: Sendable, Equatable {
         public var words: String
-        public var running: Bool
         public var failed: String
 
-        public init(words: String, running: Bool = false, failed: String = "") {
+        public init(words: String, failed: String = "") {
             self.words = words
-            self.running = running
             self.failed = failed
         }
+
+        public var said: String { failed.isEmpty ? words : "\(words), \(failed)" }
     }
 
     private static let verbs: [String: [String]] = [
@@ -32,7 +28,12 @@ public enum CallWords {
         "Create": ["Created", "Creating"], "Delete": ["Deleted", "Deleting"], "Open": ["Opened", "Opening"],
         "Start": ["Started", "Starting"], "Test": ["Tested", "Testing"], "Commit": ["Committed", "Committing"],
         "Push": ["Pushed", "Pushing"], "Update": ["Updated", "Updating"], "Add": ["Added", "Adding"],
-        "Remove": ["Removed", "Removing"]
+        "Remove": ["Removed", "Removing"], "Save": ["Saved", "Saving"], "Change": ["Changed", "Changing"],
+        "Merge": ["Merged", "Merging"], "Review": ["Reviewed", "Reviewing"], "Resolve": ["Resolved", "Resolving"],
+        "Reopen": ["Reopened", "Reopening"], "Pause": ["Paused", "Pausing"], "Resume": ["Resumed", "Resuming"],
+        "Publish": ["Published", "Publishing"], "Propose": ["Proposed", "Proposing"], "Attach": ["Attached", "Attaching"],
+        "Get": ["Got", "Getting"], "Message": ["Messaged", "Messaging"], "Forward": ["Forwarded", "Forwarding"],
+        "Reply": ["Replied", "Replying"], "Ask": ["Asked", "Asking"], "Wait": ["Waited", "Waiting"]
     ]
 
     private static let fallback: [String: [String]] = [
@@ -49,14 +50,12 @@ public enum CallWords {
         "other": ["did 1 step", "did {n} steps"]
     ]
 
-    /// A title written as an order ("Run the tests") in the past or as it happens; any other first word stays.
     public static func tense(_ title: String, now: Bool) -> String {
         let first = String(title.prefix { $0 != " " })
         guard let v = verbs[first] else { return title }
         return v[now ? 1 : 0] + title.dropFirst(first.count)
     }
 
-    /// A call's words: its own title in the right tense, else a verb and what it acted on.
     public static func title(_ c: CallFact, now: Bool) -> String {
         if !c.title.isEmpty { return tense(c.title, now: now) }
         let named = c.kind == "read" || c.kind == "edit"
@@ -73,7 +72,6 @@ public enum CallWords {
         return n.contains("scroll") ? "scroll" : "click"
     }
 
-    /// "Searched the code, read 2 files": what several calls did, counted by kind in the order each first appears.
     public static func summary(_ calls: [CallFact]) -> String {
         var order: [String] = []
         var n: [String: Int] = [:]
@@ -91,65 +89,44 @@ public enum CallWords {
         return all.prefix(1).uppercased() + all.dropFirst()
     }
 
-    /// "14s", "6m 12s", "1h 4m".
-    public static func span(_ ms: Int64) -> String {
-        let s = max(1, Int(ms / 1000))
-        if s < 60 { return "\(s)s" }
-        if s < 3600 { return "\(s / 60)m \(s % 60)s" }
-        return "\(s / 3600)h \(s / 60 % 60)m"
-    }
-
-    /// How long a call took: "300 ms", "4.2 s", "1m 12s".
-    public static func duration(_ ms: Int64) -> String {
-        if ms < 1000 { return "\(max(0, ms)) ms" }
-        return ms < 60000 ? String(format: "%.1f s", Double(ms) / 1000) : span(ms)
-    }
-
-    /// A running call's clock: "0:04".
     public static func clock(_ ms: Int64) -> String {
         let s = max(0, Int(ms / 1000))
         return String(format: "%d:%02d", s / 60, s % 60)
     }
 
-    /// The lines a diff adds and removes.
-    public static func diffCounts(_ diff: String) -> (added: Int, removed: Int) {
-        var a = 0
-        var d = 0
+    public static func changed(_ diff: String) -> String {
+        guard !diff.isEmpty else { return "" }
+        var added = 0
+        var removed = 0
         for l in diff.split(separator: "\n", omittingEmptySubsequences: false) {
-            if l.hasPrefix("+"), !l.hasPrefix("+++") { a += 1 } else if l.hasPrefix("-"), !l.hasPrefix("---") { d += 1 }
+            if l.hasPrefix("+"), !l.hasPrefix("+++") { added += 1 } else if l.hasPrefix("-"), !l.hasPrefix("---") { removed += 1 }
         }
-        return (a, d)
+        return GitWords.counts(added, removed)
     }
 
-    public static func diffStat(_ diff: String) -> String {
-        let c = diffCounts(diff)
-        return "+\(c.added) \u{2212}\(c.removed)"
+    public static func failure(_ c: CallFact) -> String {
+        guard c.failed else { return "" }
+        guard c.kind == "execute", let found = c.output.firstMatch(of: /\d+ failed/) else { return "Failed" }
+        return String(found.output)
     }
 
-    /// A finished call's result in a word: the lines an edit changed, the tests a command counted, its exit code.
-    public static func result(_ c: CallFact) -> String {
-        if !c.diff.isEmpty { return diffStat(c.diff) }
-        if c.kind == "execute" {
-            if let r = c.output.range(of: #"\d+ (failed|passed)"#, options: .regularExpression) { return String(c.output[r]) }
-            if c.exitCode != 0 { return "exit \(c.exitCode)" }
+    public static func shown(_ entry: Entry, inTurn: Bool) -> Bool {
+        if case .thought(let ms) = entry { return !(ms == nil && inTurn) }
+        return true
+    }
+
+    public static func line(_ entries: [Entry], inTurn: Bool, counted: Bool) -> Line? {
+        let done = entries.compactMap { entry -> CallFact? in
+            guard case .call(let c) = entry, !(inTurn && c.running) else { return nil }
+            return c
         }
-        return c.status == "failed" ? "failed" : ""
-    }
-
-    /// The words of a group's line; nil when it has nothing to show yet. A call in flight is held, not running, while
-    /// the thread waits on you, and reads as done once its turn ended.
-    public static func line(_ entries: [Entry], inTurn: Bool, blocked: Bool) -> Line? {
-        let calls = entries.compactMap { if case .call(let c) = $0 { c } else { nil } }
-        let n = calls.filter(\.failed).count
-        let fail = n > 0 ? "\(n) failed" : ""
-        if inTurn, let run = calls.last(where: \.running) { return Line(words: title(run, now: true), running: !blocked, failed: fail) }
-        guard let first = calls.first else {
+        guard let first = done.first else {
             var ms: Int64 = 0
-            for e in entries {
-                if case .thought(let took) = e, !(took == nil && inTurn) { ms += took ?? 1000 }
-            }
-            return ms > 0 ? Line(words: "Thought for \(span(ms))") : nil
+            for case .thought(let took) in entries where shown(.thought(ms: took), inTurn: inTurn) { ms += took ?? 1000 }
+            return ms > 0 ? Line(words: "Thought for \(Fmt.took(ms))") : nil
         }
-        return Line(words: calls.count == 1 ? title(first, now: false) : summary(calls), failed: fail)
+        let bad = done.count(where: \.failed)
+        if done.count == 1 { return Line(words: title(first, now: false), failed: bad > 0 ? "failed" : "") }
+        return Line(words: counted ? "Ran \(done.count) steps" : summary(done), failed: bad > 0 ? "\(bad) failed" : "")
     }
 }

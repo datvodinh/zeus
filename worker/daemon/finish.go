@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -14,19 +15,37 @@ import (
 
 // HarnessCLIs are the agent CLIs this account can run: the ones the daemon was pointed at, then those on PATH.
 func HarnessCLIs(cfg Config) []string {
+	return slices.DeleteFunc(harnessesOf(cfg), func(n string) bool {
+		a, _ := adapters.Get(n)
+		return a.Binary() == ""
+	})
+}
+
+func harnessesOf(cfg Config) []string {
 	var out []string
 	for _, n := range adapters.Names() {
 		a, _ := adapters.Get(n)
-		if a.Binary() == "" {
-			continue
+		has := cfg.HarnessBins[n] != ""
+		if bin := a.Binary(); !has && bin == "" {
+			has = n != "computer-use" || len(cfg.SidecarCmd) > 0
+		} else if !has {
+			_, err := exec.LookPath(bin)
+			has = err == nil
 		}
-		if cfg.HarnessBins[n] != "" {
-			out = append(out, n)
-		} else if _, err := exec.LookPath(a.Binary()); err == nil {
+		if has {
 			out = append(out, n)
 		}
 	}
 	return out
+}
+
+func (d *Daemon) harnessesNow() []string {
+	now := d.Facts().Harnesses
+	if d.had != nil && !slices.Equal(now, d.had) {
+		d.setup.look(d.cfg)
+	}
+	d.had = now
+	return now
 }
 
 // finishSetup is the computer's Finish setup list, worked out at start and each hour after.

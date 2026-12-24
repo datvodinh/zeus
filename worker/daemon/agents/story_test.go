@@ -139,7 +139,7 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 	}
 	if y.away > 0 {
 		y.away--
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 	}
 	what := strings.TrimPrefix(fmt.Sprintf("%T", req.Params), "*protocolv1.Request_")
 	if slices.ContainsFunc(req.GetRunLines().GetLines(), func(l *pb.AgentLine) bool { return l.Over != nil }) {

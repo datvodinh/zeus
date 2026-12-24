@@ -72,7 +72,7 @@ func checkedConnection(c *pb.CredentialSet, existing []string) (desc string, err
 		case seen[k]:
 			return "", bad(k + " is in the connection twice")
 		case modelkeys.Is(k):
-			return "", bad(k + " is a model key: it is set on the worker, not stored here")
+			return "", bad(k + " is a model key: it is set on the machine, not stored here")
 		case strings.TrimSpace(v.Value) == "" && !slices.Contains(existing, k):
 			return "", bad(k + " needs a value")
 		}

@@ -1,9 +1,7 @@
-import { Dots } from "@app/ui";
+import { Row } from "@app/ui";
 import type { ReactNode } from "react";
-import { MCell } from "../../../components/form/MCell.tsx";
 import type { Standing } from "./settingRow.ts";
 
-/** One setting: its control while it is yours to change, else what holds and why it cannot change here. */
 export function SettingCell({
   label,
   standing,
@@ -21,27 +19,23 @@ export function SettingCell({
 }) {
   switch (standing) {
     case "locked":
-      return <MCell label={label} value={value} testId={testId} />;
+      return <Row label={label} value={value} testId={testId} />;
     case "local":
-      return <MCell label={label} sub="Set on this computer" value={value} testId={testId} />;
+      return <Row label={label} sub="Set on the machine itself" value={value} testId={testId} />;
     case "applying":
-      return <MCell label={label} value={<Dots small />} testId={testId} />;
+      return <Row label={label} right={control} className="going" testId={testId} />;
     case "offline":
-      return <MCell label={label} sub="When it is back online" right={control} testId={testId} />;
+      return <Row label={label} sub="When it is back online" right={control} testId={testId} />;
     case "failed":
       return (
-        <MCell
+        <Row
           label={label}
-          sub={
-            <span className="err" style={{ whiteSpace: "normal" }}>
-              {error}
-            </span>
-          }
+          sub={<span className="red in-full">{error}</span>}
           right={control}
           testId={testId}
         />
       );
     case "open":
-      return <MCell label={label} right={control} testId={testId} />;
+      return <Row label={label} right={control} testId={testId} />;
   }
 }

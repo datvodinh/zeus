@@ -142,7 +142,7 @@ func (s *Service) Control(ctx context.Context, a Viewer, c *pb.ScreenControl) er
 	}
 	d := s.online.Get(machine)
 	if d == nil {
-		return wire.Errf("unavailable", "the computer is offline")
+		return wire.Errf("unavailable", "the machine is offline")
 	}
 	if c.Background {
 		s.mu.Lock()
@@ -230,7 +230,7 @@ func (s *Service) Input(ctx context.Context, _ Viewer, in *pb.ScreenInput) error
 	}
 	d := s.online.Get(machine)
 	if d == nil {
-		return wire.Errf("unavailable", "the computer is offline")
+		return wire.Errf("unavailable", "the machine is offline")
 	}
 	in.Desktop, in.Run = key, run
 	return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: in}})

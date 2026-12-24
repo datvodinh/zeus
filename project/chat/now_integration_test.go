@@ -74,8 +74,8 @@ Threads:
 		is(c.tool+" says"+code, res.GetAgentToolResult().GetResultJson(), c.want)
 	}
 
-	w.Side.MachineLost(ctx, "m4", "the computer went offline")
-	w.Side.MachineLost(ctx, "m2", "the computer went offline")
+	w.Side.MachineLost(ctx, "m4", "the machine went offline")
+	w.Side.MachineLost(ctx, "m2", "the machine went offline")
 	if n := len(wakesOf(t, w, "p1")); n != 2 {
 		t.Fatalf("%d events, want your message and the machine that threads were at work on", n)
 	}
@@ -84,7 +84,7 @@ Threads:
 	w.Side.Coordinator.Pass(ctx, 0)
 	gone := o.l.Next(t, func(ev *pb.Event) bool { return ev.GetRunInput() != nil }).GetRunInput().Items[0]
 	is("it hears", gone.Text+"\n"+gone.Context, `New event (machine.gone):
-{"from":"machine","id":"m2","kind":"machine.gone","name":"m2","text":"the computer went offline. These threads were at work there: FIX \"Fix the login\". Each goes on with a new agent, from what was saved last, as soon as a machine can take it.","trust":"coordinator"}
+{"from":"machine","id":"m2","kind":"machine.gone","name":"m2","text":"the machine went offline. These threads were at work there: FIX \"Fix the login\". Each goes on with a new agent, from what was saved last, as soon as a machine can take it.","trust":"coordinator"}
 How your project stands now:
 Machines:
 - m1 (linux, code): connected, 2 running, room for 0 more, agents: claude-code, codex

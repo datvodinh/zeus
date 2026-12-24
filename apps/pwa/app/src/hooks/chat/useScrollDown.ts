@@ -1,14 +1,13 @@
 import { type RefObject, useEffect, useState } from "react";
 
-/** The reader is more than 60% of a screen above the end, as on the iPhone: the scroll-to-bottom button shows. */
 export function isAway(el: { scrollHeight: number; scrollTop: number; clientHeight: number }): boolean {
   return el.scrollHeight - el.scrollTop - el.clientHeight > el.clientHeight * 0.6;
 }
 
-/** Whether the feed is scrolled up, and one click back down: the smooth scroll aims at the end as it was, so once it
- * settles a jump lands on the end as it is now. */
-export function useScrollDown(ref: RefObject<HTMLElement | null>) {
+export function useScrollDown(ref: RefObject<HTMLElement | null>, count = 0) {
   const [away, setAway] = useState(false);
+  const [seen, setSeen] = useState(count);
+  if (!away && seen !== count) setSeen(count);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -36,5 +35,5 @@ export function useScrollDown(ref: RefObject<HTMLElement | null>) {
     el.addEventListener("scrollend", end);
     setTimeout(end, 450);
   };
-  return { away, down };
+  return { away, fresh: away && count > seen, down };
 }

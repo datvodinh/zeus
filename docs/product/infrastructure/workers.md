@@ -12,21 +12,20 @@ The daemon on it keeps one connection to the broker and runs everything the work
 | `capability` | Only typed commands from its commands file; never agent sessions | A commands file (`-commands`) and the node's own credentials in its environment |
 | `coordinator` | Only coordinator turns; placement gives it no agent runs | The coordinator's host harness CLI on `PATH` |
 
-A `code` or `computer` machine can run coordinators too: any approved machine but a capability node can be a
-project's coordinator machine ([hosts.md](hosts.md#the-coordinator-machine)). In the apps the
-`coordinator` role is the "Runs Threads" switch turned off, in Add a Machine and on the machine's page.
+A `code` or `computer` machine can run coordinators too: any approved machine but a capability node can be a project's
+coordinator machine ([hosts.md](hosts.md#the-coordinator-machine)). In the apps the `coordinator` role is the "Runs
+threads" switch turned off, in Add a Machine and on the machine's page.
 
-The role and name come from the setup code you created (no name there: the computer's hostname). You can change
-its name, which agents may run there and the role later (Machines > the machine, `machine.decide update`).
-A name is one line of at most 64 characters, trimmed, never empty, and two computers may share one. An agent's
-"Runs on" list and a connection's computers name computers by name, so a rename rewrites them in the same
-transaction; while another computer still has the old name they keep it and add the new one. A daemon that is
-connected takes the new name at once (on the broker and on the computers that hold projects), so the runs it
-starts from then on carry it; its next hello keeps the name, as it keeps the description and labels.
-`machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role
-never changes. A machine that stops running threads keeps the coordinators it hosts and its runs move to your other
-machines; turned on again it takes threads at the next placement. Its tile on Machines shows the projects it hosts
-instead of a screen.
+The role and name come from the setup code you created (no name there: the computer's hostname). You can change its
+name, which agents may run there and the role later (Machines > the machine, `machine.decide update`). A name is one
+line of at most 64 characters, trimmed, never empty, and two computers may share one. An agent's "Runs on" list and a
+connection's computers name computers by name, so a rename rewrites them in the same transaction; while another
+computer still has the old name they keep it and add the new one. A daemon that is connected takes the new name at
+once (on the broker and on the computers that hold projects), so the runs it starts from then on carry it; its next
+hello keeps the name, as it keeps the description and labels. `machine.decide` takes `role` (`computer`, `code` or
+`coordinator`) on approve and update; a capability node's role never changes. A machine that stops running threads
+keeps the coordinators it hosts and its runs move to your other machines; turned on again it takes threads at the next
+placement. Its tile on Machines says how many projects it runs.
 
 ## Which computers to pair
 
@@ -205,8 +204,7 @@ You set some of what a computer does from the apps, with no flag and no restart 
 | Close idle sessions | After 5, 10, 30 or 60 minutes | `-idle` |
 | Checkouts | Folders on that computer. Adding one needs your passkey | `-repo` |
 
-The web app shows them on the computer's page ([apps.md](../apps.md)); the Apple apps do not yet
-([worker-settings](../../projects/worker-settings/README.md) P4).
+Every app shows them on the machine's page, under Details ([apps.md](../apps.md#machines)).
 
 - **A name, never a command.** The daemon looks for the editors it knows on its `PATH` at start and every hour and
   reports their names; the command behind each name is written in the daemon (`worker/daemon/settings`). A name it did

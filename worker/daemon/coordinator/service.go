@@ -273,7 +273,7 @@ func (s *Service) Login(wake string, host *pb.CoordinatorHost) (env map[string]s
 			env[variable] = k
 			return nil
 		}
-		return fmt.Errorf("No %s key on this computer: set %s in the daemon's environment", provider, variable) //nolint:staticcheck // ST1005: shown to the person as it is, a sentence of its own
+		return fmt.Errorf("No %s key on this machine: set %s in the daemon's environment", provider, variable) //nolint:staticcheck // ST1005: shown to the person as it is, a sentence of its own
 	}
 	switch host.Harness {
 	case "gemini-cli":

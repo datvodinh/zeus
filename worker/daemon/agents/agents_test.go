@@ -176,7 +176,7 @@ func TestAProgramThatThereCannotBe(t *testing.T) {
 	y.say(message("i1", harnesstest.Say("one")))
 	y.settle()
 	y.end()
-	if want := "could not start gemini-cli: No Gemini key on this computer: set GEMINI_API_KEY in the daemon's environment"; y.failed != want {
+	if want := "could not start gemini-cli: No Gemini key on this machine: set GEMINI_API_KEY in the daemon's environment"; y.failed != want {
 		t.Errorf("it failed with %q, not %q", y.failed, want)
 	}
 	if n := y.programs(); n != 1 {

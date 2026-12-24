@@ -21,26 +21,26 @@ func TestPlaceFiltersEachUnfitMachineAndSaysWhy(t *testing.T) {
 		edit       func(*Machine)
 		reason, fx string
 	}{
-		{"offline", Request{}, func(m *Machine) { m.Online = false }, "No computer is online", "Turn on a paired computer"},
+		{"offline", Request{}, func(m *Machine) { m.Online = false }, "No machine is online", "Turn on a paired machine"},
 		{"offline Mac", Request{Needs: Needs{OS: "macos"}}, func(m *Machine) { m.Online = false; m.OS = "macOS" }, "No Mac is online", "Turn on a paired Mac"},
-		{"busy", Request{}, func(m *Machine) { m.Running = 2 }, "Every computer that fits is busy", "frees up"},
-		{"wrong role for computer work", Request{Needs: Needs{Kind: "computer"}}, nil, "No computer fits", "Pair a computer"},
+		{"busy", Request{}, func(m *Machine) { m.Running = 2 }, "Every machine that fits is busy", "frees up"},
+		{"wrong role for computer work", Request{Needs: Needs{Kind: "computer"}}, nil, "No machine fits", "Pair a machine"},
 		{"wrong os", Request{Needs: Needs{OS: "windows"}}, nil, "No Windows PC fits", "Pair a Windows PC"},
-		{"other os name", Request{Needs: Needs{OS: "plan9"}}, nil, "No plan9 computer fits", "Pair a plan9 computer"},
-		{"missing app", Request{Needs: Needs{Apps: []string{"Xcode", "Figma"}}}, func(m *Machine) { m.Apps = []string{"xcode"} }, "No computer has Xcode, Figma", "Pair a computer with Xcode, Figma"},
-		{"missing secret", Request{Needs: Needs{Secrets: []string{"stripe"}}}, nil, "No computer holds the credentials it needs", "Add stripe in Connections"},
+		{"other os name", Request{Needs: Needs{OS: "plan9"}}, nil, "No plan9 machine fits", "Pair a plan9 machine"},
+		{"missing app", Request{Needs: Needs{Apps: []string{"Xcode", "Figma"}}}, func(m *Machine) { m.Apps = []string{"xcode"} }, "No machine has Xcode, Figma", "Pair a machine with Xcode, Figma"},
+		{"missing secret", Request{Needs: Needs{Secrets: []string{"stripe"}}}, nil, "No machine holds the credentials it needs", "Add stripe in Connections"},
 		{"no harness", Request{}, func(m *Machine) { m.Harnesses = nil }, "No agent login has room right now", "limit resets"},
 		{"fixed harness missing", Request{Harness: "codex"}, nil, "No agent login has room right now", "limit resets"},
 		{"fixed harness has no room", Request{Harness: "claude-code", Available: []string{"codex"}}, nil, "No agent login has room right now", "limit resets"},
 		{"none of the available harnesses", Request{Available: []string{"codex"}}, nil, "No agent login has room right now", "limit resets"},
-		{"harness without its key", Request{Harness: "gemini-cli"}, func(m *Machine) { m.NoKey = []string{"gemini-cli"} }, "No worker has a Gemini key", "Set GEMINI_API_KEY"},
-		{"unknown harness without its key", Request{Harness: "other"}, func(m *Machine) { m.NoKey = []string{"other"} }, "No worker has a key for other", "Set its provider's key"},
-		{"script needs a sandbox", Request{Needs: Needs{Script: true, Runtime: "sandbox"}}, func(m *Machine) { m.HostScripts = true }, "No computer can run this script in a sandbox", "bubblewrap"},
-		{"script needs the host", Request{Needs: Needs{Script: true, Runtime: "host"}}, func(m *Machine) { m.Sandbox = true }, "No computer allows scripts outside a sandbox", "Allow host scripts"},
-		{"script with neither", Request{Needs: Needs{Script: true}}, nil, "No computer can run this script in a sandbox", "bubblewrap"},
-		{"avoided", Request{Avoid: []string{"a"}}, nil, "No computer fits", "Pair a computer"},
+		{"harness without its key", Request{Harness: "gemini-cli"}, func(m *Machine) { m.NoKey = []string{"gemini-cli"} }, "No machine has a Gemini key", "Set GEMINI_API_KEY"},
+		{"unknown harness without its key", Request{Harness: "other"}, func(m *Machine) { m.NoKey = []string{"other"} }, "No machine has a key for other", "Set its provider's key"},
+		{"script needs a sandbox", Request{Needs: Needs{Script: true, Runtime: "sandbox"}}, func(m *Machine) { m.HostScripts = true }, "No machine can run this script in a sandbox", "bubblewrap"},
+		{"script needs the host", Request{Needs: Needs{Script: true, Runtime: "host"}}, func(m *Machine) { m.Sandbox = true }, "No machine allows scripts outside a sandbox", "Allow host scripts"},
+		{"script with neither", Request{Needs: Needs{Script: true}}, nil, "No machine can run this script in a sandbox", "bubblewrap"},
+		{"avoided", Request{Avoid: []string{"a"}}, nil, "No machine fits", "Pair a machine"},
 		{"no capability node", Request{Needs: Needs{Kind: "capability"}}, nil, "No capability node fits", "Pair a capability node"},
-		{"unknown kind", Request{Needs: Needs{Kind: "quantum"}}, nil, "No computer fits", "Pair a computer"},
+		{"unknown kind", Request{Needs: Needs{Kind: "quantum"}}, nil, "No machine fits", "Pair a machine"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,16 +73,16 @@ func TestPlaceRanking(t *testing.T) {
 		reason   string
 	}{
 		{
-			"a preferred computer beats an idle one",
+			"a preferred machine beats an idle one",
 			Needs{Prefer: []string{"b"}},
 			[]Machine{worker("a"), worker("b", func(m *Machine) { m.Running = 1 })},
-			"b", "your preferred computer",
+			"b", "your preferred machine",
 		},
 		{
 			"the earlier preference wins",
 			Needs{Prefer: []string{"c", "b"}},
 			[]Machine{worker("a"), worker("b"), worker("c")},
-			"c", "your preferred computer",
+			"c", "your preferred machine",
 		},
 		{
 			"the one with the repo beats an idle one",

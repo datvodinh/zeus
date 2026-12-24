@@ -21,7 +21,7 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 	h := s.homes[home]
 	s.mu.Unlock()
 	if h == nil || !h.ready {
-		http.Error(w, "the project's computer is offline", http.StatusServiceUnavailable)
+		http.Error(w, "the project's machine is offline", http.StatusServiceUnavailable)
 		return
 	}
 	ctx := r.Context()
@@ -34,7 +34,7 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 	body, _ := json.Marshal(open)
 	name, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPOpen, Body: body})
 	if err != nil {
-		http.Error(w, "the project's computer did not answer", http.StatusServiceUnavailable)
+		http.Error(w, "the project's machine did not answer", http.StatusServiceUnavailable)
 		return
 	}
 	id := string(name)
@@ -53,7 +53,7 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 			took, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPWrite, Stream: id, Body: piece[:n]})
 			if err != nil {
 				drop()
-				http.Error(w, "the project's computer went away", http.StatusBadGateway)
+				http.Error(w, "the project's machine went away", http.StatusBadGateway)
 				return
 			}
 			wants = string(took) != "done"
@@ -63,7 +63,7 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 	var head tunnel.HTTPHead
 	if err != nil || json.Unmarshal(raw, &head) != nil || head.Status == 0 {
 		drop()
-		http.Error(w, "the project's computer did not answer", http.StatusBadGateway)
+		http.Error(w, "the project's machine did not answer", http.StatusBadGateway)
 		return
 	}
 	for k, v := range head.Header {

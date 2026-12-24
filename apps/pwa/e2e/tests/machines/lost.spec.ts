@@ -9,7 +9,7 @@ const host = JSON.stringify({
 
 type Projects = { projects: { projects?: { id: string; lostWith?: string; archived?: boolean }[] } };
 
-test("a project lost with its removed computer is read only, says so in the chat and on the Coordinator page, and is archived", async ({
+test("a project lost with its removed machine is read only, says so in the chat and in its settings, and is archived", async ({
   app,
   broker,
 }) => {
@@ -23,11 +23,13 @@ test("a project lost with its removed computer is read only, says so in the chat
 
   // Removed with no standby copy and no backup (D5).
   await broker.do({ machineDecide: { machine: linux, decision: "revoke" } });
-  await expect(app.getByTestId("coordinator-lost")).toHaveText("Its computer was removed", {
+  await expect(app.getByTestId("coordinator-lost")).toHaveText("Its machine was removed", {
     timeout: 40_000,
   });
-  await expect(app.getByTestId("chat-lost")).toContainText(
-    "linux-02 was removed and kept no copy of Storefront. What is here is all that is left; nothing can run in it.",
+  const lost = app.getByTestId("chat-lost");
+  await expect(lost).toContainText("linux-02 was removed");
+  await expect(lost).toContainText(
+    "It kept no copy of Storefront. What is here is all that is left, and nothing can run in it.",
   );
   await expect(box).toHaveCount(0);
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toBeVisible();

@@ -1126,7 +1126,7 @@ pub struct Project {
     /// Threads with a turn running now, for the sidebar spinner.
     #[prost(int32, tag="13")]
     pub active_threads: i32,
-    /// The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+    /// Its Glass: <hat>.<color>\[.<item>\], keys from design/avatars.json (contract 18). Assigned at creation.
     #[prost(string, tag="14")]
     pub avatar: ::prost::alloc::string::String,
     /// The latest post in the project chat, as plain text (at most 140 characters).
@@ -1577,6 +1577,19 @@ pub struct Usage {
     pub spend_today_usd: f64,
     #[prost(double, tag="10")]
     pub spend_cap_usd: f64,
+    /// Each limit the agent reports, as last heard.
+    #[prost(message, repeated, tag="11")]
+    pub windows: ::prost::alloc::vec::Vec<UsageWindow>,
+}
+/// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct UsageWindow {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(double, tag="2")]
+    pub utilization: f64,
+    #[prost(int64, tag="3")]
+    pub resets_ms: i64,
 }
 /// ToolCall is one harness tool call, mapped to a category.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3838,7 +3851,8 @@ pub struct ProjectCreate {
     pub icon: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
     pub color: ::prost::alloc::string::String,
-    /// A key from design/avatars.json; empty: the broker picks one (contract 18).
+    /// A look, <hat>.<color> or <hat>.<color>.<item> from design/avatars.json; empty: the broker picks one
+    /// (contract 18).
     #[prost(string, tag="9")]
     pub avatar: ::prost::alloc::string::String,
     /// The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
@@ -3874,7 +3888,7 @@ pub struct ProjectUpdate {
     pub icon: ::prost::alloc::string::String,
     #[prost(string, tag="9")]
     pub color: ::prost::alloc::string::String,
-    /// Empty keeps the current avatar.
+    /// A look as in ProjectCreate; empty keeps the current one.
     #[prost(string, tag="10")]
     pub avatar: ::prost::alloc::string::String,
     /// Empty keeps the current computer. Another one starts a new host session there.

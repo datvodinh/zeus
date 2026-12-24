@@ -1,84 +1,199 @@
-import { useRef } from "react";
-import { Back } from "../../components/chrome/Back.tsx";
-import { Gb } from "../../components/chrome/Gb.tsx";
-import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { Segmented, useDesk } from "@app/ui";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
+import { NavButton } from "../../components/chrome/NavButton.tsx";
+import { Page } from "../../components/chrome/Page.tsx";
+import { openMenu, toggles } from "../../components/menu/menu.ts";
+import { usePlace } from "../../hooks/page/usePlace.ts";
+import { useLook } from "../../hooks/useLook.ts";
+import { count } from "../../lib/format.ts";
 import { counts } from "../../lib/git.ts";
-import { navigate } from "../../lib/router.ts";
-import { ChangeHead } from "./ChangeHead.tsx";
-import { ChangeMenu } from "./ChangeMenu.tsx";
+import { backTo, navigate } from "../../lib/router.ts";
+import { toast } from "../../lib/toast.ts";
 import { Checks } from "./Checks.tsx";
-import { DiffLines } from "./DiffLines.tsx";
-import { FileRows } from "./FileRows.tsx";
-import { MergeButton } from "./MergeButton.tsx";
-import { filePage, type Place, page } from "./places.ts";
+import { FileDiff } from "./FileDiff.tsx";
+import { MergeButton, useMerge } from "./MergeButton.tsx";
+import { type Place, page } from "./places.ts";
 import { type Change, useChange } from "./useChange.ts";
+import { checksWords, isLive, openAtFirst, pullWords, shortNames, workWords } from "./words.ts";
 
-const askOf = (c: Change) => c.pull?.thread || (c.pull ? "" : (c.thread?.id ?? ""));
+const threadOf = (c: Change) => c.thread?.id ?? c.pull?.thread ?? "";
 
-/** A pull request, or a thread's work before it is one: a page on a phone, a pane beside the chat on a wide screen. */
-export function ChangePage({ place, pane }: { place: Place; pane?: boolean }) {
-  const change = useChange(place.target, place.stream);
-  const { pull, files } = change;
-  const scroller = useRef<HTMLDivElement>(null);
-  const title = place.target.kind === "pull" ? "Pull Request" : "Changes";
-  const close = () => navigate(place.base);
-  const open = (path: string) => {
-    if (!pane) return navigate(filePage(place, path));
-    scroller.current
-      ?.querySelector(`[data-path="${CSS.escape(path)}"]`)
-      ?.scrollIntoView({ block: "start", behavior: "smooth" });
-  };
-  const body = (
-    <div className={pane ? "gpage pane" : "gpage"} ref={scroller} data-testid="change">
-      {change.error && !change.loaded ? <p className="err">{change.error}</p> : null}
-      <ChangeHead change={change} />
-      {pull && <Checks state={pull.checks} checks={change.checks} denied={change.denied} />}
-      {change.loaded && files.length > 0 && (
-        <>
-          <div className="gcount" data-testid="change-counts">
-            Changes <span className="sp" />
-            <span className="mono">{counts(change)}</span>
-          </div>
-          <FileRows
-            files={files}
-            onOpen={(f) => open(f.path)}
-            onExpand={pane ? (f) => navigate(filePage(place, f.path)) : undefined}
-          />
-        </>
-      )}
-      {change.loaded && files.length === 0 && change.work?.source === "none" && (
-        <p className="l2 gnone">Nothing was saved</p>
-      )}
-      {pane &&
-        files.map((f) => (
-          <section key={f.path} data-path={f.path} className="gsec">
-            <div className="gpath mono">
-              <span>{f.path}</span>
-              <span className="sp" />
-              {counts(f)}
-            </div>
-            <DiffLines file={f} thread={askOf(change)} />
-          </section>
-        ))}
-    </div>
+const copy = (text: string) =>
+  void navigator.clipboard.writeText(text).then(
+    () => toast("Copied"),
+    () => toast("Couldn’t copy"),
   );
-  if (pane)
-    return (
-      <aside className="insp gpane" data-testid="change-pane">
-        <div className="gbar">
-          <Back to={close} />
-          <b data-testid="pane-title">{title}</b>
-          <Gb icon="expand" label="Expand" onClick={() => navigate(`${page(place)}/files`)} testId="expand" />
-        </div>
-        {body}
-        {pull && <MergeButton pull={pull} onMerged={change.reload} />}
-      </aside>
-    );
+
+function More({ change, base }: { change: Change; base: string }) {
+  const { pull, work } = change;
+  const thread = threadOf(change);
+  const branch = pull?.head ?? work?.branch;
+  if (!pull && !work) return null;
+  return (
+    <MoreMenu
+      testId="change-more"
+      items={[
+        ...(thread && base !== `/t/${thread}`
+          ? [{ label: "Open Thread", onClick: () => navigate(`/t/${thread}`), testId: "change-thread" }]
+          : []),
+        ...(pull
+          ? [
+              { label: "Open on GitHub", onClick: () => void window.open(pull.url, "_blank", "noreferrer") },
+              { label: "Copy Link", onClick: () => copy(pull.url) },
+            ]
+          : []),
+        ...(branch ? [{ label: "Copy Branch", onClick: () => copy(branch) }] : []),
+      ]}
+    />
+  );
+}
+
+function Head({ change, just }: { change: Change; just: boolean }) {
+  const { pull, work, thread, checks, denied } = change;
+  const [open, setOpen] = useState<boolean>();
+  const says = pull && isLive(pull.state) && !denied ? checksWords(pull.checks, checks) : "";
+  const shown = says !== "" && checks.length > 0 && (open ?? pull?.checks === "failed");
+  const said = pull ? pullWords(pull, just) : work ? workWords(work) : "";
   return (
     <>
-      <Tbar title={title} left={<Back to={close} />} right={<ChangeMenu change={change} />} />
-      {body}
-      {pull && <MergeButton pull={pull} onMerged={change.reload} />}
+      <div className="change-head" data-testid="change-head">
+        <h1 className="t-title" data-testid="change-title">
+          {pull ? pull.title : thread?.title}
+        </h1>
+        <p className="t-sub t2" data-testid="change-state">
+          {said}
+          {says && (pull?.state === "draft" ? ", " : " ")}
+          {says &&
+            (checks.length ? (
+              <button
+                type="button"
+                className="quiet-link"
+                aria-expanded={shown}
+                onClick={() => setOpen(!shown)}
+                data-testid="checks-row"
+              >
+                {pull?.state === "draft" ? says.toLowerCase() : says}
+              </button>
+            ) : (
+              <span data-testid="checks-row">{says}</span>
+            ))}
+          {change.files.length > 1 && (
+            <span data-testid="change-counts">
+              {(says || !said.endsWith(".")) && "."} {count(change.files.length, "file")}{" "}
+              <span className="num">{counts(change)}</span>
+            </span>
+          )}
+        </p>
+      </div>
+      {shown && <Checks checks={checks} />}
     </>
+  );
+}
+
+const views = ["Unified", "Split"] as const;
+
+export function ChangePage({ place, path }: { place: Place; path?: string }) {
+  const change = useChange(place.target, place.stream);
+  const { pull, files, thread } = change;
+  const wide = useDesk();
+  const alone = usePlace() === "main" && wide;
+  const look = useLook(pull?.project ?? thread?.project ?? "");
+  const [view, setView] = useState<(typeof views)[number]>("Unified");
+  const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const box = useRef<HTMLDivElement>(null);
+  const merge = useMerge(pull, change.reload);
+
+  const first = openAtFirst(files, path);
+  const isOpen = (p: string) => folds.get(p) ?? first.has(p);
+  const fold = (p: string, open: boolean) => setFolds((m) => new Map(m).set(p, open));
+  const names = shortNames(files);
+
+  const jump = (p: string, behavior?: ScrollBehavior) =>
+    box.current
+      ?.querySelector(`[data-path="${CSS.escape(p)}"]`)
+      ?.scrollIntoView({ block: "start", behavior });
+  const there = path && files.some((f) => f.path === path) ? path : "";
+  useEffect(() => {
+    if (there) jump(there);
+  }, [there]);
+
+  const list = (e: MouseEvent<HTMLElement>) => {
+    const from = e.currentTarget;
+    if (!toggles(from)) return;
+    openMenu({
+      from,
+      label: "Files",
+      testId: "change-files",
+      items: files.map((f) => ({
+        label: names.get(f.path) ?? f.path,
+        value: counts(f),
+        testId: "change-file",
+        onSelect: () => {
+          fold(f.path, true);
+          requestAnimationFrame(() => jump(f.path, "smooth"));
+        },
+      })),
+    });
+  };
+
+  const about = thread?.title || pull?.threadTitle || (pull ? `#${pull.number}` : "");
+  return (
+    <Page
+      testId="change"
+      className={alone ? "alone" : undefined}
+      back={alone ? undefined : backTo(place.base)}
+      title={wide ? "What Changed" : about}
+      sub={about}
+      face={wide ? undefined : look}
+      onTitle={files.length > 1 ? list : undefined}
+      titleLabel={`${wide ? "What changed" : about}, ${count(files.length, "file")}`}
+      right={
+        <>
+          {alone && (
+            <Segmented
+              options={views}
+              value={view}
+              onChange={setView}
+              label="Lines"
+              testIds={(v) => `view-${v.toLowerCase()}`}
+            />
+          )}
+          {wide && !alone && (
+            <NavButton
+              icon="window"
+              label="Open in a New Tab"
+              onClick={() => window.open(`${page(place)}/files`, "_blank", "noopener")}
+              testId="expand"
+            />
+          )}
+          <More change={change} base={place.base} />
+        </>
+      }
+      foot={pull && merge.stage !== "none" ? <MergeButton pull={pull} {...merge} /> : undefined}
+    >
+      <Head change={change} just={merge.stage === "merged"} />
+      {change.error && !change.loaded && (
+        <p className="note" role="alert">
+          {change.error}
+        </p>
+      )}
+      {change.loaded && !files.length && (
+        <p className="note">{change.work?.source === "none" ? "Nothing was saved" : "No changed files"}</p>
+      )}
+      <div className="diffs" ref={box} data-testid="files">
+        {files.map((f) => (
+          <FileDiff
+            key={f.path}
+            file={f}
+            name={names.get(f.path) ?? f.path}
+            open={isOpen(f.path)}
+            onOpen={(open) => fold(f.path, open)}
+            split={alone && view === "Split"}
+            thread={threadOf(change)}
+          />
+        ))}
+      </div>
+    </Page>
   );
 }

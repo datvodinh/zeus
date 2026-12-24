@@ -2,41 +2,7 @@ import AppRules
 import Foundation
 import Testing
 
-/// An artifact's words, its addresses, and the pictures a doc may show: its own files, never another site's.
 struct ArtifactWordsTests {
-    @Test func aCardsLineIsTheKindTheVersionAndWhen() throws {
-        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 18)))
-        let at = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 9, minute: 5)))
-        let ms = Int64(at.timeIntervalSince1970 * 1000)
-        #expect(ArtifactWords.line(kind: "doc", version: 3, ms: ms, now: now) == "Doc \u{00B7} v3 \u{00B7} \(Fmt.clock(ms))")
-        #expect(ArtifactWords.line(kind: "html", version: 1) == "Page \u{00B7} v1")
-    }
-
-    @Test(arguments: [
-        ("doc", "Doc"), ("html", "Page"), ("deck", "Deck"), ("table", "Table"), ("chart", "Chart"), ("diagram", "Diagram"), ("media", "Media"),
-        ("", "Doc"), ("sheet", "Doc")
-    ])
-    func eachKindHasItsWordAndAKindItDoesNotKnowIsADoc(kind: String, word: String) {
-        #expect(ArtifactWords.kind(kind) == word)
-    }
-
-    @Test func eachKindHasASymbolOfItsOwn() {
-        let all = ["doc", "html", "deck", "table", "chart", "diagram", "media"].map(ArtifactWords.icon)
-        #expect(Set(all).count == all.count)
-        #expect(ArtifactWords.icon("sheet") == "doc.text")
-    }
-
-    @Test func commentModeNamesThePartItWantsAndAPointerClicks() {
-        #expect(ArtifactWords.pickHint("deck", click: false) == "Tap a slide to comment")
-        #expect(ArtifactWords.pickHint("table", click: true) == "Click a row to comment")
-        #expect(ArtifactWords.pickHint("diagram", click: false) == "Tap a box to comment")
-        #expect(ArtifactWords.pickHint("media", click: false) == "Tap an item to comment")
-        #expect(ArtifactWords.pickHint("doc", click: false) == "Tap a section to comment")
-        #expect(ArtifactWords.pickHint("chart", click: false) == "Tap the chart to comment")
-        #expect(ArtifactWords.pickHint("html", click: true) == "Click the page to comment")
-        #expect(ArtifactWords.pickHint("sheet", click: false) == "Tap the page to comment")
-    }
-
     @Test func aPinCountsItsCommentsAndSaysWhenTheyAreAnswered() {
         #expect(ArtifactWords.pinLabel(count: 1, done: false) == "1 comment")
         #expect(ArtifactWords.pinLabel(count: 1, done: true) == "1 comment, answered")

@@ -1,17 +1,16 @@
 import { Toggle } from "@app/ui";
-import type { Approve } from "../../hooks/useApprove.ts";
+import type { Approve } from "../../hooks/machines/useApprove.ts";
 import { harnessName } from "../../lib/names.ts";
-import { Grp } from "../form/Grp.tsx";
-import { MCell } from "../form/MCell.tsx";
+import { AgentRow } from "../agents/AgentRow.tsx";
 
-/** The agents a computer offers, each with its switch. */
 export function ApproveAgents({ approve }: { approve: Approve }) {
   return (
-    <Grp testId="approve-agents-page">
+    <div className="rows" data-testid="approve-agents-page">
       {approve.offered.map((h) => (
-        <MCell
+        <AgentRow
           key={h}
-          label={harnessName[h] ?? h}
+          harness={h}
+          name={harnessName[h] ?? h}
           right={
             <Toggle
               on={approve.on.includes(h)}
@@ -21,6 +20,6 @@ export function ApproveAgents({ approve }: { approve: Approve }) {
           }
         />
       ))}
-    </Grp>
+    </div>
   );
 }

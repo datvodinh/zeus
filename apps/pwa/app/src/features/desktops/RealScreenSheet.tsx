@@ -4,17 +4,17 @@ import { useClient } from "../../hooks/useClient.ts";
 
 export type Ask = "screen" | "agents";
 
-/** Turning on the real screen, or agents on it, confirms with your passkey (the Apple apps' RealScreenSheet). */
+const questions: Record<Ask, string> = {
+  screen: "Open and control its screen from here?",
+  agents: "Let agents use its own screen?",
+};
+
 export function RealScreenSheet({ m, ask, onClose }: { m: MachineVm; ask: Ask; onClose: () => void }) {
   const c = useClient();
   return (
     <PasskeySheet
-      title={
-        ask === "screen"
-          ? `Turn on the real screen of ${m.name}?`
-          : `Let agents use the real screen of ${m.name}?`
-      }
-      icon={ask === "screen" ? "monitor" : "cursor"}
+      title={m.name}
+      question={questions[ask]}
       testId="host"
       send={() =>
         c.request("machineDecide", {

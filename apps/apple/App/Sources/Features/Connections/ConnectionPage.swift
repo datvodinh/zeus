@@ -1,144 +1,82 @@
+import AppRules
 import ClientKit
 import DesignSystem
 import SwiftUI
 
-struct ConnectionDetailScreen: View {
-    @Environment(Client.self) private var client
+struct ConnectionPage: View {
     let key: String
-    @State private var creds: [Credential]?
 
     var body: some View {
-        Group {
-            if let c = creds?.first(where: { $0.key == key }) {
-                ConnectionPage(c: c) { await reload() }
-            } else if creds != nil {
-                EmptyState(title: "")
+        let list = Stores.credentials.connections
+        ZStack {
+            if let c = list?.first(where: { $0.name == key }) {
+                ConnectionBody(c: c)
+                    .id(c.name)
+                    .bar(BarName(name: c.name, plain: true)) { Text(c.hosts.first ?? ConnectionWords.firstLine(c.description_p)) }
+            } else if list != nil {
+                Gone(what: .connection).bar(BarName(name: "Connection", plain: true))
             } else {
-                Dots()
+                Loading(ready: false) {
+                    EmptyView()
+                } skeleton: {
+                    RowBones(groups: [1, 2, 2])
+                }.screen().bar(BarName(name: key, plain: true))
             }
         }
-        .navigationTitle(creds?.first(where: { $0.key == key })?.name ?? "")
-        .task { await reload() }
+        .keeps(Stores.credentials)
+        .region("connection-detail")
     }
-
-    private func reload() async { creds = await loadCredentials(client) }
 }
 
-/// A connection's page (connectors P8): what it is for, its values, where it is used, where it is allowed and the
-/// computers that may use it, then Edit, Revoke Everywhere and Delete. Each Revoke and Delete asks once.
-struct ConnectionPage: View {
+private struct ConnectionBody: View {
     @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    let c: Credential
-    let changed: () async -> Void
-    @State private var edit = false
-    @State private var scope = false
-    @State private var revoking: Protocol_V1_ConnectionUse?
-    @State private var revokeAll = false
-    @State private var deleting = false
+    let c: Connection
+    @State private var value: SheetKey?
+    @State private var choosing = false
 
     var body: some View {
-        let threads = c.threads.count
-        Form {
-            Sec {
-                Text(c.name).font(.scaled(size: Theme.mac ? 15 : 20, weight: .semibold, design: .monospaced))
+        Page {
+            SavedWords(label: "What it is for", value: c.description_p, needed: true, id: "conn-about") { words in
+                model.put(c) { $0.description_p = words }
             }
-            ConnectionSections(c: c)
-            AllowedIn(c: c) { revoking = $0 }
-            Sec("Computers") {
-                Button {
-                    scope = true
-                } label: {
-                    LabeledContent("May Be Used On", value: c.machines.isEmpty ? "All" : c.machines.joined(separator: ", "))
+            Rows("Values") {
+                ForEach(c.keys, id: \.key) { k in
+                    Cell(k.key, value: "\u{2022}\u{2022}\u{2022}\u{2022}\(k.hint)", mono: true) { value = SheetKey(id: k.key) }
+                        .monospacedDigit()
+                        .accessibilityIdentifier("conn-key-row")
                 }
-                .accessibilityIdentifier("scope-machines")
+                Cell("Add a Value") { value = SheetKey(id: "") }.accessibilityIdentifier("conn-add-value")
             }
-            .foregroundStyle(Theme.text)
-            Sec {
-                Button("Edit Connection") { edit = true }
-                    .foregroundStyle(Theme.text)
-                    .accessibilityIdentifier("conn-edit")
-                if threads > 0 {
-                    Button("Revoke Everywhere", role: .destructive) { revokeAll = true }
-                        .accessibilityIdentifier("revoke-all")
+            .region("conn-keys")
+            Rows("Goes to") {
+                WordRows(words: c.hosts, prompt: "api.example.com", ids: (word: "conn-host", add: "conn-hosts")) { word in
+                    let new = ConnectionForm.hosts(word).filter { !c.hosts.contains($0) }
+                    if !new.isEmpty { model.put(c) { $0.hosts += new } }
+                    return true
+                } remove: { word in
+                    model.put(c) { $0.hosts.removeAll { $0 == word } }
                 }
-                Button("Delete Connection", role: .destructive) { deleting = true }
-                    .accessibilityIdentifier("conn-delete")
+            }
+            .region("conn-where")
+            AllowedIn(c: c)
+            Rows {
+                Cell("Machines", value: MachinesSheet.words(c.machines), chevron: true) { choosing = true }.accessibilityIdentifier("scope-machines")
+            }
+            Rows {
+                Cell("Delete", danger: true) {
+                    nav.leave(.credential(c.name))
+                    model.remove(c)
+                }
+                .accessibilityIdentifier("delete")
             }
         }
-        .boardForm()
-        .region("credential-detail")
-        .sheet(isPresented: $edit) {
-            EditConnectionSheet(c: c) {
-                edit = false
-                Task { await changed() }
-            }
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await Stores.credentials.load(client) }
+        .sheet(item: $value) { ValueSheet(c: c, name: $0.id) }
+        .sheet(isPresented: $choosing) {
+            MachinesSheet(title: "Machines", chosen: c.machines) { names in model.put(c) { $0.machines = names } }
         }
-        .sheet(isPresented: $scope) {
-            ScopeSheet(title: c.name, scope: Scope(machines: c.machines)) { s in
-                scope = false
-                Task { await save(machines: s.machines) }
-            }
-        }
-        .confirmationDialog(
-            ConnectionWords.revokeTitle(name: c.name, thread: revoking?.title ?? ""),
-            isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
-            titleVisibility: .visible, presenting: revoking
-        ) { u in
-            Button("Revoke", role: .destructive) { Task { await disallow(thread: u.thread) } }
-                .accessibilityIdentifier("revoke-confirm")
-        } message: { _ in
-            Text(ConnectionWords.revokeMessage(name: c.name))
-        }
-        .confirmationDialog(ConnectionWords.revokeAllTitle(name: c.name), isPresented: $revokeAll, titleVisibility: .visible) {
-            Button("Revoke Everywhere", role: .destructive) { Task { await disallow(thread: "") } }
-                .accessibilityIdentifier("revoke-all-confirm")
-        } message: {
-            Text(ConnectionWords.revokeAllMessage(threads: threads))
-        }
-        .confirmationDialog(ConnectionWords.deleteTitle(name: c.name), isPresented: $deleting, titleVisibility: .visible) {
-            Button("Delete Connection", role: .destructive) { Task { await delete() } }
-                .accessibilityIdentifier("delete-confirm")
-        } message: {
-            Text(ConnectionWords.deleteMessage(threads: threads, schedules: c.schedules.count))
-        }
-    }
-
-    /// An empty thread takes it away from every thread; schedules keep it.
-    private func disallow(thread: String) async {
-        let req = Protocol_V1_CredentialDisallow.with {
-            $0.name = c.name
-            $0.thread = thread
-        }
-        if await model.run(.credentialDisallow(req)) != nil {
-            model.show("Connection revoked")
-            await changed()
-        }
-    }
-
-    private func delete() async {
-        let req = Protocol_V1_CredentialRevoke.with {
-            $0.kind = c.kind
-            $0.name = c.name
-            $0.delete = true
-        }
-        if await model.run(.credentialRevoke(req)) != nil {
-            model.show("Connection deleted")
-            nav.back()
-            await changed()
-        }
-    }
-
-    private func save(machines: [String]) async {
-        let req = Protocol_V1_CredentialSet.with {
-            $0.kind = c.kind
-            $0.name = c.name
-            $0.provider = c.provider
-            $0.machines = machines
-            // A connection is saved with its description and hosts, or it would lose them; no values keeps them all.
-            $0.description_p = c.description_p
-            $0.hosts = c.hosts
-        }
-        if await model.run(.credentialSet(req)) != nil { await changed() }
     }
 }

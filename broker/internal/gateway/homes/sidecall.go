@@ -21,7 +21,7 @@ func (s *Service) Side(ctx context.Context, machine string, c tunnel.SideCall) (
 		return out, err
 	}
 	if json.Unmarshal(res, &out) != nil {
-		return out, wire.Errf("internal", "the project's computer sent an answer that does not parse")
+		return out, wire.Errf("internal", "the project's machine sent an answer that does not parse")
 	}
 	return out, nil
 }

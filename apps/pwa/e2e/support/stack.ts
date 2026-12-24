@@ -461,13 +461,12 @@ export async function startThread(app: Page, broker: Broker, project: string, te
   await box.fill(text);
   await box.press("Enter");
   await app.getByTestId("thread-chip").filter({ hasText: text }).click();
-  await expect(app.getByTestId("title")).toHaveText(text);
+  await expect(app.getByTestId("thread-page").getByTestId("title")).toHaveText(text);
 }
 
-/** The thread's Details: its ··· menu, then Details (the Mac keeps them off the conversation). */
+/** The thread's Details: its ··· menu, then Details. */
 export async function openDetails(app: Page) {
-  await app.getByTestId("thread-more").click();
-  await app.getByTestId("toggle-details").click();
+  await threadMenu(app, "toggle-details");
   await expect(app.getByTestId("details")).toBeVisible();
 }
 

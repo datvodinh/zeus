@@ -1,0 +1,191 @@
+.table {
+  padding: 0 16px;
+  container-type: inline-size;
+}
+.thead {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  height: 26px;
+  padding: 0 12px 6px;
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 600;
+  color: var(--t3);
+}
+.tbody > * {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--r-row);
+  text-align: left;
+  line-height: 18px;
+  transition: background-color 0.12s;
+}
+.tbody > .on {
+  background: var(--lens);
+}
+@media (hover: hover) {
+  .tbody > *:not(.on):hover {
+    background: var(--hover);
+  }
+}
+.tbody > *:active {
+  background: var(--down);
+}
+.tbody :is(.face, .mk) {
+  margin-right: -4px;
+}
+.tbody .mk {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  color: var(--t1);
+}
+.table .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.track {
+  position: relative;
+  flex: 1.7 1 0;
+  min-width: 0;
+  align-self: stretch;
+}
+.thead .track {
+  --near: 26px;
+  container-type: inline-size;
+}
+[data-halves] .thead .track {
+  --near: 38px;
+}
+.thead .track b {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.thead .track b:first-child {
+  transform: none;
+}
+.thead .track b:not(.is) {
+  max-width: clamp(0px, calc((var(--d) * 100cqw - var(--near)) * 99), 60px);
+  overflow: hidden;
+}
+.thead .track b.is {
+  left: min(var(--at), calc(100% - 8px));
+  margin-bottom: -1px;
+  padding: 0 5px;
+  font-weight: 600;
+  color: var(--t1);
+  background: var(--page);
+}
+[data-halves] .thead .track b.is {
+  left: min(var(--at), calc(100% - 14px));
+}
+.tbody .track i {
+  position: absolute;
+  top: 50%;
+}
+.tbody .track .now {
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: var(--t1);
+}
+.track .m {
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--t2);
+}
+.track .m:is(.bad, .next) {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+}
+.track .m.bad {
+  background: var(--red);
+}
+.track .m.next {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--t1);
+}
+.track .m.later {
+  background: none;
+  box-shadow: inset 0 0 0 1.25px var(--t3);
+  opacity: 0.75;
+}
+.nx {
+  flex: none;
+  width: 108px;
+}
+[data-halves] .nx {
+  width: 132px;
+}
+.rp {
+  flex: none;
+  width: 96px;
+  color: var(--t2);
+}
+.c1 {
+  flex: none;
+  width: 128px;
+  color: var(--t2);
+}
+.c2 {
+  flex: none;
+  width: 90px;
+  color: var(--t2);
+}
+.c3 {
+  flex: 0.8 1 0;
+  min-width: 0;
+  color: var(--t2);
+}
+.thead > * {
+  color: inherit;
+}
+.mt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mt > .meter-line {
+  flex: 1;
+}
+.mt .num {
+  width: 30px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ktable .tbody > * {
+  min-height: 40px;
+}
+@container (max-width: 568px) {
+  .agenda .track {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .agents .c1 + .c1 {
+    display: none;
+  }
+}
+@container (max-width: 700px) {
+  .rp,
+  .c2,
+  .ktable .c3:last-child {
+    display: none;
+  }
+  .c1 {
+    width: 104px;
+  }
+}

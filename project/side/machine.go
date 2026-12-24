@@ -134,7 +134,7 @@ func (s *Side) leaveAway(ctx context.Context) {
 	}
 	for _, m := range *away {
 		if !s.online.Is(m) {
-			s.MachineLost(ctx, m, "the computer went offline")
+			s.MachineLost(ctx, m, "the machine went offline")
 		}
 	}
 }

@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { bodyVm, chartVm, diagramVm, mediaVm, slideVm, tableVm } from "../../../test/kindsKit.ts";
+import { ContextMenuHost } from "../../menu/ContextMenu.tsx";
 import { ChartView } from "./Chart.tsx";
 import { DiagramView } from "./Diagram.tsx";
 import { MediaView } from "./Media.tsx";
@@ -11,6 +12,7 @@ import { anchorsOf } from "./useBody.ts";
 
 const v = { project: "p1", name: "q4", version: 2, kind: "deck", entry: "deck.json", title: "Q4 plan" };
 
+const pinAtOk = (anchor: string) => (anchor === "node:ok" ? <i>1</i> : null);
 const titles = (els: Iterable<Element>) => [...els].map((e) => e.querySelector("title")?.textContent);
 const height = (el: Element | undefined) => Number(el?.getAttribute("height"));
 const top = (el: Element | undefined) => Number(el?.getAttribute("y"));
@@ -98,17 +100,23 @@ describe("a table", () => {
     expect(screen.queryByTestId("table-all")).toBeNull();
   });
 
-  test("in comment mode a row is picked by click or Enter, and a row with comments shows its pin", async () => {
-    const pick = vi.fn();
-    render(<TableView t={tableVm(2)} pick={pick} pins={new Map([["row:south1", <i key="p">2</i>]])} />);
-    await userEvent.click(screen.getByRole("button", { name: "Comment on North" }));
-    screen.getByRole("button", { name: "Comment on South" }).focus();
-    await userEvent.keyboard("{Enter}");
-    expect(pick.mock.calls).toEqual([
-      ["row:north0", "North"],
-      ["row:south1", "South"],
-    ]);
-    expect(screen.getByRole("button", { name: "Comment on South" }).textContent).toContain("2");
+  test("a held row offers a comment on it, and a row with comments shows its pin", () => {
+    const comment = vi.fn();
+    render(
+      <>
+        <TableView
+          t={tableVm(2)}
+          comment={comment}
+          pin={(anchor) => (anchor === "row:south1" ? <i>2</i> : null)}
+        />
+        <ContextMenuHost />
+      </>,
+    );
+    const south = screen.getByRole("row", { name: /South/ });
+    expect(south.textContent).toContain("2");
+    fireEvent.contextMenu(south);
+    fireEvent.click(screen.getByTestId("hold-comment"));
+    expect(comment).toHaveBeenCalledWith({ anchor: "row:south1", label: "South", from: south });
   });
 });
 
@@ -133,22 +141,26 @@ describe("a diagram", () => {
     expect(screen.getByRole("img", { name: "Refund asked, Under 30 days?" })).toBeTruthy();
   });
 
-  test("in comment mode each box is a button, and a box with comments shows its pin at its corner", async () => {
-    const pick = vi.fn();
-    render(<DiagramView d={diagramVm()} pick={pick} pins={new Map([["node:ok", <i key="p">1</i>]])} />);
-    await userEvent.click(screen.getByRole("button", { name: "Comment on Under 30 days?" }));
-    expect(pick).toHaveBeenCalledWith("node:ok", "Under 30 days?");
-    const pin = screen.getByText("1").parentElement;
-    expect([pin?.style.left, pin?.style.top]).toEqual(["220px", "110px"]);
+  test("where comments are open each box is a button, and one with comments shows its pin at its corner", async () => {
+    const comment = vi.fn();
+    render(<DiagramView d={diagramVm()} comment={comment} pin={pinAtOk} />);
+    const box = screen.getByRole("button", { name: "Comment on Under 30 days?" });
+    await userEvent.click(box);
+    box.focus();
+    await userEvent.keyboard("{Enter}");
+    const asked = [{ anchor: "node:ok", label: "Under 30 days?", from: box }];
+    expect(comment.mock.calls).toEqual([asked, asked]);
+    const corner = screen.getByText("1").parentElement;
+    expect([corner?.style.left, corner?.style.top]).toEqual(["220px", "110px"]);
   });
 });
 
 describe("a slide", () => {
   test("a title alone is a cover, words beside a chart split it, and columns show their figures", () => {
     const { rerender } = render(<SlideCard s={slideVm({ title: "Q4 plan" })} v={v} />);
-    expect(screen.getByTestId("slide").className).toBe("kslide cover");
+    expect(screen.getByTestId("slide").dataset.form).toBe("cover");
     rerender(<SlideCard s={slideVm({ title: "Revenue", text: "Up 18%", chart: chartVm() })} v={v} />);
-    expect(screen.getByTestId("slide").className).toBe("kslide split");
+    expect(screen.getByTestId("slide").dataset.form).toBe("split");
     expect(screen.getByTestId("chart").className).toBe("kchart fill");
     rerender(
       <SlideCard
@@ -156,7 +168,7 @@ describe("a slide", () => {
         v={v}
       />,
     );
-    expect(screen.getByTestId("slide").className).toBe("kslide stack");
+    expect(screen.getByTestId("slide").dataset.form).toBe("stack");
     expect(screen.getByText("$12").tagName).toBe("B");
   });
 

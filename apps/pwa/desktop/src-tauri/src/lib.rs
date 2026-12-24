@@ -5,6 +5,7 @@ mod broker;
 #[cfg(test)]
 #[path = "csp_test.rs"]
 mod csp_test;
+mod pages;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -27,9 +28,7 @@ fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn open(app: &AppHandle, url: &str) -> Result<(), String> {
-    let w = app
-        .get_webview_window("main")
-        .ok_or("The window is gone.")?;
+    let w = pages::main(app).ok_or("The window is gone.")?;
     let u = Url::parse(url).map_err(|e| e.to_string())?;
     w.navigate(u).map_err(|e| e.to_string())
 }
@@ -79,7 +78,8 @@ fn use_another_broker(app: &AppHandle) {
         .lock()
         .ok()
         .and_then(|p| p.clone());
-    if let (Some(w), Some(page)) = (app.get_webview_window("main"), page) {
+    pages::close_others(app);
+    if let (Some(w), Some(page)) = (pages::main(app), page) {
         let _ = w.navigate(page);
     }
 }
@@ -89,12 +89,11 @@ pub fn run() {
     tauri::Builder::default()
         .manage(ServerPage(Mutex::new(None)))
         .setup(|app| {
-            if let Some(w) = app.get_webview_window("main") {
-                *app.state::<ServerPage>()
-                    .0
-                    .lock()
-                    .map_err(|e| e.to_string())? = w.url().ok();
-            }
+            let w = pages::open_main(app.handle())?;
+            *app.state::<ServerPage>()
+                .0
+                .lock()
+                .map_err(|e| e.to_string())? = w.url().ok();
             let item = MenuItem::with_id(
                 app,
                 "use-another-broker",

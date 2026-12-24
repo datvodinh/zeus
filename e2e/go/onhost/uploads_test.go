@@ -89,7 +89,7 @@ func TestAFileOfAProjectOnItsComputer(t *testing.T) {
 }
 
 const workerMoves = `{"rules":[
- {"match":["on another computer"],"steps":[
+ {"match":["on another machine"],"steps":[
    {"tool":"Bash","input":{"command":"cat feature.txt; git log --format=%s -1; git status --porcelain | sort | tr '\\n' ';'","description":"Look at the work"}},
    {"text":"Picked up on the new computer."}]},
  {"match":["continue the tests"],"steps":[{"text":"Testing now."},{"sleep_ms":60000},{"text":"never"}]},

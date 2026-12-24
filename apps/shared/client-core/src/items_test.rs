@@ -46,14 +46,14 @@ fn a_host_change_says_who_the_coordinator_runs_on_and_why() {
             "no_login",
             0,
             "opus",
-            "Coordinator on Codex: no worker is signed in for opus",
+            "Coordinator on Codex: no machine is signed in for opus",
         ),
         (
             "codex",
             "no_login",
             1_700_000_000_000,
             "opus",
-            "Coordinator on Codex: no worker is signed in for opus",
+            "Coordinator on Codex: no machine is signed in for opus",
         ),
         ("", "", 0, "", "Coordinator back on "),
     ];

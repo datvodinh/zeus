@@ -18,7 +18,7 @@ import (
 
 const workerMoves = `{"rules":[
  {"match":["could not be restored"],"steps":[{"tool":"Bash","input":{"command":"ls; git log --format=%s -1","description":"Look around"}},{"text":"Starting over from the base."}]},
- {"match":["on another computer"],"steps":[
+ {"match":["on another machine"],"steps":[
    {"tool":"Bash","input":{"command":"cat feature.txt; git log --format=%s -1; git status --porcelain | sort | tr '\\n' ';'; ls -a | tr '\\n' ' '","description":"Look at the work"}},
    {"text":"Picked up on the new computer."}]},
  {"match":["continue the tests"],"steps":[{"text":"Testing now."},{"sleep_ms":60000},{"text":"never"}]},
@@ -82,7 +82,7 @@ func TestMoveCarriesTheWork(t *testing.T) {
 	})
 	turns := kit.Calls(beta.Calls(), "turn")
 	p := turns[0]["prompt"].(string)
-	for _, want := range []string{"on another computer", "Testing now.", "Write the feature", "Test it", "Ship it"} {
+	for _, want := range []string{"on another machine", "Testing now.", "Write the feature", "Test it", "Ship it"} {
 		if !strings.Contains(p, want) {
 			t.Fatalf("resume prompt lacks %q:\n%s", want, p)
 		}
@@ -213,7 +213,7 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 }
 
 const folderWorker = `{"rules":[
- {"match":["on another computer"],"steps":[
+ {"match":["on another machine"],"steps":[
    {"tool":"Bash","input":{"command":"ls *.txt | wc -l; git status --porcelain; cat feature.md","description":"Look at the work"}},
    {"text":"Picked up on the new computer."}]},
  {"match":["wait here"],"steps":[{"text":"Waiting."},{"sleep_ms":60000},{"text":"never"}]},

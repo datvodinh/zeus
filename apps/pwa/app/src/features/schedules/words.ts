@@ -1,38 +1,51 @@
 import type { Schedule, ScheduleRun } from "@app/protocol";
+import { dayTime, took as lasted } from "../../lib/format.ts";
 
-export const notifyWord: Record<string, string> = {
-  always: "Always",
-  on_failure: "On failure",
+export const tellWord: Record<string, string> = {
+  always: "Every time",
+  on_failure: "If it fails",
   never: "Never",
-  digest: "Digest",
 };
 
-function duration(r: ScheduleRun) {
-  const ms = Number(r.endedMs) - Number(r.startedMs);
-  if (!r.endedMs || ms <= 0) return "";
-  const s = Math.round(ms / 1000);
-  return s < 60 ? `${s}s` : `${Math.round(s / 60)} min`;
+const stateWord: Record<string, string> = {
+  queued: "Waiting for a machine",
+  running: "Running",
+  failed: "Failed",
+  missed: "Missed",
+  skipped: "Skipped",
+  canceled: "Stopped",
+  timed_out: "Took too long",
+};
+
+export const ranAt = (r: ScheduleRun) => Number(r.forMs || r.startedMs);
+
+export const isBad = (r: ScheduleRun) => r.state === "failed" || r.state === "timed_out";
+
+export const isLive = (r: ScheduleRun) => r.state === "running" || r.state === "queued";
+
+export function tookMs(r: ScheduleRun): number {
+  if (!r.endedMs || !r.startedMs) return 0;
+  return Math.max(0, Number(r.endedMs) - Number(r.startedMs));
 }
 
-export function runResult(r: ScheduleRun) {
-  const st =
-    {
-      succeeded: "Succeeded",
-      failed: "Failed",
-      running: "Running",
-      missed: "Missed",
-      skipped: "Skipped",
-      canceled: "Canceled",
-      timed_out: "Timed out",
-    }[r.state] ?? r.state;
-  const extra = r.state === "failed" || r.state === "timed_out" ? `exit ${r.exitCode}` : duration(r);
-  return [st, extra].filter(Boolean).join(" · ");
+export function took(r: ScheduleRun): string {
+  const ms = tookMs(r);
+  return ms >= 500 ? lasted(ms) : "";
 }
 
-export function lastWord(s: Schedule) {
+export function result(r: ScheduleRun): string {
+  if (r.state === "succeeded") return took(r) || "Done";
+  const word = stateWord[r.state] ?? r.state;
+  return r.state === "failed" && r.exitCode ? `${word}, exit ${r.exitCode}` : word;
+}
+
+export function resultLine(r: ScheduleRun): string {
+  if (r.state === "running" && r.machineName) return `Running on ${r.machineName}`;
+  return r.state === "succeeded" && took(r) ? `Done in ${took(r)}` : result(r);
+}
+
+export function nextWords(s: Schedule, now = Date.now()): string {
   if (s.state === "paused") return "Paused";
-  if (s.state === "pending_approval") return "Waiting for approval";
-  return (
-    { succeeded: "Succeeded", failed: "Failed", running: "Running", missed: "Missed" }[s.lastState] ?? ""
-  );
+  if (s.state === "pending_approval") return "Waits for you";
+  return s.nextRunMs ? dayTime(Number(s.nextRunMs), now) : "Never";
 }

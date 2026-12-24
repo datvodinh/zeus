@@ -1,25 +1,7 @@
 import XCTest
 
-/// A worker's settings in its Details: what you choose there reaches the worker, and its row shows what holds.
-final class WorkerSettingsTests: ShotCase {
-    private func applied() async throws -> JSON {
-        let m = try await broker.machines().first { $0["name"] as? String == "linux-02" } ?? [:]
-        return ((m["settings"] as? JSON)?["applied"] as? JSON) ?? [:]
-    }
-
-    /// The page is longer than the screen, and a tap on what is below it lands nowhere.
-    private func reach(_ id: String) {
-        see(el(id), 60)
-        for _ in 0..<6 where !el(id).isHittable { app.swipeUp(velocity: .slow) }
-        tap(id)
-    }
-
-    private func pick(_ menu: String, _ label: String) {
-        reach(menu)
-        let item = button(label)
-        if see(item) { press(item) }
-    }
-
+/// A machine's settings in its Details: what you choose there reaches the machine, and its row shows what holds.
+final class WorkerSettingsTests: AppCase {
     func testTheEditorTheIdleTimeAndACheckout() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
@@ -27,28 +9,38 @@ final class WorkerSettingsTests: ShotCase {
         try await launch()
         openMachines()
         tap("machine-card")
+        try await deviceKey()
         machineMenu("machine-details")
+
+        see(el("setting-idle-pick"), 60)
+        reach(el("setting-idle-pick"))
         pick("setting-idle-pick", "After 30 min")
-        try await eventually("the worker closes idle sessions after 30 minutes") {
-            (try await self.applied()["idleMinutes"] as? Int) == 30
-        }
+        try await eventually("the machine closes idle sessions after 30 minutes") { (try await self.applied()["idleMinutes"] as? Int) == 30 }
 
-        shot("WorkerSettings")
-
-        // The test's passkey lives in the stack, not in the simulator: the stack confirms it for the app.
-        try await broker.stepUp()
+        // An editor is a terminal there, so turning it on asks for the passkey.
         pick("setting-editor-pick", "code-server")
-        try await eventually("the worker offers code-server") { (try await self.applied()["editor"] as? String) == "code-server" }
+        see(el("editor-on-sheet"))
+        tap("editor-on-continue")
+        try await eventually("the machine offers code-server") { (try await self.applied()["editor"] as? String) == "code-server" }
+        gone(el("editor-on-sheet"))
+        try await eventually("its row says so") { self.el("setting-editor-pick").value as? String == "code-server" }
 
-        // No runner has a repository of its own at /usr, so the worker refuses it in words of its own.
-        reach("checkout-add")
-        let field = app.alerts.textFields.firstMatch
-        if see(field) { field.typeText("/usr/") }
-        app.alerts.buttons["Continue"].firstMatch.tap()
-        see(el("checkout"))
-        see(button("Remove /usr"))
-        shot("WorkerSettingsChosen")
-        press(button("Remove /usr"))
-        gone(el("checkout"))
+        // No runner has a repository of its own at /usr, so the machine refuses it in words of its own.
+        reach(el("checkout-add"))
+        tap("checkout-add")
+        see(el("checkout-sheet"))
+        XCTAssertFalse(el("checkout-continue").isEnabled, "nothing to add yet")
+        type("checkout-path", "/usr/")
+        tap("checkout-continue")
+        gone(el("checkout-sheet"))
+        let remove = button("Remove /usr")
+        see(remove)
+        press(remove)
+        gone(remove)
+    }
+
+    private func applied() async throws -> JSON {
+        let m = try await broker.machines().first { $0["name"] as? String == "linux-02" } ?? [:]
+        return ((m["settings"] as? JSON)?["applied"] as? JSON) ?? [:]
     }
 }

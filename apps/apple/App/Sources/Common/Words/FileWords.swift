@@ -1,0 +1,47 @@
+import AppRules
+import ClientKit
+import Foundation
+
+extension Protocol_V1_FileEntry: @retroactive Filed {
+    public var isDir: Bool { kind == "dir" }
+    var isImage: Bool { mime.hasPrefix("image/") }
+    var ext: String { (name as NSString).pathExtension.lowercased() }
+    var parent: String { FileWords.parent(path) }
+    var madeBy: String { conflictOf.isEmpty ? FileWords.who(by) : FileWords.line(["Conflict copy", FileWords.who(by)]) }
+    var isFixed: Bool { readOnly || path == "README.md" || path == "memory" || path.hasPrefix("memory/") }
+}
+
+enum FileWords {
+    private static let named = ["": "All Files", "outputs": "Outputs", "uploads": "Uploads", "memory": "Memory", ".trash": "Recently Deleted"]
+
+    static func who(_ by: Protocol_V1_FileBy) -> String {
+        switch by.kind {
+        case "human": "You"
+        case "thread": by.threadTitle.isEmpty ? "A thread" : by.threadTitle
+        default: "Coordinator"
+        }
+    }
+
+    static func size(_ b: Int64) -> String {
+        if b < 1024 { return "\(b) B" }
+        if b < 1024 * 1024 { return "\(Int((Double(b) / 1024).rounded())) KB" }
+        let mb = Double(b) / 1024 / 1024
+        return mb < 10 ? String(format: "%.1f MB", mb) : "\(Int(mb.rounded())) MB"
+    }
+
+    static func base(_ path: String) -> String { (path as NSString).lastPathComponent }
+    static func parent(_ path: String) -> String { (path as NSString).deletingLastPathComponent }
+
+    static func folder(_ path: String) -> String {
+        if let name = named[path] { return name }
+        return path.hasPrefix(".trash/") ? "Recently Deleted" : base(path)
+    }
+
+    static func trail(_ path: String) -> String {
+        let at = parent(path)
+        return at.hasPrefix("uploads/") ? "Uploads" : folder(at)
+    }
+
+    static func line(_ parts: [String]) -> String { parts.filter { !$0.isEmpty }.joined(separator: ", ") }
+    static func count(_ n: Int) -> String { Fmt.count(n, "file") }
+}

@@ -3,21 +3,16 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// The Mac's sidebar under the arrow keys (design system 06, The desk's keys): Up and Down open the place a row away,
-/// as a sidebar's list does, and stop at its ends. A click in the sidebar gives it the keys.
 struct DeskSidebarKeys: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
-    /// The project whose chat is in the main column.
     let project: String?
     @FocusState private var focused: Bool
 
-    private static let inbox = "#inbox"
-    private static let schedules = "#schedules"
-    private static let machines = "#machines"
+    private static let places: [(key: String, route: Route)] = [("#inbox", .inbox), ("#agenda", .agenda), ("#machines", .machines)]
 
     func body(content: Content) -> some View {
-        if DeskLook.pointer {
+        if Kit.pointer {
             content
                 .focusable()
                 .focusEffectDisabled()
@@ -32,22 +27,16 @@ struct DeskSidebarKeys: ViewModifier {
 
     private var open: String? {
         switch nav.tab {
-        case .inbox: Self.inbox
-        case .schedules: Self.schedules
-        case .machines: Self.machines
-        default: project
+        case .inbox, .search: Self.places[0].key
+        case .agenda: Self.places[1].key
+        case .machines: Self.places[2].key
+        case .projects: project
         }
     }
 
     private func move(_ by: Int) -> KeyPress.Result {
-        let rows = [Self.inbox, Self.schedules, Self.machines] + model.projects.map(\.id)
-        guard let next = Desk.neighbor(of: open, in: rows, by: by) else { return .handled }
-        switch next {
-        case Self.inbox: nav.select(.inbox)
-        case Self.schedules: nav.select(.schedules(""))
-        case Self.machines: nav.select(.machines)
-        default: nav.select(.chat(next))
-        }
+        guard let next = Desk.neighbor(of: open, in: Self.places.map(\.key) + model.projects.map(\.id), by: by) else { return .handled }
+        nav.select(Self.places.first { $0.key == next }?.route ?? .chat(next))
         return .handled
     }
 }

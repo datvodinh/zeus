@@ -5,6 +5,7 @@ package projects
 import (
 	"context"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -77,6 +78,25 @@ func TestCreateRefusesARepositoryAnotherProjectHas(t *testing.T) {
 	}
 }
 
+func TestANewProjectGetsAHatNoOtherWears(t *testing.T) {
+	w := newWorld(t)
+	for i, h := range autoHats {
+		if h != "wizard" {
+			w.exec(`INSERT INTO projects (id, name, avatar) VALUES ($1, 'x', $2)`, "p_"+h, h+"."+lookColors[i%len(lookColors)])
+		}
+	}
+	w.exec(`INSERT INTO projects (id, name, avatar) VALUES ('p_old', 'before', 'cap-2')`)
+	if got := strings.Split(w.create().Avatar, "."); len(got) != 3 || got[0] != "wizard" {
+		t.Errorf("look = %v, want the wizard's hat, the one nobody wears", got)
+	}
+	rows, _ := w.s.List(context.Background(), false)
+	for _, p := range rows.Projects {
+		if p.Id == "p_old" && p.Avatar != "cap.honey" {
+			t.Errorf("a look from before reads as %q", p.Avatar)
+		}
+	}
+}
+
 func TestUpdateChangesSettingsAndKeepsTheRepository(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
@@ -103,7 +123,7 @@ func TestUpdateChangesSettingsAndKeepsTheRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	row, _ := w.q.GetProject(ctx, p.Id)
-	if row.Name != "Site" || row.SessionVisibility != "tree" || row.Instructions != "ask first" || row.Avatar != "cap-3" ||
+	if row.Name != "Site" || row.SessionVisibility != "tree" || row.Instructions != "ask first" || row.Avatar != "cap.honey" ||
 		row.Color != "rose" || row.CoordinatorMachine != "m1" || row.CoordinatorStandby != "m2" || !slices.Equal(row.Repos, []string{"acme/web"}) {
 		t.Errorf("row = %+v", row)
 	}

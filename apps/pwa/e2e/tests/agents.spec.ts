@@ -1,36 +1,30 @@
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, openDetails, startThread, test } from "../support/stack.ts";
 
-test("Add an Agent limited to one computer: threads run there", async ({ app, broker }) => {
+test("an agent kept off one machine: its threads run on the others, and it asks nothing", async ({
+  app,
+  broker,
+}) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await broker.machine("linux-03", worker);
   await app.goto(`${broker.url}/settings/agents`);
-  await app.getByTestId("add-agent").click();
-  await app.getByTestId("harness-claude-code").click();
-  await app.getByTestId("sheet-primary").click();
-  // No sign-in to pick and no key to add: the sheet only says where the agent is signed in.
-  await expect(app.getByTestId("add-agent-sheet").getByTestId("agent-signed-in")).toContainText(
-    /signed in on/i,
-  );
-  await expect(app.getByTestId("add-agent-sheet")).not.toContainText("Add a New Key");
-  await app.getByTestId("sheet-primary").click();
-  await app.getByRole("switch", { name: "linux-02" }).click();
-  await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("toast")).toContainText("Claude Code added");
+  await expect(app).toHaveURL(/\/machines\/agents$/);
+  await app.getByTestId("agent-row").filter({ hasText: "Claude Code" }).click();
   const d = app.getByTestId("agent-detail");
-  await expect(d).toContainText("Runs on");
-  await expect(d).toContainText("linux-03");
-  await expect(d).not.toContainText("linux-02");
-  // Where it is signed in counts only the workers it may run on.
-  await expect(d.getByTestId("agent-signed-in")).toContainText(/signed in on/i);
-  await expect(app.getByRole("switch", { name: "Edit files and open PRs" })).toHaveAttribute(
+  await expect(d.getByTestId("agent-machine")).toHaveText([/^coordinator/, /^linux-02/, /^linux-03/]);
+  await expect(d.getByTestId("agent-machines")).toHaveText("Runs onAll");
+  await d.getByTestId("agent-machines").click();
+  await app.getByRole("switch", { name: "coordinator" }).click();
+  await app.getByRole("switch", { name: "linux-02" }).click();
+  await app.getByTestId("sheet-close").click();
+  await expect(d.getByTestId("agent-machines")).toHaveText("Runs onlinux-03");
+  await expect(app.getByRole("switch", { name: "Edit files, open pull requests" })).toHaveAttribute(
     "aria-checked",
     "true",
   );
 
-  // Agents work on their own: pushing a branch runs straight away, on linux-03.
   await startThread(app, broker, p, "start: branch one");
   await openDetails(app);
   await expect(app.getByTestId("details")).toContainText("linux-03");
@@ -42,104 +36,85 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
-  await app.goto(`${broker.url}/settings/agents`);
-  await app.getByTestId("add-agent").click();
-  await app.getByTestId("harness-claude-code").click();
-  await app.getByTestId("sheet-primary").click();
-  await app.getByTestId("sheet-primary").click();
-  await app.getByTestId("sheet-primary").click();
+  await app.goto(`${broker.url}/machines/agents/claude-code`);
   await app.getByTestId("agent-model").selectOption("opus");
-  await app.getByRole("button", { name: "Agents", exact: true }).click();
-  await expect(app.getByTestId("agent-row").first()).toContainText("Opus");
+  await expect(app.getByTestId("agent-model")).toHaveValue("opus");
   await startThread(app, broker, p, "start: push one");
   await openDetails(app);
   await expect(app.getByTestId("model")).toHaveValue("opus");
-  // The run starts after the thread opens, and the model probe's own CLI start is recorded first: wait for the run's.
+  // The model probe's own CLI start is recorded first: wait for the run's.
   await expect
     .poll(async () => JSON.stringify(await broker.calls("linux-02")), { timeout: 30_000 })
     .toContain('"opus"');
 });
 
-test("coordinator hosts: add one, reorder with the keyboard, remove, and it stays after a reload", async ({
+test("who runs the projects: add a second agent, put it first, remove it, and it stays after a reload", async ({
   app,
   broker,
 }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/settings/agents`);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/machines/agents/claude-code`);
+  await expect(app.getByTestId("runs-projects")).toBeDisabled();
+  await expect(app.getByTestId("open-hosts")).toHaveText("If it is busyNo one");
+  await app.getByTestId("open-hosts").click();
   const hosts = app.getByTestId("host");
   await expect(hosts).toHaveCount(1);
   await expect(hosts.first()).toContainText("Claude Code");
   await app.getByTestId("add-host").click();
-  await app.getByRole("combobox", { name: "Agent" }).selectOption("codex");
-  // A host is an agent and a model: there is no sign-in to choose.
-  await expect(app.getByRole("combobox", { name: "Login" })).toHaveCount(0);
-  await app.getByTestId("sheet-primary").click();
+  await app.getByTestId("add-codex").click();
   await expect(hosts).toHaveCount(2);
-  await expect(hosts.nth(1)).toContainText("Codex");
-  await hosts.nth(1).focus();
-  await app.keyboard.press("ArrowUp");
+  await app.getByRole("button", { name: "Move Codex up" }).click();
   await expect(hosts.first()).toContainText("Codex");
   await app.reload();
-  await expect(app.getByTestId("host").first()).toContainText("Codex");
-  await app.getByTestId("host").first().click();
-  await app.getByRole("button", { name: "Remove Host" }).click();
-  await expect(app.getByTestId("host")).toHaveCount(1);
-  await expect(app.getByTestId("host").first()).toContainText("Claude Code");
-  // Failover follows the host order on its own: there is nothing to switch.
-  await expect(app.getByTestId("coordinator-detail").getByRole("switch")).toHaveCount(0);
+  await app.getByTestId("open-hosts").click();
+  await expect(hosts.first()).toContainText("Codex");
+  await app.getByRole("button", { name: "Remove Codex" }).click();
+  await expect(hosts).toHaveCount(1);
+  await expect(hosts.first()).toContainText("Claude Code");
 });
 
 // The stand-in Codex on a test worker is signed in and its Grok Build is not; a key in the worker's own environment
 // signs Gemini CLI in. Nothing of any of them is sent to the broker.
-test("Add an Agent says where the agent is signed in, and so does the agent's page", async ({
+test("an agent's page says where it is signed in, and how to sign it in where it is not", async ({
   app,
   broker,
 }) => {
-  await broker.machine("linux-02", worker, [], false, ["GEMINI_API_KEY=x"]);
-  await broker.machine("linux-03", worker);
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/settings/agents`);
-  const line = app.getByTestId("add-agent-sheet").getByTestId("agent-signed-in");
-  await app.getByTestId("add-agent").click();
-  await app.getByTestId("harness-grok-build").click();
-  await app.getByTestId("sheet-primary").click();
-  await expect(line).toHaveText("Not signed in on any worker yet: sign in on the worker itself");
-  await app.getByTestId("add-agent-sheet").getByRole("button", { name: "Back", exact: true }).click();
-  await app.getByTestId("harness-gemini-cli").click();
-  await app.getByTestId("sheet-primary").click();
-  await expect(line).toHaveText("Signed in on linux-02");
-  await app.getByTestId("add-agent-sheet").getByRole("button", { name: "Back", exact: true }).click();
-  await app.getByTestId("harness-codex").click();
-  await app.getByTestId("sheet-primary").click();
-  await expect(line).toHaveText("Signed in on linux-02, linux-03");
-  await app.getByTestId("sheet-primary").click();
-  await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("toast")).toContainText("Codex added");
-  const d = app.getByTestId("agent-detail");
-  await expect(d.getByTestId("agent-signed-in")).toHaveText("Signed in on linux-02, linux-03");
-  await expect(d).not.toContainText("Login");
+  const agents = ["claude-code", "codex", "gemini-cli", "grok-build"];
+  await broker.machine("linux-02", worker, [], false, ["GEMINI_API_KEY=x"], agents);
+  await broker.machine("linux-03", worker, [], false, [], agents);
+  await app.goto(`${broker.url}/machines/agents/codex`);
+  const at = app.getByTestId("agent-machine");
+  await expect(at).toHaveText([/^coordinator/, /^linux-02/, /^linux-03/]);
+  await app.goto(`${broker.url}/machines/agents/gemini-cli`);
+  await expect(at).toHaveText([/^linux-02/]);
+  await app.goto(`${broker.url}/machines/agents/grok-build`);
+  await expect(app.getByTestId("agent-sign-in")).toHaveText([/^coordinator/, /^linux-02/, /^linux-03/]);
+  await expect(at).toHaveCount(0);
+  await app.getByTestId("agent-sign-in").filter({ hasText: "linux-02" }).click();
+  await expect(app.getByTestId("sign-in-sheet")).toContainText("Run this on linux-02.");
+  await expect(app.getByTestId("sign-in-command")).toContainText("grok login");
 });
 
-test("a coordinator host no worker is signed in to says so, and a key on the worker signs it in", async ({
+test("an agent no machine is signed in to runs no projects; a key on a machine signs it in", async ({
   app,
   broker,
 }) => {
   await broker.project("OpenCode web");
   await broker.machine("linux-02", worker, [], false, [], ["claude-code", "opencode"]);
-  await app.goto(`${broker.url}/settings/agents`);
-  const hosts = app.getByTestId("host");
-  await app.getByTestId("add-host").click();
-  await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");
-  await app.getByRole("combobox", { name: "Model" }).selectOption("anthropic/fake-claude");
-  await app.getByTestId("sheet-primary").click();
-  await expect(hosts).toHaveCount(2);
-  await expect(hosts.nth(1)).toContainText("No worker is signed in to OpenCode");
+  await app.goto(`${broker.url}/machines/agents/opencode`);
+  await expect(app.getByTestId("agent-sign-in").filter({ hasText: "linux-02" })).toBeVisible();
+  await expect(app.getByTestId("runs-projects")).toHaveCount(0);
 
-  // The owner sets a key in the daemon's own environment on a second worker.
+  // The owner sets a key in the daemon's own environment on a second machine.
   await broker.machine("linux-03", worker, [], false, ["OPENROUTER_API_KEY=x"], ["claude-code", "opencode"]);
   await app.reload();
-  await expect(app.getByTestId("host").nth(1)).toContainText("Fake Claude");
-  await expect(app.getByTestId("host").nth(1)).not.toContainText("No worker is signed in");
+  await expect(app.getByTestId("agent-machine")).toHaveText([/^linux-03/]);
+  await app.getByTestId("runs-projects").click();
+  await expect(app.getByTestId("runs-projects")).toHaveAttribute("aria-checked", "true");
+  await app.getByTestId("host-model").selectOption("anthropic/fake-claude");
+  await expect(app.getByTestId("open-hosts")).toHaveText("If it is busyClaude");
 });
 
 test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode", async ({ app, broker }) => {
@@ -167,11 +142,12 @@ test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode"
   });
   await broker.do({ chatSend: { project: p, text: "hello" } });
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByText("Coordinator on Claude: no worker is signed in for openai/gpt-5")).toBeVisible();
+  await expect(
+    app.getByText("Coordinator on Claude: no machine is signed in for openai/gpt-5"),
+  ).toBeVisible();
   await app.goto(`${broker.url}/inbox`);
   const row = app.getByTestId("inbox-row").filter({ hasText: "for the coordinator" });
   await expect(row).toContainText("Sign in to ChatGPT in OpenCode for the coordinator");
-  await expect(row).toContainText("Coordinator");
   await row.click();
   await expect(app.getByTestId("sign-in-page").getByTestId("open-login")).toBeVisible();
 });

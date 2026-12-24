@@ -1,5 +1,5 @@
-// Uploads at Mac width: Add File on the Overview's plus, the composer's Upload File and Project Files, dropping
-// files on the chat; a message waits as Sending until its uploads are done, and a failed upload retries from its ×.
+// Uploads on a wide window: the plus of a project's Files, the message box's Upload a File and Project Files, dropping
+// files on the chat; a message waits until its uploads are done, and a failed upload tries again from its picture.
 import { expect, test } from "../../support/stack.ts";
 
 const text = (name: string, body = "hello") => ({ name, mimeType: "text/plain", buffer: Buffer.from(body) });
@@ -12,22 +12,22 @@ function gate(): { held: Promise<void>; release: () => void } {
   return { held, release: () => open.forEach((r) => r()) };
 }
 
-test("Add File puts files straight into the project", async ({ app, broker }) => {
+test("Add a File puts files straight into the project", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await app.goto(`${broker.url}/p/${p}/files`);
   const pane = app.getByTestId("pane");
-  await expect(pane.getByTestId("files-root")).toBeVisible();
+  await expect(pane.getByTestId("files-empty")).toContainText("No files yet");
   const chooser = app.waitForEvent("filechooser");
   await pane.getByTestId("add-file").click();
   await (await chooser).setFiles([text("brief.txt"), text("notes.txt")]);
-  await expect(pane.getByTestId("files-root").locator(".fgrp").first()).toContainText("brief.txt");
-  await expect(pane.getByTestId("files-root").locator(".fgrp").first()).toContainText("notes.txt");
+  await expect(pane.getByTestId("files-list")).toContainText("brief.txt");
+  await expect(pane.getByTestId("files-list")).toContainText("notes.txt");
   await expect
     .poll(async () => (await broker.files(p)).filter((f) => f.path.startsWith("uploads/")).length)
     .toBe(2);
 });
 
-test("the composer's plus uploads at once; the message waits as Sending, then goes with its files", async ({
+test("the message box's plus uploads at once; the message waits, then goes with its files", async ({
   app,
   broker,
 }) => {
@@ -48,7 +48,7 @@ test("the composer's plus uploads at once; the message waits as Sending, then go
   await box.press("Enter");
   const pending = app.getByTestId("pending-message");
   await expect(pending).toContainText("Here is the brief");
-  await expect(pending).toContainText("Sending");
+  await expect(pending).toContainText("Uploading");
   await expect(box).toHaveValue("");
   release();
   await expect(pending).toHaveCount(0);
@@ -59,15 +59,17 @@ test("the composer's plus uploads at once; the message waits as Sending, then go
   // Project Files: a file already in the project goes by its path.
   await app.getByTestId("composer-plus").click();
   await app.getByTestId("attach-project-files").click();
-  await app.getByTestId("pick-sheet").getByTestId("file-folder").filter({ hasText: "Uploads" }).click();
-  await app.getByTestId("pick-sheet").getByTestId("file-folder").first().click();
-  await app.getByTestId("pick-sheet").getByTestId("file-row").filter({ hasText: "brief.txt" }).click();
+  const picks = app.getByTestId("pick-sheet");
+  await picks.getByTestId("file-folder").filter({ hasText: "Uploads" }).click();
+  await picks.getByTestId("file-folder").first().click();
+  await picks.getByTestId("file-row").filter({ hasText: "brief.txt" }).click();
+  await expect(picks).toHaveCount(0);
   await expect(app.getByTestId("tray-item")).toContainText("brief.txt");
   await app.getByRole("button", { name: "Send" }).click();
   await expect(app.getByTestId("sent-file").filter({ hasText: "brief.txt" })).toHaveCount(2);
 });
 
-test("a refused upload shows its words, sends nothing, and retries from its ×; dropping files adds them", async ({
+test("a refused upload shows it failed, sends nothing, and tries again when pressed; dropping files adds them", async ({
   app,
   broker,
 }) => {

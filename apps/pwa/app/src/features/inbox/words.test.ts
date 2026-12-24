@@ -1,60 +1,61 @@
 import { expect, test } from "vitest";
-import { approvalVm } from "../../test/vm.ts";
-import { actionText, amountOf, consequence, factLines, loginName, threadWord } from "./words.ts";
+import { approvalVm, loginVm } from "../../test/vm.ts";
+import { factLines, loginName, loginWords, stepWords } from "./words.ts";
 
-test.each([
-  [{ action: "pair", detail: "Studio", machine: "m1" }, "Add Studio"],
-  [{ action: "pair", detail: "", machine: "m1" }, "Add m1"],
-  [
-    { action: "peer_message", why: "Asks for the schema", detail: "line one\nline two" },
-    "Asks for the schema",
-  ],
-  [{ action: "peer_message", why: "", detail: "line one\nline two" }, "line one"],
-  [{ action: "peer_message", why: "", detail: "" }, ""],
-  [{ action: "shell", detail: "rm -rf build" }, "rm -rf build"],
-  [{ action: "network", detail: "" }, "network"],
-])("actionText of %j is %j", (over, want) => {
-  expect(actionText(approvalVm(over))).toBe(want);
+const words = (over: Parameters<typeof approvalVm>[0]) => stepWords(approvalVm(over));
+
+test("a new machine asks for its code, an old daemon without one only by its name", () => {
+  const pair = { action: "pair", detail: "Mac mini (darwin arm64)", fingerprint: "7F2A 91C4" };
+  expect(words(pair)).toEqual({
+    q: "Does Mac mini show this code?",
+    code: "7F2A 91C4",
+    yes: "Yes, Add It",
+    no: "No",
+    done: ["Mac mini joined", "Not added"],
+  });
+  expect(words({ ...pair, fingerprint: "" }).q).toBe("Add Mac mini?");
+  expect(words({ ...pair, detail: "" }).q).toBe("Does this machine show this code?");
+});
+
+test("a message between threads names both and shows what it says", () => {
+  const w = words({ action: "peer_message", fromTitle: "Api", threadTitle: "Docs", detail: "Which schema?" });
+  expect([w.q, w.told]).toEqual(["Let Api write to Docs?", "Which schema?"]);
+});
+
+test("a schedule is asked by its name, with what it runs under it", () => {
+  const w = words({ action: "schedule", detail: 'Schedule "Nightly tests", daily 3:00: pnpm test' });
+  expect([w.q, w.cmd]).toEqual(["Let Nightly tests run on its own?", "daily 3:00: pnpm test"]);
+  expect(words({ action: "schedule", detail: "pnpm test" })).toMatchObject({
+    q: "Let this schedule run?",
+    cmd: "pnpm test",
+  });
+});
+
+test("a change made outside the app is kept or put back", () => {
+  const w = words({ action: "repository_change", detail: "+ port 9000" });
+  expect([w.yes, w.no, w.done]).toEqual(["Keep It", "Put It Back", ["Kept", "Put back"]]);
 });
 
 test.each([
-  [{ action: "peer_message", threadTitle: "Docs", why: "ignored" }, "To Docs"],
-  [{ action: "schedule", why: "Every morning" }, "Every morning"],
-  [{ action: "schedule", why: "" }, ""],
-  [{ action: "capability", nodeName: "db", write: true, why: "ignored" }, "db · Write"],
-  [{ action: "capability", nodeName: "db", write: false }, "db · Read"],
-  [{ action: "capability", nodeName: "" }, "Uses a capability"],
-  [{ action: "push", why: "Needs review" }, "Needs review"],
-  [{ action: "push" }, "Publishes outside the machine"],
-  [{ action: "file_write" }, "Writes a file"],
-  [{ action: "file_read" }, "Reads outside the project"],
-  [{ action: "network" }, "Reaches the network"],
-  [{ action: "cu_action" }, "Acts on the screen"],
-  [{ action: "pair" }, "Joins your machines"],
-  [{ action: "secret" }, "Hands a connection to this thread until it resolves"],
-  [{ action: "shell" }, ""],
-  [{ action: "something_new" }, ""],
-])("consequence of %j is %j", (over, want) => {
-  expect(consequence(approvalVm(over))).toBe(want);
+  [{ action: "shell", why: "Don't run this twice", detail: "rm -rf build" }, "Don’t run this twice"],
+  [{ action: "push", why: "", detail: "main" }, "Publish outside the machine?"],
+  [{ action: "something_new", why: "", detail: "x" }, "Allow this step?"],
+])("the step %j asks %s", (over, want) => {
+  expect(words(over).q).toBe(want);
 });
 
-test.each([
-  ["Pay $1,250.50 to the vendor", "$1,250.50"],
-  ["costs $40", "$40"],
-  ["$5 then $9", "$5"],
-  ["40 dollars", undefined],
-  ["$ 40", undefined],
-  ["", undefined],
-])("the amount in %j is %j", (detail, want) => {
-  expect(amountOf(approvalVm({ detail }))).toBe(want);
+test("a step shows what it runs, but never the same words twice", () => {
+  expect(words({ why: "Clean the build", detail: "rm -rf build" }).cmd).toBe("rm -rf build");
+  expect(words({ why: "Clean the build", detail: "Clean the build" }).cmd).toBeUndefined();
 });
 
-test.each([
-  [{ action: "peer_message", fromTitle: "Api" }, "from Api"],
-  [{ action: "schedule", threadTitle: "x" }, "New schedule"],
-  [{ action: "shell", threadTitle: "Fix login" }, "Fix login"],
-])("threadWord of %j is %j", (over, want) => {
-  expect(threadWord(approvalVm(over))).toBe(want);
+test("a sign-in names the machine it is on, or the coordinator", () => {
+  expect(loginWords(loginVm({ harness: "codex", machineName: "Studio" }))).toBe(
+    "Sign in to ChatGPT on Studio",
+  );
+  expect(loginWords(loginVm({ harness: "codex", machine: "coordinator" }))).toBe(
+    "Sign in to ChatGPT for the coordinator",
+  );
 });
 
 test.each([

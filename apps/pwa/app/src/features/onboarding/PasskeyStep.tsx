@@ -1,51 +1,42 @@
-import { passkeySignIn, useRecoveryCode } from "@app/client";
+import { passkeySignIn, signOut } from "@app/client";
+import { Button } from "@app/ui";
 import { useState } from "react";
-import { Onb } from "./Onb.tsx";
+import { Intro } from "./Intro.tsx";
+import { RecoverySheet } from "./RecoverySheet.tsx";
+import { useTries } from "./useTries.ts";
 
-/** The second factor after a provider sign-in, when the owner has a passkey. */
 export function PasskeyStep({ onDone }: { onDone: () => void }) {
-  const [err, setErr] = useState("");
-  const [recover, setRecover] = useState(false);
-  const [code, setCode] = useState("");
-  const go = async () => {
-    setErr("");
-    try {
-      // oxlint-disable-next-line react-hooks/rules-of-hooks -- a request named use…, not a hook
-      if (recover) await useRecoveryCode(code.trim());
-      else await passkeySignIn();
+  const [recovers, setRecovers] = useState(false);
+  const { error, busy, run } = useTries();
+  const go = () =>
+    run(async () => {
+      await passkeySignIn();
       onDone();
-    } catch (e) {
-      setErr((e as Error).message);
-    }
-  };
+    });
+  const leave = () =>
+    run(async () => {
+      await signOut();
+      onDone();
+    });
   return (
-    <Onb
+    <Intro
       testId="passkey"
-      title="Confirm It’s You"
+      onBack={() => void leave()}
+      title="Confirm it’s you"
+      words="Your passkey finishes the sign-in."
+      error={error}
       foot={
         <>
-          <button type="button" className="mbtn lg" onClick={() => setRecover(!recover)}>
-            {recover ? "Use Passkey" : "Use Recovery Code"}
-          </button>
-          <span className="sp" />
-          <button type="button" className="mbtn pri lg" onClick={go} data-testid="passkey-go">
-            Continue
-          </button>
+          <Button main wide disabled={busy} onClick={() => void go()} testId="passkey-go">
+            Continue with a Passkey
+          </Button>
+          <Button clear wide onClick={() => setRecovers(true)} testId="use-recovery-code">
+            Use a Recovery Code
+          </Button>
         </>
       }
     >
-      <div className="stack" style={{ marginTop: 30 }}>
-        {recover && (
-          <input
-            aria-label="Recovery code"
-            placeholder="Recovery code"
-            className="mono"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-          />
-        )}
-        {err && <p className="err">{err}</p>}
-      </div>
-    </Onb>
+      {recovers && <RecoverySheet onSignedIn={onDone} onClose={() => setRecovers(false)} />}
+    </Intro>
   );
 }

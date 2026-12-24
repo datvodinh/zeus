@@ -20,7 +20,7 @@ on:
         type: boolean
         default: false
       pad:
-        description: "Also run the iPad tests (or iPad screenshots with shots)"
+        description: "Also run the iPad tests (or iPad screenshots with shots); with only, those tests on the iPad alone"
         type: boolean
         default: false
       build_only:
@@ -72,6 +72,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FULL: ${{ inputs.full }}
+          ONLY: ${{ inputs.only }}
+          MAC_PICTURES: ${{ inputs.mac_pictures }}
           # Any other input asks for one thing alone.
           NARROW: ${{ inputs.only != '' || inputs.shots || inputs.mac_pictures || inputs.build_only || inputs.lint || inputs.unit }}
           RUN: ${{ github.run_number }}
@@ -79,6 +81,10 @@ jobs:
           classes="" count=1 ui=true checks=true
           if [ "$NARROW" = true ]; then
             checks=false
+            # Six names a part, like the classes below. The names of the Mac's pictures are one walk's flows.
+            n=$(wc -w <<< "$ONLY")
+            if [ "$n" -gt 6 ] && [ "$MAC_PICTURES" != true ]; then count=$(((n + 5) / 6)); fi
+            if [ "$count" -gt 4 ]; then count=4; fi
           elif [ "$FULL" = true ]; then
             classes="$(tools/affected/apple-tests.sh --all | tr '\n' ' ')"
             count=6
@@ -176,7 +182,7 @@ jobs:
       IN_ONLY: ${{ github.event.inputs.only }}
       IN_SHOTS: ${{ github.event.inputs.shots }}
       IN_MAC_PICTURES: ${{ github.event.inputs.mac_pictures }}
-      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/AddMachineShotsTests -only-testing:AppUITests/FilesShotsTests -only-testing:AppUITests/DeskShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/PhoneShotsTests -only-testing:AppUITests/StateShotsTests -only-testing:AppUITests/FirstRunShotsTests -only-testing:AppUITests/DeskShotsTests
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Mac pictures need agent-desktop (a GitHub runner starts without it)
@@ -184,7 +190,13 @@ jobs:
         run: command -v agent-desktop || npm install -g agent-desktop@1.4.1
       - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
         if: github.event.inputs.mac_pictures == 'true'
-        run: python3 e2e/apple/mac_pictures.py --check
+        run: python3 e2e/apple/mac/pictures.py --check
+      - name: This part's tests
+        run: |
+          # shellcheck disable=SC2086 # one word a class or a name
+          only="$(printf '%s\n' ${IN_ONLY:-$CLASSES} | awk -v s="$PART" -v n="$PARTS" 'NF && NR % n == s % n { printf " -only-testing:%s", $0 }')"
+          echo "Part $PART of $PARTS:$only"
+          echo "ONLY=$only" >> "$GITHUB_ENV"
       - uses: ./.github/actions/tools
       # Lint and the unit tests run here, in the first part: as jobs of their own each waited for a Mac as long as
       # the tests did. A failure is kept for the last step, so the build and the UI tests still run.
@@ -256,9 +268,10 @@ jobs:
           newest='[.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | {v: (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)") | (.a|tonumber)*100 + (.b|tonumber)), d: .value[]}] | sort_by(-.v)'
           sim() { jq -r "$newest | map(select(.d.name | test(\"^$1\"))) | (first.v) as \$v | map(select(.v == \$v)) | .[0].d.udid // empty" "$RUNNER_TEMP/sims.json"; }
           phone=$(sim iPhone)
-          # The iPad tests are written for the three-column layout, which needs a 13-inch iPad: on a smaller one the
-          # inspector and the Approvals settings are behind a button and the tests do not find them.
-          pad=$(sim 'iPad.*13-inch')
+          # The design is drawn for a 402-point iPhone, so its pictures are taken on one.
+          if [ "$IN_SHOTS" = "true" ]; then small=$(sim 'iPhone [0-9]+ Pro$'); phone=${small:-$phone}; fi
+          # The iPad's design is drawn for an 11-inch one (1210 by 834 points), which has room for the three columns.
+          pad=$(sim 'iPad Pro 11-inch')
           [ -n "$pad" ] || pad=$(sim iPad)
           [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this runner: building and testing the Mac app only"
           echo "PHONE=$phone" >> "$GITHUB_ENV"
@@ -321,7 +334,7 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
-        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && github.event.inputs.mac_pictures != 'true'
+        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && !inputs.mac_pictures && !(inputs.pad && inputs.only)
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -334,24 +347,20 @@ jobs:
           if xcrun simctl get_app_container "$PHONE" "$bundle" data > /dev/null 2>&1; then
             echo "::warning::The last run's app data is still on the simulator"
           fi
-          only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
-          if [ -z "$only" ] && [ -n "$CLASSES" ]; then
-            # shellcheck disable=SC2086 # one word a class
-            only=$(printf '%s\n' $CLASSES | awk -v s="$PART" -v n="$PARTS" 'NR % n == s % n { printf " -only-testing:%s", $0 }')
-            echo "Part $PART of $PARTS:$only"
-          fi
+          only="$ONLY"
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             [ -z "$only" ] && only="$SHOTS_ONLY"
             # A pictures test walks a dozen boards: more than this runner does in a test's four minutes.
             limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
             mkdir -p "$RUNNER_TEMP/shots"
-            # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only).
+            # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only). A script's
+            # background job ignores SIGINT without `set -m`, and simctl writes a film's end only on SIGINT.
             (seen=" "; for i in $(seq 1 4800); do
                for n in $(grep -o "RECORD:[A-Za-z]*" "$RUNNER_TEMP/test-phone.log" 2>/dev/null | cut -d: -f2); do
                  case "$seen" in *" $n "*) continue ;; esac
                  seen="$seen$n "
-                 (xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" & r=$!
+                 (set -m; xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" & r=$!
                   sleep 4; kill -INT $r; wait $r) &
                done
                grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
@@ -395,15 +404,30 @@ jobs:
           set -o pipefail
           # A cold simulator's boot would count against the first test's time allowance.
           xcrun simctl bootstatus "$PAD" -b > /dev/null || echo "::warning::The iPad simulator did not boot before the tests"
-          only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
-          if [ -z "$only" ]; then
+          only="$ONLY"
+          if [ -z "$IN_ONLY" ]; then
             only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
             [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
           fi
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
-            -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
-            -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
-            | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
+          limits="$LIMITS"
+          if [ "$IN_SHOTS" = "true" ]; then
+            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+          fi
+          run() {
+            # shellcheck disable=SC2086 # one word a test or a limit
+            TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
+              -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
+              -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 \
+              | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
+          }
+          run && exit 0
+          # The iPad's simulator dies before its first test as the iPhone's does above: one more boot then too.
+          if grep -q "^Test Case" "$RUNNER_TEMP/test-pad.log"; then exit 1; fi
+          echo "::warning::The simulator died before any test started: booting it and running the tests once more"
+          rm -rf "$RUNNER_TEMP/pad.xcresult"
+          xcrun simctl shutdown "$PAD" 2>/dev/null || true
+          xcrun simctl bootstatus "$PAD" -b > /dev/null || true
+          run
       - name: Mac pictures want a desktop-sized display (a runner starts at 1024 by 768, where the sidebar folds away)
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
@@ -415,7 +439,7 @@ jobs:
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
           E2E_WEB_STACK="$STACK" MAC_APP="$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" \
-            MAC_PICTURES_OUT="$RUNNER_TEMP/mac-pictures" python3 e2e/apple/mac_pictures.py
+            MAC_PICTURES_OUT="$RUNNER_TEMP/mac-pictures" MAC_PICTURES_ONLY="$IN_ONLY" python3 e2e/apple/mac/pictures.py
       - name: Stop the web stack
         if: always() && env.BUILD_ONLY != 'true'
         run: |
@@ -433,7 +457,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && github.event.inputs.shots == 'true'
         with:
-          name: shots
+          name: shots${{ matrix.shard > 1 && format('-{0}', matrix.shard) || '' }}
           path: ${{ runner.temp }}/shots
           retention-days: 5
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

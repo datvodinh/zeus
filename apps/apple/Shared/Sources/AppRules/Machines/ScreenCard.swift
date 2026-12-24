@@ -1,7 +1,3 @@
-import Foundation
-
-/// The card on a machine's page about pictures of its own screen: the offer while they are off, or the plain reason
-/// they cannot be taken.
 public enum ScreenCard: Equatable, Sendable {
     case none
     case ask(owner: String)
@@ -16,29 +12,28 @@ public enum ScreenCard: Equatable, Sendable {
         }
     }
 
-    /// "Mac", "PC" or "computer", as the machine's system writes itself.
     public static func owner(_ os: String) -> String {
         switch os {
         case "darwin", "macos": "Mac"
         case "windows": "PC"
-        default: "computer"
+        default: "machine"
         }
     }
 
-    public static func title(owner: String) -> String { "Show this \(owner)'s screen?" }
+    public static func title(owner: String) -> String { "Show this \(owner)\u{2019}s screen?" }
 
     public static func keptLine(device: String) -> String { "Only the newest picture is kept, and only on your \(device)." }
 
     private static func reason(_ r: String, owner: String) -> Self {
         switch r {
         case "display": .why("No screen is attached", hint: "")
-        case "wayland": .why("This computer uses Wayland, which can't be pictured yet", hint: "")
+        case "wayland": .why("This machine uses Wayland, which can\u{2019}t be pictured yet", hint: "")
         case "permission":
             .why(
                 "Waiting for Screen Recording on this \(owner)",
                 hint: "Allow it in System Settings \u{203A} Privacy & Security \u{203A} Screen Recording.")
-        case "away": .why("This computer is away right now", hint: "")
-        default: .why("This computer can't be pictured yet", hint: "")
+        case "away": .why("This \(owner) is away right now", hint: "")
+        default: .why("This \(owner) can\u{2019}t be pictured yet", hint: "")
         }
     }
 }

@@ -17,7 +17,7 @@ const data = {
 function show(over: Partial<RepositoryPickerProps> = {}, wide = true) {
   const reload = vi.fn();
   const onRepo = vi.fn();
-  const fresh: NewRepository = { owner: "acme", name: "", chosen: false, onChange: vi.fn(), onMake: vi.fn() };
+  const fresh: NewRepository = { owner: "acme", name: "", chosen: false, onMake: vi.fn() };
   renderScreen(
     <RepositoryPicker
       reach={{ data, error: "", reload }}
@@ -25,7 +25,6 @@ function show(over: Partial<RepositoryPickerProps> = {}, wide = true) {
       onRepo={onRepo}
       fresh={fresh}
       usedBy={(id) => (id === "p9" ? "Storefront" : "")}
-      start
       {...over}
     />,
     { wide },
@@ -44,32 +43,26 @@ const installed = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("on the desk", () => {
-  test("the arrow keys and Return choose, past what another project has, down to a new one", async () => {
+  test("the arrow keys and Return choose, a new one first, past what another project has", async () => {
     const { onRepo, fresh } = show();
     expect(document.activeElement).toBe(search());
+    await userEvent.keyboard("{Enter}");
+    expect(fresh.onMake).toHaveBeenLastCalledWith({ owner: "acme", name: "" });
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
+    expect(onRepo).toHaveBeenLastCalledWith("acme/api");
     await userEvent.keyboard("{ArrowDown}{Enter}");
-    expect(onRepo).toHaveBeenCalledWith("acme/api");
-    await userEvent.click(search());
-    await userEvent.keyboard("sho{ArrowDown}{Enter}");
-    expect(onRepo).toHaveBeenCalledTimes(1);
-    expect(fresh.onMake).toHaveBeenCalledWith("acme", "sho");
+    expect(onRepo).toHaveBeenLastCalledWith("acme/api");
   });
 
-  test("Escape clears the words, then closes the list, and only then is the dialog's", async () => {
-    const outside = vi.fn();
-    window.addEventListener("keydown", outside);
-    show();
-    await userEvent.type(search(), "ap");
-    outside.mockClear();
-    await userEvent.keyboard("{Escape}");
-    expect(search().value).toBe("");
-    expect(screen.getAllByTestId("repo")).toHaveLength(3);
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByTestId("repo")).toBeNull();
-    expect(outside).not.toHaveBeenCalled();
-    await userEvent.keyboard("{Escape}");
-    expect(outside).toHaveBeenCalledTimes(1);
-    window.removeEventListener("keydown", outside);
+  test("with words, Return takes what they find, else makes a new one of that name", async () => {
+    const { onRepo, fresh } = show();
+    await userEvent.keyboard("sit{Enter}");
+    expect(onRepo).toHaveBeenCalledWith("acme/site");
+    expect(fresh.onMake).not.toHaveBeenCalled();
+    await userEvent.clear(search());
+    await userEvent.keyboard("sho{Enter}");
+    expect(onRepo).toHaveBeenCalledTimes(1);
+    expect(fresh.onMake).toHaveBeenCalledWith({ owner: "acme", name: "sho" });
   });
 
   test("another project's repository is named after it and cannot be chosen", async () => {
@@ -100,22 +93,17 @@ describe("on the desk", () => {
   });
 });
 
-test("on a phone the list is a page of its own: Back leaves it, a choice closes it", async () => {
+test("on a phone the keyboard stays down and no row is marked until you search", async () => {
   const { onRepo } = show({}, false);
-  expect(screen.queryByTestId("repo-page")).toBeNull();
-  await userEvent.click(screen.getByTestId("repo-open"));
-  await userEvent.click(screen.getByTestId("repo-back"));
-  expect(screen.queryByTestId("repo-page")).toBeNull();
-  await userEvent.click(screen.getByTestId("repo-open"));
+  expect(document.activeElement).toBe(document.body);
   await userEvent.click(screen.getAllByTestId("repo")[0] as HTMLElement);
   expect(onRepo).toHaveBeenCalledWith("acme/site");
-  expect(screen.queryByTestId("repo-page")).toBeNull();
 });
 
 describe("with nothing to search", () => {
   test("a broker with no App says so and how it is added", () => {
     show({ reach: { data: { ...data, app: false }, error: "", reload: vi.fn() } });
-    expect(screen.getByTestId("no-github-app").textContent).toContain("This broker has no GitHub App.");
+    expect(screen.getByTestId("no-github-app").textContent).toContain("This broker has no GitHub App");
     expect(screen.getByTestId("github-app-command").textContent).toContain("mise run configure --github-app");
     expect(screen.queryByTestId("repo-search")).toBeNull();
   });
@@ -123,9 +111,7 @@ describe("with nothing to search", () => {
   test("an App that reaches nothing gives the owner GitHub's install page", async () => {
     github({ ...installed, installations: 0 });
     show({ reach: { data: { ...data, repositories: [], owners: [] }, error: "", reload: vi.fn() } });
-    expect(screen.getByTestId("no-repositories").textContent).toContain(
-      "give the App access to it on GitHub",
-    );
+    expect(screen.getByTestId("no-repositories").textContent).toContain("Install the GitHub App");
     expect((await screen.findByTestId("install-github-app")).getAttribute("href")).toBe(
       installed.install_url,
     );

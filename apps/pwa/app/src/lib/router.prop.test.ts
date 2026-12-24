@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { afterEach, expect, test } from "vitest";
-import { navigate, tabPaths } from "./router.ts";
+import { isTab, navigate } from "./router.ts";
 
 afterEach(() => {
   Reflect.deleteProperty(document, "startViewTransition");
@@ -14,7 +14,7 @@ const address = fc.array(part, { minLength: 1, maxLength: 3 }).map((parts) => `/
 test("a page's own Back reads as going back, whatever the two addresses are", () => {
   fc.assert(
     fc.property(address, address, (from, to) => {
-      fc.pre(from !== to && !(tabPaths.has(from) && tabPaths.has(to)));
+      fc.pre(from !== to && !(isTab(from) && isTab(to)));
       history.replaceState(null, "", from);
       const moves: string[] = [];
       Object.defineProperty(document, "startViewTransition", {

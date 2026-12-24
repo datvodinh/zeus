@@ -1,107 +1,90 @@
 import XCTest
 
-/// A computer's desktops on iPhone: the real screen turned on, watched and driven (trackpad, Full Screen, key bar),
-/// then handed back; its two switches (the device key stands in for Face ID; the stack confirms taking control); and
-/// New Thread from a thread's menu.
+/// A machine's own screen on iPhone: turned on with the passkey (the device key stands in for Face ID), watched and
+/// driven (trackpad, full screen, keys), then handed back; its two switches; and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
-    func testOpenTheRealScreenControlItAndHandBack() async throws {
+    func testTurnOnTheRealScreenControlItAndHandBack() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         let machine = try await broker.machine("studio-host", hostScreen: true)
         try await launch()
         openMachines()
         tap("machine-card")
-        machineMenu("machine-screen")
-        see(el("desktop-host"), 30)
-        try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
-        tap("host-screen")
+        try await deviceKey()
+        tap("machine-screen")
+        see(el("desktop-page"))
+        tap("desktop-turn-on")
+        see(el("host-sheet"))
         tap("host-continue")
         try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
-        tap("desktop-host")
-        tap("desktop-open")
+        gone(el("host-sheet"))
+        try await eventually("the screen can be opened") { self.el("desktop-open").exists || self.el("desktop-control").exists }
+        if el("desktop-open").exists { tap("desktop-open") }
         let control = el("desktop-control")
         see(control, 60)
         try await eventually("the real screen is ready", 60) { control.isEnabled }
-        try await broker.stepUp()
-        // Watching fills the display, lying on its side, and closes back to the page.
-        tap("desktop-full")
-        see(el("full-screen"))
-        tap("full-screen-close")
-        gone(el("full-screen"))
         control.tap()
-        // The way back is in the nav row, and a trackpad fills the room under the picture.
+
+        // The way back stands under the picture, and the page is a trackpad.
         see(el("hand-back"))
         see(el("trackpad"))
         see(el("live-frame"), 30)
-        // Full Screen lays the picture on its side; Exit Full Screen stands it up again.
+        XCTAssertEqual(el("control-status").label, "You have control")
+        try await eventually("you drive") { try await self.driver(machine) == "you" }
+
+        // Full Screen lays the picture on its side; Leave Full Screen stands it up again.
+        tap("control-more")
         tap("control-full")
-        see(el("control-full-exit"))
-        tap("control-full-exit")
-        see(el("control-full"))
-        try await eventually("you drive") { try await self.driver(machine, "host:\(machine)") == "you" }
-        el("screen-input").tap()
+        try await eventually("the screen lies on its side") { self.lies }
+        tap("control-more")
+        tap("control-full")
+        try await eventually("the page stands again") { !self.lies }
+
+        // A held key goes with the next one.
         tap("control-keyboard")
         see(el("key-bar"))
-        // The keys take the trackpad's room; the picture stays.
-        gone(el("trackpad"))
-        see(el("live-frame"))
         tap("key-cmd")
-        see(text("You\u{2019}re in control \u{00B7} \u{2318} held"))
+        try await eventually("Command is held") { self.el("key-cmd").isSelected }
         app.typeText("a")
-        gone(text("You\u{2019}re in control \u{00B7} \u{2318} held"))
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
-        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+        try await eventually("Command is let go") { !self.el("key-cmd").isSelected }
+        tap("control-keyboard")
+        gone(el("key-bar"))
+
+        // While you drive, a swipe from the edge is the screen's, not the way back.
+        at(0, 0.5).press(forDuration: 0.05, thenDragTo: at(0.9, 0.5))
         try await Task.sleep(for: .seconds(1))
         see(el("hand-back"))
-        let still = try await driver(machine, "host:\(machine)")
+        let still = try await driver(machine)
         XCTAssertEqual(still, "you")
         tap("hand-back")
         see(el("desktop-control"))
-        try await eventually("handed back") { try await self.driver(machine, "host:\(machine)") == "none" }
+        try await eventually("handed back") { try await self.driver(machine) == "none" }
     }
 
-    func testTurnOnTheRealScreenThenLetAgentsUseIt() async throws {
+    func testTheTwoSwitchesOfItsOwnScreen() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         let machine = try await broker.machine("studio-host", hostScreen: true)
         try await launch()
         openMachines()
         tap("machine-card")
-        machineMenu("machine-screen")
-        see(el("desktop-host"), 30)
-        see(el("real-screen"))
+        try await deviceKey()
+        see(el("host-screen"))
         XCTAssertFalse(el("agents-on-host").isEnabled)
-        try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
-        tap("host-screen")
-        see(el("host-sheet-title"))
+        flip(el("host-screen"))
         tap("host-continue")
-        var said = ""
-        try await eventually("the real screen is on; the app said: \(said)") {
-            let toast = self.el("toast")
-            if toast.exists { said = ([toast.label] + toast.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " ") }
-            return try await self.screen(machine)["hostOn"] as? Bool == true
-        }
+        try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
         try await eventually("agents can be allowed") { self.el("agents-on-host").isEnabled }
-        tap("agents-on-host")
+        flip(el("agents-on-host"))
         tap("host-continue")
         try await eventually("agents may use it") { try await self.screen(machine)["agentsOnHost"] as? Bool == true }
-        tap("desktop-host")
-        tap("desktop-open")
-        let control = el("desktop-control")
-        see(control, 60)
-        try await eventually("the real screen is ready", 60) { control.isEnabled }
-        try await broker.stepUp()
-        control.tap()
-        see(el("hand-back"))
-        try await eventually("you drive the real screen") { try await self.driver(machine, "host:\(machine)") == "you" }
-        tap("hand-back")
-        try await eventually("handed back") { try await self.driver(machine, "host:\(machine)") == "none" }
-        backFrom("Real screen")
-        tap("host-screen")
+        gone(el("host-sheet"))
+        flip(el("host-screen"))
         try await eventually("turned off without the passkey") {
             let s = try await self.screen(machine)
             return s["hostOn"] as? Bool != true && s["agentsOnHost"] as? Bool != true
         }
+        XCTAssertFalse(el("host-sheet").exists)
     }
 
     func testNewThreadFromAThreadStartsAnOrdinaryThread() async throws {
@@ -112,25 +95,32 @@ final class DesktopTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("start: fix the double submit")
-        openThread(el("thread-chip"))
+        openThread(threadLink())
         see(text("Patched: listen to pointerup only."), 60)
         tap("thread-more")
-        let item = button("New Thread")
-        see(item)
-        try await Task.sleep(for: .milliseconds(500))
-        item.tap()
+        tap("new-thread")
+        see(el("new-thread-sheet"))
         type("new-thread-goal", "Check the refund flow on Safari. Use the test account.")
-        see(text("Check the refund flow on Safari"))
-        tap("new-thread-start")
-        see(el("thread-back"), 30)
-        see(text("Check the refund flow on Safari"), 30)
+        XCTAssertEqual(el("new-thread-title").value as? String, "Check the refund flow on Safari", "its title is its first sentence")
+        tap("sheet-primary")
+        gone(el("new-thread-sheet"))
+        try await eventually("the new thread is open; the bar says \(el("thread-capsule").label)") {
+            self.el("thread-capsule").label.contains("Check the refund flow on Safari")
+        }
+        see(text("Patched: listen to pointerup only."), 60)
     }
 
-    private func driver(_ machine: String, _ desktop: String? = nil) async throws -> String {
+    private var lies: Bool {
+        let size = app.windows.firstMatch.frame
+        return size.width > size.height
+    }
+
+    private func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+
+    private func driver(_ machine: String) async throws -> String {
         let r = try await broker.do(["desktopList": ["machine": machine]])
         let list = (r["desktops"] as? [String: Any])?["desktops"] as? [[String: Any]] ?? []
-        let d = desktop.map { id in list.first { $0["id"] as? String == id } } ?? list.first
-        return d?["driver"] as? String ?? ""
+        return list.first { $0["id"] as? String == "host:\(machine)" }?["driver"] as? String ?? ""
     }
 
     private func screen(_ machine: String) async throws -> [String: Any] {

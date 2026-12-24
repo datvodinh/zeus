@@ -3,111 +3,103 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// What you set for a worker here, in place of its daemon's flags. The rows show what the worker says holds.
 struct WorkerSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
-    let machine: String
+    let machine: Protocol_V1_Machine
 
     var body: some View {
-        if let m = client.workers.first(where: { $0.id == machine }) {
-            if m.hasSettings {
-                rows(m)
-                Checkouts(machine: m, set: set)
-            } else {
-                Group2(head: "Settings") {
-                    Cell("After its next update", value: m.version.isEmpty ? "Unknown" : m.version, mono: true)
-                }
-                .region("machine-settings")
+        if machine.hasSettings {
+            Rows("Settings") {
+                EditorRow(machine: machine, set: set)
+                if machine.settings.applied.hasDesktops { desktops }
+                idle
+                if machine.settings.locked { Cell("Locked on the machine itself").accessibilityIdentifier("setting-locked") }
             }
-        }
-    }
-
-    private func rows(_ m: Protocol_V1_Machine) -> some View {
-        Group2(head: "Settings") {
-            EditorRow(machine: m, set: set)
-            Sep()
-            // A daemon that takes other settings and is too old for this one says nothing of it.
-            if m.settings.applied.hasDesktops {
-                desktops(m)
-                Sep()
-            }
-            idle(m)
-            if m.settings.locked {
-                Sep()
-                Cell("Locked on this computer").accessibilityIdentifier("setting-locked")
-            }
-        }
-        .region("machine-settings")
-    }
-
-    @ViewBuilder
-    private func desktops(_ m: Protocol_V1_Machine) -> some View {
-        let s = m.settings
-        let chosen = s.chosen.hasDesktops ? s.chosen.desktops : nil
-        let row = m.standing(.desktops, chosen: chosen, applied: s.applied.desktops)
-        if row != .local, row != .locked, !s.desktopsFound, chosen != true {
-            Cell("Agent Desktops", value: "Not installed").accessibilityIdentifier("setting-desktops")
+            .region("machine-settings")
+            Checkouts(machine: machine, set: set)
         } else {
-            let on = Binding(
-                get: { chosen ?? s.applied.desktops }, set: { on in Task { await set(.with { $0.desktops = on }) } })
-            SettingCell(label: "Agent Desktops", standing: row, value: s.applied.desktops ? "On" : "Off", id: "setting-desktops") {
-                BoardSwitch(isOn: on)
-                    .accessibilityRepresentation { Toggle("Agent Desktops", isOn: on) }
-                    .accessibilityIdentifier("setting-desktops-switch")
-            }
+            Rows("Settings") { Cell("After its next update", value: machine.version.isEmpty ? "Unknown" : machine.version).monospacedDigit() }
+                .region("machine-settings")
         }
     }
 
-    private func idle(_ m: Protocol_V1_Machine) -> some View {
-        let s = m.settings
+    @ViewBuilder private var desktops: some View {
+        let s = machine.settings
+        let chosen = s.chosen.hasDesktops ? s.chosen.desktops : nil
+        let row = machine.standing(.desktops, chosen: chosen, applied: s.applied.desktops)
+        let label = "Agent desktops"
+        if !row.isYours {
+            Cell(label, sub: row.words, value: s.applied.desktops ? "On" : "Off").accessibilityIdentifier("setting-desktops")
+        } else if s.desktopsFound || chosen == true {
+            ToggleCell(label, sub: row.words, wrong: row.refusal, isOn: on(chosen ?? s.applied.desktops), id: "setting-desktops")
+        } else {
+            Cell(label, value: "Not installed").accessibilityIdentifier("setting-desktops")
+        }
+    }
+
+    private func on(_ now: Bool) -> Binding<Bool> {
+        Binding {
+            now
+        } set: { on in
+            set(.with { $0.desktops = on })
+        }
+    }
+
+    private var idle: some View {
+        let s = machine.settings
         let applied = s.applied.hasIdleMinutes ? s.applied.idleMinutes : 10
         let chosen = s.chosen.hasIdleMinutes ? s.chosen.idleMinutes : nil
-        return SettingCell(
-            label: "Close Idle Sessions", standing: m.standing(.idle, chosen: chosen, applied: applied),
-            value: WorkerSetting.idleName(applied), id: "setting-idle"
-        ) {
-            SettingPicker(
-                label: "Close Idle Sessions", now: chosen ?? applied,
-                options: WorkerSetting.idleTimes.map { ($0, WorkerSetting.idleName($0)) }, id: "setting-idle-pick"
-            ) { minutes in Task { await set(.with { $0.idleMinutes = minutes }) } }
+        return SettingPick(
+            label: "Close idle sessions", row: machine.standing(.idle, chosen: chosen, applied: applied), value: WorkerSetting.idleName(applied),
+            now: chosen ?? applied, options: WorkerSetting.idleTimes.map { ($0, WorkerSetting.idleName($0)) }, id: "setting-idle"
+        ) { minutes in
+            set(.with { $0.idleMinutes = minutes })
         }
     }
 
-    /// Sends a change, with your passkey where the broker asks for it, and reads the worker again.
-    private func set(_ s: Protocol_V1_MachineSettings) async {
-        let sent = await RealScreen.stepped(
-            .machineDecide(
-                .with {
-                    $0.machine = machine
-                    $0.decision = "update"
-                    $0.settings = s
-                }), model: model)
-        if sent != nil { _ = try? await client.loadWorkers() }
+    private func set(_ settings: Protocol_V1_MachineSettings) {
+        let params = machine.changing(settings)
+        Task { if await model.steps(params) { _ = try? await client.loadWorkers() } }
     }
 }
 
-/// A setting's menu, its value on the right as in the other pickers.
-struct SettingPicker<V: Hashable>: View {
+struct SettingPick<V: Hashable>: View {
     let label: String
+    let row: WorkerSetting.Standing
+    let value: String
     let now: V
     let options: [(V, String)]
     let id: String
+    var off: Set<V> = []
     let change: (V) -> Void
 
     var body: some View {
-        Picker(label, selection: Binding(get: { now }, set: { if $0 != now { change($0) } })) {
-            ForEach(options, id: \.0) { o in Text(o.1).tag(o.0) }
+        if row.isYours {
+            PickCell(
+                label, sub: row.words, wrong: row.refusal,
+                selection: Binding {
+                    now
+                } set: {
+                    if $0 != now { change($0) }
+                }, options: options,
+                id: "\(id)-pick", off: off, going: row == .applying)
+        } else {
+            Cell(label, sub: row.words, value: value).accessibilityIdentifier(id)
         }
-        .labelsHidden()
-        .pickerStyle(.menu)
-        .tint(Theme.text2)
-        .fixedSize()
-        .accessibilityIdentifier(id)
     }
 }
 
 extension Protocol_V1_Machine {
+    func changing(_ settings: Protocol_V1_MachineSettings) -> Params {
+        .machineDecide(
+            .with {
+                $0.machine = id
+                $0.decision = "update"
+                $0.settings = settings
+            })
+    }
+
     func standing<V: Equatable>(_ setting: WorkerSetting, chosen: V?, applied: V) -> WorkerSetting.Standing {
         setting.standing(
             chosen: chosen, applied: applied,

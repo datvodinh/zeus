@@ -25,7 +25,7 @@ stateDiagram-v2
   [*] --> working: start_thread (placed)
   [*] --> paused: nothing fits (reason + fix)
   [*] --> needs_you: fits only a machine the project may not use (it asks)
-  working --> working: turn ends (idle, no live dot)
+  working --> working: turn ends (idle)
   working --> review_ready: turn ends with outputs
   working --> needs_you: turn ends with a question open, sign-in, confirmation wait
   needs_you --> working: answered
@@ -39,13 +39,13 @@ stateDiagram-v2
 ```
 
 - `working` covers both "in a turn" and "idle between turns". `Thread.active` (`threads.in_turn`) is true only during
-  a turn, which is what the live dot and the three dots show. A turn ending raises the `thread.idle` wake.
+  a turn, which is when the apps show the project's Mochi at work. A turn ending raises the `thread.idle` wake.
 - `review_ready`: idle with outputs to look at.
 - `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
   process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.
 - `paused` has a reason: `user` (you paused it; Resume goes on with what was open) or `no_computer` (nothing fits; the
-  card says why and how to fix it, e.g. "Pair a Mac to run Safari tests"). A thread that waits for a usage limit to
-  reset, or for an agent sign-in with room, is paused as `no_computer` too, with that reason on the card
+  thread says why and how to fix it, e.g. "Pair a Mac to run Safari tests"). A thread that waits for a usage limit to
+  reset, or for an agent sign-in with room, is paused as `no_computer` too, with that reason
   ([harnesses.md](../infrastructure/harnesses.md#usage-meters)).
 - `failed` can be retried (`ThreadAct retry`: it goes on where it stopped, with all that was said and done).
 - `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
@@ -54,13 +54,13 @@ stateDiagram-v2
 Run states (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
 one live run. `handing_off` is how `run.moved` shows the run that a thread leaves; its record has ended by then.
 
-The card's "2 of 5" is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
-`post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they change
-the broker sends `thread.state` on the chat stream (`card:<thread>`), so the card moves without opening the thread.
-`Thread.plan_step` is the text of the step in progress (else the last one done): the thread's status line and the
-second line of its row in Threads (contract 19). A thread's plan comes from its latest `plan` event; client-core
-stamps each step with the time of the first plan event that showed it done (`StepVm.done_ms`, cleared if it goes
-back), for when each step was done.
+The "2/5" in a thread's title is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
+`post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they
+change the broker sends `thread.state` on the chat stream (`card:<thread>`), so the thread's row moves without opening
+it. `Thread.plan_step` is the text of the step in progress (else the last one done): the line under the thread's name
+in every list and beside its Mochi on the Lock Screen (contract 19). A thread's plan comes from its latest `plan`
+event; client-core stamps each step with the time of the first plan event that showed it done (`StepVm.done_ms`,
+cleared if it goes back), for when each step was done.
 
 ## Messages: reactions, replies, forwards, edits, deletes
 
@@ -106,12 +106,12 @@ it is sent (contract 19). Code: `project/chat/`.
   thread you started by forwarding a message has that message as its goal, and its first prompt adds the new text
   when you edited it since. The coordinator names the messages in `start_thread`'s `messages`; with none named it
   is the message the coordinator is answering.
-- **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread
-  has the coordinator's message as a `user.message` with `author: coordinator` (a gray bubble labelled Coordinator) and its own
-  `message_coordinator` text as a `relay` event ("Sent to the coordinator"); the chat has the thread's post under
-  its connector and the coordinator's `message_thread` text as a `relay` event with the thread's id and title
-  ("Sent to Fix currency"). The Mac and web draw each as a bubble that opens in place (design system 68); the iPhone and iPad draw a line, "Sent to Fix currency ›" or "From Fix currency ›" in the chat, that opens the thread at that message (design system 62).
-
+- **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread has
+  the coordinator's message as a `user.message` with `author: coordinator` (a gray bubble with "Coordinator" under it)
+  and its own `message_coordinator` text as a `relay` event ("Told the coordinator"); the chat has the thread's post
+  under the thread's name and the coordinator's `message_thread` text as a `relay` event with the thread's id and
+  title ("Told Fix currency"). In every app a relay is one quiet line that unfolds to the words, in the chat with Open
+  Thread ([Chat and thread parts](../design/design_system/04_components_and_assets.md#chat-and-thread-parts)).
 
 ### Who is told of an edit or a delete
 
@@ -155,16 +155,15 @@ thread. `thread.steps {thread, after, limit}` pages them oldest first (default 2
 `GET /v1/threads/{id}/steps/{index}` serves a step's screenshot to a signed-in app. Each computer step also updates
 the run's `ScreenInfo` (`step_label`, `step_index`) for the live screen's caption.
 
-Every app draws the list from the shared core's steps view (`Core::steps`, `apps/shared/client-core/src/steps.rs`):
-it pages `thread.steps` 200 at a time from the last index it holds and folds the live `step` events of the thread's
+Every app draws the list from the shared core's steps view (`Core::steps`, `apps/shared/client-core/src/steps.rs`): it
+pages `thread.steps` 200 at a time from the last index it holds and folds the live `step` events of the thread's
 stream in by index, so a replay and a page never double a row. A row is the index, kind, label, why, status, time,
-whether it has a picture, and the tool call it came with. Tapping a computer step shows its picture in the screen's
-place with Live (Back to Live on the web) to return; a picture that is gone (404) leaves the step's words
-([apps](../apps.md)).
+whether it has a picture, and the tool call it came with. A computer step unfolds to its picture; a picture that is
+gone (404) leaves the step's words ([apps](../apps.md#a-thread)).
 
 ## Threads that start threads
 
-Every thread is an ordinary, top-level thread: its own card in chat and row in Threads. The apps never show which
+Every thread is an ordinary, top-level thread: its own row in the chat and in Threads. The apps never show which
 thread started another (`Thread` has no parent on the wire).
 
 | Started by | How | What carries over |

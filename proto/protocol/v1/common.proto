@@ -57,7 +57,7 @@ message Project {
   string color = 12;
   // Threads with a turn running now, for the sidebar spinner.
   int32 active_threads = 13;
-  // The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+  // Its Glass: <hat>.<color>[.<item>], keys from design/avatars.json (contract 18). Assigned at creation.
   string avatar = 14;
   // The latest post in the project chat, as plain text (at most 140 characters).
   LastMessage last_message = 15;
@@ -172,8 +172,8 @@ message Machine {
   string name = 2;
   // computer | code | capability | coordinator (runs coordinators only)
   string role = 3;
-  reserved 4;
-  reserved "env";
+  reserved 4, 32;
+  reserved "env", "agents";
   string os = 5;
   string arch = 6;
   repeated string apps = 7;
@@ -221,9 +221,6 @@ message Machine {
   repeated SetupItem setup = 30;
   // What you set for it on its page. Unset for a daemon too old to take any.
   MachineSettingsState settings = 31;
-  // Said by daemons that keep journals too, but know less of them than an agent is told since v1.98.
-  reserved 32;
-  reserved "agents";
   // Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay.
   bool all_agents = 33;
 }
@@ -366,6 +363,15 @@ message Usage {
   int32 max_parallel = 8;
   double spend_today_usd = 9;
   double spend_cap_usd = 10;
+  // Each limit the agent reports, as last heard.
+  repeated UsageWindow windows = 11;
+}
+
+// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
+message UsageWindow {
+  string name = 1;
+  double utilization = 2;
+  int64 resets_ms = 3;
 }
 
 // ToolCall is one harness tool call, mapped to a category.

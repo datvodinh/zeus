@@ -5,16 +5,15 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 Not covered by that license
 ---------------------------
-The product name, the app icon and the Mochi mascot artwork and animations (apps/apple/App/Resources/Mochi,
-the Mochi image sets in apps/apple, apps/pwa/app/src/assets/mochi, apps/landing/public/glass) are not licensed for
-reuse. Forks and redistributed builds must use their own name, icon and artwork (Apache License 2.0, section 6). The
-name, the bundle identifier prefix and the registry are single settings in product.json; `mise run rename` applies
-them.
+The product name, the app icon and the Mochi mascot artwork (apps/apple/Shared/Sources/Mochi/Pictures,
+apps/pwa/app/src/assets/glass, apps/landing/public/glass) are not licensed for reuse. Forks and redistributed builds
+must use their own name, icon and artwork (Apache License 2.0, section 6). The name, the bundle identifier prefix and
+the registry are single settings in product.json; `mise run rename` applies them.
 
 Third-party material in this repository
 ---------------------------------------
-Geist Mono (apps/apple/App/Resources/Fonts): Copyright The Geist Project Authors, SIL Open Font License 1.1.
-The license text is OFL.txt in that folder.
+JetBrains Mono (apps/apple/App/Resources/Fonts and apps/pwa/app/src/assets/fonts), Inter and Open Runde
+(apps/pwa/app/src/assets/fonts): SIL Open Font License 1.1. The license text is OFL.txt in each folder.
 
 Dependencies are fetched at build time and keep their own licenses: see apps/shared/Cargo.lock, the go.sum of each Go module,
 apps/pwa/pnpm-lock.yaml, worker/sandbox/uv.lock and apps/apple/.package.resolved.

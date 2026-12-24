@@ -18,9 +18,10 @@ struct WorkerSettingTests {
         #expect(row(chosen: "vscode", on: .init(locked: true, local: ["editor"])) == .locked)
     }
 
-    @Test func onlyARowThatIsYoursHasItsControl() {
-        #expect([.open, .offline, .failed("x")].allSatisfy { (s: WorkerSetting.Standing) in s.changes })
-        #expect(![.applying, .local, .locked].contains { (s: WorkerSetting.Standing) in s.changes })
+    @Test func whatIsSetOnTheMachineItselfIsNotYoursToChange() {
+        #expect([.open, .applying, .offline, .failed("x")].allSatisfy { (s: WorkerSetting.Standing) in s.isYours })
+        #expect(![.local, .locked].contains { (s: WorkerSetting.Standing) in s.isYours })
+        #expect(WorkerSetting.Standing.failed("it's gone").refusal == "it\u{2019}s gone")
     }
 
     @Test func anEditorThatIsGoneStaysInTheMenu() {

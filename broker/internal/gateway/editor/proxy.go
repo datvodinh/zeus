@@ -43,7 +43,7 @@ func (h *Hub) proxyFor(s *session) {
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
-			http.Error(w, "the editor's computer did not answer", http.StatusBadGateway)
+			http.Error(w, "the editor's machine did not answer", http.StatusBadGateway)
 		},
 	}
 }
@@ -114,7 +114,7 @@ func (h *Hub) dial(ctx context.Context, s *session) (net.Conn, error) {
 	case c := <-wt.got:
 		return c, nil
 	case <-time.After(h.cfg.DialWait):
-		return nil, errors.New("the computer did not connect")
+		return nil, errors.New("the machine did not connect")
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}

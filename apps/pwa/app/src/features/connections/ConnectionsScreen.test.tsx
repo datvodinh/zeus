@@ -1,27 +1,37 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { clearLater } from "../../lib/later.ts";
 import { toast } from "../../lib/toast.ts";
 import { credential } from "../../test/controlKit.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
-import { renderScreen, wrapper } from "../../test/render.tsx";
+import { renderScreen } from "../../test/render.tsx";
+import { ConnectionScreen } from "./ConnectionScreen.tsx";
 import { ConnectionsScreen } from "./ConnectionsScreen.tsx";
 
 vi.mock("../../lib/toast.ts", () => ({ toast: vi.fn() }));
 
-beforeEach(() => {
+afterEach(() => {
+  clearLater();
   vi.mocked(toast).mockClear();
+});
+
+const stripe = credential({
+  name: "stripe",
+  keys: [{ key: "STRIPE_KEY", hint: "4242" }],
+  description: "\nPayments in test mode\nnever live charges",
+  hosts: ["api.stripe.com"],
+  allowed: [
+    { thread: "t1", title: "Charge the card" },
+    { thread: "t2", title: "Refund it" },
+    { schedule: "s1", project: "p1", title: "Nightly report" },
+  ],
 });
 
 function client(
   list = [
     credential({ kind: "github_token", name: "github" }),
-    credential({
-      name: "stripe",
-      keys: [{ key: "A" }],
-      description: "\nPayments in test mode\nnever live charges",
-      allowed: [{ thread: "t1" }, { thread: "t2" }, { schedule: "s1" }],
-    }),
+    stripe,
     credential({ name: "db", keys: [{ key: "A" }, { key: "B" }] }),
   ],
 ): FakeClient {
@@ -32,79 +42,117 @@ function client(
 
 const rows = () => screen.getAllByTestId("connection-row").map((r) => r.textContent);
 
-test("with no connections the empty scene shows once the list loaded, with its line and Add Connection", async () => {
-  const user = userEvent.setup();
-  renderScreen(<ConnectionsScreen />, {
-    client: client([credential({ kind: "github_token", name: "github" })]),
-  });
+test("with no connections the page says so once the list loaded, and offers one", async () => {
+  const none = client([credential({ kind: "github_token", name: "github" })]);
+  renderScreen(<ConnectionsScreen />, { client: none });
   expect(screen.queryByTestId("connections-empty")).toBeNull();
-  const empty = await screen.findByTestId("connections-empty");
-  expect(empty.textContent).toContain("No connections yet");
-  expect(empty.textContent).toContain("A connection is an outside system your agents use");
-  await user.click(screen.getByTestId("empty-add-connection"));
+  expect((await screen.findByTestId("connections-empty")).textContent).toContain("No connections yet");
+  await userEvent.click(screen.getByRole("button", { name: "Add a Connection" }));
   expect(screen.getByTestId("add-credential-sheet")).toBeTruthy();
 });
 
-test("on the phone the list has no detail, and a row opens the connection by its name", async () => {
-  const user = userEvent.setup();
+test("the list says where each one may be used, wide also where it goes, and a row opens it", async () => {
   renderScreen(<ConnectionsScreen />, { client: client() });
-  await user.click(await screen.findByRole("button", { name: /stripe/ }));
+  await screen.findByTestId("connection-list");
+  expect(rows()).toEqual(["dbNowhere yet", "stripe2 threads, 1 schedule"]);
+  cleanup();
+  renderScreen(<ConnectionsScreen on="stripe" />, { client: client(), wide: true });
+  await screen.findByTestId("connection-list");
+  expect(rows()).toEqual(["dbNowhere yet", "stripe2 threads, 1 scheduleapi.stripe.com"]);
+  const [, open] = screen.getAllByTestId("connection-row");
+  expect(open?.className).toBe("on");
+  await userEvent.click(open as HTMLElement);
   expect(location.pathname).toBe("/machines/connections/stripe");
-  expect(screen.queryByTestId("connection-detail")).toBeNull();
-  expect(screen.getByTestId("title").textContent).toBe("Connections");
-  await user.click(screen.getByRole("button", { name: "Back" }));
-  expect(location.pathname).toBe("/machines");
 });
 
-test("the wide window selects the first connection, and the search narrows by name and what it is for", async () => {
-  const user = userEvent.setup();
-  renderScreen(<ConnectionsScreen />, { client: client(), wide: true });
-  const detail = await screen.findByTestId("connection-detail");
-  expect(detail.querySelector("b")?.textContent).toBe("stripe");
-  await user.type(screen.getByLabelText("Search"), "db");
-  expect(rows()).toEqual(["dbNot allowed anywhere yet"]);
-  await user.clear(screen.getByLabelText("Search"));
-  await user.type(screen.getByLabelText("Search"), "live charges");
-  expect(rows()).toHaveLength(1);
-  await user.type(screen.getByLabelText("Search"), "zzz");
-  expect(screen.queryByTestId("connection-detail")).toBeNull();
-  expect(screen.queryByTestId("connections-empty")).toBeNull();
+test("a long list has a search, over names and what they are for", async () => {
+  const more = Array.from({ length: 12 }, (_, i) => credential({ name: `extra-${i}` }));
+  renderScreen(<ConnectionsScreen />, { client: client([stripe, ...more]) });
+  await userEvent.type(await screen.findByRole("textbox", { name: "Search" }), "live charges");
+  expect(rows()).toEqual(["stripe2 threads, 1 schedule"]);
 });
 
-test("a revoke made on the page reloads the list", async () => {
-  const user = userEvent.setup();
-  const c = renderScreen(<ConnectionsScreen sel="stripe" />, { client: client() });
-  await user.click(await screen.findByTestId("revoke-all"));
-  await user.click(screen.getByTestId("confirm-revoke-all-yes"));
-  await waitFor(() => expect(c.sentOf("credentialList")).toHaveLength(2));
-  expect(c.sentOf("credentialDisallow")).toEqual([{ name: "stripe", thread: "" }]);
+test("one place is taken away at once after a yes, every place with its own words", async () => {
+  const c = renderScreen(<ConnectionScreen name="stripe" />, { client: client() });
+  await userEvent.click(await screen.findByRole("button", { name: "Take it from Refund it" }));
+  expect(screen.getByRole("dialog").textContent).toContain("Take stripe from “Refund it”?");
+  await userEvent.click(screen.getByTestId("confirm-yes"));
+  expect(c.sentOf("credentialDisallow")).toEqual([{ name: "stripe", thread: "t2" }]);
+  await userEvent.click(screen.getByTestId("revoke-all"));
+  expect(screen.getByRole("dialog").textContent).toContain("Schedules keep it.");
+  await userEvent.click(screen.getByTestId("confirm-yes"));
+  expect(c.sentOf("credentialDisallow")[1]).toEqual({ name: "stripe", thread: "" });
+  await waitFor(() => expect(c.sentOf("credentialList").length).toBeGreaterThan(2));
 });
 
-test("adding a connection walks the two steps, saves it, reloads and opens it", async () => {
+test("one more address is saved with the rest; a refusal puts the page back and says why", async () => {
+  const c = renderScreen(<ConnectionScreen name="stripe" />, { client: client() });
+  await userEvent.type(await screen.findByTestId("conn-hosts"), "Hooks.Stripe.com{Enter}");
+  expect(c.sentOf("credentialSet")[0]).toMatchObject({
+    name: "stripe",
+    hosts: ["api.stripe.com", "hooks.stripe.com"],
+    values: [],
+  });
+  c.fail("credentialSet", "denied", "Only its owner changes it");
+  await userEvent.type(screen.getByTestId("conn-hosts"), "x.stripe.com{Enter}");
+  await waitFor(() => expect(toast).toHaveBeenCalledWith("Only its owner changes it"));
+  expect(screen.queryByText("x.stripe.com")).toBeNull();
+});
+
+test("a new value keeps the others, and one that is replaced keeps its name", async () => {
+  const c = renderScreen(<ConnectionScreen name="stripe" />, { client: client() });
+  await userEvent.click(await screen.findByTestId("conn-add-value"));
+  await userEvent.type(screen.getByTestId("conn-key"), "stripe_key");
+  await userEvent.type(screen.getByTestId("conn-secret"), "s");
+  expect(screen.getByRole("alert").textContent).toBe("STRIPE_KEY is here already.");
+  await userEvent.clear(screen.getByTestId("conn-key"));
+  await userEvent.type(screen.getByTestId("conn-key"), "webhook");
+  await userEvent.click(screen.getByTestId("sheet-primary"));
+  expect(c.sentOf("credentialSet")[0].values).toEqual([
+    { key: "STRIPE_KEY", value: "" },
+    { key: "WEBHOOK", value: "s" },
+  ]);
+  await waitFor(() => expect(screen.queryByTestId("value-sheet")).toBeNull());
+  expect(screen.getByTestId("conn-key-row").textContent).toBe("STRIPE_KEY••••4242");
+});
+
+test("a deleted connection leaves the list at once and is gone for good only after the Undo", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const c = renderScreen(
+    <>
+      <ConnectionsScreen />
+      <ConnectionScreen name="stripe" />
+    </>,
+    { client: client() },
+  );
+  await user.click(await screen.findByTestId("delete"));
+  expect(rows()).toEqual(["dbNowhere yet"]);
+  expect(vi.mocked(toast).mock.calls[0]?.slice(0, 2)).toEqual(["Deleted", "Undo"]);
+  expect(c.sentOf("credentialRevoke")).toEqual([]);
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(c.sentOf("credentialRevoke")).toEqual([{ kind: "connection", name: "stripe", delete: true }]);
+  vi.useRealTimers();
+});
+
+test("a new connection is saved with its values and opens", async () => {
   const user = userEvent.setup();
   const c = renderScreen(<ConnectionsScreen />, { client: client([]) });
-  await user.click(screen.getByTestId("add-connection"));
+  await user.click(await screen.findByTestId("empty-add-connection"));
+  const save = screen.getByTestId<HTMLButtonElement>("sheet-primary");
   await user.type(screen.getByTestId("cred-name"), "github");
   await user.type(screen.getByTestId("conn-description"), "Pushes to the shop repo");
-  await user.type(screen.getByTestId("conn-key"), "GH_TOKEN");
+  await user.type(screen.getByTestId("conn-key"), "gh_token");
+  expect(save.disabled).toBe(true);
   await user.type(screen.getByTestId("conn-secret"), "s3cret");
   await user.type(screen.getByTestId("conn-hosts"), "api.github.com");
-  await user.click(screen.getByTestId("sheet-primary"));
-  await user.click(screen.getByTestId("sheet-primary"));
+  await user.click(save);
   await waitFor(() => expect(location.pathname).toBe("/machines/connections/github"));
   expect(c.sentOf("credentialSet")[0]).toMatchObject({
     kind: "connection",
     name: "github",
+    hosts: ["api.github.com"],
     values: [{ key: "GH_TOKEN", value: "s3cret" }],
   });
   expect(screen.queryByTestId("add-credential-sheet")).toBeNull();
-  await waitFor(() => expect(c.sentOf("credentialList")).toHaveLength(2));
-});
-
-test("a press of the plus outside the page opens the sheet; a count found on opening does not", () => {
-  const { Wrap } = wrapper({ client: client() });
-  const view = render(<ConnectionsScreen adding={4} />, { wrapper: Wrap });
-  expect(screen.queryByTestId("add-credential-sheet")).toBeNull();
-  view.rerender(<ConnectionsScreen adding={5} />);
-  expect(screen.getByTestId("add-credential-sheet")).toBeTruthy();
 });

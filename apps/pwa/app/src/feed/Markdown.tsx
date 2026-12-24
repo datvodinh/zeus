@@ -1,6 +1,6 @@
 import type { PullVm, ThreadVm } from "@app/client";
 import { Fragment, type ReactNode } from "react";
-import { CopyButton } from "./CopyButton.tsx";
+import { CopyButton } from "../components/form/CopyButton.tsx";
 import { type Block, blocks } from "./markdownBlocks.ts";
 import { tagged } from "./tagged.tsx";
 
@@ -160,9 +160,8 @@ function block(b: Block, at: At | undefined, key: string, pics?: Pictures): Reac
   }
 }
 
-/** A message's text as Markdown (design system 58): headings, lists, tasks, code, quotes, tables and rules, with
- * the threads, pull requests and commits it names as live tags. Blocks sit 14 apart at 21, and code has Copy.
- * `pics`: a document's pictures, drawn only from the files it holds; a message draws none. */
+/** A message's text as Markdown, with the threads, pull requests and commits it names as live tags. `pics`: a
+ * document's pictures, drawn only from the files it holds; a message draws none. */
 export function markdown(text: string, at?: At, pics?: Pictures): ReactNode {
   const all = blocks(text, !!pics);
   const first = all[0];

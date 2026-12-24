@@ -1,11 +1,12 @@
 # Artifacts
 
 What a worker thread makes for people to look at: a plan, a report, a page you click through. A thread publishes it,
-every app shows it, and nothing in it can reach the network or your session. [The artifacts
-project](../projects/finished/artifacts/README.md) is built: seven kinds, versions to look back through, comments that wake the
-thread that made the artifact, proposals the coordinator reviews, pinned libraries for pages, pages that keep data the
-people using them change, your own edits in the app, scripts and schedules that publish, the four gates and the
-viewer. An artifact stays in its project: nothing links to it from outside ([gaps.md](../engineering/gaps.md#artifacts)).
+every app shows it, and nothing in it can reach the network or your session.
+[The artifacts project](../projects/finished/artifacts/README.md) is built: seven kinds, versions to look back
+through, comments that wake the thread that made the artifact, proposals the coordinator reviews, pinned libraries for
+pages, pages that keep data the people using them change, your own edits in the app, scripts and schedules that
+publish, the four gates and its page in every app. An artifact stays in its project: nothing links to it from outside
+([gaps.md](../engineering/gaps.md#artifacts)).
 
 ```mermaid
 flowchart LR
@@ -88,7 +89,7 @@ folder on the branch is held like any outside commit, and once kept it is the ne
 with no repository keeps the records and blobs only.
 
 `ArtifactVersions {project, name}` lists an artifact's versions, newest first, each with its note, kind, entry, the
-thread that made it and when (`ArtifactVersionList`); the viewer opens an older one from that list.
+thread that made it and when (`ArtifactVersionList`); an artifact's page opens an older one from that list.
 
 `artifact.changed {artifact}` carries the live version's record (`Artifact`: name, kind, title, version, note,
 thread, entry, size, times, a doc's first lines, and `rows_ms`, when its page's rows last changed): on
@@ -110,13 +111,13 @@ A person comments on a part of a version: a slide, a row, a box, a section, an i
 `cm:<id>`, so an answer to it replaces it. Its anchor is `slide:<id>`, `row:<first cell>`, `node:<id>`,
 `section:<the heading's slug>`, `item:<id>`, or empty for the whole artifact.
 
-- **Just comment** keeps a note for people. **Send to the agent** also wakes the thread that made the artifact: its
-  page shows "On Q4 plan · Revenue: …" from the person, and the agent's turn names the comment's id, the version and
-  what to do. At most 30 comments an hour an artifact go to its thread; past that the app says so, and Just comment
-  still works.
+- **"Tell the agent"**, on until you turn it off, also wakes the thread that made the artifact: its page shows "On Q4
+  plan · Revenue: …" from the person, and the agent's turn names the comment's id, the version and what to do. Off,
+  the comment is a note for people. At most 30 comments an hour an artifact go to its thread; past that the app says
+  so, and a note still goes.
 - **The thread** lists the comments and their answers with `artifact_comments {artifact}`, publishes the change, and
-  answers with `artifact_reply {comment, text}`. Only the thread that made the artifact answers its comments; an answer
-  given after a newer version says which version addressed it ("Addressed in v4").
+  answers with `artifact_reply {comment, text}`. Only the thread that made the artifact answers its comments; an
+  answer given after a newer version says which version changed it ("Changed in v4").
 - **Pins.** A comment keeps the version it was made on and follows its part into newer versions; one whose part a newer
   version no longer has moves to the whole artifact's pin. A pin counts its part's comments and turns to a check when
   every one sent to the agent is answered (`artifactComments` in the core gives each part's pin).
@@ -148,19 +149,19 @@ own host and calls `bridge.rows`:
 
 `bridge` is `null` outside the apps. The page holds no token: it asks the app that shows it (a message to the web
 app's frame, a script message handler in the Apple apps), and the app makes the call with its own session for that
-artifact's rows alone (`ArtifactRows`, `ArtifactRowPut`, `ArtifactRowDelete`). A preview on the Overview only reads.
-The rows are the artifact's, shared by its versions, in the project's records (`artifact_rows`): at most 1,000, each a
-key of one line of at most 200 characters and a value of at most 8 KB of JSON. Each change sends the record again
-with a new `rows_ms`, and every open page reads its rows again. The thread that made the page, or a later run of its
-schedule, reads and changes them with `artifact_rows {artifact, set?, delete?}`; another thread only reads them.
+artifact's rows alone (`ArtifactRows`, `ArtifactRowPut`, `ArtifactRowDelete`). A card's preview only reads. The rows
+are the artifact's, shared by its versions, in the project's records (`artifact_rows`): at most 1,000, each a key of
+one line of at most 200 characters and a value of at most 8 KB of JSON. Each change sends the record again with a new
+`rows_ms`, and every open page reads its rows again. The thread that made the page, or a later run of its schedule,
+reads and changes them with `artifact_rows {artifact, set?, delete?}`; another thread only reads them.
 
 ## Edits in the app
 
-Edit in the viewer opens the live version's file as text, for every kind but media, and Save as vN makes it the next
-version (`ArtifactEdit {project, name, base, text}`): checked like any version, every other file as it was, in your
-name ("Edited by Dana"). The artifact stays its thread's and the thread's page shows nothing. A version that came in
-while you edited refuses it: "v3 of q4-plan came in while you edited v2: open it and make your edit on it". The viewer
-moves to your version when it comes in.
+Edit in an artifact's "…" menu opens the live version's file as text, for every kind but media, and Save as vN makes
+it the next version (`ArtifactEdit {project, name, base, text}`): checked like any version, every other file as it
+was, in your name ("Edited by Dana"). The artifact stays its thread's and the thread's page shows nothing. A version
+that came in while you edited refuses it: "v3 of q4-plan came in while you edited v2: open it and make your edit on
+it". The page moves to your version when it comes in.
 
 ## Scripts and schedules
 
@@ -222,36 +223,33 @@ host's name nothing but `/c/` and `/lib/` answers. `/lib/bridge.js` is the bridg
 
 ## In the apps
 
-The web app (`components/artifacts`, `features/artifacts`) and the Apple apps (`Features/Artifacts`) draw the same
-screens from the core's records (`ChatView.artifacts`, newest first; the thread's `artifact` item; a message's cards).
+The web app (`components/artifacts`, `features/artifacts`) and the Apple apps (`Common/Artifacts`,
+`Features/Artifacts`) draw the same pages from the core's records (`ChatView.artifacts`, newest first; the thread's
+`artifact` item; a message's cards). What each part looks like is in
+[Files and artifacts](design/design_system/04_components_and_assets.md#files-and-artifacts).
 
-- **The Overview.** "Artifacts · N" leads the Threads tab when the project has any: a row of live previews, newest
-  first, each the start of its live version on a sheet of paper (a doc's first lines drawn by the app, a page in a
-  frame that takes no touch), its title, and "Doc · v3 · 15:18". A dot marks a version you have not opened on this
-  device. The heading folds the row and it stays folded; See all opens every artifact as a grid.
-- **Thread rows** carry a chip for each artifact the thread made; the chip opens the artifact, the row the thread.
-  In the Apple apps the row keeps one line: artifact chips first, then file chips, as many as fit, then "+N"; the web
-  wraps them.
-- **Cards.** The coordinator's message that shows an artifact carries its card, naming the version, and the thread's
-  page shows the same card where it published.
-- **The viewer.** A capsule with the kind, the title and the version; under it the thread that made it, which opens
-  the thread, and when. A doc is drawn with the app's own Markdown by its sections, its pictures only from its own
-  files; a deck as slides, a table, a chart, a diagram and media as the app's own views. A page runs in its frame
-  under the line "Made by an agent · runs offline", which opens what the sandbox keeps from it. It keeps the version
-  it opened on: a newer one waits behind "Updated to vN · Show". Edit opens the live version's file
-  ([Edits in the app](#edits-in-the-app)): in the bottom bar on the iPhone, beside Comment on the desk. On the iPhone the viewer is a page of its own; on
-  the Mac, the iPad and a wide web window it opens in the pane beside the chat, with a button that fills the window,
-  and Escape gives it back to the pane before it closes the pane.
-- **Versions.** On the iPhone and a narrow web window the viewer's bottom bar holds Comment and the version, which
-  opens the list as a sheet; on the Mac, the iPad and a wide web window the capsule opens it as a menu. An older version shows "Viewing v3 of 4 · Back to
-  v4".
-- **Comments.** Comment turns the viewer to "Tap a slide to comment" (a row, a box, a section, an item, or the page;
-  "Click" with a pointer), and every part that takes a comment shows it. The composer names the part and sends it
-  either way: on the iPhone a sheet over the page, on the Mac, the iPad and the web a panel under the part. A part's
-  pin opens its comments with the agent's answers, "the thread is on it" while it works, and "Show vN" once a newer
-  version addressed them.
-- **The web** shows a page in `<iframe sandbox="allow-scripts allow-forms">` at the signed address and answers its bridge's
-  messages from that frame alone (`useBridge`). **The Apple apps** show it in a `WKWebView` with a data store of its
-  own that keeps nothing, which opens no window, cancels every navigation off the version's own address and answers
-  its bridge from the page's main frame alone (`ArtifactBridge`). On the web a page can still send its own frame
-  elsewhere, which the sandbox and the strip above it leave as the remaining risk.
+- **Cards.** The coordinator's message that shows an artifact carries its card, and so does the thread's page where it
+  published: its picture and its title. The picture is the start of the live version on a sheet of paper: a doc's
+  first lines, a chart, a table or a slide drawn by the app, a page in a frame that takes no touch.
+- **Files.** Artifacts stand among the project's newest files in the Overview's Files, each with the thread that made
+  it and when. A dot marks a version you have not opened on this device.
+- **The page.** Its title has the version, and under it is the thread that made it. A doc is drawn with the app's own
+  Markdown by its sections, its pictures only from its own files; a deck as slides, a table, a chart, a diagram and
+  media as the app's own views; a page runs in its frame. The "…" menu has Open Thread, Edit
+  ([Edits in the app](#edits-in-the-app)) and, for a page, What It Can Reach, which says what the sandbox keeps from
+  it. On a phone it is a page over the chat, on the desk it stands in the pane beside it, with a button for a window
+  or a tab of its own.
+- **Versions.** The title opens the list of versions, each with its note and when it was made. On a phone a doc's
+  title stands on the page itself, so the "…" menu has Versions too. The page keeps the version it opened on: a newer
+  one waits behind "Show v4", and an older one you picked has "Back to v4".
+- **Comments.** Holding a part (a slide, a row, a box, a section, an item), or a right click on it, offers Comment,
+  and on the desk a small button stands at each part under the pointer. A part with comments has a pin with their
+  number, the project's Mochi while the thread works on one, and a check once every one is answered. The pin opens
+  them with the agent's answers, "Changed in v4", "\<thread\> is on it" while it works, and "Show v4" once a newer
+  version answers them: in a sheet on a phone, in a popover at the part on the desk. A phone's box at the foot
+  comments on the whole artifact, on the desk the button in the bar does.
+- **The web** shows a page in `<iframe sandbox="allow-scripts allow-forms">` at the signed address and answers its
+  bridge's messages from that frame alone (`useBridge`). **The Apple apps** show it in a `WKWebView` with a data store
+  of its own that keeps nothing, which opens no window, cancels every navigation off the version's own address and
+  answers its bridge from the page's main frame alone (`ArtifactBridge`). On the web a page can still send its own
+  frame elsewhere, which the sandbox leaves as the remaining risk.

@@ -8,7 +8,7 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | Folder | What | Tool |
 | --- | --- | --- |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
-| `design/` | `tokens.json`, `components.json`, `icons.json`, `avatars.json`; `boards/` (reference) | Style Dictionary |
+| `design/` | What every app shares of the design: `tokens.json`, `avatars.json`, `icons.json` | Style Dictionary |
 | `broker/` | Go module: the broker (`cmd/broker`) and the media process (`cmd/media`, `pkg/media`, imports only `shared/`); wiring in `internal/server`, the edge in `internal/gateway`, background passes in `internal/worker`, control-side features in `pkg/` | go |
 | `project/` | Go module: the project side (threads, chat, inbox, schedules, memory, files), run by the broker and by the daemon that hosts a project | go |
 | `shared/` | Go module: what every Go module uses: wire types (`gen/`), `db` (migrations, queries), `eventlog`, `computers`, `seam`, `media`, `common` | go, sqlc, goose |
@@ -20,17 +20,18 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | `compose.yaml`, `.env.example`, `volumes/` | The broker's stack, one for a laptop and a server: `mise run configure` writes `.env` and starts it; everything it keeps is under `volumes/` | Docker |
 | `deploy/` | The stack's parts: `compose/` (one file a service, `https.yaml` for a domain), `openbao/`, `scripts/` (configure, doctor, clear-data), `docker/` (the broker's image and the web app's), `web/` (its nginx config) | Docker |
 | `changes/` | What the next version will say: one file for each change a person would notice, turned into `CHANGELOG.md` by the release (`changes/README.md`) | |
-| `tools/` | `affected` (the lanes of a change), `verify` (the tests before a push), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `formal` (TLC over the checked models), `rename` (product.json), `publish` (public snapshot), `gen-components`, `gen-icons` (project icon maps), `testkit` (throwaway git repos for the tools' tests) | |
+| `tools/` | `affected` (the lanes of a change), `verify` (the tests before a push), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `formal` (TLC over the checked models), `rename` (product.json), `publish` (public snapshot), `gen-icons` (what Glass wears and how it is drawn), `testkit` (throwaway git repos for the tools' tests) | |
 | `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (`product/` in two layers, `agents/` and `infrastructure/`, beside the model, the apps and the design system; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
 ## Commands
 
 ```sh
 mise install                 # every pinned tool
-mise run gen                 # proto + tokens + component contracts + Swift core bindings (commit the output)
+mise run gen                 # proto + tokens + the looks of Glass + Swift core bindings (commit the output)
 mise run verify              # the tests your change needs, end-to-end included; run it before you push (--list shows them)
 mise run verify:github       # the Mac and Windows runs the finished work still needs (--start starts them once)
 mise run release             # release everything merged since the last version (--check starts nothing)
+mise run testflight          # upload a released version's iPhone app to TestFlight: only when the owner says so
 mise run check               # lint, type-check, build and unit-test every lane, touched or not
 mise run //broker:check      # one Go module (shared, project, broker, worker/daemon)
 mise run test                # every unit and in-process integration test (also part of each //<lane>:check)
@@ -109,5 +110,6 @@ mise run rename              # apply product.json across the repo
   alters no behavior, `E2E=0 git push` leaves them out; say so in the pull request.
 - GitHub is only for what needs a Mac or Windows, and for the release. No push, pull request or schedule starts a run.
   Think before you start one: the work is finished, `mise run verify` passed, and everything that waits for a Mac
-  goes in one run (`mise run verify:github --start`). Never start a run to see whether something passes, and never
-  dispatch `testflight.yml`: the release uploads the app.
+  goes in one run (`mise run verify:github --start`). Never start a run to see whether something passes.
+- TestFlight is by hand: no merge and no release uploads the iPhone app. Run `mise run testflight` only when the owner
+  has asked for that upload, never because a release or a change to the app is done.

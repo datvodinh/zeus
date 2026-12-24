@@ -1,5 +1,5 @@
 import { phrase } from "@app/client";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { PhraseSheet } from "./PhraseSheet.tsx";
@@ -35,6 +35,11 @@ function showPhrase() {
   return { onSaved, user, clip };
 }
 
+const offers = () =>
+  within(screen.getByTestId("restore-offers"))
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+
 describe("PhraseSheet", () => {
   test("leaving without copying does not touch the clipboard", async () => {
     const { onSaved, user, clip } = showPhrase();
@@ -47,7 +52,7 @@ describe("PhraseSheet", () => {
   test("something else copied since is left on the clipboard", async () => {
     const { onSaved, user, clip } = showPhrase();
     await user.click(screen.getByTestId("phrase-copy"));
-    await screen.findByText("✓ Copied");
+    await screen.findByRole("button", { name: "Copied" });
     clip.text = "a link";
     await user.click(screen.getByTestId("phrase-saved"));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
@@ -59,7 +64,7 @@ describe("PhraseSheet", () => {
     clip.denyWrite = true;
     clip.denyRead = true;
     await user.click(screen.getByTestId("phrase-copy"));
-    await screen.findByText("✓ Copied");
+    await screen.findByRole("button", { name: "Copied" });
     await user.click(screen.getByTestId("phrase-saved"));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   });
@@ -102,23 +107,23 @@ describe("RestoreSheet", () => {
     await user.click(screen.getByRole("button", { name: "Paste" }));
     await waitFor(() => expect(go().disabled).toBe(false));
     await user.click(go());
-    expect(screen.getByTestId("restore-wrong").textContent).toBe("These words don’t open the backup");
+    expect(screen.getByTestId("restore-wrong").textContent).toBe("These words don’t open the backup.");
     expect(restore).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     await user.type(field(), " ");
-    expect(screen.getByTestId("restore-wrong").textContent).toBe("");
+    expect(screen.queryByTestId("restore-wrong")).toBeNull();
   });
 
   test("a restore that fails says why and keeps the words for another try", async () => {
     const { user, clip, onClose } = showRestore({
-      restore: () => Promise.reject(new Error("The computer is offline")),
+      restore: () => Promise.reject(new Error("The machine is offline")),
     });
     clip.text = twelve;
     await user.click(screen.getByRole("button", { name: "Paste" }));
     await waitFor(() => expect(go().disabled).toBe(false));
     await user.click(go());
     await waitFor(() =>
-      expect(screen.getByTestId("restore-wrong").textContent).toBe("The computer is offline"),
+      expect(screen.getByTestId("restore-wrong").textContent).toBe("The machine is offline"),
     );
     expect(onClose).not.toHaveBeenCalled();
     expect(field().value).toBe(twelve);
@@ -135,7 +140,7 @@ describe("RestoreSheet", () => {
     await user.click(screen.getByRole("button", { name: "Paste" }));
     await waitFor(() => expect(go().disabled).toBe(false));
     await user.click(go());
-    expect(go().textContent).toBe("Restoring…");
+    expect(go().textContent).toBe("Restoring");
     expect(go().disabled).toBe(true);
     await user.click(go());
     expect(restore).toHaveBeenCalledTimes(1);
@@ -144,13 +149,13 @@ describe("RestoreSheet", () => {
   });
 
   test("the word being typed is completed from the offers, without offering itself", async () => {
-    vi.mocked(phrase.suggest).mockImplementation((p) => (p === "Ab" ? ["ab", "abandon", "able"] : []));
+    vi.mocked(phrase.suggest).mockImplementation((p) => (p === "ab" ? ["ab", "abandon", "able"] : []));
     const { user } = showRestore();
     await user.type(field(), "zoo Ab");
-    const offers = [...screen.getByTestId("restore-offers").children].map((b) => b.textContent);
-    expect(offers).toEqual(["abandon", "able"]);
+    expect(offers()).toEqual(["abandon", "able", "Paste"]);
+    expect(screen.getByTestId("restore-count").textContent).toBe("2 of 12");
     await user.click(screen.getByRole("button", { name: "able" }));
     expect(field().value).toBe("zoo able ");
-    expect(screen.getByTestId("restore-offers").children).toHaveLength(0);
+    expect(offers()).toEqual(["Paste"]);
   });
 });

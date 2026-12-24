@@ -38,7 +38,8 @@ function show(wide: boolean, kind = "doc") {
 }
 
 async function edit(text: string) {
-  await userEvent.click(await screen.findByTestId("artifact-edit-open"));
+  await userEvent.click(screen.getByTestId("artifact-more"));
+  await userEvent.click(screen.getByTestId("artifact-edit-open"));
   const box = await screen.findByTestId<HTMLTextAreaElement>("artifact-edit-text");
   await waitFor(() => expect(box.value).toBe(v1));
   expect(screen.getByTestId<HTMLButtonElement>("artifact-edit-save").disabled).toBe(true);
@@ -78,6 +79,7 @@ test("wide, an edit made while a newer version came in is refused, says so, and 
 
 test("media has no Edit", async () => {
   show(false, "media");
-  await screen.findByTestId("artifact-versions-open");
+  await userEvent.click(screen.getByTestId("artifact-more"));
+  expect(screen.getByTestId("artifact-versions-open")).toBeTruthy();
   expect(screen.queryByTestId("artifact-edit-open")).toBeNull();
 });

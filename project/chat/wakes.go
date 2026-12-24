@@ -148,7 +148,7 @@ func (t *wakeTurn) budget(_ context.Context, call *pb.CoordToolCall) error {
 
 // errNoWake tells a computer that nobody waits for what it sends about a wake; errStore, that it can try again.
 var (
-	errNoWake = wire.Errf("forbidden", "this computer does not run that wake")
+	errNoWake = wire.Errf("forbidden", "this machine does not run that wake")
 	errStore  = wire.Errf("unavailable", "the records do not answer")
 )
 
@@ -303,7 +303,7 @@ func judge(w *store.Wake, cs *store.CoordinatorState, hosts []*pb.CoordinatorHos
 // noHostLeft is the chat's line when the last host in the order could not take a wake either.
 func noHostLeft(outcome string) string {
 	if outcome == "no_login" {
-		return "The coordinator can't answer right now: no worker is signed in for its model"
+		return "The coordinator can't answer right now: no machine is signed in for its model"
 	}
 	if outcome == "error" {
 		return "The coordinator can't answer right now: its turn failed on every host. Ask again in a moment"

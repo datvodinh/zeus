@@ -1,40 +1,10 @@
 import Foundation
 
-/// An artifact's words and addresses (docs/product/artifacts.md): what its kind is called, the line on its card,
-/// where a version's files and its page are fetched, and which pictures a doc may show.
 public enum ArtifactWords {
-    private static let kinds: [String: (word: String, icon: String, part: String)] = [
-        "doc": ("Doc", "doc.text", "a section"),
-        "html": ("Page", "chevron.left.forwardslash.chevron.right", "the page"),
-        "deck": ("Deck", "display", "a slide"),
-        "table": ("Table", "tablecells", "a row"),
-        "chart": ("Chart", "chart.bar", "the chart"),
-        "diagram": ("Diagram", "point.3.connected.trianglepath.dotted", "a box"),
-        "media": ("Media", "photo", "an item")
-    ]
-
-    /// What a person calls the kind: a doc, a page an agent made in HTML, a deck, a table, a chart, a diagram or media.
-    public static func kind(_ kind: String) -> String { kinds[kind]?.word ?? "Doc" }
-
-    /// The kind's symbol.
-    public static func icon(_ kind: String) -> String { kinds[kind]?.icon ?? "doc.text" }
-
-    /// What comment mode asks for: "Tap a slide to comment"; with a pointer, "Click a row to comment".
-    public static func pickHint(_ kind: String, click: Bool) -> String {
-        "\(click ? "Click" : "Tap") \(kinds[kind]?.part ?? "the page") to comment"
-    }
-
-    /// A pin's name: how many comments it holds, and whether every one sent to the agent is answered.
     public static func pinLabel(count: Int, done: Bool) -> String {
         "\(count) comment\(count == 1 ? "" : "s")\(done ? ", answered" : "")"
     }
 
-    /// The line under an artifact's title: "Doc · v3 · 15:18", without the time when there is none.
-    public static func line(kind: String, version: Int32, ms: Int64 = 0, now: Date = Date()) -> String {
-        [Self.kind(kind), "v\(version)", Fmt.mark(ms, now: now)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
-    }
-
-    /// One file of a version, from the project's computer: the entry when the path is empty.
     public static func raw(_ base: URL, _ project: String, _ name: String, version: Int32, path: String = "") -> URL? {
         var q = [URLQueryItem(name: "version", value: "\(version)")]
         if !path.isEmpty { q.append(URLQueryItem(name: "path", value: path)) }

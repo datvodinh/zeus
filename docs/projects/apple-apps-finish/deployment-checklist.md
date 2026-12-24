@@ -2,10 +2,11 @@
 
 One production action per item, in order. Authoritative for deploy state. An item starts only when the item before
 it is verified, and only after a person confirms it. No broker, daemon or migration step: the apps change alone.
-Never dispatch `testflight.yml` after a merge; Xcode Cloud uploads the build.
+A merge uploads nothing: the iPhone app goes to TestFlight when the owner says so (`mise run testflight`), after the
+release that has the change.
 
-- [ ] R.1 P1 merged to `main`. After: T.1 to T.6. Confirmed by: Verify: the commit status `App | TestFlight` is green
-      and the build is in TestFlight within about ten minutes. Rollback: expire the build in App Store Connect and
+- [ ] R.1 P1 merged to `main`. After: T.1 to T.6. Confirmed by: Verify: the `testflight.yml` run of the version
+      with it passed and the build is in TestFlight. Rollback: expire the build in App Store Connect and
       revert the commit. Result:
 - [ ] R.2 P2 merged. After: R.1, T.7 to T.11. Confirmed by: Verify: R.1's check; the TestFlight build on an iPad opens
       to the Mac's sidebar and a chat with its pane. Rollback: as R.1. Result:

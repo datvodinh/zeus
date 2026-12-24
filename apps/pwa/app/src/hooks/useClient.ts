@@ -16,24 +16,26 @@ export function useView<T>(streams: string[], read: (c: Client) => T): T {
   const key = streams.join("|");
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- key stands for streams
   useEffect(() => c.watch(streams), [c, key]);
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const set = new Set(streams);
-    let raf = 0;
-    const off = c.onChange((s) => {
-      if (!set.has(s) || raf) return;
-      // Coalesce bursts (replays, token streams) into one render per frame.
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        bump((n) => n + 1);
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      const set = new Set(key.split("|"));
+      let raf = 0;
+      const off = c.onChange((s) => {
+        if (!set.has(s) || raf) return;
+        // Coalesce bursts (replays, token streams) into one render per frame.
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          changed();
+        });
       });
-    });
-    return () => {
-      off();
-      if (raf) cancelAnimationFrame(raf);
-    };
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- key stands for streams
-  }, [c, key]);
+      return () => {
+        off();
+        if (raf) cancelAnimationFrame(raf);
+      };
+    },
+    [c, key],
+  );
+  useSyncExternalStore(subscribe, () => streams.reduce((n, s) => n + c.rev(s), 0));
   return read(c);
 }
 

@@ -1,7 +1,7 @@
 import XCTest
 
-/// iPhone: hold a project's row for its menu (Pin, Mute, Archive) over a preview of its chat. The preview is drawn
-/// outside the screen, so it must be handed what it reads: without that, holding a row ends the app.
+/// iPhone: hold a project's row for its menu over a preview of its chat. The preview is drawn outside the screen, so it
+/// must be handed what it reads: without that, holding a row ends the app.
 final class ProjectHoldTests: AppCase {
     func testHoldingAProjectShowsItsMenuAndPins() async throws {
         try XCTSkipIf(wide)
@@ -15,7 +15,7 @@ final class ProjectHoldTests: AppCase {
         tab("Projects")
 
         // A project with messages: the preview draws them.
-        let billing = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
+        let billing = projectRow("Billing web")
         see(billing)
         billing.press(forDuration: 1.2)
         see(el("hold-mute-project"))
@@ -27,7 +27,7 @@ final class ProjectHoldTests: AppCase {
         }
 
         // A project with no messages yet.
-        let docs = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Docs")).firstMatch
+        let docs = projectRow("Docs")
         see(docs)
         docs.press(forDuration: 1.2)
         see(el("hold-pin-project"))

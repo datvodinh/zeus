@@ -83,7 +83,7 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 		s.runLogin.Store(u.Run, kind)
 	}
 	prev, _ := s.q.GetUsage(ctx, login)
-	m, err := s.q.UpsertUsage(ctx, store.UpsertUsageParams{Login: login, Provider: u.Usage.Provider, Utilization: u.Usage.Utilization, WindowName: u.Usage.Window, ResetsAt: resets, Status: u.Usage.Status})
+	m, err := s.q.UpsertUsage(ctx, store.UpsertUsageParams{Login: login, Provider: u.Usage.Provider, Utilization: u.Usage.Utilization, WindowName: u.Usage.Window, ResetsAt: resets, Status: u.Usage.Status, Windows: WindowsJSON(u.Usage)})
 	if err != nil {
 		return
 	}

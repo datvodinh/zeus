@@ -56,16 +56,21 @@ func TestProjectsAreAChatList(t *testing.T) {
 	docs := kit.NewProject(t, app, "Docs")
 	b.StartCoordinator(coordRows)
 
-	// Each project gets its own look, <look>-<tone>; an unknown key is refused, a known one is kept.
-	look := func(a string) string { return a[:strings.LastIndex(a, "-")] }
-	if billing.Avatar == "" || !strings.Contains(billing.Avatar, "-") || !strings.Contains(docs.Avatar, "-") || look(billing.Avatar) == look(docs.Avatar) {
+	hat := func(look string) string { return strings.Split(look, ".")[0] }
+	if strings.Count(billing.Avatar, ".") != 2 || strings.Count(docs.Avatar, ".") != 2 || hat(billing.Avatar) == hat(docs.Avatar) {
 		t.Fatalf("each project wears its own look: %q %q", billing.Avatar, docs.Avatar)
 	}
-	if _, err := app.Try(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: docs.Id, Name: "Docs", Avatar: "dragon-9"}}); err == nil {
-		t.Fatal("an unknown avatar was accepted")
+	wear := func(look string) (string, error) {
+		res, err := app.Try(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: docs.Id, Name: "Docs", Avatar: look}})
+		return res.GetProject().GetProject().GetAvatar(), err
 	}
-	if p := app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: docs.Id, Name: "Docs", Avatar: "chef-2"}}).GetProject().GetProject(); p.Avatar != "chef-2" {
-		t.Fatalf("avatar after update %q", p.Avatar)
+	if _, err := wear("dragon.sky"); err == nil {
+		t.Fatal("an unknown look was accepted")
+	}
+	for look, now := range map[string]string{"wizard.grape": "wizard.grape", "chef-2": "chef.coral"} {
+		if got, err := wear(look); err != nil || got != now {
+			t.Fatalf("look after %q: %q, %v", look, got, err)
+		}
 	}
 
 	// The coordinator's reply is the row's preview, as plain text; only posts that aren't yours count as unread.
@@ -85,10 +90,10 @@ func TestProjectsAreAChatList(t *testing.T) {
 	app.Do(&pb.Request_ProjectRead{ProjectRead: &pb.ProjectRead{Project: billing.Id, Seq: evs[len(evs)-1].Seq}})
 	waitRow(t, app, billing.Id, "read", func(p *pb.Project) bool { return p.Unread == 0 && p.LastMessage != nil })
 
-	// A question counts on the row and is its preview.
+	// A question counts on the row; its words stand in the Inbox and the chat, and the row keeps the last message.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: docs.Id, Text: "pick one"}})
 	waitRow(t, app, docs.Id, "the question on the row", func(p *pb.Project) bool {
-		return p.OpenQuestions == 1 && p.LastMessage.GetFrom() == "coordinator" && p.LastMessage.GetText() == "Which plan for March?"
+		return p.OpenQuestions == 1 && p.LastMessage.GetFrom() == "user" && p.LastMessage.GetText() == "pick one"
 	})
 
 	// Pinned rows come first; archived ones leave the list and are listed on their own.

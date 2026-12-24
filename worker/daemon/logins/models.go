@@ -47,7 +47,7 @@ func (d *Service) OnModelsProbe(ctx context.Context, m *pb.ModelsProbe) {
 
 var (
 	errNoList = errors.New("this CLI does not list its models")
-	errNoCLI  = errors.New("the CLI is not installed on this computer")
+	errNoCLI  = errors.New("the CLI is not installed on this machine")
 )
 
 // listModels asks the CLI. login is what the list was read with: this computer's own sign-in (subscription), or a

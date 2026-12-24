@@ -2,7 +2,7 @@
 // already in the project (Project Files, Ask in Chat). The composer shows the project's tray; Send takes the tray.
 import { useSyncExternalStore } from "react";
 
-export type UpState = "uploading" | "ready" | "failed";
+type UpState = "uploading" | "ready" | "failed";
 
 export interface UpItem {
   id: string;
@@ -18,14 +18,6 @@ export interface UpItem {
   error: string;
   /** A local picture of an image, for the tray. */
   preview: string;
-}
-
-/** A message waiting for its uploads: shown as Sending in the chat. */
-export interface Pending {
-  id: string;
-  project: string;
-  text: string;
-  files: string[];
 }
 
 export interface Uploaded {
@@ -44,15 +36,14 @@ export type Transport = (
   progress: (p: number) => void,
 ) => Promise<Uploaded>;
 
-export const maxBytes = 25 * 1024 * 1024;
-export const tooBig = "Files are up to 25 MB";
+const maxBytes = 25 * 1024 * 1024;
+const tooBig = "Files are up to 25 MB";
 
 let seq = 0;
 const newId = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`;
 
 export class Uploads {
   items: UpItem[] = [];
-  pending: Pending[] = [];
   private held = new Set<string>();
   private bodies = new Map<string, File>();
   private listeners = new Set<() => void>();
@@ -184,18 +175,6 @@ export class Uploads {
     });
   }
 
-  addPending(project: string, text: string, files: string[]): Pending {
-    const p = { id: newId("m"), project, text, files };
-    this.pending = [...this.pending, p];
-    this.tell();
-    return p;
-  }
-
-  dropPending(id: string) {
-    this.pending = this.pending.filter((p) => p.id !== id);
-    this.tell();
-  }
-
   /** Puts a file straight into the project's uploads/ (the Overview's Add File), without the tray. */
   async put(project: string, file: File): Promise<Uploaded> {
     if (file.size > maxBytes) throw new Error(tooBig);
@@ -220,7 +199,7 @@ export class Uploads {
 }
 
 /** The browser's upload, with progress. */
-export const xhrTransport: Transport = (project, body, name, mime, progress) =>
+const xhrTransport: Transport = (project, body, name, mime, progress) =>
   new Promise((ok, fail) => {
     const x = new XMLHttpRequest();
     x.open("POST", `/v1/files/${encodeURIComponent(project)}/upload?name=${encodeURIComponent(name)}`);
@@ -238,12 +217,8 @@ export const xhrTransport: Transport = (project, body, name, mime, progress) =>
 
 export const uploads = new Uploads(xhrTransport);
 
-/** The project's tray and its messages waiting to send, live. */
-export function useUploads(project: string, u: Uploads = uploads): { tray: UpItem[]; pending: Pending[] } {
+export function useUploads(project: string, u: Uploads = uploads): UpItem[] {
   const items = useSyncExternalStore(u.subscribe, () => u.items);
-  const pending = useSyncExternalStore(u.subscribe, () => u.pending);
-  return {
-    tray: items.filter((it) => it.project === project && u.tray(project).includes(it)),
-    pending: pending.filter((p) => p.project === project),
-  };
+  const tray = u.tray(project);
+  return items.filter((it) => tray.includes(it));
 }

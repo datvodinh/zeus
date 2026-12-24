@@ -1,22 +1,36 @@
 import type { TableVm } from "@app/client";
+import { Button } from "@app/ui";
 import { useState } from "react";
-import { type Parts, pickKeys } from "./parts.ts";
+import { type Parts, usePart } from "./parts.ts";
 
-// Rows drawn at once; a longer table shows the rest on asking, so a big one never stalls the page.
-const shownRows = 300;
+const SHOWN = 300;
 
-/** A table: numbers at the end of their cells in figures of one width, and a pin at the end of a row with comments. */
+function TableRow({ t, at, comment, pin }: { t: TableVm; at: number } & Parts) {
+  const row = t.rows[at] ?? { anchor: "", label: "", cells: [] };
+  const part = usePart({ comment }, row.anchor, row.label);
+  return (
+    <tr {...(comment ? part : {})}>
+      {row.cells.map((cell, i) => (
+        <td key={i} className={t.columns[i]?.numeric ? "num" : undefined}>
+          {cell}
+        </td>
+      ))}
+      {pin && <td className="kpincell">{pin(row.anchor, row.label)}</td>}
+    </tr>
+  );
+}
+
 export function TableView({
   t,
-  pick,
-  pins,
-  rows = shownRows,
+  comment,
+  pin,
+  rows = SHOWN,
   preview = false,
 }: { t: TableVm; rows?: number; preview?: boolean } & Parts) {
   const [all, setAll] = useState(false);
   const shown = all ? t.rows : t.rows.slice(0, rows);
   return (
-    <div className="ktable" data-testid="table">
+    <div className="ksheet" data-testid="table">
       <table>
         <thead>
           <tr>
@@ -25,31 +39,19 @@ export function TableView({
                 {c.label}
               </th>
             ))}
-            {pins && <th className="kpincell" aria-label="Comments" />}
+            {pin && <th className="kpincell" aria-label="Comments" />}
           </tr>
         </thead>
         <tbody>
           {shown.map((r, i) => (
-            <tr
-              key={i}
-              className={pick ? "pick" : undefined}
-              data-anchor={r.anchor}
-              {...pickKeys(pick, r.anchor, r.label)}
-            >
-              {r.cells.map((cell, j) => (
-                <td key={j} className={t.columns[j]?.numeric ? "num" : undefined}>
-                  {cell}
-                </td>
-              ))}
-              {pins && <td className="kpincell">{pins.get(r.anchor)}</td>}
-            </tr>
+            <TableRow key={r.anchor || i} t={t} at={i} comment={comment} pin={pin} />
           ))}
         </tbody>
       </table>
       {!preview && shown.length < t.rows.length && (
-        <button type="button" className="mbtn kmore" onClick={() => setAll(true)} data-testid="table-all">
+        <Button small className="kmore" onClick={() => setAll(true)} testId="table-all">
           Show all {t.rows.length.toLocaleString()} rows
-        </button>
+        </Button>
       )}
     </div>
   );

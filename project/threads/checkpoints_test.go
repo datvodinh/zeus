@@ -77,7 +77,7 @@ func TestTooBigFolderWorkSaysAMoveStartsFromTheSummary(t *testing.T) {
 			online.Add(computers.NewMachine("m_1", "mini", link))
 			s := testCheckpoints(c.maxBytes, fakeCerts{}, online, host)
 			s.tooBig(context.Background(), store.Thread{ID: "th_1"}, store.Run{ID: "r_1", MachineID: pgval.PText("m_1")}, "files")
-			want := "thread:th_1|cktoobig:th_1|The work is over " + c.limit + ", too big to carry to another computer; a move would start from the summary"
+			want := "thread:th_1|cktoobig:th_1|The work is over " + c.limit + ", too big to carry to another machine; a move would start from the summary"
 			if got := quietLines(host); len(got) != 1 || got[0] != want {
 				t.Fatalf("lines = %q, want %q", got, want)
 			}

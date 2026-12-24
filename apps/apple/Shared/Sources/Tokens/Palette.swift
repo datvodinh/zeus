@@ -38,7 +38,7 @@ public enum AppearanceMode: String, CaseIterable, Sendable {
     }
 }
 
-/// Account > Appearance, the accent: what waits for you and the one main action of a screen (design system 57).
+/// Account > Appearance, the accent: what waits for you and the one main action of a screen.
 /// Default is white in dark and near-black in light. There are no other choices.
 public enum AccentChoice: String, CaseIterable, Sendable {
     case standard = "default"

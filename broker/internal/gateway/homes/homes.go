@@ -216,7 +216,7 @@ func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error
 	}
 	d := s.online.Get(f.Machine)
 	if d == nil {
-		return &wire.Error{Code: "unavailable", Message: "that computer is not connected", Reason: "away"}
+		return &wire.Error{Code: "unavailable", Message: "that machine is not connected", Reason: "away"}
 	}
 	switch k := ev.Kind.(type) {
 	case *pb.Event_RunAssigned:

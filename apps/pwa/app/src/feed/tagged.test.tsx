@@ -10,19 +10,16 @@ const at = {
   base: "/t/t9",
 };
 
-test("a known thread shows its own title and its state's icon; an unknown one the label it was given", () => {
+test("a known thread shows its own title, an unknown one the label it was given", () => {
   render(<p>{tagged("[old name](thread:t1) and [Other](thread:t2)", at)}</p>);
   const [known, unknown] = screen.getAllByTestId("thread-tag");
   expect(known?.textContent).toBe("Fix currency");
-  expect(known?.querySelector(".tic")?.getAttribute("data-look")).toBe("done");
   expect(unknown?.textContent).toBe("Other");
-  expect(unknown?.querySelector(".tic")?.getAttribute("data-look")).toBe("idle");
 });
 
 test("a pull request chip opens the pull request under the feed it sits in", async () => {
   render(<p>{tagged("see https://github.com/acme/site/pull/7 please", at)}</p>);
   const chip = screen.getByRole("button", { name: "Pull request 7, draft" });
-  expect(screen.getByTestId("git-mark").dataset.state).toBe("draft");
   await userEvent.click(chip);
   expect(location.pathname).toBe("/t/t9/pr/acme/site/7");
 });

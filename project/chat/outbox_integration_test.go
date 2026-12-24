@@ -130,7 +130,7 @@ func TestTheOutboxExpiresAndCounts(t *testing.T) {
 	if waiting(t, pool) != 0 || slices.Contains(h.texts(), "p2:too late") {
 		t.Fatalf("a message past 7 days: %d wait, sent %v", waiting(t, pool), h.texts())
 	}
-	if lines := h.lines("chat:p1"); !slices.Equal(lines, []string{"A message to Two was not delivered: its computer was away for 7 days"}) {
+	if lines := h.lines("chat:p1"); !slices.Equal(lines, []string{"A message to Two was not delivered: its machine was away for 7 days"}) {
 		t.Fatalf("the sender's chat says %q", lines)
 	}
 

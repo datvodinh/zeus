@@ -208,6 +208,22 @@ func TestUsageIsLimitedWhenTheEventOrAnyWindowIsRejected(t *testing.T) {
 	}
 }
 
+func TestUsageNamesTheSessionAndTheWeek(t *testing.T) {
+	t.Parallel()
+	got := feed(t, `{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","rateLimitType":"five_hour","unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":5},"seven_day":{"utilization":0.1,"resetsAt":9},"seven_day_opus":{"utilization":0.9}}}}`)
+	if len(got) != 1 {
+		t.Fatalf("got %v", got)
+	}
+	windows := map[string]*pb.UsageWindow{}
+	for _, w := range got[0].Usage.GetWindows() {
+		windows[w.Name] = w
+	}
+	session, week := windows["session"], windows["week"]
+	if len(windows) != 2 || session.GetUtilization() != 0.4 || session.GetResetsMs() != 5000 || week.GetUtilization() != 0.1 || week.GetResetsMs() != 9000 {
+		t.Errorf("windows = %v", got[0].Usage.GetWindows())
+	}
+}
+
 func TestMalformedAndTruncatedLinesAreDroppedWithoutAPanic(t *testing.T) {
 	t.Parallel()
 	whole := assistantLine(t, "m", map[string]any{"type": "tool_use", "id": "tu1", "name": "Bash", "input": map[string]any{"command": "ls"}})

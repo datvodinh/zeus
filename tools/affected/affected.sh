@@ -12,7 +12,6 @@ lanes_of() {
     docs/engineering/formal/*.md) ;;
     docs/engineering/formal/*|tools/formal/*) row="formal" ;;
     *.md) ;;
-    design/boards/*) ;;
     proto/*|mise.toml) row="$all" ;;
     # What the generators write from it has rows of its own below.
     design/*) row="proto ts apple" ;;
@@ -20,7 +19,7 @@ lanes_of() {
     .github/workflows/apple.yml) row="apple" ;;
     .github/workflows/native.yml) row="keeper windows" ;;
     .github/*) ;;
-    worker/daemon/keeper/*|worker/daemon/doors/*|worker/daemon/runenv/*|worker/daemon/harness/procgroup/*|worker/daemon/editor/*|worker/daemon/settings/*|worker/daemon/update/*|shared/common/toolsock/*)
+    worker/daemon/keeper/*|worker/daemon/desktops/*|worker/daemon/doors/*|worker/daemon/runenv/*|worker/daemon/harness/procgroup/*|worker/daemon/editor/*|worker/daemon/settings/*|worker/daemon/update/*|shared/common/toolsock/*)
       row="go e2e-go e2e-web keeper" ;;
     shared/*|project/*|broker/*|worker/daemon/*) row="go e2e-go e2e-web" ;;
     deploy/*|compose.yaml|.env.example) row="go ts e2e-go e2e-web" ;;

@@ -13,7 +13,7 @@ func (s *Server) bucket(ctx context.Context, method string, a *in) (any, error) 
 	}
 	host := Host(ctx)
 	if host == "" {
-		return nil, wire.Errf("forbidden", "the projects' assets are written only for a computer that holds the project")
+		return nil, wire.Errf("forbidden", "the projects' assets are written only for a machine that holds the project")
 	}
 	switch method {
 	case "bucket.promote":

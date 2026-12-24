@@ -47,7 +47,7 @@ jobs:
         working-directory: shared
       # The rest too when something failed, and what was skipped: a system that nobody has at hand says all that is wrong
       # with it at once.
-      - run: go test -count=1 -timeout 15m -v ./keeper/... ./doors ./runenv ./harness/procgroup ./editor ./settings ./update
+      - run: go test -count=1 -timeout 15m -v ./keeper/... ./desktops/... ./doors ./runenv ./harness/procgroup ./editor ./settings ./update
         if: ${{ !cancelled() }}
         working-directory: worker/daemon
       - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon

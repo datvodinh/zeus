@@ -1,9 +1,8 @@
+import { Row, Rows } from "@app/ui";
 import { groupTrees, type Tree } from "./trees.ts";
 
-const turn = (t: Tree) => (t.active ? "agent working" : t.finished ? "finished" : "idle");
+const turn = (t: Tree) => (t.active ? "at work" : t.finished ? "finished" : "idle");
 
-/** The agents' trees: this computer's first, then other computers' greyed out with their names; finished threads
- * behind Show Finished. Choosing one here focuses it; choosing one elsewhere opens the editor on its computer. */
 export function TreesPanel({
   trees,
   machine,
@@ -25,47 +24,44 @@ export function TreesPanel({
 }) {
   const g = groupTrees(trees, machine, showFinished);
   return (
-    <aside className="edpanel" data-testid="trees-panel">
-      <div className="edpanel-head">
-        <b>Agent Trees</b>
-        <span className="l2">Pick one to focus it; the rest stay in the editor</span>
-      </div>
-      <div className="edtrees">
-        <div className="edgroup">On {machineName}</div>
-        {g.here.map((t) => (
-          <button
-            type="button"
-            key={t.thread}
-            className={t.thread === focus ? "edtree on" : "edtree"}
-            onClick={() => onFocus(t.thread)}
-            data-testid="tree"
-          >
-            <b>{t.title}</b>
-            <span className="l2">{[t.branch, turn(t)].filter(Boolean).join(" · ")}</span>
-          </button>
-        ))}
-        {g.elsewhere.length > 0 && <div className="edgroup">On Other Computers</div>}
-        {g.elsewhere.map((t) => (
-          <button
-            type="button"
-            key={t.thread}
-            className="edtree away"
-            onClick={() => onMachine(t.machine)}
-            data-testid="tree-away"
-          >
-            <span>{t.title}</span>
-            <span className="l2">On {t.machineName}</span>
-          </button>
-        ))}
+    <aside className="edit-side panel" data-testid="trees-panel">
+      <div className="scroll stack">
+        {g.here.length > 0 && (
+          <Rows head={`Agents’ trees on ${machineName}`}>
+            {g.here.map((t) => (
+              <Row
+                key={t.thread}
+                label={t.title}
+                sub={[t.branch, turn(t)].filter(Boolean).join(", ")}
+                on={t.thread === focus}
+                onClick={() => onFocus(t.thread)}
+                testId="tree"
+              />
+            ))}
+          </Rows>
+        )}
+        {g.elsewhere.length > 0 && (
+          <Rows head="On other machines">
+            {g.elsewhere.map((t) => (
+              <Row
+                key={t.thread}
+                label={t.title}
+                sub={t.machineName}
+                onClick={() => onMachine(t.machine)}
+                testId="tree-away"
+              />
+            ))}
+          </Rows>
+        )}
         {g.finished > 0 && (
-          <button
-            type="button"
-            className="edfinished"
-            onClick={() => onShowFinished(!showFinished)}
-            data-testid="show-finished"
-          >
-            {showFinished ? "Hide Finished" : `Show Finished (${g.finished})`}
-          </button>
+          <Rows>
+            <Row
+              label={showFinished ? "Hide Finished" : "Show Finished"}
+              value={showFinished ? undefined : g.finished}
+              onClick={() => onShowFinished(!showFinished)}
+              testId="show-finished"
+            />
+          </Rows>
         )}
       </div>
     </aside>

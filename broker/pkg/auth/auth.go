@@ -341,7 +341,9 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, err)
 		return
 	}
-	if err := a.startSession(w, r, u.id, "passkey"); err != nil {
+	if id, in := a.Check(r); in && id.UserID == u.id {
+		a.heard(r, u.id, ActKeyAdded, "passkey", "")
+	} else if err := a.startSession(w, r, u.id, "passkey"); err != nil {
 		httpErr(w, err)
 		return
 	}

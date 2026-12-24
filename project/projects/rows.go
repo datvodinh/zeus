@@ -2,7 +2,6 @@ package projects
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"slices"
 	"sort"
@@ -26,43 +25,28 @@ import (
 
 const Stream = "projects"
 
-// pickAvatar gives a new project the first look from its id's hash that no other project wears, on a fill from the
-// same hash; once all twelve looks are taken, the first look and fill no project has, else the hashed one.
-func (s *Service) pickAvatar(ctx context.Context, id string) string {
-	used, usedLook := map[string]bool{}, map[string]bool{}
+func (s *Service) pickLook(ctx context.Context, id string) string {
+	hats, colors, items := map[string]int{}, map[string]int{}, map[string]int{}
 	if rows, err := s.q.ProjectAvatars(ctx); err == nil {
 		for _, r := range rows {
-			used[r.Avatar] = true
-			usedLook[avatarLook(r.Avatar)] = true
-		}
-	}
-	var looks []string
-	for _, a := range projectAvatars {
-		if !slices.Contains(looks, avatarLook(a)) {
-			looks = append(looks, avatarLook(a))
+			parts := append(strings.Split(readLook(r.Avatar), "."), "", "")
+			hats[parts[0]]++
+			colors[parts[1]]++
+			items[parts[2]]++
 		}
 	}
 	h := fnv32(id)
-	start, fill := int(h%uint32(len(looks))), int(h/uint32(len(looks))%uint32(len(projectAvatars)/len(looks)))+1
-	for i := range looks {
-		if l := looks[(start+i)%len(looks)]; !usedLook[l] {
-			return fmt.Sprintf("%s-%d", l, fill)
-		}
-	}
-	for i := range projectAvatars {
-		if k := projectAvatars[(start+i)%len(projectAvatars)]; !used[k] {
-			return k
-		}
-	}
-	return projectAvatars[start]
+	return strings.Join([]string{fewest(autoHats, hats, h), fewest(lookColors, colors, h>>8), fewest(lookItems, items, h>>16)}, ".")
 }
 
-// avatarLook is the mascot's look without its fill: "glasses-2" is "glasses".
-func avatarLook(a string) string {
-	if i := strings.LastIndex(a, "-"); i > 0 {
-		return a[:i]
+func fewest(keys []string, had map[string]int, start uint32) string {
+	best := keys[start%uint32(len(keys))]
+	for i := range keys {
+		if k := keys[(start+uint32(i))%uint32(len(keys))]; had[k] < had[best] {
+			best = k
+		}
 	}
-	return a
+	return best
 }
 
 func fnv32(s string) uint32 {
@@ -74,11 +58,24 @@ func fnv32(s string) uint32 {
 	return h
 }
 
-func checkAvatar(a string) error {
-	if a != "" && !slices.Contains(projectAvatars, a) {
-		return bad("unknown project avatar %s", a)
+func readLook(a string) string {
+	if now, ok := oldLooks[a]; ok {
+		return now
 	}
-	return nil
+	return a
+}
+
+func checkLook(a string) (string, error) {
+	a = readLook(a)
+	if a == "" {
+		return "", nil
+	}
+	parts := strings.Split(a, ".")
+	known := (len(parts) == 2 || len(parts) == 3) && slices.Contains(lookHats, parts[0]) && slices.Contains(lookColors, parts[1])
+	if !known || len(parts) == 3 && !slices.Contains(lookItems, parts[2]) {
+		return "", bad("unknown project look %s", a)
+	}
+	return a, nil
 }
 
 // projectRow is the whole row of one project, as project.list and project.changed send it.
@@ -118,7 +115,7 @@ func projectPB(p store.Project, needsYou int32) *pb.Project {
 	out := &pb.Project{
 		Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
 		Machines: p.Machines, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
-		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived, CoordinatorMachine: p.CoordinatorMachine,
+		Avatar: readLook(p.Avatar), Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived, CoordinatorMachine: p.CoordinatorMachine,
 		CoordinatorStandby: p.CoordinatorStandby, StandbyFor: p.StandbyFor, Repository: p.Repository,
 	}
 	if p.Repository != "" {
@@ -127,10 +124,9 @@ func projectPB(p store.Project, needsYou int32) *pb.Project {
 	return out
 }
 
-// lastMessage is the latest post in the project chat as a plain preview: a message (streamed pieces put back
-// together) or a question that was asked there.
+// lastMessage is the latest message in the project chat as a plain preview, its streamed pieces put back together.
 func (s *Service) lastMessage(ctx context.Context, project string) *pb.LastMessage {
-	evs, err := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message", "question.asked"}, 200)
+	evs, err := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 200)
 	if err != nil || len(evs) == 0 {
 		return nil
 	}
@@ -141,17 +137,6 @@ func (s *Service) lastMessage(ctx context.Context, project string) *pb.LastMessa
 		return nil
 	}
 	last := evs[len(evs)-1]
-	if q := last.GetQuestion(); q != nil {
-		from := "thread"
-		if q.From == "coordinator" {
-			from = "coordinator"
-		}
-		text := q.Text
-		if len(q.Items) > 0 {
-			text = q.Items[0].Prompt
-		}
-		return &pb.LastMessage{Text: preview(text, 0), From: from, Thread: q.Thread, ThreadTitle: q.ThreadTitle, AtMs: last.TsMs}
-	}
 	first := last.GetChatMessage()
 	if first == nil {
 		return nil

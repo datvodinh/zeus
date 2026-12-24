@@ -3,46 +3,79 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// The editor a worker offers. On is a terminal there, so it confirms with your passkey; off asks nothing.
 struct EditorRow: View {
+    private enum Help: String, Identifiable {
+        case install, server
+
+        var id: String { rawValue }
+    }
+
     let machine: Protocol_V1_Machine
-    let set: (Protocol_V1_MachineSettings) async -> Void
-    @State private var license = false
+    let set: (Protocol_V1_MachineSettings) -> Void
+    @State private var asking: SheetKey?
+    @State private var help: Help?
 
     var body: some View {
+        VStack(spacing: 0) { row }
+            .sheet(item: $help) { help in
+                switch help {
+                case .install: InstallEditorSheet(machine: machine.name, windows: machine.os == "windows")
+                case .server: ServerEditorSheet()
+                }
+            }
+            .sheet(item: $asking) { name in
+                PasskeySheet(title: machine.name, question: "Turn on the editor?", id: "editor-on", change: machine.changing(.with { $0.editor = name.id })) {
+                    if name.id == "vscode" { Lead("You accept Microsoft\u{2019}s license for the VS Code server.") }
+                }
+            }
+    }
+
+    @ViewBuilder private var row: some View {
         let s = machine.settings
         let applied = s.applied.hasEditor ? s.applied.editor : "off"
         let chosen = s.chosen.hasEditor ? s.chosen.editor : nil
         let row = machine.standing(.editor, chosen: chosen, applied: applied)
         let now = chosen ?? applied
-        if let missing = missing(row, now) {
-            Cell("Editor", value: missing).accessibilityIdentifier("setting-editor")
+        if row.isYours, !s.editorAddress {
+            Cell("Editor", value: "Not set up on the server", chevron: true) { help = .server }.accessibilityIdentifier("setting-editor")
+        } else if row.isYours, s.editors.isEmpty, now == "off" {
+            Cell("Editor", value: "Not installed", chevron: true) { help = .install }.accessibilityIdentifier("setting-editor")
         } else {
-            SettingCell(label: "Editor", standing: row, value: WorkerSetting.editorName(applied), id: "setting-editor") {
-                SettingPicker(
-                    label: "Editor", now: now,
-                    options: WorkerSetting.editorNames(found: s.editors, now: now).map { ($0, WorkerSetting.editorName($0)) },
-                    id: "setting-editor-pick"
-                ) { name in
-                    if name == "vscode" { license = true } else { choose(name) }
-                }
-            }
-            .confirmationDialog("Turn on the editor on \(machine.name)?", isPresented: $license, titleVisibility: .visible) {
-                Button("Turn On") { choose("vscode") }
-            } message: {
-                Text("You accept Microsoft's license for the VS Code server.")
+            let names = WorkerSetting.editorNames(found: s.editors, now: now)
+            SettingPick(
+                label: "Editor", row: row, value: WorkerSetting.editorName(applied), now: now,
+                options: names.map { ($0, WorkerSetting.editorName($0)) }, id: "setting-editor", off: Set(names.dropFirst()).subtracting(s.editors)
+            ) { name in
+                if name == "off" { set(.with { $0.editor = name }) } else { asking = SheetKey(id: name) }
             }
         }
     }
+}
 
-    private func choose(_ name: String) {
-        Task { await set(.with { $0.editor = name }) }
+private struct InstallEditorSheet: View {
+    let machine: String
+    let windows: Bool
+
+    var body: some View {
+        SheetPage("Install an Editor", width: 460) {
+            Lead("Run this on \(machine). It shows here within the hour.")
+            CommandBox(text: windows ? "winget install Microsoft.VisualStudioCode" : "curl -fsSL https://code-server.dev/install.sh | sh", copies: true)
+            Lead(windows ? "Then sign out of Windows and in again, so the machine finds it." : "VS Code and OpenVSCode Server work too.")
+        }
+        .region("editor-install")
     }
+}
 
-    /// Why there is nothing to choose; nil when there is.
-    private func missing(_ row: WorkerSetting.Standing, _ now: String) -> String? {
-        if row == .local || row == .locked { return nil }
-        if !machine.settings.editorAddress { return "Not set up on the server" }
-        return machine.settings.editors.isEmpty && now == "off" ? "Not installed" : nil
+private struct ServerEditorSheet: View {
+    @Environment(Client.self) private var client
+
+    var body: some View {
+        SheetPage("Editors on the Server", width: 460) {
+            Lead("Point a second host name at the server and name it in the server\u{2019}s .env.")
+            CommandBox(text: "EDITOR_HOST=editor.\(client.base.host() ?? "")", copies: true)
+            Lead("Then restart it.")
+            CommandBox(text: "mise run up", copies: true)
+        }
+        .region("editor-server")
     }
 }

@@ -1,0 +1,85 @@
+.palbox {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+}
+.palbox > .dim {
+  z-index: 0;
+}
+.palette {
+  position: absolute;
+  left: 50%;
+  top: min(108px, 12vh);
+  z-index: 1;
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100% - min(108px, 12vh) - 24px);
+  margin-left: calc(min(620px, 100vw - 32px) / -2);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 26px;
+  background: var(--glass-menu);
+  box-shadow: var(--above);
+  transform-origin: 50% 0;
+  animation: palette-in var(--settle);
+}
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-8px);
+  }
+}
+.palette.leaving {
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity 0.14s ease-out,
+    transform 0.14s ease-out;
+}
+.palette .pal-in {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 18px;
+  line-height: 24px;
+}
+.palette .pal-in > .i {
+  color: var(--t2);
+}
+.palette .pal-in input {
+  flex: 1;
+  min-width: 0;
+}
+.palette .hits {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.lrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--r-row);
+  text-align: left;
+}
+.palette .lrow {
+  height: 36px;
+  padding: 0 14px 0 10px;
+  border-radius: 18px;
+}
+.palette .lrow > .face {
+  --s: 24px;
+  margin: 0 2px;
+}
+.lrow .one .t2 {
+  margin-left: 8px;
+}
+.nohits {
+  padding: 14px 18px 18px;
+  color: var(--t2);
+}

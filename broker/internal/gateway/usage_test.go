@@ -64,6 +64,21 @@ func TestAddUsageFoldsWhatEachPlaceSaw(t *testing.T) {
 	}
 }
 
+func TestAddUsageFoldsEachWindowOnItsOwn(t *testing.T) {
+	t.Parallel()
+	const at = int64(1_700_000_000_000)
+	window := func(name string, used float64, resets int64) *pb.UsageWindow {
+		return &pb.UsageWindow{Name: name, Utilization: used, ResetsMs: resets}
+	}
+	all := usages(&pb.Usage{Login: "claude", Windows: []*pb.UsageWindow{window("session", 0.4, at)}})
+	addUsage(all, usages(&pb.Usage{Login: "claude", Windows: []*pb.UsageWindow{window("session", 0.6, at), window("week", 0.2, at)}}))
+	addUsage(all, usages(&pb.Usage{Login: "claude", Windows: []*pb.UsageWindow{window("session", 0.5, at), window("week", 0.1, at+time.Hour.Milliseconds())}}))
+	want := &pb.Usage{Login: "claude", Windows: []*pb.UsageWindow{window("session", 0.6, at), window("week", 0.1, at+time.Hour.Milliseconds())}}
+	if got := all.GetUsages().Usages; len(got) != 1 || !proto.Equal(got[0], want) {
+		t.Errorf("usages = %v\nwant     [%v]", got, want)
+	}
+}
+
 func TestAddUsageWithNothingToFold(t *testing.T) {
 	t.Parallel()
 	notUsage := &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}

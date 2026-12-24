@@ -264,7 +264,7 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	}
 	// Checked before the card is decided, so a refused approval stays pending and the apps can step up and send again.
 	if ap.Action == "pair" && status == "allowed" && !s.host.SteppedUp(ctx, who) {
-		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new computer", Reason: "passkey"}
+		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new machine", Reason: "passkey"}
 	}
 	row, err = s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: res.Id, Status: status, DecidedBy: pgval.PText(who.UserID)})
 	if err != nil {
@@ -363,7 +363,7 @@ func (s *Service) Expire(ctx context.Context) {
 func (s *Service) RequestPair(ctx context.Context, m store.Machine) {
 	ap := &pb.Approval{
 		Id: ids.New("ap"), Machine: m.ID, Action: "pair", Detail: m.Name + " (" + m.Os + ", " + m.Role + ")",
-		Risk: "medium", Why: "A new computer asked to join with a setup code", Status: "pending", Count: 1,
+		Risk: "medium", Why: "A new machine asked to join with a setup code", Status: "pending", Count: 1,
 		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(15 * time.Minute).UnixMilli(),
 		Fingerprint: common.MachineFingerprint(m.PublicKey),
 	}

@@ -138,7 +138,7 @@ func (s *story) stands() map[string]func() {
 		"no computer is there": func() {
 			for _, c := range s.cs {
 				c.away()
-				s.w.side.MachineLost(s.w.ctx, c.id, "the computer went offline")
+				s.w.side.MachineLost(s.w.ctx, c.id, "the machine went offline")
 			}
 		},
 	}

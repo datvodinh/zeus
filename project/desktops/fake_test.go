@@ -64,7 +64,7 @@ func (h *fakeHost) Run(_ context.Context, id string) (store.Run, store.Thread, e
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.away {
-		return store.Run{}, store.Thread{}, wire.Errf("unavailable", "the project's computer is offline")
+		return store.Run{}, store.Thread{}, wire.Errf("unavailable", "the project's machine is offline")
 	}
 	h.away, h.leaves = h.leaves, false
 	r, ok := h.runs[id]

@@ -14,9 +14,9 @@ export function SlideCard({ s, v }: { s: SlideVm; v: Version }) {
   ) : null;
   const words = !!s.text || s.points.length > 0;
   const cover = !visual && !words && s.columns.length === 0;
-  const kind = cover ? "cover" : visual && words ? "split" : "stack";
+  const form = cover ? "cover" : visual && words ? "split" : "stack";
   return (
-    <div className={`kslide ${kind}`} data-testid="slide">
+    <div className="kslide" data-form={form} data-testid="slide">
       <div className="kslin">
         {s.eyebrow && <small className="ksley">{s.eyebrow}</small>}
         <div className="kslmain">

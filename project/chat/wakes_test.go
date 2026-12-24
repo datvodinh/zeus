@@ -91,7 +91,7 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 		{"a limit", "chat.message", 1, 0, ending{outcome: "limit", resets: 5_000_000}, "queued", 5_000_000, "codex b instead, limit"},
 		{"a limit, with nobody left", "thread.idle", 1, 1, ending{outcome: "limit"}, "failed", 0, "The coordinator can't answer right now: every host is at its limit"},
 		{"no sign-in", "chat.message", 1, 0, ending{outcome: "no_login"}, "queued", 1_000_000 + hour, "codex b instead, no_login of a"},
-		{"no sign-in, with nobody left", "chat.message", 1, 1, ending{outcome: "no_login"}, "failed", 0, "The coordinator can't answer right now: no worker is signed in for its model"},
+		{"no sign-in, with nobody left", "chat.message", 1, 1, ending{outcome: "no_login"}, "failed", 0, "The coordinator can't answer right now: no machine is signed in for its model"},
 	} {
 		w := &store.Wake{ID: "wk_1", ProjectID: "p1", Kind: c.kind, Attempts: c.tries}
 		v := judge(w, &store.CoordinatorState{HostIndex: c.at}, hosts, &c.e, now)

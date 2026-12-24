@@ -122,6 +122,10 @@ run = "node tools/verify/github.mjs"
 description = "Release what is on main since the last version: tests it here, checks the Mac and Windows runs, then starts release.yml (--check starts nothing)"
 run = "node tools/release/start.mjs"
 
+[tasks.testflight]
+description = "Upload a released version's iPhone app to TestFlight, only when the owner says so (the newest version, or the one named; --check starts nothing)"
+run = "node tools/release/testflight.mjs"
+
 [tasks.structure]
 description = "Structure rules: file and folder size, no stub packages, generated code named as generated (docs/engineering/structure.md)"
 run = "node tools/structure/check.mjs"
@@ -160,7 +164,7 @@ run = "git config core.hooksPath .githooks"
 
 [vars]
 # Every path `mise run gen` writes, on Linux as on a Mac. The Swift wire types are compared on the Mac (apple.yml).
-generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
+generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/pwa/app/src/components/glass/places.gen.ts apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Mochi/Places.gen.swift apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date or was never committed"

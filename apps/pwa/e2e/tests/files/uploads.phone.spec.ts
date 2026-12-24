@@ -1,4 +1,4 @@
-// Uploads at phone width: Add File, the Overview's plus on Files, and the composer's plus with a picture.
+// Uploads at phone width: the plus of a project's Files, and the message box's plus with a picture.
 import { expect, test } from "../../support/stack.ts";
 
 const png = Buffer.from(
@@ -6,32 +6,31 @@ const png = Buffer.from(
   "base64",
 );
 
-test("Add File and the composer's Upload File upload at once; the picture goes with the message", async ({
+test("Add a File and the message box's Upload a File upload at once; the picture goes with the message", async ({
   app,
   broker,
 }) => {
   const p = await broker.project("Billing web");
   await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("open-threads").click();
-  await app.getByTestId("overview-files").click();
-  await expect(app.getByTestId("title")).toHaveText("Overview");
-  await expect(app.getByTestId("files-root")).toBeVisible();
+  await app.getByTestId("open-threads").tap();
+  await app.getByTestId("overview-files").tap();
+  await expect(app.getByTestId("overview").getByTestId("title")).toHaveText("Billing web");
   const chooser = app.waitForEvent("filechooser");
-  await app.getByTestId("add-file").click();
+  await app.getByTestId("add-file").tap();
   await (await chooser).setFiles([{ name: "brief.txt", mimeType: "text/plain", buffer: Buffer.from("hi") }]);
-  await expect(app.getByTestId("files-root").locator(".fgrp").first()).toContainText("brief.txt");
+  await expect(app.getByTestId("files-list").getByTestId("file-row").first()).toContainText("brief.txt");
 
   await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("composer-plus").click();
+  await app.getByTestId("composer-plus").tap();
   const pick = app.waitForEvent("filechooser");
-  await app.getByTestId("attach-upload").click();
+  await app.getByTestId("attach-upload").tap();
   await (await pick).setFiles([{ name: "shot.png", mimeType: "image/png", buffer: png }]);
   await expect(app.getByTestId("tray-item")).toBeVisible();
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("See the shot");
   await box.press("Enter");
   await expect(app.getByTestId("sent-image")).toBeVisible({ timeout: 30_000 });
-  await app.getByTestId("sent-image").click();
+  await app.getByTestId("sent-image").tap();
   await expect(app.getByTestId("file-viewer").getByTestId("file-image")).toBeVisible();
-  await expect(app.getByTestId("file-ask")).toBeVisible();
+  await expect(app.getByTestId("file-viewer").getByRole("textbox", { name: "Ask about it" })).toBeVisible();
 });

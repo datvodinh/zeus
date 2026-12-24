@@ -1,7 +1,7 @@
 import XCTest
 
-/// iPhone: Projects ends with Archived and its count; the Archived list unarchives a project, and deletes one for
-/// good once Face ID (the device key) confirms. The deleted project leaves every list with a toast.
+/// iPhone: Projects ends with Archived and its count; the Archived list brings a project back, and deletes one for good
+/// once Face ID (the device key) confirms.
 final class ArchivedProjectsTests: AppCase {
     func testArchivedListUnarchivesAndDeletesWithFaceID() async throws {
         try XCTSkipIf(wide)
@@ -14,7 +14,7 @@ final class ArchivedProjectsTests: AppCase {
 
         let entry = el("archived-entry")
         see(entry)
-        XCTAssertTrue(entry.label.contains("2"), "the Archived row counts two: \(entry.label)")
+        XCTAssertTrue(entry.label.contains("2"), "Archived counts two: \(entry.label)")
         entry.tap()
         let rows = all("archived-row")
         try await eventually("the list has both archived projects") { rows.count == 2 }
@@ -24,15 +24,15 @@ final class ArchivedProjectsTests: AppCase {
         try await eventually("Old landing is back in Projects") { try await broker.projectNames().contains("Old landing") }
         try await eventually("one archived project is left") { rows.count == 1 }
 
-        try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
+        try await deviceKey()
         rows.firstMatch.press(forDuration: 1.2)
         tap("hold-delete-project")
-        see(el("delete-title"))
-        XCTAssertEqual(el("delete-title").label, "Delete Test project?")
-        see(text("The repository"))
+        see(el("delete-sheet"))
+        see(text("Delete Test project?"))
+        see(text("on GitHub is not touched"))
         tap("delete-confirm")
         try await eventually("the project is gone from the broker") { try await self.archivedIDs().contains(gone) == false }
-        see(text("Test project was deleted"))
+        self.gone(el("delete-sheet"))
         let left = try await broker.projectList()
         XCTAssertFalse(left.contains { $0["id"] as? String == gone })
     }

@@ -66,7 +66,7 @@ var oldKinds = []string{"env_var", "secret", "ssh_key", "login"}
 func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
 	switch {
 	case slices.Contains(modelKinds, c.Kind):
-		return bad("A model key or sign-in is set on the worker, not stored here")
+		return bad("A model key or sign-in is set on the machine, not stored here")
 	case slices.Contains(oldKinds, c.Kind):
 		return bad("Add it as a connection: what it is for, and its value under the variable a run gets it as")
 	case !slices.Contains(Kinds, c.Kind):

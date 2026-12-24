@@ -131,7 +131,7 @@ git, storage, secrets, sandboxes).
 | Agent | Agent | What works on one thread. When its model, harness or worker changes, another goes on from all that was said and done ([agents/agents.md](agents/agents.md#agents)) | With its thread |
 | Run | Both | An agent's stay on one worker, over as many processes as it takes. At most one live a thread | Until the agent rests, moves or ends |
 | Worker | Infra | A paired server or desktop that stays on, running the daemon, with a role: `computer`, `code`, `capability` or `coordinator` | Until you remove it |
-| Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in Settings today | Configuration |
+| Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in the apps today | Configuration |
 | Inbox | Both | Everything that needs you, from every project | Always |
 
 ## What reaches you

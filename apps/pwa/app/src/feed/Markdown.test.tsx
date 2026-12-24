@@ -104,7 +104,6 @@ describe("names", () => {
     show("Started [x](thread:t1) for **you**", at);
     const tag = screen.getByTestId("thread-tag");
     expect(tag.textContent).toBe("Fix currency");
-    expect(tag.querySelector(".tic")?.getAttribute("data-look")).toBe("needs");
     expect(screen.getByText("you").tagName).toBe("STRONG");
     await userEvent.click(tag);
     expect(location.pathname).toBe("/t/t1");

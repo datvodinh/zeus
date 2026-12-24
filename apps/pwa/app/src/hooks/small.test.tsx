@@ -3,12 +3,12 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeClient } from "../test/fakeClient.ts";
 import { project, wrapper } from "../test/render.tsx";
 import { chatView, threadVm } from "../test/vm.ts";
+import { usePlace } from "./page/usePlace.ts";
+import { usePress } from "./page/usePress.ts";
+import { useWide } from "./page/useWide.ts";
 import { useBackups } from "./useBackups.ts";
 import { useNow } from "./useNow.ts";
-import { usePlace } from "./usePlace.ts";
-import { usePress } from "./usePress.ts";
-import { useAllThreads, useWorkingThreads } from "./useProjects.ts";
-import { useWide } from "./useWide.ts";
+import { useAllThreads } from "./useProjects.ts";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -68,11 +68,8 @@ describe("useProjects", () => {
     );
     client.chats.set("p2", chatView({ project: "p2", threads: [threadVm({ id: "c", project: "p2" })] }));
     const { Wrap } = wrapper({ client, projects: [project(), project({ id: "p2", name: "Two" })] });
-    const { result } = renderHook(() => ({ all: useAllThreads(), working: useWorkingThreads() }), {
-      wrapper: Wrap,
-    });
-    expect(result.current.all.map((t) => t.id)).toEqual(["a", "b", "c"]);
-    expect(result.current.working.map((t) => t.id)).toEqual(["a", "c"]);
+    const { result } = renderHook(() => useAllThreads(), { wrapper: Wrap });
+    expect(result.current.map((t) => t.id)).toEqual(["a", "b", "c"]);
     expect([...client.watched.keys()]).toEqual(["chat:p1", "chat:p2"]);
   });
 });

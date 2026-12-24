@@ -49169,6 +49169,9 @@ impl serde::Serialize for Usage {
         if self.spend_cap_usd != 0. {
             len += 1;
         }
+        if !self.windows.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Usage", len)?;
         if !self.login.is_empty() {
             struct_ser.serialize_field("login", &self.login)?;
@@ -49202,6 +49205,9 @@ impl serde::Serialize for Usage {
         if self.spend_cap_usd != 0. {
             struct_ser.serialize_field("spendCapUsd", &self.spend_cap_usd)?;
         }
+        if !self.windows.is_empty() {
+            struct_ser.serialize_field("windows", &self.windows)?;
+        }
         struct_ser.end()
     }
 }
@@ -49226,6 +49232,7 @@ impl<'de> serde::Deserialize<'de> for Usage {
             "spendTodayUsd",
             "spend_cap_usd",
             "spendCapUsd",
+            "windows",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -49240,6 +49247,7 @@ impl<'de> serde::Deserialize<'de> for Usage {
             MaxParallel,
             SpendTodayUsd,
             SpendCapUsd,
+            Windows,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -49271,6 +49279,7 @@ impl<'de> serde::Deserialize<'de> for Usage {
                             "maxParallel" | "max_parallel" => Ok(GeneratedField::MaxParallel),
                             "spendTodayUsd" | "spend_today_usd" => Ok(GeneratedField::SpendTodayUsd),
                             "spendCapUsd" | "spend_cap_usd" => Ok(GeneratedField::SpendCapUsd),
+                            "windows" => Ok(GeneratedField::Windows),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -49300,6 +49309,7 @@ impl<'de> serde::Deserialize<'de> for Usage {
                 let mut max_parallel__ = None;
                 let mut spend_today_usd__ = None;
                 let mut spend_cap_usd__ = None;
+                let mut windows__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Login => {
@@ -49374,6 +49384,12 @@ impl<'de> serde::Deserialize<'de> for Usage {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Windows => {
+                            if windows__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("windows"));
+                            }
+                            windows__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Usage {
@@ -49387,6 +49403,7 @@ impl<'de> serde::Deserialize<'de> for Usage {
                     max_parallel: max_parallel__.unwrap_or_default(),
                     spend_today_usd: spend_today_usd__.unwrap_or_default(),
                     spend_cap_usd: spend_cap_usd__.unwrap_or_default(),
+                    windows: windows__.unwrap_or_default(),
                 })
             }
         }
@@ -49661,6 +49678,138 @@ impl<'de> serde::Deserialize<'de> for UsageUpdated {
             }
         }
         deserializer.deserialize_struct("protocol.v1.UsageUpdated", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for UsageWindow {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.name.is_empty() {
+            len += 1;
+        }
+        if self.utilization != 0. {
+            len += 1;
+        }
+        if self.resets_ms != 0 {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.UsageWindow", len)?;
+        if !self.name.is_empty() {
+            struct_ser.serialize_field("name", &self.name)?;
+        }
+        if self.utilization != 0. {
+            struct_ser.serialize_field("utilization", &self.utilization)?;
+        }
+        if self.resets_ms != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("resetsMs", ToString::to_string(&self.resets_ms).as_str())?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for UsageWindow {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "name",
+            "utilization",
+            "resets_ms",
+            "resetsMs",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Name,
+            Utilization,
+            ResetsMs,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "name" => Ok(GeneratedField::Name),
+                            "utilization" => Ok(GeneratedField::Utilization),
+                            "resetsMs" | "resets_ms" => Ok(GeneratedField::ResetsMs),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = UsageWindow;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.UsageWindow")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<UsageWindow, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut name__ = None;
+                let mut utilization__ = None;
+                let mut resets_ms__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Utilization => {
+                            if utilization__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("utilization"));
+                            }
+                            utilization__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::ResetsMs => {
+                            if resets_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("resetsMs"));
+                            }
+                            resets_ms__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                    }
+                }
+                Ok(UsageWindow {
+                    name: name__.unwrap_or_default(),
+                    utilization: utilization__.unwrap_or_default(),
+                    resets_ms: resets_ms__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.UsageWindow", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for Usages {

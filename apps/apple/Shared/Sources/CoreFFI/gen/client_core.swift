@@ -5049,10 +5049,11 @@ public struct UsageVm: Equatable, Hashable {
     public var maxParallel: Int32
     public var spendTodayUsd: Double
     public var spendCapUsd: Double
+    public var windows: [UsageWindowVm]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(login: String, provider: String, utilization: Double, window: String, resetsMs: Int64, status: String, running: Int32, maxParallel: Int32, spendTodayUsd: Double, spendCapUsd: Double) {
+    public init(login: String, provider: String, utilization: Double, window: String, resetsMs: Int64, status: String, running: Int32, maxParallel: Int32, spendTodayUsd: Double, spendCapUsd: Double, windows: [UsageWindowVm]) {
         self.login = login
         self.provider = provider
         self.utilization = utilization
@@ -5063,6 +5064,7 @@ public struct UsageVm: Equatable, Hashable {
         self.maxParallel = maxParallel
         self.spendTodayUsd = spendTodayUsd
         self.spendCapUsd = spendCapUsd
+        self.windows = windows
     }
 
     
@@ -5090,7 +5092,8 @@ public struct FfiConverterTypeUsageVm: FfiConverterRustBuffer {
                 running: FfiConverterInt32.read(from: &buf), 
                 maxParallel: FfiConverterInt32.read(from: &buf), 
                 spendTodayUsd: FfiConverterDouble.read(from: &buf), 
-                spendCapUsd: FfiConverterDouble.read(from: &buf)
+                spendCapUsd: FfiConverterDouble.read(from: &buf), 
+                windows: FfiConverterSequenceTypeUsageWindowVm.read(from: &buf)
         )
     }
 
@@ -5105,6 +5108,7 @@ public struct FfiConverterTypeUsageVm: FfiConverterRustBuffer {
         FfiConverterInt32.write(value.maxParallel, into: &buf)
         FfiConverterDouble.write(value.spendTodayUsd, into: &buf)
         FfiConverterDouble.write(value.spendCapUsd, into: &buf)
+        FfiConverterSequenceTypeUsageWindowVm.write(value.windows, into: &buf)
     }
 }
 
@@ -5121,6 +5125,64 @@ public func FfiConverterTypeUsageVm_lift(_ buf: RustBuffer) throws -> UsageVm {
 #endif
 public func FfiConverterTypeUsageVm_lower(_ value: UsageVm) -> RustBuffer {
     return FfiConverterTypeUsageVm.lower(value)
+}
+
+
+public struct UsageWindowVm: Equatable, Hashable {
+    public var name: String
+    public var utilization: Double
+    public var resetsMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, utilization: Double, resetsMs: Int64) {
+        self.name = name
+        self.utilization = utilization
+        self.resetsMs = resetsMs
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension UsageWindowVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeUsageWindowVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UsageWindowVm {
+        return
+            try UsageWindowVm(
+                name: FfiConverterString.read(from: &buf), 
+                utilization: FfiConverterDouble.read(from: &buf), 
+                resetsMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: UsageWindowVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterDouble.write(value.utilization, into: &buf)
+        FfiConverterInt64.write(value.resetsMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUsageWindowVm_lift(_ buf: RustBuffer) throws -> UsageWindowVm {
+    return try FfiConverterTypeUsageWindowVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUsageWindowVm_lower(_ value: UsageWindowVm) -> RustBuffer {
+    return FfiConverterTypeUsageWindowVm.lower(value)
 }
 
 
@@ -6613,6 +6675,31 @@ fileprivate struct FfiConverterSequenceTypeUsageVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeUsageVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeUsageWindowVm: FfiConverterRustBuffer {
+    typealias SwiftType = [UsageWindowVm]
+
+    public static func write(_ value: [UsageWindowVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeUsageWindowVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UsageWindowVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [UsageWindowVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeUsageWindowVm.read(from: &buf))
         }
         return seq
     }

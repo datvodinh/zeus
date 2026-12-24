@@ -3,94 +3,148 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Server</title>
-    <!-- The Apple apps' Server page (SignIn.swift, BrokerScreen); the colors are design/tokens.json's native ones. -->
+    <title>Broker</title>
+    <!-- The look of the web app's welcome page (features/onboarding); the colors are design/tokens.json's native ones. -->
     <style>
       :root {
         color-scheme: dark light;
-        --bg: #161618;
-        --bg2: #232326;
-        --l1: #f5f5f7;
-        --l2: rgba(235, 235, 245, 0.62);
-        --red: #ff453a;
-        --pill: #f5f5f7;
-        --on-pill: #0a0a0b;
+        --page: #000000;
+        --card: #1a1a1c;
+        --t1: #f5f5f7;
+        --t2: #ebebf5b2;
+        --t3: #ebebf58f;
+        --red: #ff5b50;
+        --you: #fafafa;
+        --on-you: #0a0a0b;
+        --dimmer: 0.88;
       }
       @media (prefers-color-scheme: light) {
         :root {
-          --bg: #ffffff;
-          --bg2: #f5f5f7;
-          --l1: #111113;
-          --l2: rgba(60, 60, 67, 0.9);
+          --page: #f3f3f5;
+          --card: #ffffff;
+          --t1: #111113;
+          --t2: #3c3c43e0;
+          --t3: #3c3c43c2;
           --red: #d70015;
-          --pill: #111113;
-          --on-pill: #ffffff;
+          --you: #111113;
+          --on-you: #ffffff;
+          --dimmer: 1.6;
         }
       }
       html,
       body {
         margin: 0;
         height: 100%;
-        background: var(--bg);
-        color: var(--l1);
-        font: 17px/1.3 -apple-system, "Segoe UI", system-ui, sans-serif;
+        background: var(--page);
+        color: var(--t1);
+        font:
+          13px/18px -apple-system,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
       form {
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
-        gap: 16px;
-        max-width: 420px;
-        height: 100%;
-        margin: 0 auto;
-        padding: 72px 20px 32px;
+        align-items: center;
+        justify-content: center;
+        min-height: 100%;
+        padding: 40px 24px;
+        text-align: center;
+        animation: come 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      @keyframes come {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        form {
+          animation: none;
+        }
+      }
+      img {
+        display: block;
+        width: 313px;
+        height: 313px;
+        margin: -57px 0 8px;
+        pointer-events: none;
       }
       h1 {
-        margin: 0 0 8px;
-        font-size: 28px;
-        text-align: center;
+        margin: 0;
+        font-size: 22px;
+        line-height: 28px;
+        font-weight: 700;
+      }
+      p {
+        max-width: 300px;
+        margin: 6px 0 0;
+        color: var(--t2);
+        font-size: 15px;
+        line-height: 22px;
       }
       input {
         box-sizing: border-box;
-        width: 100%;
-        min-height: 52px;
+        width: 320px;
+        height: 40px;
+        margin-top: 24px;
         padding: 0 16px;
         border: 0;
-        border-radius: 12px;
-        background: var(--bg2);
-        color: var(--l1);
+        border-radius: 14px;
+        outline: 0;
+        background: var(--card);
+        color: var(--t1);
         font: inherit;
+        font-size: 15px;
+        text-align: center;
+      }
+      input::placeholder {
+        color: var(--t3);
       }
       #error {
-        margin: 0 16px;
+        margin-top: 10px;
         color: var(--red);
         font-size: 13px;
+        line-height: 18px;
       }
       #error:empty {
         display: none;
       }
       button {
-        margin-top: auto;
-        min-height: 50px;
+        width: 264px;
+        height: 40px;
+        margin-top: 16px;
         border: 0;
-        border-radius: 25px;
-        background: var(--pill);
-        color: var(--on-pill);
-        font: 600 17px/1 inherit;
-        cursor: pointer;
+        border-radius: 20px;
+        background: var(--you);
+        color: var(--on-you);
+        font: inherit;
+        font-weight: 600;
+        cursor: default;
+      }
+      button:hover:not(:disabled),
+      button:focus-visible {
+        filter: brightness(var(--dimmer));
       }
       button:disabled {
         opacity: 0.4;
-        cursor: default;
       }
     </style>
   </head>
   <body>
     <form id="server">
-      <h1>Server</h1>
+      <picture>
+        <source srcset="glass-light.webp" media="(prefers-color-scheme: light)" />
+        <img src="glass-dark.webp" alt="" />
+      </picture>
+      <h1>Where is your broker?</h1>
+      <p>The address of the server it runs on.</p>
       <input
         id="url"
-        aria-label="https://"
+        aria-label="Broker address"
         placeholder="https://"
         autocomplete="url"
         autocapitalize="off"
