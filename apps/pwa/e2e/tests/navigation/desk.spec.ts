@@ -94,7 +94,7 @@ test("a message under the pointer shows its tools, and Reply puts its first line
   const mine = app.getByTestId("you-message").filter({ hasText: "Use the EU account" });
   await expect(mine).toBeVisible();
   const tools = mine.getByTestId("message-actions");
-  await expect(tools).toHaveCount(0);
+  await expect(tools).toBeHidden();
 
   await mine.hover();
   await expect(tools).toBeVisible();

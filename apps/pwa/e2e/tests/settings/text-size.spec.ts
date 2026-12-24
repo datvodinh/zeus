@@ -5,6 +5,7 @@ test("Text size has five steps, applies live, survives a reload, and a right-cli
   broker,
 }) => {
   const p = await broker.project("Billing web");
+  await app.emulateMedia({ reducedMotion: "reduce" });
   await app.goto(`${broker.url}/settings/appearance`);
   const slider = app.getByTestId("text-size");
   await expect(slider).toHaveAttribute("max", "4");

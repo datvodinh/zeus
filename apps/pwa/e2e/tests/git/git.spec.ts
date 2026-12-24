@@ -180,6 +180,7 @@ test("a thread's work before it is a pull request, live and after its machine we
     .poll(
       async () => {
         await app.reload();
+        await expect(page.getByTestId("change-state")).not.toHaveText("");
         return page.getByTestId("change-state").textContent();
       },
       { timeout: 60_000, intervals: [2000] },

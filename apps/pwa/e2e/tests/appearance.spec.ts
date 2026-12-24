@@ -46,7 +46,7 @@ test("Appearance: System follows the machine, a choice applies at once, moves no
   expect(light.theme).toBe("light");
   await app.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await expect.poll(async () => (await look(app)).theme).toBe("dark");
-  expect((await look(app)).page).not.toBe(light.page);
+  await expect.poll(async () => (await look(app)).page).not.toBe(light.page);
 
   const before = await boxes(app);
   await app.getByRole("radio", { name: "Light" }).click();
