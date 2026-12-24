@@ -321,40 +321,95 @@ func TestSavesOnTheWayAreFew(t *testing.T) {
 	}
 }
 
-// None is made while the agent waits for a person, or after a line that the project side does not have.
-func TestASaveOnTheWayWaits(t *testing.T) {
+// silent has the project side not answer some requests until it is back.
+func (y *story) silent(to func(req *pb.Request) bool) (back func()) {
+	var is atomic.Bool
+	y.first(func(req *pb.Request) error {
+		if is.Load() || !to(req) {
+			return nil
+		}
+		return &wire.Error{Code: "unavailable", Message: "not now", Reason: "away"}
+	})
+	return func() { is.Store(true) }
+}
+
+// What was done before the agent asked a person is saved while it waits: the answer can come hours later.
+func TestAFolderIsSavedWhileAPersonIsAsked(t *testing.T) {
 	t.Parallel()
+	limits := quick
+	limits.Save = 100
+	y := newStory(t, newServer(t), limits, 1)
+	answer := y.silent(func(req *pb.Request) bool { return req.GetApprovalAsk() != nil })
+	y.say(message("i1", write("a"), step{Do: "step", Text: "yes it"}))
+	eventually(t, "saved", y.saved("a"))
+	answer()
+	y.settle()
+	y.end()
+}
+
+// One is made only after a line that the project side has.
+func TestASaveOnTheWayWaitsForItsLine(t *testing.T) {
+	t.Parallel()
+	limits := quick
+	limits.Save = 2
+	y := newStory(t, newServer(t), limits, 1)
+	back := y.silent(func(req *pb.Request) bool { return len(req.GetRunLines().GetLines()) > 0 })
+	y.say(message("i1", write("a"), y.wait("end")))
+	eventually(t, "written", y.says("wrote a"))
+	time.Sleep(100 * time.Millisecond)
+	if n := y.puts(); n > 0 {
+		t.Errorf("%d are sent", n)
+	}
+	back()
+	eventually(t, "saved", y.saved("a"))
+	y.goOn("end")
+	y.settle()
+	y.end()
+}
+
+// It takes a long turn: neither the time before the turn counts, nor that after the stay is over or without a daemon.
+func TestNoSaveOnTheWayInAShortTurn(t *testing.T) {
+	t.Parallel()
+	hourAgo := func(y *story) { y.at.inside(func(l *life) { l.mid.last = time.Now().Add(-time.Hour) }) }
 	for what, c := range map[string]struct {
-		last  step
-		waits func(req *pb.Request) bool
+		before, after func(t *testing.T, y *story)
+		sent          int
 	}{
-		"for a person":                   {step{Do: "step", Text: "yes it"}, func(req *pb.Request) bool { return req.GetApprovalAsk() != nil }},
-		"until it is known what is done": {write("b"), func(req *pb.Request) bool { return len(req.GetRunLines().GetLines()) > 0 }},
+		"the turn before was long ago": {before: func(t *testing.T, y *story) {
+			t.Helper()
+			y.say(message("i1", write("a")))
+			eventually(t, "saved", y.saved("a"))
+			hourAgo(y)
+		}, sent: 1},
+		"the stay is over": {after: func(t *testing.T, y *story) {
+			t.Helper()
+			y.pause()
+			eventually(t, "saved", y.saved("b"))
+			y.put([]byte("more"))
+			hourAgo(y)
+		}, sent: 1},
+		"the daemon is another one": {after: func(_ *testing.T, y *story) { y.at.next(false) }},
 	} {
 		t.Run(what, func(t *testing.T) {
 			t.Parallel()
-			limits := quick
-			limits.Save = 2
-			y := newStory(t, newServer(t), limits, 1)
-			var asked, answered atomic.Bool
-			y.first(func(req *pb.Request) error {
-				if !c.waits(req) || answered.Load() {
-					return nil
-				}
-				asked.Store(true)
-				return &wire.Error{Code: "unavailable", Message: "not now", Reason: "away"}
-			})
-			y.say(message("i1", write("a"), c.last, y.wait("end")))
-			eventually(t, "asked", func() bool { return asked.Load() && y.says("wrote a")() })
-			time.Sleep(30 * time.Millisecond)
-			n := y.puts()
-			y.put([]byte(what))
-			time.Sleep(100 * time.Millisecond)
-			if more := y.puts() - n; more > 0 {
-				t.Errorf("%d more are sent", more)
+			y := one(t)
+			y.at.now.s.cfg.Limits.Idle = 100_000
+			hear := y.silent(func(req *pb.Request) bool { return req.GetRunFinish() != nil })
+			if c.before != nil {
+				c.before(t, y)
 			}
-			answered.Store(true)
+			y.say(message("i2", write("b"), y.wait("end")))
+			y.until("wrote b")
+			if c.after != nil {
+				c.after(t, y)
+			}
+			time.Sleep(50 * time.Millisecond)
+			if n := y.puts(); n != c.sent {
+				t.Errorf("%d are sent", n)
+			}
+			hear()
 			y.goOn("end")
+			y.pause()
 			y.settle()
 			y.end()
 		})

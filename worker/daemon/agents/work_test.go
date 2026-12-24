@@ -108,10 +108,12 @@ func (y *story) folder(w http.ResponseWriter, r *http.Request, from *daemon, run
 	}
 	if r.Method == http.MethodGet {
 		s := y.newest()
-		if s == nil {
-			http.NotFound(w, r) // it was lost with some lines
+		if s == nil { // it was lost with some lines
+			delete(y.based, run)
+			http.NotFound(w, r)
 			return
 		}
+		y.based[run] = s.marks
 		if fault == "half" {
 			_, _ = w.Write(s.raw[:len(s.raw)/2])
 			_ = http.NewResponseController(w).Flush()

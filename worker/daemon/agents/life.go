@@ -54,7 +54,7 @@ const coordinatorRoom = 40_000
 const ended = "it was ended from outside"
 
 func (y *stay) life() *life {
-	l := &life{stay: y, news: make(chan struct{}, 1), asks: map[string]context.CancelFunc{}, breakOff: func() {}}
+	l := &life{stay: y, news: make(chan struct{}, 1), asks: map[string]context.CancelFunc{}, breakOff: func() {}, mid: midway{last: time.Now()}}
 	l.ctx, l.stop = context.WithCancel(y.ctx)
 	l.post = &post{l: l, news: make(chan struct{}, 1)}
 	y.mu.Lock()

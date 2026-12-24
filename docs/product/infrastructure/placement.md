@@ -154,9 +154,9 @@ Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets 
 **A turn that lasts** is saved on its way, every five minutes, so a machine that does not come back takes no more than that
 with it (`worker/daemon/agents/saves.go`). Nobody sees such a save: the changes on the thread's card and the work branch
 wait for the end of the turn, when the folder is saved in any case. After a large one the next comes later, so that no
-more than 100 MB go up in an hour. One is left out when nothing has changed since the last, while the agent waits for a
-person, and while git is in the middle of a rebase, which has the commits it did not pick yet on no branch. A schedule's
-script is not saved on its way: it begins again from its beginning.
+more than 100 MB go up in an hour. One is left out when nothing has changed since the last, and while git is in the
+middle of a rebase, which has the commits it did not pick yet on no branch. A turn that waits for a person is saved too,
+because the answer can come hours later. A schedule's script is not: it begins again from its beginning.
 
 **A worktree is whole, or it is made again** (`worker/daemon/checkpoint/making.go`). From before git starts until the
 files, the base branch and the saved work are there, `<thread id>.making` stands beside the folder. A run that finds
