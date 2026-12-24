@@ -219,9 +219,11 @@ Every app shows them on the machine's page, under Details ([apps.md](../apps.md#
 A computer offers an editor (`Machine.editor`) when you turned one on in its [settings](#settings) or its daemon was
 started with `-editor <command>` (or `DAEMON_EDITOR`). A flag's command is
 the editor server you chose and installed, for example `code serve-web --accept-server-license-terms` (VS Code's
-own; the flag is you accepting Microsoft's server license), `openvscode-server` or `code-server`. The daemon
+own; the flag is you accepting Microsoft's server license), `openvscode-server` or `code-server`. On Windows it is
+VS Code's own: the other two have no build there. The daemon
 installs nothing, and accepts nothing you did not choose. When the broker asks (`editor_start`), it starts the command with a
-unix socket in a private folder and the path it is served under, in the folder asked for: the thread's
+unix socket in a private folder (on Windows a named pipe with a random name, which Windows opens only to that user
+and administrators) and the path it is served under, in the folder asked for: the thread's
 (`<work>/<thread>`), else the project's files (`<work>/projects/<project>`), else the work folder. Asked for
 trees (`EditorStart.trees`), it writes `trees.code-workspace` in the session's folder: one folder per tree this
 computer holds, named by the thread's title, with each tree whose agent is in a turn read-only; it rewrites the file
@@ -233,7 +235,7 @@ waits for the agent's turn to end and a push goes only to the thread's branch ([
 [secrets.md](secrets.md#the-push-gate)). For each
 connection the broker wants (`editor_dial`) the daemon opens one more connection to the broker with its
 certificate (`GET /v1/editor/conn`) and joins it to the socket. It stops the editor when told, when it connects to
-the broker anew and when it exits. With none turned on it refuses. Not on Windows yet. The broker needs
+the broker anew and when it exits. With none turned on it refuses. The broker needs
 `-editor-url` for any of this ([security.md](security.md#the-editor)); the stack sets it from `EDITOR_HOST`
 ([run-a-broker.md](run-a-broker.md)). `code serve-web` fetches VS Code's server on its first start, so the first
 open shows a waiting page that reloads itself until the workbench is there.

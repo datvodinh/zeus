@@ -384,8 +384,9 @@ run. Four things: the face, the name, the code and where it runs.
   ([infrastructure/workers.md](infrastructure/workers.md#settings)): Editor, Agent desktops, Close idle sessions, and
   Checkouts, the folders threads work in. The editor and a new checkout ask for your passkey, and VS Code says whose
   license you accept. A row shows what holds on the machine: dimmed while a change is on its way, "When it is back
-  online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. A machine that takes
-  none says "Locked on the machine itself", a daemon too old for them "After its next update".
+  online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. Editor says "Not
+  installed" or "Not set up on the server" and opens what to run there (on Windows, how to install VS Code). A machine
+  that takes no settings says "Locked on the machine itself", a daemon too old for them "After its next update".
 - **Agents there** and **Projects there** are its two lists: each agent with its plan or Sign In and whether it is
   allowed on this machine; each project with Always, This thread or Ask, saved at once.
 - **Screen picture**: a machine keeps the newest picture of its own screen for you while "Turn On Screen Picture" is

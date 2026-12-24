@@ -19,7 +19,7 @@ struct EditorRow: View {
         VStack(spacing: 0) { row }
             .sheet(item: $help) { help in
                 switch help {
-                case .install: InstallEditorSheet(machine: machine.name)
+                case .install: InstallEditorSheet(machine: machine.name, windows: machine.os == "windows")
                 case .server: ServerEditorSheet()
                 }
             }
@@ -36,9 +36,7 @@ struct EditorRow: View {
         let chosen = s.chosen.hasEditor ? s.chosen.editor : nil
         let row = machine.standing(.editor, chosen: chosen, applied: applied)
         let now = chosen ?? applied
-        if row.isYours, machine.os == "windows" {
-            Cell("Editor", value: "Not available on Windows").accessibilityIdentifier("setting-editor")
-        } else if row.isYours, !s.editorAddress {
+        if row.isYours, !s.editorAddress {
             Cell("Editor", value: "Not set up on the server", chevron: true) { help = .server }.accessibilityIdentifier("setting-editor")
         } else if row.isYours, s.editors.isEmpty, now == "off" {
             Cell("Editor", value: "Not installed", chevron: true) { help = .install }.accessibilityIdentifier("setting-editor")
@@ -56,12 +54,13 @@ struct EditorRow: View {
 
 private struct InstallEditorSheet: View {
     let machine: String
+    let windows: Bool
 
     var body: some View {
         SheetPage("Install an Editor", width: 460) {
             Lead("Run this on \(machine). It shows here within the hour.")
-            CommandBox(text: "curl -fsSL https://code-server.dev/install.sh | sh", copies: true)
-            Lead("VS Code and OpenVSCode Server work too.")
+            CommandBox(text: windows ? "winget install Microsoft.VisualStudioCode" : "curl -fsSL https://code-server.dev/install.sh | sh", copies: true)
+            Lead(windows ? "Then sign out of Windows and in again, so the machine finds it." : "VS Code and OpenVSCode Server work too.")
         }
         .region("editor-install")
     }

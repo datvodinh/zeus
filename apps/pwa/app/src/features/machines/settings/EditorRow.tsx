@@ -27,8 +27,6 @@ export function EditorRow({
   const found = m.settings?.editors ?? [];
   const mine = row !== "locked" && row !== "local";
 
-  if (mine && m.os === "windows")
-    return <Row label="Editor" value="Not available on Windows" testId={testId} />;
   if (mine && !m.settings?.editorAddress)
     return (
       <>
@@ -46,7 +44,9 @@ export function EditorRow({
     return (
       <>
         <Row label="Editor" value="Not installed" go onClick={() => setHelp("install")} testId={testId} />
-        {help === "install" && <InstallEditorSheet name={m.name} onClose={() => setHelp("")} />}
+        {help === "install" && (
+          <InstallEditorSheet name={m.name} windows={m.os === "windows"} onClose={() => setHelp("")} />
+        )}
       </>
     );
   const names = ["off", ...found, ...(now === "off" || found.includes(now) ? [] : [now])];
