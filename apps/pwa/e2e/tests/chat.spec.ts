@@ -172,6 +172,10 @@ test("the model button in the message box changes the coordinator's agent and mo
   await picks.getByTestId("model-option").filter({ hasText: "Sonnet" }).click();
   await expect(picks).toHaveCount(0);
   await expect(model).toHaveText("Sonnet");
+  // The box shows the pick before it is saved, and a page that is left at once can take the request with it.
+  const saved = () =>
+    broker.do<{ settings: { coordinatorHosts: { model?: string }[] } }>({ settingsGet: {} });
+  await expect.poll(async () => (await saved()).settings.coordinatorHosts[0]?.model).toBe("sonnet");
   await app.goto(`${broker.url}/machines/agents/claude-code`);
   await expect(app.getByTestId("host-model").locator("option:checked")).toHaveText("Sonnet");
 });

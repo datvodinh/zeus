@@ -77,8 +77,9 @@ test("a swipe to the left offers Delete: the Inbox's count drops, and Undo bring
       type,
       touchPoints: type === "touchEnd" ? [] : [{ x: x - dx, y }],
     });
-  await touch("touchStart", 0);
-  for (let dx = 10; dx <= 110; dx += 10) {
+  // The finger's first move goes out with its touch: on a busy computer it would come so late that it is a hold.
+  await Promise.all([touch("touchStart", 0), touch("touchMove", 12)]);
+  for (let dx = 20; dx <= 110; dx += 10) {
     await touch("touchMove", dx);
     await app.waitForTimeout(30);
   }
