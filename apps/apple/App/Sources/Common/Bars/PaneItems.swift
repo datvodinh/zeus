@@ -41,6 +41,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
 #if os(macOS)
     struct PaneItems<Title: View, Buttons: View>: ToolbarContent {
         let room: CGFloat
+        var toggles = true
         let back: (() -> Void)?
         let hasButtons: Bool
         let title: Title
@@ -49,8 +50,8 @@ struct PaneRow<Title: View, Buttons: View>: View {
 
         var body: some ToolbarContent {
             ToolbarItem(placement: .primaryAction) {
-                PaneRow(room: room, end: 32, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
-                    .overlay(alignment: .trailing) { PaneToggle().buttonStyle(BarIcon(on: true)) }
+                PaneRow(room: room, end: toggles ? 32 : 0, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
+                    .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon(on: true)) } }
                     .padding(.trailing, 8)
                     .frame(width: room, height: 40)
                     .modifier(PanelTools())

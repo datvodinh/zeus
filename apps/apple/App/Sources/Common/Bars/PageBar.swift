@@ -56,8 +56,6 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     }
 
     #if os(macOS)
-        private var side: Bool { host == .column && !nav.sideShown }
-
         private var tools: some View {
             HStack(spacing: 6) {
                 title.choice
@@ -71,16 +69,13 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
         @ToolbarContentBuilder private var items: some ToolbarContent {
             if place == .page {
-                BarLead(closes: host == .cover, side: side)
-                ToolbarItem(placement: .navigation) {
-                    words
+                BarLead(
+                    side: host == .column && !nav.sideShown,
+                    title:
+                        words
                         .environment(\.titleRoom, host == .column && nav.paneShown ? 240 : 360)
-                        .frame(width: title.width, alignment: .leading)
-                        .padding(.leading, host == .column && (opens != nil || title.menu != nil) ? 4 : 0)
-                        .modifier(Dims())
-                }
-                .sharedBackgroundVisibility(.hidden)
-                if title.width == nil { DeskBarCenter() }
+                        .padding(.leading, host == .column && (opens != nil || title.menu != nil) ? 4 : 0))
+                if !title.shares { DeskBarCenter() }
                 if host == .alone {
                     ToolbarItem(placement: .primaryAction) { tools }.sharedBackgroundVisibility(.hidden)
                 } else {
@@ -88,21 +83,10 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                     if hasButtons { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
                     BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
                 }
-            } else if place == .panel {
-                BarLead(closes: false, side: side && title.back != nil)
-                if let back = title.back {
-                    ToolbarItem(placement: .navigation) {
-                        Button(action: back) { Image(systemName: "chevron.left") }.accessibilityLabel("Back").accessibilityIdentifier("pane-back")
-                    }
-                }
-                ToolbarItem(placement: .navigation) { words.offset(x: 2, y: 6).modifier(Dims()) }.sharedBackgroundVisibility(.hidden)
-                DeskBarCenter()
-                if hasButtons {
-                    ToolbarItem(placement: .primaryAction) { buttons.modifier(PanelTools()).offset(x: -2).modifier(Dims()).padding(.trailing, 8) }
-                        .sharedBackgroundVisibility(.hidden)
-                }
             } else {
-                PaneItems(room: room, back: back, hasButtons: hasButtons, title: words, beside: title.beside, buttons: buttons)
+                if place == .panel { DeskBarCenter() }
+                PaneItems(
+                    room: room, toggles: place == .pane, back: back, hasButtons: hasButtons, title: words, beside: title.beside, buttons: buttons)
             }
         }
     #else

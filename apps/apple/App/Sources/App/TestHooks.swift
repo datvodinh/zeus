@@ -30,7 +30,9 @@ enum TestHooks {
                 #if os(iOS)
                     ScreenPictureStore.wipeFiles()
                 #endif
-                UserDefaults.standard.removeObject(forKey: "gettingStarted")
+                for key in ["gettingStarted", "lastProject", "settingsTab", "sideHidden", "sideWidth", "paneWidth", "paneWideWidth"] {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
             }
             for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
             UserDefaults.standard.removeObject(forKey: "followed")

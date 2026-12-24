@@ -7,12 +7,16 @@ public struct Segments<Value: Hashable>: View {
     private let options: [(value: Value, label: String)]
     @Binding private var selection: Value
     private let place: SegmentPlace
+    private let tight: Bool
     @Namespace private var space
 
-    public init(_ id: String, place: SegmentPlace = .bar, options: [(value: Value, label: String)], selection: Binding<Value>) {
+    public init(
+        _ id: String, place: SegmentPlace = .bar, tight: Bool = false, options: [(value: Value, label: String)], selection: Binding<Value>
+    ) {
         self.id = id
         self.options = options
         self.place = place
+        self.tight = tight
         _selection = selection
     }
 
@@ -72,7 +76,7 @@ public struct Segments<Value: Hashable>: View {
         switch place {
         case .low, .sheet: 4
         case .bar: 18
-        case .tabs: 15
+        case .tabs: tight ? 9 : 15
         case .pane: 12
         }
     }

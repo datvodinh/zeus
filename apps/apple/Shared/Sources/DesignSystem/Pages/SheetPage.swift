@@ -15,6 +15,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
     @Environment(\.dismiss) private var dismiss
     @State private var high: CGFloat = 0
     @State private var low: CGFloat = 0
+    @State private var room: CGFloat = 0
 
     public init(
         _ title: String, size: Size = .fits, width: CGFloat = 420, back: (() -> Void)? = nil, done: String? = nil, closes: Bool = true,
@@ -94,7 +95,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
 
     @ViewBuilder private var dialog: some View {
         #if os(iOS)
-            box.presentationSizing(.fitted)
+            box.frame(maxHeight: .infinity, alignment: .top).presentationSizing(.fitted)
         #else
             box
         #endif
@@ -116,8 +117,13 @@ public struct SheetPage<Content: View, Foot: View>: View {
                     }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollClipDisabled(size == .fits && high <= 560)
-            .frame(height: size == .tall ? 460 : min(max(high, 1), 560))
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                room = $0
+            }
+            .scrollClipDisabled(size == .fits && high <= room + 1)
+            .modifier(Shrinks(high: size == .tall ? 460 : min(max(high, 1), 560)))
             HStack(spacing: 8) {
                 aside
                 Spacer(minLength: 0)
@@ -136,6 +142,18 @@ public struct SheetPage<Content: View, Foot: View>: View {
         }
         .padding(Kit.pick(20, pad: 24, mac: 20))
         .frame(width: Kit.pick(width, pad: width + 60, mac: width))
+    }
+}
+
+private struct Shrinks: ViewModifier {
+    let high: CGFloat
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            content.frame(minHeight: 1, idealHeight: high, maxHeight: high)
+        #else
+            content.frame(height: high)
+        #endif
     }
 }
 

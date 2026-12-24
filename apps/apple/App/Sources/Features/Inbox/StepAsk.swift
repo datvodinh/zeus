@@ -47,10 +47,17 @@ struct StepAsk: View {
 
     @ViewBuilder private func buttons(_ words: StepWords) -> some View {
         if Kit.wide {
-            HStack(spacing: 8) {
-                more
-                Spacer(minLength: 0)
-                pair(words)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    more
+                    Spacer(minLength: 0)
+                    pair(words)
+                }
+                VStack(alignment: .trailing, spacing: 8) {
+                    HStack(spacing: 8) { pair(words) }
+                    more
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .environment(\.asksInRow, true)
         } else {

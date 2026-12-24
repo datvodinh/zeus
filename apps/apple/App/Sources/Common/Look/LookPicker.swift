@@ -108,7 +108,7 @@ struct LookPicker: View {
         .offset(x: on ? 0 : side * 64)
         .opacity(on ? 1 : 0)
         .allowsHitTesting(on)
-        .accessibilityHidden(!on)
+        .accessibilityHidden(true, isEnabled: !on)
     }
 
     private func cell<Inside: View>(

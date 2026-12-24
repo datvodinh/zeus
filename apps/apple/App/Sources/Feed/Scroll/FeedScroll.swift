@@ -24,6 +24,7 @@ struct FeedScroll<Content: View>: View {
     @State private var idle = true
     @State private var unfolding = 0
     @State private var room: CGFloat = 0
+    @State private var held: Date?
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -43,15 +44,30 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
-                if now == .interacting { touched = true }
+                if now == .interacting {
+                    touched = true
+                    held = nil
+                }
                 idle = now == .idle
             }
             .onScrollGeometryChange(for: [CGFloat].self) { g in
                 let fromEnd = g.contentSize.height - g.visibleRect.maxY
-                return [g.contentSize.height, g.containerSize.height, g.contentInsets.bottom, fromEnd].map { $0.rounded() }
-            } action: { _, now in
+                return [g.contentSize.height, g.containerSize.height, g.contentInsets.bottom, fromEnd, g.containerSize.width].map { $0.rounded() }
+            } action: { was, now in
                 settle(proxy)
-                stand(fromEnd: now[3], room: now[1])
+                if was[4] > 0, was[4] != now[4] { hold() }
+                if held.map({ $0 > Date() }) ?? false {
+                    proxy.scrollTo("bottom", anchor: .bottom)
+                } else {
+                    stand(fromEnd: now[3], room: now[1])
+                }
+            }
+            .task(id: held) {
+                guard let until = held else { return }
+                try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
+                guard !Task.isCancelled else { return }
+                held = nil
+                proxy.scrollTo("bottom", anchor: .bottom)
             }
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
@@ -129,6 +145,11 @@ struct FeedScroll<Content: View>: View {
         guard FeedLaying.settle(touched: touched, revealing: reveal != nil, sinceOpenMs: since, done: settled) else { return }
         settled += 1
         proxy.scrollTo("bottom", anchor: .bottom)
+    }
+
+    private func hold() {
+        guard FeedLaying.holds(near: near, moving: !idle, revealing: reveal != nil, unfolding: unfolding > 0) else { return }
+        held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
     }
 
     private func stand(fromEnd: CGFloat, room: CGFloat) {

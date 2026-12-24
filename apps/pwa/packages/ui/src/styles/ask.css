@@ -178,3 +178,12 @@
     display: none;
   }
 }
+@container (max-width: 340px) {
+  [data-desk] .arow {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  [data-desk] .arow > .fieldlet.fieldlet {
+    flex: 1 0 100%;
+  }
+}

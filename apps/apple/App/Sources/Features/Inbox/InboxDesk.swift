@@ -23,6 +23,7 @@ struct InboxDesk: View {
             if !tight || !picked { list.frame(maxWidth: tight ? .infinity : Self.list) }
             if !tight || picked {
                 OpenItem(item: shown, ask: AnyView(ask(shown, AskHead())), remove: shown.refusal == nil ? nil : { remove(shown) }, back: tight ? { nav.inboxItem = nil } : nil)
+                    .environment(\.paneRoom, width - (tight ? 8 : Self.list) - Kit.pick(8, pad: 8, mac: 20))
                     .padding(.leading, tight ? 8 : 0)
             }
         }
@@ -57,7 +58,7 @@ struct InboxDesk: View {
         .onAppear { focused = Kit.pointer }
         .modifier(TopFade())
         .region("inbox-list")
-        .bar(BarName(name: "Inbox", plain: true, width: width < 620 ? nil : Self.list - Kit.pick(0, pad: 0, mac: 8), lead: 12))
+        .bar(BarName(name: "Inbox", plain: true, shares: width >= 620, lead: 12))
     }
 
     private func row(_ item: InboxItem) -> some View {

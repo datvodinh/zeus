@@ -70,7 +70,7 @@ final class Nav {
     var lastProject: String?
     private(set) var sideShown = true
     private(set) var sideKept = true
-    @ObservationIgnored private var tight = false
+    private(set) var tight = false
     private var panes: [PhoneTab: Bool] = [:]
     @ObservationIgnored private var kept: [String: Kept] = [:]
     private var offers: [String: Route] = [:]
@@ -123,6 +123,7 @@ final class Nav {
     func select(_ r: Route) {
         if desk {
             open(r)
+            if tight, paneShown { showSide(false) }
             return
         }
         if goes(to: r) { return }
@@ -323,7 +324,14 @@ extension Nav {
 
     func offer(_ r: Route?, for home: String) { if offers[home] != r { offers[home] = r } }
 
+    var mainTight: Bool { tight || Self.onMac && !sideShown && paneShown }
+
     func showSide(_ on: Bool) {
+        if on, tight, Self.onMac {
+            sideKept = true
+            pane = false
+            return
+        }
         if sideShown != on { sideShown = on }
         if !tight, sideKept != on { sideKept = on }
     }

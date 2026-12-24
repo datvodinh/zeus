@@ -13,7 +13,7 @@ struct TitleCapsule: View {
             .opacity(hidden ? 0 : 1)
             .scaleEffect(hidden ? 0.94 : 1)
             .allowsHitTesting(!hidden)
-            .accessibilityHidden(hidden)
+            .accessibilityHidden(true, isEnabled: hidden)
             .animation(.settle, value: hidden)
     }
 

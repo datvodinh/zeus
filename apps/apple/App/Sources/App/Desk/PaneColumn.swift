@@ -44,7 +44,7 @@ private struct PanePages: View {
                     .offset(x: under ? -24 : 0)
                     .opacity(under ? 0 : 1)
                     .allowsHitTesting(!under)
-                    .accessibilityHidden(under)
+                    .accessibilityHidden(true, isEnabled: under)
                     .transformEnvironment(\.covered) { if under { $0 = true } }
                     .transition(Deeper(by: layer.depth == 0 ? 0 : 24))
             }
@@ -68,6 +68,7 @@ private struct Deeper: Transition {
         content
             .offset(x: phase.isIdentity ? 0 : by)
             .opacity(phase.isIdentity ? 1 : 0)
+            .allowsHitTesting(phase.isIdentity)
             .transformEnvironment(\.covered) { if !phase.isIdentity { $0 = true } }
     }
 }

@@ -13,7 +13,7 @@ struct AttachPlus: View {
     @State private var adding: Adding?
 
     var body: some View {
-        let side: CGFloat = Kit.pick(44, pad: 40, mac: 28)
+        let side: CGFloat = Kit.pick(44, pad: 44, mac: 28)
         Menu {
             #if os(iOS)
                 Button("Photos") { adding = .photos }.accessibilityIdentifier("attach-photos")
@@ -35,8 +35,8 @@ struct AttachPlus: View {
             }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: Kit.pick(19, pad: 18, mac: 14), weight: .semibold))
-                .foregroundStyle(Kit.pointer ? Theme.text2 : Theme.text)
+                .font(.system(size: Kit.pick(19, pad: 16, mac: 14), weight: .semibold))
+                .foregroundStyle(Kit.wide ? Theme.text2 : Theme.text)
                 .frame(width: side, height: side)
                 .contentShape(Circle())
                 .accessibilityHidden(true)

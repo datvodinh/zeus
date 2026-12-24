@@ -11,29 +11,36 @@
         var body: some View {
             let cols = DeskColumns.pad
             let side = CGFloat(cols.sidebar)
-            let most = cols.paneMax(width: Double(width), sidebar: nav.sideShown ? cols.sidebar : 0)
+            let over = nav.sideShown && nav.tight
+            let lead = nav.sideShown && !over ? side : 0
+            let most = cols.paneMax(width: Double(width), sidebar: Double(lead))
             let pane = CGFloat(min(nav.paneWide ? cols.paneWide : cols.pane, most))
-            HStack(spacing: 0) {
+            ZStack(alignment: .leading) {
+                HStack(spacing: 0) {
+                    DeskMain(chat: chat)
+                        .environment(\.barHost, .column)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
+                    if nav.paneShown {
+                        PaneColumn(project: chat)
+                            .environment(\.paneRoom, pane - 8)
+                            .frame(width: pane)
+                            .overlay(alignment: .leading) { if nav.paneGoesBack { EdgeDrag { nav.back() } } }
+                            .transition(.move(edge: .trailing))
+                            .zIndex(1)
+                    }
+                }
+                .overlay(alignment: .topTrailing) { if nav.paneShown || nav.hasPane { StandingToggle() } }
+                .padding(.leading, lead)
+                .accessibilityHidden(true, isEnabled: over)
+                if over {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { nav.showSide(false) }.accessibilityHidden(true)
+                }
                 DeskSidebar(project: nav.archived ? nil : chat)
                     .frame(width: side)
-                    .offset(x: nav.sideShown ? 0 : -side)
-                    .frame(width: nav.sideShown ? side : 0, alignment: .leading)
-                    .accessibilityHidden(!nav.sideShown)
-                    .zIndex(1)
-                DeskMain(chat: chat)
-                    .environment(\.barHost, .column)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
-                if nav.paneShown {
-                    PaneColumn(project: chat)
-                        .environment(\.paneRoom, pane - 8)
-                        .frame(width: pane)
-                        .overlay(alignment: .leading) { if nav.paneGoesBack { EdgeDrag { nav.back() } } }
-                        .transition(.move(edge: .trailing))
-                        .zIndex(2)
-                }
+                    .offset(x: nav.sideShown ? 0 : -side - 40)
+                    .accessibilityHidden(true, isEnabled: !nav.sideShown)
             }
-            .overlay(alignment: .topTrailing) { if nav.paneShown || nav.hasPane { StandingToggle() } }
             .modifier(FromTheTop())
             .animation(.travel, value: nav.sideShown)
             .animation(.travel, value: nav.paneShown)

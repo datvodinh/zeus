@@ -18,7 +18,7 @@ struct DeskSidebar: View {
             #if os(iOS)
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    SideToggle().buttonStyle(BarIcon())
+                    SideToggle(inside: true).buttonStyle(BarIcon())
                 }
                 .frame(height: 48, alignment: .top)
                 .padding(.trailing, Self.edge)
@@ -47,7 +47,8 @@ struct DeskSidebar: View {
             .toolbar {
                 if nav.sideShown {
                     ToolbarSpacer(.flexible, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) { SideToggle().buttonStyle(BarIcon()).offset(x: 4) }.sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(placement: .primaryAction) { SideToggle(inside: true).buttonStyle(BarIcon()).offset(x: 4).modifier(Dims()) }
+                    .sharedBackgroundVisibility(.hidden)
                 }
             }
         #endif
@@ -97,7 +98,7 @@ struct DeskSidebar: View {
                 .accessibilityIdentifier("new-project")
         }
         .padding(.leading, Kit.pick(12, pad: 12, mac: 11))
-        .padding(.trailing, 2)
+        .padding(.trailing, Kit.pick(2, pad: 0, mac: 2))
         .padding(.bottom, Kit.pick(0, pad: 0, mac: 2))
         .frame(height: Kit.pick(48, pad: 48, mac: 38), alignment: .bottom)
     }

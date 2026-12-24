@@ -14,7 +14,7 @@ struct Ends: View {
 
     var body: some View {
         let sends = full || busy
-        HStack(spacing: Kit.wide ? 2 : 0) {
+        HStack(spacing: Kit.pick(0, pad: 4, mac: 2)) {
             if dictation.on || ((stop == nil || full) && (Kit.wide || !sends)) { mic }
             if sends {
                 round(saves ? "checkmark" : "arrow.up", saves ? "Save" : "Send", main: true, action: send)
@@ -36,7 +36,7 @@ struct Ends: View {
         #endif
     }
 
-    private var side: CGFloat { small ? Kit.pick(44, pad: 38, mac: 24) : Kit.pick(44, pad: 40, mac: 28) }
+    private var side: CGFloat { small ? Kit.pick(44, pad: 40, mac: 24) : Kit.pick(44, pad: 44, mac: 28) }
 
     private var mic: some View {
         Button(action: hear) {
@@ -47,7 +47,7 @@ struct Ends: View {
             } else {
                 Image(systemName: "mic")
                     .font(.system(size: glyph, weight: .medium))
-                    .foregroundStyle(Kit.pointer ? Theme.text2 : Theme.text)
+                    .foregroundStyle(Kit.wide ? Theme.text2 : Theme.text)
                     .frame(width: side, height: side)
                     .contentShape(Circle())
             }
@@ -58,7 +58,7 @@ struct Ends: View {
         .accessibilityIdentifier(dictation.on ? "dictation-stop" : "dictate")
     }
 
-    private var glyph: CGFloat { small ? Kit.pick(18, pad: 17, mac: 12) : Kit.pick(18, pad: 17, mac: 14) }
+    private var glyph: CGFloat { small ? Kit.pick(18, pad: 12, mac: 12) : Kit.pick(18, pad: 14, mac: 14) }
 
     private func round(_ icon: String, _ label: String, main: Bool = false, ground: Color = .clear, action: @escaping () -> Void) -> some View {
         Button(action: action) {

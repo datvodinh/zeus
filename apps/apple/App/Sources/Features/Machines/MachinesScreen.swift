@@ -95,14 +95,19 @@ private struct MachineGrid: View {
 
 struct MachineTiles<Tiles: View>: View {
     @ViewBuilder let tiles: Tiles
+    @State private var fit = Kit.wide ? 3 : 2
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: Kit.pick(20, pad: 22, mac: 22)) { tiles }
-    }
-
-    private var columns: [GridItem] {
-        if Kit.wide { return [GridItem(.adaptive(minimum: 250), spacing: 18, alignment: .top)] }
-        return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: TextScale.shared.roomy ? 1 : 2)
+        let across = TextScale.shared.roomy && !Kit.wide ? 1 : fit
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: Kit.pick(12, pad: 18, mac: 18), alignment: .top), count: across),
+            alignment: .leading, spacing: Kit.pick(20, pad: 22, mac: 22)
+        ) { tiles }
+        .onGeometryChange(for: Int.self) {
+            max(2, Int(($0.size.width + 18) / 268))
+        } action: {
+            fit = $0
+        }
     }
 }
 

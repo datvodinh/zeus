@@ -51,7 +51,7 @@ final class DeskTests: AppCase {
         try await start()
         openChat("Billing web")
         tap("side-schedules")
-        see(el("agenda"))
+        see(el("new-schedule-zero"))
         gone(el("composer"))
         tap("side-machines")
         see(el("machine-card"))
@@ -106,8 +106,7 @@ final class DeskTests: AppCase {
         for i in 1...24 { try await broker.chat(p, "Note \(i) on the release checklist.") }
         try await launch()
         openChat("Billing web")
-        let last = said("Note 24 on the release checklist.")
-        see(last)
+        see(said("Noted."))
         XCTAssertFalse(said(wanted).exists && said(wanted).isHittable, "the chat opens at its end")
 
         tap("side-search")
@@ -119,17 +118,19 @@ final class DeskTests: AppCase {
         see(el("composer"))
         let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: said(wanted))
         XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed, "the chat scrolls to the found message")
-        XCTAssertFalse(last.exists && last.isHittable, "and leaves its end")
+        see(el("scroll-to-bottom"))
     }
 
-    /// With nothing open Escape does nothing. The pane's part is the Mac's: on GitHub's iPad simulator a key pressed
-    /// outside a text field never reaches the app.
+    /// With nothing open Escape does nothing. That part and the pane's are the Mac's: on GitHub's iPad simulator a key
+    /// pressed outside a text field never reaches the app and ends the test's connection to it.
     func testEscapeClosesThePaletteThenThePane() async throws {
         try await start()
         openChat("Billing web")
-        escape()
-        see(el("composer"))
-        XCTAssertTrue(el("side-inbox").isHittable)
+        #if os(macOS)
+            escape()
+            see(el("composer"))
+            XCTAssertTrue(el("side-inbox").isHittable)
+        #endif
 
         tap("open-threads")
         see(el("pane"))

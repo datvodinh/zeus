@@ -69,15 +69,31 @@ struct Ask: View {
 
     private var keyed: Bool { takesKeys && Kit.wide && AnswerKeys.shared.keyboard }
 
-    private var confirm: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            if Kit.wide {
-                if q.allowText { field } else { Spacer(minLength: 0) }
+    @ViewBuilder private var confirm: some View {
+        if Kit.wide, q.allowText {
+            let least = Kit.pick(CGFloat(0), pad: 174, mac: 140).grown
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    field.frame(minWidth: least, idealWidth: least, maxWidth: .infinity)
+                    pair
+                }
+                VStack(alignment: .trailing, spacing: 8) {
+                    field
+                    HStack(spacing: 8) { pair }
+                }
             }
-            AskPair(narrow: width <= 420, keys: keyed, pick: choose)
-                .environment(\.asksInRow, Kit.wide)
-                .disabled(connecting)
+        } else {
+            HStack(spacing: 8) {
+                if Kit.wide { Spacer(minLength: 0) }
+                pair
+            }
         }
+    }
+
+    private var pair: some View {
+        AskPair(narrow: width <= 420, keys: keyed, pick: choose)
+            .environment(\.asksInRow, Kit.wide)
+            .disabled(connecting)
     }
 
     private func choices(_ item: QuestionItemVm, _ now: Int) -> some View {

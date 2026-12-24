@@ -49,7 +49,7 @@ struct MergeButton: View {
             .animation(.fade, value: stage)
             .opacity(went ? 0 : 1)
             .allowsHitTesting(stage != .merged)
-            .accessibilityHidden(went)
+            .accessibilityHidden(true, isEnabled: went)
             .accessibilityIdentifier("merge")
             .onChange(of: stage == .merged, initial: true) { _, merged in
                 if merged { withAnimation(.easeOut(duration: 0.5).delay(1.1)) { went = true } } else { went = false }

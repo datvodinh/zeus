@@ -68,7 +68,7 @@
             }
             .frame(width: width)
             .frame(width: shown ? width : 0, alignment: .leading)
-            .accessibilityHidden(!shown)
+            .accessibilityHidden(true, isEnabled: !shown)
             .animation(.travel, value: shown)
             .animation(.travel, value: nav.paneWide)
             .task(id: shown) {

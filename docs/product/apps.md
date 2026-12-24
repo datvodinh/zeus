@@ -123,6 +123,11 @@ the same columns at a finger's sizes, and the web draws the same window in the b
   column. A button at the end of the toolbar shows and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
+- **A narrow window with the pane open** (under 1,000 px, on an iPad under 1,100 pt) has no room for three columns:
+  the sidebar tucks away and comes back when the pane closes. Its button then starts the main column's bar and carries
+  the Inbox's count. On an iPad and on the web it brings the sidebar over the page, and a press beside it or a choice
+  in it puts it away again. On the Mac it closes the pane. The Agenda's table leaves out Repeats and then the day as
+  its column gets narrower, so the names keep their room.
 - **What is remembered**: the last project, whether the pane was open, the sidebar and every width. The Apple apps
   keep it on the device, the web in the browser (each place's pane only for the visit).
 - With no project yet the main column is the first step: "Start your first project", New Project and
@@ -241,7 +246,8 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   names the agent gives them.
 
 Opening a chat or a thread shows its end. A short one is laid out whole and a long one as you scroll (`FeedLaying` in
-`AppRules`, `useStickToBottom`), and it stays at the end while you are there.
+`AppRules`, `useStickToBottom`), and it stays at the end while you are there, also while a column opens beside it or
+the window changes its width.
 
 ### Threads, files and schedules
 

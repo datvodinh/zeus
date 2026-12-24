@@ -57,9 +57,9 @@ class ShotCase: AppCase {
 
     func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
 
-    /// Closes an open menu.
+    /// Closes an open menu or popover. An iPad's top edge is the system's own.
     func outside() {
-        at(0.5, 0.03).tap()
+        at(0.5, wide ? 0.065 : 0.03).tap()
         rest(1.5)
     }
 

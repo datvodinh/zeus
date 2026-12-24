@@ -10,9 +10,14 @@ struct AgendaTable: View {
     @Environment(Nav.self) private var nav
     let list: [Schedule]
     let now: Int64
-    @State private var narrow = false
+    @State private var width: CGFloat = 900
 
-    private var columns: Columns { Columns(widths: [.part(1), .part(1.7), .fixed(Fmt.halves() ? 132 : 108)] + (narrow ? [] : [.fixed(96)])) }
+    private var day: Bool { width >= 600 }
+    private var repeats: Bool { width >= 732 }
+    private var next: CGFloat { Fmt.halves() ? Kit.pick(132, pad: 152, mac: 132) : Kit.pick(108, pad: 124, mac: 108) }
+    private var columns: Columns {
+        Columns(widths: [.part(1)] + (day ? [.part(1.7)] : []) + [.fixed(next)] + (repeats ? [.fixed(96)] : []))
+    }
 
     var body: some View {
         ScrollView {
@@ -24,10 +29,10 @@ struct AgendaTable: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .onGeometryChange(for: Bool.self) {
-            $0.size.width < 732
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
         } action: {
-            narrow = $0
+            width = $0
         }
         .refreshable { await ScheduleStore.shared.load("", client) }
     }
@@ -35,9 +40,9 @@ struct AgendaTable: View {
     private var head: some View {
         columns {
             Text("Name")
-            HourMarks(at: DayMark.part(now), now: now)
+            if day { HourMarks(at: DayMark.part(now), now: now) }
             Text("Next")
-            if !narrow { Text("Repeats") }
+            if repeats { Text("Repeats") }
         }
         .words(.small, .semibold)
         .foregroundStyle(Theme.text3)
@@ -60,9 +65,9 @@ struct AgendaTable: View {
                     }
                     .lineLimit(1)
                 }
-                DayTrack(marks: DayMark.marks(s.inAgenda, now: now), at: DayMark.part(now))
+                if day { DayTrack(marks: DayMark.marks(s.inAgenda, now: now), at: DayMark.part(now)) }
                 Text(s.next(now: now)).words(.body).monospacedDigit().foregroundStyle(s.isPaused ? Theme.text3 : Theme.text).lineLimit(1)
-                if !narrow { Text(s.repeats).words(.body).foregroundStyle(Theme.text2).lineLimit(1) }
+                if repeats { Text(s.repeats).words(.body).foregroundStyle(Theme.text2).lineLimit(1) }
             }
             .padding(.horizontal, 12)
             .frame(height: CGFloat(Kit.pick(48, pad: 54, mac: 48)).grown)
@@ -89,7 +94,10 @@ private struct HourMarks: View {
                         .position(x: hour == 0 ? 4 : box.size.width * part, y: box.size.height / 2)
                 }
             }
-            Text(Fmt.clock(now)).foregroundStyle(Theme.text).fixedSize().position(x: box.size.width * at, y: box.size.height / 2)
+            Text(Fmt.clock(now))
+                .foregroundStyle(Theme.text)
+                .fixedSize()
+                .position(x: min(box.size.width * at, box.size.width - (Fmt.halves() ? 14 : 8)), y: box.size.height / 2)
         }
         .monospacedDigit()
         .frame(height: 16)

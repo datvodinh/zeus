@@ -396,11 +396,11 @@ public final class AppModel {
         }
     }
 
-    public func show(_ text: String, action: String? = nil, onAction: (@MainActor () -> Void)? = nil) {
+    public func show(_ text: String, action: String? = nil, seconds: Double? = nil, onAction: (@MainActor () -> Void)? = nil) {
         toast = Toast(text: text, action: action, onAction: onAction)
         let id = toast?.id
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(action == nil ? 4 : 5))
+            try? await Task.sleep(for: .seconds(seconds ?? (action == nil ? 4 : 5)))
             if self?.toast?.id == id { self?.toast = nil }
         }
     }

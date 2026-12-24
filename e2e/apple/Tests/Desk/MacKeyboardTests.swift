@@ -15,7 +15,7 @@
             app.typeKey("i", modifierFlags: [.command, .shift])
             see(el("inbox-clear"))
             app.typeKey("a", modifierFlags: [.command, .shift])
-            see(el("agenda"))
+            see(el("new-schedule-zero"))
             app.typeKey("m", modifierFlags: [.command, .shift])
             see(el("machine-card"))
             app.typeKey(.downArrow, modifierFlags: [.command, .option])

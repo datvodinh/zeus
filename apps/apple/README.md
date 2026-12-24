@@ -69,13 +69,15 @@ and a screen is built from the parts below.
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on
   screen, and fails on one that ends wrong, blinks or comes late.
 - **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
-  the sidebar tucks away instead of squeezing the page, and an iPad that changes width keeps its place (`Nav.lay`). The
-  pane keeps its last three pages alive (`PanePages`), so going back shows a page as you left it.
+  the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
+  an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
+  last three pages alive (`PanePages`), so going back shows a page as you left it.
   - On the Mac the sidebar is the system's split view with its toolbar, and the pane is the app's own column beside the
     page (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size. The
     pane is as wide as you dragged it where the page beside it keeps its room (`DeskColumns.paneMax`), and
     `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
-    (`PaneItems`), so they stand over it.
+    (`PaneItems`), so they stand over it, and the Inbox's open item does the same. While the sidebar is hidden its
+    button and the page's title are one item too (`BarLead`).
   - On an iPad the app lays the three columns out itself and draws their bars in them (`PadColumns`, `DeskBar`), because
     iPadOS puts the bars of a split view and an inspector into one.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit

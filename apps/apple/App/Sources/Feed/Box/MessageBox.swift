@@ -91,8 +91,8 @@ struct MessageBox: View {
 
     private func deskRows(_ full: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            field(in: Role.chat.line).padding(.horizontal, 6)
-            HStack(spacing: 6) {
+            field(in: Role.chat.line).padding(.horizontal, Kit.pick(6, pad: 10, mac: 6))
+            HStack(spacing: Kit.pick(6, pad: 4, mac: 6)) {
                 if !project.isEmpty { AttachPlus(project: project) }
                 if let pick, editing == nil { ModelPill(pick: pick) }
                 Spacer(minLength: 0)

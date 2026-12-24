@@ -25,7 +25,7 @@ struct ThreadScreen: View {
                     page(tv)
                         .opacity(details && Kit.wide ? 0 : 1)
                         .allowsHitTesting(!details || !Kit.wide)
-                        .accessibilityHidden(details && Kit.wide)
+                        .accessibilityHidden(true, isEnabled: details && Kit.wide)
                     if details, Kit.wide {
                         Page { DetailRows(tv: tv) }.transition(.offset(x: 24).combined(with: .opacity)).region("details")
                     }

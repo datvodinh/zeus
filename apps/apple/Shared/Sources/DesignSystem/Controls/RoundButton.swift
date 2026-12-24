@@ -23,7 +23,7 @@ public struct RoundButton: View {
         let side = size ?? (back == .glass ? Kit.pick(44, pad: 44, mac: 40) : Kit.now.press)
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: Kit.pick(17, pad: 17, mac: 13), weight: .semibold))
+                .font(.system(size: Kit.pick(17, pad: back == .none ? 13 : 17, mac: 13), weight: .semibold))
                 .foregroundStyle(ink)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: side, height: side)
@@ -41,7 +41,7 @@ public struct RoundButton: View {
     private var ink: Color {
         switch back {
         case .main: Theme.onAccent
-        case .none: Kit.pointer && !over ? Theme.text2 : Theme.text
+        case .none: Kit.wide && !over ? Theme.text2 : Theme.text
         case .glass, .fill: Theme.text
         }
     }

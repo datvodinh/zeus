@@ -50,7 +50,7 @@ struct Intro<Foot: View>: View {
                 .words(Kit.wide ? .chat : .body)
                 .foregroundStyle(Theme.text2)
                 .balanced()
-                .frame(maxWidth: CGFloat(300).grown)
+                .frame(maxWidth: Kit.pick(CGFloat(300), pad: 380, mac: 300).grown)
                 .padding(.top, Kit.pick(10, pad: 6, mac: 6))
         }
         .multilineTextAlignment(.center)
