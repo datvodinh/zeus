@@ -35,6 +35,9 @@ impl Core {
     /// Folds one stream event given as protojson. Returns the stream it changed, or None for a duplicate.
     pub fn ingest_json(&mut self, json: &str) -> Result<Option<String>, BadEvent> {
         let ev: StreamEvent = serde_json::from_str(json).map_err(|e| BadEvent(e.to_string()))?;
+        if ev.stream.is_empty() {
+            return Err(BadEvent("it names no stream".to_owned()));
+        }
         Ok(self.ingest(ev))
     }
 

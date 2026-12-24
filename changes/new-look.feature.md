@@ -31,6 +31,8 @@
 - A file, a change, an artifact or a live screen can open in a tab of its own, and in the Windows and Linux app in a
   window of its own. A link there opens in your browser.
 - A setting you change right after its page opens stays changed. A slow answer could put the old one back.
+- A tab left open, or an app not updated yet, reads what a newer broker sends and passes over what it does not know. It
+  lost the whole message.
 
 ### Broker
 

@@ -6,11 +6,13 @@ plugins:
   - local: ["go", "-C", "../shared", "tool", "protoc-gen-go"]
     out: ../shared/gen
     opt: module=example.com/app/shared/gen
-  # Rust (prost + pbjson serde for protojson) -> apps/shared/protocol/src/gen
+  # Rust (prost + pbjson serde for protojson) -> apps/shared/protocol/src/gen. An app reads what a newer broker sends:
+  # a field it does not know is passed over, and the rest of the message counts.
   - local: protoc-gen-prost
     out: ../apps/shared/protocol/src/gen
   - local: protoc-gen-prost-serde
     out: ../apps/shared/protocol/src/gen
+    opt: ignore_unknown_fields=true
   # TypeScript (protobuf-es) -> apps/pwa/packages/protocol/src/gen
   - local: ../apps/pwa/packages/protocol/node_modules/.bin/protoc-gen-es
     out: ../apps/pwa/packages/protocol/src/gen
