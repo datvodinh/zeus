@@ -11,7 +11,7 @@ final class PairCardTests: AppCase {
         try await eventually("the machine asks", 60) { try await !self.broker.approvals().isEmpty }
         try await launch()
         openInbox()
-        see(el("step-ask"), 30)
+        see(el("approval-detail"), 30)
         see(text("card-box"))
         see(el("fingerprint"))
         // The owner's passkey is on the stack's side: confirm there, as Face ID would.

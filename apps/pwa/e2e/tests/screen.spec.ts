@@ -12,7 +12,7 @@ test("an agent's screen is watched live at the end of its thread, opened big, ne
 
   const strip = app.getByTestId("pane").getByTestId("screen-strip");
   await expect(strip.locator("img")).toHaveAttribute("src", /^data:image\/jpeg;base64,/, { timeout: 60_000 });
-  await expect(app.getByTestId("thread-feed").getByTestId("presence")).toContainText("Typing");
+  await expect(app.getByTestId("thread-feed").getByTestId("calls-line")).toHaveText("Ran 3 steps");
   await strip.getByTestId("screen-open").click();
   const page = app.getByTestId("desktop-page");
   const screen = page.getByTestId("live-screen");
