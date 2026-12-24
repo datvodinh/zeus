@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -209,26 +210,30 @@ func TestWhatItsConnectionsGive(t *testing.T) {
 			} else {
 				y.thread.Needs = &pb.Needs{Secrets: []string{"github"}}
 			}
-			var briefs atomic.Int32
 			between := make(chan struct{})
+			answer := sync.OnceFunc(func() { close(between) })
 			if when != "the person allows it between two programs" {
-				close(between)
+				answer()
 			}
 			y.first(func(req *pb.Request) error {
 				switch {
 				case strings.HasPrefix(req.GetApprovalAsk().GetCall(), "keep:"):
+					y.goOn("asked")
 					<-between
 					give("the second")
-				case req.GetAgentTool().GetTool() == "memory_brief" && briefs.Add(1) == 2 && when == "the person allows it between two programs":
-					close(between)
-					for end := time.Now().Add(5 * time.Second); y.count("LeaseGet") < 2 && time.Now().Before(end); {
+				case req.GetAgentTool().GetTool() == "memory_brief" && y.count("ApprovalAsk") > 0: // the next program is made ready
+					answer()
+					for end := time.Now().Add(never); y.count("LeaseGet") < 2 && time.Now().Before(end); {
 						time.Sleep(time.Millisecond)
 					}
 					time.Sleep(20 * time.Millisecond) // until the keeper has it
 				}
 				return nil
 			})
-			y.say(message("i1", harnesstest.Say("one"), step{Do: "die", Once: y.thread.Id}, step{Do: "sleep", Text: "two", Ms: 60_000}))
+			if when == "another daemon goes on" {
+				y.goOn("asked") // nobody is
+			}
+			y.say(message("i1", harnesstest.Say("one"), y.wait("asked"), step{Do: "die", Once: y.thread.Id}, step{Do: "sleep", Text: "two", Ms: 60_000}))
 			if y.until("two"); when == "another daemon goes on" {
 				y.at.stop(false)
 				give("the second")
@@ -354,7 +359,7 @@ func TestAToolThatWasBegun(t *testing.T) {
 	y.say(message("i1", step{Do: "call", Text: "artifact_reply", Args: []byte(`{"artifact":"a1","comment":"c1","text":"done"}`)}))
 	select {
 	case <-begun:
-	case <-time.After(10 * time.Second):
+	case <-time.After(never):
 		t.Error("it never begins")
 	}
 	y.at.next(true)
@@ -450,7 +455,7 @@ func TestAnOldDiskThatHasAsMuch(t *testing.T) {
 				if asked.Load() == 0 && len(req.GetRunLines().Lines) > 0 {
 					return isAway // the next one has none, so that nothing is compared yet
 				}
-				for end := time.Now().Add(5 * time.Second); has.Load() < 20 && time.Now().Before(end); time.Sleep(time.Millisecond) {
+				for end := time.Now().Add(never); has.Load() < 20 && time.Now().Before(end); time.Sleep(time.Millisecond) {
 					if stays := c.now.s.IDs(); len(stays) > 0 {
 						c.now.s.find(stays[0]).do(func(l *life) error { has.Store(l.core.State().N); return nil })
 					}

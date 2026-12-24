@@ -120,11 +120,7 @@ func TestAStartThatWaits(t *testing.T) {
 			y.mu.Unlock()
 			if paused {
 				y.pause()
-				for end := time.Now().Add(5 * time.Second); len(c.now.s.IDs()) > 0; time.Sleep(time.Millisecond) {
-					if time.Now().After(end) {
-						t.Fatal("the stay does not end")
-					}
-				}
+				eventually(t, "at the stay's end", func() bool { return len(c.now.s.IDs()) == 0 })
 				close(held)
 			} else {
 				close(held)

@@ -126,6 +126,16 @@ func (f *far) frames(kind string) []*pb.HostFrame {
 	return out
 }
 
+// told is how often the computer took a frame of a kind for one request.
+func (f *far) told(kind, stream string) (n int) {
+	for _, fr := range f.frames(kind) {
+		if fr.Stream == stream {
+			n++
+		}
+	}
+	return n
+}
+
 // call asks the broker over the tunnel, as the computer's project side does.
 func (f *far) call(kind string, body []byte) ([]byte, error) {
 	return f.tun.Call(f.t.Context(), &pb.HostFrame{Kind: kind, Body: body})
@@ -148,10 +158,10 @@ func ready(t *testing.T, s *Service, id string) *far {
 	return f
 }
 
-// eventually polls until ok holds, and fails the test when it does not within a few seconds.
+// eventually polls until ok holds, and fails the test when it does not on the slowest machine either.
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for !ok() {
 		if time.Now().After(deadline) {
 			t.Fatalf("never happened: %s", what)

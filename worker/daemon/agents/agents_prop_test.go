@@ -197,13 +197,18 @@ func TestAFolderThatIsLostIsSavedAgain(t *testing.T) {
 		ms := func(name string) time.Duration { return time.Duration(rapid.IntRange(0, 30).Draw(rt, name)) * time.Millisecond }
 		y.fault(slices.Repeat([]string{"late"}, 100)...)
 		y.late = func(late time.Duration) func() { return func() { time.Sleep(late) } }(ms("late"))
-		for n := range rapid.IntRange(1, 3).Draw(rt, "messages") {
+		y.at.now.s.cfg.Limits.Idle = 100_000 // a stay that is over brings nothing again
+		last := rapid.IntRange(0, 2).Draw(rt, "last")
+		for n := range last + 1 {
 			y.say(message(fmt.Sprintf("i%d", n), write(fmt.Sprint(n))))
 			time.Sleep(ms("works"))
 			y.fall(rapid.IntRange(1, 9).Draw(rt, "lines"))
 			y.at.drop()
 			y.at.connect()
 		}
+		y.until(fmt.Sprintf("wrote %d", last))
+		time.Sleep(ms("rests"))
+		y.pause()
 		y.settle()
 		y.end()
 	})

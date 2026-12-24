@@ -66,6 +66,14 @@ inside calls to a database or another computer, the decisions move into small fu
 - A test that reads what a background pass also writes stops the pass and runs it when it wants its result. The
   daemon's project side moves a project's memory and text files into git a second after it opens, so the tests that
   compare its records stop its passes (`records` in `worker/daemon/host`) and call `Tick` themselves.
+- Another machine is slower: GitHub's Windows took four times as long for the agents' tests as the one on the server, and
+  a test that waited two seconds for a program failed there by chance. What should come has a minute to come, and
+  nothing counts on what was done by some moment. A fifth of a core shows such a test before GitHub does:
+
+  ```sh
+  cd worker/daemon/agents && go test -c -o /tmp/agents.test .
+  GOMAXPROCS=4 systemd-run --user --scope -q -p CPUQuota=20% /tmp/agents.test -test.v
+  ```
 - A test's name states the behavior it pins (`TestRunIsLostAfterHeartbeatsInARowWithoutIt`).
 - A new test must be able to fail: break the code by hand once and see it fail.
 - A test file follows the lint and comment rules like any other file and is at most 500 lines. Test files do not

@@ -432,7 +432,7 @@ func (y *story) quiet() bool {
 
 func (y *story) settle() {
 	y.t.Helper()
-	for end := time.Now().Add(30 * time.Second); !y.quiet(); time.Sleep(2 * time.Millisecond) {
+	for end := time.Now().Add(never); !y.quiet(); time.Sleep(2 * time.Millisecond) {
 		if time.Now().After(end) {
 			y.t.Fatalf("it is never done in\n%s\nhere %v, mail %v", y, y.at.now.s.IDs(), y.mail)
 		}

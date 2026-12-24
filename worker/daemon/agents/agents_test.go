@@ -147,15 +147,11 @@ func TestWhoHasTheFolder(t *testing.T) {
 		busy = append(busy, s.Busy(thread))
 	}
 	y.say(message("i1", harnesstest.Say("one")))
-	for range 2000 {
+	eventually(t, "at the end of the turn", func() bool {
 		y.mu.Lock()
-		over := len(y.lines) > 0 && !y.lines[len(y.lines)-1].More
-		y.mu.Unlock()
-		if over {
-			break
-		}
-		time.Sleep(time.Millisecond)
-	}
+		defer y.mu.Unlock()
+		return len(y.lines) > 0 && !y.lines[len(y.lines)-1].More
+	})
 	y.say(message("i2", harnesstest.Say("two")))
 	y.settle()
 	y.say(message("i3", harnesstest.Say("three"), step{Do: "sleep", Ms: 60_000}))
@@ -343,14 +339,10 @@ func TestWhatAKeeperKeeps(t *testing.T) {
 	y.say(message("i1", long, long, long, long, harnesstest.Say("end"), step{Do: "sleep", Ms: 60_000}))
 	y.until("end")
 	first := filepath.Join(y.at.dir, "boxes", y.at.boxes()[0], fmt.Sprintf("%020d", 1))
-	for end := time.Now().Add(5 * time.Second); ; time.Sleep(time.Millisecond) {
-		if _, err := os.Stat(first); err != nil {
-			break
-		}
-		if time.Now().After(end) {
-			t.Fatal("it keeps all")
-		}
-	}
+	eventually(t, "given up", func() bool {
+		_, err := os.Stat(first)
+		return err != nil
+	})
 	y.pause()
 	y.settle()
 	y.end()
@@ -398,18 +390,21 @@ func TestAnOldJournalGoes(t *testing.T) {
 		}
 		_ = db.Close()
 		c.boot()
-		has := true
-		for end := time.Now().Add(time.Second); has && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
-			if has, err = c.now.s.db.Has(y.thread.Id); err != nil {
+		here := func() (journal, long bool) {
+			journal, err := c.now.s.db.Has(y.thread.Id)
+			if err != nil {
 				t.Fatal(err)
 			}
+			_, err = os.Stat(talk)
+			return journal, err == nil
 		}
-		if has != k.here {
-			t.Errorf("after %v it is here: %v", k.old, has)
+		if !k.here {
+			eventually(t, "gone", func() bool { journal, long := here(); return !journal && !long })
+			continue
 		}
-		time.Sleep(20 * time.Millisecond)
-		if _, err := os.Stat(talk); (err == nil) != k.here {
-			t.Errorf("after %v the talk is here: %v", k.old, err)
+		time.Sleep(time.Second)
+		if journal, long := here(); !journal || !long {
+			t.Errorf("after %v the journal is here: %v, and the talk: %v", k.old, journal, long)
 		}
 	}
 	y.lines = nil

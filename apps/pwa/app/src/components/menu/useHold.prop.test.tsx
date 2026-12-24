@@ -1,9 +1,10 @@
+import { holdMs } from "@app/ui";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as fc from "fast-check";
 import { afterEach, expect, test, vi } from "vitest";
 import { ContextMenuHost } from "./ContextMenu.tsx";
 import { closeMenu } from "./menu.ts";
-import { holdMs, useHold } from "./useHold.ts";
+import { useHold } from "./useHold.ts";
 
 function Row({ onTap, onItem }: { onTap: () => void; onItem: (label: string) => void }) {
   const hold = useHold(() => ({

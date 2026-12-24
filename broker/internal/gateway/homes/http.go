@@ -32,7 +32,8 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 		}
 	}
 	body, _ := json.Marshal(open)
-	name, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPOpen, Body: body})
+	// Also when whoever asked goes away meanwhile: the computer keeps the request until it is told by name to drop it.
+	name, err := h.tun.Call(context.WithoutCancel(ctx), &pb.HostFrame{Kind: tunnel.KindHTTPOpen, Body: body})
 	if err != nil {
 		http.Error(w, "the project's machine did not answer", http.StatusServiceUnavailable)
 		return
