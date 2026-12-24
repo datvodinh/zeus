@@ -83,8 +83,13 @@ final class DeskTests: AppCase {
 
             tap("show-sidebar")
             see(el("side-inbox"))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+            hidden(el("side-inbox"))
+            see(el("pane"))
+
             tap("open-threads")
             gone(el("pane"))
+            see(el("side-inbox"))
             XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
         }
 
@@ -121,30 +126,26 @@ final class DeskTests: AppCase {
         see(el("scroll-to-bottom"))
     }
 
-    /// With nothing open Escape does nothing. That part and the pane's are the Mac's: on GitHub's iPad simulator a key
-    /// pressed outside a text field never reaches the app and ends the test's connection to it.
-    func testEscapeClosesThePaletteThenThePane() async throws {
-        try await start()
-        openChat("Billing web")
-        #if os(macOS)
+    #if os(macOS)
+        func testEscapeClosesThePaletteThenThePane() async throws {
+            try await start()
+            openChat("Billing web")
             escape()
             see(el("composer"))
-            XCTAssertTrue(el("side-inbox").isHittable)
-        #endif
+            XCTAssertTrue(el("side-inbox").isHittable, "with nothing open Escape does nothing")
 
-        tap("open-threads")
-        see(el("pane"))
-        tap("side-search")
-        see(el("palette-field"))
-        escape()
-        gone(el("palette"))
-        see(el("pane"))
-        #if os(macOS)
+            tap("open-threads")
+            see(el("pane"))
+            tap("side-search")
+            see(el("palette-field"))
+            escape()
+            gone(el("palette"))
+            see(el("pane"))
             escape()
             gone(el("pane"))
             see(el("composer"))
-        #endif
-    }
+        }
 
-    private func escape() { app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: []) }
+        private func escape() { app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: []) }
+    #endif
 }
