@@ -144,7 +144,7 @@ func ready(t *testing.T, at string) {
 // editorPipes are the session's own pipe, then the ones VS Code's server opened for itself.
 func editorPipes(t *testing.T, s *Service, session string) []string {
 	t.Helper()
-	out, err := exec.Command("powershell", "-NoProfile", "-Command", `[IO.Directory]::GetFiles('\\.\pipe\') -match '\\code-'`).Output()
+	out, err := exec.Command("pwsh", "-NoProfile", "-NonInteractive", "-Command", `[IO.Directory]::GetFiles('\\.\pipe\') -match '\\code-'`).Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,11 @@ func knock(t *testing.T, password string, pipes []string) string {
 	if out, err := exec.Command("icacls", dir, "/grant", "editor-other:(OI)(CI)M").CombinedOutput(); err != nil {
 		t.Fatalf("icacls: %v\n%s", err, out)
 	}
-	c := exec.Command("powershell", "-NoProfile", "-Command", `$p = ConvertTo-SecureString $env:EDITOR_OTHER_PASSWORD -AsPlainText -Force
+	// PowerShell 7, as the job's own shell: the older one cannot load its modules from there, and asks for a password.
+	ctx, stop := context.WithTimeout(t.Context(), time.Minute)
+	defer stop()
+	c := exec.CommandContext(ctx, "pwsh", "-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference = "Stop"
+$p = ConvertTo-SecureString $env:EDITOR_OTHER_PASSWORD -AsPlainText -Force
 $c = New-Object pscredential("$env:COMPUTERNAME\editor-other", $p)
 Start-Process -Wait -FilePath $env:KNOCK -WorkingDirectory (Split-Path $env:KNOCK) -Credential $c -ArgumentList ($env:KNOCK_ARGS -split ' ')`)
 	c.Env = append(os.Environ(), "EDITOR_OTHER_PASSWORD="+password, "KNOCK="+exe, "KNOCK_ARGS="+strings.Join(append([]string{knockArg, said}, pipes...), " "))
