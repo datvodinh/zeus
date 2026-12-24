@@ -81,11 +81,12 @@ test("the button that goes down: centered over the box once you are well up, and
   for (let i = 1; i <= 22; i++) await say(app, `Note ${i}\nwith a second line`);
   const button = app.getByTestId("scroll-to-bottom");
   await expect(button).not.toHaveClass(/\bon\b/);
-  await app
-    .getByTestId("you-message")
-    .filter({ hasText: /^Note 1\n/ })
-    .scrollIntoViewIfNeeded();
-  await expect(button).toHaveClass(/\bon\b/);
+  const first = app.getByTestId("you-message").filter({ hasText: /^Note 1\n/ });
+  // An answer that lands in the very moment of the scroll takes the list down once more.
+  await expect(async () => {
+    await first.scrollIntoViewIfNeeded();
+    await expect(button).toHaveClass(/\bon\b/, { timeout: 1_000 });
+  }).toPass();
   // Measured once it has come in.
   await app.waitForTimeout(500);
   const b = await button.boundingBox();

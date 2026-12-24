@@ -118,6 +118,7 @@ test("pause stops the run and keeps it paused until you resume", async ({ app, b
   await row.click();
   await threadMenu(app, "resume");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Picked up again.");
+  await expect(app.getByTestId("thread-feed").getByTestId("tail")).toContainText("Done");
   await app.getByTestId("thread-more").click();
   await expect(app.getByTestId("more-menu")).toBeVisible();
   await expect(app.getByTestId("pause")).toHaveCount(0);
