@@ -161,11 +161,11 @@ class Broker:
         mid = until(f"{name} to pair", 20, mine)["id"]
         call(f"/broker/{self.id}/stepup", {})
         self.do({"machineDecide": {"machine": mid, "decision": "approve", "harnesses": ["claude-code", "computer-use"]}})
-        call(f"/broker/{self.id}/stepup", {"off": True})
         until(f"{name} to come online", 30, lambda: (mine() or {}).get("online"))
         call(f"/broker/{self.id}/allow")
         if host_scripts:
             self.do({"machineDecide": {"machine": mid, "decision": "update", "hostScripts": True}})
+        call(f"/broker/{self.id}/stepup", {"off": True})
 
     def seed(self):
         billing = self.project("Billing web")

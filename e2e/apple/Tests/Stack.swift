@@ -193,10 +193,10 @@ final class Broker: @unchecked Sendable {
         }
         try await stepUp()
         try await self.do(["machineDecide": ["machine": id, "decision": "approve", "harnesses": harnesses]])
-        _ = try await Stack.call("/broker/\(self.id)/stepup", ["off": true])
         for _ in 0..<200 {
             if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {
                 if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "hostScripts": true]]) }
+                _ = try await Stack.call("/broker/\(self.id)/stepup", ["off": true])
                 try await allow()
                 return id
             }
