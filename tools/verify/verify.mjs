@@ -154,6 +154,10 @@ function plan(root, args, commit) {
   return [...byLane(root, files).keys()];
 }
 
+// Whether this lane was tested on something else than the commit, also when the files changed during the run.
+const moved = (root, commit, lane) =>
+  git(root, "rev-parse", "HEAD") !== commit || byLane(root, uncommitted(root)).has(lane);
+
 export function verify(root, args, commit = git(root, "rev-parse", "HEAD")) {
   const touched = plan(root, args, commit);
   const digest = digests(root, commit);
@@ -194,8 +198,10 @@ export function verify(root, args, commit = git(root, "rev-parse", "HEAD")) {
     let ok = true;
     for (const step of steps) ok = runStep(root, join(passed.dir, "logs"), lane, step, at++) && ok;
     if (!ok) failed.push(lane);
-    else if (loose.has(lane))
-      console.log(`verify[${lane}]: not remembered, it holds files that are not committed`);
+    else if (moved(root, commit, lane))
+      console.log(
+        `verify[${lane}]: not remembered, it was tested with files that are not in ${commit.slice(0, 8)}`,
+      );
     else passed.add(lane, digest.get(lane), commit);
   }
   onGitHub(touched);

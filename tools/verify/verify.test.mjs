@@ -15,7 +15,7 @@ function seeded() {
   r.git("update-ref", "refs/remotes/origin/main", "HEAD");
   const bin = tempDir();
   const ran = join(bin, "ran");
-  const stub = `#!/bin/sh\nshift 4\necho "$1" >> ${ran}\n[ -z "$BREAK" ] || case "$1" in *"$BREAK"*) echo broken; exit 1 ;; esac\n`;
+  const stub = `#!/bin/sh\nshift 4\necho "$1" >> ${ran}\neval "$DURING"\n[ -z "$BREAK" ] || case "$1" in *"$BREAK"*) echo broken; exit 1 ;; esac\n`;
   r.run("sh", ["-c", `cat > ${join(bin, "mise")} <<'EOF'\n${stub}EOF`]);
   chmodSync(join(bin, "mise"), 0o755);
   const env = { PATH: `${bin}${delimiter}${process.env.PATH}`, XDG_CACHE_HOME: bin, E2E: "" };
@@ -73,6 +73,10 @@ test("a change that is not committed is tested and not remembered", () => {
   r.write({ "worker/sandbox/a.py": "x\n" });
   assert.equal(r.verify().ran.length, 4);
   assert.equal(r.verify().ran.length, 4);
+
+  r.commit();
+  const during = `touch worker/sandbox/late.py`;
+  assert.match(r.verify([], { DURING: during }).stdout, /python\]: not remembered/);
 });
 
 test("E2E=0 leaves the end-to-end suites out and does not count them as passed", () => {
