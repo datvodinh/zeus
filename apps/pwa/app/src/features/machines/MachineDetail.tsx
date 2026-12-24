@@ -15,6 +15,7 @@ import { MachineAbout } from "./MachineAbout.tsx";
 import { MachineProjects } from "./MachineProjects.tsx";
 import { MachineSetup } from "./MachineSetup.tsx";
 import { OutsideSandbox } from "./settings/OutsideSandbox.tsx";
+import { WorkerSettings } from "./settings/WorkerSettings.tsx";
 import { WaitingMachine } from "./WaitingMachine.tsx";
 
 export function MachineDetail({
@@ -93,6 +94,7 @@ export function MachineDetail({
               .join(", ")}
           />
         </Grp>
+        <WorkerSettings id={m.id} />
         {hosted.length > 0 && (
           <Grp head="Coordinator For" testId="machine-hosts">
             {hosted.map((p) => (

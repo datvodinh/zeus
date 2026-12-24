@@ -189,8 +189,8 @@ You set some of what a computer does from the apps, with no flag and no restart 
 | Editor | `off`, or one the daemon found: `code-server`, `openvscode-server`, `vscode`. On needs your passkey | `-editor` |
 | Close idle sessions | After 5, 10, 30 or 60 minutes | `-idle` |
 
-The broker takes them and the daemon follows them; no app shows them yet
-([worker-settings](../../projects/worker-settings/README.md) P2).
+The web app shows them on the computer's page ([apps.md](../apps.md)); the Apple apps do not yet
+([worker-settings](../../projects/worker-settings/README.md) P4).
 
 - **A name, never a command.** The daemon looks for the editors it knows on its `PATH` at start and every hour and
   reports their names; the command behind each name is written in the daemon (`worker/daemon/settings`). A name it did

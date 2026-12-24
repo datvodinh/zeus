@@ -77,21 +77,21 @@ func Bin(t testing.TB, name string) string {
 	return filepath.Join(binDir, name)
 }
 
-func build() {
-	// The run's number is in the name, so that the binaries of runs that are over can go.
-	const name = "e2e-run-"
-	olds, _ := filepath.Glob(filepath.Join(os.TempDir(), name+"*"))
-	for _, old := range olds {
-		pid, err := strconv.Atoi(strings.TrimPrefix(filepath.Base(old), name))
-		if err != nil {
-			continue
-		}
-		if p, err := os.FindProcess(pid); err != nil || errors.Is(p.Signal(syscall.Signal(0)), os.ErrProcessDone) {
-			_ = os.RemoveAll(old)
+// sweepBins removes the binaries of test processes that ended: no package here has an end of its own to do it at.
+func sweepBins() {
+	dirs, _ := filepath.Glob(filepath.Join(os.TempDir(), "e2e-bin-*-*"))
+	for _, d := range dirs {
+		var pid int
+		if _, err := fmt.Sscanf(filepath.Base(d), "e2e-bin-%d-", &pid); err == nil && errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
+			_ = os.RemoveAll(d)
 		}
 	}
-	binDir = filepath.Join(os.TempDir(), name+strconv.Itoa(os.Getpid()))
-	if errBuild = os.MkdirAll(binDir, 0o700); errBuild != nil {
+}
+
+func build() {
+	sweepBins()
+	binDir, errBuild = os.MkdirTemp("", fmt.Sprintf("e2e-bin-%d-", os.Getpid()))
+	if errBuild != nil {
 		return
 	}
 	for _, c := range []struct{ dir, pkg, out, tags string }{
