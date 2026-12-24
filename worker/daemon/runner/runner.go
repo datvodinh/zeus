@@ -16,8 +16,8 @@ import (
 
 // Config is what runs need to know.
 type Config struct {
-	// IdleAfter closes a session's process after its last turn (a later message resumes it).
-	IdleAfter time.Duration
+	// IdleAfter says how long after its last turn a session's process is closed (a later message resumes it).
+	IdleAfter func() time.Duration
 	// OnTurn is told a thread's agent started or ended a turn here (Busy says which).
 	OnTurn func(thread string)
 }

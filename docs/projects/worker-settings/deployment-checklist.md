@@ -1,0 +1,19 @@
+# Worker settings: deployment checklist
+
+One production action per item, in order. Authoritative for deploy state. An item starts only when the item before
+it is verified, and only after a person confirms it.
+
+- [ ] R.1 The version with P1 on the server's broker and web app. After: T.1 to T.10, T.14. Confirmed by:
+      Verify: doctor is green and every worker is online. Rollback: the previous version. Result:
+- [ ] R.2 The daemons take the new version. After: R.1. Confirmed by: Verify: each worker's page shows the new version
+      and the same facts as before. Rollback: the daemon's own, or the previous signed version. Result:
+- [ ] R.3 `EDITOR_HOST` on the server, if editors are wanted there (H15). After: R.1. Confirmed by:
+      Verify: the Editor row stops saying the server lacks it. Rollback: empty it again. Result:
+- [ ] R.4 The version with P2. After: T.11 to T.13, R.2. Confirmed by: Verify: the editor turned on from the page
+      opens on one worker. Rollback: the previous web image. Result:
+- [ ] R.5 The version with P3. After: T.15 to T.20, R.4. Confirmed by: Verify: a checkout added on the page is used.
+      Rollback: the previous version. Result:
+- [ ] R.6 The Apple apps with P4. After: T.21, T.22. Confirmed by: Verify: a setting changed on the iPhone shows on
+      the web. Rollback: the previous build. Result:
+- [ ] R.7 The Remote Desktop row, with the release that carries its viewer (P5). After: T.23, T.24. Confirmed by:
+      Verify: turned on from the page, the screen opens. Rollback: turn it off. Result:

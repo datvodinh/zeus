@@ -131,6 +131,7 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 		}
 	}
 	v.Editor = v.Editor && s.host.EditorOn()
+	v.Settings = computers.SettingsView(m.Role, computers.FactsOf(m), s.host.EditorOn())
 	return v
 }
 

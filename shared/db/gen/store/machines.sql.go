@@ -418,24 +418,29 @@ func (q *Queries) SetMachineStatus(ctx context.Context, arg SetMachineStatusPara
 }
 
 const touchMachine = `-- name: TouchMachine :exec
-UPDATE machines SET last_seen = now(), version = $2, facts = $3, os = $4, arch = $5 WHERE id = $1
+UPDATE machines SET last_seen = now(), version = $1,
+  facts = ($2::jsonb - 'settings')
+    || CASE WHEN facts ? 'settings' THEN jsonb_build_object('settings', facts->'settings') ELSE '{}'::jsonb END,
+  os = $3, arch = $4
+WHERE id = $5
 `
 
 type TouchMachineParams struct {
-	ID      string
 	Version string
 	Facts   []byte
 	Os      string
 	Arch    string
+	ID      string
 }
 
+// What you chose on the computer's page stays as it is now: it may have changed since these facts were read.
 func (q *Queries) TouchMachine(ctx context.Context, arg TouchMachineParams) error {
 	_, err := q.db.Exec(ctx, touchMachine,
-		arg.ID,
 		arg.Version,
 		arg.Facts,
 		arg.Os,
 		arg.Arch,
+		arg.ID,
 	)
 	return err
 }

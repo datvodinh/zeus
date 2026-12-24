@@ -1,0 +1,235 @@
+// Package settings is what this computer's owner set for it on its page in the apps. It takes names and numbers from
+// the broker, never a command: what a name starts is written here, and only a tool found on this computer counts. A
+// flag the daemon was started with wins over the page, and -lock-settings takes nothing from it.
+package settings
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
+
+	"example.com/app/shared/computers"
+	pb "example.com/app/shared/gen/protocolv1"
+)
+
+// DefaultIdle is how long a session may sit idle when nobody chose a time.
+const DefaultIdle = 10 * time.Minute
+
+// commands are the editors a name may start. VS Code's own server wants Microsoft's license accepted: the app says so
+// before a person chooses it.
+var commands = map[string][]string{
+	"code-server":       {"code-server"},
+	"openvscode-server": {"openvscode-server"},
+	"vscode":            {"code", "serve-web", "--accept-server-license-terms"},
+}
+
+// Local is what this computer itself says, by the daemon's flags.
+type Local struct {
+	// Editor and Idle hold when EditorSet and IdleSet say their flag was given.
+	Editor    []string
+	EditorSet bool
+	Idle      time.Duration
+	IdleSet   bool
+	// Lock takes no setting from the page.
+	Lock bool
+}
+
+// Config is what the settings need from the daemon.
+type Config struct {
+	Local Local
+	// File keeps what was chosen, so a start with the broker away holds the same.
+	File string
+	// Has says whether a program is on this computer; nil looks on the PATH.
+	Has func(program string) bool
+	// EditorOff ends the editors that are open.
+	EditorOff func()
+	// Report tells the broker what holds. It may wait for the connection.
+	Report func(ctx context.Context, s *pb.MachineSettingsState)
+	Log    *slog.Logger
+}
+
+// Service holds the settings. The daemon's parts ask it at the moment they use one.
+type Service struct {
+	cfg Config
+
+	mu     sync.Mutex
+	chosen *pb.MachineSettings
+	found  []string
+
+	// telling sends one report at a time, so the broker never ends with an older one; said is the last it got.
+	telling sync.Mutex
+	said    *pb.MachineSettingsState
+}
+
+// New reads what was chosen before.
+func New(cfg Config) *Service {
+	if cfg.Has == nil {
+		cfg.Has = func(program string) bool { _, err := exec.LookPath(program); return err == nil }
+	}
+	s := &Service{cfg: cfg, chosen: &pb.MachineSettings{}}
+	if b, err := os.ReadFile(cfg.File); err == nil && !cfg.Local.Lock {
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(b, s.chosen); err != nil {
+			cfg.Log.Warn("the settings kept here could not be read", "err", err)
+			s.chosen = &pb.MachineSettings{}
+		}
+	}
+	s.look()
+	return s
+}
+
+// Take holds everything the broker says you chose, from now on. It never waits for the broker.
+func (s *Service) Take(ctx context.Context, all *pb.MachineSettings) {
+	if !s.cfg.Local.Lock {
+		s.mu.Lock()
+		s.chosen = proto.CloneOf(all)
+		off := s.editor() == nil
+		s.mu.Unlock()
+		if err := s.keep(all); err != nil {
+			s.cfg.Log.Warn("the settings were not kept here", "err", err)
+		}
+		if off {
+			s.cfg.EditorOff()
+		}
+	}
+	go s.report(ctx, true)
+}
+
+func (s *Service) keep(all *pb.MachineSettings) error {
+	b, err := protojson.Marshal(all)
+	if err != nil {
+		return err
+	}
+	tmp := s.cfg.File + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, s.cfg.File)
+}
+
+// Watch looks for the tools again every so often, and tells the broker when that changed something.
+func (s *Service) Watch(ctx context.Context, every time.Duration) {
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			s.look()
+			s.report(ctx, false)
+		}
+	}
+}
+
+// report sends what holds; unless asked it says nothing twice.
+func (s *Service) report(ctx context.Context, asked bool) {
+	s.telling.Lock()
+	defer s.telling.Unlock()
+	now := s.State()
+	if ctx.Err() != nil || (!asked && proto.Equal(now, s.said)) {
+		return
+	}
+	s.said = now
+	s.cfg.Report(ctx, now)
+}
+
+func (s *Service) look() {
+	var found []string
+	if runtime.GOOS != "windows" {
+		for _, n := range computers.Editors {
+			if s.cfg.Has(commands[n][0]) {
+				found = append(found, n)
+			}
+		}
+	}
+	s.mu.Lock()
+	s.found = found
+	s.mu.Unlock()
+}
+
+// Editor is the command of the editor this computer offers now, nil for none.
+func (s *Service) Editor() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.editor()
+}
+
+func (s *Service) editor() []string {
+	if s.cfg.Local.EditorSet {
+		if c := s.cfg.Local.Editor; len(c) > 0 && runtime.GOOS != "windows" && s.cfg.Has(c[0]) {
+			return c
+		}
+		return nil
+	}
+	if n := s.chosen.GetEditor(); slices.Contains(s.found, n) {
+		return commands[n]
+	}
+	return nil
+}
+
+// Idle is how long a session may sit idle from now.
+func (s *Service) Idle() time.Duration {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.idle()
+}
+
+func (s *Service) idle() time.Duration {
+	if s.cfg.Local.IdleSet {
+		return s.cfg.Local.Idle
+	}
+	if m := s.chosen.GetIdleMinutes(); slices.Contains(computers.IdleMinutes, m) {
+		return time.Duration(m) * time.Minute
+	}
+	return DefaultIdle
+}
+
+// State is what holds here, as the broker is told in the hello and after each change.
+func (s *Service) State() *pb.MachineSettingsState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name := s.editorName()
+	minutes := int32((s.idle() + time.Minute - 1) / time.Minute)
+	st := &pb.MachineSettingsState{
+		Applied: &pb.MachineSettings{Editor: &name, IdleMinutes: &minutes},
+		Editors: slices.Clone(s.found), Locked: s.cfg.Local.Lock, Errors: map[string]string{},
+	}
+	if s.cfg.Local.EditorSet {
+		st.Local = append(st.Local, "editor")
+	}
+	if s.cfg.Local.IdleSet {
+		st.Local = append(st.Local, "idle")
+	}
+	if e := s.chosen.GetEditor(); !s.cfg.Local.EditorSet && e != "" && e != computers.EditorOff && !slices.Contains(s.found, e) {
+		st.Errors["editor"] = e + " was not found on this machine"
+	}
+	if m := s.chosen.GetIdleMinutes(); !s.cfg.Local.IdleSet && m != 0 && !slices.Contains(computers.IdleMinutes, m) {
+		st.Errors["idle"] = "this machine does not know that time"
+	}
+	return st
+}
+
+// editorName is the offered editor's name, or its program's for one a flag gave that has no name here.
+func (s *Service) editorName() string {
+	c := s.editor()
+	if c == nil {
+		return computers.EditorOff
+	}
+	program := strings.TrimSuffix(filepath.Base(c[0]), ".exe")
+	for n, known := range commands {
+		if known[0] == program {
+			return n
+		}
+	}
+	return program
+}

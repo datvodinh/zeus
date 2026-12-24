@@ -33,6 +33,7 @@ import (
 	"example.com/app/worker/daemon/records"
 	"example.com/app/worker/daemon/remote"
 	"example.com/app/worker/daemon/runner"
+	"example.com/app/worker/daemon/settings"
 	"example.com/app/worker/daemon/snapshots"
 	"example.com/app/worker/daemon/update"
 	"example.com/app/worker/daemon/utils/hardware"
@@ -54,12 +55,10 @@ type Config struct {
 	SidecarCmd []string
 	// HostScreenCmd starts the sidecar on this computer's real screen; empty keeps the real screen out of reach.
 	HostScreenCmd []string
-	// EditorCmd starts an editor's server (VS Code) for this computer's owner; empty offers none.
-	EditorCmd []string
+	// Local is what the flags say of the settings a person may also choose on this computer's page.
+	Local settings.Local
 	// Self is this executable, used for the hook and MCP helper subcommands.
 	Self string
-	// IdleAfter closes a session's process after its last turn (a later message resumes it).
-	IdleAfter time.Duration
 	// SignInLook is how often the daemon looks at which of its agents are signed in. Default one minute.
 	SignInLook time.Duration
 	// Commands this capability node answers.
@@ -118,6 +117,8 @@ type Daemon struct {
 	remoteReady atomic.Bool
 	// snaps takes the pictures of this computer's own screen while the broker has them on.
 	snaps *snapshots.Service
+	// settings are what you set for this computer on its page.
+	settings *settings.Service
 }
 
 // New prepares a paired daemon.
@@ -131,9 +132,6 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	if cfg.WorkDir == "" {
 		cfg.WorkDir = filepath.Join(st.Dir, "work")
 	}
-	if cfg.IdleAfter == 0 {
-		cfg.IdleAfter = 10 * time.Minute
-	}
 	if cfg.SignInLook == 0 {
 		cfg.SignInLook = time.Minute
 	}
@@ -141,6 +139,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		cfg.HealthAfter = time.Minute
 	}
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
+	d.settings = d.newSettings()
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
 	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, d.Link)
 	d.mount = d.newMount()
@@ -150,7 +149,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
 	}, log, d.logins, d.desks, d.Link)
 	d.runner = runner.New(runner.Config{
-		IdleAfter: cfg.IdleAfter, OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
+		IdleAfter: d.settings.Idle, OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
 	}, log, d.places, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
@@ -173,7 +172,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 // Facts describes this machine to the broker, with what is left to finish on it.
 func (d *Daemon) Facts() *pb.Machine {
 	m := Facts(d.cfg)
-	m.Setup = d.setup.now()
+	m.Setup, m.Settings, m.Editor = d.setup.now(), d.settings.State(), d.editors.Available()
 	return m
 }
 
@@ -183,7 +182,7 @@ func Facts(cfg Config) *pb.Machine {
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
-		Hardware: hardware.Info(), Editor: editor.Offered(cfg.EditorCmd), Harnesses: harnessesOf(cfg),
+		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Harnesses: harnessesOf(cfg),
 	}
 	for name := range cfg.Repos {
 		m.Repos = append(m.Repos, name)
@@ -223,6 +222,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	go d.logins.WatchFound(ctx, d.harnessesNow, d.cfg.SignInLook)
 	d.setup.look(d.cfg)
 	go d.setup.watch(ctx, d.cfg, time.Hour)
+	go d.settings.Watch(ctx, time.Hour)
 	if d.cfg.Rclone != "off" {
 		go d.mount.Run(ctx)
 	}
@@ -327,6 +327,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.runner.SetModel(k.RunSetModel.Run, k.RunSetModel.Model)
 	case *pb.Event_RemoteSwitch:
 		d.remoteSwitch(k.RemoteSwitch.On)
+	case *pb.Event_MachineSettings:
+		d.settings.Take(ctx, k.MachineSettings)
 	case *pb.Event_SnapshotSwitch:
 		if k.SnapshotSwitch.On {
 			d.snaps.On()

@@ -6,6 +6,7 @@ import (
 
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/shared/common/wire"
+	"example.com/app/shared/db/gen/store"
 )
 
 // setHostScreen flips a computer's two real-screen switches. Turning either on takes your passkey. Turning the
@@ -36,9 +37,8 @@ func (s *Server) setHostScreen(ctx context.Context, who auth.Identity, id string
 	if ((on && !wasOn) || (ag && !wasAg)) && !s.auth.SteppedUp(ctx, who) {
 		return &wire.Error{Code: "forbidden", Message: "confirm with your passkey to let anyone see or drive the real screen of " + m.Name, Reason: "passkey"}
 	}
-	f.HostOn, f.AgentsOnHost = on, ag
-	b, _ := json.Marshal(f)
-	if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, id, b); err != nil {
+	patch, _ := json.Marshal(map[string]bool{"hostOn": on, "agentsOnHost": ag})
+	if _, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: id, Patch: patch}); err != nil {
 		return err
 	}
 	s.audit(ctx, who.UserID, "machine.host_screen", map[string]any{"machine": m.Name, "screen": on, "agents": ag})

@@ -1,6 +1,6 @@
 import type { MachineVm } from "@app/client";
 import type { Machine } from "@app/protocol";
-import { Row, Rows, Toggle } from "@app/ui";
+import { Row, Rows } from "@app/ui";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "../../../components/chrome/Page.tsx";
 import { SavedRow, SavedWords } from "../../../components/form/SavedField.tsx";
@@ -13,12 +13,12 @@ import { age, minutesLeft } from "../../../lib/format.ts";
 import { navigate } from "../../../lib/router.ts";
 import { toast } from "../../../lib/toast.ts";
 import { machinePath } from "../../../lib/window/desktop.ts";
+import { OutsideSandbox } from "./OutsideSandbox.tsx";
 
 interface Change {
   name?: string;
   description?: string;
   labels?: { labels: string[] };
-  hostScripts?: boolean;
 }
 
 export function DetailsPage({
@@ -90,16 +90,7 @@ export function DetailsPage({
           value={m.sandbox ? "Available" : "Not on this machine"}
           testId="machine-sandbox"
         />
-        <Row
-          label="Run outside the sandbox"
-          right={
-            <Toggle
-              on={m.hostScripts}
-              label="Run outside the sandbox"
-              onChange={(hostScripts) => void save({ hostScripts })}
-            />
-          }
-        />
+        <OutsideSandbox m={m} />
       </Rows>
       {hosted.length > 0 && (
         <Rows head="Runs these projects" testId="machine-hosts">

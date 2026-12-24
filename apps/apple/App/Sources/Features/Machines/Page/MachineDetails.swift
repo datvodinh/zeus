@@ -12,6 +12,7 @@ struct MachineDetails: View {
     @Environment(Nav.self) private var nav
     let m: MachineVm
     @State private var saves = InOrder()
+    @State private var letsScripts = false
 
     var body: some View {
         let info = client.info(m.id)
@@ -27,8 +28,10 @@ struct MachineDetails: View {
             Rows { ForEach(facts(info), id: \.label) { Cell($0.label, value: $0.value).monospacedDigit() } }.region("machine-system")
             Rows("Scripts") {
                 Cell("Sandbox", value: m.sandbox ? "Available" : "Not on this machine").accessibilityIdentifier("machine-sandbox")
-                ToggleCell(
-                    "Run outside the sandbox", isOn: Binding(get: { m.hostScripts }, set: { on in put { $0.hostScripts = on } }), id: "host-scripts")
+                ToggleCell("Run outside the sandbox", isOn: scripts, id: "host-scripts")
+            }
+            .sheet(isPresented: $letsScripts) {
+                PasskeySheet(title: m.name, question: "Let scripts run outside the sandbox?", id: "outside", change: .machineDecide(change { $0.hostScripts = true }))
             }
             if !hosted.isEmpty {
                 Rows("Runs these projects") {
@@ -53,14 +56,26 @@ struct MachineDetails: View {
         ].filter { !$0.value.isEmpty }
     }
 
-    private func put(_ change: @escaping (inout Change) -> Void) { Task { _ = await save(change) } }
+    private var scripts: Binding<Bool> {
+        Binding {
+            m.hostScripts
+        } set: { on in
+            if on { letsScripts = true } else { put { $0.hostScripts = false } }
+        }
+    }
 
-    private func save(_ change: @escaping (inout Change) -> Void) async -> Bool {
+    private func change(_ set: (inout Change) -> Void) -> Change {
         var next = Change()
         next.machine = m.id
         next.decision = "update"
-        change(&next)
-        let params = Params.machineDecide(next)
+        set(&next)
+        return next
+    }
+
+    private func put(_ set: @escaping (inout Change) -> Void) { Task { _ = await save(set) } }
+
+    private func save(_ set: @escaping (inout Change) -> Void) async -> Bool {
+        let params = Params.machineDecide(change(set))
         return await saves.run {
             guard await model.run(params) != nil else { return false }
             _ = try? await client.loadWorkers()

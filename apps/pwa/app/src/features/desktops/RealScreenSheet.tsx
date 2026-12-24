@@ -1,6 +1,5 @@
-import { type MachineVm, stepped } from "@app/client";
-import { Button, Sheet } from "@app/ui";
-import { useState } from "react";
+import type { MachineVm } from "@app/client";
+import { PasskeySheet } from "../../components/form/PasskeySheet.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 
 export type Ask = "screen" | "agents";
@@ -12,41 +11,20 @@ const questions: Record<Ask, string> = {
 
 export function RealScreenSheet({ m, ask, onClose }: { m: MachineVm; ask: Ask; onClose: () => void }) {
   const c = useClient();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const go = async () => {
-    setBusy(true);
-    setErr("");
-    try {
-      await stepped(() =>
+  return (
+    <PasskeySheet
+      title={m.name}
+      question={questions[ask]}
+      testId="host"
+      send={() =>
         c.request("machineDecide", {
           machine: m.id,
           decision: "update",
           harnesses: [],
           ...(ask === "screen" ? { hostScreen: true } : { agentsOnHost: true }),
-        }),
-      );
-      onClose();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Sheet
-      title={m.name}
-      onClose={onClose}
-      width={360}
-      testId="host-sheet"
-      foot={
-        <Button main wide onClick={() => void go()} disabled={busy} testId="host-continue">
-          Continue with Passkey
-        </Button>
+        })
       }
-    >
-      <p className="q asks">{questions[ask]}</p>
-      {err && <p className="note red center-text">{err}</p>}
-    </Sheet>
+      onClose={onClose}
+    />
   );
 }

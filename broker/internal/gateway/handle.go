@@ -72,6 +72,11 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 				return nil, err
 			}
 		}
+		if md.Decision == "update" && md.Settings != nil {
+			if err := s.host.SetMachineSettings(ctx, a.who, md.Machine, md.Settings); err != nil {
+				return nil, err
+			}
+		}
 		// An approved computer is trusted with runs and secrets, so a stolen session cookie must not approve its own.
 		if md.Decision == "approve" && !s.host.SteppedUp(ctx, a.who) {
 			return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new machine", Reason: "passkey"}

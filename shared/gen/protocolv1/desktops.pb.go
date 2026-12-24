@@ -1430,6 +1430,252 @@ func (x *Desktop) GetHeight() int32 {
 	return 0
 }
 
+// MachineScreen is what Machines > computer > Screen offers.
+type MachineScreen struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
+	Sandbox bool `protobuf:"varint,1,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
+	// It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
+	Host   bool `protobuf:"varint,2,opt,name=host,proto3" json:"host,omitempty"`
+	HostOn bool `protobuf:"varint,3,opt,name=host_on,json=hostOn,proto3" json:"host_on,omitempty"`
+	// Agents may drive the real screen too (a second switch, off by default).
+	AgentsOnHost bool `protobuf:"varint,4,opt,name=agents_on_host,json=agentsOnHost,proto3" json:"agents_on_host,omitempty"`
+	// Its remote desktop: you see, hear and drive its own screen as video, apart from the agents' desktops.
+	Remote        *RemoteDesktop   `protobuf:"bytes,5,opt,name=remote,proto3" json:"remote,omitempty"`
+	Snapshots     *ScreenSnapshots `protobuf:"bytes,6,opt,name=snapshots,proto3" json:"snapshots,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MachineScreen) Reset() {
+	*x = MachineScreen{}
+	mi := &file_protocol_v1_desktops_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MachineScreen) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MachineScreen) ProtoMessage() {}
+
+func (x *MachineScreen) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_desktops_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MachineScreen.ProtoReflect.Descriptor instead.
+func (*MachineScreen) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *MachineScreen) GetSandbox() bool {
+	if x != nil {
+		return x.Sandbox
+	}
+	return false
+}
+
+func (x *MachineScreen) GetHost() bool {
+	if x != nil {
+		return x.Host
+	}
+	return false
+}
+
+func (x *MachineScreen) GetHostOn() bool {
+	if x != nil {
+		return x.HostOn
+	}
+	return false
+}
+
+func (x *MachineScreen) GetAgentsOnHost() bool {
+	if x != nil {
+		return x.AgentsOnHost
+	}
+	return false
+}
+
+func (x *MachineScreen) GetRemote() *RemoteDesktop {
+	if x != nil {
+		return x.Remote
+	}
+	return nil
+}
+
+func (x *MachineScreen) GetSnapshots() *ScreenSnapshots {
+	if x != nil {
+		return x.Snapshots
+	}
+	return nil
+}
+
+// RemoteDesktop is where a computer's remote desktop stands.
+type RemoteDesktop struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// off | allow | ready | unavailable. allow: on, waiting for the computer's own permission (Screen Recording
+	// and Accessibility on a Mac). ready: a still is kept and opening it starts video. unavailable: see reason.
+	State string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	// Why it cannot be reached or turned on: platform | version | media | quic | helper | away. Empty otherwise.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// none | you | agent. you while an agent uses the screen (mode 4) means you paused it.
+	Driver string `protobuf:"bytes,3,opt,name=driver,proto3" json:"driver,omitempty"`
+	// The apps watching it now.
+	Viewers int32 `protobuf:"varint,4,opt,name=viewers,proto3" json:"viewers,omitempty"`
+	// When the newest still was taken (unix ms); 0 when there is none (screen.watch remote:<machine>, thumb).
+	StillMs int64 `protobuf:"varint,5,opt,name=still_ms,json=stillMs,proto3" json:"still_ms,omitempty"`
+	// The codecs its encoder gives: h264, hevc.
+	Codecs        []string `protobuf:"bytes,6,rep,name=codecs,proto3" json:"codecs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoteDesktop) Reset() {
+	*x = RemoteDesktop{}
+	mi := &file_protocol_v1_desktops_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoteDesktop) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoteDesktop) ProtoMessage() {}
+
+func (x *RemoteDesktop) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_desktops_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoteDesktop.ProtoReflect.Descriptor instead.
+func (*RemoteDesktop) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *RemoteDesktop) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *RemoteDesktop) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *RemoteDesktop) GetDriver() string {
+	if x != nil {
+		return x.Driver
+	}
+	return ""
+}
+
+func (x *RemoteDesktop) GetViewers() int32 {
+	if x != nil {
+		return x.Viewers
+	}
+	return 0
+}
+
+func (x *RemoteDesktop) GetStillMs() int64 {
+	if x != nil {
+		return x.StillMs
+	}
+	return 0
+}
+
+func (x *RemoteDesktop) GetCodecs() []string {
+	if x != nil {
+		return x.Codecs
+	}
+	return nil
+}
+
+// ScreenSnapshots is where the pictures of a computer's own screen stand: the newest one, taken every 30 s while
+// someone uses the screen and never while it is locked, kept in the broker's memory only (desktop snapshot:<machine>).
+type ScreenSnapshots struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// off | on | unavailable. Daemon to broker in its hello: off when it can take them, else unavailable.
+	State string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	// Why it cannot take them: platform | display | wayland | permission | away. Empty otherwise.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// When the newest picture was taken (unix ms); 0 when there is none.
+	StillMs       int64 `protobuf:"varint,3,opt,name=still_ms,json=stillMs,proto3" json:"still_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScreenSnapshots) Reset() {
+	*x = ScreenSnapshots{}
+	mi := &file_protocol_v1_desktops_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScreenSnapshots) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScreenSnapshots) ProtoMessage() {}
+
+func (x *ScreenSnapshots) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_desktops_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScreenSnapshots.ProtoReflect.Descriptor instead.
+func (*ScreenSnapshots) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_desktops_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ScreenSnapshots) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *ScreenSnapshots) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ScreenSnapshots) GetStillMs() int64 {
+	if x != nil {
+		return x.StillMs
+	}
+	return 0
+}
+
 var File_protocol_v1_desktops_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_desktops_proto_rawDesc = "" +
@@ -1545,7 +1791,25 @@ const file_protocol_v1_desktops_proto_rawDesc = "" +
 	" \x01(\tR\rdriverHarness\x12\x10\n" +
 	"\x03run\x18\v \x01(\tR\x03run\x12\x14\n" +
 	"\x05width\x18\f \x01(\x05R\x05width\x12\x16\n" +
-	"\x06height\x18\r \x01(\x05R\x06heightB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
+	"\x06height\x18\r \x01(\x05R\x06height\"\xec\x01\n" +
+	"\rMachineScreen\x12\x18\n" +
+	"\asandbox\x18\x01 \x01(\bR\asandbox\x12\x12\n" +
+	"\x04host\x18\x02 \x01(\bR\x04host\x12\x17\n" +
+	"\ahost_on\x18\x03 \x01(\bR\x06hostOn\x12$\n" +
+	"\x0eagents_on_host\x18\x04 \x01(\bR\fagentsOnHost\x122\n" +
+	"\x06remote\x18\x05 \x01(\v2\x1a.protocol.v1.RemoteDesktopR\x06remote\x12:\n" +
+	"\tsnapshots\x18\x06 \x01(\v2\x1c.protocol.v1.ScreenSnapshotsR\tsnapshots\"\xa2\x01\n" +
+	"\rRemoteDesktop\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x16\n" +
+	"\x06driver\x18\x03 \x01(\tR\x06driver\x12\x18\n" +
+	"\aviewers\x18\x04 \x01(\x05R\aviewers\x12\x19\n" +
+	"\bstill_ms\x18\x05 \x01(\x03R\astillMs\x12\x16\n" +
+	"\x06codecs\x18\x06 \x03(\tR\x06codecs\"Z\n" +
+	"\x0fScreenSnapshots\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x19\n" +
+	"\bstill_ms\x18\x03 \x01(\x03R\astillMsB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_desktops_proto_rawDescOnce sync.Once
@@ -1559,37 +1823,42 @@ func file_protocol_v1_desktops_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_desktops_proto_rawDescData
 }
 
-var file_protocol_v1_desktops_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_protocol_v1_desktops_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_protocol_v1_desktops_proto_goTypes = []any{
-	(*ScreenWatch)(nil),    // 0: protocol.v1.ScreenWatch
-	(*ScreenLive)(nil),     // 1: protocol.v1.ScreenLive
-	(*IceServer)(nil),      // 2: protocol.v1.IceServer
-	(*RemoteWatch)(nil),    // 3: protocol.v1.RemoteWatch
-	(*RemoteAnswer)(nil),   // 4: protocol.v1.RemoteAnswer
-	(*RemoteSwitch)(nil),   // 5: protocol.v1.RemoteSwitch
-	(*RemoteReport)(nil),   // 6: protocol.v1.RemoteReport
-	(*SnapshotSwitch)(nil), // 7: protocol.v1.SnapshotSwitch
-	(*SnapshotReport)(nil), // 8: protocol.v1.SnapshotReport
-	(*RemoteInput)(nil),    // 9: protocol.v1.RemoteInput
-	(*ScreenControl)(nil),  // 10: protocol.v1.ScreenControl
-	(*ScreenInput)(nil),    // 11: protocol.v1.ScreenInput
-	(*DesktopList)(nil),    // 12: protocol.v1.DesktopList
-	(*Desktops)(nil),       // 13: protocol.v1.Desktops
-	(*DesktopOpen)(nil),    // 14: protocol.v1.DesktopOpen
-	(*DesktopClose)(nil),   // 15: protocol.v1.DesktopClose
-	(*DesktopReport)(nil),  // 16: protocol.v1.DesktopReport
-	(*ScreenFrame)(nil),    // 17: protocol.v1.ScreenFrame
-	(*Desktop)(nil),        // 18: protocol.v1.Desktop
+	(*ScreenWatch)(nil),     // 0: protocol.v1.ScreenWatch
+	(*ScreenLive)(nil),      // 1: protocol.v1.ScreenLive
+	(*IceServer)(nil),       // 2: protocol.v1.IceServer
+	(*RemoteWatch)(nil),     // 3: protocol.v1.RemoteWatch
+	(*RemoteAnswer)(nil),    // 4: protocol.v1.RemoteAnswer
+	(*RemoteSwitch)(nil),    // 5: protocol.v1.RemoteSwitch
+	(*RemoteReport)(nil),    // 6: protocol.v1.RemoteReport
+	(*SnapshotSwitch)(nil),  // 7: protocol.v1.SnapshotSwitch
+	(*SnapshotReport)(nil),  // 8: protocol.v1.SnapshotReport
+	(*RemoteInput)(nil),     // 9: protocol.v1.RemoteInput
+	(*ScreenControl)(nil),   // 10: protocol.v1.ScreenControl
+	(*ScreenInput)(nil),     // 11: protocol.v1.ScreenInput
+	(*DesktopList)(nil),     // 12: protocol.v1.DesktopList
+	(*Desktops)(nil),        // 13: protocol.v1.Desktops
+	(*DesktopOpen)(nil),     // 14: protocol.v1.DesktopOpen
+	(*DesktopClose)(nil),    // 15: protocol.v1.DesktopClose
+	(*DesktopReport)(nil),   // 16: protocol.v1.DesktopReport
+	(*ScreenFrame)(nil),     // 17: protocol.v1.ScreenFrame
+	(*Desktop)(nil),         // 18: protocol.v1.Desktop
+	(*MachineScreen)(nil),   // 19: protocol.v1.MachineScreen
+	(*RemoteDesktop)(nil),   // 20: protocol.v1.RemoteDesktop
+	(*ScreenSnapshots)(nil), // 21: protocol.v1.ScreenSnapshots
 }
 var file_protocol_v1_desktops_proto_depIdxs = []int32{
 	2,  // 0: protocol.v1.ScreenLive.ice_servers:type_name -> protocol.v1.IceServer
 	18, // 1: protocol.v1.Desktops.desktops:type_name -> protocol.v1.Desktop
 	18, // 2: protocol.v1.DesktopReport.desktop:type_name -> protocol.v1.Desktop
-	3,  // [3:3] is the sub-list for method output_type
-	3,  // [3:3] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	20, // 3: protocol.v1.MachineScreen.remote:type_name -> protocol.v1.RemoteDesktop
+	21, // 4: protocol.v1.MachineScreen.snapshots:type_name -> protocol.v1.ScreenSnapshots
+	5,  // [5:5] is the sub-list for method output_type
+	5,  // [5:5] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_desktops_proto_init() }
@@ -1603,7 +1872,7 @@ func file_protocol_v1_desktops_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_desktops_proto_rawDesc), len(file_protocol_v1_desktops_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

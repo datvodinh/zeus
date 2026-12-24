@@ -35,6 +35,7 @@ func (h pairHost) Facts(role, description string, f *pb.Machine) []byte {
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(),
 		HostScreen: f.GetScreen().GetHost(), Commands: computers.CheckedCommands(role, f.Commands),
 		Hardware: computers.CheckedHardware(f.Hardware), Description: description, Editor: f.Editor,
+		SettingsSaid: computers.CheckedSettings(f.Settings),
 	})
 	return b
 }
@@ -85,6 +86,8 @@ func (h machinesHost) ClearPairing(ctx context.Context, machine, status string) 
 }
 
 func (h machinesHost) EditorOn() bool { return h.s.editors.On() }
+
+func (h machinesHost) CloseEditors(machine string) { h.s.editors.MachineGone(machine) }
 
 // For the remote desktop: Changed sends a computer's current row to the apps, RemoteDesktop is its part of it.
 func (h machinesHost) Changed(ctx context.Context, machine string) {

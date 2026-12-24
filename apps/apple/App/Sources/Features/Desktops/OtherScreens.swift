@@ -38,6 +38,7 @@ struct RealScreen: View {
         case screen, agents
 
         var id: Self { self }
+        var question: String { self == .screen ? "Open and control its screen from here?" : "Let agents use its own screen?" }
     }
 
     @Environment(AppModel.self) private var model
@@ -63,38 +64,10 @@ struct RealScreen: View {
 }
 
 struct RealScreenSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let m: MachineVm
     let ask: RealScreen.Ask
-    @State private var busy = false
-    @State private var error = ""
 
-    var body: some View {
-        SheetPage(m.name, width: 360) {
-            SheetQuestion(ask == .screen ? "Open and control its screen from here?" : "Let agents use its own screen?")
-            Refused(error)
-        } foot: {
-            Button("Continue with Passkey") { Task { await go() } }
-                .buttonStyle(.main.wide)
-                .disabled(busy)
-                .accessibilityIdentifier("host-continue")
-        }
-        .region("host-sheet")
-    }
-
-    private func go() async {
-        busy = true
-        error = ""
-        defer { busy = false }
-        do {
-            try await model.stepped(m.letting(ask, true))
-            model.haptic(.success)
-            dismiss()
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
+    var body: some View { PasskeySheet(title: m.name, question: ask.question, id: "host", change: m.letting(ask, true)) }
 }
 
 extension MachineVm {

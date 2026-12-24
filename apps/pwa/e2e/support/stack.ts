@@ -257,8 +257,11 @@ export class Broker {
         machineList: {},
       });
       if (ms.machines.machines?.find((m) => m.name === name)?.online) {
-        if (hostScripts)
+        if (hostScripts) {
+          await this.stepUp();
           await this.do({ machineDecide: { machine: id, decision: "update", hostScripts: true } });
+          await this.stepUp(true);
+        }
         if (role === "computer") await this.hosting(name);
         await this.allow();
         return id;

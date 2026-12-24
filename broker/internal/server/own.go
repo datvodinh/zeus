@@ -71,6 +71,9 @@ func (o own) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Requ
 		}
 	}
 	switch p := req.Params.(type) {
+	case *pb.Request_SettingsReport:
+		o.s.machineSettings.Report(ctx, d, p.SettingsReport)
+		return nil, true, nil
 	case *pb.Request_SnapshotReport:
 		o.s.snapshots.Report(ctx, d.ID, p.SnapshotReport)
 		return nil, true, nil
@@ -94,6 +97,7 @@ func (o own) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Requ
 func (o own) MachineOnline(ctx context.Context, d *computers.Machine) {
 	o.s.remote.Online(ctx, d)
 	o.s.snapshots.Online(ctx, d)
+	o.s.machineSettings.Online(ctx, d)
 }
 
 func (o own) MachineGone(ctx context.Context, machine string) {
