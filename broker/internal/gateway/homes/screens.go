@@ -17,6 +17,9 @@ func (s *Service) Run(ctx context.Context, id string) (tunnel.RunInfo, error) {
 	var info tunnel.RunInfo
 	owner := s.Owner(ctx, "run", id)
 	if owner == "" {
+		if _, nobodys := s.Whose(ctx, "run", id); !nobodys && id != "" {
+			return info, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		}
 		return info, wire.Errf("not_found", "no such run")
 	}
 	b, err := s.Ask(ctx, owner, &pb.HostFrame{Kind: tunnel.KindRunInfo, Body: []byte(id)})

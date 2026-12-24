@@ -38,8 +38,7 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 		s.Desktops.RelayFrame(ctx, p.ScreenFrame)
 		return nil, true, nil
 	case *pb.Request_DesktopReport:
-		s.Desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
-		return nil, true, nil
+		return nil, true, s.Desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
 	case *pb.Request_WakeDone, *pb.Request_CoordTool, *pb.Request_CoordEvents:
 		res, err = s.Coordinator.FromMachine(ctx, d, req)
 		return res, true, err

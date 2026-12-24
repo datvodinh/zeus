@@ -6,13 +6,9 @@ package keeper
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
-	"io/fs"
 	"log/slog"
-	"net"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -27,7 +23,7 @@ import (
 const look = 200 * time.Millisecond
 
 type keeper struct {
-	dir  string
+	b    *Box
 	get  func(harness string) (harness.Adapter, error)
 	den  *apart.Den // nil when it is part of another process (tests)
 	log  *slog.Logger
@@ -50,7 +46,8 @@ type keeper struct {
 
 // Keep is the life of a keeper whose box is dir. It returns when the box is shut, when ctx ends, or when nobody comes.
 func Keep(ctx context.Context, dir string, get func(harness string) (harness.Adapter, error), log *slog.Logger) error {
-	b, err := open(dir)
+	b := &Box{}
+	err := b.Load(dir, b)
 	if err != nil {
 		return err
 	}
@@ -59,7 +56,7 @@ func Keep(ctx context.Context, dir string, get func(harness string) (harness.Ada
 		return err
 	}
 	k.mark = k.den.Mark()
-	return k.keep(ctx, b)
+	return k.keep(ctx)
 }
 
 // Here is Make for a keeper that is a part of this process, for tests. It ends with ctx, and the channel is closed then.
@@ -72,9 +69,9 @@ func Here(ctx context.Context, root, owner, stay string, get func(harness string
 	ends := make(chan struct{})
 	go func() {
 		defer close(ends)
-		kept = newKeeper(b, get, log).keep(ctx, b)
+		kept = newKeeper(b, get, log).keep(ctx)
 	}()
-	for !b.answers() {
+	for !b.Answers() {
 		select {
 		case <-ends:
 			return nil, nil, cmp.Or(kept, ErrGone)
@@ -86,37 +83,22 @@ func Here(ctx context.Context, root, owner, stay string, get func(harness string
 
 func newKeeper(b *Box, get func(harness string) (harness.Adapter, error), log *slog.Logger) *keeper {
 	return &keeper{
-		dir: b.dir, get: get, log: log, recs: newRecords(b.dir), shut: make(chan struct{}),
+		b: b, get: get, log: log, recs: newRecords(b.Dir()), shut: make(chan struct{}),
 		unknown: 60, alone: 3600, did: map[string]bool{}, waits: map[string]*wait{},
 	}
 }
 
-func (k *keeper) keep(ctx context.Context, b *Box) error {
-	lock, err := b.lock()
+func (k *keeper) keep(ctx context.Context) error {
+	l, leave, err := k.b.Take(&k.mark)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = lock.Close() }()
-	if err := k.note(); err != nil {
-		return err
-	}
-	l, err := listen(b.Socket)
-	if err != nil {
-		return err
-	}
+	defer leave()
 	go k.accept(l)
 	k.live(ctx)
 	_ = l.Close()
 	k.finish()
 	return nil
-}
-
-func listen(path string) (net.Listener, error) {
-	l, err := net.Listen("unix", path)
-	if err == nil {
-		err = os.Chmod(path, 0o600)
-	}
-	return l, err
 }
 
 // live returns when the keeper has to end. One whose box was removed has nobody to work for: a daemon ended while it
@@ -148,14 +130,14 @@ func (k *keeper) live(ctx context.Context) {
 		if quiet++; heard || last != seen {
 			quiet, seen = 0, last
 		}
-		if _, err := os.Stat(filepath.Join(k.dir, boxFile)); quiet >= limit || errors.Is(err, fs.ErrNotExist) {
-			k.log.Info("nobody comes", "removed", err != nil)
+		if there := k.b.There(); quiet >= limit || !there {
+			k.log.Info("nobody comes", "removed", !there)
 			return
 		}
 	}
 }
 
-// finish ends the program, and has all of it on the disk. Without a mark there is nothing left to end.
+// finish ends the program, and has all of it on the disk.
 func (k *keeper) finish() {
 	k.mu.Lock()
 	k.closed = true
@@ -176,7 +158,6 @@ func (k *keeper) finish() {
 		_ = k.ear.c.Close()
 	}
 	k.mu.Unlock()
-	_ = os.Remove(filepath.Join(k.dir, markFile))
 }
 
 // kin writes down what a daemon needs to end what the program has started, when that is new.
@@ -191,12 +172,10 @@ func (k *keeper) kin() {
 		return
 	}
 	k.mark.Kin = group.Kin()
-	if err := k.note(); err != nil {
+	if err := k.b.Mark(&k.mark); err != nil {
 		k.log.Warn("write the mark", "err", err)
 	}
 }
-
-func (k *keeper) note() error { return writeJSON(filepath.Join(k.dir, markFile), &k.mark) }
 
 // take carries out an order, each id once. What is for a program that is not there any more is for nobody.
 func (k *keeper) take(o *agent.Order, op *Opening) {
@@ -260,17 +239,6 @@ func environ(env []string) {
 			_ = os.Setenv(name, v)
 		}
 	}
-}
-
-func writeJSON(path string, v any) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(path+".new", b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(path+".new", path)
 }
 
 var errOver = errors.New("the program is over")

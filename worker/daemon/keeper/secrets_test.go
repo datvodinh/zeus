@@ -57,7 +57,7 @@ func TestNoValueIsWrittenDown(t *testing.T) {
 	b.End()
 
 	files := 0
-	err = filepath.WalkDir(b.dir, func(path string, e os.DirEntry, err error) error {
+	err = filepath.WalkDir(b.Dir(), func(path string, e os.DirEntry, err error) error {
 		if err != nil || !e.Type().IsRegular() {
 			return err
 		}

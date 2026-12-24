@@ -72,7 +72,6 @@ func TestADesktopClosedWhileItBootsIsNotHandedOut(t *testing.T) {
 	ready := k.ready
 	k.mu.Unlock()
 	k.Close()
-	w.endLife()
 	select {
 	case <-ready:
 	case <-time.After(30 * time.Second):
@@ -86,27 +85,6 @@ func TestADesktopClosedWhileItBootsIsNotHandedOut(t *testing.T) {
 	}
 	if err := <-got; err == nil {
 		t.Fatal("a desktop closed while booting handed out a client")
-	}
-}
-
-// An update of this daemon waits for the desktops that would end with it.
-func TestTheDesktopsOfRunsThatAreUpAreCounted(t *testing.T) {
-	t.Parallel()
-	for mode, up := range map[string]int{"none": 0, "hang": 1, "ok": 1} {
-		w := newWorld(t, mode)
-		k := w.set.Get("run:r1", "r1")
-		if n := w.set.Count(); n != 0 {
-			t.Errorf("%s: %d are up before one was asked for", mode, n)
-		}
-		k.Boot()
-		w.set.Get("host:mac_1", "").Boot() // it has nothing to lose
-		if n := w.set.Count(); n != up {
-			t.Errorf("%s: %d are up", mode, n)
-		}
-		k.Close()
-		if n := w.set.Count(); n != 0 {
-			t.Errorf("%s: %d are up when it is closed", mode, n)
-		}
 	}
 }
 

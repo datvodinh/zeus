@@ -38,6 +38,8 @@ type fakeHost struct {
 	audits []auditRow
 	covers []*pb.ScreenFrame
 	runs   map[string]ranOn
+	// away says that the computer with the project of the runs is offline, and leaves that it is so after one more answer.
+	away, leaves bool
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
@@ -61,6 +63,10 @@ func (h *fakeHost) Facts(m store.Machine) Facts {
 func (h *fakeHost) Run(_ context.Context, id string) (store.Run, store.Thread, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.away {
+		return store.Run{}, store.Thread{}, wire.Errf("unavailable", "the project's computer is offline")
+	}
+	h.away, h.leaves = h.leaves, false
 	r, ok := h.runs[id]
 	if !ok {
 		return store.Run{}, store.Thread{}, errors.New("no rows")
@@ -215,6 +221,13 @@ func newRig(cfg Config) *rig {
 		"m9": {ID: "m9", Name: "far", Status: "approved", Facts: []byte(allOn)},
 	}
 	return &rig{s: s, h: h, link: l, m: m, auth: auth}
+}
+
+// reports is a word of m1 on a desktop, whose project is there.
+func (r *rig) reports(t interface{ Fatal(args ...any) }, d *pb.Desktop) {
+	if err := r.s.Report(context.Background(), r.m, d); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // lendHost puts r1 on m1's real screen, as a computer thread there would be.

@@ -1,13 +1,18 @@
 package desktops
 
 import (
+	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
+	"example.com/app/e2e/stack/proxy"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 const theNewCore = "AGENT_CORE=1"
@@ -106,5 +111,73 @@ func TestTheComputerUseAgentAndAPowerCut(t *testing.T) {
 	}
 	if last := fmt.Sprint(msgs[3]); !strings.Contains(last, "<app-note>") || !strings.Contains(last, "start: say hello") {
 		t.Errorf("it is told %s", last)
+	}
+}
+
+// An agent's desktop is where its work stands: after a restart of its computer's daemon, or without a line for a moment,
+// it is there as the agent left it, and whoever watches it goes on seeing it. Only when the computer itself went down the
+// agent boots another.
+func TestAnAgentsDesktopAndARestart(t *testing.T) {
+	const types = `{"rules":[{"match":["start: desk"],"steps":[
+		{"mcp":"computer_type","args":{"text":"what the agent typed"}},
+		{"sleep_ms":5000},
+		{"mcp":"computer_screenshot","args":{}},
+		{"text":"Done."}]}]}`
+	for name, c := range map[string]struct {
+		happens func(*stack.Machine, *proxy.Proxy)
+		boots   int
+	}{
+		"a restart": {func(m *stack.Machine, _ *proxy.Proxy) {
+			m.Proc.Stop()
+			m.Run()
+		}, 1},
+		"a power cut": {func(m *stack.Machine, _ *proxy.Proxy) {
+			m.PowerCut()
+			m.Run()
+		}, 2},
+		"no line": {func(_ *stack.Machine, line *proxy.Proxy) { line.Cut() }, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			sidecar, boots := filepath.Join(t.TempDir(), "sidecar"), filepath.Join(t.TempDir(), "boots")
+			if err := os.WriteFile(sidecar, []byte("#!/bin/sh\necho one >> "+boots+"\nexec "+stack.FakeSidecar()+"\n"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			b := stack.StartBroker(t, stack.Options{MoveAfter: time.Minute})
+			_, app := b.Owner()
+			b.StartCoordinator(kit.CoordStart, theNewCore)
+			pr := kit.NewProject(t, app, "Desk")
+			desk := b.Pair(app, stack.MachineOpts{
+				Name: "desk", Role: "computer", Scenario: types, Sidecar: sidecar, Idle: 5 * time.Second, ExtraEnv: []string{theNewCore},
+			})
+			line := desk.Behind(b)
+			th := kit.StartThread(t, app, pr.Id, "start: desk")
+			typed := func() bool { return len(kit.Calls(desk.Calls(), "mcp")) > 0 }
+			stack.Eventually(t, time.Minute, "the agent types", typed)
+			id := "run:" + kit.RunsOf(t, app, th.Id)[0].Id
+			app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Desktop: id, On: true}})
+			stack.Eventually(t, 20*time.Second, "its desktop is seen", func() bool { return len(app.Frames()) > 1 })
+			was := app.Frames()
+
+			c.happens(desk, line)
+			seen := len(app.Frames())
+			stack.Eventually(t, 30*time.Second, "it is seen again as it was", func() bool {
+				now, up := app.Frames(), app.Do(&pb.Request_DesktopList{DesktopList: &pb.DesktopList{}}).GetDesktops().Desktops
+				return len(now) > seen+1 && bytes.Equal(now[len(now)-1].Jpeg, was[len(was)-1].Jpeg) && len(up) == 1 && up[0].Id == id && up[0].State == "ready"
+			})
+			kit.WaitFinished(t, app, th.Id, 1)
+
+			calls := kit.Calls(desk.Calls(), "mcp")
+			if last := calls[len(calls)-1]; last["tool"] != "computer_screenshot" || last["is_error"] == true || last["images"] != 1.0 {
+				t.Errorf("the agent looks at last, and it comes to %v", last)
+			}
+			if all, _ := os.ReadFile(boots); strings.Count(string(all), "one") != c.boots {
+				t.Errorf("%d desktops were booted, want %d", strings.Count(string(all), "one"), c.boots)
+			}
+			stack.Eventually(t, 30*time.Second, "its desktop is gone with it", func() bool {
+				left, _ := os.ReadDir(filepath.Join(desk.State, "desks"))
+				return len(left) == 0 && len(app.Do(&pb.Request_DesktopList{DesktopList: &pb.DesktopList{}}).GetDesktops().Desktops) == 0
+			})
+		})
 	}
 }

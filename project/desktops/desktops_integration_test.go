@@ -55,6 +55,14 @@ func newStack(t *testing.T, online ...string) *stack {
 	return k
 }
 
+// reports is a word of a computer on a desktop.
+func (k *stack) reports(machine string, d *pb.Desktop) {
+	k.t.Helper()
+	if err := k.s.Report(context.Background(), &computers.Machine{ID: machine}, d); err != nil {
+		k.t.Fatal(err)
+	}
+}
+
 // listed is the desktops of a computer as "id kind state".
 func (k *stack) listed(machine string) []string {
 	k.t.Helper()
@@ -72,10 +80,8 @@ func (k *stack) listed(machine string) []string {
 func TestListPutsTheRealScreenFirstThenAgents(t *testing.T) {
 	k := newStack(t, "full")
 	k.h.addRun("r1", "full", "running")
-	ctx := context.Background()
-	d := &computers.Machine{ID: "full"}
-	k.s.Report(ctx, d, &pb.Desktop{Id: "run:r1", Kind: "sandbox", State: "on", Run: "r1"})
-	k.s.Report(ctx, d, &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on"})
+	k.reports("full", &pb.Desktop{Id: "run:r1", Kind: "sandbox", State: "on", Run: "r1"})
+	k.reports("full", &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on"})
 	want := []string{HostID("full") + " host on", "run:r1 sandbox on"}
 	if got := k.listed("full"); !slices.Equal(got, want) {
 		t.Errorf("desktops = %v, want %v", got, want)
@@ -142,18 +148,17 @@ func TestCloseNeedsAKnownDesktopOnAConnectedComputer(t *testing.T) {
 
 func TestReportIsTakenOnlyFromTheComputerThatHasTheDesktop(t *testing.T) {
 	k := newStack(t, "full", "plain")
-	ctx := context.Background()
-	k.s.Report(ctx, &computers.Machine{ID: "plain"}, &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on"})
-	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{Id: "host:nope", Kind: "host", Standing: true, State: "on"})
-	k.s.Report(ctx, &computers.Machine{ID: "full"}, nil)
-	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{State: "on"})
+	k.reports("plain", &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on"})
+	k.reports("full", &pb.Desktop{Id: "host:nope", Kind: "host", Standing: true, State: "on"})
+	k.reports("full", nil)
+	k.reports("full", &pb.Desktop{State: "on"})
 	if got := k.listed("full"); got[0] != HostID("full")+" host off" {
 		t.Errorf("another computer's report was kept: %v", got)
 	}
 	if got := k.h.desktopChanges(); len(got) != 0 {
 		t.Errorf("refused reports were announced: %q", got)
 	}
-	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on", Machine: "plain"})
+	k.reports("full", &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on", Machine: "plain"})
 	if got := k.listed("full"); got[0] != HostID("full")+" host on" {
 		t.Errorf("its own report was not kept: %v", got)
 	}

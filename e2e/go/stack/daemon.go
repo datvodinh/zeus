@@ -235,9 +235,9 @@ func (m *Machine) Run() {
 const supervise = `trap 'kill "$p" 2>/dev/null; wait "$p"; exit 0' TERM INT
 while :; do "$0" "$@" & p=$!; wait "$p"; c=$?; echo "supervisor: exit $c"; [ "$c" -eq 75 ] || exit "$c"; done`
 
-// keepers are the processes of this machine that hold an agent's program while daemons come and go.
+// keepers are the processes of this machine that hold an agent's program or its desktop while daemons come and go.
 func (m *Machine) keepers() []string {
-	out, _ := exec.Command("pgrep", "-f", filepath.Join(m.State, "boxes")).Output()
+	out, _ := exec.Command("pgrep", "-f", m.State+"/(boxes|desks)/").Output()
 	return strings.Fields(string(out))
 }
 
@@ -252,9 +252,9 @@ func (m *Machine) PowerCut() {
 	<-m.Proc.done
 }
 
-// endKeepers has nothing of the machine outlive its test: a keeper ends itself and its program once its box is gone.
+// endKeepers has nothing of the machine outlive its test: a keeper ends itself and what it holds once its box is gone.
 func (m *Machine) endKeepers() {
-	boxes, _ := filepath.Glob(filepath.Join(m.State, "boxes", "*", "box.json"))
+	boxes, _ := filepath.Glob(filepath.Join(m.State, "*", "*", "box.json"))
 	for _, box := range boxes {
 		_ = os.Remove(box)
 	}

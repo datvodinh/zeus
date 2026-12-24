@@ -125,7 +125,9 @@ func TestTheRecordsAreReadAsTheyWereWritten(t *testing.T) {
 		}
 		from := uint64(rapid.IntRange(int(max(had, first-1)), int(max(had, end-1))).Draw(rt, "the journal had"))
 		n := from
-		err = (&Box{dir: dir}).Rest(from, func(r *agent.Record) error {
+		b := &Box{}
+		_ = b.Load(dir, b) // it is only a folder
+		err = b.Rest(from, func(r *agent.Record) error {
 			if n++; r.N != n {
 				rt.Fatalf("record %d after %d", r.N, n-1)
 			}
@@ -227,7 +229,7 @@ func TestAProgramWaitsForRoomOnTheDisk(t *testing.T) {
 	r.start(r.p, nil)
 	r.send(r.p, "turn:1", steps...)
 	c := r.inCall("turn:1")
-	full(t, r.b.dir)
+	full(t, r.b.Dir())
 	before := len(r.records)
 	r.reply(c.ID, agent.Answer{Text: "go on"})
 	for end := time.Now().Add(500 * time.Millisecond); time.Now().Before(end); {
@@ -236,7 +238,7 @@ func TestAProgramWaitsForRoomOnTheDisk(t *testing.T) {
 	if len(r.records) > before || int(said.Load()) == len(want) {
 		t.Fatalf("with a full disk it says %d words, and the daemon hears\n%s", said.Load(), r)
 	}
-	room(t, r.b.dir)
+	room(t, r.b.Dir())
 	r.ended(1)
 	if got := r.said(); !slices.Equal(got, want) {
 		t.Fatalf("it said %q", got)

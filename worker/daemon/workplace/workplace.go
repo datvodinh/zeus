@@ -184,7 +184,12 @@ func (p *Place) Ready(ctx context.Context, try func(ctx context.Context, do func
 }
 
 // Close ends the stay: the desktop goes, the folder stays. Closed again it does nothing.
-func (p *Place) Close() {
+func (p *Place) Close() { p.leave((*desktops.Set).Drop) }
+
+// Leave is Close for a stay that goes on with the next daemon: its desktop stays as it is.
+func (p *Place) Leave() { p.leave((*desktops.Set).Leave) }
+
+func (p *Place) leave(desk func(d *desktops.Set, k *desktops.Desktop)) {
 	p.d.mu.Lock()
 	n := len(p.d.here)
 	p.d.here = slices.DeleteFunc(p.d.here, func(o *Place) bool { return o == p })
@@ -197,7 +202,7 @@ func (p *Place) Close() {
 	if p.host {
 		p.desk.Release(p.id)
 	} else if p.desk != nil {
-		p.d.desks.Drop(p.desk)
+		desk(p.d.desks, p.desk)
 	}
 }
 

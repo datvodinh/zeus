@@ -128,7 +128,7 @@ func (c *pc) boot() {
 	const beat = 2 * time.Millisecond
 	co := coordinator.New(coordinator.Config{Home: filepath.Join(c.dir, "coordinator"), Self: "/opt/daemon"}, log, d.link)
 	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon", Beat: beat, Coordinator: co}, log,
-		logins.New(c.dir, nil, log, d.link), desktops.New(nil, nil, log, d.link), d.link)
+		logins.New(c.dir, nil, log, d.link), desktops.New(desktops.Config{}, log, d.link), d.link)
 	d.s = New(Config{
 		Dir: c.dir, Self: "/opt/daemon", Limits: y.limits, Beat: beat, Reads: func(string) bool { return true }, Keep: c.keep,
 	}, log, places, d.link)

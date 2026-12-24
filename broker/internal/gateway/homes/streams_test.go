@@ -85,9 +85,9 @@ func TestRunAsksTheComputerThatHoldsIt(t *testing.T) {
 	if _, err := s.Run(t.Context(), "r2"); err == nil {
 		t.Fatal("a cut answer was read as a run")
 	}
-	for _, id := range []string{"mine", "nobody's", ""} {
+	for id, code := range map[string]string{"": "not_found", "mine": "unavailable", "unheard of": "unavailable"} {
 		_, err := s.Run(t.Context(), id)
-		_ = wantCode(t, err, "not_found")
+		_ = wantCode(t, err, code)
 	}
 }
 

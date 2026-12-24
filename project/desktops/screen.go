@@ -41,35 +41,49 @@ func (s *Service) Watch(ctx context.Context, a Viewer, w *pb.ScreenWatch) error 
 	return nil
 }
 
-// updateScreenWatch tells the desktop's daemon what its watchers want now. The real screen also counts those who
-// watch it by the run it is lent to.
+// UpdateWatch tells the desktop's daemon what its watchers want now. Of two at once the older one may arrive last, so
+// each looks again after it has spoken.
 func (s *Service) UpdateWatch(ctx context.Context, key string) {
 	machine, run, err := s.deskWhere(ctx, key)
 	if err != nil {
 		return
 	}
-	s.mu.Lock()
-	on, thumb := false, false
-	groups := []map[Viewer]watchMode{s.watchers[key]}
-	if strings.HasPrefix(key, "host:") && run != "" {
-		groups = append(groups, s.watchers["run:"+run])
+	for told := (*pb.ScreenWatch)(nil); ; {
+		w := s.wanted(key, run)
+		d := s.online.Get(machine)
+		if d == nil || told != nil && proto.Equal(told, w) {
+			return
+		}
+		if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: w}}); err != nil {
+			return
+		}
+		told = w
 	}
+}
+
+// wanted is what the watchers of a desktop want now. The real screen also counts those who watch it by the run it is
+// lent to.
+func (s *Service) wanted(key, run string) *pb.ScreenWatch {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	groups := []map[Viewer]watchMode{s.watchers[key]}
+	if strings.HasPrefix(key, "host:") {
+		run = s.desks[key].GetRun()
+		if run != "" {
+			groups = append(groups, s.watchers["run:"+run])
+		}
+	}
+	w := &pb.ScreenWatch{Run: run, Desktop: key}
 	for _, g := range groups {
 		for _, m := range g {
 			if m.thumb {
-				thumb = true
-				continue
+				w.Thumb = true
+			} else {
+				w.On, w.Frames = true, true
 			}
-			on = true
 		}
 	}
-	s.mu.Unlock()
-	d := s.online.Get(machine)
-	if d == nil {
-		return
-	}
-	w := &pb.ScreenWatch{Run: run, Desktop: key, On: on, Frames: on, Thumb: thumb}
-	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: w}})
+	return w
 }
 
 // relayFrame hands a daemon's frame to the apps watching that desktop: thumbnails to thumbnail watchers, full frames

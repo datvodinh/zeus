@@ -65,7 +65,7 @@ func TestWhatTheJournalHasIsForgotten(t *testing.T) {
 	n := r.records[len(r.records)-1].N
 	r.l.Have(n)
 	soon(t, "fewer files", func() bool {
-		firsts, err := pieces(r.b.dir)
+		firsts, err := pieces(r.b.Dir())
 		return err == nil && firsts[0] >= n
 	})
 	late := connect(t, r.b, 0)

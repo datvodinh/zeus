@@ -91,7 +91,13 @@ func (y *stay) live() {
 	}
 	y.before = nil
 	y.place = y.s.places.Open(y.a, workplace.Stream{Tell: y.say, Settle: func() {}})
-	defer y.place.Close()
+	defer func() {
+		if y.s.life.Err() != nil {
+			y.place.Leave() // the next daemon goes on with it
+		} else {
+			y.place.Close()
+		}
+	}()
 	defer y.leave()
 	y.setUp = y.makeReady
 	if !y.begun {

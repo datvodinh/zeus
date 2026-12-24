@@ -149,7 +149,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
 	d.settings = d.newSettings()
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
-	d.desks = desktops.New(d.settings.Sidecar, cfg.HostScreenCmd, log, d.Link)
+	d.desks = desktops.New(desktops.Config{Dir: filepath.Join(st.Dir, "desks"), Keep: []string{cfg.Self, "desk", "--dir"}, Sandbox: d.settings.Sidecar, Host: cfg.HostScreenCmd}, log, d.Link)
 	d.mount = d.newMount()
 	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
 	d.coord = coordinator.New(coordinator.Config{
@@ -426,7 +426,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	// The broker knows no editor from before this connection.
 	d.editors.StopAll()
 	d.Connected(conn)
-	d.agents.Online()
+	d.online()
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	if d.updater.MarkHealthy() {
 		if gone, err := keystore.Settle(d.st.Dir); err != nil {
