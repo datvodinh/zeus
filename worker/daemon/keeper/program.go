@@ -245,6 +245,9 @@ func (p *program) carry(o *agent.Order) {
 	var reads bool
 	var err error
 	if o.Do == agent.Send {
+		p.k.mu.Lock()
+		p.busy = true // not every harness says that a turn begins
+		p.k.mu.Unlock()
 		reads, err = p.send(o)
 	} else {
 		err = p.interrupt(o)

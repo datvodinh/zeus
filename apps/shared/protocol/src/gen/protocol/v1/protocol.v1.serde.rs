@@ -21746,7 +21746,7 @@ impl serde::Serialize for Machine {
         if self.agents {
             len += 1;
         }
-        if self.coordinators {
+        if self.all_agents {
             len += 1;
         }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Machine", len)?;
@@ -21847,8 +21847,8 @@ impl serde::Serialize for Machine {
         if self.agents {
             struct_ser.serialize_field("agents", &self.agents)?;
         }
-        if self.coordinators {
-            struct_ser.serialize_field("coordinators", &self.coordinators)?;
+        if self.all_agents {
+            struct_ser.serialize_field("allAgents", &self.all_agents)?;
         }
         struct_ser.end()
     }
@@ -21898,7 +21898,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "setup",
             "settings",
             "agents",
-            "coordinators",
+            "all_agents",
+            "allAgents",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -21934,7 +21935,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Setup,
             Settings,
             Agents,
-            Coordinators,
+            AllAgents,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -21987,7 +21988,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "setup" => Ok(GeneratedField::Setup),
                             "settings" => Ok(GeneratedField::Settings),
                             "agents" => Ok(GeneratedField::Agents),
-                            "coordinators" => Ok(GeneratedField::Coordinators),
+                            "allAgents" | "all_agents" => Ok(GeneratedField::AllAgents),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -22038,7 +22039,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut setup__ = None;
                 let mut settings__ = None;
                 let mut agents__ = None;
-                let mut coordinators__ = None;
+                let mut all_agents__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -22231,11 +22232,11 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             agents__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Coordinators => {
-                            if coordinators__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("coordinators"));
+                        GeneratedField::AllAgents => {
+                            if all_agents__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("allAgents"));
                             }
-                            coordinators__ = Some(map_.next_value()?);
+                            all_agents__ = Some(map_.next_value()?);
                         }
                     }
                 }
@@ -22271,7 +22272,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     setup: setup__.unwrap_or_default(),
                     settings: settings__,
                     agents: agents__.unwrap_or_default(),
-                    coordinators: coordinators__.unwrap_or_default(),
+                    all_agents: all_agents__.unwrap_or_default(),
                 })
             }
         }

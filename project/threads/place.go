@@ -249,12 +249,6 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 		Run: RunPB(run, d.Name()), Thread: PB(t), Prompt: run.Prompt, ResumeSession: resume,
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
 	}
-	if stay != nil {
-		if stay.Lines == 0 {
-			stay.Session = resume
-		}
-		ra.Prompt, ra.ResumeSession, ra.Agent = "", "", stay
-	}
 	// A thread in the project's own repository starts from its integration branch.
 	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
 		ra.BaseBranch = stategit.IntegrationBranch
@@ -272,6 +266,12 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 				ra.Sandbox = true
 			}
 		}
+	}
+	if stay != nil {
+		if stay.Lines == 0 {
+			stay.Session = resume
+		}
+		ra.Prompt, ra.ResumeSession, ra.Agent = "", "", stay
 	}
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
 	if err := d.Conn.Push(ctx, ev); err != nil {

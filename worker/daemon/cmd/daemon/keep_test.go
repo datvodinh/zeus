@@ -29,6 +29,7 @@ func TestKeepHasAProgram(t *testing.T) {
 	defer l.Close()
 	p := "s" + b.ID + ".p1"
 	l.Order(agent.Order{ID: "start:" + p, Do: agent.Start, Program: p, Harness: "script"}, &keeper.Opening{Self: os.Args[0], Cwd: t.TempDir()})
+	l.Order(agent.Order{ID: "turn:1", Do: agent.Send, Program: p, Text: "exit 0"}, nil)
 	reason := ""
 	for h := range l.Heard() {
 		for k := range h.Records {

@@ -25,16 +25,22 @@ import (
 // the agent's stay on one. What is said to the agent is in its mail until a line shows it, whichever run has it by then.
 const durable = journals.Core
 
-// coreFor is the core of a thread's next run. A script and the agent that drives screens have no journal.
+// coreFor is the core of a thread's next run. The daemon of a computer can be one that keeps journals, but none of a
+// script or of the agent that drives screens.
 func coreFor(pr store.Project, m store.Machine, harness string) int32 {
-	if pr.Core == durable && harness != "script" && harness != "computer-use" && computers.FactsOf(m).Agents {
+	f := computers.FactsOf(m)
+	if pr.Core == durable && f.Agents && (f.AllAgents || harness != "script" && harness != "computer-use") {
 		return durable
 	}
 	return 0
 }
 
-// mailed says whether something said to a thread waits in its agent's mail, for its run or for the next one.
+// mailed says whether something said to a thread waits in its agent's mail, for its run or for the next one. A script
+// reads nothing.
 func (s *Hub) mailed(ctx context.Context, t store.Thread) (bool, error) {
+	if t.Harness == "script" {
+		return false, nil
+	}
 	run, err := s.q.ActiveRunForThread(ctx, t.ID)
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return run.Core == durable, err

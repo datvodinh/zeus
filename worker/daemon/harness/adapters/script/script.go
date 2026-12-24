@@ -29,47 +29,87 @@ func (Adapter) Binary() string { return "sh" }
 // maxOutput keeps the log readable; the tail is what matters on failure.
 const maxOutput = 64 << 10
 
+// Start runs the command that is its prompt. Without one the first text that it is sent is the command.
 func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
-	bin := s.Binary
+	p := &proc{spec: s, items: make(chan harness.Item, 64), done: make(chan struct{})}
+	p.ctx, p.cancel = context.WithCancel(ctx)
+	if s.Prompt != "" {
+		if err := p.begin(s.Prompt); err != nil {
+			p.cancel()
+			return nil, err
+		}
+	}
+	context.AfterFunc(p.ctx, p.unused)
+	return p, nil
+}
+
+type proc struct {
+	spec   harness.Spec
+	ctx    context.Context
+	cancel context.CancelFunc
+	items  chan harness.Item
+	done   chan struct{}
+
+	mu    sync.Mutex
+	begun bool
+}
+
+// begin starts the command. There is one in its life.
+func (p *proc) begin(command string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	switch {
+	case p.begun:
+		return errors.New("a script takes no messages")
+	case command == "":
+		return errors.New("a script needs a command")
+	}
+	bin, timeout := p.spec.Binary, p.spec.Timeout
 	if bin == "" {
 		bin = "sh"
 	}
-	timeout := s.Timeout
 	if timeout <= 0 {
 		timeout = 10 * time.Minute
 	}
-	cctx, cancel := context.WithTimeout(ctx, timeout)
-	argv := append(append([]string{}, s.Sandbox...), bin, "-c", s.Prompt)
-	cmd := exec.CommandContext(cctx, argv[0], argv[1:]...)
-	cmd.Dir = s.Cwd
+	ctx, cancel := context.WithTimeout(p.ctx, timeout)
+	argv := append(append([]string{}, p.spec.Sandbox...), bin, "-c", command)
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd.Dir = p.spec.Cwd
 	// A script has no agent: the model keys in the daemon's own environment are not its to read. One its schedule
-	// named as a secret comes in s.Env.
+	// named as a secret comes in the Spec's Env.
 	for _, kv := range os.Environ() {
 		if k, _, _ := strings.Cut(kv, "="); !modelkeys.Is(k) {
 			cmd.Env = append(cmd.Env, kv)
 		}
 	}
-	for k, v := range s.Env {
+	for k, v := range p.spec.Env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
-	procgroup.OwnIn(cmd, s.Group)
+	procgroup.OwnIn(cmd, p.spec.Group)
 	cmd.Cancel = func() error { return procgroup.Kill(cmd) }
 	pr, pw := io.Pipe()
 	cmd.Stdout, cmd.Stderr = pw, pw
 	if err := cmd.Start(); err != nil {
 		cancel()
-		return nil, err
+		return err
 	}
-	p := &proc{items: make(chan harness.Item, 64), cancel: cancel, done: make(chan struct{})}
-	go p.run(cctx, cmd, pr, pw, s.Prompt)
-	return p, nil
+	p.begun = true
+	go func() {
+		defer cancel()
+		p.run(ctx, cmd, pr, pw, command)
+	}()
+	return nil
 }
 
-type proc struct {
-	items  chan harness.Item
-	cancel context.CancelFunc
-	done   chan struct{}
-	once   sync.Once
+// unused ends one that had to end before it had a command.
+func (p *proc) unused() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.begun {
+		p.begun = true
+		close(p.items)
+		close(p.done)
+	}
 }
 
 func (p *proc) run(ctx context.Context, cmd *exec.Cmd, pr *io.PipeReader, pw *io.PipeWriter, command string) {
@@ -158,8 +198,8 @@ func summary(exit int32, out string) string {
 }
 
 func (p *proc) Items() <-chan harness.Item             { return p.items }
-func (p *proc) Send(context.Context, string) error     { return errors.New("a script takes no messages") }
+func (p *proc) Send(_ context.Context, s string) error { return p.begin(s) }
 func (p *proc) SetModel(context.Context, string) error { return nil }
 func (p *proc) Interrupt(context.Context) error        { p.Kill(); return nil }
-func (p *proc) Kill()                                  { p.once.Do(p.cancel) }
+func (p *proc) Kill()                                  { p.cancel() }
 func (p *proc) Wait() error                            { <-p.done; return nil }

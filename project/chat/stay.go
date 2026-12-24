@@ -73,7 +73,7 @@ func (s *Coordinator) journaled(ctx context.Context, project, machine string) (b
 		return false, err
 	}
 	m, err := s.q.GetMachine(ctx, machine)
-	return err == nil && computers.FactsOf(m).Coordinators, err
+	return err == nil && computers.FactsOf(m).AllAgents, err
 }
 
 // held are the wakes of coordinators that go on with them by themselves.

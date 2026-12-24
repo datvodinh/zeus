@@ -44,8 +44,8 @@ type Facts struct {
 	SettingsSaid *pb.MachineSettingsState `json:"settingsSaid,omitempty"`
 	// Agents: the daemon keeps the journals of its agents, so threads on the new core can go there.
 	Agents bool `json:"agents,omitempty"`
-	// Coordinators: it has its projects' coordinators as such agents too.
-	Coordinators bool `json:"coordinators,omitempty"`
+	// AllAgents: it does so for its projects' coordinators, for scripts and for the computer-use agent too.
+	AllAgents bool `json:"allAgents,omitempty"`
 	// Commands a capability node answers.
 	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
 	// Hardware is what the computer has, as its daemon read it.

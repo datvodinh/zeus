@@ -286,11 +286,12 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, by, rea
 
 // afterTurn is the state of a thread when a turn of it ended for that reason.
 func (s *Hub) afterTurn(ctx context.Context, t store.Thread, reason string) string {
+	script := t.Harness == "script" // it has no conversation to come back to: its run is the whole thread
 	switch {
-	case reason == "error":
+	case script && reason == "completed":
+		return "done"
+	case script, reason == "error":
 		return "failed"
-	case t.Harness == "script":
-		return "done" // it has no conversation to come back to: its run is the whole thread
 	}
 	return s.IdleState(ctx, t.ID)
 }

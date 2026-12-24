@@ -184,7 +184,7 @@ func Facts(cfg Config) *pb.Machine {
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
-		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Agents: os.Getenv("AGENT_CORE") != "0", Coordinators: os.Getenv("AGENT_CORE") != "0",
+		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Agents: os.Getenv("AGENT_CORE") != "0", AllAgents: os.Getenv("AGENT_CORE") != "0",
 	}
 	for _, n := range adapters.Names() {
 		a, _ := adapters.Get(n)

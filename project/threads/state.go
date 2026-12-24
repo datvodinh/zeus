@@ -307,6 +307,9 @@ func (s *Hub) before(ctx context.Context, t store.Thread) string {
 
 // toRun gives a message to a thread's active run, now or when the run is on its computer.
 func (s *Hub) toRun(ctx context.Context, t store.Thread, run store.Run, in input) {
+	if run.Core == durable {
+		return // a script's (mailed)
+	}
 	s.works(ctx, t.ID)
 	// Only a run its computer said it has (running) takes a message directly. One that is starting is on its way
 	// there: a message sent now could pass the assignment and reach a computer that does not know the run yet,

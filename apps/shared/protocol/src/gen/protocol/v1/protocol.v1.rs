@@ -1374,9 +1374,10 @@ pub struct Machine {
     /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
     #[prost(bool, tag="32")]
     pub agents: bool,
-    /// It has the coordinators of its projects as such agents too (v1.98): see AgentStay.wake.
+    /// It does so for every agent (v1.98): the coordinators of its projects (AgentStay.wake), scheduled scripts and the
+    /// computer-use agent too.
     #[prost(bool, tag="33")]
-    pub coordinators: bool,
+    pub all_agents: bool,
 }
 /// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
 /// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.

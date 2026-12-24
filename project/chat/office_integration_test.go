@@ -303,7 +303,7 @@ func offices(t *testing.T) *sidetest.World {
 	for _, id := range []string{"m1", "m2"} {
 		w.Machine(t, id, id, "claude-code", "codex")
 	}
-	set(t, w, `UPDATE machines SET facts = facts || '{"agents": true, "coordinators": true}'`)
+	set(t, w, `UPDATE machines SET facts = facts || '{"agents": true, "allAgents": true}'`)
 	set(t, w, `INSERT INTO settings (key, value) VALUES ('workspace', $1)`,
 		`{"coordinatorHosts": [{"harness": "claude-code", "model": "a"}, {"harness": "claude-code", "model": "b"}, {"harness": "codex", "model": "c"}]}`)
 	return w

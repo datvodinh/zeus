@@ -174,6 +174,10 @@ func (l *life) begin() error {
 			opt.Context = "Project context:\n" + c
 		}
 	}
+	if l.a.Run.Harness == "script" {
+		// Its harness ends it at its time limit (ten minutes without one) and says so.
+		opt.Script, opt.Limits.Step = true, max(opt.Limits.Step, 11*60_000, int64(l.a.TimeoutS+60)*1000)
+	}
 	if here.Run != l.id {
 		return l.first(opt)
 	}

@@ -213,7 +213,13 @@ func (s *Hub) give(ctx context.Context, t store.Thread, run store.Run) (store.Ru
 		if run, err = q.GiveRun(ctx, run.ID); err != nil {
 			return err
 		}
-		if err := begin(ctx, q, t, j, had, append(past, &pb.AgentItem{Id: "goal", Text: words})); err != nil {
+		if run.Harness == "script" {
+			// Each run is its command once more, whatever was there before.
+			err = journals.Say(ctx, q, t.ProjectID, t.ID, &pb.AgentItem{Id: "run:" + run.ID, Text: t.Goal})
+		} else {
+			err = begin(ctx, q, t, j, had, append(past, &pb.AgentItem{Id: "goal", Text: words}))
+		}
+		if err != nil {
 			return err
 		}
 		return journals.Give(ctx, q, t.ID, run.ID)

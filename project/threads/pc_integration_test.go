@@ -332,7 +332,7 @@ func (c *pc) back() {
 
 // durably is an approved, connected computer whose agents have a journal.
 func (w *world) durably(id string) *pc {
-	w.machine(id, computers.Facts{Harnesses: []string{"claude-code", "codex"}, Agents: true})
+	w.machine(id, computers.Facts{Harnesses: []string{"claude-code", "codex", "script"}, HostScripts: true, Agents: true, AllAgents: true})
 	c := &pc{w: w, id: id, fail: w.t.Fatalf}
 	c.back()
 	return c

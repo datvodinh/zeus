@@ -45,6 +45,8 @@ type Options struct {
 	Context string
 	// Coordinates: the agent is a project's coordinator. It has no files and no goal, and need not answer what it hears.
 	Coordinates bool
+	// Script: the agent is a command. Each of its programs is given that as it is, and nothing else.
+	Script bool
 }
 
 // ErrBehind: the project side has lines of this stay that this computer does not, as when its disk is an old copy. Only

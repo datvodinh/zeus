@@ -35,11 +35,24 @@ func plain(text string) string { return marks.ReplaceAllString(text, "<${1}app n
 func Tell(log []Line, o *Options) string {
 	t := read(log[:len(log)-1])
 	t.o = o
+	if o.Script {
+		return t.command()
+	}
 	out := t.tell(log[len(log)-1].Takes)
 	if p := t.s.Program; o.Context != "" && p.Told == 0 && !p.Resumed {
 		out = plain(o.Context) + "\n\n" + out
 	}
 	return out
+}
+
+// command is what the app itself said last to a script. Nothing that anybody else says is ever run.
+func (t *talk) command() (command string) {
+	for _, i := range t.s.work() {
+		if i.Do == "" && i.From == "" {
+			command = i.Text
+		}
+	}
+	return command
 }
 
 func (t *talk) tell(takes []string) string {
