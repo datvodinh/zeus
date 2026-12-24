@@ -56,11 +56,16 @@ func stat(dir, name string) error {
 	return err
 }
 
-// trace has a file in dir locked until this process ends.
+// trace has a file in dir locked until this process ends. Whoever counts them has it locked for a moment too.
 func trace(dir string) error {
-	f, err := apart.Lock(filepath.Join(dir, "pid-"+strconv.Itoa(os.Getpid())))
-	traces = append(traces, f)
-	return err
+	for {
+		f, err := apart.Lock(filepath.Join(dir, "pid-"+strconv.Itoa(os.Getpid())))
+		if f != nil || err != nil {
+			traces = append(traces, f)
+			return err
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
 
 var traces []*os.File
