@@ -63,5 +63,5 @@ is one page of the interaction contract, a look at the web and at the iPhone, iP
 - [ ] It holds at the largest text size: nothing clipped, a pair of answers stacks.
 - [ ] Under Reduce Motion it fades and Mochi holds still.
 - [ ] VoiceOver and the keyboard reach everything a finger and a pointer do.
-- [ ] New shared parts are in `design/components.json`.
+- [ ] New shared parts are in the table of [Components](04_components_and_assets.md#the-component-set).
 - [ ] The e2e test that drives the screen ships with it.

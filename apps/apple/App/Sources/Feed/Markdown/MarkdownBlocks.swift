@@ -31,11 +31,6 @@ enum MarkdownBlock: Equatable {
         if case .heading = self { return true }
         return false
     }
-
-    var isPara: Bool {
-        if case .para = self { return true }
-        return false
-    }
 }
 
 /// Parsed once per text: a row parses its text every time it is drawn or scrolls back on screen.
@@ -52,22 +47,10 @@ enum MarkdownBlocks {
         parsed[key] = b
         return b
     }
-
-    /// Whether a text has anything but paragraphs: a heading, a list, code, a quote, a table or a rule. Plain prose
-    /// keeps its one `Text`, which is cheaper and is cut at six lines by line count.
-    static func has(_ text: String) -> Bool {
-        guard text.contains("\n") || MarkdownParse.startsBlock(text) else { return false }
-        return parse(text).contains { !$0.isPara }
-    }
 }
 
 /// The line-by-line parser: the Markdown agents write in chat, not all of CommonMark.
 enum MarkdownParse {
-    static func startsBlock(_ line: String) -> Bool {
-        guard let c = line.first(where: { $0 != " " }) else { return false }
-        return "#>-*+|`~".contains(c) || c.isNumber
-    }
-
     static func blocks(_ text: String, images: Bool = false) -> [MarkdownBlock] {
         let lines = text.components(separatedBy: "\n")
         var out: [MarkdownBlock] = []

@@ -1,6 +1,6 @@
 {
   "name": "@app/ui",
-  "description": "React components from design/components.json. Presentational only.",
+  "description": "The shared parts of every web client. Presentational only.",
   "private": true,
   "type": "module",
   "exports": {

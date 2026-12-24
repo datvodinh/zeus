@@ -63,7 +63,7 @@ A value lives in one place and everything else is generated from it or checked a
 | Fact | Source | What keeps it true |
 | --- | --- | --- |
 | A color, size, corner or motion | `design/tokens.json`, group `native` | `mise run gen`; `tools/lint/colors.mjs` |
-| A component's name, props and states | `design/components.json` | `mise run gen` writes the React and Swift names |
+| A shared part and its two names | [Components](04_components_and_assets.md#the-component-set) | Review: a new shared part adds its row |
 | A hat, a color, an item | `design/avatars.json` | `mise run gen` writes the broker's, the web's and Swift's lists |
 | What a screen holds and what its states are | `docs/product/interaction-contract.md` | Changed only when UI and architecture agree |
 | What a screen looks like | These pages and the code of the web app, which the Apple apps follow screen by screen | Review; the picture runs on iPhone, iPad and Mac |

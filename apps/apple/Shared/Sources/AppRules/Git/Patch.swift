@@ -52,7 +52,7 @@ public enum Patch {
         var out: [PatchLine] = []
         var old: Int32 = 0
         var new: Int32 = 0
-        for raw in patch.split(separator: "\n", omittingEmptySubsequences: false).prefix(most) {
+        for raw in patch.split(separator: "\n", omittingEmptySubsequences: false) where out.count < most {
             if raw.hasPrefix("@@"), let hunk = raw.wholeMatch(of: /@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@ ?(.*)/) {
                 old = Int32(hunk.output.1) ?? 0
                 new = Int32(hunk.output.2) ?? 0

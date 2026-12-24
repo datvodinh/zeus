@@ -13,7 +13,7 @@ public struct CallFact: Sendable, Equatable {
     public var output: String
     /// The file the call's content names; empty when it names none.
     public var path: String
-    /// The first diff the call made; empty when it made none.
+    /// The diffs the call made, one after the other; empty when it made none.
     public var diff: String
 
     public init(

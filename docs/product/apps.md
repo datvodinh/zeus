@@ -533,9 +533,10 @@ visit after the one that saw all five done; the device remembers that, not the a
 
 The packages are `apps/pwa/packages/protocol` (generated types), `packages/tokens` (CSS variables from
 `design/tokens.json`), `packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API) and
-`packages/ui` (React components generated against `design/components.json`; it never imports `@app/client`, an Oxlint
-rule). The app's own code is `apps/pwa/app/src`: `features/<name>` (one page or sheet a file), what several pages
-share in `components`, `feed`, `hooks` and `lib`, and the two shells in `app`.
+`packages/ui` (the shared React parts,
+[named here](design/design_system/04_components_and_assets.md#the-component-set); it never imports `@app/client`, an
+Oxlint rule). The app's own code is `apps/pwa/app/src`: `features/<name>` (one page or sheet a file), what several
+pages share in `components`, `feed`, `hooks` and `lib`, and the two shells in `app`.
 
 - **One connection.** The socket is `wss://<same origin>/v1/ws` with the session cookie: requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors. Passkeys use the browser's WebAuthn
@@ -734,5 +735,5 @@ shows the live picture itself.
 ## Design system
 
 The look and the rules every screen follows are in [design/](design/README.md): principles, colors and type, layout,
-components, interaction and states, and the checklist. `design/tokens.json`, `design/components.json` and
+components, interaction and states, and the checklist. `design/tokens.json`, `design/avatars.json` and
 `design/icons.json` generate the code side (`mise run gen`).

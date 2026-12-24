@@ -56,7 +56,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     .frame(width: room, height: 40)
                     .modifier(PanelTools())
                     .offset(x: -2)
-                    .padding(.leading, 20)
+                    .padding(.leading, 15)
                     .modifier(Dims())
             }
             .sharedBackgroundVisibility(.hidden)

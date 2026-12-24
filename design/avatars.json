@@ -1,5 +1,5 @@
 {
-  "$comment": "Project looks (contract v1.97 section 18, docs/product/design/mascot.md): a hat, a color of glass and something to keep. The wire carries <hat>.<color> or <hat>.<color>.<item>; the broker gives a new project the first hat from its id's hash that no other project wears, in the color and with the item the fewest have. A hat with auto false is only ever chosen by a person. old says what a look from before v1.97 (<look>-<tone>) reads as, one value a tone where it differs. The pictures are apps/pwa/app/src/assets/glass and apps/apple/Shared/Sources/Mochi/Pictures.",
+  "$comment": "Project looks (contract v1.97 section 18, docs/product/design/mascot.md): a hat, a color of glass and something to keep. The wire carries <hat>.<color> or <hat>.<color>.<item>; the broker gives a new project the first hat from its id's hash that no other project wears, in the color and with the item the fewest have. A hat with auto false is only ever chosen by a person. old says what a look from before v1.97 (<look>-<tone>) reads as, one value a tone where it differs. What each color looks like is native.project in tokens.json. The pictures are apps/pwa/app/src/assets/glass and apps/apple/Shared/Sources/Mochi/Pictures.",
   "hats": [
     { "key": "classic", "name": "No hat", "auto": false },
     { "key": "flower", "name": "Flower" },
@@ -25,12 +25,12 @@
     { "key": "fried-egg", "name": "Fried egg" }
   ],
   "colors": [
-    { "key": "honey", "name": "Honey", "dark": "#ffb700", "light": "#ffa200" },
-    { "key": "coral", "name": "Coral", "dark": "#ff4a22", "light": "#ff4a22" },
-    { "key": "rose", "name": "Rose", "dark": "#ff2f9a", "light": "#ff2f9a" },
-    { "key": "grape", "name": "Grape", "dark": "#8f46ff", "light": "#8f46ff" },
-    { "key": "sky", "name": "Sky", "dark": "#0f8bff", "light": "#0f8bff" },
-    { "key": "mint", "name": "Mint", "dark": "#00d596", "light": "#00d596" }
+    { "key": "honey", "name": "Honey" },
+    { "key": "coral", "name": "Coral" },
+    { "key": "rose", "name": "Rose" },
+    { "key": "grape", "name": "Grape" },
+    { "key": "sky", "name": "Sky" },
+    { "key": "mint", "name": "Mint" }
   ],
   "items": [
     { "key": "mug", "name": "Mug" },

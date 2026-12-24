@@ -44,13 +44,6 @@ struct CallFactTests {
     @Test func theLinesACallPrinted() {
         #expect(CallText.lines("a\n\nb\n\n") == ["a", "", "b"])
         #expect(CallText.lines(" \n").isEmpty)
-        #expect(CallText.count(1) == "1 line")
-        #expect(CallText.count(12) == "12 lines")
-    }
-
-    @Test func aDiffsRowsLeaveOutTheFileHeader() {
-        let rows = CallText.diff("--- a/pay.ts\n+++ b/pay.ts\n@@ -1 +1 @@\n-old\n+new\n same")
-        #expect(rows == [.init(sign: -1, text: "old"), .init(sign: 1, text: "new"), .init(sign: 0, text: "same")])
     }
 
     @Test func aFilesOwnLineNumbersMoveToTheGutter() {

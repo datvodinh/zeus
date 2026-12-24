@@ -166,7 +166,7 @@ test("generated code named as generated is fine, at any length and in any number
   passes(
     fixture({
       "shared/gen/big.go": head + lines(900),
-      "apps/pwa/ui/contract.gen.ts": head + lines(900),
+      "apps/pwa/ui/looks.gen.ts": head + lines(900),
       ...folder("shared/db/gen/store", 30),
       "shared/a/readme.go": `package a\n${lines(300)}// the marker "Code generated x DO NOT EDIT" past the head is prose\n`,
       "docs/x.md": "@generated\n",

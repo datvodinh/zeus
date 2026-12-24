@@ -38,7 +38,7 @@ struct DiffLines: View {
                     }
                 }
                 .overlay(alignment: .topLeading) { mark(rows, ruler) }
-                if file.truncated { says("The rest is too large to show") }
+                if file.truncated || lines.count >= Patch.most { says("The rest is too large to show") }
             }
             #if os(iOS)
                 .sensoryFeedback(.impact(weight: .medium), trigger: held != nil) { _, now in now }

@@ -1,5 +1,4 @@
 export * from "./components/index.ts";
-export type { ComponentName } from "./contract.gen.ts";
 export { type IconName, icons } from "./icons.ts";
 export { cx } from "./lib/cx.ts";
 export { onTop } from "./lib/onTop.ts";

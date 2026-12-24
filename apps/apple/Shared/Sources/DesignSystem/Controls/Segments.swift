@@ -76,7 +76,7 @@ public struct Segments<Value: Hashable>: View {
         switch place {
         case .low, .sheet: 4
         case .bar: 18
-        case .tabs: tight ? 9 : 15
+        case .tabs: tight ? 7 : 15
         case .pane: 12
         }
     }

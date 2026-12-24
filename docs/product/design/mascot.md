@@ -59,8 +59,9 @@ Lists show the hat and the color. The item shows only where Mochi is large.
 A look is a hat, a color and an item to keep, picked in the project's settings (Look). The wire carries
 `<hat>.<color>` or `<hat>.<color>.<item>` ([contract](../interaction-contract.md), section 18).
 
-- **22 hats**, `classic` being none; **six colors**: honey, coral, rose, grape, sky, mint; **14 items**, or none. Names,
-  colors and the place of each on the head are in `design/avatars.json`.
+- **22 hats**, `classic` being none; **six colors**: honey, coral, rose, grape, sky, mint; **14 items**, or none.
+  Names and the place of each on the head are in `design/avatars.json`, the colors in `design/tokens.json`
+  (`native.project`).
 - The broker gives a new project a hat no other project wears, in the color and with the item the fewest have, so two
   projects are told apart at a glance. `classic` and `santa` are only ever picked by a person.
 - A color is strong at the edge of the glass and leaves the middle clear.

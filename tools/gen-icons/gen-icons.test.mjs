@@ -18,8 +18,8 @@ const AVATARS = {
     { key: "non-la", name: "Nón lá" },
   ],
   colors: [
-    { key: "honey", name: "Honey", dark: "#ffb700", light: "#ffa200" },
-    { key: "sky", name: "Sky", dark: "#0f8bff", light: "#0f8bff" },
+    { key: "honey", name: "Honey" },
+    { key: "sky", name: "Sky" },
   ],
   items: [{ key: "mug", name: "Mug" }],
   old: { classic: ["classic.sky", "classic.honey", "classic.sky"], "hard-hat": "hard-hat.honey.mug" },

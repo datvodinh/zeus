@@ -2,16 +2,16 @@
 
 ## The component set
 
-`design/components.json` lists each shared part with its names in React and Swift, its props and its states, and
-`mise run gen` writes the names for both (`apps/pwa/packages/ui/src/contract.gen.ts`, `Components/Contract.gen.swift`).
-A new shared part is added there first. The kit is `@app/ui` on the web and `DesignSystem` on Apple; parts that know the
-product (a thread's row, a file's tile) are in `apps/pwa/app/src/components` and `App/Sources/Common`.
+This table is the list of shared parts, with the name of each in Swift and on the web. A new shared part adds its row.
+The kit is `@app/ui` on the web and `DesignSystem` on Apple; parts that know the product (a thread's row, a file's
+tile) are in `apps/pwa/app/src/components` and `feed`, and in `App/Sources/Common` and `Feed`. A part that is not here
+has the same name on both sides.
 
 | Part | Swift | Web |
 | --- | --- | --- |
 | A group of rows, its word above, its note below | `Rows(_:note:)`, `Head`, `Note` | `Rows`, `.sec`, `.note` |
 | A row | `Cell` | `Row` |
-| A row with a switch, a choice, a tick | `ToggleCell`, `PickCell`, `TickCell` | `Row` with `Toggle`, `PickRow` |
+| A row with a switch, a choice, a tick, a time | `ToggleCell`, `PickCell`, `TickCell`, `TimeCell` | `Row` with `Toggle`, with a menu, `PickRow`, `TimeRow` |
 | Buttons | `.quiet`, `.main`, `.bare`, `.danger` (`Capsules`) with `.wide`, `.small` | `Button`, `.btn` |
 | A round button | `RoundButton` | `IconButton`, `.ib` |
 | Segments | `Segments` | `Segmented`, `.seg` |
@@ -23,6 +23,14 @@ product (a thread's row, a file's tile) are in `apps/pwa/app/src/components` and
 | Mochi | `Face` | `Face` |
 | The Undo capsule | `UndoCapsule` over `Later` | `Light` over `lib/later.ts` |
 | A command to copy | `CommandBox` | `Command` |
+| A menu | The system's, `MoreMenu`, `MenuTick` | `ContextMenu`, `MoreMenu` |
+| Gray where words will be | `Bone`, `RowBones`, `TileBones`, `ThreadBones` | `.bone` |
+| The message box, the model in it | `MessageBox` in `Dock`, `ModelPill` | `Composer` in `Dock`, `ModelPopup` |
+| Your message | `Mine`, `MineBubble` | `Mine`, `YouMessage` |
+| What an agent says, a long one folded | `Says`, `SaysCard`, `FoldLine` | `Says`, `Folded` |
+| A question, and the box that becomes it | `Ask`, `AskOr` | `Ask`, `AskOr`, `BoxOr` |
+| A machine that joins, until you allow it | `PairCode`, `PairStep`, `PairSays` | `PairWaiting`, `PairProgress`, `PairFailed` |
+| A live screen | `ScreenView` | `LiveScreen` |
 
 ## Rows
 
