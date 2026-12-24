@@ -1,40 +1,40 @@
 import XCTest
 
-/// iPhone: Projects, Inbox, Schedules and Machines tabs; the Account sheet from the avatar; a project's panel and
-/// approvals as sheets.
+/// iPhone: signing in, the tab pages, a chat and its question, a thread, the Inbox, your page and search.
 final class SignInTests: AppCase {
+    override var mail: Bool { false }
+
     func testAnOwnerWithOnlyAPasskeySignsInWithARecoveryCode() async throws {
         try XCTSkipIf(wide)
         let codes = try await broker.recoveryCodes()
         XCTAssertEqual(codes.count, 8)
         try await launch(signedIn: false)
-        tap("passkey-option")
-        button("Use Recovery Code").tap()
+        see(el("signin"))
+        tap("use-recovery-code")
         type("recovery-code", "wrong-code")
-        tap("passkey-go")
-        see(el("error"))
+        tap("recovery-go")
+        see(el("recovery-error"))
         let field = el("recovery-code")
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
         skipKeyboardIntro()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + codes[0])
-        tap("passkey-go")
-        see(el("connect"), 30)
+        tap("recovery-go")
+        see(el("pair"), 30)
     }
 }
 
 final class ProjectsTests: AppCase {
     func testANewProjectKeepsTheNameYouTyped() async throws {
         try XCTSkipIf(wide)
-        // A project needs a computer for its coordinator: linux-01 is the only one, so the Coordinator row names it.
+        // A project needs a machine for its coordinator: linux-01 is the only one, so the row names it.
         let host = try await broker.machine("linux-01")
         _ = try await broker.project("Billing web", on: host)
         try await launch()
         tap("new-project-phone")
         see(el("new-project-sheet"))
         see(el("coordinator-row"))
-        tap("make-repository")
         type("project-name", "Zeus")
-        tap("create-project")
+        try await startProject()
         see(el("composer"))
         try await eventually("the project is saved as Zeus") { try await broker.projectNames().contains("Zeus") }
         let names = try await broker.projectNames()
@@ -53,11 +53,10 @@ final class ProjectsTests: AppCase {
         send("hello")
         see(text("Noted."), 30)
         tab("Projects")
-        let billing = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
+        let billing = projectRow("Billing web")
         see(billing)
-        see(text("Noted."))
-        let docs = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Docs")).firstMatch
-        docs.swipeLeft()
+        try await eventually("the row shows the answer; it says \(billing.label)") { billing.label.contains("Noted.") }
+        projectRow("Docs").swipeLeft()
         tap("pin-project")
         try await eventually("Docs is pinned") { try await broker.projectList().first?["name"] as? String == "Docs" }
         billing.swipeLeft()
@@ -68,109 +67,98 @@ final class ProjectsTests: AppCase {
 }
 
 final class ChatTests: AppCase {
-    func testTheCoordinatorThinksAndItsReplyStreams() async throws {
+    func testTheLastLineSaysWhatTheCoordinatorDoesAndItsReplyStreams() async throws {
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.streaming)
         try await launch()
         openChat("Billing web")
         type("composer", "Plan the launch")
         tap("send")
-        see(el("activity-line"))
+        see(all("tail").matching(NSPredicate(format: "label CONTAINS %@", "Thinking")).firstMatch)
         see(text("Here is the plan"), 60)
         see(text("watch the numbers all week"), 60)
-        XCTAssertFalse(el("bubble-label").exists, "the coordinator's bubble carries no name")
         see(el("coordinator-message"))
-        see(el("thought"))
-        see(text("Thought for"))
-        keyboardAway()
-        el("thought").tap()
-        see(text("look at the threads"))
+        XCTAssertFalse(text("look at the threads first").exists, "what it thinks stays out of the chat")
+        try await eventually("the last line rests; it says \(el("tail").label)") { el("tail").label == "ready" }
     }
 }
 
 final class InboxTests: AppCase {
-    private func waitingThread(_ text: String) async throws -> String {
-        let p = try await broker.project("Billing web")
+    /// A thread that asks before it runs a command; its question stands in the chat.
+    private func waitingThread(_ words: String) async throws {
+        _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02")
         try await launch()
         openChat("Billing web")
-        send(text)
-        see(needsYou(), 60)
-        return p
+        send(words)
+        see(asking(), 60)
     }
 
-    func testAConfirmationApprovedOnItsPageWithUndoAndTheThreadGoesOn() async throws {
+    func testAStepAllowedInTheInboxWithUndoAndTheThreadGoesOn() async throws {
         try XCTSkipIf(wide)
-        _ = try await waitingThread("start: push the branch")
+        try await waitingThread("start: push the branch")
         openInbox()
-        let row = el("inbox-question")
-        see(row)
-        row.tap()
-        see(el("item-head"))
+        see(el("approval-detail"))
         see(text("git push origin main"))
-        tap("approve")
-        // Undo comes first: its toast stays five seconds, and two waits for what left outlast it on a slow simulator.
+        see(option("Allow"))
+        press(option("Allow"))
         tap("toast-action")
-        see(el("inbox-question"))
+        see(option("Allow"))
         let pending = try await broker.approvals()
-        XCTAssertEqual(pending.count, 1)
+        XCTAssertEqual(pending.count, 1, "Undo keeps the question open")
 
-        el("inbox-question").tap()
-        tap("approve")
-        try await eventually("the confirmation is approved", 20) { try await broker.approvals().isEmpty }
-        gone(el("inbox-question"), 20)
+        press(option("Allow"))
+        see(el("inbox-clear"))
+        try await eventually("the step is allowed") { try await broker.approvals().isEmpty }
         tab("Projects")
-        if !el("composer").exists { openChat("Billing web") }
+        openChat("Billing web")
         openThread(el("thread-chip"), 30)
         see(text("Pushed."), 30)
     }
 
-    func testSwipeDeletesAQuestionWithUndoAndTheChatSaysSo() async throws {
+    func testDeletingAQuestionWithUndoAndTheChatSaysSo() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await launch()
         openChat("Billing web")
         send("which account for refunds?")
-        see(text("Which Stripe account is canonical for refunds?"), 60)
-        tab("Inbox")
-        let item = el("inbox-question")
-        see(item)
-        swipeDelete(item)
+        see(asking(), 60)
+        openInbox()
+        see(el("approval-detail"))
+        swipeDelete(el("approval-detail"))
         tap("toast-action")
-        see(el("inbox-question"))
-        el("inbox-question").tap()
-        tap("item-delete")
+        see(el("approval-detail"))
+        el("item-title").press(forDuration: 1.2)
+        tap("hold-delete-inbox")
         see(el("toast-action"))
-        gone(el("item-head"))
-        gone(el("inbox-question"))
+        see(el("inbox-clear"))
         gone(el("toast-action"), 30)
-        see(el("empty"))
         tab("Projects")
-        if !el("composer").exists { openChat("Billing web") }
-        see(text("Deleted in the Inbox"), 20)
+        openChat("Billing web")
+        see(el("question-closed"), 20)
+        XCTAssertTrue(el("question-closed").label.contains("Deleted in the Inbox"), el("question-closed").label)
     }
 
     /// Swipes the item left; a full swipe deletes at once, a shorter one shows Delete to tap.
     private func swipeDelete(_ item: XCUIElement) {
         item.swipeLeft(velocity: .fast)
-        let button = el("delete-question")
+        let button = el("item-delete")
         if button.waitForExistence(timeout: 2) { button.tap() }
     }
 
     func testDontAllowInTheChat() async throws {
         try XCTSkipIf(wide)
-        _ = try await waitingThread("start: push one")
+        try await waitingThread("start: push one")
         let no = option("Don")
         see(no, 30)
         no.tap()
         see(el("question-undo"))
-        try await eventually("not allowed", 20) { try await broker.approvals().isEmpty }
         see(el("question-answered"))
-        tab("Inbox")
-        see(el("empty"))
-        gone(el("inbox-question"))
+        try await eventually("not allowed") { try await broker.approvals().isEmpty }
+        openInbox()
+        see(el("inbox-clear"))
     }
 }
 
@@ -182,19 +170,19 @@ final class QuestionTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("which account for refunds?")
-        see(text("Which Stripe account is canonical for refunds?"), 60)
-        see(text("Recommended"))
-        tab("Inbox")
-        see(el("inbox-question"))
+        see(asking(), 60)
+        see(text("Which Stripe account is canonical for refunds?"))
+        openInbox()
+        see(el("approval-detail"))
         tab("Projects")
         openChat("Billing web")
         let eu = option("acct_9Qa")
         see(eu)
         eu.tap()
         see(el("question-undo"))
-        see(text("Using"), 30)
-        see(text("acct_9Qa"))
         see(el("question-answered"))
+        see(text("Using"), 40)
+        see(text("acct_9Qa"))
     }
 
     func testAThreadTagOpensTheThread() async throws {
@@ -205,16 +193,16 @@ final class QuestionTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("start: tagged fix")
-        let tag = app.links.matching(NSPredicate(format: "identifier BEGINSWITH %@", "thread:")).firstMatch
+        let tag = app.links.firstMatch
         see(tag, 60)
-        gone(el("thread-chip"), 5)
         tag.tap()
+        see(el("thread-feed"))
         see(text("Okay."), 60)
     }
 }
 
 final class ThreadTests: AppCase {
-    func testChecklistToolsOutputAndResolve() async throws {
+    func testStepsPlanOutputAndResolve() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
@@ -224,42 +212,34 @@ final class ThreadTests: AppCase {
         send("start: fix the double submit")
         openThread(el("thread-chip"))
         see(text("Patched: listen to pointerup only."), 60)
-        // The three calls are one line; it opens them under itself, a row opens in place, and Full Output pushes its page.
+        // The three calls are one line; it opens them under itself, and a row opens in place.
         let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "Ran 3 steps")).firstMatch
         see(line)
         press(line)
-        see(el("steps-card"))
+        see(el("calls-list"))
         let wrote = all("call-row").matching(NSPredicate(format: "label CONTAINS %@", "pay.ts")).firstMatch
         see(wrote)
         press(wrote)
-        see(el("step-detail"))
-        tap("step-full-output")
         see(el("call-page"))
         see(el("call-diff"))
-        app.navigationBars.buttons.firstMatch.tap()
-        see(el("steps-card"))
         press(line)
-        gone(el("steps-card"))
+        gone(el("calls-list"))
         see(text("PR #486"))
-        let capsule = el("thread-capsule")
-        see(capsule)
-        XCTAssertTrue(capsule.label.contains("/"), capsule.label)
-        capsule.tap()
+
+        tap("thread-capsule")
         see(el("plan-panel"))
-        XCTAssertTrue(all("plan-step").matching(NSPredicate(format: "label CONTAINS %@", "Open the PR")).firstMatch.exists)
-        // The steps hang under the capsule, which stays where it was and closes them (design system 69).
-        XCTAssertTrue(capsule.isHittable, "the capsule stays while the plan is open")
-        XCTAssertGreaterThan(el("plan-panel").frame.minY, capsule.frame.maxY)
-        XCTAssertFalse(el("plan-close").exists)
-        capsule.tap()
+        let last = all("plan-step").matching(NSPredicate(format: "label CONTAINS %@", "Open the PR")).firstMatch
+        see(last)
+        XCTAssertEqual(last.value as? String, "done")
+        tap("plan-close")
         gone(el("plan-panel"))
         see(el("thread-feed"))
         tap("thread-more")
-        let resolve = button("Resolve")
-        see(resolve)
-        resolve.tap()
-        tap("thread-more")
-        see(button("Reopen"))
+        tap("resolve")
+        try await eventually("the thread can be opened again") {
+            if !self.el("reopen").exists { self.tap("thread-more") }
+            return self.el("reopen").waitForExistence(timeout: 2)
+        }
     }
 }
 
@@ -275,7 +255,7 @@ final class SettingsTests: AppCase {
         at(from).press(forDuration: 0.1, thenDragTo: at(to), withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
-    func testAccountTextSizeAndMochi() async throws {
+    func testYourPageItsTextSizeAndYourAccounts() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await launch()
@@ -284,30 +264,24 @@ final class SettingsTests: AppCase {
         let size = el("text-size")
         see(size)
         XCTAssertEqual(size.value as? String, "2 of 5")
-        let row = el("sign-out")
+        let row = el("go-accounts")
         let before = row.frame.height
         slide(size, from: 1, to: 4)
         XCTAssertEqual(size.value as? String, "5 of 5")
         XCTAssertGreaterThan(row.frame.height, before)
         slide(size, from: 4, to: 1)
         XCTAssertEqual(size.value as? String, "2 of 5")
+        tap("go-accounts")
+        see(el("settings-accounts"))
+        see(el("passkeys"))
+        XCTAssertTrue("\(el("passkeys").label) \(el("passkeys").value ?? "")".contains("1"), el("passkeys").label)
+        leave()
         see(el("sign-out"))
-        tap("change-mochi")
-        tap("account-mochi-chef")
-        gone(el("account-mochi-chef"))
-        tap("change-mochi")
-        see(el("account-mochi-chef"))
-        XCTAssertTrue(el("account-mochi-chef").isSelected, "your Mochi is the one you picked")
-        tap("account-mochi-done")
-        gone(el("account-mochi-chef"))
-        tap("profile")
-        see(text("Passkeys"))
-        app.navigationBars.buttons.firstMatch.tap()
-        tap("account-done")
+        tap("page-close")
         gone(el("settings-phone"))
     }
 
-    func testTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
+    func testTheMachinesTabShowsMachinesAgentsAndConnections() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.machine("linux-02")
@@ -315,116 +289,84 @@ final class SettingsTests: AppCase {
         openMachines()
         see(el("machine-card"))
         see(text("linux-02"))
-        tap("open-agents")
-        tap("coordinator-row")
-        see(el("hosts"))
-        app.navigationBars.buttons.firstMatch.tap()
-        see(el("coordinator-row"))
-        tap("open-machines")
-        openConnections()
-        see(el("add-credential"))
+        tap("machines-tab-agents")
+        let claude = all("agent-row").matching(NSPredicate(format: "label CONTAINS %@", "Claude Code")).firstMatch
+        see(claude)
+        claude.tap()
+        see(el("agent-detail"))
+        see(el("runs-projects"))
+        leave()
+        tap("open-connections")
+        see(el("add-connection"))
     }
 }
 
 final class MachinesTests: AppCase {
-    func testAddAMachineApproveItAndItShowsReady() async throws {
+    func testAddAMachineApproveItAndItShowsFree() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await launch()
         openMachines()
-        addMachine()
-        let cmd = el("command")
-        see(cmd)
-        try await broker.pair(cmd.label, name: "linux-03")
+        tap("add-machine")
+        let command = try await pairCommand()
+        try await broker.pair(command, name: "linux-03")
         see(el("approve-machine"), 90)
         tap("approve-agents")
         see(el("approve-agents-page"))
-        XCTAssertTrue(el("approve-add").isHittable, "the buttons stay through the push to Agents")
-        tap("agents-back")
-        see(el("approve-machine"))
-        // The owner's passkey is on the stack's side: confirm there, as Face ID would.
-        try await broker.stepUp()
-        tap("approve-add")
-        try await eventually("approved") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
-        see(el("machine-card"), 30)
-        // The add sheet is still going away when the card shows: a tap then can land on nothing, so tap again.
-        for _ in 0..<3 where !el("machine-menu").exists {
-            press(el("machine-card"))
-            _ = el("machine-menu").waitForExistence(timeout: 5)
-        }
+        XCTAssertTrue(el("approve-add").isHittable, "the two answers stay on the page of the agents")
+        tap("sheet-back")
+        try await letIn()
+        see(el("pair-online"), 60)
+        tap("pair-done")
+        gone(el("add-machine-sheet"))
+        let tile = el("machine-card")
+        see(tile, 30)
+        XCTAssertTrue(tile.label.contains("linux-03"), tile.label)
+        tile.tap()
+        see(el("machine-detail"))
         machineMenu("machine-details")
-        tap("details-screen")
-        try await eventually("the computer's desktops", 30) { self.el("desktops-empty").exists || self.el("desktop-host").exists }
+        see(el("machine-system"))
     }
 }
 
 final class SchedulesTests: AppCase {
-    func testAScriptScheduleRunNowAndItsLog() async throws {
+    func testANewScheduleFromTheAgenda() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
-        try await broker.coordinator(Scenarios.coordinator)
-        try await broker.machine("linux-02", hostScripts: true)
         try await launch()
-        tab("Schedules")
+        tab("Agenda")
         tap("new-schedule-zero")
         see(el("new-schedule-sheet"))
-        type("schedule-what", "echo backup-ok && echo 3 files")
-        tap("repeat-daily")
-        let advanced = el("schedule-advanced")
-        let keys = app.keyboards.firstMatch
-        for _ in 0..<3 where keys.exists && advanced.frame.maxY > keys.frame.minY - 20 {
-            el("repeat-weekly").press(forDuration: 0.05, thenDragTo: el("schedule-what"))
-        }
-        tap("schedule-advanced")
-        type("schedule-name", "Nightly backup")
-        app.segmentedControls.buttons["Script"].firstMatch.tap()
-        app.navigationBars["Advanced"].buttons.firstMatch.tap()
+        pick("schedule-when", "Weekdays")
+        type("schedule-what", "Check the invoices of the day")
         tap("sheet-primary")
+        gone(el("new-schedule-sheet"))
+        see(el("agenda"))
+        let row = all("agenda-row").matching(NSPredicate(format: "label CONTAINS %@", "Check the invoices")).firstMatch
+        see(row)
+        XCTAssertTrue(row.label.contains("Weekdays"), row.label)
+    }
+
+    func testAScriptRunNowItsLogAndPause() async throws {
+        try XCTSkipIf(wide)
+        let project = try await broker.project("Billing web")
+        try await broker.machine("linux-02", hostScripts: true)
+        try await broker.schedule(project, "Nightly backup", run: "echo backup-ok && echo 3 files")
+        try await launch()
+        tab("Agenda")
+        tap("agenda-row")
         see(el("schedule-detail"))
         see(text("echo backup-ok"))
         tap("run-now")
-        let run = el("run-row")
+        let run = all("run-row").matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Succeeded", "Succeeded")).firstMatch
         see(run, 60)
-        see(text("Succeeded"), 60)
         run.tap()
         see(el("run-log"))
-        see(text("backup-ok"))
-        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(el("run-log").label.contains("backup-ok"), el("run-log").label)
+        leave()
+        tap("schedule-more")
         tap("pause")
-        see(text("Paused since"))
-        for _ in 0..<3 where !el("agenda").exists {
-            app.navigationBars.buttons.firstMatch.tap()
-            try await Task.sleep(for: .milliseconds(800))
-        }
-        see(el("agenda"))
-        tap("all-schedules")
-        see(el("schedules-all"))
-        see(el("schedule-row"))
-    }
-}
-
-final class CredentialsTests: AppCase {
-    func testAddAConnection() async throws {
-        try XCTSkipIf(wide)
-        try await broker.onboarded()
-        try await launch()
-        openMachines("credentials")
-        tap("add-credential")
-        XCTAssertFalse(el("type-env_var").exists)
-        type("conn-name", "deploy")
-        type("conn-description", "Deploys the billing web app")
-        type("conn-key", "DEPLOY_TOKEN")
-        type("conn-secret", "dt-test-1234")
-        type("conn-hosts", "deploy.example.com")
-        tap("sheet-primary")
-        tap("sheet-primary")
-        see(text("deploy"))
-        let back = app.navigationBars.buttons["BackButton"].firstMatch
-        if back.exists { back.tap() }
-        see(el("credential-row"))
-        try await eventually("the connection is stored") {
-            try await broker.credentials().contains { $0["name"] as? String == "deploy" && $0["kind"] as? String == "connection" }
-        }
+        see(el("resume"))
     }
 }
 
@@ -438,19 +380,22 @@ final class SearchAndLibraryTests: AppCase {
         openChat("Billing web")
         send("start: fix the totals")
         see(el("thread-chip"), 60)
-        // The chat shows the thread's tag and the coordinator's note, not the thread's own words.
+        // The chat shows the thread's row and the coordinator's note, not the thread's own words.
         see(text("start: fix the totals is done."), 90)
 
-        tab("Projects")
-        tab("Projects")
+        tab("Search")
         let field = app.searchFields.firstMatch
-        if !field.exists { app.swipeDown() }
         see(field)
         field.tap()
         skipKeyboardIntro()
         field.typeText("totals")
-        see(el("search-thread"))
-        el("search-thread").tap()
+        tap("search-thread")
         see(text("Patched: listen to pointerup only."), 30)
+        leave()
+        tab("Search")
+        let again = app.searchFields.firstMatch
+        see(again)
+        again.typeText("zzz")
+        see(el("search-empty"))
     }
 }

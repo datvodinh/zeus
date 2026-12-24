@@ -60,10 +60,10 @@ final class Broker: @unchecked Sendable {
     }
 
     static func start(
-        github: Bool = false, codeHost: Bool = false, args: [String] = []
+        github: Bool = false, codeHost: Bool = false, mail: Bool = true, args: [String] = []
     ) async throws -> Broker {
         let r = try await Stack.call(
-            "/broker", ["github": github, "codeHost": codeHost, "args": args])
+            "/broker", ["github": github, "codeHost": codeHost, "noMail": !mail, "args": args])
         return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
     }
 

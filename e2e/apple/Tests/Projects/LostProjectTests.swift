@@ -1,8 +1,7 @@
 import XCTest
 
-/// A project lost with its removed computer (contract 20, D5): the chat says "Its computer was removed", the reason
-/// and Archive replace the composer, the Coordinator page names the computer as Removed with no Move To, and Archive
-/// takes the project out of the list.
+/// A project lost with its removed machine (contract 20, D5): the reason and Archive stand in the message box's place,
+/// its Runs on page names the machine as removed with nowhere to move, and Archive takes it out of the list.
 final class LostProjectTests: AppCase {
     func testALostProjectIsReadOnlyAndArchived() async throws {
         try XCTSkipIf(wide)
@@ -15,12 +14,13 @@ final class LostProjectTests: AppCase {
         }
         try await launch()
         openChat("Storefront", until: "chat-lost")
-        see(text("Its computer was removed"))
-        see(el("chat-lost"))
+        see(text("linux-02 was removed"))
+        XCTAssertFalse(el("composer").exists)
         openOverview("settings")
         tap("project-coordinator")
         see(el("coordinator-page"))
-        see(text("Removed"))
+        see(el("coordinator-now"))
+        XCTAssertEqual(el("coordinator-now").value as? String, "Removed")
         XCTAssertFalse(el("coordinator-move").exists)
         tab("Projects")
         openChat("Storefront", until: "chat-lost")

@@ -19,12 +19,14 @@ class AppCase: XCTestCase {
     var cookie = ""
     /// A stand-in GitHub with acme/web, and its App on this case's broker.
     var codeHost: Bool { false }
+    /// Whether this case's broker can send mail, so people can sign in with their email.
+    var mail: Bool { true }
     /// Flags for this case's broker.
     var brokerArgs: [String] { [] }
 
     override func setUp() async throws {
         Stop.clear()
-        broker = try await Broker.start(codeHost: codeHost, args: brokerArgs)
+        broker = try await Broker.start(codeHost: codeHost, mail: mail, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }
 
@@ -221,9 +223,14 @@ class AppCase: XCTestCase {
         throw Stop.Stopped()
     }
 
-    /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere; `until` shows the chat is open.
+    /// A project's row: the list on iPhone, the sidebar elsewhere.
+    func projectRow(_ name: String) -> XCUIElement {
+        all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    /// Opens a project's chat; `until` shows the chat is open.
     func openChat(_ name: String, until: String = "chat-feed") {
-        let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        let row = projectRow(name)
         guard see(row) else { return }
         row.tap()
         see(el(until))
@@ -273,6 +280,30 @@ class AppCase: XCTestCase {
         }
     }
 
+    /// The command that adds a machine, once the broker has made its code.
+    func pairCommand() async throws -> String {
+        see(el("command"))
+        try await eventually("the command has its code") { self.el("command").label.contains("install.sh") }
+        return el("command").label
+    }
+
+    /// Lets the machine that asks join. The owner's passkey is on the stack's side: confirm there, as Face ID would.
+    func letIn() async throws {
+        see(el("approve-machine"), 90)
+        try await broker.stepUp()
+        tap("approve-add")
+        try await eventually("the machine is approved; on screen: \(screen())") {
+            try await broker.machines().contains { $0["status"] as? String == "approved" }
+        }
+    }
+
+    /// Waits until the app put this device's key on its session, so confirming asks nobody on the simulator.
+    func deviceKey() async throws {
+        try await eventually("the app enrolled its device key") {
+            try await broker.authState()["deviceKey"] as? Bool == true
+        }
+    }
+
     /// An item of a machine's ••• menu.
     func machineMenu(_ item: String) {
         tap("machine-more")
@@ -302,6 +333,20 @@ class AppCase: XCTestCase {
         if !(el("open-settings").exists && el("open-settings").isHittable) { tab("Projects") }
         tap("open-settings")
         see(el("settings-phone"))
+    }
+
+    /// Picks from a row's menu.
+    func pick(_ id: String, _ choice: String) {
+        tap(id)
+        let words = button(choice)
+        if see(words) { words.tap() }
+    }
+
+    /// Starts the project being made, once its machine and its repository are known.
+    func startProject() async throws {
+        see(el("create-project"))
+        try await eventually("the project can start") { self.el("create-project").isEnabled }
+        tap("create-project")
     }
 
     /// Whether a project's Threads list or a chat shows this thread's row.
