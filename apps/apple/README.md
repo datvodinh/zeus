@@ -78,8 +78,14 @@ and a screen is built from the parts below.
     `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
     (`PaneItems`), so they stand over it, and the Inbox's open item does the same. While the sidebar is hidden its
     button and the page's title are one item too (`BarLead`).
+  - The pane slides in and out in `PageAndPane`, a view that reads `Nav` itself. The split view draws its column in an
+    update of its own, so an animation whose value is read outside the column finds nothing that moves, and the pane
+    jumps. The toolbar puts its items in place without any animation: the pane's title row slides in with it by an
+    animation of its own (`WithThePane`), under the pane's button, which stands still.
   - On an iPad the app lays the three columns out itself and draws their bars in them (`PadColumns`, `DeskBar`), because
-    iPadOS puts the bars of a split view and an inspector into one.
+    iPadOS puts the bars of a split view and an inspector into one. A bar in the pane is made anew when its page is
+    covered and when it comes back: a button that VoiceOver could not reach for a while otherwise has its picture lying
+    over it as something of its own.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
     measure the window again without end, and then it ends the app.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,

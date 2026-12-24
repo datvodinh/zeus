@@ -50,6 +50,7 @@ private struct PanePages: View {
             }
         }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
+        .environment(\.paneArrives, !stands)
         .modifier(Arrives(by: 0))
         .id(nav.home)
         .task(id: nav.paneShown) {

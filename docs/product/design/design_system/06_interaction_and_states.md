@@ -73,7 +73,7 @@ On the Mac and the wide web a pointer gets an answer before it clicks. An iPad h
 | A row | It fills with `hover`. The open row is `lens` |
 | A message | React, Reply, Copy and More at its corner; they take no room |
 | A button with only an icon | Its name, and its key if it has one, after the system's pause |
-| The edge of the sidebar or the pane | The resize pointer. A double click sets the width back |
+| The edge of the sidebar or the pane | The resize pointer. A double click sets the width back (on the Mac the pane's only) |
 | Right-click | The menu of a hold, at the pointer, while what it is about stays lit |
 
 ## The desk's keys

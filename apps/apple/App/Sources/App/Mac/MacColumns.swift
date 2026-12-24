@@ -21,17 +21,27 @@
                     .modifier(SideWidth(on: nav.sideShown))
             } detail: {
                 NavigationStack {
-                    HStack(spacing: 0) {
-                        DeskMain(chat: chat).steady().environment(\.barHost, .column)
-                        MacPane(project: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
-                    }
-                    .animation(.travel, value: nav.paneShown)
-                    .animation(.travel, value: nav.paneWide)
-                    .steady()
+                    PageAndPane(chat: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
                 }
                 .steady()
             }
             .navigationSplitViewStyle(.balanced)
+        }
+    }
+
+    private struct PageAndPane: View {
+        @Environment(Nav.self) private var nav
+        let chat: String?
+        let most: Double
+
+        var body: some View {
+            HStack(spacing: 0) {
+                DeskMain(chat: chat).steady().environment(\.barHost, .column)
+                MacPane(project: chat, most: most)
+            }
+            .animation(.travel, value: nav.paneShown)
+            .animation(.travel, value: nav.paneWide)
+            .steady()
         }
     }
 
@@ -92,6 +102,7 @@
                         }
                         .onEnded { _ in began = nil }
                 )
+                .onTapGesture(count: 2) { keep(nav.paneWide ? DeskColumns.mac.paneWide : DeskColumns.mac.pane) }
                 .offset(x: -4)
                 .accessibilityHidden(true)
         }

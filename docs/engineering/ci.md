@@ -186,8 +186,10 @@ window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THR
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never
 prompts) and stops before building when one is missing. A hosted runner has neither the tool nor a desktop-sized
 display: the run installs agent-desktop (a pinned version) and, with `displayplacer`, moves the display from 1024 by
-768 to 1920 by 1080, so the window opens at its own size with the sidebar showing. `e2e/apple/mac/pictures.sh <folder>`
-takes the same pictures from a shell on a Mac that has both. The pictures' build has its own bundle ID
+768 to 1920 by 1080, so the window opens at its own size with the sidebar showing. A hosted runner also has Reduce
+Transparency and Reduce Motion turned on; the run turns both off, so the pictures have the glass a person sees and
+the app moves as it does for them. `e2e/apple/mac/pictures.sh <folder>` takes the same pictures from a shell on a Mac
+that has both. The pictures' build has its own bundle ID
 (`<prefix>.e2e`), so it never shares saved state with an installed app.
 
 The Mac app's UI tests (`MacUITests`) are not in `apple.yml`: they run on Xcode Cloud once its workflow has a Test

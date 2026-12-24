@@ -37,13 +37,13 @@ struct ModelPill: View {
             Pill(words: name)
         }
         .buttonStyle(.press)
+        .modifier(OpensModels(pick: pick, open: $open))
         .frame(maxWidth: Kit.pick(180, pad: 260, mac: 220), alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .loadsModels(pick.harness)
         .accessibilityLabel("Model")
         .accessibilityValue(name)
         .accessibilityIdentifier("model-capsule")
-        .modifier(OpensModels(pick: pick, open: $open))
     }
 }
 
