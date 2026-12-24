@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 	"testing/iotest"
+	"time"
 
 	"pgregory.net/rapid"
 
@@ -22,9 +23,17 @@ func TestPropNobodyTakesAPartForTheWhole(t *testing.T) {
 	t.Parallel()
 	s := newService(t, noDatabase(t))
 	f := ready(t, s, "home")
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { s.Pass(w, r, "home", "") }))
-	t.Cleanup(srv.Close)
+	servers := make([]*httptest.Server, 2) // the second speaks HTTP/2, which says sooner that somebody has gone
+	for k := range servers {
+		srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { s.Pass(w, r, "home", "") }))
+		srv.EnableHTTP2 = k == 1
+		srv.StartTLS()
+		srv.Client().Transport.(*http.Transport).ExpectContinueTimeout = 10 * time.Second
+		t.Cleanup(srv.Close)
+		servers[k] = srv
+	}
 	rapid.Check(t, func(rt *rapid.T) {
+		srv := rapid.SampledFrom(servers).Draw(rt, "server")
 		part := func(what string) []byte {
 			n := rapid.SampledFrom([]int{0, 1, tunnel.HTTPPiece - 1, tunnel.HTTPPiece, tunnel.HTTPPiece + 1}).Draw(rt, what)
 			return bytes.Repeat([]byte{rapid.Byte().Draw(rt, "of")}, n)
@@ -59,6 +68,7 @@ func TestPropNobodyTakesAPartForTheWhole(t *testing.T) {
 				req.ContentLength--
 			}
 		}
+		req.Header.Set("Expect", "100-continue") // it is there before its body breaks
 		var got []byte
 		res, err := srv.Client().Do(req)
 		if err == nil {

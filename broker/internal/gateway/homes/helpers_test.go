@@ -1,6 +1,7 @@
 package homes
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -50,11 +51,11 @@ type link struct {
 	err    error
 }
 
-func (l *link) Push(_ context.Context, ev *pb.Event) error {
+func (l *link) Push(ctx context.Context, ev *pb.Event) error {
 	l.mu.Lock()
 	err, frame := l.err, l.frame
 	l.mu.Unlock()
-	if err != nil {
+	if err := cmp.Or(err, ctx.Err()); err != nil {
 		return err
 	}
 	if f := ev.GetHostFrame(); f != nil && frame != nil {

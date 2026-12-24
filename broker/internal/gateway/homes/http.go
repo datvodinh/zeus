@@ -1,6 +1,7 @@
 package homes
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"time"
@@ -37,7 +38,9 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 		return
 	}
 	id := string(name)
-	drop := func() { _ = h.tun.Send(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPDrop, Stream: id}) }
+	drop := func() { // whoever asked has often gone by then, and ctx with them
+		_ = h.tun.Send(context.WithoutCancel(ctx), &pb.HostFrame{Kind: tunnel.KindHTTPDrop, Stream: id})
+	}
 	piece := make([]byte, tunnel.HTTPPiece)
 	for over, wants := false, true; wants && !over; {
 		var n int
