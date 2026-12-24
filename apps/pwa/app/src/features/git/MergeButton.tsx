@@ -6,7 +6,7 @@ import { pullKey } from "../../lib/git.ts";
 import { later, undo, useStage } from "../../lib/later.ts";
 import { isLive } from "./words.ts";
 
-export type MergeStage = "none" | "ready" | "waits" | "sent" | "merged";
+type MergeStage = "none" | "ready" | "waits" | "sent" | "merged";
 
 export function useMerge(pull: PullVm | undefined, onMerged: () => void) {
   const c = useClient();

@@ -1,7 +1,7 @@
 import type { AnswerVm, QuestionItemVm, QuestionVm } from "@app/client";
 import { nice } from "../../lib/format.ts";
 
-export const ALLOW_ONCE = 0;
+const ALLOW_ONCE = 0;
 export const ALWAYS_ALLOW = 1;
 
 export type From = "chat" | "inbox" | "thread";

@@ -6,7 +6,7 @@ import { Face, type Mood } from "../glass/index.ts";
 
 const clear: Look = { hat: "classic", color: "clear", item: "" };
 
-export interface NothingProps {
+interface NothingProps {
   words: string;
   look?: Look;
   item?: string;

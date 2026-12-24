@@ -20,7 +20,7 @@ import { AddPin, Pin } from "./Pin.tsx";
 import { useSent } from "./useSent.ts";
 import { openVersions } from "./versions.ts";
 
-export interface ViewerProps {
+interface ViewerProps {
   a: ArtifactVm;
   live: ArtifactVm;
   picked: boolean;

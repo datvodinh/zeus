@@ -12,8 +12,8 @@ import { useWay } from "../hooks/page/useWay.ts";
 import { navigate } from "../lib/router.ts";
 import { addressOf } from "./mac/pane.ts";
 
-export const machineTabs = ["Machines", "Agents", "Connections"] as const;
-export type MachineTab = (typeof machineTabs)[number];
+const machineTabs = ["Machines", "Agents", "Connections"] as const;
+type MachineTab = (typeof machineTabs)[number];
 
 export const machinesHome = (tab: MachineTab) =>
   tab === "Machines" ? "/machines" : `/machines/${tab.toLowerCase()}`;
@@ -23,7 +23,7 @@ const adds: Partial<Record<MachineTab, [string, string]>> = {
   Connections: ["Add a Connection", "add-connection"],
 };
 
-export interface MachinePlace {
+interface MachinePlace {
   tab: MachineTab;
   id?: string;
   part?: string;

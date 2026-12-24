@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export const paneMoveMs = 530;
+const paneMoveMs = 530;
 
 export function usePaneMove(path: string, open: boolean): { moving?: "in" | "out"; from?: string } {
   const [seen, setSeen] = useState({ path, open });

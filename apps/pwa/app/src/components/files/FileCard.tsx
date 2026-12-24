@@ -2,7 +2,7 @@ import { cx } from "@app/ui";
 import type { ReactNode } from "react";
 import type { HoldProps } from "../menu/useHold.ts";
 
-export interface MadeProps {
+interface MadeProps {
   name: string;
   by?: string;
   at?: string;

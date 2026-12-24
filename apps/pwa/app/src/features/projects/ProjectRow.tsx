@@ -6,7 +6,7 @@ import { useHold } from "../../components/menu/useHold.ts";
 import { when } from "../../lib/format.ts";
 import { asks, lastAt, lastWords, moodOf } from "../../lib/project.ts";
 
-export interface ProjectRowProps {
+interface ProjectRowProps {
   p: Project;
   menu: () => MenuContent | null;
   onOpen?: () => void;

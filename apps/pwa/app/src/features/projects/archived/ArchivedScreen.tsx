@@ -12,7 +12,7 @@ import { toast } from "../../../lib/toast.ts";
 import { ProjectRow } from "../ProjectRow.tsx";
 import { DeleteSheet } from "./DeleteSheet.tsx";
 
-export function archivedMenu(c: Client, p: Project, reload: () => void, onDelete: () => void): MenuContent {
+function archivedMenu(c: Client, p: Project, reload: () => void, onDelete: () => void): MenuContent {
   const unarchive = async () => {
     try {
       await c.request("projectFlags", { id: p.id, archived: false });

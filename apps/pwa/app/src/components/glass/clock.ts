@@ -1,4 +1,4 @@
-export interface Beating {
+interface Beating {
   readonly alive: boolean;
   beat(seconds: number): void;
 }

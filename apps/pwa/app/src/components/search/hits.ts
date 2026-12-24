@@ -21,7 +21,7 @@ export interface Hit {
   file?: FileOpen;
 }
 
-export interface Sources {
+interface Sources {
   projects: Project[];
   threads: ThreadVm[];
   chats: ChatView[];
@@ -32,7 +32,7 @@ export interface Sources {
 const moodOf = (t: ThreadVm): Mood | undefined =>
   t.state === "needs_you" ? "ask" : t.active ? "work" : undefined;
 
-export const projectHit = (p: Project): Hit => ({
+const projectHit = (p: Project): Hit => ({
   id: `p:${p.id}`,
   kind: "project",
   title: p.name,

@@ -1,6 +1,6 @@
 import { lastKey } from "../../lib/window/inspector.ts";
 
-export type PaneKind = "chat" | "agenda" | "machines";
+type PaneKind = "chat" | "agenda" | "machines";
 
 export const kindOf = (home: string): PaneKind =>
   home.startsWith("/p/") ? "chat" : home.startsWith("/schedules") ? "agenda" : "machines";

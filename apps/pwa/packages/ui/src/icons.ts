@@ -1,4 +1,4 @@
-export interface Glyph {
+interface Glyph {
   line?: string;
   solid?: string;
 }

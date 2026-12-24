@@ -12,7 +12,7 @@ type Handlers = Pick<
   "onDragEnter" | "onDragOver" | "onDragLeave" | "onDrop" | "onKeyDown" | "aria-label" | "inert"
 >;
 
-export interface PageProps extends Partial<TitleProps>, Handlers {
+interface PageProps extends Partial<TitleProps>, Handlers {
   children?: ReactNode;
   kind?: "stack" | "list" | "feed" | "doc" | "free";
   tab?: boolean;

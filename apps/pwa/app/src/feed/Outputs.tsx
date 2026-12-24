@@ -7,7 +7,7 @@ import { counts, pullWords } from "../lib/git.ts";
 import { navigate } from "../lib/router.ts";
 import type { At } from "./at.ts";
 
-export function outputPlace(o: OutputVm, project: string): { href: string; from: string } {
+function outputPlace(o: OutputVm, project: string): { href: string; from: string } {
   const run = /^schedule:([^:]+):(.+)$/.exec(o.url);
   if (run) return { href: `/p/${project}/schedules/${run[1]}/runs/${run[2]}`, from: "Schedule" };
   const file = /^project:(.+)$/.exec(o.url)?.[1];
@@ -74,7 +74,7 @@ function OutputRow({ o, project }: { o: OutputVm; project: string }) {
   );
 }
 
-export function PullRow({ p, base }: { p: PullVm; base: string }) {
+function PullRow({ p, base }: { p: PullVm; base: string }) {
   const change = counts(p);
   return (
     <button

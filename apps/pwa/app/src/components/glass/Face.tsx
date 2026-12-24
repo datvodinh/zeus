@@ -11,7 +11,7 @@ const draws = typeof CanvasRenderingContext2D !== "undefined";
 const clear: Look = { hat: "classic", color: "clear", item: "" };
 const zoomOf = (el: { currentCSSZoom?: number }) => el.currentCSSZoom ?? rootZoom();
 
-export interface FaceProps {
+interface FaceProps {
   look?: Look;
   mood?: Mood;
   size?: number;

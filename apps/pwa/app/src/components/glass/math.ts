@@ -1,4 +1,4 @@
-export const TAU = Math.PI * 2;
+const TAU = Math.PI * 2;
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 export const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 export const wave = (t: number, perSecond: number, phase = 0) => Math.sin(TAU * (t * perSecond + phase));

@@ -18,7 +18,7 @@ import { useAbout } from "../../hooks/chat/useAbout.ts";
 import { Lost } from "./Lost.tsx";
 import { useCoordinatorModel } from "./useCoordinatorModel.ts";
 
-export interface ChatDockProps {
+interface ChatDockProps {
   project: string;
   p?: Project;
   open: QuestionVm[];

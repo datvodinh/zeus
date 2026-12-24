@@ -1,7 +1,7 @@
 import { blinks, held, mix, pulse, wave } from "./math.ts";
 import { closedLid, heart, type Lids, lids, line, type Shape } from "./shapes.ts";
 
-export interface Eye extends Shape {
+interface Eye extends Shape {
   x: number;
   z: number;
   open: number;

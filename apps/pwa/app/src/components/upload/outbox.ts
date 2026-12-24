@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { refs } from "./send.ts";
 import { type Uploads, uploads } from "./uploads.ts";
 
-export type PostState = "waits" | "sending" | "failed" | "sent";
+type PostState = "waits" | "sending" | "failed" | "sent";
 
 export interface Post {
   id: string;

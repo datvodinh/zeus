@@ -21,7 +21,7 @@ const noThreads: ThreadVm[] = [];
 const noPulls: PullVm[] = [];
 const noPosts: Post[] = [];
 
-export interface FeedProps {
+interface FeedProps {
   items: Item[];
   stream: string;
   project: string;

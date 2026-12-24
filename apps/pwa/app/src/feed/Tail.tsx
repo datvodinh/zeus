@@ -4,7 +4,7 @@ import { Face } from "../components/glass/index.ts";
 import { unfolding } from "../hooks/page/useStickToBottom.ts";
 import { type Now, useSteady } from "./now.ts";
 
-export interface TailProps {
+interface TailProps {
   now: Now;
   look: Look;
   open?: boolean;

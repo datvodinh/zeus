@@ -1,5 +1,5 @@
 /** What Getting started counts, each from what the app already knows. */
-export interface Facts {
+interface Facts {
   passkeys: number;
   /** Approved computers. */
   computers: number;

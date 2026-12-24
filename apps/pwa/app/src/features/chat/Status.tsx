@@ -6,7 +6,7 @@ import { count } from "../../lib/format.ts";
 import { repoLine } from "../../lib/repos.ts";
 import type { Host } from "./host.ts";
 
-export interface StatusOf {
+interface StatusOf {
   p?: Project;
   host: Host;
   threads: ThreadVm[];

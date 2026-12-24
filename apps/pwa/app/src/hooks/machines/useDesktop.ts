@@ -4,12 +4,12 @@ import { useClient } from "../useClient.ts";
 
 const lastFrames = new Map<string, ScreenFrame>();
 
-export function watchKey(d: DesktopVm | undefined, thumb: boolean, on: boolean): string {
+function watchKey(d: DesktopVm | undefined, thumb: boolean, on: boolean): string {
   if (!d || !on || d.state !== "ready") return "";
   return !thumb && d.run ? `run:${d.run}` : d.id;
 }
 
-export function useFrames(key: string, thumb: boolean): ScreenFrame | null {
+function useFrames(key: string, thumb: boolean): ScreenFrame | null {
   const c = useClient();
   const [frame, setFrame] = useState<ScreenFrame | null>(null);
   useEffect(() => {

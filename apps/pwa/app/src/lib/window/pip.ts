@@ -1,6 +1,6 @@
 import { store, useStore } from "../store.ts";
 
-export type Corner = "tl" | "tr" | "bl" | "br";
+type Corner = "tl" | "tr" | "bl" | "br";
 
 interface Pip {
   thread: string;

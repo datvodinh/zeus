@@ -18,7 +18,7 @@ import { listFiles, useLiveFiles } from "./useFiles.ts";
 
 const MANY = 8;
 
-export const folderPath = (project: string, dir: string) =>
+const folderPath = (project: string, dir: string) =>
   `/p/${project}/files/all${dir ? `/${encodeURIComponent(dir)}` : ""}`;
 
 export function AllFilesScreen({ project, dir = "" }: { project: string; dir?: string }) {

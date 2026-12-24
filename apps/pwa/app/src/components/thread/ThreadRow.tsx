@@ -12,7 +12,7 @@ import { useHold } from "../menu/useHold.ts";
 import { workOf } from "./doing.ts";
 import { type Is, lineOf, said, stateOf } from "./state.ts";
 
-export interface ThreadRowProps {
+interface ThreadRowProps {
   t: ThreadVm;
   asked?: boolean;
   inChat?: boolean;

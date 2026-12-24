@@ -3,7 +3,7 @@ import type { IconName } from "../../icons.ts";
 import { cx } from "../../lib/cx.ts";
 import { Icon } from "../basics/Icon.tsx";
 
-export interface SwipeAction {
+interface SwipeAction {
   label: string;
   icon: IconName;
   danger?: boolean;

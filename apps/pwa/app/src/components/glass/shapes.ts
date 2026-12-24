@@ -11,7 +11,7 @@ export interface Lids {
   cheek?: number;
 }
 
-export const HALF = 20;
+const HALF = 20;
 const EDGE = 0.036;
 const ROUND = 2.25;
 

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useClient, useView } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 
-export function deleteWords(p: Project, names: Record<string, string>): { goes: string; stays: string } {
+function deleteWords(p: Project, names: Record<string, string>): { goes: string; stays: string } {
   const on = names[p.coordinatorMachine] ?? "";
   const where = on ? `, on ${on}${p.coordinatorStandby ? " and its standby" : ""}` : "";
   return {

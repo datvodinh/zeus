@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDictation } from "./dictation.ts";
 
-export interface DraftOptions {
+interface DraftOptions {
   text?: string;
   onText?: (text: string) => void;
   onSend: (text: string) => Promise<void> | void;

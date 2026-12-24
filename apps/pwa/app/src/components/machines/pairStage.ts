@@ -21,7 +21,7 @@ export function pairStage(p: SetupCodeVm | undefined, quietFor: number): PairSta
   }
 }
 
-export interface Failure {
+interface Failure {
   title: string;
   text: string;
 }

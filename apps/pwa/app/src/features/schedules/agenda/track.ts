@@ -2,7 +2,7 @@ import type { Schedule } from "@app/protocol";
 import { rhythmOf } from "../rhythm.ts";
 import { isBad, isLive, ranAt } from "../words.ts";
 
-export interface Mark {
+interface Mark {
   at: number;
   kind: "done" | "bad" | "next" | "later";
 }

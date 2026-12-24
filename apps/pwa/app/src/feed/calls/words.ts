@@ -169,7 +169,7 @@ export function clockOf(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function diffStat(diff: string): string {
+function diffStat(diff: string): string {
   let additions = 0;
   let deletions = 0;
   for (const l of diff.split("\n")) {

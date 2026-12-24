@@ -12,7 +12,7 @@ type ParamsCase = NonNullable<Exclude<Params, undefined>>["case"];
 type ParamsOf<C extends ParamsCase> = Extract<NonNullable<Params>, { case: C }>["value"];
 type Result = Response["result"];
 type ResultCase = NonNullable<Result["case"]>;
-export type ResultOf<C extends ResultCase> = Extract<Result, { case: C }>["value"];
+type ResultOf<C extends ResultCase> = Extract<Result, { case: C }>["value"];
 
 /** A failed request, with the broker's error code and, for refusals the apps word themselves, its reason. */
 export class RequestError extends Error {

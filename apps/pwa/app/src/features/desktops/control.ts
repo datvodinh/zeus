@@ -15,7 +15,7 @@ export interface Point {
   y: number;
 }
 
-export const modOrder = ["ctrl", "option", "cmd", "shift"] as const;
+const modOrder = ["ctrl", "option", "cmd", "shift"] as const;
 
 export function withMods(e: Input, mods: Set<string>): { e: Input; spends: boolean } {
   const on = modOrder.filter((m) => mods.has(m));

@@ -31,7 +31,7 @@ export function splitPath(path: string): { name: string; dir: string } {
 }
 
 /** What a name in a message stands for. */
-export type Named =
+type Named =
   | { kind: "thread"; id: string; label: string }
   | { kind: "pull"; repo: string; number: number }
   | { kind: "commit"; repo: string; sha: string; url: string };

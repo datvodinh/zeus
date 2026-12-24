@@ -13,7 +13,7 @@ import { openProjectSettings } from "../lib/projectSettings.ts";
 import { navigate } from "../lib/router.ts";
 
 export const overviewTabs = ["threads", "files", "schedules"] as const;
-export type OverviewTab = (typeof overviewTabs)[number];
+type OverviewTab = (typeof overviewTabs)[number];
 
 const names: Record<OverviewTab, string> = { threads: "Threads", files: "Files", schedules: "Schedules" };
 

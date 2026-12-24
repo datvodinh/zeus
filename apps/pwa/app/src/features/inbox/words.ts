@@ -2,7 +2,7 @@ import type { ApprovalVm, LoginVm } from "@app/client";
 import { nice } from "../../lib/format.ts";
 import { harnessName } from "../../lib/names.ts";
 
-export interface StepWords {
+interface StepWords {
   q: string;
   says?: string;
   told?: string;

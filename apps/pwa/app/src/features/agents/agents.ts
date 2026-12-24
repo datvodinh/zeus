@@ -14,7 +14,7 @@ export interface Limit {
   resetsMs: number;
 }
 
-export interface Limits {
+interface Limits {
   session?: Limit;
   week?: Limit;
   key?: { spent: number; cap: number };
@@ -70,7 +70,7 @@ export function limitsOf(usage: UsageVm[], harness: string, now: number): Limits
   };
 }
 
-export function busyWords(hosts: CoordinatorHost[], i: number, modelName: (id: string) => string): string {
+function busyWords(hosts: CoordinatorHost[], i: number, modelName: (id: string) => string): string {
   const before = hosts[i - 1];
   if (!before) return "";
   const same = before.harness === hosts[i]?.harness;

@@ -35,7 +35,7 @@ const ref = (at: At, id: string, text: string, mine: boolean, author: string): M
   project: at.project,
 });
 
-export interface FeedItemProps {
+interface FeedItemProps {
   r: FeedRow;
   at: At;
   continued?: boolean;

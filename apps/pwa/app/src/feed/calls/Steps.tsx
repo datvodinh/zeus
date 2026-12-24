@@ -8,7 +8,7 @@ import { StepRow } from "./StepRow.tsx";
 import type { StepsOf } from "./useSteps.ts";
 import { type Live, lineWords, shown } from "./words.ts";
 
-export interface StepsProps {
+interface StepsProps {
   row: CallsRow;
   live: Live;
   counted: boolean;

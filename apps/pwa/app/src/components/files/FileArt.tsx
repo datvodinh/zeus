@@ -6,7 +6,7 @@ import { Paper } from "./Paper.tsx";
 import { usePeek } from "./peek.ts";
 import { base, thumbURL } from "./words.ts";
 
-export interface Drawn {
+interface Drawn {
   path: string;
   mime: string;
   size: number;

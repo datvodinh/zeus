@@ -3,7 +3,7 @@ import type { Machine } from "@app/protocol";
 import { count, mark, midway } from "../../lib/format.ts";
 import { systemName } from "../../lib/names.ts";
 
-export function offSince(ms: number): string {
+function offSince(ms: number): string {
   return ms ? `Offline since ${midway(mark(ms))}` : "Offline";
 }
 
