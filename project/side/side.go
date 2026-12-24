@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -220,7 +221,7 @@ func New(cfg Config, d Deps) *Side {
 	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
 	s.Messages = chat.NewMessages(q, d.Log, s.Hub, s.Forge, hubHost{threadsHost{s}})
 	s.Coordinator = chat.NewCoordinator(q, d.Log, online, d.Logger, chat.Parts{
-		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
+		Hub: s.Hub, Journals: s.Journals, Messages: s.Messages, Sessions: s.Sessions,
 		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Artifacts: s.Artifacts, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
 	}, chatHost{hubHost{threadsHost{s}}})
 	s.Late = late.New(pool, q, lateHost{hubHost{threadsHost{s}}}, d.Logger)
@@ -248,7 +249,7 @@ func (s *Side) Follow(c Config) {
 
 // Start requeues what a stop interrupted and runs the coordinator's loop and the pull requests' until ctx ends.
 func (s *Side) Start(ctx context.Context) {
-	_ = s.q.RequeueRunningWakes(ctx)
+	s.Coordinator.Requeue(ctx)
 	s.Hub.AwaitResets(ctx)
 	go s.Hub.ShowThreads(ctx)
 	go s.Coordinator.Loop(ctx)
@@ -312,21 +313,24 @@ var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 // Emit appends an event to a stream; a chat event also refreshes its project's row.
 func (s *Side) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
-	if err := s.emitWith(ctx, stream, ev, nil); err != nil {
+	if err := s.emitWith(ctx, stream, []*pb.StreamEvent{ev}, nil); err != nil {
 		s.logger.Error("append event", "stream", stream, "err", err)
 	}
 	return ev
 }
 
-// emitWith is Emit with what also writes: both are stored or neither.
-func (s *Side) emitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
-	if _, err := s.log.AppendManyWith(ctx, stream, []*pb.StreamEvent{ev}, also); err != nil {
+// emitWith is Emit for some events with what also writes: all of it is stored or nothing.
+func (s *Side) emitWith(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error {
+	if _, err := s.log.AppendManyWith(ctx, stream, evs, also); err != nil {
 		return err
 	}
-	if project, ok := strings.CutPrefix(stream, "chat:"); ok && ev.GetPullRequestChanged() == nil {
+	project, chat := strings.CutPrefix(stream, "chat:")
+	if chat && slices.ContainsFunc(evs, func(ev *pb.StreamEvent) bool { return ev.GetPullRequestChanged() == nil }) {
 		s.Projects.Changed(ctx, project, false)
 	}
-	s.Forge.Seen(ctx, stream, ev)
+	for _, ev := range evs {
+		s.Forge.Seen(ctx, stream, ev)
+	}
 	return nil
 }
 

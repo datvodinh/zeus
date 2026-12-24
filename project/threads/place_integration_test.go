@@ -140,7 +140,7 @@ func TestAThreadRunsWheneverItsComputerComes(t *testing.T) {
 	for n, more := 1, true; more; n++ {
 		var d *computers.Machine
 		var th string
-		more = hook.before(n, func() { d, _ = w.connect("m1"); w.side.MachineOnline(w.ctx, d) }, func() { th = w.start("G") })
+		more = hook.Before(n, func() { d, _ = w.connect("m1"); w.side.MachineOnline(w.ctx, d) }, func() { th = w.start("G") })
 		if row := w.thread(th); more && len(w.runs(th)) != 1 {
 			t.Errorf("the computer came before query %d, and the thread is %s (%s) with %d runs", n, row.State, row.Reason, len(w.runs(th)))
 		}

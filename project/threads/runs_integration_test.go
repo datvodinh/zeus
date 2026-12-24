@@ -3,6 +3,7 @@
 package threads_test
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -290,12 +291,50 @@ func TestARunThatRunsStaysSo(t *testing.T) {
 				if comesFirst {
 					first, second = second, first
 				}
-				more = hook.before(n, second, first)
+				more = hook.Before(n, second, first)
 				if r := w.run(run); more && r.State != "running" {
 					t.Errorf("core %d, query %d, its computer comes first: %v: the run is %s", core, n, comesFirst, r.State)
 				}
 				w.act(th, "resolve")
 			}
+		}
+	}
+}
+
+// Bug: a coordinator never heard of a thread that was done when the project's side was stopped right after storing that.
+// Property: whichever is the last thing that it stores while a computer tells it, there is one wake for the thread
+// afterwards.
+func TestTheCoordinatorHearsOnceOfAThreadThatIsDone(t *testing.T) {
+	w, cfg := durableWorld(t), side.Config{Core: 1}
+	w.inBetween(cfg)
+	computers := 0
+	for how, does := range map[string]func(c *pc){
+		"it is done": func(c *pc) {
+			c.say("It is there.")
+			c.end("done")
+		},
+		"it is done, and its program ends": func(c *pc) {
+			c.say("It is there.")
+			c.end("done")
+			c.leave("")
+		},
+		"its program does not start": func(c *pc) { c.leave("the disk is full") },
+	} {
+		for n, more := 1, true; more; n++ {
+			computers++
+			c := w.durably(fmt.Sprint("m", computers))
+			th := w.start("Make a page")
+			for c.hear() {
+			}
+			does(c)
+			w.hook.Writes = true
+			more = w.stopped(cfg, n, func() { c.post(100, true) })
+			c.away()
+			w.calm(c)
+			if heard := w.count(`SELECT count(*) FROM wakes WHERE envelope LIKE '%' || $1 || '%'`, th); heard != 1 {
+				t.Errorf("%s, query %d: the coordinator hears of it %d times; the thread is %s", how, n, heard, w.thread(th).State)
+			}
+			c.away()
 		}
 	}
 }

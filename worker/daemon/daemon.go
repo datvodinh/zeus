@@ -152,17 +152,18 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.desks = desktops.New(d.settings.Sidecar, cfg.HostScreenCmd, log, d.Link)
 	d.mount = d.newMount()
 	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
-	d.places = workplace.New(workplace.Config{
-		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: d.settings.Checkouts, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
-		Sandboxes: func() bool { return len(d.settings.Sidecar()) > 0 }, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
-	}, log, d.logins, d.desks, d.Link)
-	onTurn := func(thread string) { d.editors.TurnChanged(thread) }
-	d.agents = agents.New(agents.Config{Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
-	d.runner = runner.New(runner.Config{IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
 		Clones: filepath.Join(st.Dir, "project", "repos"),
 	}, log, d.Link)
+	d.places = workplace.New(workplace.Config{
+		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: d.settings.Checkouts, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
+		Sandboxes: func() bool { return len(d.settings.Sidecar()) > 0 }, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
+		Coordinator: d.coord,
+	}, log, d.logins, d.desks, d.Link)
+	onTurn := func(thread string) { d.editors.TurnChanged(thread) }
+	d.agents = agents.New(agents.Config{Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
+	d.runner = runner.New(runner.Config{IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
 	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.Call, log)
 	d.host.Kept = func(project string) { d.coord.KeepStandbyClone(d.Life(), d.Call, project) }
@@ -183,7 +184,7 @@ func Facts(cfg Config) *pb.Machine {
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
-		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Agents: os.Getenv("AGENT_CORE") != "0",
+		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Agents: os.Getenv("AGENT_CORE") != "0", Coordinators: os.Getenv("AGENT_CORE") != "0",
 	}
 	for _, n := range adapters.Names() {
 		a, _ := adapters.Get(n)

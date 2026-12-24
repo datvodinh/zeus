@@ -40,6 +40,11 @@ type Options struct {
 	Room   int                       // how much of a talk a program is told, in characters
 	File   func(talk string) string  // keeps a talk that is longer in a file, and names it
 	Idle   func() int64              // is asked for Limits.Idle whenever an agent may have nothing to do from then on, if set
+
+	// Context is what a program with no session to go on with is told before anything else.
+	Context string
+	// Coordinates: the agent is a project's coordinator. It has no files and no goal, and need not answer what it hears.
+	Coordinates bool
 }
 
 // ErrBehind: the project side has lines of this stay that this computer does not, as when its disk is an old copy. Only

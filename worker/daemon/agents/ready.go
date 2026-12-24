@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -187,6 +188,9 @@ func (l *life) tell(text string) { l.do(func() error { return l.core.Take(l.ours
 // lacks tells the agent when what it did last is not in its folder: it was done on another computer, and never arrived.
 // It is not known of a checkpoint that does not say after which line it was made.
 func (l *life) lacks() error {
+	if l.coordinates() {
+		return nil // it has no folder
+	}
 	var saved checkpoint.Meta
 	if ck := l.a.Checkpoint; ck != nil && (json.Unmarshal([]byte(ck.MetaJson), &saved) != nil || saved.Line == 0) {
 		return nil
@@ -205,6 +209,8 @@ func (l *life) opening(ctx context.Context, b *box, o *agent.Order) *keeper.Open
 		return &keeper.Opening{Refused: "it was ended before it began"} // it can still be tried again
 	}
 	if err != nil {
+		_, no := errors.AsType[workplace.NoLoginError](err)
+		l.noLogin.Store(no)
 		b.refuse(err.Error())
 		return &keeper.Opening{Refused: err.Error()}
 	}
@@ -233,7 +239,7 @@ func (l *life) program(ctx context.Context, o *agent.Order) (*keeper.Opening, er
 	return &keeper.Opening{
 		Self: l.s.cfg.Self, Environ: os.Environ(), Binary: p.Binary, Cwd: l.place.Cwd(), Home: p.Home,
 		Brief: agent.Standing + "\n\n" + p.Brief, Env: p.Env, Timeout: p.Timeout, Computer: l.place.Desk(),
-		Jail: c.Jail, Given: c.Given, File: c.File, Push: gatePath(l.s.cfg.Dir),
+		Jail: c.Jail, Given: c.Given, File: c.File, Only: c.Only, Tools: p.Allowed, Push: gatePath(l.s.cfg.Dir),
 	}, nil
 }
 

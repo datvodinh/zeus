@@ -13,8 +13,6 @@ import (
 	"sync"
 	"time"
 
-	"google.golang.org/protobuf/proto"
-
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
@@ -168,8 +166,8 @@ func (s *Service) goOn(db *disk.Store) error {
 		if here[all[k].Agent] {
 			continue // a stay that came since goes on with its journal
 		}
-		a := &pb.RunAssigned{}
-		if err := proto.Unmarshal(all[k].Assigned, a); err != nil {
+		a, err := assigned(all[k].Assigned)
+		if err != nil {
 			s.log.Error("an agent's stay cannot be read", "agent", all[k].Agent, "err", err)
 			continue
 		}
@@ -318,6 +316,18 @@ func (s *Service) Busy(thread string) bool {
 		}
 	}
 	return false
+}
+
+// Coordinates is how many coordinators work here now.
+func (s *Service) Coordinates() (n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, y := range s.stays {
+		if y.coordinates() && y.busy.Load() {
+			n++
+		}
+	}
+	return n
 }
 
 // Online says that there is a new connection. The project side may have other records than before, and is asked how much

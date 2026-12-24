@@ -14,7 +14,7 @@ code.
   back as long as the old one is there.
 - **The seam stays.** The project side and a computer keep talking in runs (`RunAssigned`, `RunInput`, `RunFinish`,
   `Heartbeat.runs`). Additions only, so an older daemon and an older broker go on working. Contract numbers are taken
-  at the merge: P4 has v1.96.
+  at the merge: P4 has v1.96, P7 has v1.98.
 - **Every computer.** Linux, macOS and Windows. What was not run on one is said so, here and in
   [gaps.md](../../engineering/gaps.md).
 - **No secret on disk that is not there today.** The keeper gets the program's environment, its keys and what to hide
@@ -308,9 +308,9 @@ One place says where a thread runs, and that holds for both cores:
 | It is stopped right after | At its start it shows the apps each thread that they were last shown otherwise (`Hub.ShowThreads`), and waits for the limits that threads wait for (`Hub.AwaitResets`) |
 | A computer is gone for good | Each mirror of the broker names the computers that have been away for `-move-after`, so a restart in that minute does not lose it (`Side.StayAway`) |
 
-Left as it is: what follows once from a thread's new state (the coordinator's wake, a schedule's end, a thread that
-asked another one) is lost when the project side is stopped right after it. P7 stores it with the state. What a turn
-that is cut off by a move changed in the project's own files stays on its computer: only a turn that ended sends them.
+Left as it is: what others are told of a thread's new state (a schedule's end, a thread that asked another one) is lost
+when the project side is stopped right after it. Its coordinator's wake is stored with the state (P7). What a turn that
+is cut off by a move changed in the project's own files stays on its computer: only a turn that ended sends them.
 Work over 200 MB goes to its branch once, so a later move starts from that.
 
 ### P6: at once
@@ -332,8 +332,8 @@ the broker beside it, it is 0.5 and 0.4.
 What a stay needs could also come with its assignment. That would save one more round trip, put its credentials into an
 event and into `agents.db`, and hold the thread while the broker is asked for them, so it is left.
 
-**An update.** A daemon waited until no agent worked. Now it waits for what would end with it, which is a run of today's
-core, a coordinator's turn (until P7) and a run's desktop (until P9). The agents of the new core go on.
+**An update.** A daemon waited until no agent worked. Now it waits for what would end with it, which is a run or a
+coordinator's turn of today's core, and a run's desktop (until P9). The agents of the new core go on.
 
 | When | What happens |
 | --- | --- |
@@ -351,6 +351,43 @@ What has to hold from now on, since both versions are there at the same time:
   go back to knows it.
 - On Windows the file of a program that runs can get another name, and cannot be removed. The binary of the version before
   the last one, from which a keeper may run, is put aside (`Updater.clear`).
+
+### P7: the coordinator
+
+A project's coordinator is an agent like those of its threads: its computer keeps its journal and has it in a stay, and
+its program is in a keeper's box. What wakes it is one thing said to it (an item). It hears them one at a time, so each
+has its own turn, tools and time limit, as today. One row says where it stands (`coordinator_agents`).
+
+```mermaid
+sequenceDiagram
+  participant T as What happens in the project
+  participant P as Project side
+  participant C as Computer that has the coordinator
+  T->>P: a wake: your message, a thread that is done, a schedule
+  Note over P: it waits in "wakes" until the one before it is done
+  P->>C: the wake, as one item of its mail
+  C->>P: the lines of its journal, which the chat shows
+  C->>P: calls of its tools
+  C->>P: the end of its turn
+  Note over P: what becomes of the wake is stored with it, and the next one is given
+```
+
+| What can happen | What happens |
+| --- | --- |
+| Several things wait | What a person wrote, decided, changed or took back comes before news, on both cores |
+| The daemon ends in the middle of a turn | The program works on, and nothing is handed out again |
+| The program or its computer is lost | The coordinator goes on in its next stay, from its journal |
+| A turn ends | One step says what becomes of its wake, the same on both cores (`judge`): it is done, it is tried once more after an error, the next host takes it at a limit or without a sign-in, or nobody is left |
+| Its time is over (3 minutes for your message, 5 for anything else, as today) | It has failed. The coordinator is told to drop it, its calls are refused, and the next wake waits until it has ended. Time counts while its computer is there |
+| It calls a tool | It is carried out once, however often the call is sent. The step is in the journal before the call goes out, so what was said before it is in the chat before it (`keeper/steps.go`) |
+| Another host takes over | It begins in the middle of what the one before it did, with the same journal. It is told 40,000 tokens of it at most |
+| There is nothing to do | The program ends. The next wake begins one in the harness's own session |
+| The journal has more than 5,000 lines | The next wake begins a new one, with the session, and with what a new host is told of the project today |
+| The project's computer has an older daemon | It has the coordinator as today, and its journal is dropped: the next one begins with what a new host is told |
+
+A thread's end, and the wake by which the coordinator hears of it, are one transaction (`Hub.endTurn`). Before, the wake
+came after it and was lost when the project side was stopped in between: nobody told the coordinator that the thread was
+done, on either core.
 
 ### Later stages
 
@@ -424,6 +461,8 @@ no flow changed is the one that exists: `AGENT_CORE=1` turns the new core on for
 | T.35 | P7 | A coordinator's tool that starts a thread starts one, however often the call is sent | `TestOneThreadForOneCall` |
 | T.36 | P7 | Another harness for the coordinator knows the talk so far | `TestAnotherHarnessForTheCoordinator` |
 | T.37 | P7 | No host left, a limit and a turn that ran out of time show what they show today | the chat suite, unchanged |
+| T.55 | P7 | Whatever happens in between, a coordinator is done with each thing that woke it once, and the chat shows what it said once | `TestACoordinatorIsDoneWithEachThingOnce` |
+| T.56 | P7 | Whenever the project side is stopped, the coordinator hears once of a thread that is done | `TestTheCoordinatorHearsOnceOfAThreadThatIsDone` |
 | T.38 | P8 | The harness dies while a command runs: the command goes on, and the next program is told how it ended | `TestACommandOutlivesItsHarness` |
 | T.39 | P8 | Stopping a turn ends its command | `TestStopEndsTheCommand` |
 

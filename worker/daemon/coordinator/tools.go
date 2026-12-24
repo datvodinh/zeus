@@ -200,9 +200,9 @@ func Tools() []m.Tool {
 	}
 }
 
-// ToolNames are the allowed tool names for the host harness.
-func ToolNames() []string {
-	var out []string
+// Allowed are the tools that a host may use, by its own names: these, and none of its own.
+func Allowed() []string {
+	out := []string{""}
 	for _, t := range Tools() {
 		out = append(out, "mcp__coordinator__"+t.Name)
 	}

@@ -132,6 +132,16 @@ public nonisolated struct Protocol_V1_AgentStay: Sendable {
 
   public var items: [Protocol_V1_AgentItem] = []
 
+  /// Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+  /// tools and nothing else: no files, no shell and no desktop.
+  public var wake: String = String()
+
+  /// What a program is told first that has no session to go on with.
+  public var context: String = String()
+
+  /// With no lines: a session of the harness on this computer that knows all that was before them.
+  public var session: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -394,6 +404,9 @@ public nonisolated struct Protocol_V1_RunFinish: Sendable {
 
   public var error: String = String()
 
+  /// It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+  public var noLogin: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -640,7 +653,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_AgentStay: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AgentStay"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lines\0\u{1}items\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}lines\0\u{1}items\0\u{1}wake\0\u{1}context\0\u{1}session\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -650,6 +663,9 @@ nonisolated extension Protocol_V1_AgentStay: SwiftProtobuf.Message, SwiftProtobu
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.lines) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.items) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.wake) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.context) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.session) }()
       default: break
       }
     }
@@ -662,12 +678,24 @@ nonisolated extension Protocol_V1_AgentStay: SwiftProtobuf.Message, SwiftProtobu
     if !self.items.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.items, fieldNumber: 2)
     }
+    if !self.wake.isEmpty {
+      try visitor.visitSingularStringField(value: self.wake, fieldNumber: 3)
+    }
+    if !self.context.isEmpty {
+      try visitor.visitSingularStringField(value: self.context, fieldNumber: 4)
+    }
+    if !self.session.isEmpty {
+      try visitor.visitSingularStringField(value: self.session, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_AgentStay, rhs: Protocol_V1_AgentStay) -> Bool {
     if lhs.lines != rhs.lines {return false}
     if lhs.items != rhs.items {return false}
+    if lhs.wake != rhs.wake {return false}
+    if lhs.context != rhs.context {return false}
+    if lhs.session != rhs.session {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1159,7 +1187,7 @@ nonisolated extension Protocol_V1_AgentLines: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_RunFinish: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunFinish"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}state\0\u{1}summary\0\u{1}outputs\0\u{3}native_session\0\u{1}error\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}state\0\u{1}summary\0\u{1}outputs\0\u{3}native_session\0\u{1}error\0\u{3}no_login\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1173,6 +1201,7 @@ nonisolated extension Protocol_V1_RunFinish: SwiftProtobuf.Message, SwiftProtobu
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.outputs) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.nativeSession) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.error) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.noLogin) }()
       default: break
       }
     }
@@ -1197,6 +1226,9 @@ nonisolated extension Protocol_V1_RunFinish: SwiftProtobuf.Message, SwiftProtobu
     if !self.error.isEmpty {
       try visitor.visitSingularStringField(value: self.error, fieldNumber: 6)
     }
+    if self.noLogin != false {
+      try visitor.visitSingularBoolField(value: self.noLogin, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1207,6 +1239,7 @@ nonisolated extension Protocol_V1_RunFinish: SwiftProtobuf.Message, SwiftProtobu
     if lhs.outputs != rhs.outputs {return false}
     if lhs.nativeSession != rhs.nativeSession {return false}
     if lhs.error != rhs.error {return false}
+    if lhs.noLogin != rhs.noLogin {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

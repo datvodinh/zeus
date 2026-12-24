@@ -223,6 +223,8 @@ message Machine {
   MachineSettingsState settings = 31;
   // Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
   bool agents = 32;
+  // It has the coordinators of its projects as such agents too (v1.98): see AgentStay.wake.
+  bool coordinators = 33;
 }
 
 // SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.

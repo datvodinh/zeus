@@ -1374,6 +1374,9 @@ pub struct Machine {
     /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
     #[prost(bool, tag="32")]
     pub agents: bool,
+    /// It has the coordinators of its projects as such agents too (v1.98): see AgentStay.wake.
+    #[prost(bool, tag="33")]
+    pub coordinators: bool,
 }
 /// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
 /// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
@@ -4074,6 +4077,16 @@ pub struct AgentStay {
     pub lines: u64,
     #[prost(message, repeated, tag="2")]
     pub items: ::prost::alloc::vec::Vec<AgentItem>,
+    /// Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+    /// tools and nothing else: no files, no shell and no desktop.
+    #[prost(string, tag="3")]
+    pub wake: ::prost::alloc::string::String,
+    /// What a program is told first that has no session to go on with.
+    #[prost(string, tag="4")]
+    pub context: ::prost::alloc::string::String,
+    /// With no lines: a session of the harness on this computer that knows all that was before them.
+    #[prost(string, tag="5")]
+    pub session: ::prost::alloc::string::String,
 }
 /// AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4228,6 +4241,9 @@ pub struct RunFinish {
     pub native_session: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
     pub error: ::prost::alloc::string::String,
+    /// It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+    #[prost(bool, tag="7")]
+    pub no_login: bool,
 }
 /// RunInput delivers your message (or the coordinator's) to a running thread.
 #[derive(Clone, PartialEq, ::prost::Message)]

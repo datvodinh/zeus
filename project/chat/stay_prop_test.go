@@ -1,0 +1,325 @@
+//go:build integration
+
+package chat_test
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"pgregory.net/rapid"
+
+	"example.com/app/project/side/sidetest"
+	"example.com/app/shared/eventlog"
+	pb "example.com/app/shared/gen/protocolv1"
+)
+
+// Property: whatever a project's coordinator is woken for, and whichever computer goes away, comes back or loses
+// everything meanwhile, also when the project's side is stopped in the middle of it: the coordinator does one thing at a
+// time, your words before any news, and is done with each once. The chat has every word of it once.
+func TestACoordinatorIsDoneWithEachThingOnce(t *testing.T) {
+	w := offices(t)
+	n := 0
+	rapid.Check(t, func(rt *rapid.T) {
+		n++
+		s := &tale{w: w, t: t, rt: rt, project: fmt.Sprintf("p%d", n)}
+		s.begin()
+		steps := map[string]func(*rapid.T){"": func(*rapid.T) { s.check() }}
+		for name, step := range s.steps() {
+			steps[name] = func(rt *rapid.T) { s.rt = rt; step()() }
+		}
+		rt.Repeat(steps)
+		s.rt = rt
+		s.calm()
+		s.over()
+	})
+}
+
+type tale struct {
+	w       *sidetest.World
+	t       *testing.T
+	rt      *rapid.T
+	project string
+	os      []*office
+	was     []wakeRow // the wakes after the last step
+	words   int
+}
+
+func (s *tale) one(of string, n int) int { return rapid.IntRange(0, n-1).Draw(s.rt, of) }
+
+func (s *tale) begin() {
+	set(s.t, s.w, `DELETE FROM projects`)
+	durably(s.t, s.w, s.project)
+	for _, id := range []string{"m1", "m2"} {
+		if d := s.w.Online.Get(id); d != nil {
+			s.w.Online.Remove(d)
+		}
+		s.os = append(s.os, opened(s.w, id, s.rt.Fatalf))
+	}
+	s.write()
+	s.w.Side.Coordinator.Pass(context.Background(), 0)
+}
+
+// steps are what can happen. Each one picks first what is left open in it, and what comes back does it.
+func (s *tale) steps() map[string]func() func() {
+	ctx, side := context.Background(), func() *sidetest.World { return s.w }
+	// Most of it happens on the computer that has the coordinator.
+	each := func(do func(o *office) func()) func() func() {
+		return func() func() {
+			o, other := s.os[0], s.os[1]
+			if r, err := side().Q.GetCoordinatorAgent(ctx, s.project); err == nil && r.MachineID == other.id {
+				o, other = other, o
+			}
+			if s.one("the other computer", 6) == 0 {
+				o = other
+			}
+			return do(o)
+		}
+	}
+	now := func(do func(o *office)) func() func() {
+		return each(func(o *office) func() { return func() { do(o) } })
+	}
+	pass := func(passed time.Duration) func() func() {
+		return func() func() { return func() { side().Side.Coordinator.Pass(ctx, passed) } }
+	}
+	post := each(func(o *office) func() {
+		lines, heard := 1+s.one("lines", 6), s.one("heard", 4) > 0
+		return func() { o.post(lines, heard) }
+	})
+	steps := map[string]func() func(){
+		"write": func() func() { return s.write },
+		"news": func() func() {
+			return func() { side().Side.Coordinator.Wake(ctx, s.project, "thread.idle", `{"kind":"thread.idle"}`) }
+		},
+		"pass":  pass(time.Second),
+		"go on": pass(time.Second),
+		"too long": func() func() {
+			if s.one("sure", 3) > 0 {
+				return pass(time.Second)()
+			}
+			return pass(time.Hour)()
+		},
+		"the limit is over": func() func() {
+			return func() {
+				set(s.t, s.w, `UPDATE coordinator_state SET switched_until = now() - interval '1 second' WHERE project_id = $1`, s.project)
+			}
+		},
+		"move": func() func() {
+			to := s.os[s.one("to", len(s.os))].id
+			return func() {
+				set(s.t, s.w, `UPDATE projects SET coordinator_machine = $2 WHERE id = $1`, s.project, to)
+				side().Side.Coordinator.HostMoved(ctx, s.project)
+			}
+		},
+		"hear":         now(func(o *office) { o.hear() }),
+		"work":         each(s.work),
+		"work on":      each(s.work),
+		"work and say": each(s.work),
+		"post":         post,
+		"post more":    post,
+		"beat": each(func(o *office) func() {
+			beats := 1 + s.one("beats", 3)
+			return func() {
+				for range beats {
+					o.beat()
+				}
+			}
+		}),
+		"away": now((*office).away),
+		"back": now((*office).back),
+		"new disk": now(func(o *office) {
+			o.away()
+			*o = office{w: o.w, id: o.id, l: o.l, fail: o.fail}
+			o.back()
+		}),
+		"cannot begin": each(func(o *office) func() {
+			noLogin := s.one("no sign-in", 2) == 0
+			return func() {
+				if m := o.mind(); o.stay != nil && !o.left && m.some() && !m.turn {
+					o.leave("no program starts")
+					o.noLogin = noLogin
+				}
+			}
+		}),
+		"by itself": now(func(o *office) {
+			// Something that a program began in the background comes to its end.
+			if m := o.mind(); o.stay != nil && !o.left && !m.some() && len(m.open) == 0 {
+				s.say(o)
+				o.end("completed")
+			}
+		}),
+		"idle": now(func(o *office) {
+			if !o.mind().some() {
+				o.leave("")
+			}
+		}),
+		"restart": func() func() { return s.again },
+	}
+	// In these the project's side has a part.
+	parts := []string{"write", "news", "pass", "too long", "move", "post", "beat", "away", "back", "new disk"}
+	steps["stopped"] = func() func() {
+		do, n := steps[parts[s.one("in", len(parts))]](), 1+s.one("query", 30)
+		return func() { s.w.Hook.Stop(n, do); s.again() }
+	}
+	steps["stopped again"] = steps["stopped"]
+	return steps
+}
+
+func (s *tale) write() {
+	if _, err := s.w.Side.Coordinator.UserChat(context.Background(), ada, s.project, "And now this", ""); err != nil && !s.w.Hook.Stopped() {
+		s.rt.Fatal(err)
+	}
+}
+
+// work is the next thing that a coordinator does, once it heard what there is.
+func (s *tale) work(o *office) func() {
+	what := s.one("what", 8)
+	return func() {
+		if o.hearAll(); o.stay == nil || o.left || !o.mind().some() {
+			return
+		}
+		s.say(o)
+		switch what {
+		case 0:
+			o.end("error")
+		case 1:
+			o.end("limited")
+		case 2, 3:
+			o.end("completed")
+		}
+	}
+}
+
+func (s *tale) say(o *office) {
+	s.words++
+	o.say(fmt.Sprintf("Word %d", s.words))
+}
+
+// again: the project's side is started again. It knows of nobody, and every computer comes back to it.
+func (s *tale) again() {
+	s.w.Again(s.t)
+	s.w.Side.Coordinator.Requeue(context.Background())
+	for _, o := range s.os {
+		if o.d != nil {
+			o.away()
+			o.back()
+		}
+	}
+}
+
+func isOver(state string) bool { return state == "done" || state == "failed" }
+
+// check is what is so after every step.
+func (s *tale) check() {
+	now, running := wakesOf(s.t, s.w, s.project), 0
+	for k, w := range now {
+		if w.State == "running" {
+			running++
+		}
+		switch {
+		case k >= len(s.was):
+		case isOver(s.was[k].State) && w != s.was[k]:
+			s.rt.Fatalf("one that was over is not any more: %v, now %v", s.was[k], w)
+		case s.was[k].State == "queued" && w.State != "queued" && w.Kind != "chat.message":
+			for j, o := range s.was {
+				if o.State == "queued" && now[j].State == "queued" && o.Kind == "chat.message" {
+					s.rt.Fatalf("news came before what you wrote")
+				}
+			}
+		}
+	}
+	if running > 1 {
+		s.rt.Fatalf("%d at once: %v", running, now)
+	}
+	s.was = now
+}
+
+// calm lets everything come to its end: every computer is there, hears all, does its work and says so. One that the project
+// does not need may be gone for good.
+func (s *tale) calm() {
+	if pr, err := s.w.Q.GetProject(context.Background(), s.project); err != nil {
+		s.rt.Fatal(err)
+	} else if s.one("gone for good", 2) == 0 {
+		s.os = slices.DeleteFunc(s.os, func(o *office) bool {
+			if o.id == pr.CoordinatorMachine {
+				return false
+			}
+			o.away()
+			return true
+		})
+	}
+	stands := func() string {
+		var b strings.Builder
+		for _, w := range wakesOf(s.t, s.w, s.project) {
+			fmt.Fprint(&b, w.State, " ")
+		}
+		for _, o := range s.os {
+			fmt.Fprint(&b, o.run(), " ", o.finished, " ", len(o.log), " ", o.stored, ";")
+		}
+		return b.String()
+	}
+	for still, round := 0, 0; still < 4; round++ {
+		was := stands()
+		if round == 500 {
+			s.rt.Fatalf("it never comes to an end: %s", was)
+		}
+		for _, o := range s.os {
+			o.back()
+			o.hearAll()
+			if o.stay != nil && !o.left && o.mind().some() {
+				s.say(o)
+				o.end("completed")
+			}
+			o.post(1000, true)
+			o.beat()
+		}
+		s.w.Side.Coordinator.Pass(context.Background(), time.Second)
+		if still++; stands() != was {
+			still = 0
+		}
+	}
+}
+
+// over is what is so when nothing happens any more.
+func (s *tale) over() {
+	ctx, stream := context.Background(), eventlog.ChatStream(s.project)
+	var log []*pb.AgentLine
+	if r, err := s.w.Q.GetCoordinatorAgent(ctx, s.project); err == nil {
+		page, err := s.w.Side.Journals.Page(ctx, r.Agent, 0)
+		if err != nil {
+			s.rt.Fatal(err)
+		}
+		log = page.Lines
+	}
+	had, err := tries(log)
+	if err != nil {
+		s.rt.Fatal(err)
+	}
+	marks, ends := map[string]string{}, map[string]int{}
+	var shown []string
+	for _, ev := range s.w.Events(s.t, stream) {
+		what, id, _ := strings.Cut(ev.Id, ":")
+		switch what {
+		case "coordinator":
+			marks[id] = ev.GetSessionState().GetState()
+		case "turn":
+			ends[id]++
+		case "co":
+			shown = append(shown, ev.GetChatMessage().GetText())
+		}
+	}
+	for _, w := range wakesOf(s.t, s.w, s.project) {
+		h := had[w.ID]
+		once := w.State == "failed" && ends[w.ID] == 0 ||
+			w.State == "done" && ends[w.ID] == 1 && h != nil && h.done == 1 && int(w.Attempts) <= h.turns+h.broken
+		if !once || marks[w.ID] == "running" {
+			s.rt.Fatalf("%v is %+v, it ended %d times, and the chat says %q\n%s", w, h, ends[w.ID], marks[w.ID], in(log))
+		}
+	}
+	if want := words(log); !slices.Equal(shown, want) {
+		s.rt.Fatalf("the chat has\n%v\nof\n%v", shown, want)
+	}
+}

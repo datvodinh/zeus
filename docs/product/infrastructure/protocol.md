@@ -120,6 +120,7 @@ new ones, for tests. Its runs differ from the others in this:
 | What the agent does | `run.lines` brings the lines after one that the project has. A line's event goes to the thread's stream when the line is stored, and lines that come again have to be the same ones, else `conflict`: the agent is somewhere else by now |
 | Its tools and questions | `agent.tool` and `approval.ask` carry an id. A tool is carried out once its line is here; asked again, both have the answer they had. An error says nothing of a call and it is asked again, so what a tool refuses is an answer too (`AgentToolResult.refused`) |
 | A connection that ends | Nothing ends with it. On the next one the computer asks how far the project has the journal and what waits (`run.lines` with no lines), and sends the rest. A daemon that has just started waits for that answer, ten seconds at most, before it starts a program: what you wrote while the computer was off is in the program's first turn |
+| A project's coordinator | On a computer that says it can (`Machine.coordinators`), it is such an agent too. Its runs are named after the project (`cs_<project>_…`) and are in no list of runs. Each wake is one thing said to it, given once the one before it is done, and its lines go to the project's chat |
 
 ## Streams
 

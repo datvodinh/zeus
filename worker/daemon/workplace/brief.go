@@ -41,11 +41,16 @@ type Program struct {
 	Timeout             time.Duration
 	// Tools are for an agent that has no tool server: CallTool answers them.
 	Tools []harness.ToolDef
+	// Allowed are the tools it may use, by its own names. Nil is all of them.
+	Allowed []string
 }
 
 // Program waits until the agent is signed in, however long that takes. session is the one it goes on with, file where
 // its doors put the values of its connections, if they do.
 func (p *Place) Program(ctx context.Context, model, session, file string) (Program, error) {
+	if p.coordinates() {
+		return p.asCoordinator(model)
+	}
 	h := p.a.Run.Harness
 	prog := Program{
 		Binary: p.d.cfg.HarnessBins[h], Brief: p.brief(ctx, file), Env: map[string]string{},

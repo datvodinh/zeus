@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/shared/common/ids"
@@ -269,12 +270,18 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, by, rea
 	if cur, err := s.q.GetThread(ctx, t.ID); err == nil && (cur.State == "paused" || cur.State == "done") {
 		return func() {}
 	}
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, by)})
-	t, err := endTurn(ctx, s.q, t.ID, s.afterTurn(ctx, t, reason))
+	n := s.newsOf(ctx, t, by, s.afterTurn(ctx, t, reason))
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		q := s.q.WithTx(tx)
+		if err = q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: n.summary}); err == nil {
+			t, err = s.endTurn(ctx, q, t, &n)
+		}
+		return err
+	})
 	if err != nil {
 		return func() {}
 	}
-	return s.turnEnded(ctx, r, t, by)
+	return s.turnEnded(ctx, r, t, &n)
 }
 
 // afterTurn is the state of a thread when a turn of it ended for that reason.
@@ -288,95 +295,56 @@ func (s *Hub) afterTurn(ctx context.Context, t store.Thread, reason string) stri
 	return s.IdleState(ctx, t.ID)
 }
 
-// endTurn has a thread be in the state after a turn. No row comes back for one that was put to rest meanwhile.
-func endTurn(ctx context.Context, q *store.Queries, id, state string) (store.Thread, error) {
+// news is what is to be said of a thread after its turn in the run by: its state, and what everyone else hears of it. env
+// is what the coordinator reads.
+type news struct{ by, state, reason, kind, summary, env string }
+
+// newsOf is the news of a turn that came to its end. The ids of what that left the coordinator to review are space
+// separated, so any harness can read them without parsing JSON arrays.
+func (s *Hub) newsOf(ctx context.Context, t store.Thread, by, state string) news {
+	n := news{by: by, state: state, kind: "thread.idle", summary: s.LastAgentText(ctx, t.ID, by)}
 	if rests(state) {
-		return q.MoveThread(ctx, store.MoveThreadParams{ID: id, State: state, InTurn: pgtype.Bool{Valid: true}})
+		n.kind = "thread." + state
 	}
-	return q.EndTurn(ctx, store.EndTurnParams{ID: id, State: state})
+	n.env = s.host.Envelope(n.kind, t.ID, "thread", "relay", t.Title, n.summary)
+	if ids := s.Memory.Proposals(by); len(ids) > 0 {
+		n.env = strings.TrimSuffix(n.env, "}") + `,"proposals":"` + strings.Join(ids, " ") + `"}`
+	}
+	if s.Files != nil {
+		if ids := s.Files.RunProposals(ctx, t.ProjectID, by); len(ids) > 0 {
+			n.env = strings.TrimSuffix(n.env, "}") + `,"file_proposals":"` + strings.Join(ids, " ") + `"}`
+		}
+	}
+	return n
+}
+
+// endTurn has a thread be in the state after its turn, and the coordinator hear of it: both are so, or neither. No row
+// comes back for one that was put to rest meanwhile.
+func (s *Hub) endTurn(ctx context.Context, q *store.Queries, t store.Thread, n *news) (_ store.Thread, err error) {
+	if rests(n.state) {
+		t, err = q.MoveThread(ctx, store.MoveThreadParams{ID: t.ID, State: n.state, Reason: n.reason, InTurn: pgtype.Bool{Valid: true}})
+	} else {
+		t, err = q.EndTurn(ctx, store.EndTurnParams{ID: t.ID, State: n.state})
+	}
+	if err == nil && t.Harness != "script" {
+		err = s.host.QueueWake(ctx, q, t.ProjectID, n.kind, n.env)
+	}
+	return t, err
 }
 
 // turnEnded shows the apps that a thread's turn is over, and tell says it to everyone else.
-func (s *Hub) turnEnded(ctx context.Context, r store.Run, t store.Thread, by string) (tell func()) {
-	kind := "thread.idle"
-	if rests(t.State) {
-		kind = "thread." + t.State
-	}
-	proposals, summary := s.Memory.TakeProposals(by), s.LastAgentText(ctx, t.ID, by)
-	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, by), false)
+func (s *Hub) turnEnded(ctx context.Context, r store.Run, t store.Thread, n *news) (tell func()) {
+	s.Memory.TakeProposals(n.by)
+	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, n.by), false)
 	s.EmitState(ctx, t)
-	s.emitFinished(ctx, t, r.ID, kind, summary)
+	s.emitFinished(ctx, t, r.ID, n.kind, n.summary)
 	return func() {
-		s.host.SessionFinished(ctx, t, summary, true)
+		s.host.SessionFinished(ctx, t, n.summary, true)
 		s.Schedules.ThreadEnded(ctx, t, t.State == "failed", false)
-		if t.Harness != "script" {
-			s.wakeOf(ctx, t, by, kind, summary, proposals)
-		}
+		s.host.KickWakes()
 		// A subscription slot or machine slot just freed up.
 		go s.ReplacePaused(context.WithoutCancel(ctx))
 	}
-}
-
-// wakeOf tells the coordinator that a turn of a thread is over, with the ids of what the run by left it to review: space
-// separated, so any harness can read them without parsing JSON arrays.
-func (s *Hub) wakeOf(ctx context.Context, t store.Thread, by, kind, summary string, proposals []string) {
-	env := s.host.Envelope(kind, t.ID, "thread", "relay", t.Title, summary)
-	if len(proposals) > 0 {
-		env = strings.TrimSuffix(env, "}") + `,"proposals":"` + strings.Join(proposals, " ") + `"}`
-	}
-	if s.Files != nil {
-		if fps := s.Files.RunProposals(ctx, t.ProjectID, by); len(fps) > 0 {
-			env = strings.TrimSuffix(env, "}") + `,"file_proposals":"` + strings.Join(fps, " ") + `"}`
-		}
-	}
-	s.host.Wake(ctx, t.ProjectID, kind, env)
-}
-
-// LastAgentText is the last message of a run.
-func (s *Hub) LastAgentText(ctx context.Context, thread, run string) string {
-	texts := s.runTexts(ctx, thread, run)
-	if len(texts) == 0 {
-		return ""
-	}
-	return strings.TrimSpace(texts[len(texts)-1])
-}
-
-// agentTexts are a run's messages, one after another.
-func (s *Hub) agentTexts(ctx context.Context, thread, run string) string {
-	return strings.Join(s.runTexts(ctx, thread, run), "\n")
-}
-
-// runTexts rebuilds the latest messages of a run from their deltas, oldest first.
-func (s *Hub) runTexts(ctx context.Context, thread, run string) []string {
-	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"agent_message"}, 400)
-	if err != nil {
-		return nil
-	}
-	var order []string
-	texts := map[string]string{}
-	for _, ev := range evs {
-		if !strings.HasPrefix(ev.Id, run+":") {
-			continue
-		}
-		m := ev.GetAgentMessage()
-		if m == nil {
-			continue
-		}
-		if _, ok := texts[ev.Id]; ok {
-			order = slices.DeleteFunc(order, func(id string) bool { return id == ev.Id })
-		}
-		order = append(order, ev.Id)
-		if m.Append {
-			texts[ev.Id] += m.Text
-		} else {
-			texts[ev.Id] = m.Text
-		}
-	}
-	out := make([]string, 0, len(order))
-	for _, id := range order {
-		out = append(out, texts[id])
-	}
-	return out
 }
 
 func firstLine(s string) string {
@@ -438,16 +406,20 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && s.waits(ctx, r)
 	fails := failed && (t.State == "working" || r.Core == durable && !rests(t.State))
 	ends := !failed && !goesOn && t.InTurn && (t.State == "working" || t.State == "needs_you")
-	idle := s.afterTurn(ctx, t, "exit")
+	var n news
+	if ends {
+		n = s.newsOf(ctx, t, r.ID, s.afterTurn(ctx, t, "exit"))
+	} else if fails {
+		n = news{by: r.ID, state: "failed", reason: f.Error, kind: "thread.failed", summary: f.Error}
+		n.env = s.host.Envelope(n.kind, t.ID, "thread", "relay", t.Title, f.Error)
+	}
 	var held []input // what waited for this run starts the next one
 	r, err = s.endRun(ctx, r, end, func(q *store.Queries) (err error) {
 		if held, err = takeHeld(ctx, q, r.ID); err != nil {
 			return err
 		}
-		if ends = ends && len(held) == 0; ends {
-			t, err = endTurn(ctx, q, t.ID, idle)
-		} else if fails {
-			t, err = q.MoveThread(ctx, store.MoveThreadParams{ID: t.ID, State: "failed", Reason: f.Error, InTurn: pgtype.Bool{Valid: true}})
+		if ends = ends && len(held) == 0; ends || fails {
+			t, err = s.endTurn(ctx, q, t, &n)
 		}
 		return err
 	})
@@ -459,12 +431,10 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	s.emitRun(ctx, r, d.Name())
 	if fails {
 		s.EmitState(ctx, t)
-		s.emitFinished(ctx, t, r.ID, "thread.failed", f.Error)
+		s.emitFinished(ctx, t, r.ID, n.kind, n.summary)
 		tell = func() {
 			s.Schedules.ThreadEnded(ctx, t, true, true)
-			if t.Harness != "script" {
-				s.host.Wake(ctx, t.ProjectID, "thread.failed", s.host.Envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
-			}
+			s.host.KickWakes()
 		}
 	}
 	switch {
@@ -475,7 +445,7 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	case goesOn:
 		s.place(context.WithoutCancel(ctx), t, nil, s.goOn(ctx, t))
 	case ends:
-		return s.turnEnded(ctx, r, t, r.ID), nil
+		return s.turnEnded(ctx, r, t, &n), nil
 	default:
 		go s.ReplacePaused(context.WithoutCancel(ctx))
 	}

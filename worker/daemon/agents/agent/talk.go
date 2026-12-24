@@ -31,6 +31,7 @@ type step struct {
 // talk is a journal as another agent reads it. It hears an item where a turn took it, not where it was said: a session
 // that was open in between never heard of it.
 type talk struct {
+	o       *Options
 	s       *State
 	entries []entry
 	at      map[string]int   // event -> entry

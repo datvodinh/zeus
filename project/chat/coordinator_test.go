@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -9,9 +10,9 @@ import (
 
 func TestBudgetLetsACallOutsideATurnThrough(t *testing.T) {
 	t.Parallel()
-	var none *wakeTurn
+	s := unitCoordinator(&fakeHost{})
 	for range 50 {
-		if err := none.budget(&pb.CoordToolCall{Tool: "read_thread"}); err != nil {
+		if _, err := s.coordTool(context.Background(), nil, &pb.CoordToolCall{Tool: "usage"}); err != nil {
 			t.Fatalf("a call with no running wake was refused: %v", err)
 		}
 	}
@@ -32,7 +33,7 @@ func TestBudgetRefusesEveryCallOnceTheTurnIsOver(t *testing.T) {
 	for _, c := range cases {
 		turn := &wakeTurn{kind: c.kind, start: time.Now().Add(-c.age)}
 		for _, tool := range []string{"post_message", "read_thread"} {
-			err := turn.budget(&pb.CoordToolCall{Tool: tool})
+			err := turn.budget(context.Background(), &pb.CoordToolCall{Tool: tool})
 			if c.over && codeOf(err) != "budget" {
 				t.Errorf("%s after %v, %s: got %v, want budget", c.kind, c.age, tool, err)
 			}
@@ -40,7 +41,7 @@ func TestBudgetRefusesEveryCallOnceTheTurnIsOver(t *testing.T) {
 				t.Errorf("%s after %v, %s: refused: %v", c.kind, c.age, tool, err)
 			}
 			// A computer that numbers its calls keeps the time itself: it stops the clock while it has no connection.
-			if err := turn.budget(&pb.CoordToolCall{Tool: tool, Call: 1}); err != nil {
+			if err := turn.budget(context.Background(), &pb.CoordToolCall{Tool: tool, Call: 1}); err != nil {
 				t.Errorf("%s after %v, a numbered %s: refused: %v", c.kind, c.age, tool, err)
 			}
 		}

@@ -164,7 +164,7 @@ func (a *Agent) told() string {
 		return ""
 	}
 	log = append(log, a.lines...)
-	return Tell(log[:a.s.Turn.Line], a.opt.Room, a.opt.File)
+	return Tell(log[:a.s.Turn.Line], &a.opt)
 }
 
 func (a *Agent) reply(id string, was Answer) {

@@ -34,7 +34,7 @@ func TestAPersonAndAComputerAtOnce(t *testing.T) {
 					slices.Reverse(two)
 				}
 				first, second := steps[two[0]](), steps[two[1]]()
-				s.w.hook.before(1+s.one("query", 30), second, first)
+				s.w.hook.Before(1+s.one("query", 30), second, first)
 			}
 		}
 		return more
@@ -84,7 +84,7 @@ func TestTwoThingsAtOnce(t *testing.T) {
 		steps := s.steps()
 		maps.DeleteFunc(steps, func(name string, _ func() func()) bool { return slices.Contains(apart, name) })
 		first, second := steps[s.name("first", maps.Keys(steps))](), steps[s.name("second", maps.Keys(steps))]()
-		s.w.hook.before(1+min(s.one("query", 30), s.one("or query", 30)), second, first)
+		s.w.hook.Before(1+min(s.one("query", 30), s.one("or query", 30)), second, first)
 		s.check()
 		s.handed()
 		s.end()

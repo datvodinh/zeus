@@ -533,7 +533,7 @@ On `WakeDone`:
   with the outcome and the error.
 
 Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
-sends no sign-in and no key (`hostLogin` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
+sends no sign-in and no key (`Login` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
 on the computer's own sign-in, or on a key their CLI reads from the daemon's environment. Gemini CLI runs on
 `GEMINI_API_KEY` from the daemon's environment; without it the wake ends `no_login` ("No Gemini key on this computer:
 set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in

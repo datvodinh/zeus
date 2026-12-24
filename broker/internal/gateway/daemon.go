@@ -118,7 +118,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
 		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
-		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, Agents: f.Agents, SignIns: old.SignIns,
+		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, Agents: f.Agents, Coordinators: f.Coordinators, SignIns: old.SignIns,
 		SettingsSaid: computers.CheckedSettings(f.Settings),
 		Remote:       f.GetScreen().GetRemote() != nil, RemoteCodecs: checkedCodecs(f.GetScreen().GetRemote().GetCodecs()), RemoteOn: old.RemoteOn,
 		Snapshots: f.GetScreen().GetSnapshots().GetState() == "off", SnapshotsWhy: snapshotsWhy(f.GetScreen().GetSnapshots()), SnapshotsOn: old.SnapshotsOn, SnapshotsStillMs: old.SnapshotsStillMs,

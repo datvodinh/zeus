@@ -129,11 +129,15 @@ func Build(t Took, from string, all, late Rows) Report {
 	return Report{Text: []byte(b.String()), Files: files}
 }
 
-// saidOnly are the rows of an agent's mail that somebody wrote, and not what the app itself has it do.
+// saidOnly are the rows of an agent's mail that somebody wrote, and not what the app itself has it do. What waits for a
+// coordinator is in the chat.
 func saidOnly(rows []json.RawMessage) []json.RawMessage {
 	return slices.DeleteFunc(slices.Clone(rows), func(row json.RawMessage) bool {
-		var m struct{ Item struct{ From, Text string } }
-		return json.Unmarshal(row, &m) != nil || m.Item.From == "" || m.Item.Text == ""
+		var m struct {
+			Agent string
+			Item  struct{ From, Text string }
+		}
+		return json.Unmarshal(row, &m) != nil || strings.HasPrefix(m.Agent, "co_") || m.Item.From == "" || m.Item.Text == ""
 	})
 }
 

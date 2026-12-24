@@ -44,6 +44,9 @@ type life struct {
 	news chan struct{}
 }
 
+// coordinatorRoom is agent.Room for a coordinator.
+const coordinatorRoom = 40_000
+
 // ended is why a program is over when nobody here ended it and it did not end itself.
 const ended = "it was ended from outside"
 
@@ -164,6 +167,13 @@ func (l *life) begin() error {
 	if after := l.s.cfg.IdleAfter; after != nil {
 		opt.Idle = func() int64 { return after().Milliseconds() }
 	}
+	if l.coordinates() {
+		// It reads no file, and what else it has to know of its project comes with its context.
+		opt.Coordinates, opt.Room, opt.File = true, coordinatorRoom, func(string) string { return "" }
+		if c := l.a.Agent.Context; c != "" {
+			opt.Context = "Project context:\n" + c
+		}
+	}
 	if here.Run != l.id {
 		return l.first(opt)
 	}
@@ -200,7 +210,7 @@ func (l *life) first(opt *agent.Options) error {
 		return err
 	}
 	l.disk.Begins(row)
-	st := &agent.Stay{ID: l.id, Computer: l.a.Run.Machine, Harness: l.a.Run.Harness, Model: l.a.Run.Model}
+	st := &agent.Stay{ID: l.id, Computer: l.a.Run.Machine, Harness: l.a.Run.Harness, Model: l.a.Run.Model, Session: l.a.Agent.Session}
 	if l.core, err = agent.Begin(l.disk, l, opt, st, past, l.stay.mail()...); err != nil {
 		l.core = nil
 		return err
@@ -444,6 +454,6 @@ func (l *life) Usage(after uint64, u *pb.Usage) {
 func (l *life) Left(s *agent.State) {
 	l.over = &pb.RunFinish{Run: l.id, State: "finished", NativeSession: s.Program.Session}
 	if s.Left == agent.Failed {
-		l.over.State, l.over.Error = "failed", s.Reason
+		l.over.State, l.over.Error, l.over.NoLogin = "failed", s.Reason, l.noLogin.Load()
 	}
 }

@@ -15,6 +15,7 @@ import (
 	"example.com/app/shared/common/modelkeys"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/checkpoint"
+	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/link"
@@ -45,6 +46,8 @@ type Config struct {
 	// Stage puts a file an agent left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
 	// the bucket as p of project for thread: its name there and its size.
 	Stage func(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error)
+	// Coordinator has what a project's coordinator needs here (coordinator.go).
+	Coordinator *coordinator.Service
 	// Beat is another in tests (again.Beat).
 	Beat time.Duration
 }
@@ -136,7 +139,7 @@ type Place struct {
 func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
 	p := &Place{d: d, a: a, id: a.Run.Id, stream: s, login: "subscription"}
 	switch {
-	case a.Run.Harness == "script":
+	case a.Run.Harness == "script" || p.coordinates():
 	case strings.HasPrefix(a.Desktop, "host:") && d.cfg.HostScreen:
 		p.desk, p.host = d.desks.Get(a.Desktop, ""), true
 		p.desk.Lend(p.id)
@@ -151,7 +154,11 @@ func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
 
 // Ready does all at once that has to be asked for before a program can start: the folder, what the agent's connections
 // give, the project's files, and what the project remembers. try does what is not to fail, again if it has to.
-func (p *Place) Ready(ctx context.Context, try func(ctx context.Context, do func() error) error) error {
+func (p *Place) Ready(ctx context.Context, try func(ctx context.Context, do func() error) error) (err error) {
+	if p.coordinates() {
+		p.cwd, err = p.d.cfg.Coordinator.Office(p.a.Thread.Project)
+		return err
+	}
 	began := time.Now()
 	var beside sync.WaitGroup
 	defer beside.Wait()

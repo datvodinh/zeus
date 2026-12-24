@@ -23,7 +23,7 @@ import (
 
 // On the durable core (docs/projects/durable-core) a thread's agent has a journal, which its computer writes, and a run is
 // the agent's stay on one. What is said to the agent is in its mail until a line shows it, whichever run has it by then.
-const durable = 1
+const durable = journals.Core
 
 // coreFor is the core of a thread's next run. A script and the agent that drives screens have no journal.
 func coreFor(pr store.Project, m store.Machine, harness string) int32 {
@@ -319,7 +319,7 @@ func (s *Hub) RunLines(ctx context.Context, d *computers.Machine, p *pb.RunLines
 		return nil, err
 	}
 	s.showScreen(ctx, r, evs)
-	if err := s.Journals.Store(ctx, j, lines, eventlog.ThreadStream(r.ThreadID), evs); err != nil {
+	if err := s.Journals.Store(ctx, j, lines, eventlog.ThreadStream(r.ThreadID), evs, nil); err != nil {
 		s.Steps.Forget(r.ThreadID)
 		return nil, err
 	}

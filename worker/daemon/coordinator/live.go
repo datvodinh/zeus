@@ -1,13 +1,14 @@
 package coordinator
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
-	"strings"
 	"sync"
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/utils/toolname"
 )
 
 // toolBound is how long a tool call waits for its ToolCall in the host's output.
@@ -123,10 +124,7 @@ func (l *liveOut) mark(ev *pb.StreamEvent) {
 	if tc == nil || tc.Status == "completed" || tc.Status == "failed" {
 		return
 	}
-	tool := coordTool(tc.GetTool().GetNative())
-	if tool == "" {
-		tool = coordTool(tc.GetTool().GetTitle())
-	}
+	tool := cmp.Or(toolname.In(tc.GetTool().GetNative(), toolList()), toolname.In(tc.GetTool().GetTitle(), toolList()))
 	if tool == "" {
 		return
 	}
@@ -185,40 +183,6 @@ var toolList = sync.OnceValue(func() []string {
 	}
 	return out
 })
-
-// coordTool is the coordinator tool a host's name for a call stands for, or "". Hosts say list_threads,
-// mcp__coordinator__list_threads, coordinator_list_threads or "list_threads (coordinator)".
-func coordTool(name string) string {
-	best := ""
-	for _, t := range toolList() {
-		if len(t) > len(best) && names(name, t) {
-			best = t
-		}
-	}
-	return best
-}
-
-func names(name, tool string) bool {
-	if tool == "" {
-		return false
-	}
-	for i := 0; ; {
-		j := strings.Index(name[i:], tool)
-		if j < 0 {
-			return false
-		}
-		start, end := i+j, i+j+len(tool)
-		if (start == 0 || !word(name[start-1], false)) && (end == len(name) || !word(name[end], true)) {
-			return true
-		}
-		i = start + 1
-	}
-}
-
-// word says whether b continues a name; before a tool, '_' separates a prefix such as coordinator_.
-func word(b byte, after bool) bool {
-	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || after && b == '_'
-}
 
 // close waits until the project side has all of it, or takes no more: the turn's end never passes its text.
 func (l *liveOut) close() {

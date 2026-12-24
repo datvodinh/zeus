@@ -221,6 +221,9 @@ func (s *State) arrive(l *Line) {
 			}
 		}
 	}
+	if l.Session != "" {
+		s.Sessions[s.at(l.Harness)] = Session{ID: l.Session}
+	}
 }
 
 func (s *State) item(i Item) {

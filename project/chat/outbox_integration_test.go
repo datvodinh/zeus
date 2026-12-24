@@ -82,7 +82,7 @@ func TestTheOutboxExpiresAndCounts(t *testing.T) {
 	ctx := context.Background()
 	pool, h := outboxWorld(t)
 	s := dbCoordinator(pool, h)
-	auto := &wakeTurn{kind: "thread.message", start: time.Now()}
+	const auto, person = false, true
 	h.setAway("p2", true)
 	for i := range acrossRounds {
 		out, err := s.messageProject(ctx, auto, "p1", "p2", "held "+string(rune('1'+i)))
@@ -106,7 +106,6 @@ func TestTheOutboxExpiresAndCounts(t *testing.T) {
 	}
 	h.setAway("p2", false)
 	s = dbCoordinator(pool, h)
-	person := &wakeTurn{kind: "chat.message", start: time.Now()}
 	if out, err := s.messageProject(ctx, person, "p1", "p2", "after"); err != nil || out != `{"ok":true,"held":true}` {
 		t.Fatalf("a message behind waiting ones: %q, %v, want it to wait in line", out, err)
 	}

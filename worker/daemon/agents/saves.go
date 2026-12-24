@@ -30,6 +30,9 @@ func (t try) like(vain try) bool { return t.after == vain.after && (vain.over ||
 func (l *life) saves() error {
 	s := l.core.State()
 	now := try{s.Work(), s.Left != ""}
+	if l.coordinates() {
+		now.after = 0 // it works in no folder
+	}
 	if now != l.wanted {
 		l.wanted, l.known = now, s.N
 	}

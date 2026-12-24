@@ -43,7 +43,7 @@ func TestAThreadThatIsPutToRestStaysSo(t *testing.T) {
 				w := durableWorld(t)
 				at := w.durably("m1")
 				hook := w.inBetween(side.Config{Core: 1})
-				hook.writes = true
+				hook.Writes = true
 				w.core(core)
 				// one has both happen, the second right before the n-th write of the first, and says whether it has so many.
 				one := func(what string, agentFirst bool, n int) bool {
@@ -67,7 +67,7 @@ func TestAThreadThatIsPutToRestStaysSo(t *testing.T) {
 					if agentFirst {
 						first, second = second, first
 					}
-					more := hook.before(n, second, first)
+					more := hook.Before(n, second, first)
 					row := w.thread(thread)
 					switch _, err := w.q.ActiveRunForThread(w.ctx, thread); {
 					case !more:
@@ -121,7 +121,7 @@ func TestAThreadIsInATurnWhileAMessageWaits(t *testing.T) {
 				for c.hear() {
 				}
 			}
-			more = hook.before(n, func() { w.message(thread, "In blue") }, func() { c.post(100, true) })
+			more = hook.Before(n, func() { w.message(thread, "In blue") }, func() { c.post(100, true) })
 			if row := w.thread(thread); more && (!row.InTurn || row.State != "working" || w.turnsHeardOf() > ended) {
 				t.Errorf("between two turns: %v, query %d: the thread is %s, in a turn: %v, and %d ends are heard of, not %d", between, n, row.State, row.InTurn, w.turnsHeardOf(), ended)
 			}

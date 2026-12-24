@@ -161,9 +161,16 @@ func (x *RunAssigned) GetAgent() *AgentStay {
 // AgentStay is what a computer needs to go on with an agent: how much of its journal the project has, and everything
 // that was said to it and is in no line of that yet, in order.
 type AgentStay struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Lines         uint64                 `protobuf:"varint,1,opt,name=lines,proto3" json:"lines,omitempty"`
-	Items         []*AgentItem           `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Lines uint64                 `protobuf:"varint,1,opt,name=lines,proto3" json:"lines,omitempty"`
+	Items []*AgentItem           `protobuf:"bytes,2,rep,name=items,proto3" json:"items,omitempty"`
+	// Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+	// tools and nothing else: no files, no shell and no desktop.
+	Wake string `protobuf:"bytes,3,opt,name=wake,proto3" json:"wake,omitempty"`
+	// What a program is told first that has no session to go on with.
+	Context string `protobuf:"bytes,4,opt,name=context,proto3" json:"context,omitempty"`
+	// With no lines: a session of the harness on this computer that knows all that was before them.
+	Session       string `protobuf:"bytes,5,opt,name=session,proto3" json:"session,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -210,6 +217,27 @@ func (x *AgentStay) GetItems() []*AgentItem {
 		return x.Items
 	}
 	return nil
+}
+
+func (x *AgentStay) GetWake() string {
+	if x != nil {
+		return x.Wake
+	}
+	return ""
+}
+
+func (x *AgentStay) GetContext() string {
+	if x != nil {
+		return x.Context
+	}
+	return ""
+}
+
+func (x *AgentStay) GetSession() string {
+	if x != nil {
+		return x.Session
+	}
+	return ""
 }
 
 // AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
@@ -971,6 +999,8 @@ type RunFinish struct {
 	Outputs       []*Output `protobuf:"bytes,4,rep,name=outputs,proto3" json:"outputs,omitempty"`
 	NativeSession string    `protobuf:"bytes,5,opt,name=native_session,json=nativeSession,proto3" json:"native_session,omitempty"`
 	Error         string    `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+	// It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+	NoLogin       bool `protobuf:"varint,7,opt,name=no_login,json=noLogin,proto3" json:"no_login,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1045,6 +1075,13 @@ func (x *RunFinish) GetError() string {
 		return x.Error
 	}
 	return ""
+}
+
+func (x *RunFinish) GetNoLogin() bool {
+	if x != nil {
+		return x.NoLogin
+	}
+	return false
 }
 
 // RunInput delivers your message (or the coordinator's) to a running thread.
@@ -1389,10 +1426,13 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\vbase_branch\x18\v \x01(\tR\n" +
 	"baseBranch\x12,\n" +
 	"\x05agent\x18\f \x01(\v2\x16.protocol.v1.AgentStayR\x05agentJ\x04\b\x05\x10\x06R\n" +
-	"task_token\"O\n" +
+	"task_token\"\x97\x01\n" +
 	"\tAgentStay\x12\x14\n" +
 	"\x05lines\x18\x01 \x01(\x04R\x05lines\x12,\n" +
-	"\x05items\x18\x02 \x03(\v2\x16.protocol.v1.AgentItemR\x05items\"{\n" +
+	"\x05items\x18\x02 \x03(\v2\x16.protocol.v1.AgentItemR\x05items\x12\x12\n" +
+	"\x04wake\x18\x03 \x01(\tR\x04wake\x12\x18\n" +
+	"\acontext\x18\x04 \x01(\tR\acontext\x12\x18\n" +
+	"\asession\x18\x05 \x01(\tR\asession\"{\n" +
 	"\tAgentItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
 	"\x02do\x18\x02 \x01(\tR\x02do\x12\x12\n" +
@@ -1444,14 +1484,15 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\n" +
 	"AgentLines\x12,\n" +
 	"\x05lines\x18\x01 \x03(\v2\x16.protocol.v1.AgentLineR\x05lines\x12\x12\n" +
-	"\x04more\x18\x02 \x01(\bR\x04more\"\xb9\x01\n" +
+	"\x04more\x18\x02 \x01(\bR\x04more\"\xd4\x01\n" +
 	"\tRunFinish\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12\x18\n" +
 	"\asummary\x18\x03 \x01(\tR\asummary\x12-\n" +
 	"\aoutputs\x18\x04 \x03(\v2\x13.protocol.v1.OutputR\aoutputs\x12%\n" +
 	"\x0enative_session\x18\x05 \x01(\tR\rnativeSession\x12\x14\n" +
-	"\x05error\x18\x06 \x01(\tR\x05error\"\x8a\x01\n" +
+	"\x05error\x18\x06 \x01(\tR\x05error\x12\x19\n" +
+	"\bno_login\x18\a \x01(\bR\anoLogin\"\x8a\x01\n" +
 	"\bRunInput\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +

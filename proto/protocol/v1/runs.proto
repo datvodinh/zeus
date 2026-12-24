@@ -41,6 +41,13 @@ message RunAssigned {
 message AgentStay {
   uint64 lines = 1;
   repeated AgentItem items = 2;
+  // Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+  // tools and nothing else: no files, no shell and no desktop.
+  string wake = 3;
+  // What a program is told first that has no session to go on with.
+  string context = 4;
+  // With no lines: a session of the harness on this computer that knows all that was before them.
+  string session = 5;
 }
 
 // AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
@@ -153,6 +160,8 @@ message RunFinish {
   repeated Output outputs = 4;
   string native_session = 5;
   string error = 6;
+  // It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+  bool no_login = 7;
 }
 
 // RunInput delivers your message (or the coordinator's) to a running thread.

@@ -27,6 +27,7 @@ func (f *fake) runTurn(prompt string) {
 	default:
 	}
 	f.turn++
+	_ = f.follow() // a file that is being written: what it said before
 	f.record("turn", map[string]any{"prompt": prompt, "model": f.model})
 	f.env = map[string]any{}
 	lines := strings.Split(prompt, "\n")

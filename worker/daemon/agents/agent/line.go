@@ -100,7 +100,8 @@ type Line struct {
 	Model    string `json:"model,omitempty"`
 	// Boot is another one after its computer was started again.
 	Boot string `json:"boot,omitempty"`
-	// Session is the program's own session; in a KindOpen line the one it goes on with, and Upto how far that knows.
+	// Session is the program's own session; in a KindOpen line the one it goes on with, and Upto how far that knows. In a
+	// KindStay line it is one from before the journal.
 	Session string `json:"session,omitempty"`
 	Upto    uint64 `json:"upto,omitempty"`
 

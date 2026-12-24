@@ -319,7 +319,7 @@ func TestAHeartbeatEndsATurnThatIsOver(t *testing.T) {
 	}
 	line := c.log[len(c.log)-1]
 	ev := &pb.StreamEvent{Id: c.run + ":" + line.Event.Id, Body: line.Event.Body}
-	if err := w.side.Journals.Store(w.ctx, j, []*pb.AgentLine{line}, eventlog.ThreadStream(th), []*pb.StreamEvent{ev}); err != nil {
+	if err := w.side.Journals.Store(w.ctx, j, []*pb.AgentLine{line}, eventlog.ThreadStream(th), []*pb.StreamEvent{ev}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !w.thread(th).InTurn {

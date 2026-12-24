@@ -28,7 +28,7 @@ func TestReplyQuotesTheFirstLineCutTo120Characters(t *testing.T) {
 	w := sidetest.New(t)
 	w.Project(t, "p1", "One")
 	long := strings.Repeat("é", 130)
-	first := coordinatorSays(t, w, "p1", "\n  "+long+"\nsecond line")
+	first := coordinatorSays(t, w, "\n  "+long+"\nsecond line")
 	id, err := w.Side.Coordinator.UserChat(context.Background(), ada, "p1", "agreed", first)
 	if err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestEditRefusals(t *testing.T) {
 	w := sidetest.New(t)
 	w.Project(t, "p1", "One")
 	ctx := context.Background()
-	theirs := coordinatorSays(t, w, "p1", "I started a thread")
+	theirs := coordinatorSays(t, w, "I started a thread")
 	gone := say(t, w, "oops")
 	if err := w.Side.Messages.Delete(ctx, "Ada", &pb.MessageDelete{Stream: "chat:p1", Message: gone}); err != nil {
 		t.Fatal(err)
@@ -224,7 +224,7 @@ func TestLatestFromSkipsDeletedMessagesAndOtherAuthors(t *testing.T) {
 	}
 	first := say(t, w, "one")
 	second := say(t, w, "two")
-	theirs := coordinatorSays(t, w, "p1", "three")
+	theirs := coordinatorSays(t, w, "three")
 	if got := w.Side.Messages.LatestFrom(ctx, "chat:p1", "human"); got != second {
 		t.Errorf("latest by a person: %q, want %q", got, second)
 	}

@@ -15,8 +15,18 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// coordTool executes one coordinator MCP tool for the wake's project, as part of turn t.
-func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.CoordToolCall) (string, error) {
+// caller is the turn that a tool is called in.
+type caller interface {
+	// byPerson: a person's message started it.
+	byPerson() bool
+	// budget counts what it looks at, and refuses a call that it may not make any more.
+	budget(ctx context.Context, call *pb.CoordToolCall) error
+	// replied notes that its reply went out through post_message.
+	replied(ctx context.Context)
+}
+
+// coordTool executes one coordinator MCP tool for the wake's project, as part of turn t, if there is one.
+func (s *Coordinator) coordTool(ctx context.Context, t caller, call *pb.CoordToolCall) (string, error) {
 	project := call.Project
 	if w, err := s.q.GetWake(ctx, call.Wake); err == nil {
 		project = w.ProjectID
@@ -29,8 +39,10 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 	}
 	str := func(k string) string { v, _ := args[k].(string); return v }
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
-	if err := t.budget(call); err != nil {
-		return "", err
+	if t != nil {
+		if err := t.budget(ctx, call); err != nil {
+			return "", err
+		}
 	}
 	if call.Tool == "files_write" && len(str("text")) > noteMax {
 		return "", bad("files_write is for short notes, up to 4 KB; start a thread to write a document")
@@ -67,7 +79,7 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 			cm.Artifacts = append(cm.Artifacts, ref)
 		}
 		if t != nil && postIsReply(pointsAtThreads, len(cm.Files)+len(cm.Artifacts)) {
-			t.replied()
+			t.replied(ctx)
 		}
 		ev := s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})
 		return out(map[string]string{"message": ev.Id})
@@ -109,7 +121,7 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 	case "list_projects":
 		return s.listProjects(ctx, project)
 	case "message_project":
-		return s.messageProject(ctx, t, project, str("project"), str("text"))
+		return s.messageProject(ctx, t != nil && t.byPerson(), project, str("project"), str("text"))
 	case "list_threads":
 		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project, Column2: str("state")})
 		if err != nil {

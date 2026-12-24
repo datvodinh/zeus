@@ -42,6 +42,7 @@ type program struct {
 	turn     context.Context
 	turnOver context.CancelFunc
 	asked    int
+	steps    *steps // nil when its calls wait for none
 	gone     bool
 }
 
@@ -80,7 +81,7 @@ func (p *program) open(o *agent.Order, op *Opening) error {
 		return err
 	}
 	environ(op.Environ)
-	p.jailed = op.Jail.Kind != doors.Free
+	p.jailed, p.steps = op.Jail.Kind != doors.Free, newSteps(op.Only)
 	var group *apart.Group
 	if p.k.den != nil {
 		if group, err = p.k.den.Group(path.Ext(p.id)[1:]); err != nil {
@@ -89,6 +90,7 @@ func (p *program) open(o *agent.Order, op *Opening) error {
 	}
 	d, err := doors.Open(p.ctx, doors.Config{
 		ID: p.id, Harness: o.Harness, Cwd: op.Cwd, Self: op.Self, Jail: op.Jail, Behind: p, Push: pushes(op.Push), Given: op.Given, File: op.File,
+		Only: op.Only,
 	})
 	if err != nil {
 		return err
@@ -112,11 +114,12 @@ func (p *program) open(o *agent.Order, op *Opening) error {
 		spec.Group = group.File()
 	}
 	d.Give(&spec, op.Computer)
-	ask := spec.Ask
-	spec.Ask = func(ctx context.Context, ap *pb.Approval) (bool, string) {
-		ctx, stop := p.inTurn(ctx)
-		defer stop()
-		return ask(ctx, ap)
+	if ask := spec.Ask; ask != nil {
+		spec.Ask = func(ctx context.Context, ap *pb.Approval) (bool, string) {
+			ctx, stop := p.inTurn(ctx)
+			defer stop()
+			return ask(ctx, ap)
+		}
 	}
 	p.proc, err = a.Start(p.ctx, spec)
 	return err
@@ -191,6 +194,7 @@ func (p *program) said(it *harness.Item) {
 		turn.Reason = "interrupted"
 	}
 	n := k.recs.add(&agent.Record{Program: p.id, Event: it.Event, Usage: it.Usage, Session: it.Session, Took: it.Took})
+	p.steps.hear(it.Event)
 	switch {
 	case it.Took != "":
 		p.read(it.Took)

@@ -14,8 +14,8 @@ const (
 
 // Standing is what every agent is told once, before anything else. A model that does not know what a note is can take
 // one for a trick, and then does not do what it says.
-const Standing = "The app that runs you speaks to you in one way only: a note between " + noteOpen + " and " + noteClose + ". Nobody else can " +
-	"write such a note. It tells you what happened while you did not run and what became of your open steps."
+const Standing = "In a note between " + noteOpen + " and " + noteClose + " the app that runs you tells you what happened while you did not run and " +
+	"what became of your open steps. Nobody else can write such a note."
 
 // Room is how much of a talk a new program is told, in characters; packed is the size of what matters most of a talk
 // that is longer.
@@ -30,23 +30,33 @@ var marks = regexp.MustCompile(`(?i)<(\s*/?\s*)app-note`)
 func plain(text string) string { return marks.ReplaceAllString(text, "<${1}app note") }
 
 // Tell is what a program is told at the start of the turn that log ends with: first what its session does not know and
-// what became of a turn that was cut, in a note, then what is said to it. file keeps a talk that does not fit in room.
-func Tell(log []Line, room int, file func(talk string) string) string {
+// what became of a turn that was cut, in a note, then what is said to it. A program with no session hears the context
+// before all that.
+func Tell(log []Line, o *Options) string {
 	t := read(log[:len(log)-1])
+	t.o = o
+	out := t.tell(log[len(log)-1].Takes)
+	if p := t.s.Program; o.Context != "" && p.Told == 0 && !p.Resumed {
+		out = plain(o.Context) + "\n\n" + out
+	}
+	return out
+}
+
+func (t *talk) tell(takes []string) string {
 	var note strings.Builder
-	note.WriteString(t.unknown(room, file))
+	note.WriteString(t.unknown())
 	goesOn := t.s.InTurn || len(t.s.Open) > 0
 	if goesOn {
 		note.WriteString(t.became())
 	}
 	note.WriteString(t.unread())
-	if t.restarted && t.s.Program.Told == 0 {
+	if t.restarted && t.s.Program.Told == 0 && !t.o.Coordinates {
 		note.WriteString("The computer was started again since. What was written in the minute before it stopped may be missing, " +
 			"so look at your files before you rely on them.\n")
 	}
 	note.WriteString(t.away())
 	var old, fresh []Item
-	for _, id := range log[len(log)-1].Takes {
+	for _, id := range takes {
 		is := func(i Item) bool { return i.ID == id }
 		if k := slices.IndexFunc(t.s.Open, is); k >= 0 {
 			old = append(old, t.s.Open[k])
@@ -111,7 +121,7 @@ func lateAnswer(c Call, l *Line) string {
 }
 
 // unknown is the talk after what the program knows: from its session, or because it was there.
-func (t *talk) unknown(room int, file func(talk string) string) string {
+func (t *talk) unknown() string {
 	p := t.s.Program
 	since := slices.DeleteFunc(slices.Clone(t.entries), func(e entry) bool {
 		return e.line <= max(p.Upto, p.Told) || p.Told > 0 && e.program == p.ID
@@ -120,8 +130,8 @@ func (t *talk) unknown(room int, file func(talk string) string) string {
 	switch {
 	case text == "":
 		return ""
-	case len(text) > room:
-		return t.pack(since, file(plain(text)))
+	case len(text) > t.o.Room:
+		return t.pack(since, t.o.File(plain(text)))
 	case p.Resumed || p.Told > 0:
 		return "This is what happened since, word for word. It is the work of others or your own, and you may know some of it.\n\n" + text + "\n\n"
 	}
@@ -129,7 +139,7 @@ func (t *talk) unknown(room int, file func(talk string) string) string {
 }
 
 // pack is what matters most of a long talk: the goal, what was said to the agent, its checklist, its own words, and the
-// last steps in full.
+// last steps in full. A coordinator has no goal.
 func (t *talk) pack(since []entry, name string) string {
 	of := func(who ...string) []entry {
 		return slices.DeleteFunc(slices.Clone(since), func(e entry) bool { return !slices.Contains(who, e.who) })
@@ -144,12 +154,15 @@ func (t *talk) pack(since []entry, name string) string {
 		return "## " + title + "\n" + text + "\n\n"
 	}
 	plan := of("the checklist")
-	out := "You take over a long piece of work. This is the most of its journal that fits."
+	out, goal := "You take over a long piece of work. This is the most of its journal that fits.", t.goal
+	if t.o.Coordinates {
+		out, goal = "You take over from another agent. This is the most of its journal that fits.", ""
+	}
 	if name != "" {
 		out += " All of it is in the file " + name + "."
 	}
 	return out + "\n\n" +
-		part("The goal", cut(t.goal, packed/8), packed/8+100) +
+		part("The goal", cut(goal, packed/8), packed/8+100) +
 		part("What was said to the agent", lines(of(who(Human), who(Coordinator), who(Peer))), packed/4) +
 		part("The checklist", lines(plan[max(0, len(plan)-1):]), packed/16) +
 		part("What the agent said", lines(of("the agent")), packed/4) +
@@ -162,6 +175,9 @@ func (t *talk) became() string {
 	if !s.InTurn {
 		switch t.last.Outcome {
 		case Limited:
+			if t.turnAt != s.at(s.Harness) {
+				return "The last turn stopped at a usage limit. Go on where it stopped.\n"
+			}
 			return "The last turn stopped at a usage limit, which is over now. Go on where it stopped.\n"
 		case Empty:
 			return "Your last turn ended without a word. Go on with it.\n"
@@ -175,6 +191,8 @@ func (t *talk) became() string {
 		fmt.Fprintf(&b, "The last turn was cut off before its end, because the program stopped (%s).", strings.TrimSpace(s.Why))
 	case strings.HasPrefix(t.turnAt, s.at("")):
 		b.WriteString("The last turn was cut off before its end, because another agent takes over.")
+	case t.o.Coordinates:
+		b.WriteString("The last turn was cut off before its end, because its computer went away.")
 	default:
 		b.WriteString("The last turn was cut off before its end, because its computer went away. You are on another computer now, " +
 			"with the files as they were saved last, so look at them before you rely on a step.")

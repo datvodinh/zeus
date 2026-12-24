@@ -28,6 +28,7 @@ type story struct {
 	t       rapid.TB
 	v       *server
 	thread  *pb.Thread
+	wake    string // of the coordinator, if it is one
 	harness string
 	login   string // what its programs run on
 	limits  agent.Limits
@@ -361,7 +362,7 @@ func (y *story) beat(c *pc, d *daemon) {
 	case run == nil:
 	case !slices.Contains(here, run.Run.Id):
 		a := proto.CloneOf(run)
-		a.Agent = &pb.AgentStay{Lines: lines, Items: mail}
+		a.Agent = &pb.AgentStay{Lines: lines, Items: mail, Wake: y.wake}
 		y.mu.Lock()
 		y.given++
 		y.mu.Unlock()

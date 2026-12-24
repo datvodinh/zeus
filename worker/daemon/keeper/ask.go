@@ -98,6 +98,7 @@ func (p *program) Credential(ctx context.Context, g *pb.GitCredentialGet) (*pb.G
 
 // Tool is a call of one of our tools. The agent has it carried out.
 func (p *program) Tool(ctx context.Context, name string, args json.RawMessage) toolsock.Response {
+	p.step(ctx, name)
 	id := p.next("c")
 	a, err := p.wait(ctx, &agent.Record{Program: p.id, Call: &agent.Call{ID: id, Tool: name, Args: p.doors.Veil(args, id)}}, nil)
 	switch {

@@ -189,6 +189,20 @@ type Conversation struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type CoordinatorAgent struct {
+	ProjectID string
+	Agent     string
+	Stay      string
+	MachineID string
+	Harness   string
+	Model     string
+	Session   string
+	Wake      string
+	Since     int64
+	Reads     int32
+	Reply     int32
+}
+
 type CoordinatorState struct {
 	ProjectID     string
 	HostIndex     int32

@@ -117,7 +117,7 @@ project/               the project side: the work and its records
   steps/       a thread's steps, made of what its agent does
   journals/    the project's copy of its agents' journals, what waits for them and what their calls came to (projects/durable-core)
   sessions/    agent sessions: list, send, spawn, wait
-  chat/        messages, the coordinator wake, project rows
+  chat/        messages, the coordinator and what wakes it, project rows
   inbox/       approvals, questions
   schedules/   scheduler
   desktops/    desktops, screens, live view
@@ -147,7 +147,7 @@ worker/
     pushgate/  bucket/  remote/  capture/  snapshots/  settings/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/, harnesstest/ (a made-up harness for tests)
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
-    utils/         again/ (tries again what the project side could not answer)  hardware/  keystore/  spool/
+    utils/         again/ (tries again what the project side could not answer)  toolname/ (which of our tools a harness calls)  hardware/  keystore/  spool/
   sandbox/             the Python sandbox sidecar (not Go)
 ```
 

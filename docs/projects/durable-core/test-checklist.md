@@ -94,10 +94,13 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 
 ## P7: the coordinator
 
-- [ ] T.33 A coordinator's turn outlives its daemon. Result:
-- [ ] T.34 Your words come first. Result:
-- [ ] T.35 One thread for one call. Result:
-- [ ] T.36 Another harness for the coordinator. Result:
+- [x] T.33 A coordinator's turn outlives its daemon. Result: 2026-12-24, passes.
+- [x] T.34 Your words come first. Result: 2026-12-24, on both cores.
+- [x] T.35 One thread for one call. Result: 2026-12-24, passes.
+- [x] T.36 Another harness for the coordinator. Result: 2026-12-24, passes.
+- [x] T.55 A coordinator is done with each thing once. Result: 2026-12-24, 1,000 stories; two faults were found with them.
+- [x] T.56 The coordinator hears once of a thread that is done. Result: 2026-12-24. Before, it did not in 30 of the 139
+      places where the project side was stopped.
 - [ ] T.37 `AGENT_CORE=1 go test ./chat`, unchanged. Result:
 
 ## P8: commands that outlive the harness

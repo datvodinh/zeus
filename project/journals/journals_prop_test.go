@@ -170,12 +170,12 @@ func (b *book) write() {
 			late.Run, late.N = had.Run, had.N-1
 		}
 		we := &wire.Error{}
-		if err := b.s.Store(bg, &late, fresh, "thread:"+b.is.Agent, evs); !errors.As(err, &we) || we.Code != "conflict" {
+		if err := b.s.Store(bg, &late, fresh, "thread:"+b.is.Agent, evs, nil); !errors.As(err, &we) || we.Code != "conflict" {
 			b.Fatalf("lines of a run that is not the agent's: %v", err)
 		}
 		b.look()
 	}
-	if err := b.s.Store(bg, had, fresh, "thread:"+b.is.Agent, evs); err != nil {
+	if err := b.s.Store(bg, had, fresh, "thread:"+b.is.Agent, evs, nil); err != nil {
 		b.Fatal(err)
 	}
 	next.Mail = mail

@@ -10,6 +10,7 @@ import (
 
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/utils/toolname"
 )
 
 func TestForwardSendsLiveOutputToTheBrokerInOrderUnderItsWake(t *testing.T) {
@@ -156,13 +157,13 @@ func TestEveryHostsNameForACoordinatorToolIsThatTool(t *testing.T) {
 	t.Parallel()
 	for _, tool := range Tools() {
 		for _, name := range []string{tool.Name, "mcp__coordinator__" + tool.Name, "coordinator_" + tool.Name, "coordinator." + tool.Name, tool.Name + " (coordinator MCP Server)"} {
-			if got := coordTool(name); got != tool.Name {
+			if got := toolname.In(name, toolList()); got != tool.Name {
 				t.Errorf("%q stands for %q, want %q", name, got, tool.Name)
 			}
 		}
 	}
 	for _, name := range []string{"", "other", "Look at the threads", "list_threadsx", "xlist_threads", "list_threads_now", "mcp__github__create_issue"} {
-		if got := coordTool(name); got != "" {
+		if got := toolname.In(name, toolList()); got != "" {
 			t.Errorf("%q stands for %q", name, got)
 		}
 	}

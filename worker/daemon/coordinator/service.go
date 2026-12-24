@@ -79,7 +79,8 @@ func (s *Service) HasHome() bool {
 	return err == nil && len(es) > 0
 }
 
-const brief = `You are the coordinator of a project where agents work on several computers. You talk with the person in the project
+// Brief is what a coordinator is told before anything else, whatever its host.
+const Brief = `You are the coordinator of a project where agents work on several computers. You talk with the person in the project
 chat and start, steer and close threads; workers on paired computers do the work. You answer or delegate, you never
 do the work yourself. Rules:
 - A short question (a thread's state, what was decided, which computers are free, usage) gets an answer in three
@@ -160,12 +161,12 @@ func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
 		done.Error = err.Error()
 		return
 	}
-	if err := os.MkdirAll(s.cfg.WorkDir, 0o700); err != nil {
+	cwd, err := s.Office(w.Project)
+	if err != nil {
 		done.Error = err.Error()
 		return
 	}
-	s.keepClone(s.link.Life(), s.link.Call, w.Project)
-	env, home, err := s.hostLogin(w.Id, host)
+	env, home, err := s.Login(w.Id, host)
 	if err != nil {
 		done.Outcome, done.Error = "no_login", err.Error()
 		return
@@ -198,8 +199,8 @@ func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
 	wctx, cancel := s.clock(ctx, limit)
 	defer cancel()
 	spec := harness.Spec{
-		Binary: s.cfg.HarnessBins[host.Harness], Cwd: s.cfg.WorkDir, HomeDir: home, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
-		SystemPrompt: brief, Env: env, AllowedTools: append([]string{""}, ToolNames()...),
+		Binary: s.cfg.HarnessBins[host.Harness], Cwd: cwd, HomeDir: home, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
+		SystemPrompt: Brief, Env: env, AllowedTools: Allowed(),
 		MCP: &harness.MCPServer{
 			Name: "coordinator", URL: hs.URL, Headers: map[string]string{"Authorization": "Bearer " + hs.Token},
 			Command: s.cfg.Self, Args: []string{"coordinator-mcp", "-sock", sock},
@@ -253,15 +254,21 @@ func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
 	}
 }
 
-// hostLogin settles what the host runs on for this wake, which is always this computer's own: the broker sends no
-// sign-in and no key. Claude Code and Codex run on the sign-in the computer has (or a key their CLI reads from the
-// daemon's environment itself). Gemini CLI runs on GEMINI_API_KEY from the daemon's environment. OpenCode on an
-// OpenAI model runs on the ChatGPT sign-in it keeps in the host's own folder, or on OPENAI_API_KEY, and starts the
-// device sign-in when it has neither; on any other provider it runs on that provider's key from the daemon's
-// environment, which its adapter writes to a file in the host's own folder for this turn only; its free models need
-// nothing. A model with none of these is no_login, and the broker passes over the host.
-func (s *Service) hostLogin(wake string, host *pb.CoordinatorHost) (map[string]string, string, error) {
-	env := map[string]string{}
+// Office is the folder that every coordinator here works in. None has a tool that touches files. The clone of the
+// project's repository is brought up to date beside.
+func (s *Service) Office(project string) (string, error) {
+	if err := os.MkdirAll(s.cfg.WorkDir, 0o700); err != nil {
+		return "", err
+	}
+	s.keepClone(s.link.Life(), s.link.Call, project)
+	return s.cfg.WorkDir, nil
+}
+
+// Login settles what the host runs on for this wake, which is always this computer's own: the broker sends no sign-in
+// and no key. docs/product/infrastructure/hosts.md says what each host takes. A model with nothing to run on is an error,
+// and the project passes over the host.
+func (s *Service) Login(wake string, host *pb.CoordinatorHost) (env map[string]string, home string, err error) {
+	env = map[string]string{}
 	key := func(provider, variable string) error {
 		if k := os.Getenv(variable); k != "" {
 			env[variable] = k
@@ -276,7 +283,7 @@ func (s *Service) hostLogin(wake string, host *pb.CoordinatorHost) (map[string]s
 	default:
 		return env, "", nil
 	}
-	home := filepath.Join(s.cfg.Home, "homes", host.Harness)
+	home = filepath.Join(s.cfg.Home, "homes", host.Harness)
 	provider, _, _ := strings.Cut(host.Model, "/")
 	variable := modelkeys.ByProvider[provider]
 	switch {

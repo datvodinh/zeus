@@ -26,20 +26,33 @@ func (q *Queries) Audit(ctx context.Context, arg AuditParams) error {
 	return err
 }
 
+const beginWake = `-- name: BeginWake :execrows
+UPDATE wakes SET state = 'running', started_at = now(), attempts = attempts + 1 WHERE id = $1 AND state = 'queued'
+`
+
+func (q *Queries) BeginWake(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, beginWake, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const claimWakeOf = `-- name: ClaimWakeOf :one
 UPDATE wakes SET state = 'running', started_at = now(), attempts = attempts + 1
 WHERE id = (
   SELECT w.id FROM wakes w
   WHERE w.project_id = $1 AND w.state = 'queued'
     AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
-  ORDER BY w.created_at
+  ORDER BY w.kind IN ('chat.message', 'decision.answered', 'message.edited', 'message.deleted') DESC, w.created_at
   LIMIT 1
   FOR UPDATE SKIP LOCKED
 )
 RETURNING id, project_id, kind, envelope, state, attempts, created_at, started_at, done_at
 `
 
-// One running wake per project: take the project's oldest queued wake while nothing of it runs.
+// One running wake per project: take the project's next queued wake while nothing of it runs. A person's words come
+// before any news, and then the oldest.
 func (q *Queries) ClaimWakeOf(ctx context.Context, projectID string) (Wake, error) {
 	row := q.db.QueryRow(ctx, claimWakeOf, projectID)
 	var i Wake
@@ -55,6 +68,85 @@ func (q *Queries) ClaimWakeOf(ctx context.Context, projectID string) (Wake, erro
 		&i.DoneAt,
 	)
 	return i, err
+}
+
+const coordinatorAgentsOn = `-- name: CoordinatorAgentsOn :many
+SELECT project_id, agent, stay, machine_id, harness, model, session, wake, since, reads, reply FROM coordinator_agents WHERE machine_id = $1 AND stay <> ''
+`
+
+// Those that have a stay on a computer.
+func (q *Queries) CoordinatorAgentsOn(ctx context.Context, machineID string) ([]CoordinatorAgent, error) {
+	rows, err := q.db.Query(ctx, coordinatorAgentsOn, machineID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CoordinatorAgent
+	for rows.Next() {
+		var i CoordinatorAgent
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Agent,
+			&i.Stay,
+			&i.MachineID,
+			&i.Harness,
+			&i.Model,
+			&i.Session,
+			&i.Wake,
+			&i.Since,
+			&i.Reads,
+			&i.Reply,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countCoordinatorRead = `-- name: CountCoordinatorRead :one
+UPDATE coordinator_agents SET reads = reads + 1 WHERE project_id = $1 AND wake = $2 AND reads < $3::int RETURNING reads
+`
+
+type CountCoordinatorReadParams struct {
+	ProjectID string
+	Wake      string
+	Most      int32
+}
+
+// No row when it looked at as many things as it may for this wake.
+func (q *Queries) CountCoordinatorRead(ctx context.Context, arg CountCoordinatorReadParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countCoordinatorRead, arg.ProjectID, arg.Wake, arg.Most)
+	var reads int32
+	err := row.Scan(&reads)
+	return reads, err
+}
+
+const dropJournal = `-- name: DropJournal :exec
+DELETE FROM agent_journals WHERE agent = $1
+`
+
+func (q *Queries) DropJournal(ctx context.Context, agent string) error {
+	_, err := q.db.Exec(ctx, dropJournal, agent)
+	return err
+}
+
+const endCoordinatorStay = `-- name: EndCoordinatorStay :exec
+UPDATE coordinator_agents SET stay = '' WHERE project_id = $1 AND stay = $2
+`
+
+type EndCoordinatorStayParams struct {
+	ProjectID string
+	Stay      string
+}
+
+// It is in no stay for now.
+func (q *Queries) EndCoordinatorStay(ctx context.Context, arg EndCoordinatorStayParams) error {
+	_, err := q.db.Exec(ctx, endCoordinatorStay, arg.ProjectID, arg.Stay)
+	return err
 }
 
 const enqueueWake = `-- name: EnqueueWake :one
@@ -102,6 +194,40 @@ type FinishWakeParams struct {
 func (q *Queries) FinishWake(ctx context.Context, arg FinishWakeParams) error {
 	_, err := q.db.Exec(ctx, finishWake, arg.ID, arg.State)
 	return err
+}
+
+const forgetCoordinator = `-- name: ForgetCoordinator :exec
+WITH gone AS (DELETE FROM coordinator_agents c WHERE c.project_id = $1 RETURNING c.agent)
+DELETE FROM agent_journals j USING gone WHERE j.agent = gone.agent
+`
+
+// The project's coordinator is in no journal any more.
+func (q *Queries) ForgetCoordinator(ctx context.Context, projectID string) error {
+	_, err := q.db.Exec(ctx, forgetCoordinator, projectID)
+	return err
+}
+
+const getCoordinatorAgent = `-- name: GetCoordinatorAgent :one
+SELECT project_id, agent, stay, machine_id, harness, model, session, wake, since, reads, reply FROM coordinator_agents WHERE project_id = $1
+`
+
+func (q *Queries) GetCoordinatorAgent(ctx context.Context, projectID string) (CoordinatorAgent, error) {
+	row := q.db.QueryRow(ctx, getCoordinatorAgent, projectID)
+	var i CoordinatorAgent
+	err := row.Scan(
+		&i.ProjectID,
+		&i.Agent,
+		&i.Stay,
+		&i.MachineID,
+		&i.Harness,
+		&i.Model,
+		&i.Session,
+		&i.Wake,
+		&i.Since,
+		&i.Reads,
+		&i.Reply,
+	)
+	return i, err
 }
 
 const getCoordinatorState = `-- name: GetCoordinatorState :one
@@ -152,6 +278,117 @@ func (q *Queries) GetWake(ctx context.Context, id string) (Wake, error) {
 	return i, err
 }
 
+const giveCoordinatorWake = `-- name: GiveCoordinatorWake :exec
+INSERT INTO coordinator_agents (project_id, agent, stay, machine_id, harness, model, session, wake, since)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (project_id) DO UPDATE SET agent = EXCLUDED.agent, stay = EXCLUDED.stay, machine_id = EXCLUDED.machine_id,
+  harness = EXCLUDED.harness, model = EXCLUDED.model, session = EXCLUDED.session, wake = EXCLUDED.wake, since = EXCLUDED.since,
+  reads = 0, reply = 0
+`
+
+type GiveCoordinatorWakeParams struct {
+	ProjectID string
+	Agent     string
+	Stay      string
+	MachineID string
+	Harness   string
+	Model     string
+	Session   string
+	Wake      string
+	Since     int64
+}
+
+// The next wake for the project's coordinator, which has nothing else to do: in this stay, and with this journal.
+func (q *Queries) GiveCoordinatorWake(ctx context.Context, arg GiveCoordinatorWakeParams) error {
+	_, err := q.db.Exec(ctx, giveCoordinatorWake,
+		arg.ProjectID,
+		arg.Agent,
+		arg.Stay,
+		arg.MachineID,
+		arg.Harness,
+		arg.Model,
+		arg.Session,
+		arg.Wake,
+		arg.Since,
+	)
+	return err
+}
+
+const heldWakes = `-- name: HeldWakes :many
+SELECT wake FROM coordinator_agents WHERE wake <> ''
+`
+
+// The wakes of coordinators with a journal: those go on with them, whatever stops in between.
+func (q *Queries) HeldWakes(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, heldWakes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var wake string
+		if err := rows.Scan(&wake); err != nil {
+			return nil, err
+		}
+		items = append(items, wake)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveCoordinator = `-- name: MoveCoordinator :exec
+UPDATE coordinator_agents SET stay = $2, machine_id = $3, harness = $4, model = $5 WHERE project_id = $1
+`
+
+type MoveCoordinatorParams struct {
+	ProjectID string
+	Stay      string
+	MachineID string
+	Harness   string
+	Model     string
+}
+
+// It goes on in another stay.
+func (q *Queries) MoveCoordinator(ctx context.Context, arg MoveCoordinatorParams) error {
+	_, err := q.db.Exec(ctx, moveCoordinator,
+		arg.ProjectID,
+		arg.Stay,
+		arg.MachineID,
+		arg.Harness,
+		arg.Model,
+	)
+	return err
+}
+
+const nextWakeOf = `-- name: NextWakeOf :one
+SELECT w.id, w.project_id, w.kind, w.envelope, w.state, w.attempts, w.created_at, w.started_at, w.done_at FROM wakes w
+WHERE w.project_id = $1 AND w.state = 'queued'
+  AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
+ORDER BY w.kind IN ('chat.message', 'decision.answered', 'message.edited', 'message.deleted') DESC, w.created_at
+LIMIT 1
+`
+
+// The one that ClaimWakeOf would take.
+func (q *Queries) NextWakeOf(ctx context.Context, projectID string) (Wake, error) {
+	row := q.db.QueryRow(ctx, nextWakeOf, projectID)
+	var i Wake
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Kind,
+		&i.Envelope,
+		&i.State,
+		&i.Attempts,
+		&i.CreatedAt,
+		&i.StartedAt,
+		&i.DoneAt,
+	)
+	return i, err
+}
+
 const putSetting = `-- name: PutSetting :exec
 INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2
 `
@@ -167,11 +404,12 @@ func (q *Queries) PutSetting(ctx context.Context, arg PutSettingParams) error {
 }
 
 const requeueRunningWakes = `-- name: RequeueRunningWakes :exec
-UPDATE wakes SET state = 'queued' WHERE state = 'running'
+UPDATE wakes SET state = 'queued' WHERE state = 'running' AND id <> ALL($1::text[])
 `
 
-func (q *Queries) RequeueRunningWakes(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, requeueRunningWakes)
+// But those that go on by themselves.
+func (q *Queries) RequeueRunningWakes(ctx context.Context, held []string) error {
+	_, err := q.db.Exec(ctx, requeueRunningWakes, held)
 	return err
 }
 
@@ -185,11 +423,11 @@ func (q *Queries) RequeueWake(ctx context.Context, id string) error {
 }
 
 const runningWakes = `-- name: RunningWakes :many
-SELECT id FROM wakes WHERE state = 'running'
+SELECT id FROM wakes WHERE state = 'running' AND id <> ALL($1::text[])
 `
 
-func (q *Queries) RunningWakes(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, runningWakes)
+func (q *Queries) RunningWakes(ctx context.Context, held []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, runningWakes, held)
 	if err != nil {
 		return nil, err
 	}
@@ -206,6 +444,75 @@ func (q *Queries) RunningWakes(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const setCoordinatorReply = `-- name: SetCoordinatorReply :exec
+UPDATE coordinator_agents SET reply = greatest(reply, $3::int) WHERE project_id = $1 AND wake = $2
+`
+
+type SetCoordinatorReplyParams struct {
+	ProjectID string
+	Wake      string
+	Reply     int32
+}
+
+func (q *Queries) SetCoordinatorReply(ctx context.Context, arg SetCoordinatorReplyParams) error {
+	_, err := q.db.Exec(ctx, setCoordinatorReply, arg.ProjectID, arg.Wake, arg.Reply)
+	return err
+}
+
+const setCoordinatorSession = `-- name: SetCoordinatorSession :exec
+UPDATE coordinator_agents SET session = $3 WHERE project_id = $1 AND stay = $2
+`
+
+type SetCoordinatorSessionParams struct {
+	ProjectID string
+	Stay      string
+	Session   string
+}
+
+func (q *Queries) SetCoordinatorSession(ctx context.Context, arg SetCoordinatorSessionParams) error {
+	_, err := q.db.Exec(ctx, setCoordinatorSession, arg.ProjectID, arg.Stay, arg.Session)
+	return err
+}
+
+const setHostSession = `-- name: SetHostSession :exec
+INSERT INTO coordinator_state (project_id, host_session) VALUES ($1, $2) ON CONFLICT (project_id) DO UPDATE SET host_session = $2
+`
+
+type SetHostSessionParams struct {
+	ProjectID   string
+	HostSession string
+}
+
+func (q *Queries) SetHostSession(ctx context.Context, arg SetHostSessionParams) error {
+	_, err := q.db.Exec(ctx, setHostSession, arg.ProjectID, arg.HostSession)
+	return err
+}
+
+const tryCoordinatorAgain = `-- name: TryCoordinatorAgain :exec
+UPDATE coordinator_agents SET since = $2, reads = 0 WHERE project_id = $1
+`
+
+type TryCoordinatorAgainParams struct {
+	ProjectID string
+	Since     int64
+}
+
+// It has another try at its wake, from this line of the journal on.
+func (q *Queries) TryCoordinatorAgain(ctx context.Context, arg TryCoordinatorAgainParams) error {
+	_, err := q.db.Exec(ctx, tryCoordinatorAgain, arg.ProjectID, arg.Since)
+	return err
+}
+
+const tryWakeAgain = `-- name: TryWakeAgain :exec
+UPDATE wakes SET attempts = attempts + 1 WHERE id = $1
+`
+
+// The one that has it goes on with it.
+func (q *Queries) TryWakeAgain(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, tryWakeAgain, id)
+	return err
 }
 
 const upsertCoordinatorState = `-- name: UpsertCoordinatorState :exec
@@ -241,6 +548,30 @@ ORDER BY min(w.created_at)
 // Projects with a queued wake and nothing running, the longest waiting first.
 func (q *Queries) WaitingProjects(ctx context.Context) ([]string, error) {
 	rows, err := q.db.Query(ctx, waitingProjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var project_id string
+		if err := rows.Scan(&project_id); err != nil {
+			return nil, err
+		}
+		items = append(items, project_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workingCoordinators = `-- name: WorkingCoordinators :many
+SELECT a.project_id FROM coordinator_agents a JOIN wakes w ON w.id = a.wake WHERE w.state = 'running'
+`
+
+func (q *Queries) WorkingCoordinators(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, workingCoordinators)
 	if err != nil {
 		return nil, err
 	}

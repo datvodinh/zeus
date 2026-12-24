@@ -70,6 +70,13 @@ func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *p
 	return ev
 }
 
+func (h *fakeHost) EmitAll(ctx context.Context, stream string, evs []*pb.StreamEvent, _ func(*store.Queries) error) error {
+	for _, ev := range evs {
+		h.Emit(ctx, stream, ev)
+	}
+	return errNoStore
+}
+
 func (h *fakeHost) Wake(_ context.Context, project, kind, env string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

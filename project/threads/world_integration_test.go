@@ -9,17 +9,15 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/project/blob"
 	"example.com/app/project/side"
+	"example.com/app/project/side/sidetest"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -41,7 +39,7 @@ type world struct {
 	online *computers.Online
 	side   *side.Side
 	its    *pgxpool.Pool // the project side's own, for a test that has a hook in its queries
-	hook   *inBetween
+	hook   *sidetest.Hook
 	models *models
 	ctl    *control
 }
@@ -75,85 +73,32 @@ func (w *world) build(cfg side.Config) {
 	})
 }
 
-// inBetween does something right before one of the queries that are to come, or of those that write. Once the project
-// side is stopped, no query comes to anything.
-type inBetween struct {
-	writes  bool
-	left    atomic.Int64
-	do      func()
-	stopped atomic.Bool
-}
-
-var writes = regexp.MustCompile(`(?m)^(INSERT|UPDATE|DELETE|WITH)\b`)
-
-func (h *inBetween) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
-	if (!h.writes || writes.MatchString(q.SQL)) && h.left.Add(-1) == 0 {
-		h.do()
-	}
-	if h.stopped.Load() {
-		gone, cancel := context.WithCancel(ctx)
-		cancel()
-		return gone
-	}
-	return ctx
-}
-
-func (*inBetween) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
-
 // inBetween builds the project side again, with a hook in its queries.
-func (w *world) inBetween(cfg side.Config) *inBetween {
+func (w *world) inBetween(cfg side.Config) *sidetest.Hook {
 	w.t.Helper()
-	hook := &inBetween{}
-	pc := w.pool.Config()
-	pc.ConnConfig.Tracer = hook
-	pool, err := pgxpool.NewWithConfig(w.ctx, pc)
-	if err != nil {
-		w.t.Fatal(err)
-	}
-	w.t.Cleanup(pool.Close)
-	w.its, w.hook = pool, hook
+	w.hook = &sidetest.Hook{}
+	w.its = w.hook.Pool(w.t, w.pool)
 	w.build(cfg)
-	return hook
+	return w.hook
 }
 
 // wrong says that something came to nothing, as the project side was stopped in the middle of it. Any other error fails
 // the test.
 func (w *world) wrong(err error, fail func(string, ...any)) bool {
-	if err != nil && (w.hook == nil || !w.hook.stopped.Load()) {
+	if err != nil && !w.hook.Stopped() {
 		fail("%v", err)
 	}
 	return err != nil
 }
 
-// stopped has the project side stop right before the n-th query of what, and starts another one.
-func (w *world) stopped(cfg side.Config, n int, what func()) {
-	hook, pool := w.hook, w.its
-	hook.do = func() { hook.stopped.Store(true) }
-	hook.left.Store(int64(n))
-	what()
-	hook.stopped.Store(true)
+// stopped has the project side stop right before the n-th query of what, and starts another one. It says whether what has
+// so many.
+func (w *world) stopped(cfg side.Config, n int, what func()) bool {
+	pool := w.its
+	so := w.hook.Stop(n, what)
 	w.inBetween(cfg)
 	go pool.Close() // waits for whoever still is at something
-}
-
-// before has do happen right before the n-th query of what, and says whether what has so many. what goes on after a
-// while when do needs something that what holds.
-func (h *inBetween) before(n int, do, what func()) bool {
-	over := make(chan struct{})
-	h.do = func() {
-		go func() { defer close(over); do() }()
-		select {
-		case <-over:
-		case <-time.After(20 * time.Millisecond):
-		}
-	}
-	h.left.Store(int64(n))
-	what()
-	if h.left.Swap(0) > 0 {
-		return false
-	}
-	<-over
-	return true
+	return so
 }
 
 func (w *world) project() store.Project {

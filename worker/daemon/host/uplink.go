@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	"example.com/app/project/chat"
 	"example.com/app/project/side"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/who"
@@ -210,6 +211,9 @@ func (s *Service) replay(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 
 func (s *Service) owns(ctx context.Context, what string) ([]byte, error) {
 	kind, id, _ := strings.Cut(what, ":")
+	if project := chat.ProjectOfStay(id); kind == "run" && project != "" {
+		kind, id = "project", project
+	}
 	table, ok := tunnel.Tables[kind]
 	if !ok {
 		return nil, wire.Errf("bad_request", "no such kind of thing: %s", kind)

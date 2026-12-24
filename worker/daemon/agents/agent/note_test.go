@@ -79,6 +79,12 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 		{"a failure", func(b *bench) { work(b); b.hear(ends("error", 0)) }, []string{
 			noteOpen, "The last turn ended with an error", "You were working on this:\n\nBuild the shed.", "Paint it.",
 		}, []string{"floor"}},
+		{"a limit that is over", func(b *bench) { work(b); b.hear(ends("limited", 0), state("idle")); b.stay("A", "claude-code") }, []string{
+			noteOpen, "The last turn stopped at a usage limit, which is over now.", "You were working on this:\n\nBuild the shed.", "Paint it.",
+		}, nil},
+		{"another harness at a limit", func(b *bench) { work(b); b.hear(ends("limited", 0), state("idle")); b.stay("A", "codex") }, []string{
+			noteOpen, "The last turn stopped at a usage limit. Go on where it stopped.", "You were working on this:\n\nBuild the shed.", "Paint it.",
+		}, nil},
 		{"a stop after a failure", func(b *bench) {
 			work(b)
 			b.hear(ends("error", 0), state("idle"))

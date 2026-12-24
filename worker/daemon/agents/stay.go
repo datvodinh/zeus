@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -31,6 +32,7 @@ type stay struct {
 	ctx       context.Context
 	end       context.CancelFunc
 	busy      atomic.Bool
+	noLogin   atomic.Bool // there was no program the last time because there is no sign-in for it
 
 	// These are for its own goroutine, and for the one that prepares.
 	place    *workplace.Place
@@ -312,10 +314,25 @@ func (y *stay) say(ev *pb.StreamEvent) {
 	y.do((*life).says)
 }
 
+// coordinates says that it is the coordinator of its project.
+func (y *stay) coordinates() bool { return y.a.Agent.Wake != "" }
+
 // row is what the next daemon needs of it.
 func (y *stay) row() (*disk.Stay, error) {
 	a, err := proto.Marshal(y.a)
+	if y.coordinates() {
+		a = append([]byte{coordinates}, a...)
+	}
 	return &disk.Stay{Agent: y.agent, Project: y.a.Thread.Project, Run: y.id, Assigned: a}, err
+}
+
+// coordinates comes before the assignment of a coordinator. No message begins with it, so a daemon that knows nothing of
+// coordinators passes over the stay, where it would have given it a shell as one of a thread.
+const coordinates = 0
+
+func assigned(row []byte) (*pb.RunAssigned, error) {
+	a := &pb.RunAssigned{}
+	return a, proto.Unmarshal(bytes.TrimPrefix(row, []byte{coordinates}), a)
 }
 
 // lease waits until it is known what the agent's connections give it. An error is that nobody says so any more.

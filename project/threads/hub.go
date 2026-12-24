@@ -82,8 +82,10 @@ type Host interface {
 	EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error
 	Audit(ctx context.Context, actor, action string, detail any)
 	Settings(ctx context.Context) *pb.Settings
-	// Wake queues a wake for the project's coordinator; Envelope is the text it reads.
-	Wake(ctx context.Context, project, kind, env string)
+	// QueueWake has q store a wake for the project's coordinator, and KickWakes has it begin once that is so. Envelope is
+	// the text it reads.
+	QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error
+	KickWakes()
 	Envelope(kind, id, from, trust, name, text string) string
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)

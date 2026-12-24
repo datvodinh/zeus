@@ -66,6 +66,9 @@ func (p *Place) Carry(ctx context.Context, c Call, name string, args json.RawMes
 }
 
 func (p *Place) carry(ctx context.Context, c Call, name string, args json.RawMessage) (toolsock.Response, error) {
+	if p.coordinates() {
+		return p.agentTool(ctx, c, name, args)
+	}
 	if t, ok := strings.CutPrefix(name, "computer_"); ok {
 		res, _, _ := p.computerAct(ctx, c, t, args)
 		return res, nil

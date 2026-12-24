@@ -103,9 +103,13 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P7: the coordinator
 
-- [ ] P7.1 Wakes are items; its turns are turns of the new core. Tests: T.33, T.34, T.37.
-- [ ] P7.2 Its tools are carried out once. Tests: T.35.
-- [ ] P7.3 Its handoff. Tests: T.36.
+- [x] P7.1 Wakes are items; its turns are turns of the new core (`chat/stay.go`, `chat/journal.go`,
+      `workplace/coordinator.go`). What becomes of a wake is decided in one place for both cores (`judge`). A thread's
+      end is stored with the wake that tells of it, and a person's words come before news, on both too. Tests: T.33,
+      T.34, T.37, T.55, T.56, `TestWhatBecomesOfAWake`. 2026-12-24.
+- [x] P7.2 Its tools are carried out once, and what it said before a call is in the chat before what comes of that
+      (`keeper/steps.go`). Tests: T.35. 2026-12-24.
+- [x] P7.3 Its handoff, with 40,000 tokens of the talk at most. Tests: T.36. 2026-12-24.
 
 ## P8: commands that outlive the harness
 

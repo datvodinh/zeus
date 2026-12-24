@@ -22,6 +22,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
+// Core is the core (projects.core, runs.core) whose agents have a journal.
+const Core = 1
+
 // Host is what journals needs from the rest of the project side.
 type Host interface {
 	// Answered: a call of an agent has its answer. No run may have the agent by then.
@@ -65,6 +68,16 @@ type Journal struct {
 
 // Wants says that something waits which the agent has a turn for.
 func (j *Journal) Wants() bool { return slices.ContainsFunc(j.Mail, wantsTurn) }
+
+// Reason is why the last turn that ended did (TurnEnd.reason).
+func (s *Service) Reason(ctx context.Context, j *Journal) (string, error) {
+	rows, err := s.q.JournalLines(ctx, store.JournalLinesParams{Agent: j.Agent, N: int64(j.Ended) - 1, Limit: 1})
+	l := &pb.AgentLine{}
+	if err == nil && len(rows) > 0 {
+		err = proto.Unmarshal(rows[0], l)
+	}
+	return l.Event.GetTurnEnd().GetReason(), err
+}
 
 // Began says that a run has written to its agent's journal: what then still waits came too late for it.
 func (s *Service) Began(ctx context.Context, agent, run string) bool {
@@ -232,9 +245,10 @@ func (s *Service) Fits(ctx context.Context, j *Journal, lines []*pb.AgentLine) e
 	return nil
 }
 
-// Store adds the next lines to a journal, and evs, which the apps are shown of them, to stream: both or neither. What the
-// lines show as received waits no longer. Pictures have to be out of the lines by then.
-func (s *Service) Store(ctx context.Context, j *Journal, lines []*pb.AgentLine, stream string, evs []*pb.StreamEvent) error {
+// Store adds the next lines to a journal, and evs, which the apps are shown of them, to stream, with what also writes, if
+// it is set: all of it or nothing. What the lines show as received waits no longer. Pictures have to be out of the lines
+// by then.
+func (s *Service) Store(ctx context.Context, j *Journal, lines []*pb.AgentLine, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error {
 	next, got := *j, []string{}
 	runs, bodies := make([]string, len(lines)), make([][]byte, len(lines))
 	for k, l := range lines {
@@ -263,6 +277,11 @@ func (s *Service) Store(ctx context.Context, j *Journal, lines []*pb.AgentLine, 
 		}
 		if err := q.AddJournalLines(ctx, store.AddJournalLinesParams{Agent: j.Agent, After: int64(j.N), Runs: runs, Lines: bodies, Count: int32(len(lines))}); err != nil {
 			return err
+		}
+		if also != nil {
+			if err := also(q); err != nil {
+				return err
+			}
 		}
 		if next.Ended != j.Ended {
 			if err := q.DropCalls(ctx, store.DropCallsParams{Agent: j.Agent, Ended: int64(next.Ended), Waits: text.NonNil(next.Waits)}); err != nil {

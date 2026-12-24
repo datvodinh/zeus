@@ -21,6 +21,7 @@ import (
 	"example.com/app/shared/common/wire"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
+	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/harness/harnesstest"
@@ -125,7 +126,8 @@ func (c *pc) boot() {
 	d.link = link.New(y.v.url+"/of/"+d.id, func() (*tls.Config, error) { return nil, nil })
 	log := slog.New(slog.NewTextHandler(logged{y, d}, &slog.HandlerOptions{Level: slog.LevelError}))
 	const beat = 2 * time.Millisecond
-	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon", Beat: beat}, log,
+	co := coordinator.New(coordinator.Config{Home: filepath.Join(c.dir, "coordinator"), Self: "/opt/daemon"}, log, d.link)
+	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon", Beat: beat, Coordinator: co}, log,
 		logins.New(c.dir, nil, log, d.link), desktops.New(nil, nil, log, d.link), d.link)
 	d.s = New(Config{
 		Dir: c.dir, Self: "/opt/daemon", Limits: y.limits, Beat: beat, Reads: func(string) bool { return true }, Keep: c.keep,
