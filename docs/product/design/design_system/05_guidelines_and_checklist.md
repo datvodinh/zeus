@@ -2,30 +2,34 @@
 
 ## Building a screen
 
+The web app is the model: it is written from these pages, and the Apple apps follow it screen by screen. A new screen
+is one page of the interaction contract, a look at the web and at the iPhone, iPad and Mac.
+
 ### Apple apps
 
 - Build from the design system's parts (`apps/apple/Shared/Sources/DesignSystem`; the list is in
-  `apps/apple/README.md`, Look): `Group2`, `Header`, `Cell`, `PickCell`, `ToggleCell` and `.boardForm()` for lists
-  and forms, `PillButtonStyle` for actions, `Chip`, `Badge` and `ScreenTag` for small parts, `Page`, `.screen()` and
-  `.sheetStyle()` for pages and sheets.
-- Colors are `Theme.*`, radii `Theme.R`, spacing `Theme.S`, type `Theme.F` or `Font.scaled(size:)`.
-- Never write `.white`, `.black`, `Color(red:)` or `Color(hex:)` outside `Theme.swift`. SwiftLint
-  (`theme_colors_only`) and `mise run lint colors` refuse it.
+  `apps/apple/README.md`, Look): `Page` with `.bar(BarName(...))`, `Rows` with `Cell`, `PickCell` and `ToggleCell`,
+  the button styles `.main`, `.quiet`, `.bare` and `.danger`, `RoundButton`, `Segments`, `SheetPage`, `Nothing`, `Face`.
+- Words are `.words(.body)`, colors `Theme.*`, sizes and corners `Kit.now`, or `Kit.pick(phone, pad:, mac:)` where the
+  three differ. Motion is `.travel`, `.settle`, `.snap` or `.fade`.
+- Never write `.white`, `.black`, `Color(red:)`, a hex value or a fixed font. SwiftLint (`theme_colors_only`) and
+  `mise run lint colors` refuse it.
+- One view draws all three sizes. The phone's and the desk's shells (`App/Phone`, `App/Desk`, `App/Mac`) decide where a
+  page stands; a page asks `barPlace` and `ground`, never the device.
 
 ### Web app and desktop shell
 
-- Components come from `@app/ui`; styles are the classes in `apps/pwa/packages/ui/src/styles`.
-- Colors are the CSS variables of `styles/theme.css` (`--accent`, `--on-accent`, the overlay
-  `rgb(var(--ov) / calc(N% * var(--ovk)))`). Never a hex value or `rgb(...)` in a component.
-- At 700 px and wider copy the Mac board; below, the iPhone board. Copy, don't adapt (owner, 2026-12-07): the
-  sidebar, the pane with the Overview, the Settings window and the page names are the Mac's, and a page inside the
-  pane draws its iPhone layout as the Mac's pane does. The wide window's styles are `apps/pwa/app/src/app/mac/*.css`.
+- Parts come from `@app/ui` and from `apps/pwa/app/src/components`; styles are the classes in
+  `apps/pwa/packages/ui/src/styles` and `apps/pwa/app/src/app/styles`.
+- Colors are the CSS variables of `styles/theme.css`, sizes those of `styles/sizes.css`, motion `--travel`, `--settle`,
+  `--snap` and `--fade`. Never a hex value, `rgb(...)` or a time of its own in a component.
+- The desk's rules are under `[data-desk]`. Look at a page at 1360, 1000 and 390 px.
 
 ### Both
 
-- Start from the board for the screen (`design/boards`). A screen with no board gets an HTML
-  prototype first, reviewed before app code.
-- A change to a token or a component contract is one pull request: edit `design/`, run `mise run gen`, update every
+- A screen that is not in these pages gets an HTML prototype first, reviewed before app code
+  ([framework](../../../projects/framework.md#stage-2-design)).
+- A change to a token, a look or a part's name is one pull request: edit `design/`, run `mise run gen`, update every
   platform.
 - A change to what a screen holds or to its states is a change to `docs/product/interaction-contract.md` first.
 
@@ -33,28 +37,31 @@
 
 | Do | Don't |
 | --- | --- |
-| Separate surfaces by their gray | Draw a border or a divider box |
-| Use the accent for what waits for you and for the one main button | Use the accent for Allow, a toggle, a state, a small or second button, or anything destructive |
-| Show progress as the three dots | Use a spinner, `ProgressView`, or the word "Thinking" |
-| Keep red for failed and destructive | Color a state, a tag or a chart |
-| Use glass on bars, menus and floating panels | Put content on glass |
-| Use a card for something recognized by sight, a list for uniform rows | Wrap uniform rows in cards |
-| Let the control speak | Add helper or description text |
-| Draw an icon plain, in the color of its words | Put an icon on a tile, a disc or a circle, or inside a bordered shape |
-| Reserve the space live data will fill | Let a row, a bubble or a bar move when data arrives |
-| Use the platform's navigation, sheets and window chrome | Draw your own tab bar, traffic lights or menu bar |
-| Put machine and harness names in Details and Settings | Name a machine or a harness in a chat or a list |
+| Tell surfaces apart by their gray | Draw a border or a divider box |
+| Let Mochi say what is going on | Use a spinner, dots, a colored tag or a status icon |
+| Show a decision in the Inbox and where it was asked | Repeat it on another page, in a list or as a banner |
+| Use the accent for what is yours and for the one main button | Use it for a state, a link or a second button |
+| Keep red for what failed or removes | Color a pull request, a diff, a chart or a tag |
+| Write a row, a menu and a button in words | Put an icon beside a label, or on a tile, a disc or a circle |
+| Put the bars, the tabs and the message box on glass | Put content on glass, or a band behind a bar |
+| Do it at once and offer Undo | Ask "Are you sure?" for something that can be taken back |
+| Let the pressed button say what happened | Show a message elsewhere on the screen |
+| Use gray blocks while a page loads | Let a row, a message or a bar move when data arrives |
+| Use the platform's navigation, sheets, menus and window chrome | Draw your own on Apple |
+| Write times as the device does | Fix a 24-hour or a 12-hour clock |
+| Name machines and agents in Details, Machines and Settings | Name one in a conversation or a list of threads |
 
 ## Checklist before review
 
-- [ ] The screen matches its board in dark and in light.
-- [ ] No color, radius or font is written in the screen; `mise run lint colors` passes.
-- [ ] One main button at most, and it is the accent.
-- [ ] No helper text, no borders, no icon beside a label, no icon on a tile or inside a shape.
-- [ ] Loading, empty, offline and error states exist ([states](06_interaction_and_states.md#screen-states)).
+- [ ] The screen is right in dark and in light, on a phone, an iPad's desk and the pointer desk.
+- [ ] No color, corner, time or font is written in the screen; `mise run lint colors` passes.
+- [ ] One main button at most.
+- [ ] No helper text, no borders, no icon beside a label.
+- [ ] Loading, empty, offline and failed states exist ([states](06_interaction_and_states.md#screen-states)).
+- [ ] What can be taken back has Undo; what can't asks once, with your passkey where the contract says so.
 - [ ] Nothing moves when live data arrives, when a row opens, or when the appearance changes.
-- [ ] It holds at the largest text size: nothing clipped, Deny and Approve stack.
-- [ ] Motion holds still under Reduce Motion.
-- [ ] On the web it works at both sides of 700 px.
-- [ ] Components and names match `design/components.json`.
+- [ ] It holds at the largest text size: nothing clipped, a pair of answers stacks.
+- [ ] Under Reduce Motion it fades and Mochi holds still.
+- [ ] VoiceOver and the keyboard reach everything a finger and a pointer do.
+- [ ] New shared parts are in `design/components.json`.
 - [ ] The e2e test that drives the screen ships with it.
