@@ -432,7 +432,7 @@ The way back, in case something is wrong with the new core. Each holds from a th
 | --- | --- |
 | One project | `UPDATE projects SET core = 0 WHERE id = '...';` in the records of its computer |
 | One computer | `AGENT_CORE=0` in its daemon's environment |
-| An older release | The projects first: that release has the new core too, but not all of these parts |
+| An older release | The projects first, since that release has the new core too, but not all of these parts: the statements in [the deployment checklist](deployment-checklist.md#back-to-an-older-release). A thread goes on with its next message or with Retry, from a few words about the talk so far |
 
 **What used to run in the daemon** came over too, so nothing of an agent ends with its daemon any more:
 

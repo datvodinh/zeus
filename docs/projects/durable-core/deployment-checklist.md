@@ -15,6 +15,23 @@ and the way back is a switch for one project, one computer or all ([plan.md](pla
       on GitHub's Mac and Windows. Verify, on the trial broker: each thread that was open goes on; a daemon restarted in
       the middle of a command, a switch, a move; nothing in the logs of refused lines or failed stays. Rollback:
       `UPDATE projects SET core = 0;` in the records of the project's computer, or `AGENT_CORE=0` for one daemon, from
-      each thread's next run on. To go back to the release before, set the projects back first. Result:
+      each thread's next run on. To the release before: [as below](#back-to-an-older-release). Result:
 - [ ] R.3 The old parts deleted. After: R.2, and a week in which no project used them. Not undone by a
       switch: the release before is the way back. Result:
+
+## Back to an older release
+
+Tried on 2026-12-25 with the real 1.29.0, in the middle of a turn. With the daemon of the project's computer stopped, in
+its records:
+
+```sql
+UPDATE projects SET core = 0;
+UPDATE threads SET state = 'failed', reason = 'The app was set back to an older version', fix = '', in_turn = false
+WHERE in_turn AND id IN (SELECT thread_id FROM runs WHERE core = 1 AND state IN ('queued', 'starting', 'running', 'handing_off'));
+UPDATE runs SET state = 'finished', ended_at = now()
+WHERE core = 1 AND state IN ('queued', 'starting', 'running', 'handing_off');
+```
+
+Then `agents.db*`, `boxes/` and `desks/` are deleted from the state folder of every daemon, which ends the agents that are
+still at work there, and the older programs are started. Their journals stay in the records. The release after that is on the
+new core again only when `UPDATE projects SET core = 1` is run by hand.
