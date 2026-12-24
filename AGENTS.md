@@ -8,7 +8,7 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | Folder | What | Tool |
 | --- | --- | --- |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
-| `design/` | `tokens.json`, `components.json`, `icons.json`, `avatars.json`; `boards/` (reference) | Style Dictionary |
+| `design/` | What every app shares of the design: `tokens.json`, `components.json`, `avatars.json`, `icons.json` | Style Dictionary |
 | `broker/` | Go module: the broker (`cmd/broker`) and the media process (`cmd/media`, `pkg/media`, imports only `shared/`); wiring in `internal/server`, the edge in `internal/gateway`, background passes in `internal/worker`, control-side features in `pkg/` | go |
 | `project/` | Go module: the project side (threads, chat, inbox, schedules, memory, files), run by the broker and by the daemon that hosts a project | go |
 | `shared/` | Go module: what every Go module uses: wire types (`gen/`), `db` (migrations, queries), `eventlog`, `computers`, `seam`, `media`, `common` | go, sqlc, goose |

@@ -14,7 +14,6 @@ while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
     *.md) ;;
-    design/boards/*) ;;
     proto/*|design/*|mise.toml) add $all ;;
     .github/actions/*|tools/affected/tools-key.sh) add $all ;;
     .github/workflows/ci.yml) add $linux ;;

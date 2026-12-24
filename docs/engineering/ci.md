@@ -80,7 +80,7 @@ and `ci.yml`'s jobs run by them. The first row a path matches decides:
 
 | Changed path | Lanes |
 | --- | --- |
-| A page (`*.md` anywhere), `design/boards/` | none |
+| A page (`*.md` anywhere) | none |
 | `proto/`, `design/`, `mise.toml` | all |
 | `.github/actions/`, `tools/affected/tools-key.sh` | all (every job sets up its tools with them) |
 | `.github/workflows/ci.yml` | all but apple |

@@ -231,13 +231,8 @@ test("every folder the root may hold is accepted", () => {
   passes(fixture(Object.fromEntries(tops.map((t) => [`${t}/keep.md`, "x\n"]))));
 });
 
-test("reference boards and recorded streams are not source", () => {
-  passes(
-    fixture({
-      "design/boards/big.css": lines(900),
-      "proto/testdata/big.proto": `// @generated\n${lines(900)}`,
-    }),
-  );
+test("recorded streams are not source", () => {
+  passes(fixture({ "proto/testdata/big.proto": `// @generated\n${lines(900)}` }));
 });
 
 test("an ignored file is not read, and a deleted tracked file is not missed", () => {

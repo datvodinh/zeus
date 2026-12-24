@@ -47,8 +47,8 @@ own that extend that lint config. An Android app would arrive as `apps/android/`
 - a new top-level folder;
 - a picture, video, font or archive outside the folders in [Media](#media).
 
-Source files are `.go .swift .ts .tsx .mjs .rs .py .css .proto .sh`. Reference boards, fixtures, migrations and
-queries are not counted.
+Source files are `.go .swift .ts .tsx .mjs .rs .py .css .proto .sh`. Recorded streams, migrations and queries are
+not counted.
 
 `tools/structure/baseline.json` lists what was over the limits when the rules arrived (2026-11-28). An entry may
 shrink or go, never grow or appear: a file on the list fails the check when it gets longer, so new code goes into a
@@ -301,7 +301,7 @@ The repo stays light: it holds no design pictures, screenshots, exported diagram
 version of a binary file for good, so one screenshot pass costs megabytes that never go away.
 
 - A diagram is a `mermaid` block in its Markdown page. GitHub draws it.
-- A design or a board is HTML, React or CSS (`design/boards`), never an exported picture of one.
+- A design is reviewed outside the repo; what the apps share of it is data in `design/`.
 - Screenshots and review pictures from test runs are run output: they go to the run's artifact or the project files,
   not into a commit.
 - A picture, video, font or archive is committed only where an app ships it or the README shows it:

@@ -15,8 +15,8 @@ The repo's own checks and generators, in Node and shell, one pnpm project (`pack
 | `runner/`         | The self-hosted runners' pre-job hook that refuses forks' pull requests, and its installer     |
 | `release/`        | The changelog and the version (`changelog.mjs`), the stack's images (`images.sh`), their tests |
 | `stack/`          | Tests of the broker stack's scripts (`deploy/scripts`, `deploy/backup`), with stand-ins        |
-| `gen-components/` | Component contracts from `design/components.json`                                              |
-| `gen-icons/`      | Project icon maps from `design/icons.json`                                                     |
+| `gen-components/` | The names of the shared parts from `design/components.json`                                    |
+| `gen-icons/`      | Hats, colors, items and places from `design/avatars.json`, old icons from `icons.json`         |
 | `testkit/`        | A throwaway git repo for each test of the scripts above                                        |
 
 ```sh

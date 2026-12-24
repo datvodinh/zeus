@@ -1,11 +1,6 @@
 #!/usr/bin/env node
-// Color checks (design system v3.1, Tokens and component 57). Run by tools/lint/lint.sh, lane `colors`.
-//
-// 1. Tokens: every name in native.color has a light value in native.light, and the pairs keep the contrast the spec
-//    asks for, in dark and in light: text at least 12 to 1 and text-2 at least 4.5 to 1 on bg, bg-2 and bg-3; every
-//    accent at least 5 to 1 against the page, and its label at least 5.7 to 1 on it.
-// 2. No color is written outside the theme: Swift reads Theme, CSS and TSX read a variable. A color written in a
-//    screen would be wrong in one of the two modes.
+// The colors lane of tools/lint/lint.sh: the tokens keep their contrast in both modes, and no color is written
+// outside the theme (docs/product/design/design_system/02_colors_and_typography.md, Checks).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -49,12 +44,9 @@ for (const [mode, group] of [
   ["light", native.light],
 ]) {
   const v = (k) => group[k].$value;
-  for (const ground of ["bg", "bg-2", "bg-3", "phone-bg", "phone-bg-2", "phone-bg-3"].filter(
-    (g) => group[g],
-  )) {
+  for (const ground of ["bg", "bg-2", "bg-3"]) {
     need(`${mode} text on ${ground}`, v("text"), v(ground), 12);
     need(`${mode} text-2 on ${ground}`, v("text-2"), v(ground), 4.5);
-    // Light mode keeps even its quietest text readable (WCAG AA): the grounds are bright, so gray text washes out fast.
     if (mode === "light") need(`${mode} text-3 on ${ground}`, v("text-3"), v(ground), 4.5);
   }
   for (const choice of ["default", "mint", "sage", "rose", "sand"]) {
@@ -64,7 +56,6 @@ for (const [mode, group] of [
       continue;
     }
     need(`${mode} accent ${choice} on the page`, fill, v("bg"), 5);
-    if (group["phone-bg"]) need(`${mode} accent ${choice} on the phone's page`, fill, v("phone-bg"), 5);
     // The spec says 5.7 to 1 to one decimal: 5.65 and up rounds to it.
     need(`${mode} label on accent ${choice}`, native.accent[`on-${mode}`].$value, fill, 5.65);
   }

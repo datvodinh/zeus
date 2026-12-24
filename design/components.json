@@ -1,456 +1,339 @@
 {
- "version": "0.3",
- "source": "design system v1.8 (artifact PQSBReSyxTaYBCcLEXyL5d)",
- "rules": [
-  "Cards only for visual items (live screens, previews); lists for uniform items (Inbox, Agents, Credentials, Settings)",
-  "No helper or description text in app screens",
-  "Icons only on tabs, toolbar buttons, disclosure chevrons and status marks",
-  "Machine and harness names only in thread Details and Settings (contract v1.2)",
-  "Navigation, sheets, tab bar, sidebar and toolbars stay platform-native"
- ],
- "components": {
-  "Section": {
-   "props": {
-    "header": "string?",
-    "children": "Cell[]"
-   }
+  "version": "1.0",
+  "source": "docs/product/design",
+  "rules": [
+    "One main button on a page, a sheet or a question; it is the only one in the accent",
+    "Words, not icons: a row, a button and a menu item have no icon beside their label",
+    "A surface is told apart by its gray, never by a border",
+    "No text that explains a control",
+    "What runs is told by Mochi and by words; nothing spins",
+    "A machine or an agent is named in Details, Machines and Settings, not in a conversation"
+  ],
+  "components": {
+    "Rows": {
+      "swift": "Rows, Head, Note",
+      "web": "Rows",
+      "props": { "head": "string?", "note": "string?", "children": "Cell[]" },
+      "note": "One card on a phone and a page, its hairlines from the text on; in the Mac's Settings window the same rows draw as a form."
+    },
+    "Cell": {
+      "swift": "Cell",
+      "web": "Row",
+      "props": { "label": "string", "sub": "string?", "wrong": "string?", "value": "string?", "mono": "bool", "danger": "bool", "on": "bool", "disabled": "bool", "action": "() => void ?" },
+      "states": ["rest", "hover", "pressed", "on", "going", "refused", "disabled"],
+      "note": "wrong is red and takes the place of sub."
+    },
+    "ToggleCell": {
+      "swift": "ToggleCell",
+      "web": "Row with Toggle",
+      "props": { "label": "string", "sub": "string?", "wrong": "string?", "on": "bool" },
+      "states": ["on", "off", "going", "refused", "disabled"]
+    },
+    "PickCell": {
+      "swift": "PickCell",
+      "web": "Row with a menu",
+      "props": { "label": "string", "options": "{value,label}[]", "value": "string", "sub": "string?", "wrong": "string?", "off": "value[]?" },
+      "states": ["rest", "open", "going", "refused"],
+      "note": "A choice opens at its value as a menu with a tick."
+    },
+    "TickCell": {
+      "swift": "TickCell",
+      "web": "PickRow",
+      "props": { "label": "string", "sub": "string?", "on": "bool" },
+      "states": ["on", "off"]
+    },
+    "AccessCell": {
+      "swift": "AccessCell",
+      "web": "AccessCell",
+      "props": { "label": "string", "access": "always|once|ask", "sub": "string?", "fixed": "bool?" },
+      "states": ["rest", "open", "disabled"],
+      "note": "Whether a project may use a machine: Always, This thread, Ask. This thread shows only while it is the value and can't be picked."
+    },
+    "InputRow": {
+      "swift": "InputRow",
+      "web": "InputRow",
+      "props": { "label": "string", "value": "string", "placeholder": "string?", "mono": "bool" },
+      "states": ["rest", "focus", "refused"]
+    },
+    "WordRows": {
+      "swift": "WordRows",
+      "web": "WordRows",
+      "props": { "words": "string[]", "add": "string" },
+      "states": ["rest", "adding"],
+      "note": "A list of words you add to and take from: domains, commands, folders."
+    },
+    "TimeCell": {
+      "swift": "TimeCell, DateCell",
+      "web": "TimeRow",
+      "props": { "label": "string", "value": "time" },
+      "states": ["rest", "open"],
+      "note": "Written as the device writes a time."
+    },
+    "Meter": {
+      "swift": "Meter, MeterLine",
+      "web": "Meter",
+      "props": { "label": "string", "value": "string", "part": "0..1" },
+      "states": ["rest", "full"],
+      "note": "An agent's limit for this session or this week."
+    },
+    "Button": {
+      "swift": "Capsules: .main, .quiet, .bare, .danger",
+      "web": "Button",
+      "props": { "label": "string", "kind": "main|quiet|bare|danger", "wide": "bool", "small": "bool" },
+      "states": ["rest", "hover", "pressed", "going", "said", "disabled"],
+      "note": "Words only. After its request it says what happened."
+    },
+    "RoundButton": {
+      "swift": "RoundButton",
+      "web": "IconButton",
+      "props": { "icon": "string", "label": "string", "glass": "bool" },
+      "states": ["rest", "hover", "pressed", "on", "disabled"]
+    },
+    "Toggle": {
+      "swift": "Switch, AppToggleStyle",
+      "web": "Toggle",
+      "props": { "on": "bool", "label": "string" },
+      "states": ["on", "off", "disabled"]
+    },
+    "Segments": {
+      "swift": "Segments, SegmentBar",
+      "web": "Segmented",
+      "props": { "options": "{value,label}[]", "value": "string", "place": "bar|low|sheet|tabs|pane" },
+      "states": ["rest", "pressed"],
+      "note": "The lens travels to the segment that is pressed."
+    },
+    "Field": {
+      "swift": ".field()",
+      "web": ".field",
+      "props": { "placeholder": "string", "value": "string" },
+      "states": ["rest", "focus", "refused"]
+    },
+    "SearchField": {
+      "swift": "SearchField",
+      "web": "SearchField",
+      "props": { "value": "string" },
+      "states": ["rest", "focus", "full"]
+    },
+    "Badge": {
+      "swift": "Badge",
+      "web": "Badge",
+      "props": { "count": "int" },
+      "note": "In the accent, only for what waits in the Inbox."
+    },
+    "CommandBox": {
+      "swift": "CommandBox",
+      "web": "Command",
+      "props": { "text": "string", "copy": "bool" },
+      "states": ["rest", "copied"]
+    },
+    "Page": {
+      "swift": "Page, .bar(BarName(...))",
+      "web": "Page, PageTitle",
+      "props": { "title": "string", "sub": "string?", "ends": "RoundButton[]", "segments": "Segments?" },
+      "states": ["rest", "scrolled", "connecting"],
+      "note": "The content runs under the bars; the title is glass once something lies under it."
+    },
+    "Sheet": {
+      "swift": "SheetPage",
+      "web": "Sheet",
+      "props": { "title": "string", "back": "() => void ?", "foot": "Button[]", "closes": "bool" },
+      "states": ["rest", "going", "refused"]
+    },
+    "Confirm": {
+      "swift": "ConfirmSheet",
+      "web": "Confirm",
+      "props": { "ask": "string", "act": "string" },
+      "states": ["rest", "going"]
+    },
+    "PasskeySheet": {
+      "swift": "PasskeySheet",
+      "web": "PasskeySheet",
+      "props": { "title": "string", "question": "string" },
+      "states": ["rest", "going", "refused"],
+      "note": "Its button is Continue with Passkey."
+    },
+    "Popover": {
+      "swift": "The system's",
+      "web": "Popover",
+      "props": { "from": "element", "width": "int?" }
+    },
+    "Menu": {
+      "swift": "The system's, MoreMenu, MenuTick",
+      "web": "ContextMenu, MoreMenu",
+      "props": { "items": "{label,on?,danger?}[]" },
+      "states": ["open"],
+      "note": "Words, with a tick for what holds. What removes comes last, in red."
+    },
+    "UndoCapsule": {
+      "swift": "UndoCapsule over Later",
+      "web": "Light over lib/later.ts",
+      "props": { "text": "string", "action": "string?" },
+      "states": ["coming", "open", "leaving"],
+      "note": "5 seconds with Undo, 4 without."
+    },
+    "Nothing": {
+      "swift": "Nothing",
+      "web": "Nothing",
+      "props": { "words": "string", "mood": "Mood", "look": "Look?", "button": "Button?" },
+      "states": ["empty", "failed", "offline", "gone"]
+    },
+    "Bone": {
+      "swift": "Bone, RowBones, TileBones, ThreadBones",
+      "web": ".bone",
+      "props": { "width": "int?", "height": "int" },
+      "note": "Gray where the words will be, after 300 ms, without a shimmer."
+    },
+    "Unfold": {
+      "swift": "Unfold, FoldButton",
+      "web": "Unfold",
+      "props": { "open": "bool" },
+      "states": ["open", "closed"],
+      "note": "Opens in place; its first line stays where it is."
+    },
+    "Face": {
+      "swift": "Face",
+      "web": "Face",
+      "props": { "look": "Look", "mood": "Mood?", "item": "string?", "seat": "head|hand|side", "size": "int", "label": "string?" },
+      "states": ["still", "living"],
+      "note": "Mochi. The moods and the tools are in docs/product/design/mascot.md."
+    },
+    "LookPicker": {
+      "swift": "LookPicker, LookSheet",
+      "web": "LookPicker, LookSheet",
+      "props": { "look": "Look" },
+      "states": ["rest"],
+      "note": "Hat, color and item of a project."
+    },
+    "ThreadRow": {
+      "swift": "ThreadRow",
+      "web": "ThreadRow",
+      "props": { "title": "string", "line": "string?", "right": "picture|face|time" },
+      "states": ["rest", "hover", "pressed", "on", "working", "waiting", "asking", "failed", "paused"]
+    },
+    "AgentRow": {
+      "swift": "AgentRow, AgentMark",
+      "web": "AgentRow, AgentMark",
+      "props": { "harness": "string", "line": "string?" },
+      "states": ["rest", "signIn"]
+    },
+    "MessageBox": {
+      "swift": "MessageBox in Dock",
+      "web": "Composer in Dock",
+      "props": { "placeholder": "string", "plus": "Menu?", "model": "ModelPill?", "tray": "Tray?", "quote": "string?" },
+      "states": ["rest", "focus", "full", "sending", "listening", "offline"],
+      "note": "It becomes the question when one is asked."
+    },
+    "AnswerField": {
+      "swift": "AnswerField",
+      "web": "AnswerField",
+      "props": { "placeholder": "string", "text": "string" },
+      "states": ["rest", "focus", "sending"]
+    },
+    "Tray": {
+      "swift": "Tray",
+      "web": "Tray",
+      "props": { "items": "{name,picture?,part}[]" },
+      "states": ["uploading", "up", "failed"]
+    },
+    "ModelPill": {
+      "swift": "ModelPill, ModelSheet",
+      "web": "ModelPopup, ModelChoice",
+      "props": { "agent": "string", "model": "string", "effort": "string?" },
+      "states": ["rest", "open"]
+    },
+    "YouMessage": {
+      "swift": "Mine, MineBubble",
+      "web": "Mine, YouMessage",
+      "props": { "text": "string", "quote": "string?", "files": "File[]" },
+      "states": ["sent", "waiting", "failed", "edited"]
+    },
+    "Says": {
+      "swift": "Says, SaysCard",
+      "web": "Says",
+      "props": { "text": "markdown", "plain": "bool" },
+      "states": ["running", "done"],
+      "note": "A card in the chat, plain words in a thread."
+    },
+    "Brief": {
+      "swift": "Brief, FoldLine",
+      "web": "Brief, Folded",
+      "props": { "text": "string" },
+      "states": ["folded", "open"]
+    },
+    "Relay": {
+      "swift": "Relay",
+      "web": "Relay",
+      "props": { "thread": "string", "title": "string", "text": "string" },
+      "states": ["folded", "open"],
+      "note": "The quiet line Told <thread>."
+    },
+    "Steps": {
+      "swift": "Steps, StepRow, StepBody",
+      "web": "Steps, StepRow, StepBody",
+      "props": { "entries": "Step[]" },
+      "states": ["running", "folded", "open"],
+      "note": "One line that says what happened."
+    },
+    "Made": {
+      "swift": "Made, FileCard, ArtifactCard",
+      "web": "Made, FileCard, ArtifactCard",
+      "props": { "files": "File[]", "artifacts": "Artifact[]" },
+      "states": ["loading", "rest", "gone"]
+    },
+    "Tail": {
+      "swift": "Tail",
+      "web": "Tail",
+      "props": { "look": "Look", "mood": "Mood", "words": "string?" },
+      "states": ["rest", "working", "waiting", "limited", "failed", "offline"],
+      "note": "The line at the end of a conversation; its height never changes."
+    },
+    "Reactions": {
+      "swift": "Reactions, MarkLine",
+      "web": "Reactions, MarkLine",
+      "props": { "marks": "{emoji,mine}[]" },
+      "states": ["rest", "mine"]
+    },
+    "QuietLine": {
+      "swift": "QuietLine",
+      "web": "QuietLine",
+      "props": { "text": "string" },
+      "note": "A line in the middle: a move, a new day, how a thread started."
+    },
+    "Question": {
+      "swift": "Ask, AskOr",
+      "web": "Ask, AskOr, BoxOr",
+      "props": { "from": "string", "ask": "string", "command": "string?", "facts": "{label,value}[]?", "options": "string[]?", "text": "bool" },
+      "states": ["open", "sending", "folded", "passkey", "closed"],
+      "note": "Don't Allow stands left of Allow; choices are rows of one press. It grows out of the message box."
+    },
+    "Answered": {
+      "swift": "Answered",
+      "web": "Answered",
+      "props": { "answer": "string" },
+      "states": ["undo", "sent"],
+      "note": "The answer as one line, with Undo for five seconds."
+    },
+    "PairCard": {
+      "swift": "PairCode, PairProgress, Approve",
+      "web": "PairWaiting, PairProgress, PairFailed, ApproveGroups",
+      "props": { "code": "string", "machine": "string?" },
+      "states": ["waiting", "found", "setting up", "ready", "failed"]
+    },
+    "LiveScreen": {
+      "swift": "ScreenView",
+      "web": "LiveScreen",
+      "props": { "picture": "frame", "driving": "bool" },
+      "states": ["live", "still", "driving", "off"],
+      "note": "Nothing lies on the picture but the pointer."
+    }
   },
-  "Cell": {
-   "props": {
-    "title": "string",
-    "subtitle": "string?",
-    "value": "string?",
-    "accessory": "chevron|toggle|radio|none",
-    "mono": "bool",
-    "destructive": "bool",
-    "href": "route?"
-   },
-   "states": [
-    "default",
-    "pressed",
-    "disabled"
-   ]
-  },
-  "AccessCell": {
-   "props": {
-    "label": "string",
-    "sub": "string?",
-    "access": "always|once|ask",
-    "fixed": "string?"
-   },
-   "states": [
-    "default",
-    "disabled"
-   ],
-   "notes": "design system 72: a Cell whose value is a menu of Always, This thread and Ask: whether a project may use a machine. This thread is shown only while it is the value and cannot be picked. With fixed, the row is plain words (the coordinator's own computer)"
-  },
-  "InboxRow": {
-   "props": {
-    "avatar": "project|machine",
-    "project": "string",
-    "ask": "string",
-    "from": "string",
-    "fromMono": "bool",
-    "age": "string",
-    "selected": "bool"
-   },
-   "states": [
-    "default",
-    "pressed",
-    "selected",
-    "removed"
-   ],
-   "size": {
-    "avatar": 44,
-    "padding": 12
-   },
-   "notes": "design system 65: a mail-list row for everything that waits for you (question, confirmation, step, message from a thread, sign-in); no buttons, a tap opens InboxItem"
-  },
-  "SwipeDelete": {
-   "props": {
-    "label": "string"
-   },
-   "states": [
-    "rest",
-    "open"
-   ],
-   "notes": "design system 64: an Inbox row swiped left shows Delete on danger; a full swipe, Delete, the Mac's right-click Delete, the web's hover trash or the item page's Delete closes the row and the toast offers Undo for 5 s (\"3 Deleted\" for several), then the app sends the delete. Sign-ins have none"
-  },
-  "CodeBlock": {
-   "props": {
-    "lines": "string[]",
-    "emphasis": "string?"
-   }
-  },
-  "ThreadCard": {
-   "props": {
-    "title": "string",
-    "state": "working|needs_you|review_ready|done|failed|paused",
-    "latest": "string",
-    "screen": "LiveScreen?"
-   }
-  },
-  "MachineCard": {
-   "props": {
-    "name": "string",
-    "state": "work|idle|off",
-    "screen": "LiveScreen?"
-   }
-  },
-  "LibraryTile": {
-   "props": {
-    "name": "string",
-    "kind": "file|pr|screenshot|link",
-    "thread": "string",
-    "preview": "image?"
-   }
-  },
-  "CoordinatorMessage": {
-   "props": {
-    "time": "string",
-    "text": "string",
-    "children": "(ThreadChip|ApprovalPointer)[]"
-   }
-  },
-  "ChecklistPin": {
-   "props": {
-    "steps": "{text,state:done|now|todo}[]",
-    "rested": "boolean?"
-   }
-  },
-  "Composer": {
-   "props": {
-    "placeholder": "string",
-    "draft": "string?"
-   }
-  },
-  "LiveScreen": {
-   "props": {
-    "live": "bool",
-    "caption": "string?",
-    "driving": "bool"
-   },
-   "actions": [
-    "takeOver",
-    "handBack",
-    "pause"
-   ]
-  },
-  "StatusMark": {
-   "props": {
-    "kind": "spinner|live|dot|check"
-   }
-  },
-  "Button": {
-   "props": {
-    "label": "string",
-    "variant": "primary|secondary|destructive",
-    "size": "regular|large"
-   }
-  },
-  "Pill": {
-   "props": {
-    "label": "string",
-    "inverted": "bool"
-   }
-  },
-  "Segmented": {
-   "props": {
-    "options": "string[]",
-    "selected": "int"
-   }
-  },
-  "Toggle": {
-   "props": {
-    "on": "bool"
-   }
-  },
-  "Radio": {
-   "props": {
-    "on": "bool"
-   }
-  },
-  "Sheet": {
-   "props": {
-    "detent": "partial|large",
-    "grabber": "bool",
-    "title": "string"
-   }
-  },
-  "StepDots": {
-   "props": {
-    "count": "int",
-    "current": "int"
-   }
-  },
-  "LeaseBar": {
-   "props": {
-    "remaining": "0..1",
-    "label": "string"
-   }
-  },
-  "Toast": {
-   "props": {
-    "text": "string",
-    "action": "string?"
-   },
-   "notes": "bottom, never over titles"
-  },
-  "LargeTitle": {
-   "props": {
-    "text": "string"
-   }
-  },
-  "GlassButton": {
-   "props": {
-    "icon": "string",
-    "prominent": "bool"
-   }
-  },
-  "GlassCapsule": {
-   "props": {
-    "icons": "string[]"
-   }
-  },
-  "ScheduleRow": {
-   "props": {
-    "name": "string",
-    "nextRun": "string",
-    "lastResult": "string",
-    "on": "bool"
-   }
-  },
-  "ScheduleDetail": {
-   "props": {
-    "name": "string",
-    "trigger": "string",
-    "action": "{kind:agent|script,goal?,script?,timeout}",
-    "where": "string",
-    "grant": "{secrets[],network[],commands[]}",
-    "policy": "{notify,overlap,retries}",
-    "runs": "RunRow[]"
-   },
-   "actions": [
-    "runNow",
-    "pause",
-    "delete"
-   ]
-  },
-  "RunRow": {
-   "props": {
-    "time": "string",
-    "result": "string",
-    "href": "route"
-   }
-  },
-  "RunLog": {
-   "props": {
-    "title": "string",
-    "status": "string",
-    "lines": "string[]"
-   },
-   "actions": [
-    "runAgain"
-   ]
-  },
-  "Presence": {
-   "props": {
-    "mode": "think|tool|send|wait|ask|offline",
-    "label": "string?"
-   },
-   "notes": "design system 63: three dots in a capsule at the end of a running turn; words only when they add something; ask takes the accent; nothing spins"
-  },
-  "QuietLine": {
-   "props": {
-    "text": "string"
-   },
-   "notes": "centered l2 line: moves, host switches, API key fallback"
-  },
-  "ProjectRow": {
-   "props": {
-    "name": "string",
-    "avatar": "ProjectAvatar",
-    "time": "string",
-    "preview": "string",
-    "previewFrom": "user|coordinator|thread",
-    "threadTitle": "string",
-    "count": "CountBadge",
-    "working": "bool",
-    "muted": "bool",
-    "pinned": "bool"
-   },
-   "states": [
-    "default",
-    "question",
-    "unread",
-    "working",
-    "muted",
-    "skeleton"
-   ],
-   "size": {
-    "height": 88,
-    "avatar": 60,
-    "gap": 14,
-    "previewLines": 2
-   }
-  },
-  "ProjectAvatar": {
-   "props": {
-    "look": "ProjectLook",
-    "tone": "1|2|3",
-    "size": "30|44|60|72|96"
-   },
-   "note": "Mochi bust on a tone circle; static"
-  },
-  "CountBadge": {
-   "props": {
-    "count": "int",
-    "kind": "question|unread"
-   },
-   "size": {
-    "slot": [
-     30,
-     24
-    ],
-    "circle": 24
-   },
-   "note": "question = needsYou fill, ink digits; unread = raised2 fill"
-  },
-  "ThreadIcon": {
-   "props": {
-    "live": "bool"
-   },
-   "size": {
-    "pill": 20,
-    "label": 16
-   },
-   "note": "the message icon alone, in the text's color, wherever a thread is named; pulses while a turn runs"
-  },
-  "ThreadTag": {
-   "props": {
-    "title": "string",
-    "look": "working|needs|done|failed|idle"
-   },
-   "size": {
-    "height": 26,
-    "icon": 20
-   },
-   "note": "a thread named in a sentence: a white pill with a hairline that never breaks across lines"
-  },
-  "ThreadPill": {
-   "props": {
-    "title": "string",
-    "look": "working|needs|done|failed|idle",
-    "words": "string"
-   },
-   "size": {
-    "height": 44,
-    "icon": 20
-   },
-   "note": "a thread the coordinator started or moved, as a row in the chat: icon, name, the state in words, chevron"
-  },
-  "ThreadLabel": {
-   "props": {
-    "title": "string",
-    "meta": "string",
-    "look": "working|needs|done|failed|idle",
-    "asking": "bool"
-   },
-   "size": {
-    "height": 18,
-    "icon": 16
-   },
-   "note": "on top of a thread's bubble in the chat, and over the question it asks"
-  },
-  "QuestionPanel": {
-   "props": {
-    "items": "QuestionItem[]",
-    "allowText": "bool",
-    "from": "agent|coordinator|policy",
-    "command": "string?",
-    "state": "open|held|answered|closed",
-    "variant": "card|page",
-    "machines": "QuestionMachine[]?"
-   },
-   "states": [
-    "open",
-    "answering",
-    "held",
-    "folded",
-    "peek",
-    "confirmation"
-   ],
-   "size": {
-    "radius": 22,
-    "padding": 8,
-    "row": 56,
-    "footer": 52
-   },
-   "note": "design system 71: same panel in the chat and the thread (card); on the Inbox item page without its card (page). Answered, closed or held, it folds to one line: the question in small and the answer under it, with Undo for 5 s and then a chevron; a tap shows the options again, read only (peek)"
-  },
-  "MachineAsk": {
-   "props": {
-    "machine": "string",
-    "system": "string",
-    "online": "bool",
-    "step": "string?"
-   },
-   "states": [
-    "open",
-    "held",
-    "folded",
-    "peek"
-   ],
-   "size": {
-    "glyph": 44
-   },
-   "notes": "design system 72: a project asks to use a machine. The QuestionPanel with the machine on top (glyph on a circle, name, system and Online or Offline) and three fixed answers, Allow Once, Always Allow and Don't Allow; no accent row, no own words. Always Allow takes Face ID, Touch ID or a passkey. Several machines are answered one at a time"
-  },
-  "FileChip": {
-   "props": {
-    "name": "string"
-   },
-   "size": {
-    "height": 40,
-    "radius": 14
-   }
-  },
-  "JumpCapsule": {
-   "props": {
-    "title": "string"
-   },
-   "size": {
-    "height": 40
-   },
-   "note": "needsYou fill; a question off screen"
-  },
-  "StatusLine": {
-   "props": {
-    "working": "int",
-    "needsYou": "int"
-   },
-   "size": {
-    "height": 24
-   },
-   "note": "under the chat title, always reserved"
-  },
-  "InboxItem": {
-   "props": {
-    "kind": "question|machine|step|message|signIn"
-   },
-   "states": [
-    "open",
-    "answered",
-    "decided"
-   ],
-   "notes": "design system 65: the page an Inbox row opens: bar with Delete, head (avatar 36, project, thread), the ask at 28, then the question's options, a machine ask's facts with Allow Once, Always Allow and Don't Allow (design system 72), the step's command with Deny and Approve, the message with Allow, or the sign-in code with Open"
-  }
- },
- "platformNative": [
-  "TabBar (iOS: Projects, Inbox, Library, search)",
-  "Sidebar (Mac)",
-  "Toolbar",
-  "NavigationStack/Split view",
-  "Sheet presentation"
- ]
+  "platformNative": [
+    "Tab bar",
+    "Sidebar, toolbar, inspector and the Settings window",
+    "Navigation",
+    "Sheets and alerts",
+    "Menus, context menus and the menu bar",
+    "Popovers",
+    "Sharing and the file picker"
+  ]
 }
