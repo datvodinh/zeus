@@ -4,7 +4,6 @@ import SwiftUI
 
 struct Brief: View {
     @Environment(\.reading) private var given
-    @Environment(\.unfolds) private var unfolds
     let text: String
     var mine = false
     var id = "coordinator-note"

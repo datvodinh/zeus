@@ -79,7 +79,7 @@ struct FeedScroll<Content: View>: View {
                 }
             )
             .environment(\.foundRow, marked)
-            .environment(\.unfolds, hold)
+            .environment(\.unfolds, unfolds)
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if far {
@@ -106,11 +106,15 @@ struct FeedScroll<Content: View>: View {
         .modifier(TouchClosesKeyboard())
     }
 
-    private func hold() {
-        unfolding += 1
-        Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            unfolding -= 1
+    private func unfolds(_ on: Bool) {
+        touched = true
+        if on {
+            unfolding += 1
+        } else {
+            Task {
+                try? await Task.sleep(for: .milliseconds(120))
+                unfolding -= 1
+            }
         }
     }
 

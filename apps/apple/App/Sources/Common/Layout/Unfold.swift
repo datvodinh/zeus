@@ -2,7 +2,7 @@ import DesignSystem
 import SwiftUI
 
 extension EnvironmentValues {
-    @Entry var unfolds: @MainActor () -> Void = {}
+    @Entry var unfolds: @MainActor (Bool) -> Void = { _ in }
 }
 
 private struct Upright: Shape {
@@ -36,8 +36,15 @@ struct FoldButton<Label: View>: View {
 
     var body: some View {
         Button {
-            unfolds()
-            Task { withAnimation(.settle) { open.toggle() } }
+            unfolds(true)
+            Task {
+                try? await Task.sleep(for: .milliseconds(20))
+                withAnimation(.settle, completionCriteria: .removed) {
+                    open.toggle()
+                } completion: {
+                    unfolds(false)
+                }
+            }
         } label: {
             label
         }
