@@ -18,6 +18,9 @@ public enum Route: Hashable, Codable, Sendable {
     case agenda
     case machines
     case machine(String)
+    case machineAgents(String)
+    case machineProjects(String)
+    case machineDetails(String)
     case desktop(String)
     case agents
     case harness(String)
@@ -41,7 +44,7 @@ extension Route {
 
     public var part: MachinesPart? {
         switch self {
-        case .machines, .machine: .machines
+        case .machines, .machine, .machineAgents, .machineProjects, .machineDetails: .machines
         case .agents, .harness: .agents
         case .credentials, .credential: .connections
         default: nil

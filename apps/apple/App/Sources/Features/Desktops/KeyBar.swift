@@ -1,124 +1,89 @@
-import ClientKit
-import CoreFFI
-import DesignSystem
-import SwiftUI
+#if os(iOS)
+    import AppRules
+    import DesignSystem
+    import SwiftUI
 
-/// The keys an iPhone keyboard lacks: esc, tab, modifiers (tap holds one for the next key, double tap locks it), arrows
-/// and Paste pinned on the right. The row scrolls sideways from the page's 16 inset, starting at esc, and like the
-/// control bar keeps its size at every Text size. Typing goes to the desktop through a hidden field.
-struct KeyBar: View {
-    static let order = ["ctrl", "option", "cmd", "shift"]
-    static func glyph(_ m: String) -> String { ["ctrl": "\u{2303}", "option": "\u{2325}", "cmd": "\u{2318}", "shift": "\u{21E7}"][m] ?? m }
+    struct KeyBar: View {
+        private static let arrows = [("\u{2190}", "left"), ("\u{2191}", "up"), ("\u{2193}", "down"), ("\u{2192}", "right")]
 
-    @Binding var held: Set<String>
-    @Binding var locked: Set<String>
-    let send: (ScreenInputEvent) -> Void
-    @FocusState private var typing: Bool
-    @State private var typed = ""
+        @Binding var keys: HeldKeys
+        let send: (ScreenInputEvent) -> Void
+        @State private var typed = TypedKeys()
+        @State private var last: (name: String, at: Date)?
+        @FocusState private var typing: Bool
 
-    var body: some View {
-        HStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    key("esc") { send(ScreenInputEvent(action: "key", text: "esc")) }
-                    key("tab") { send(ScreenInputEvent(action: "key", text: "tab")) }
-                    mod("ctrl", "ctrl")
-                    mod("option", "\u{2325}")
-                    mod("cmd", "\u{2318}")
-                    key("\u{2190}") { send(ScreenInputEvent(action: "key", text: "left")) }
-                    key("\u{2191}") { send(ScreenInputEvent(action: "key", text: "up")) }
-                    key("\u{2193}") { send(ScreenInputEvent(action: "key", text: "down")) }
-                    key("\u{2192}") { send(ScreenInputEvent(action: "key", text: "right")) }
+        var body: some View {
+            ScrollView(.horizontal) {
+                HStack(spacing: 4) {
+                    key("esc", "esc")
+                    key("tab", "tab")
+                    hold("ctrl", "ctrl")
+                    hold("option", "\u{2325}")
+                    hold("cmd", "\u{2318}")
+                    ForEach(Self.arrows, id: \.1) { key($0.0, $0.1) }
+                    cap("Paste", id: "key-paste") { if let paste = ScreenInputEvent.paste { send(paste) } }
                 }
-                .padding(.leading, 16)
+                .padding(.horizontal, 5)
             }
-            key("Paste") {
-                #if os(iOS)
-                    if let s = UIPasteboard.general.string, !s.isEmpty { send(ScreenInputEvent(action: "paste", text: s)) }
-                #endif
-            }
-            .accessibilityIdentifier("key-paste")
-            .padding(.trailing, 16)
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .frame(height: 48)
+            .clipShape(.capsule)
+            .glassEffect(.regular, in: .capsule)
+            .frame(maxWidth: 480)
+            .background { field }
+            .onAppear { typing = true }
+            .region("key-bar")
         }
-        .background {
-            TypingField(text: $typed, focused: $typing, send: send)
-                .frame(width: 1, height: 1)
-                .opacity(0.01)
-        }
-        .onAppear { typing = true }
-        .region("key-bar")
-    }
 
-    private func key(_ label: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(.system(size: 16, weight: .medium))
-                .frame(minWidth: 40, minHeight: 40)
-                .padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.bg3))
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Theme.text)
-        .accessibilityIdentifier("key-\(label)")
-    }
-
-    private func mod(_ name: String, _ label: String) -> some View {
-        let on = held.contains(name) || locked.contains(name)
-        return Text(label)
-            .font(.system(size: 16, weight: .medium))
-            .frame(minWidth: 40, minHeight: 40)
-            .padding(.horizontal, 6)
-            .foregroundStyle(on ? Theme.bg : Theme.text)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? Theme.text : Theme.bg3))
-            .overlay(alignment: .bottom) {
-                if locked.contains(name) { Circle().fill(Theme.bg).frame(width: 4, height: 4).padding(.bottom, 4) }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture(count: 2) {
-                held.remove(name)
-                locked.insert(name)
-            }
-            .onTapGesture {
-                if locked.contains(name) {
-                    locked.remove(name)
-                } else if held.contains(name) {
-                    held.remove(name)
-                } else {
-                    held.insert(name)
-                }
-            }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(name)
-            .accessibilityIdentifier("key-\(name)")
-    }
-}
-
-/// The hidden field that carries the iPhone keyboard's typing to the desktop: characters, Return and Delete.
-private struct TypingField: View {
-    @Binding var text: String
-    var focused: FocusState<Bool>.Binding
-    let send: (ScreenInputEvent) -> Void
-
-    var body: some View {
-        TextField("", text: $text)
-            .focused(focused)
-            #if os(iOS)
+        private var field: some View {
+            TextField("Keys", text: Binding(get: { typed.text }, set: { typed.change(to: $0).forEach(send) }))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-            #endif
-            .onChange(of: text) { was, now in
-                if now.count > was.count, now.hasPrefix(was) {
-                    send(ScreenInputEvent(action: "type", text: String(now.dropFirst(was.count))))
-                } else if now.count < was.count {
-                    for _ in 0..<(was.count - now.count) { send(ScreenInputEvent(action: "key", text: "backspace")) }
+                .focused($typing)
+                .onSubmit {
+                    send(typed.enter())
+                    typing = true
                 }
-                if now.count > 64 { text = "" }
+                .frame(width: 1, height: 1)
+                .opacity(0.01)
+                .accessibilityIdentifier("screen-keys")
+        }
+
+        private func key(_ label: String, _ name: String) -> some View {
+            cap(label, id: "key-\(name)") { send(ScreenInputEvent(action: "key", text: name)) }
+        }
+
+        private func hold(_ name: String, _ label: String) -> some View {
+            let stays = keys.locked.contains(name)
+            return cap(label, id: "key-\(name)", on: keys.held.contains(name), stays: stays) { press(name) }
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(keys.on.contains(name) ? .isSelected : [])
+        }
+
+        private func cap(_ label: String, id: String, on: Bool = false, stays: Bool = false, _ action: @escaping () -> Void) -> some View {
+            Button(action: action) {
+                Text(label)
+                    .font(.drawn(15, .semibold))
+                    .foregroundStyle(stays ? Theme.onAccent : Theme.text)
+                    .padding(.horizontal, 10)
+                    .frame(minWidth: 38, minHeight: 38)
+                    .background(stays ? Theme.accent : on ? Theme.lens : .clear, in: .capsule)
+                    .contentShape(Capsule())
             }
-            .onSubmit {
-                send(ScreenInputEvent(action: "key", text: "enter"))
-                text = ""
-                focused.wrappedValue = true
+            .buttonStyle(.press)
+            .accessibilityIdentifier(id)
+        }
+
+        private func press(_ name: String) {
+            let now = Date()
+            if let last, last.name == name, now.timeIntervalSince(last.at) < 0.35 {
+                keys.lock(name)
+                self.last = nil
+            } else {
+                keys.tap(name)
+                last = (name, now)
             }
-            .accessibilityIdentifier("screen-keys")
+        }
     }
-}
+#endif

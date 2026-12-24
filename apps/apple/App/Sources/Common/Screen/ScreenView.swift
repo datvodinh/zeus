@@ -9,7 +9,6 @@ struct ScreenView: View {
     var frozen = false
     var radius: CGFloat = 0
     var waits = ""
-    var input: ((ScreenInputEvent) -> Void)?
     @State private var frame: ScreenFrame?
     @State private var image: PlatformImage?
 
@@ -30,7 +29,6 @@ struct ScreenView: View {
         }
         .aspectRatio(pixels.width / max(pixels.height, 1), contentMode: .fit)
         .pictured(radius)
-        .overlay { if let input { ScreenInputLayer(size: pixels, send: input) } }
         .region("live-screen")
         .task(id: on ? run : "") {
             if let last = client.lastFrame(run) { show(last) }

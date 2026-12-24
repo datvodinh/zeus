@@ -12,6 +12,19 @@ extension AppModel {
             return try await client.send(params)
         }
     }
+
+    @discardableResult
+    func steps(_ params: Params) async -> Bool {
+        do {
+            try await stepped(params)
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            show(error.localizedDescription)
+            return false
+        }
+    }
 }
 
 extension Protocol_V1_ProjectUpdate {

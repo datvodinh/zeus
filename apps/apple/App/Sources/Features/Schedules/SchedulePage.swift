@@ -82,7 +82,7 @@ struct SchedulePage: View {
     }
 
     private func more(_ s: Schedule) -> some View {
-        Menu {
+        MoreMenu(id: "schedule-more") {
             if !s.waits {
                 if s.isPaused {
                     Button("Run Now") { act(s, "run_now") }.accessibilityIdentifier("run-once")
@@ -98,13 +98,7 @@ struct SchedulePage: View {
                 model.remove(s)
             }
             .accessibilityIdentifier("delete")
-        } label: {
-            Image(systemName: "ellipsis")
         }
-        .menuIndicator(.hidden)
-        .menuOrder(.fixed)
-        .accessibilityLabel("More")
-        .accessibilityIdentifier("schedule-more")
     }
 
     private func act(_ s: Schedule, _ action: String) {

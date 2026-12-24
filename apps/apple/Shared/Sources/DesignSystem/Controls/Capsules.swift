@@ -10,9 +10,11 @@ public struct Capsules: ButtonStyle {
     var kind = Kind.quiet
     var fills = false
     var isSmall = false
+    var isTall = false
 
     public var wide: Capsules { with { $0.fills = true } }
     public var small: Capsules { with { $0.isSmall = true } }
+    public var tall: Capsules { with { $0.isTall = true } }
 
     private func with(_ change: (inout Capsules) -> Void) -> Capsules {
         var copy = self
@@ -43,7 +45,7 @@ public struct Capsules: ButtonStyle {
                 .foregroundStyle(ink)
                 .padding(.horizontal, style.isSmall ? Kit.pick(16, pad: 16, mac: 12) : Kit.pick(22, pad: 22, mac: 16))
                 .frame(minWidth: inRow && !style.isSmall ? 76 : nil, maxWidth: fills ? .infinity : nil)
-                .frame(height: (style.isSmall ? kit.smallButton : kit.button).grown)
+                .frame(height: (style.isSmall ? kit.smallButton : kit.button + (style.isTall ? 4 : 0)).grown)
                 .background(ground(for: style.kind), in: .capsule)
                 .brightness(over && enabled && style.kind != .bare ? 0.05 : 0)
                 .contentShape(Capsule())

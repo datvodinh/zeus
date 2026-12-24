@@ -62,6 +62,9 @@ struct FmtTests {
         #expect(Fmt.when(now - 3 * day, now: now) == Fmt.date(now - 3 * day).formatted(.dateTime.weekday(.abbreviated)))
         #expect(Fmt.midway("Tomorrow 9:05") == "tomorrow 9:05")
         #expect(Fmt.midway("Friday 9:05") == "Friday 9:05")
+        #expect(Fmt.offSince(at(8, 20), now: now) == "Offline since 8:20")
+        #expect(Fmt.offSince(at(8, 20) - day, now: now) == "Offline since yesterday 8:20")
+        #expect(Fmt.offSince(0, now: now) == "Offline")
     }
 
     @Test func names() {

@@ -37,6 +37,7 @@ public final class AppModel {
     /// Why the project list could not load, when nothing was cached.
     public private(set) var projectsError: String?
     public private(set) var settings: AppSettings?
+    @ObservationIgnored private var settingsSent: Task<String?, Never>?
     /// Design-review states from the `-state` launch argument (Debug builds): cold (skeletons stay), slow (every
     /// first load takes `-slow` seconds, 3 by default), offline, error, failing (sends, approvals and new projects refused).
     public let debugState: String
@@ -288,25 +289,44 @@ public final class AppModel {
 
     public func loadSettings() async {
         guard let client else { return }
-        if let s = try? await client.call(.settingsGet(.init()), { if case .settings(let x) = $0 { x } else { nil } }) {
-            settings = s
-            cache?.writeMessage("settings.pb", s)
-        }
+        let shown = settings
+        let got = try? await client.call(.settingsGet(.init())) { if case .settings(let x) = $0 { x } else { nil } }
+        guard let got, settings == shown else { return }
+        settings = got
+        cache?.writeMessage("settings.pb", got)
     }
 
     /// Saves the whole Settings message. A refusal is a toast, or with `refusal` the caller's to show in place.
     @discardableResult
     public func saveSettings(_ s: AppSettings, refusal: Bool = false) async -> String? {
         guard let client else { return nil }
-        do {
-            try await client.send(.settingsSet(s))
-            settings = s
-            cache?.writeMessage("settings.pb", s)
-            return nil
-        } catch {
-            if !refusal { show(error.localizedDescription) }
-            return error.localizedDescription
+        let before = settings
+        let last = settingsSent
+        settings = s
+        let sent = Task { () -> String? in
+            _ = await last?.value
+            do {
+                try await client.send(.settingsSet(s))
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
         }
+        settingsSent = sent
+        let refused = await sent.value
+        guard settings == s else { return refused }
+        if let refused {
+            settings = before
+            if !refusal { show(refused) }
+        }
+        await loadSettings()
+        return refused
+    }
+
+    public func changeSettings(_ change: (inout AppSettings) -> Void) {
+        guard var next = settings else { return }
+        change(&next)
+        Task { await saveSettings(next) }
     }
 
     public func project(_ id: String) -> Project? { projects.first { $0.id == id } }

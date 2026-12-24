@@ -37,9 +37,11 @@ struct AboveHome: ViewModifier {
 }
 
 extension View {
-    func foot(@ViewBuilder _ buttons: () -> some View) -> some View {
+    func foot(_ shown: Bool = true, @ViewBuilder _ buttons: () -> some View) -> some View {
         let buttons = buttons()
-        return safeAreaBar(edge: .bottom, spacing: 0) { FootButtons { buttons } }
+        return safeAreaBar(edge: .bottom, spacing: 0) {
+            if shown { FootButtons { buttons } }
+        }
     }
 
     func lowBar(@ViewBuilder _ bar: () -> some View) -> some View {

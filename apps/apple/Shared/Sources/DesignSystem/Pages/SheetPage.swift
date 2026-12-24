@@ -9,6 +9,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
     private let back: (() -> Void)?
     private let done: String?
     private let closes: Bool
+    private let aside: AnyView?
     private let content: Content
     private let foot: Foot
     @Environment(\.dismiss) private var dismiss
@@ -18,6 +19,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
 
     public init(
         _ title: String, size: Size = .fits, width: CGFloat = 420, back: (() -> Void)? = nil, done: String? = nil, closes: Bool = true,
+        aside: AnyView? = nil,
         @ViewBuilder content: () -> Content, @ViewBuilder foot: () -> Foot = { EmptyView() }
     ) {
         self.title = title
@@ -26,6 +28,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
         self.back = back
         self.done = done
         self.closes = closes
+        self.aside = aside
         self.content = content()
         self.foot = foot()
     }
@@ -109,6 +112,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: size == .tall ? 460 : min(max(high, 1), 560))
             HStack(spacing: 8) {
+                aside
                 Spacer(minLength: 0)
                 if let back {
                     Button("Back", action: back).buttonStyle(.quiet).accessibilityIdentifier("sheet-back")

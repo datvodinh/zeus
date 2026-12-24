@@ -88,7 +88,7 @@ struct FilePage: View {
     }
 
     private func more(_ e: Protocol_V1_FileEntry?, _ v: Int32) -> some View {
-        Menu {
+        MoreMenu(id: "file-more") {
             if !Kit.wide, versions.count > 1 { Menu("Versions") { versionRows(e, v) }.accessibilityIdentifier("file-versions") }
             if !locked {
                 Button("Rename") { renaming = true }.accessibilityIdentifier("file-rename")
@@ -110,12 +110,7 @@ struct FilePage: View {
                     .accessibilityIdentifier("file-delete")
                 }
             }
-        } label: {
-            Image(systemName: "ellipsis")
         }
-        .menuIndicator(.hidden)
-        .accessibilityLabel("More")
-        .accessibilityIdentifier("file-more")
     }
 
     private func share(_ e: Protocol_V1_FileEntry?) -> FileShare? {

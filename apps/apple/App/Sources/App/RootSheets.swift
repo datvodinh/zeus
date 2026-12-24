@@ -17,6 +17,7 @@ struct RootSheets: ViewModifier {
         content
             .modifier(NewProjectOver())
             .sheet(isPresented: $nav.addMachine) { AddMachineSheet() }
+            .sheet(isPresented: $nav.addConnection) { AddConnectionSheet() }
             .sheet(item: $nav.newSchedule) { draft in
                 NewScheduleSheet(project: draft.project) { made in
                     if nav.desk || !draft.project.isEmpty { nav.open(.schedule(made.project, made.id)) }

@@ -124,19 +124,14 @@ private struct OpenItem: View {
     }
 
     private func menu(_ about: InboxItem.About) -> some View {
-        Menu {
+        MoreMenu(id: "item-more") {
             if !about.thread.isEmpty {
                 Button("Open Thread") { nav.open(.thread(about.thread)) }.accessibilityIdentifier("item-thread")
             } else if !about.project.isEmpty {
                 Button("Open Project") { nav.open(.chat(about.project)) }.accessibilityIdentifier("item-project")
             }
             if let remove { Section { Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete") } }
-        } label: {
-            Image(systemName: "ellipsis")
         }
-        .menuIndicator(.hidden)
         .disabled(remove == nil && about.project.isEmpty && about.thread.isEmpty)
-        .accessibilityLabel("More")
-        .accessibilityIdentifier("item-more")
     }
 }

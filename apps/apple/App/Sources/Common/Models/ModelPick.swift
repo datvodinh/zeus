@@ -3,6 +3,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
+typealias ModelInfo = Protocol_V1_ModelInfo
+
 struct ModelPick {
     let harness: String
     let model: String
@@ -40,6 +42,10 @@ final class ModelLists {
         let found = model.isEmpty ? list.first(where: \.isDefault) : list.first { $0.id == model }
         if let found { return found.said }
         return model.isEmpty ? Fmt.harness(harness) : model
+    }
+
+    func choice(_ harness: String, _ model: String) -> String {
+        model.isEmpty ? "Default" : models(harness).first { $0.id == model }?.said ?? model
     }
 }
 

@@ -54,6 +54,8 @@ final class Nav {
     var threadPlan: String?
     var full: FullPage?
     var pip: String?
+    var control: String?
+    var addConnection = false
 
     var found: FoundMessage?
     var target: ThreadTarget?
@@ -166,6 +168,8 @@ final class Nav {
     }
 
     func back() { stacks.back() }
+
+    func leave(_ r: Route) { if current.last == r { back() } }
 
     private func goes(to r: Route) -> Bool {
         switch r {

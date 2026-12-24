@@ -15,7 +15,9 @@ struct ModelChoice: View {
 
     var body: some View {
         VStack(spacing: Kit.now.gap) {
-            Rows { PickCell("Agent", selection: $agent, options: pick.agents.map { ($0, Fmt.harness($0)) }, id: "model-agent") }
+            if pick.agents.count > 1 {
+                Rows { PickCell("Agent", selection: $agent, options: pick.agents.map { ($0, Fmt.harness($0)) }, id: "model-agent") }
+            }
             ModelList(harness: agent, selected: agent == pick.harness ? pick.model : nil) { model in
                 pick.pick(agent, model)
                 dismiss()

@@ -26,12 +26,14 @@ struct CommandBox: View {
                 .accessibilityIdentifier("copy")
             }
         }
-        .padding(.leading, Kit.pick(15, pad: 15, mac: 14))
-        .padding(.trailing, copies ? 10 : Kit.pick(15, pad: 15, mac: 14))
-        .padding(.vertical, Kit.pick(11, pad: 11, mac: 8))
-        .frame(minHeight: tall ? 74 : nil, alignment: .topLeading)
+        .padding(.leading, side)
+        .padding(.trailing, copies ? 10 : side)
+        .padding(.vertical, tall ? Kit.pick(16, pad: 12, mac: 12) : Kit.pick(11, pad: 11, mac: 8))
+        .frame(minHeight: tall ? Kit.pick(74, pad: 62, mac: 62) : nil, alignment: .topLeading)
         .well()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)
     }
+
+    private var side: CGFloat { tall ? Kit.pick(18, pad: 16, mac: 16) : Kit.pick(15, pad: 15, mac: 14) }
 }

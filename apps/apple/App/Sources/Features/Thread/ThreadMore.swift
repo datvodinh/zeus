@@ -15,7 +15,7 @@ struct ThreadMore: View {
         let tv = client.thread(id)
         let state = tv.thread?.state ?? ""
         let runs = state == "working" && tv.thread?.active == true
-        Menu {
+        MoreMenu(id: "thread-more") {
             if state == "paused" {
                 Button("Resume") { act("resume") }.accessibilityIdentifier("resume")
             } else if runs {
@@ -38,13 +38,7 @@ struct ThreadMore: View {
                 Button("Resolve") { act("resolve") }.accessibilityIdentifier("resolve")
             }
             if runs { Button("Stop", role: .destructive) { act("stop") }.accessibilityIdentifier("stop-thread") }
-        } label: {
-            Image(systemName: "ellipsis")
         }
-        .menuIndicator(.hidden)
-        .menuOrder(.fixed)
-        .accessibilityLabel("More")
-        .accessibilityIdentifier("thread-more")
     }
 
     private func act(_ action: String) { Task { await model.act(id, action) } }

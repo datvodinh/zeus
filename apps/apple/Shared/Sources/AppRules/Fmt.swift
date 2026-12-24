@@ -82,6 +82,10 @@ public enum Fmt {
         return "\(names.dropLast().joined(separator: ", ")) and \(last)"
     }
 
+    public static func offSince(_ ms: Int64, now: Int64 = nowMs()) -> String {
+        ms > 0 ? "Offline since \(midway(mark(ms, now: now)))" : "Offline"
+    }
+
     public static func offline(_ names: [String]) -> String { "\(listed(names)) \(names.count == 1 ? "is" : "are") offline" }
 
     public static let harnessNames = [

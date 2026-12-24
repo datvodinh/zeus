@@ -125,17 +125,12 @@ struct ArtifactViewer: View {
     }
 
     private var more: some View {
-        Menu {
+        MoreMenu(id: "artifact-more") {
             if late { Menu("Versions") { versionRows }.accessibilityIdentifier("artifact-versions-open") }
             Button("Open Thread") { nav.open(.thread(a.thread)) }.accessibilityIdentifier("artifact-thread")
             if a.kind != "media", !newer { Button("Edit") { editing = true }.accessibilityIdentifier("artifact-edit-open") }
             if page { Button("What It Can Reach") { about = true }.accessibilityIdentifier("artifact-sandbox") }
-        } label: {
-            Image(systemName: "ellipsis")
         }
-        .menuIndicator(.hidden)
-        .accessibilityLabel("More")
-        .accessibilityIdentifier("artifact-more")
     }
 
     private var versionRows: some View {

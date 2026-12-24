@@ -15,7 +15,7 @@ extension FleetView {
 }
 
 struct Gone: View {
-    enum What: String { case project, thread, schedule, run, file, artifact, change, machine, agent, connection }
+    enum What: String { case project, thread, schedule, run, file, artifact, change, machine, screen, agent, connection }
 
     @Environment(Client.self) private var client
     let what: What
