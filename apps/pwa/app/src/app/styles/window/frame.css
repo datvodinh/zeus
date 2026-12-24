@@ -183,9 +183,3 @@
     transform: scale(0.8);
   }
 }
-
-.center-page {
-  position: fixed;
-  inset: 0;
-  background: var(--page);
-}

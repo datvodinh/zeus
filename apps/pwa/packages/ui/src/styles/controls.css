@@ -33,7 +33,6 @@
   font-size: var(--sub);
 }
 .sheet .btn:not(.main, .clear),
-.menu-card .btn:not(.main, .clear),
 .panel .btn:not(.main, .clear),
 .card .btn:not(.main, .clear),
 .rows .btn:not(.main, .clear) {

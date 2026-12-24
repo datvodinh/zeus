@@ -172,12 +172,6 @@
 [data-desk] .sfoot .btn.main {
   order: 2;
 }
-:root:not([data-desk]) .desk-only {
-  display: none;
-}
-[data-desk] .phone-only {
-  display: none;
-}
 
 .menu {
   position: fixed;

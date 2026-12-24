@@ -8,7 +8,6 @@
   --t1: var(--native-color-text);
   --t2: var(--native-color-text-2);
   --t3: var(--native-color-text-3);
-  --t4: var(--native-color-text-4);
   --faint: var(--native-color-sep);
   --hover: var(--native-color-hover);
   --down: var(--native-color-down);
@@ -72,7 +71,6 @@
   --t1: var(--native-light-text);
   --t2: var(--native-light-text-2);
   --t3: var(--native-light-text-3);
-  --t4: var(--native-light-text-4);
   --faint: var(--native-light-sep);
   --hover: var(--native-light-hover);
   --down: var(--native-light-down);
