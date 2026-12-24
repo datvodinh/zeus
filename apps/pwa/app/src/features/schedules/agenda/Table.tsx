@@ -1,5 +1,6 @@
 import type { Schedule } from "@app/protocol";
 import { cx, lookOf } from "@app/ui";
+import type { CSSProperties } from "react";
 import { Face } from "../../../components/glass/index.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { clock, halves } from "../../../lib/format.ts";
@@ -12,6 +13,7 @@ import { dayStart, marksOf } from "./track.ts";
 
 const HOURS = [0, 6, 12, 18];
 const left = (at: number) => ({ left: `${at * 100}%` });
+const hour = (part: number, now: number) => ({ ...left(part), "--d": Math.abs(part - now) }) as CSSProperties;
 
 export function Table({
   list,
@@ -27,14 +29,13 @@ export function Table({
   onOpen: (path: string) => void;
 }) {
   const at = (now - dayStart(now)) / 86_400_000;
-  const near = halves() ? 0.085 : 0.045;
   return (
     <div className="table agenda" data-testid="agenda">
       <div className="thead">
         <span className="grow">Name</span>
         <span className="track">
           {HOURS.map((h) => (
-            <b key={h} className={cx("num", Math.abs(h / 24 - at) < near && "off")} style={left(h / 24)}>
+            <b key={h} className="num" style={hour(h / 24, at)}>
               {halves() ? h % 12 || 12 : h}
             </b>
           ))}

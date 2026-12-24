@@ -84,6 +84,22 @@ test("a failing script shows its exit code and the project's chat hears about it
   await expect(app.getByTestId("run-log")).toContainText("broken-link");
 });
 
+test("an hour's mark in the Agenda steps aside only when the time now would stand on it", async ({
+  app,
+  broker,
+}) => {
+  await app.clock.setFixedTime(new Date(new Date().setHours(10, 40, 0, 0)));
+  const p = await broker.project("Billing web");
+  await newSchedule(app, broker, p, "Nightly backup", "echo backup-ok");
+  await app.goto(`${broker.url}/schedules`);
+  const marks = app.getByTestId("agenda").locator(".thead .track b:not(.is)");
+  const shown = () =>
+    marks.evaluateAll((all) => all.filter((b) => b.clientWidth > 0).map((b) => b.textContent));
+  await expect.poll(shown).toEqual(["12", "6", "6"]);
+  await app.setViewportSize({ width: 1900, height: 860 });
+  await expect.poll(shown).toEqual(["12", "6", "12", "6"]);
+});
+
 // A schedule is a file in the project's repository: saving one in the app commits .zeus/schedules/<name>.yaml to
 // the integration branch, pausing it commits its state, and deleting it removes the file.
 test("saving, pausing and deleting a schedule commits its file", async ({

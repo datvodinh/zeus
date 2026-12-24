@@ -19,7 +19,13 @@ export function Details({ tv, onClose }: { tv: ThreadView; onClose: () => void }
   const wide = useWideWindow();
   if (wide)
     return (
-      <Page title="Details" back={onClose} backLabel={tv.thread?.title} testId="details">
+      <Page
+        title="Details"
+        sub={tv.thread?.title}
+        back={onClose}
+        backLabel={tv.thread?.title}
+        testId="details"
+      >
         <DetailRows tv={tv} />
       </Page>
     );
