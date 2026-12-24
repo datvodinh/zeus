@@ -20,7 +20,7 @@
 
 - The Lock Screen and the Dynamic Island show the thread at work, or a thread's question with its two answers. The Home
   Screen has a widget of threads and one of the Inbox.
-- The app icon is Mochi.
+- The app icon is Mochi, on the Mac too, which showed a blank one.
 - The iPad has the Mac's sidebar and a pane beside the chat. A file, a change, an artifact or a live screen can fill
   the screen.
 - On the Mac a file, a change and an artifact open in a window of their own too, as a live screen does.
@@ -34,7 +34,7 @@
 ### Broker
 
 - What you send is done even when the app closes right after. A connection that ended in that moment could undo it.
-- Adding a passkey leaves you signed in where you are. It opened a second session.
+- Adding a passkey leaves you signed in where you are. It opened a second session. The activity log has a line for it.
 - Changing a machine's description and its labels at the same time keeps both.
 - Two devices that set up the same agent no longer make it twice.
 
