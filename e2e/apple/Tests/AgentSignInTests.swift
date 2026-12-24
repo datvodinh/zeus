@@ -66,8 +66,8 @@ final class AgentSignInTests: AppCase {
         tap("machine-card")
         tap("machine-agents")
         see(el("machine-signins"))
-        try await eventually("Codex says its subscription; it says \(el("signin-codex").label)", 90) {
-            self.el("signin-codex").label.contains("Subscription")
+        try await eventually("Codex is signed in; it says \(el("signin-codex").label)", 90) {
+            self.el("signin-codex").label.contains("Signed in")
         }
     }
 

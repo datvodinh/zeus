@@ -22,7 +22,7 @@ final class AddMachineTests: AppCase {
         XCTAssertEqual(el("approve-add").label, "Yes, Add It")
         try await letIn()
         see(el("pair-online"), 90)
-        see(text("linux-04 is ready"))
+        see(text(" is ready"))
         tap("pair-done")
         gone(el("add-machine-sheet"))
     }

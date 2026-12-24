@@ -17,6 +17,9 @@
   padding: 11px 16px;
   text-align: left;
 }
+[data-halves] .rowpress.slot {
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+}
 .slot > .at {
   font-size: 17px;
   line-height: 23px;
@@ -42,6 +45,9 @@
   font-size: 13px;
   line-height: 17px;
   font-weight: 600;
+}
+[data-halves] .nowline {
+  grid-template-columns: 88px minmax(0, 1fr);
 }
 .nowline::after {
   content: "";

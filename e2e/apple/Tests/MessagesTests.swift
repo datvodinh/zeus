@@ -15,7 +15,7 @@ final class MessagesTests: AppCase {
         let message = said(words)
         guard see(message) else { return }
         message.press(forDuration: 0.9)
-        see(el("message-reply"))
+        settled(el("message-reply"))
     }
 
     func testReactAndReply() async throws {

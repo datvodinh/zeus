@@ -31,7 +31,7 @@ import Testing
         #expect(words() == "On work/fix, not pushed yet")
         #expect(words(pushed: true) == "On work/fix, no pull request yet")
         #expect(words(online: false) == "Studio is offline")
-        #expect(words(online: false, asOf: ms) == "Studio is offline. As of 9:05")
+        #expect(words(online: false, asOf: ms) == "Studio is offline. As of \(Fmt.clock(ms))")
     }
 
     @Test func aFileWithoutLinesSaysWhy() {

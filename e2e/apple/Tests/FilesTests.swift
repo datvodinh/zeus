@@ -20,8 +20,10 @@ final class FilesTests: AppCase {
 
         tap("all-files")
         see(el("files-root"))
-        see(file("stripe-dashboard.png"))
         XCTAssertFalse(el("files-deleted").exists, "a project kept in git has no Recently Deleted")
+        openFolder("Uploads")
+        see(file("stripe-dashboard.png"))
+        leave()
         openFolder("Outputs")
         see(file("refunds.csv"))
         leave()
@@ -105,7 +107,7 @@ final class FilesTests: AppCase {
     }
 
     /// A project in git with the coordinator's files: the plan and refunds in Outputs, the invoices, and totals.md
-    /// written twice, so its second write is version 2; then a picture uploaded at the root.
+    /// written twice, so its second write is version 2; then a picture you uploaded.
     private func seedFiles() async throws -> String {
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.files)

@@ -10,6 +10,7 @@ struct WordRows: View {
     let remove: (String) -> Void
     @State private var text = ""
     @State private var tried = ""
+    @State private var busy = false
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -37,8 +38,8 @@ struct WordRows: View {
             .autocorrectionDisabled()
             .submitLabel(.done)
             .focused($typing)
-            .onSubmit { Task { await enter() } }
-            .onChange(of: typing) { _, on in if !on, trimmed != tried { Task { await enter() } } }
+            .onSubmit(enter)
+            .onChange(of: typing) { _, on in if !on, trimmed != tried { enter() } }
             .modifier(WordField(asForm: asForm))
             .row()
             .onTapGesture { typing = true }
@@ -57,11 +58,17 @@ struct WordRows: View {
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    private func enter() async {
+    private func enter() {
         let word = trimmed
+        guard !busy, !word.isEmpty else { return }
+        busy = true
         tried = word
-        guard !word.isEmpty, await add(word) else { return }
-        text = ""
-        tried = ""
+        Task {
+            if await add(word), trimmed == word {
+                text = ""
+                tried = ""
+            }
+            busy = false
+        }
     }
 }

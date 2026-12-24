@@ -4,6 +4,10 @@ import DesignSystem
 import Mochi
 import SwiftUI
 
+enum SlotTime {
+    static var wide: CGFloat { (CGFloat(Kit.pick(74, pad: 74, mac: 58)) + (Fmt.halves() ? 14 : 0)).grown }
+}
+
 struct SlotRow<Aside: View>: View {
     let time: String
     let name: String
@@ -22,7 +26,7 @@ struct SlotRow<Aside: View>: View {
                         .words(.body)
                         .monospacedDigit()
                         .foregroundStyle(Theme.text2)
-                        .frame(width: CGFloat(Kit.pick(74, pad: 74, mac: 58)).grown, alignment: .leading)
+                        .frame(width: SlotTime.wide, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(name).words(.strong).foregroundStyle(dim ? Theme.text2 : Theme.text).lineLimit(1)
                         Text(line).words(.sub).foregroundStyle(red ? Theme.danger : Theme.text2).lineLimit(1)

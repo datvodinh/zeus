@@ -1,10 +1,17 @@
 const DAY = 86_400_000;
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
+export const halves = () => document.documentElement.hasAttribute("data-halves");
+
+function timeAt(hour: number, minute: number): string {
+  if (!halves()) return `${hour}:${String(minute).padStart(2, "0")}`;
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
 export function clock(ms: number): string {
   if (!ms) return "";
   const d = new Date(ms);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return timeAt(d.getHours(), d.getMinutes());
 }
 
 export function age(ms: number, now = Date.now()): string {
@@ -33,7 +40,10 @@ export const nice = (words: string) => words.replaceAll("'", "’");
 
 export const midway = (when: string) => when.replace(/^(Today|Tomorrow|Yesterday)\b/, (w) => w.toLowerCase());
 
-export const plainTime = (time: string) => time.replace(/^0(?=\d:)/, "");
+export function plainTime(time: string): string {
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
+  return timeAt(hour, minute);
+}
 
 export function readTime(text: string): string | undefined {
   const m = /^\s*(\d{1,2})(?:[:.h ]?(\d{2}))?\s*(?:([ap])\.?m?\.?)?\s*$/i.exec(text);

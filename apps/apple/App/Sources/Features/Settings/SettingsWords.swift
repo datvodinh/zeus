@@ -11,7 +11,7 @@ enum SettingsWords {
 
     static func quiet(_ hours: String) -> String {
         if hours.isEmpty { return "Off" }
-        return hours.split(separator: "-").map { $0.hasPrefix("0") ? String($0.dropFirst()) : String($0) }.joined(separator: " to ")
+        return hours.split(separator: "-").map { Fmt.clock(written: $0) }.joined(separator: " to ")
     }
 
     static func quiets(with now: String) -> [(String, String)] {

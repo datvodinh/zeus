@@ -5,6 +5,14 @@ extension EnvironmentValues {
     @Entry var unfolds: @MainActor () -> Void = {}
 }
 
+private struct Upright: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -40, dy: 0)) }
+}
+
+extension View {
+    func clippedHigh() -> some View { clipShape(Upright()) }
+}
+
 struct Unfold<Content: View>: View {
     let open: Bool
     var gap: CGFloat = 0
@@ -17,7 +25,7 @@ struct Unfold<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .clipped()
+        .clippedHigh()
     }
 }
 
@@ -29,7 +37,7 @@ struct FoldButton<Label: View>: View {
     var body: some View {
         Button {
             unfolds()
-            withAnimation(.settle) { open.toggle() }
+            Task { withAnimation(.settle) { open.toggle() } }
         } label: {
             label
         }

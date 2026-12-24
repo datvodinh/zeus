@@ -44,7 +44,7 @@ struct AgentPlaceTests {
             $0.noLogin = true
             $0.until = until
         }
-        #expect(limited.line == "At its limit until 15:30")
+        #expect(limited.line == "At its limit until \(Fmt.clock(until))")
         #expect(
             place {
                 $0.host = 0

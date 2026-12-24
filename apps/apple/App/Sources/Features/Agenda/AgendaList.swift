@@ -77,7 +77,7 @@ private struct NowLine: View {
                 .words(.small, .semibold)
                 .monospacedDigit()
                 .foregroundStyle(Theme.text)
-                .frame(width: CGFloat(74).grown, alignment: .leading)
+                .frame(width: SlotTime.wide, alignment: .leading)
             Capsule().fill(Theme.text).frame(height: 1.5)
         }
         .padding(.horizontal, 16)

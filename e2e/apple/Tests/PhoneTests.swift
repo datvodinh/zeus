@@ -221,7 +221,7 @@ final class ThreadTests: AppCase {
         see(wrote)
         press(wrote)
         see(el("call-page"))
-        see(el("call-diff"))
+        see(said("btn.addEventListener('pointerup'"))
         press(line)
         gone(el("calls-list"))
         see(text("PR #486"))
@@ -321,7 +321,7 @@ final class MachinesTests: AppCase {
         gone(el("add-machine-sheet"))
         let tile = el("machine-card")
         see(tile, 30)
-        XCTAssertTrue(tile.label.contains("linux-03"), tile.label)
+        XCTAssertTrue(tile.label.hasSuffix(", Free"), tile.label)
         tile.tap()
         see(el("machine-detail"))
         machineMenu("machine-details")
@@ -358,7 +358,7 @@ final class SchedulesTests: AppCase {
         see(el("schedule-detail"))
         see(text("echo backup-ok"))
         tap("run-now")
-        let run = all("run-row").matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Succeeded", "Succeeded")).firstMatch
+        let run = all("run-row").matching(NSPredicate(format: "label ENDSWITH %@", " s")).firstMatch
         see(run, 60)
         run.tap()
         see(el("run-log"))

@@ -12,10 +12,15 @@ struct FmtTests {
 
     private func at(_ hour: Int, _ minutes: Int) -> Int64 { now + (Int64(hour - 12) * 60 + Int64(minutes)) * minute }
 
-    @Test func aClockHasNoLeadingZero() {
-        #expect(Fmt.clock(at(9, 5)) == "9:05")
-        #expect(Fmt.clock(at(0, 30)) == "0:30")
-        #expect(Fmt.clock(at(18, 0)) == "18:00")
+    @Test func aClockIsTheDevicesOwn() {
+        let whole = Locale(identifier: "en_GB")
+        let halves = Locale(identifier: "en_US")
+        #expect(Fmt.clock(at(9, 5), whole) == "9:05")
+        #expect(Fmt.clock(at(0, 30), whole) == "0:30")
+        #expect(Fmt.clock(at(18, 0), whole) == "18:00")
+        #expect(Fmt.clock(at(18, 5), halves).hasPrefix("6:05"))
+        #expect(Fmt.clock(at(18, 5), halves).hasSuffix("PM"))
+        #expect(Fmt.clock(written: "07:00") == Fmt.clock(hour: 7, minute: 0))
         #expect(Fmt.clock(0).isEmpty)
     }
 
@@ -54,16 +59,17 @@ struct FmtTests {
     }
 
     @Test func pointsInTime() {
-        #expect(Fmt.dayTime(at(9, 5), now: now) == "Today 9:05")
-        #expect(Fmt.dayTime(at(9, 5) + day, now: now) == "Tomorrow 9:05")
-        #expect(Fmt.mark(at(9, 5), now: now) == "9:05")
-        #expect(Fmt.mark(at(9, 5) - day, now: now) == "Yesterday 9:05")
-        #expect(Fmt.when(at(9, 5), now: now) == "9:05")
+        let five = Fmt.clock(at(9, 5))
+        #expect(Fmt.dayTime(at(9, 5), now: now) == "Today \(five)")
+        #expect(Fmt.dayTime(at(9, 5) + day, now: now) == "Tomorrow \(five)")
+        #expect(Fmt.mark(at(9, 5), now: now) == five)
+        #expect(Fmt.mark(at(9, 5) - day, now: now) == "Yesterday \(five)")
+        #expect(Fmt.when(at(9, 5), now: now) == five)
         #expect(Fmt.when(now - 3 * day, now: now) == Fmt.date(now - 3 * day).formatted(.dateTime.weekday(.abbreviated)))
         #expect(Fmt.midway("Tomorrow 9:05") == "tomorrow 9:05")
         #expect(Fmt.midway("Friday 9:05") == "Friday 9:05")
-        #expect(Fmt.offSince(at(8, 20), now: now) == "Offline since 8:20")
-        #expect(Fmt.offSince(at(8, 20) - day, now: now) == "Offline since yesterday 8:20")
+        #expect(Fmt.offSince(at(9, 5), now: now) == "Offline since \(five)")
+        #expect(Fmt.offSince(at(9, 5) - day, now: now) == "Offline since yesterday \(five)")
         #expect(Fmt.offSince(0, now: now) == "Offline")
     }
 

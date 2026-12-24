@@ -5,6 +5,7 @@ import { Gone } from "../../components/chrome/Gone.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { usePress } from "../../hooks/page/usePress.ts";
 import { useWideWindow } from "../../hooks/page/useWide.ts";
+import { clock, plainTime } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { HeldSlot } from "./HeldSlot.tsx";
 import { NewScheduleSheet } from "./NewScheduleSheet.tsx";
@@ -103,10 +104,7 @@ function PaneLine({ s }: { s: Schedule }) {
 
 function PhoneLine({ s }: { s: Schedule }) {
   const r = rhythmOf(s);
-  const next = s.nextRunMs ? new Date(Number(s.nextRunMs)) : null;
-  const time = takesTime(r)
-    ? r.time.replace(/^0/, "")
-    : (next && `${next.getHours()}:${`${next.getMinutes()}`.padStart(2, "0")}`) || "";
+  const time = takesTime(r) ? plainTime(r.time) : clock(Number(s.nextRunMs));
   return (
     <>
       <span className="at num">{time}</span>

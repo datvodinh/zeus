@@ -208,6 +208,16 @@ class AppCase: XCTestCase {
         #endif
     }
 
+    /// Waits until a menu that grows out of what was held stands still: it takes no touch before that.
+    func settled(_ e: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        guard see(e, file: file, line: line) else { return }
+        var last = CGRect.null
+        for _ in 0..<20 where e.frame != last {
+            last = e.frame
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+    }
+
     func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
 
     /// What is on screen, one element per entry, for failure messages.

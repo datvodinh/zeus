@@ -16,11 +16,23 @@ import {
 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
 const noon = at(2026, 3, 10, 12);
+const own = (h: number, m: number) =>
+  new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 test("clock is empty for no time and a time of day otherwise", () => {
   expect(clock(0)).toBe("");
   expect(clock(at(2026, 3, 10, 9, 5))).toBe("9:05");
   expect(clock(at(2026, 3, 10, 21, 30))).toBe("21:30");
+});
+
+test("a device with a 12-hour clock gets its own words", () => {
+  document.documentElement.toggleAttribute("data-halves", true);
+  try {
+    expect(clock(at(2026, 3, 10, 21, 30))).toBe(own(21, 30));
+    expect(plainTime("00:05")).toBe(own(0, 5));
+  } finally {
+    document.documentElement.removeAttribute("data-halves");
+  }
 });
 
 describe("age", () => {

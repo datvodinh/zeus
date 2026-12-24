@@ -2,7 +2,7 @@ import type { Schedule } from "@app/protocol";
 import { cx, lookOf } from "@app/ui";
 import { Face } from "../../../components/glass/index.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
-import { clock } from "../../../lib/format.ts";
+import { clock, halves } from "../../../lib/format.ts";
 import { HeldSlot } from "../HeldSlot.tsx";
 import { repeatWords } from "../rhythm.ts";
 import { byNext } from "../useSchedules.ts";
@@ -11,7 +11,6 @@ import { schedulePath } from "./open.ts";
 import { dayStart, marksOf } from "./track.ts";
 
 const HOURS = [0, 6, 12, 18];
-const NEAR = 0.045;
 const left = (at: number) => ({ left: `${at * 100}%` });
 
 export function Table({
@@ -28,14 +27,15 @@ export function Table({
   onOpen: (path: string) => void;
 }) {
   const at = (now - dayStart(now)) / 86_400_000;
+  const near = halves() ? 0.085 : 0.045;
   return (
     <div className="table agenda" data-testid="agenda">
       <div className="thead">
         <span className="grow">Name</span>
         <span className="track">
           {HOURS.map((h) => (
-            <b key={h} className={cx("num", Math.abs(h / 24 - at) < NEAR && "off")} style={left(h / 24)}>
-              {h}
+            <b key={h} className={cx("num", Math.abs(h / 24 - at) < near && "off")} style={left(h / 24)}>
+              {halves() ? h % 12 || 12 : h}
             </b>
           ))}
           <b className="num is" style={left(at)}>

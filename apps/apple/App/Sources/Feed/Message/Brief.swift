@@ -26,8 +26,8 @@ struct Brief: View {
                         whole = $0
                     }
                     .frame(height: cut ? cap : long && whole > 0 ? whole : nil, alignment: .top)
-                    .clipped()
-                    .mask { fade(cut) }
+                    .clippedHigh()
+                    .mask { fade(cut).padding(.horizontal, -Kit.now.gap) }
                 if long { more }
             }
             .environment(\.onCard, true)

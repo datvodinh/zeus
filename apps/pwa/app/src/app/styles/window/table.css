@@ -111,6 +111,9 @@
   flex: none;
   width: 108px;
 }
+[data-halves] .nx {
+  width: 132px;
+}
 .rp {
   flex: none;
   width: 96px;

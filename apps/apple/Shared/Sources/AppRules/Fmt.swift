@@ -5,13 +5,26 @@ public enum Fmt {
 
     public static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
-    public static func clock(_ ms: Int64) -> String {
+    public static func halves(_ locale: Locale = .current) -> Bool { [.oneToTwelve, .zeroToEleven].contains(locale.hourCycle) }
+
+    public static func clock(_ ms: Int64, _ locale: Locale = .current) -> String {
         guard ms > 0 else { return "" }
         let at = Calendar.current.dateComponents([.hour, .minute], from: date(ms))
-        return clock(hour: at.hour ?? 0, minute: at.minute ?? 0)
+        return clock(hour: at.hour ?? 0, minute: at.minute ?? 0, locale)
     }
 
-    public static func clock(hour: Int, minute: Int) -> String { "\(hour):\(minute < 10 ? "0" : "")\(minute)" }
+    public static func clock(hour: Int, minute: Int, _ locale: Locale = .current) -> String {
+        let day = DateComponents(year: 2000, month: 1, day: 1, hour: hour, minute: minute)
+        guard halves(locale), let at = Calendar.current.date(from: day) else { return "\(hour):\(minute < 10 ? "0" : "")\(minute)" }
+        return at.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))
+    }
+
+    public static func clock(written words: Substring) -> String {
+        let at = words.split(separator: ":").compactMap { Int($0) }
+        return at.count == 2 ? clock(hour: at[0], minute: at[1]) : String(words)
+    }
+
+    public static func hourMark(_ hour: Int) -> Int { halves() ? (hour + 11) % 12 + 1 : hour }
 
     public static func age(_ ms: Int64, now: Int64 = nowMs()) -> String {
         let s = max(0, (now - ms) / 1000)

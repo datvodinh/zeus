@@ -42,7 +42,8 @@ final class ThreadBriefTests: AppCase {
         try await eventually("More opens all of it") { high() > folded + 200 }
         XCTAssertEqual(el(button).label, "Less")
         see(said(last))
-        for _ in 0..<4 where !el(button).isHittable { el("thread-feed").swipeUp() }
+        XCTAssertGreaterThan(el(id).frame.minY, feedBand().lowerBound - 2, "More leaves the first line in sight")
+        for _ in 0..<4 where !el(button).isHittable { app.swipeUp() }
         tap(button)
         try await eventually("Less folds it again") { abs(high() - folded) < 2 }
     }

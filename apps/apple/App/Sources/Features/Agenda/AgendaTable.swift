@@ -12,7 +12,7 @@ struct AgendaTable: View {
     let now: Int64
     @State private var narrow = false
 
-    private var columns: Columns { Columns(widths: [.part(1), .part(1.7), .fixed(108)] + (narrow ? [] : [.fixed(96)])) }
+    private var columns: Columns { Columns(widths: [.part(1), .part(1.7), .fixed(Fmt.halves() ? 132 : 108)] + (narrow ? [] : [.fixed(96)])) }
 
     var body: some View {
         ScrollView {
@@ -81,8 +81,8 @@ private struct HourMarks: View {
         GeometryReader { box in
             ForEach([0, 6, 12, 18], id: \.self) { hour in
                 let part = Double(hour) / 24
-                if abs(part - at) >= 0.045 {
-                    Text("\(hour)")
+                if abs(part - at) >= (Fmt.halves() ? 0.085 : 0.045) {
+                    Text("\(Fmt.hourMark(hour))")
                         .fontWeight(.medium)
                         .fixedSize()
                         .position(x: hour == 0 ? 4 : box.size.width * part, y: box.size.height / 2)
