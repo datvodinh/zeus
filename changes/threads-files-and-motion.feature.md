@@ -7,7 +7,8 @@
 - A thread's page on the iPhone is laid out as it was before 1.30, in the new look: how far its plan is beside its name,
   where it stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
 - A project's threads stand in groups with their number: Needs you, Working and Done. What each one made is right under
-  it, and on the iPhone each has a mark in front and two lines for what it does.
+  it, one at work says how far its plan is, and on the iPhone each has a mark in front and two lines for what it does.
+- The number of threads at work leaves out one that waits for your answer.
 - Files are plain rows with an icon for their kind, everywhere, with no picture of what is in them. The Files tab starts
   with the four newest, as before 1.30, then the folders, the artifacts and the other files. "All Files" is gone, since
   it is all there.
@@ -21,7 +22,8 @@
 ### Web and desktop
 
 - A project's threads stand in groups with their number: Needs you, Working and Done. What each one made is right under
-  it.
+  it, and one at work says how far its plan is.
+- The number of threads at work leaves out one that waits for your answer.
 - Files are plain rows with an icon for their kind, with no picture of what is in them. The Files tab starts with the
   four newest, then the folders, the artifacts and the other files.
 - In a phone's browser the message box and a thread's page work as on the iPhone: two rows with the model's name while

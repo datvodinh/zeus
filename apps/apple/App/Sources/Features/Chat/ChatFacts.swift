@@ -16,7 +16,7 @@ struct ChatFacts {
     let busy: Int
     let place: String
 
-    init(_ p: Project?, fleet: FleetView, threads: [ThreadVm]) {
+    init(_ p: Project?, fleet: FleetView, threads: [ThreadVm], asking: Set<String>) {
         let named = { (id: String?) in fleet.machines.first { $0.id == id }?.name ?? "" }
         let host = fleet.host(of: p)
         let name = host?.name ?? ""
@@ -36,7 +36,7 @@ struct ChatFacts {
         } else {
             trouble = nil
         }
-        busy = threads.count { $0.phase() == .busy }
+        busy = threads.count { $0.phase(asked: asking.contains($0.id)) == .busy }
         let repository = p?.repository ?? ""
         place =
             !standsIn.isEmpty && !name.isEmpty

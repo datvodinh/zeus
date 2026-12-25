@@ -5,8 +5,8 @@ import Mochi
 extension ThreadVm {
     private var facts: ThreadIs.Facts {
         ThreadIs.Facts(
-            state: state, reason: reason, latest: latest, schedule: scheduleLabel, planStep: planTotal > 0 ? planStep : "", signIn: !signIn.isEmpty,
-            active: active, rested: rested)
+            state: state, reason: reason, latest: Preview.words(latest), schedule: scheduleLabel, planStep: planTotal > 0 ? Preview.words(planStep) : "",
+            signIn: !signIn.isEmpty, active: active, rested: rested)
     }
 
     func phase(asked: Bool = false) -> ThreadIs { ThreadIs(facts, asked: asked) }

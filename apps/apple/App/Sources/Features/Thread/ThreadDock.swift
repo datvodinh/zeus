@@ -28,7 +28,7 @@ struct ThreadDock: View {
     }
 
     private func line(_ failed: Bool) -> String {
-        guard failed else { return Plain.firstLine(Fmt.nice(question?.items.first?.prompt ?? "")) }
+        guard failed else { return question?.line ?? "" }
         let reason = tv.thread?.reason ?? ""
         return reason.isEmpty ? "It failed" : Fmt.nice(reason)
     }

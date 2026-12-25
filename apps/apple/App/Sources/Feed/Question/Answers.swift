@@ -9,6 +9,7 @@ enum AskPlace: String { case chat, inbox, thread }
 extension QuestionVm {
     var isMachineAsk: Bool { action == "machine" && !machines.isEmpty && machines.count == items.count }
     var isConfirm: Bool { from == "policy" && !isMachineAsk && items.count == 1 && items[0].options.count == 2 }
+    var line: String { Plain.firstLine(Fmt.nice(items.first?.prompt ?? "")) }
     var kind: AnswerRules.Kind { isMachineAsk ? .machine : isConfirm ? .confirm : .choice }
     var blank: [AnswerVm] { items.map { _ in AnswerVm(chosen: [], text: "") } }
 

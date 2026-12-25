@@ -39,7 +39,7 @@ public enum ThreadIs: String, Sendable, CaseIterable {
     public func line(_ t: Facts) -> String {
         switch self {
         case .failed: Self.first(t.reason, "Failed")
-        case .asks: t.signIn && !t.reason.isEmpty ? t.reason : Self.first(t.latest, "Waits for you")
+        case .asks: t.signIn && !t.reason.isEmpty ? t.reason : "Waits for you"
         case .paused: Self.first(t.reason, t.latest, "Paused")
         case .done: Self.first(t.schedule, t.latest, t.state == "review_ready" ? "Ready for review" : "Done")
         case .waits: Self.first(t.reason, t.latest, "Starting")

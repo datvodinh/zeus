@@ -42,7 +42,14 @@ struct ThreadRow: View {
     private var zoom: String { "\(id):\(t.id)" }
     private var title: Text { Text(verbatim: t.title) }
 
-    private func words(_ phase: ThreadIs) -> Text { line ?? Text(verbatim: t.line(phase)) }
+    private var count: Text { Text(verbatim: "\(t.planNow)/\(t.planTotal)").monospacedDigit().foregroundStyle(Theme.text3) }
+
+    private func words(_ phase: ThreadIs) -> Text {
+        if let line { return line }
+        let words = Text(verbatim: t.line(phase))
+        return phase == .busy && t.planTotal > 0 ? Text("\(count) \(words)") : words
+    }
+
     private func time(_ phase: ThreadIs) -> RowTime { phase == .paused ? RowTime("Paused") : RowTime(t.updatedMs) }
     private func isDrawn(_ phase: ThreadIs) -> Bool { phase == .busy || phase == .waits || (phase == .asks && !inChat) }
 }

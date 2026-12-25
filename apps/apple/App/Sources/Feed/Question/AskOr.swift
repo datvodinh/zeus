@@ -16,6 +16,8 @@ extension [Item] {
         }
         .sorted { $0.createdMs < $1.createdMs }
     }
+
+    @MainActor var asking: Set<String> { Set(openQuestions.map(\.thread)) }
 }
 
 struct AskOr<Asking: View, Box: View>: View {

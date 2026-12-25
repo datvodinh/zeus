@@ -35,7 +35,7 @@ struct FeedView<End: View, Aside: View>: View {
 
     var body: some View {
         let rows = rows
-        let asking = asking
+        let asking = items.asking
         let hand = rows.last { $0.turn.isRunning }?.turn.id
         let found = FindInChat.shared.found(in: stream)
         FeedStack(rows: rows.count) {
@@ -72,8 +72,6 @@ struct FeedView<End: View, Aside: View>: View {
         }
         return rows + posts.filter { !waiting.contains($0.id) }.map { Row(id: $0.id, turn: .post($0)) }
     }
-
-    private var asking: Set<String> { Set(items.openQuestions.map(\.thread)) }
 
     private func toggle(_ id: String) { withAnimation(.settle) { opened.set(id, !opened.has(id)) } }
 }

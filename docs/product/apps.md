@@ -265,8 +265,9 @@ on a phone the button at the chat's top right opens it. Each tab keeps where you
 Threads are in three groups, each with its number: Needs you (they ask, or failed), Working, and Done, of which five
 show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is the name and what happens or
 happened, on a phone with a mark in front and in two lines (`components/thread/ThreadRow.tsx`,
-`Common/Threads/ThreadRow.swift`). Under it stands what the thread made: the live picture of its screen, its artifacts
-and its files, as small chips that open them (`ThreadMade`).
+`Common/Threads/ThreadRow.swift`). While it works its plan's count ("2/4") stands before the step; one that asks says
+"Waits for you", or which sign-in it needs. Under it stands what the thread made: the live picture of its screen, its
+artifacts and its files, as small chips that open them (`ThreadMade`).
 
 ### A thread
 

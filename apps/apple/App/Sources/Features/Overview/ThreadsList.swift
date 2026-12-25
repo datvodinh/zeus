@@ -15,13 +15,13 @@ struct ThreadsList: View {
 
     var body: some View {
         let chat = client.chat(project)
-        let asked = Set(chat.items.openQuestions.map(\.thread))
-        let groups = groups(chat.threads, asked)
+        let asking = chat.items.asking
+        let groups = groups(chat.threads, asking)
         Loading(ready: chat.loaded, failed: client.loadFailure("the threads", loaded: chat.loaded, model: model)) {
             if chat.threads.isEmpty {
                 Empty("No threads yet", project: project, item: "pencil").screen()
             } else {
-                list(groups, asked, chat.artifacts)
+                list(groups, asking, chat.artifacts)
             }
         } skeleton: {
             ThreadBones(marked: !Kit.wide)
@@ -30,14 +30,14 @@ struct ThreadsList: View {
         .loads(query)
     }
 
-    private func list(_ groups: [(group: ThreadGroup, threads: [ThreadVm])], _ asked: Set<String>, _ artifacts: [ArtifactVm]) -> some View {
+    private func list(_ groups: [(group: ThreadGroup, threads: [ThreadVm])], _ asking: Set<String>, _ artifacts: [ArtifactVm]) -> some View {
         let files = Dictionary(grouping: (FilesStore.shared.list(query) ?? []).filter { !$0.isDir && !$0.isFixed }, by: \.by.threadID)
         return Listed {
             ForEach(groups, id: \.group) { group, threads in
                 let few = group == .done && !all && threads.count > Self.shown + 1
                 ListHead(group.rawValue, count: threads.count, first: group == groups.first?.group)
                 ForEach(few ? Array(threads.prefix(Self.shown)) : threads, id: \.id) { t in
-                    OverviewThread(t: t, asked: asked.contains(t.id), artifacts: artifacts.filter { $0.thread == t.id }, files: files[t.id] ?? [])
+                    OverviewThread(t: t, asked: asking.contains(t.id), artifacts: artifacts.filter { $0.thread == t.id }, files: files[t.id] ?? [])
                 }
                 if few { More(threads.count - Self.shown) { all = true }.accessibilityIdentifier("overview-more-done") }
             }
@@ -46,8 +46,8 @@ struct ThreadsList: View {
         .refreshable { await client.refresh([Streams.chat(project)]) }
     }
 
-    private func groups(_ threads: [ThreadVm], _ asked: Set<String>) -> [(group: ThreadGroup, threads: [ThreadVm])] {
-        let sorted = Dictionary(grouping: threads.sorted { $0.updatedMs > $1.updatedMs }) { ThreadGroup($0.phase(asked: asked.contains($0.id))) }
+    private func groups(_ threads: [ThreadVm], _ asking: Set<String>) -> [(group: ThreadGroup, threads: [ThreadVm])] {
+        let sorted = Dictionary(grouping: threads.sorted { $0.updatedMs > $1.updatedMs }) { ThreadGroup($0.phase(asked: asking.contains($0.id))) }
         return ThreadGroup.allCases.compactMap { group in sorted[group].map { (group, $0) } }
     }
 }

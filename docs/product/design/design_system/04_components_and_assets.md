@@ -172,7 +172,7 @@ project's Mochi at it, what is to come has an empty ring. A thread at rest shows
 | Row | What it says |
 | --- | --- |
 | Project | Face, name (bold while it asks), its last news or its repository, the time |
-| Thread | Name and what is happening or happened. In front of it on a phone, at its end on the desk, its Mochi while it works or waits; else a plain bubble on a phone and the time on the desk. A failed thread's line is red |
+| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In front of it on a phone, at its end on the desk, its Mochi while it works or waits; else a plain bubble on a phone and the time on the desk. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
 | Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page |
 | Connection | Its mark or first letters, name, where it goes, in how many projects it is allowed |

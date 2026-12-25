@@ -17,7 +17,7 @@ struct ChatScreen: View {
     var body: some View {
         let chat = client.chat(project)
         let p = model.project(project)
-        let facts = ChatFacts(p, fleet: client.fleet(), threads: chat.threads)
+        let facts = ChatFacts(p, fleet: client.fleet(), threads: chat.threads, asking: chat.items.asking)
         let posts = client.outbox.pending(project)
         let ready = chat.loaded || !posts.isEmpty
         let found = nav.found?.step(chat: project, loaded: chat.loaded, ids: chat.items.map(\.itemId))
@@ -63,7 +63,7 @@ struct ChatScreen: View {
         .bar(title(p)) {
             ChatLine(facts: facts)
         } buttons: {
-            if let inbox { inbox.menu } else if !Kit.wide { ThreadsButton(project: project) }
+            if let inbox { inbox.menu } else if !Kit.wide { ThreadsButton(project: project, busy: facts.busy) }
         }
         .region("chat-feed")
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
