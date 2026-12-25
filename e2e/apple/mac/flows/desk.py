@@ -17,8 +17,9 @@ def run(broker, steps, **extra):
 
 
 def desk(broker):
-    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("plan", plan), ("files", files), ("folder", folder), ("file", file),
-                 ("projectSchedules", schedules), ("change", change), ("artifact", artifact), ("newThread", new_thread)))
+    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("plan", plan), ("threadScreen", screen), ("threadFailed", failed),
+                 ("files", files), ("folder", folder), ("file", file), ("projectSchedules", schedules), ("change", change), ("artifact", artifact),
+                 ("newThread", new_thread)))
     run(broker, (("palette", palette),))
     run(broker, (("projectSettings", project_settings),))
     run(broker, (("model", model),))
@@ -63,6 +64,20 @@ def plan(app):
     app.see("plan-panel", 8)
     app.shot("plan")
     app.click("plan-close")
+
+
+def screen(app):
+    overview(app)
+    app.click("thread-card", "Check the checkout screen")
+    app.see("open-screen")
+    app.shot("threadScreen", 3)
+
+
+def failed(app):
+    overview(app)
+    app.click("thread-card", "Match the receipts")
+    app.see("thread-failed")
+    app.shot("threadFailed", 2)
 
 
 def files(app):
