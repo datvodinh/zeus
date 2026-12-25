@@ -4,13 +4,15 @@ import SwiftUI
 public struct Face: View {
     public enum Seat: Sendable { case head, whole, large, hand }
 
+    public static var calm = false
+
     private let look: Look?
     private let item: String
     private let mood: Mood?
     private let size: CGFloat
     private let seat: Seat
     private let label: String?
-    @State private var living = Living()
+    @State private var frame = CGRect.zero
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var density
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -30,87 +32,64 @@ public struct Face: View {
     }
 
     public var body: some View {
-        let place = Place(room: size, density: density, large: seat == .large, hand: seat == .hand)
-        let paper = Living.Paper(pixels: place.pixels, dots: min(3, max(1, density)), dark: scheme == .dark, atOnce: still)
-        let calm = still || reduce || ProcessInfo.processInfo.isLowPowerModeEnabled
-        let moves = living.finishes(mood) || mood != nil
-        let wants = HeadLook(
-            hat: look?.hat ?? "classic", color: look?.color ?? "clear", item: item, mood: mood ?? .ready, still: !moves, hand: seat == .hand)
-        let loads = living.loads
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: calm || !moves)) { time in
-            let version = living.beat(wants, paper, at: time.date, calm: calm, toward: toward)
-            Portrait(living: living, paper: paper, version: version &+ loads).equatable()
-        }
-        .frame(width: place.width, height: place.width)
-        .offset(x: place.left, y: place.top)
-        .frame(width: size, height: size, alignment: .topLeading)
-        .allowsHitTesting(false)
-        .modifier(Watched(on: follows, living: living))
-        .task(id: mood) {
-            guard mood == nil, living.finishing else { return }
-            try? await Task.sleep(for: .seconds(Living.restsAfter))
-            if !Task.isCancelled { living.rest() }
-        }
-        .accessibilityElement()
-        .accessibilityHidden(label == nil)
-        .accessibilityLabel(label ?? "")
-        .accessibilityAddTraits(.isImage)
+        let place = Place(room: size, density: density, large: seat == .large)
+        drawn(place)
+            .frame(width: place.width, height: place.width)
+            .offset(x: place.left, y: place.top)
+            .frame(width: size, height: size, alignment: .topLeading)
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityHidden(label == nil)
+            .accessibilityLabel(label ?? "")
+            .accessibilityAddTraits(.isImage)
     }
 
-    private var follows: Bool { seat == .large || seat == .whole }
-
-    private var toward: (x: Double, z: Double)? {
-        let frame = living.frame
-        guard follows, let at = Pointer.shared.now, frame.width > 0 else { return nil }
-        let x = (at.x - frame.midX) / frame.width
-        let z = (frame.midY - at.y) / frame.height
-        let far = max(0.001, hypot(x, z))
-        let k = min(1, far * 1.7)
-        return (x / far * k * 0.55, z / far * k * 0.5)
-    }
-}
-
-private struct Watched: ViewModifier {
-    let on: Bool
-    let living: Living
-
-    func body(content: Content) -> some View {
-        if on {
-            content.onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: {
-                living.frame = $0
-            }
+    @ViewBuilder private func drawn(_ place: Place) -> some View {
+        let shot = Shot(
+            look: HeadLook(
+                hat: look?.hat ?? "classic", color: look?.color ?? "clear", item: item, mood: mood ?? .ready, hand: seat == .hand),
+            paper: Paper(pixels: place.pixels, dots: min(3, max(1, density)), dark: scheme == .dark))
+        let follows = seat == .large || seat == .whole
+        if still {
+            Print(shot: shot)
         } else {
-            content
+            let calm = Self.calm || reduce || ProcessInfo.processInfo.isLowPowerModeEnabled
+            StageView(act: Act(shot: shot, moves: mood != nil, calm: calm, follows: follows), frame: frame)
+                .onGeometryChange(for: CGRect.self) {
+                    follows ? $0.frame(in: .global) : .zero
+                } action: {
+                    frame = $0
+                }
         }
     }
 }
 
-private struct Portrait: View, Equatable {
-    let living: Living
-    let paper: Living.Paper
-    let version: Int
-
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.version == b.version && a.paper == b.paper }
+private struct Print: View {
+    let shot: Shot
 
     var body: some View {
-        let painter = living.painter(paper)
-        Canvas { context, _ in painter?.paint(context) }
+        Canvas { context, _ in
+            for sprite in Still.sprites(shot) {
+                guard let sprite, let image = Pictures.shared.image(sprite.art) else { continue }
+                var sheet = context
+                sheet.scaleBy(x: 1 / shot.paper.dots, y: 1 / shot.paper.dots)
+                sheet.concatenate(sprite.at)
+                sheet.opacity = max(0, min(1, sprite.strength))
+                sheet.draw(Image(decorative: image, scale: 1).interpolation(.high), in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            }
+        }
     }
 }
 
 @MainActor
 public final class Pointer {
     public static let shared = Pointer()
-    private var at: CGPoint?
-    private var seen = Date.distantPast
+    private let stages = NSHashTable<Stage>.weakObjects()
 
-    var now: CGPoint? { Date().timeIntervalSince(seen) < 2.5 ? at : nil }
+    func join(_ stage: Stage) { stages.add(stage) }
 
     public func moved(to point: CGPoint) {
-        at = point
-        seen = Date()
+        for stage in stages.allObjects { stage.look(at: point) }
     }
 }
 

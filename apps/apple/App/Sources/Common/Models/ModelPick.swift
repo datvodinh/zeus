@@ -65,11 +65,3 @@ private struct LoadsModels: ViewModifier {
 extension View {
     func loadsModels(_ harness: String) -> some View { modifier(LoadsModels(harness: harness)) }
 }
-
-struct ModelName: View {
-    let pick: ModelPick
-
-    var body: some View {
-        Text(ModelLists.shared.name(pick.harness, pick.model)).loadsModels(pick.harness)
-    }
-}

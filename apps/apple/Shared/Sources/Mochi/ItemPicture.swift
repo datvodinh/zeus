@@ -21,7 +21,7 @@ public struct ItemPicture: View {
         let place = Self.places[item] ?? (1.1, 0.5, 0.5)
         let side = size * place.zoom
         ZStack {
-            if let image = Pictures.shared.picture("item/\(item)-\(scheme == .dark ? "dark" : "light")", small: true, atOnce: true, then: {}) {
+            if let image = Pictures.shared.file("item/\(item)-\(scheme == .dark ? "dark" : "light")-s") {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .interpolation(.high)

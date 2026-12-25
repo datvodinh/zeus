@@ -35,7 +35,8 @@
 .sheet .btn:not(.main, .clear),
 .panel .btn:not(.main, .clear),
 .card .btn:not(.main, .clear),
-.rows .btn:not(.main, .clear) {
+.rows .btn:not(.main, .clear),
+.table .on .btn:not(.main, .clear) {
   background: var(--fill);
 }
 [data-desk] .btn {

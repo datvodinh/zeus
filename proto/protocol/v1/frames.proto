@@ -178,6 +178,8 @@ message Request {
     // daemon: an agent's journal, to the project and back
     RunLines run_lines = 188;
     JournalGet journal_get = 189;
+    // app: start an agent's own sign-in on a computer
+    SignInStart sign_in_start = 190;
   }
 }
 
@@ -282,6 +284,8 @@ message Event {
     SnapshotSwitch snapshot_switch = 40;
     // all that you chose for this computer: after each hello and at each change
     MachineSettings machine_settings = 41;
+    // start this agent's own sign-in, as an app asked
+    SignInStart sign_in_start = 42;
   }
 }
 

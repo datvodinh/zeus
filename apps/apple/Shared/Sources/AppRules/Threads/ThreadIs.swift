@@ -47,6 +47,17 @@ public enum ThreadIs: String, Sendable, CaseIterable {
         }
     }
 
+    public func status(_ t: Facts, on machine: String, step: String, updatedMs: Int64, now: Int64 = Fmt.nowMs()) -> String {
+        switch self {
+        case .asks: Self.first(t.reason, said)
+        case .busy: Self.first(step, line(t))
+        case .waits: machine.isEmpty ? "Waiting for a machine" : line(t)
+        case .paused: said
+        case .failed: machine.isEmpty ? said : "\(said) on \(machine)"
+        case .done: t.state == "review_ready" ? "Ready for review" : Fmt.done(updatedMs, now: now)
+        }
+    }
+
     public var said: String {
         switch self {
         case .asks: "Needs you"

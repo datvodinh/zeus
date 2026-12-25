@@ -1,6 +1,6 @@
 import type { ApprovalVm, LoginVm } from "@app/client";
 import { nice } from "../../lib/format.ts";
-import { harnessName } from "../../lib/names.ts";
+import { loginName } from "../../lib/names.ts";
 
 interface StepWords {
   q: string;
@@ -58,20 +58,6 @@ export function stepWords(a: ApprovalVm): StepWords {
       return { q, cmd: a.detail && a.detail !== a.why ? a.detail : undefined, ...allow };
     }
   }
-}
-
-export function loginName(h: string): string {
-  return (
-    {
-      codex: "ChatGPT",
-      opencode: "ChatGPT in OpenCode",
-      "claude-code": "Claude",
-      "gemini-cli": "Google",
-      "grok-build": "Grok",
-    }[h] ??
-    harnessName[h] ??
-    h
-  );
 }
 
 export const loginWords = (l: LoginVm): string =>

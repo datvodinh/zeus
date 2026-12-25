@@ -40,13 +40,19 @@ final class PhoneShotsTests: WorldCase {
         shot("chatUp")
         go("scroll-to-bottom")
         go("question-fold")
-        go("composer-plus")
-        shot("chatAttach")
-        if go("attach-model") {
+        openPlus()
+        shot("chatAttach", after: 2)
+        if go("attach-recent") { shot("chatPhotos") }
+        leave()
+        go("composer")
+        skipKeyboardIntro()
+        shot("chatWriting", after: 2)
+        if go("model-capsule") {
             comes("model-list")
             shot("model", after: 2)
             leave()
         }
+        keyboardAway()
         holdWords("The plan and the list")
         shot("chatMenu")
         if go("message-reply") {
@@ -85,7 +91,7 @@ final class PhoneShotsTests: WorldCase {
         hold("thread-card", "Prepare refunds")
         shot("threadMenu")
         outside()
-        turn("overview-files", to: "files-list")
+        turn("overview-files", to: "files-root")
         shot("files", after: 2)
         go("overview-schedules")
         shot("projectSchedules")
@@ -96,7 +102,6 @@ final class PhoneShotsTests: WorldCase {
 
         thread("Prepare refunds")
         shot("thread", after: 2)
-        film("Thread")
         go("thread-capsule")
         shot("threadPlan")
         go("plan-close")
@@ -104,6 +109,9 @@ final class PhoneShotsTests: WorldCase {
             shot("threadSteps")
             if go("call-row") { shot("threadStepOpen") }
         }
+        go("composer")
+        shot("threadWriting", after: 2)
+        keyboardAway()
         go("thread-more")
         shot("threadMore")
         if go("toggle-details") { shot("details") } else { outside() }
@@ -142,17 +150,21 @@ final class PhoneShotsTests: WorldCase {
         try await launch()
         comes("project-row", "", 30)
         threads()
-        turn("overview-files", to: "files-list")
-        if go("file-row", "refund-plan") {
-            shot("file", after: 2)
-            go("file-more")
-            shot("fileMore")
-            outside()
-            back(to: "files-list")
-        }
-        if go("file-row", "refunds.csv") {
-            shot("table", after: 2)
-            back(to: "files-list")
+        turn("overview-files", to: "files-root")
+        if go("file-folder", "Outputs") {
+            shot("filesFolder")
+            if go("file-row", "refund-plan") {
+                shot("file", after: 2)
+                go("file-more")
+                shot("fileMore")
+                outside()
+                back(to: "files-folder")
+            }
+            if go("file-row", "refunds.csv") {
+                shot("table", after: 2)
+                back(to: "files-folder")
+            }
+            back(to: "files-root")
         }
         app.swipeUp()
         shot("filesEnd")
@@ -161,12 +173,7 @@ final class PhoneShotsTests: WorldCase {
             ("Launch shots", "artifactMedia")
         ] where go("artifact-open", title, 5) {
             shot(board, after: 2)
-            back(to: "files-list")
-        }
-        if go("all-files") {
-            shot("allFiles", after: 2)
-            go("file-folder", "receipts")
-            shot("filesFolder")
+            back(to: "files-root")
         }
 
         thread("Rename the pay button")
@@ -255,6 +262,12 @@ final class PhoneShotsTests: WorldCase {
         go("machines-tab-agents")
         shot("agents", after: 2)
         if go("agent-row") { shot("agent", after: 2) }
+        home("Machines")
+        if go("agent-row", "Codex"), go("agent-sign-in") {
+            comes("sign-in-code")
+            shot("signIn", after: 2)
+            leave()
+        }
         home("Machines")
         if go("open-connections") {
             shot("connections")

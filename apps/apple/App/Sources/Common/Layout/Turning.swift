@@ -13,26 +13,34 @@ final class Way {
     }
 }
 
-private struct Turns: Transition {
-    let way: Way
-    let by: CGFloat
-
-    func body(content: Content, phase: TransitionPhase) -> some View {
-        content.offset(x: -phase.value * way.sign * by).opacity(phase.isIdentity ? 1 : 0)
-    }
-}
-
 struct Turning<Key: Hashable, Page: View>: View {
     let key: Key
-    let index: Int
+    let keys: [Key]
     var by: CGFloat = Kit.wide ? 28 : 64
-    @ViewBuilder let page: Page
+    @ViewBuilder let page: (Key) -> Page
     @State private var way = Way()
+    @State private var been: [Key] = []
 
     var body: some View {
-        let way = way.turned(to: index)
-        ZStack { page.id(key).transition(Turns(way: way, by: by)) }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.travel, value: key)
+        let at = keys.firstIndex(of: key) ?? 0
+        let way = way.turned(to: at)
+        ZStack {
+            ForEach(Array(keys.enumerated()), id: \.element) { i, one in
+                if one == key || been.contains(one) {
+                    page(one)
+                        .offset(x: CGFloat((i - at).signum()) * by)
+                        .opacity(i == at ? 1 : 0)
+                        .allowsHitTesting(i == at)
+                        .accessibilityHidden(i != at)
+                        .transition(.offset(x: way.sign * by).combined(with: .opacity))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.travel, value: key)
+        .onChange(of: key, initial: true) { was, now in
+            if !been.contains(now) { been.append(now) }
+            if was != now { Keyboard.hide() }
+        }
     }
 }

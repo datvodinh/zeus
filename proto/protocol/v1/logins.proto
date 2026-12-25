@@ -168,6 +168,14 @@ message LoginReport {
   string error = 12;
 }
 
+// SignInStart starts an agent's own device sign-in on a computer, the one a run there raises by itself (v1.100). An
+// app sends it when you press Sign In: the answer comes once the code is in the Inbox (login.required), or says in the
+// CLI's words why there is none. The broker sends it on to the computer. MachineSignIn.starts says where it works.
+message SignInStart {
+  string machine = 1;
+  string harness = 2;
+}
+
 // AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
 // GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
 // only for the forge it holds an app for and only for the run's task repositories.

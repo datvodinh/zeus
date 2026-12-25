@@ -94,9 +94,11 @@ usage meters.
 
 ### How an agent signs in on a worker
 
-You sign an agent in on the worker itself: run its own sign-in there (`claude`, `codex login`, `opencode auth login`,
-`grok login`), or set its key in the environment the daemon runs in. The daemon reads keys only from its own
-environment, never from the broker:
+An agent is signed in on the worker itself, in one of three ways: from an app, which has the worker start the CLI's
+own device sign-in and shows you its code (Codex, OpenCode and Grok Build,
+[below](#device-sign-in-on-the-worker)); in a terminal on the worker, with the CLI's own command (`claude`,
+`codex login`, `opencode auth login`, `grok login`); or with a key in the environment the daemon runs in. The daemon
+reads keys only from its own environment, never from the broker:
 
 | Variable | Agents |
 | --- | --- |
@@ -137,13 +139,26 @@ daemon drops any model key variable from a lease before an agent sees it. A scri
 ### Device sign-in on the worker
 
 A worker whose Codex, OpenCode (ChatGPT) or Grok Build is not signed in runs the CLI's own device sign-in on itself
-(`worker/daemon/logins/device.go`) and sends `LoginReport {harness, code, url, expires_ms, done, ok, run, error}`. The Inbox
-shows it as `login.required` with id `login:<harness>:<machine>`: "Sign in to ChatGPT on \<machine\>: code
-ABCD-EFGH". The coordinator's host has its own, `login:<harness>:coordinator`, "… for the coordinator". An expired
-code is replaced in the same row. The thread whose run waits goes `needs_you` with `sign_in` set to that item and the
-reason "Waiting for you to sign in to ChatGPT" (or "… Grok", "… Claude"), and goes on by itself when you finish. What
-the CLI writes stays on that computer. When a computer with Codex first connects and Codex is not signed in and no
-`OPENAI_API_KEY` is set, the daemon offers Codex's device sign-in once (`OfferCodex`).
+(`worker/daemon/logins/device.go`) and sends `LoginReport {harness, code, url, expires_ms, done, ok, run, error}`. The
+Inbox shows it as `login.required` with id `login:<harness>:<machine>`: "Sign in to ChatGPT on \<machine\>: code
+ABCD-EFGH". The coordinator's host has its own, `login:<harness>:coordinator`, "… for the coordinator". What the CLI
+writes stays on that computer. Three things start one:
+
+- **A run that needs it.** Its thread goes `needs_you` with `sign_in` set to that item and the reason "Waiting for you
+  to sign in to ChatGPT" (or "… Grok", "… Claude"), and goes on by itself when you finish.
+- **You, from an app** (`sign.in_start`, contract v1.100). The worker's row for the agent says whether it can
+  (`MachineSignIn.starts`: the CLI is there and has a device sign-in, so never Claude Code, Gemini CLI or computer
+  use). The daemon answers with the code, or with `done`: signed in already, or the CLI's own words for why it could
+  not start (`worker/daemon/logins/start.go`). The broker passes that on to the app, waits for it 25 seconds at most,
+  and writes `login.asked` in the audit log (`broker/pkg/logins/start.go`). A sign-in that is under way is joined, not
+  started twice.
+- **The first time a computer with Codex connects**, when Codex is not signed in and no `OPENAI_API_KEY` is set
+  (`OfferCodex`).
+
+A code that ran out is replaced in the same row while a run or an open sheet still waits. The row keeps the time it was
+first asked for; one that had been over for more than five minutes counts as asked again, so its age starts anew
+(`asked_again` in `apps/shared/client-core/src/fold.rs`). The daemon looks at its sign-ins right after one ends, so the
+agent's row changes at once.
 
 ### What the broker sees
 
@@ -162,7 +177,8 @@ uses the rows in four places:
   The apps show "No machine is signed in" at that agent. Saving the hosts refuses none.
 - **Model lists.** The probe runs on a connected computer with the CLI, preferring one whose row says `yes`.
 - **The apps.** A machine's Agents list has each agent there with its plan or Sign In, and an agent's page says where
-  it is signed in ([apps.md](../apps.md#agents)).
+  it is signed in. Sign In shows the code in place where the row says it can be started, else the command to run on
+  the machine ([apps.md](../apps.md#agents)).
 
 ### Usage meters
 

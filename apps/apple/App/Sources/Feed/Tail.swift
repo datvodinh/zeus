@@ -49,12 +49,15 @@ struct Tail<Aside: View>: View {
         let size: CGFloat = Kit.pick(40, pad: 40, mac: 34)
         return HStack(spacing: Kit.pick(15, pad: 15, mac: 13)) {
             Face(look, mood: now.mood, size: size, seat: now.item.isEmpty ? .head : .hand, item: now.item)
-            Text(verbatim: now.words)
-                .font(.system(size: TextScale.shared.font(Kit.pick(15, pad: 15, mac: 13)), weight: .medium))
-                .foregroundStyle(now.live ? Theme.text : Theme.text3)
-                .lineLimit(1)
-                .contentTransition(.opacity)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                Text(verbatim: now.words)
+                    .font(.system(size: TextScale.shared.font(Kit.pick(15, pad: 15, mac: 13)), weight: .medium))
+                    .foregroundStyle(now.live ? Theme.text : Theme.text3)
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+                if now.live, onOpen != nil, !Kit.wide { FoldMark(open: open).foregroundStyle(Theme.text2) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: size)
         .accessibilityElement(children: .ignore)

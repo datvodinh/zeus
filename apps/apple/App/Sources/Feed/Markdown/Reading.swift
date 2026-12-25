@@ -12,15 +12,10 @@ struct Reading: Equatable {
     var line: CGFloat
     var weight = Kit.reading
     var heads = [Head(scale: 1.24, line: 1.28, weight: .bold), Head(scale: 1.1, line: 1.32, weight: .semibold)]
-    var fixed = false
     var quiet = false
 
     static var chat: Self { Self(size: Kit.now.chat.size, line: Kit.now.chat.line) }
     static var pane: Self { Self(size: Kit.pick(18, pad: 16, mac: 14), line: Kit.pick(25, pad: 23, mac: 21)) }
-
-    static var paper: Self {
-        Self(size: 15, line: 22, heads: [Head(scale: 25 / 15, line: 1.24, weight: .bold)], fixed: true, quiet: true)
-    }
 
     static var document: Self {
         let body = Kit.pointer || Kit.wide ? Kit.now.chat : Kit.now.body
@@ -33,8 +28,8 @@ struct Reading: Equatable {
             ], quiet: true)
     }
 
-    var points: CGFloat { fixed ? size : TextScale.shared.font(size) }
-    var high: CGFloat { fixed ? line : (line * TextScale.shared.factor).rounded() }
+    var points: CGFloat { TextScale.shared.font(size) }
+    var high: CGFloat { (line * TextScale.shared.factor).rounded() }
 }
 
 extension EnvironmentValues {

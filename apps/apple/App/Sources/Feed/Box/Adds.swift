@@ -10,37 +10,73 @@ import UniformTypeIdentifiers
 #endif
 
 enum Adding: String, Identifiable {
-    case photos, camera, files, project, model
+    case photos, camera, files, project
     var id: String { rawValue }
 }
 
 extension AppModel {
-    func attach(_ urls: [URL], to project: String) {
-        var verdicts: [FileDrop.Verdict] = []
-        for url in urls {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
-            let verdict = FileDrop.verdict(
-                DroppedItem(size: Int64(values?.fileSize ?? 0), folder: values?.isDirectory ?? false), limit: Attachments.maxBytes)
-            verdicts.append(verdict)
-            guard verdict == .attach, let data = try? Data(contentsOf: url) else { continue }
-            let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
-            attach(data, named: url.lastPathComponent, mime: mime, to: project)
+    func attach(_ urls: [URL], to project: String, then done: @escaping () -> Void = {}) {
+        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
+        Task {
+            var verdicts: [FileDrop.Verdict] = []
+            for url in urls {
+                let file = await Outgoing.read(url, limit: Attachments.maxBytes)
+                verdicts.append(file.verdict)
+                if let out = file.out { attach(out, to: project) }
+            }
+            if let why = FileDrop.refusal(verdicts, tooBig: Attachments.tooBig) { show(why) }
+            for url in scoped { url.stopAccessingSecurityScopedResource() }
+            done()
         }
-        if let why = FileDrop.refusal(verdicts, tooBig: Attachments.tooBig) { show(why) }
     }
 
-    func attach(_ data: Data, named name: String, mime: String, to project: String) {
-        #if os(iOS)
-            let image = mime.hasPrefix("image/") ? UIImage(data: data) : nil
-            let small = image?.preparingThumbnail(of: CGSize(width: 320, height: 320 * (image?.size.height ?? 1) / max(1, image?.size.width ?? 1)))
-            let preview = small?.jpegData(compressionQuality: 0.7)
-        #else
-            let preview: Data? = nil
-        #endif
-        if let why = client?.attachments.upload(project: project, name: name, data: data, mime: mime, preview: preview) { show(why) }
+    func attach(_ out: Outgoing, to project: String) {
+        if let why = client?.attachments.upload(project: project, name: out.name, data: out.data, mime: out.mime, preview: out.small) { show(why) }
     }
+}
+
+struct Outgoing: Sendable {
+    let name: String
+    let data: Data
+    let mime: String
+    let small: Data?
+
+    nonisolated static func read(_ url: URL, limit: Int64) async -> (verdict: FileDrop.Verdict, out: Self?) {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
+        let item = DroppedItem(size: Int64(values?.fileSize ?? 0), folder: values?.isDirectory ?? false)
+        let verdict = FileDrop.verdict(item, limit: limit)
+        guard verdict == .attach, let data = try? Data(contentsOf: url) else { return (verdict, nil) }
+        let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        #if os(iOS)
+            let small = mime.hasPrefix("image/") ? UIImage(data: data).flatMap(Self.small) : nil
+        #else
+            let small: Data? = nil
+        #endif
+        return (verdict, Self(name: url.lastPathComponent, data: data, mime: mime, small: small))
+    }
+
+    #if os(iOS)
+        nonisolated static func photo(_ data: Data, name: String) async -> Self? {
+            guard let image = UIImage(data: data) else { return nil }
+            return await photo(image, name: name)
+        }
+
+        nonisolated static func photo(_ image: UIImage, name: String) async -> Self? {
+            guard let data = image.jpegData(compressionQuality: 0.85) else { return nil }
+            return Self(name: name, data: data, mime: "image/jpeg", small: small(image))
+        }
+
+        static func name(_ part: Int, of all: Int) -> String {
+            let stamp = DateFormatter()
+            stamp.dateFormat = "yyyy-MM-dd HH.mm.ss"
+            return "Photo \(stamp.string(from: Date()))\(all > 1 ? " \(part)" : "").jpg"
+        }
+
+        private nonisolated static func small(_ image: UIImage) -> Data? {
+            let high = 320 * image.size.height / max(1, image.size.width)
+            return image.preparingThumbnail(of: CGSize(width: 320, height: high))?.jpegData(compressionQuality: 0.7)
+        }
+    #endif
 }
 
 struct Adds: ViewModifier {
@@ -48,6 +84,7 @@ struct Adds: ViewModifier {
     @Environment(Client.self) private var client
     let project: String
     @Binding var adding: Adding?
+    var done: () -> Void = {}
     #if os(iOS)
         @State private var photos: [PhotosPickerItem] = []
     #endif
@@ -59,12 +96,15 @@ struct Adds: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: shows(.files), allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-                if case .success(let urls) = result { model.attach(urls, to: project) }
+                guard case .success(let urls) = result, !urls.isEmpty else { return }
+                model.attach(urls, to: project)
+                done()
             }
             .sheet(isPresented: shows(.project)) {
                 ProjectFilesSheet(project: project) { f in
                     client.attachments.reference(project: project, path: f.path, size: f.size, mime: f.mime)
                     adding = nil
+                    done()
                 }
             }
             #if os(iOS)
@@ -73,7 +113,7 @@ struct Adds: ViewModifier {
                 .fullScreenCover(isPresented: shows(.camera)) {
                     CameraPicker { image in
                         adding = nil
-                        if let image { add(image, "") }
+                        if let image { add(image) }
                     }
                     .ignoresSafeArea()
                 }
@@ -83,19 +123,20 @@ struct Adds: ViewModifier {
     #if os(iOS)
         private func add(_ items: [PhotosPickerItem]) {
             photos = []
-            Task {
+            Task { [model, project] in
                 for (i, item) in items.enumerated() {
-                    guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else { continue }
-                    add(image, items.count > 1 ? " \(i + 1)" : "")
+                    guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+                    if let out = await Outgoing.photo(data, name: Outgoing.name(i + 1, of: items.count)) { model.attach(out, to: project) }
                 }
             }
+            done()
         }
 
-        private func add(_ image: UIImage, _ mark: String) {
-            guard let data = image.jpegData(compressionQuality: 0.85) else { return }
-            let stamp = DateFormatter()
-            stamp.dateFormat = "yyyy-MM-dd HH.mm.ss"
-            model.attach(data, named: "Photo \(stamp.string(from: Date()))\(mark).jpg", mime: "image/jpeg", to: project)
+        private func add(_ image: UIImage) {
+            Task { [model, project] in
+                if let out = await Outgoing.photo(image, name: Outgoing.name(1, of: 1)) { model.attach(out, to: project) }
+            }
+            done()
         }
     #endif
 }

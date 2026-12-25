@@ -14,7 +14,7 @@ final class StepPictures {
 
     func load(_ url: URL, key: String) async {
         guard images[key] == nil, !gone.contains(key), let (data, response) = try? await URLSession.shared.data(from: url) else { return }
-        guard (response as? HTTPURLResponse)?.statusCode == 200, let image = PlatformImage(data: data) else {
+        guard (response as? HTTPURLResponse)?.statusCode == 200, let image = await PlatformImage.ready(data, most: 1600) else {
             gone.insert(key)
             return
         }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-public enum SegmentPlace: Sendable { case bar, low, sheet, tabs, pane }
+public enum SegmentPlace: Sendable { case bar, top, sheet, tabs, pane }
 
 public struct Segments<Value: Hashable>: View {
     private let id: String
@@ -21,7 +21,7 @@ public struct Segments<Value: Hashable>: View {
     }
 
     public var body: some View {
-        EvenRow(even: place != .tabs && place != .pane, fills: place == .low || place == .sheet) {
+        EvenRow(even: place != .tabs && place != .pane, fills: place == .top || place == .sheet) {
             ForEach(options, id: \.value) { option in segment(option) }
         }
         .padding(inset)
@@ -59,22 +59,21 @@ public struct Segments<Value: Hashable>: View {
         switch place {
         case .pane: 0
         case .tabs: 4
-        case .bar, .low, .sheet: Kit.pick(4, pad: 4, mac: 3)
+        case .bar, .top, .sheet: Kit.pick(4, pad: 4, mac: 3)
         }
     }
 
     private var high: CGFloat {
         switch place {
-        case .low: 54
         case .tabs: Kit.pick(44, pad: 44, mac: 40)
         case .pane: Kit.pick(36, pad: 36, mac: 28)
-        case .bar, .sheet: Kit.pick(44, pad: 44, mac: 32)
+        case .bar, .top, .sheet: Kit.pick(44, pad: 44, mac: 32)
         }
     }
 
     private var side: CGFloat {
         switch place {
-        case .low, .sheet: 4
+        case .top, .sheet: 4
         case .bar: 18
         case .tabs: tight ? 7 : 15
         case .pane: 12
@@ -89,7 +88,7 @@ private struct SegmentGround: ViewModifier {
         switch place {
         case .sheet: content.background(Theme.well, in: .capsule)
         case .pane: content
-        case .low: content.floats(in: .capsule)
+        case .top: content.floats(in: .capsule)
         case .bar, .tabs: content.glassEffect(.regular, in: .capsule)
         }
     }

@@ -78,12 +78,16 @@ enum WebAuth {
 
     static func open(_ url: URL) async throws -> URL {
         try await withCheckedThrowingContinuation { k in
-            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(AppInfo.scheme)) { url, err in
-                if let url { k.resume(returning: url) } else { k.resume(throwing: err ?? BrokerError("Canceled")) }
-            }
+            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(AppInfo.scheme), completionHandler: ended(k))
             s.prefersEphemeralWebBrowserSession = true
             s.presentationContextProvider = context
             s.start()
+        }
+    }
+
+    private nonisolated static func ended(_ k: CheckedContinuation<URL, any Error>) -> @Sendable (URL?, (any Error)?) -> Void {
+        { url, error in
+            if let url { k.resume(returning: url) } else { k.resume(throwing: error ?? BrokerError("Canceled")) }
         }
     }
 }

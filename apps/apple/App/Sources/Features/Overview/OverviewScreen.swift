@@ -12,10 +12,10 @@ struct OverviewScreen: View {
     var body: some View {
         @Bindable var nav = nav
         if let p = model.project(project) {
-            Turning(key: nav.overviewTab, index: OverviewTab.allCases.firstIndex(of: nav.overviewTab) ?? 0) {
-                switch nav.overviewTab {
+            Turning(key: nav.overviewTab, keys: OverviewTab.allCases) { tab in
+                switch tab {
                 case .threads: ThreadsList(project: project)
-                case .files: FilesList(project: project)
+                case .files: FolderList(project: project, folder: "")
                 case .schedules: ScheduleList(project: project)
                 }
             }
@@ -42,7 +42,13 @@ private struct OverviewBar: ViewModifier {
             content.modifier(SegmentBar(id: "overview", options: options, selection: $tab) { plus })
         } else {
             content
-                .lowBar { Segments("overview", place: .low, options: options, selection: $tab).frame(maxWidth: 480) }
+                .safeAreaBar(edge: .top, spacing: 0) {
+                    Segments("overview", place: .top, options: options, selection: $tab)
+                        .frame(maxWidth: 480)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                }
                 .bar(BarName(name: project.name, look: project.look, label: "\(project.name), settings", project: project.id)) {
                 } buttons: {
                     plus

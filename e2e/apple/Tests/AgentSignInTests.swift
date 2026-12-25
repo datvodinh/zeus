@@ -1,7 +1,7 @@
 import XCTest
 
-/// Machines › Agents on iPhone: each agent says which machines it is signed in on, nothing signs in or out from the
-/// app, and its model comes from the list its CLI gives.
+/// Machines › Agents on iPhone: each agent says which machines it is signed in on, Sign In starts the machine's own
+/// sign-in, and its model comes from the list its CLI gives.
 final class AgentSignInTests: AppCase {
     private func agent(_ name: String) -> XCUIElement {
         all("agent-row").matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
@@ -36,9 +36,9 @@ final class AgentSignInTests: AppCase {
         see(all("agent-model").matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "Fake Small", "Fake Small")).firstMatch)
     }
 
-    /// The page stays open while the machine signs in: `Client.workers` reads `machine.list` again on the machine's
-    /// `computer.updated`, so the row changes without leaving the page.
-    func testASignInShowsWhileThePageIsOpen() async throws {
+    /// Sign In shows the machine's code in place, says so when it is confirmed, and the row changes without leaving the
+    /// page: `Client.workers` reads `machine.list` again on the machine's `computer.updated`.
+    func testSignInShowsTheCodeAndSaysWhenItIsDone() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await broker.machine("linux-08", harnesses: ["claude-code", "codex"], extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
@@ -48,10 +48,12 @@ final class AgentSignInTests: AppCase {
         agent("Codex").tap()
         tap("agent-sign-in")
         see(el("sign-in-sheet"))
-        see(text("codex login"))
-        leave()
+        see(el("sign-in-code"), 60)
+        XCTAssertTrue(el("sign-in-code").label.hasPrefix("FAKE-"), el("sign-in-code").label)
         // The fake Codex takes this file as the device sign-in finished on the machine.
         try await broker.touch("linux-08", "codex-device-ok")
+        see(el("sign-in-done"), 90)
+        tap("sign-in-finished")
         see(all("agent-machine").matching(NSPredicate(format: "label CONTAINS %@", "linux-08")).firstMatch, 90)
         XCTAssertFalse(el("agent-sign-in").exists)
     }

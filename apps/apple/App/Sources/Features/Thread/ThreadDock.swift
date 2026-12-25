@@ -12,7 +12,7 @@ struct ThreadDock: View {
 
     var body: some View {
         let t = tv.thread
-        let failed = t?.phase() == .failed
+        let failed = Kit.wide && t?.phase() == .failed
         let runs = t?.active == true && t?.state == "working"
         AskOr(question: failed ? "failed:\(id)" : question?.id, line: line(failed), stream: Streams.thread(id)) { tuck in
             if failed, let t {
@@ -21,7 +21,7 @@ struct ThreadDock: View {
                 Ask(q: question, from: .thread, tuck: tuck)
             }
         } box: { tucked in
-            MessageBox(stream: Streams.thread(id), tucked: tucked, pick: Kit.wide ? .of(t, model) : nil, running: runs, stop: stop) { text, reply in
+            MessageBox(stream: Streams.thread(id), tucked: tucked, pick: .of(t, model), running: runs, stop: stop) { text, reply in
                 await send(text, reply)
             }
         }
@@ -69,32 +69,19 @@ private struct Failed: View {
                     Text(Fmt.nice(t.fix)).words(.sub).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if Kit.wide {
-                HStack(alignment: .bottom, spacing: 8) {
-                    field
-                    buttons
+            HStack(alignment: .bottom, spacing: 8) {
+                AnswerField(placeholder: "Tell it what to do", text: $words, id: "failed-text") { said in
+                    Task { if await send(said) { words = "" } }
                 }
-                .environment(\.asksInRow, true)
-            } else {
-                HStack(spacing: 8) { buttons }
-                field.padding(.top, 8)
+                Button("Resolve") { Task { await model.act(t.id, "resolve") } }.buttonStyle(.quiet).accessibilityIdentifier("resolve-capsule")
+                Button("Run Again") { Task { await model.act(t.id, "retry") } }.buttonStyle(.main).accessibilityIdentifier("retry")
             }
+            .environment(\.asksInRow, true)
         }
-        .padding(Kit.pick(10, pad: 12, mac: 12))
+        .padding(12)
         .overlay(alignment: .topTrailing) { TuckButton(action: tuck) }
         .environment(\.ground, .card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("thread-failed")
-    }
-
-    @ViewBuilder private var buttons: some View {
-        Button("Resolve") { Task { await model.act(t.id, "resolve") } }.buttonStyle(.quiet.wide).accessibilityIdentifier("resolve-capsule")
-        Button("Run Again") { Task { await model.act(t.id, "retry") } }.buttonStyle(.main.wide).accessibilityIdentifier("retry")
-    }
-
-    private var field: some View {
-        AnswerField(placeholder: "Tell it what to do", text: $words, id: "failed-text") { said in
-            Task { if await send(said) { words = "" } }
-        }
     }
 }

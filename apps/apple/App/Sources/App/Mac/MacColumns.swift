@@ -8,6 +8,7 @@
         let chat: String?
         let width: CGFloat
         @State private var side = CGFloat(DeskColumns.mac.sidebar)
+        @State private var arrived = true
 
         var body: some View {
             NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
@@ -26,6 +27,29 @@
                 .steady()
             }
             .navigationSplitViewStyle(.balanced)
+            .overlay(alignment: .leading) {
+                if #available(macOS 27, *) { Seam(at: side).opacity(nav.sideShown && arrived ? 1 : 0) }
+            }
+            .task(id: nav.sideShown) {
+                if nav.sideShown, !arrived { try? await Task.sleep(for: .milliseconds(400)) }
+                if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
+            }
+        }
+    }
+
+    private struct Seam: View {
+        let at: CGFloat
+
+        var body: some View {
+            ZStack(alignment: .leading) {
+                Theme.bg.frame(width: 2).padding(.leading, at - 1)
+                SideBack().frame(width: at - SideBack.edge).padding([.leading, .vertical], SideBack.edge)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .mask(alignment: .leading) { Rectangle().padding(.leading, at - 1) }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 

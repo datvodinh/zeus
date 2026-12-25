@@ -44,6 +44,22 @@ enum Turn: Identifiable, Equatable {
     }
 }
 
+extension [Item] {
+    func afterStep(inTurn: Bool) -> Set<String> {
+        Set(self[AfterStep.waits(map(\.kind), inTurn: inTurn)].filter { $0.kind == .yours }.map(\.itemId))
+    }
+}
+
+extension Item {
+    fileprivate var kind: AfterStep.Kind {
+        switch self {
+        case .you(_, _, _, _, let author, _, _): author == "coordinator" ? .told : .yours
+        case .agent, .tool, .thought: .work
+        default: .other
+        }
+    }
+}
+
 enum FeedRows {
     private static let gap: Int64 = {
         #if DEBUG

@@ -12,6 +12,7 @@ struct ThreadScreen: View {
     @Environment(\.slim) private var slim
     let id: String
     var inbox: InInbox?
+    @State private var wide: CGFloat = 402
 
     private var details: Bool { nav.threadDetails == id && inbox == nil }
 
@@ -31,6 +32,11 @@ struct ThreadScreen: View {
                     }
                 }
                 .animation(.settle, value: details)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    wide = $0
+                }
                 .bar(title(tv)) {
                     line(tv)
                 } buttons: {
@@ -55,10 +61,10 @@ struct ThreadScreen: View {
 
     private func page(_ tv: ThreadView) -> some View {
         let t = tv.thread
-        let questions = tv.items.openQuestions
-        let front = questions.first
+        let front = tv.items.openQuestions.first
         let beside = slim && front != nil && Answers.shared.front[t?.project ?? ""] == front?.id
         let asks = front != nil
+        let inFeed = !Kit.wide && inbox == nil
         let target = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
         return Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
             FeedScroll(
@@ -70,9 +76,16 @@ struct ThreadScreen: View {
                     FeedView(
                         items: tv.items, stream: Streams.thread(id), project: t.project, look: model.look(t.project),
                         now: .thread(tv, t, asks: asks, beside: beside), live: FeedLive(inTurn: t.active || asks, blocked: asks), loaded: tv.loaded,
-                        thread: t, threads: client.threads(t.project), pulls: tv.pulls
+                        thread: t, threads: client.threads(t.project), pulls: tv.pulls,
+                        endId: inFeed ? t.phase() == .failed ? "failed" : front?.id ?? "" : ""
                     ) {
-                        if t.phase(asked: asks) != .done { LiveHero(tv: tv) }
+                        if !inFeed {
+                            if t.phase(asked: asks) != .done { LiveHero(tv: tv) }
+                        } else if t.phase() == .failed {
+                            FailedCard(id: id, tv: tv)
+                        } else if let front {
+                            Ask(q: front, from: .thread).card(Kit.now.radius.ask)
+                        }
                     } aside: {
                         ThreadAside(t: t)
                     }
@@ -81,17 +94,15 @@ struct ThreadScreen: View {
         } skeleton: {
             ThreadBlocks()
         }
+        .modifier(ThreadTop(id: id, tv: tv, asks: asks, on: inFeed))
+        .overlay(alignment: .top) { PlanOver(id: id, tv: tv, asks: asks) }
         .lower {
             if let inbox {
                 Dock(asks: true) { inbox.ask }
             } else {
-                ThreadDock(id: id, tv: tv, question: beside ? nil : front)
+                ThreadDock(id: id, tv: tv, question: beside || inFeed ? nil : front)
             }
         }
-        .overlay(alignment: .top) {
-            if Kit.wide, nav.threadPlan == id, !tv.plan.isEmpty { PlanPanel(tv: tv, look: model.look(t?.project ?? "")) { nav.threadPlan = nil } }
-        }
-        .animation(.settle, value: nav.threadPlan)
         .screen()
         .region("thread-feed")
         .onChange(of: target == .drop, initial: true) { _, drop in if drop { nav.target = nil } }
@@ -103,7 +114,7 @@ struct ThreadScreen: View {
         if details, Kit.wide { return BarName(name: "Details", action: { press(tv) }, back: { nav.threadDetails = nil }) }
         return BarName(
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
-            id: "thread-capsule", action: { press(tv) }, back: inbox?.back)
+            id: "thread-capsule", action: { press(tv) }, back: inbox?.back, width: inbox == nil ? min(480, max(120, wide - 136)) : nil)
     }
 
     @ViewBuilder private func line(_ tv: ThreadView) -> some View {
@@ -130,7 +141,7 @@ struct ThreadScreen: View {
             nav.threadDetails = id
             return
         }
-        withAnimation(.travel) { nav.threadPlan = nav.threadPlan == id ? nil : id }
+        nav.threadPlan = nav.threadPlan == id ? nil : id
     }
 }
 

@@ -21,6 +21,7 @@ struct BarName {
     var beside: [AnyView] = []
     var choice: AnyView?
     var shares = false
+    var width: CGFloat?
     var lead: CGFloat = 20
 }
 

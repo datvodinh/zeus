@@ -41,17 +41,29 @@ public enum FeedLaying {
         content > 0 && (top >= content || bottom <= 0)
     }
 
-    /// Whether the feed is at its end, give or take a row: new activity keeps it there. `fromEnd` is how much of the
-    /// feed lies below what shows, negative where the bars under it leave it room.
-    public static func near(fromEnd: Double) -> Bool {
-        fromEnd <= 80
+    /// Whether the feed is at its end, give or take a row: new activity and the keyboard keep it there. `left` is how
+    /// far it can still scroll down, the bars and the keyboard under it counted in.
+    public static func near(left: Double) -> Bool {
+        left <= 80
     }
 
     /// Whether the feed is far enough from its end for the arrow that leads back: most of the room it shows in, and
     /// never less than 240.
-    public static func far(fromEnd: Double, room: Double) -> Bool {
-        fromEnd > max(240, room * 0.6)
+    public static func far(left: Double, room: Double) -> Bool {
+        left > max(240, room * 0.6)
     }
+
+    /// How long a feed is open before what comes slides in: until then it is still being laid out.
+    public static let restsMs = 400
+
+    /// Whether rows slide to their new place when something is added at the end: only while the feed stands there at
+    /// rest, and not while it unfolds a row or changes its width.
+    public static func rides(near: Bool, moving: Bool, still: Bool, sinceOpenMs: Int) -> Bool {
+        near && !moving && !still && sinceOpenMs >= restsMs
+    }
+
+    /// How far rows slide at most. A long answer that comes at once takes the last part of the way, not a whole screen.
+    public static let rideMost = 160.0
 
     /// Whether the arrow's jump to the end is animated: only from rest. A flick's glide keeps its own motion over an
     /// animated jump, and the tap seemed to do nothing, so while the feed still moves the jump is instant.

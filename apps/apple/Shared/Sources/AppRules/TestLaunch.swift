@@ -40,6 +40,12 @@ public enum TestLaunch {
         return sides.count == 2 ? (sides[0], sides[1]) : nil
     }
 
+    /// `E2E_CALM` "1" keeps the mascot in the pose of its mood, as Reduce Motion does: XCTest waits for every movement to
+    /// end before each touch, and the mascot's never does.
+    public static func calm(_ env: [String: String]) -> Bool {
+        env["E2E_CALM"] == "1"
+    }
+
     /// `E2E_NO_NOTIFICATIONS` "1" keeps the app from asking: the system's alert would take a test's next tap whenever it
     /// came up, and answering it can jam the test runner.
     public static func asksNotifications(_ env: [String: String]) -> Bool {

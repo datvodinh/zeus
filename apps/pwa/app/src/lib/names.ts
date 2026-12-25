@@ -8,6 +8,24 @@ export const harnessName: Record<string, string> = {
   script: "Script",
 };
 
+const logins: Record<string, string> = {
+  codex: "ChatGPT",
+  opencode: "ChatGPT in OpenCode",
+  "claude-code": "Claude",
+  "gemini-cli": "Google",
+  "grok-build": "Grok",
+};
+
+export const loginName = (h: string): string => logins[h] ?? harnessName[h] ?? h;
+
+export const loginSite = (h: string): string => loginName(h === "opencode" ? "codex" : h);
+
+export function planName(plan: string): string {
+  const words = plan.split("_").filter(Boolean);
+  const kind = ["business", "enterprise"].find((k) => words.includes(k));
+  return (kind ? [kind] : words).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
 /** Harnesses whose CLI lists its models. */
 export const listedHarnesses = new Set(["claude-code", "codex", "opencode", "gemini-cli", "grok-build"]);
 

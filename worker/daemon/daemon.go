@@ -377,6 +377,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ModelsProbe:
 		go d.logins.OnModelsProbe(d.Life(), k.ModelsProbe)
+	case *pb.Event_SignInStart:
+		go d.logins.Start(d.Life(), k.SignInStart.Harness)
 	case *pb.Event_EditorStart:
 		d.editors.Start(ctx, k.EditorStart)
 	case *pb.Event_EditorDial:

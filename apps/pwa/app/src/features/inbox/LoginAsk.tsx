@@ -3,7 +3,8 @@ import { Button } from "@app/ui";
 import type { ReactNode } from "react";
 import { useCopy } from "../../components/form/CopyButton.tsx";
 import { AskFrom } from "../../feed/question/AskFrom.tsx";
-import { loginName, loginWords } from "./words.ts";
+import { loginName } from "../../lib/names.ts";
+import { loginWords } from "./words.ts";
 
 export function LoginAsk({ l, who, at }: { l: LoginVm; who?: ReactNode; at?: ReactNode }) {
   const { done, copy } = useCopy(l.code);

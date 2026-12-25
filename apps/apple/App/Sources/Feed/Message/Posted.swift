@@ -7,13 +7,16 @@ struct Yours: View {
     @Environment(Client.self) private var client
     @Environment(\.feedPlace) private var place
     let turn: Turn
+    var waits = false
 
     var body: some View {
         switch turn {
         case .item(.message(let id, _, _, _, let text, _, _, _, let files, _, _, _, let marks)):
             Sent(m: ref(id, text), files: files.map(SentFile.init), marks: marks)
         case .item(.you(let id, _, let text, _, _, let marks, let quote)):
-            Sent(m: ref(id, text), marks: marks, quote: quote.path.isEmpty ? "" : GitWords.lines(quote.path, quote.startLine, quote.endLine))
+            Sent(
+                m: ref(id, text), marks: marks, quote: quote.path.isEmpty ? "" : GitWords.lines(quote.path, quote.startLine, quote.endLine),
+                waits: waits)
         case .post(let post):
             Sent(m: ref(post.id, post.text), files: client.attachments.items(post.files).map(SentFile.init), post: post)
         default: EmptyView()
@@ -36,12 +39,14 @@ private struct Sent: View {
     var files: [SentFile] = []
     var marks: MarksVm?
     var quote = ""
+    var waits = false
     var post: Outbox.Item?
 
     var body: some View {
         if !files.isEmpty { SentFiles(project: m.project, files: files, waits: post != nil) }
-        if !m.text.isEmpty || files.isEmpty { Mine(m: m, marks: marks, quote: quote, post: post) }
+        if !m.text.isEmpty || files.isEmpty { Mine(m: m, marks: marks, quote: quote, waits: waits, post: post) }
         if let post { PostLine(post: post) }
+        if waits { Under { Text("Sends after this step") }.accessibilityIdentifier("sends-after-step") }
     }
 }
 

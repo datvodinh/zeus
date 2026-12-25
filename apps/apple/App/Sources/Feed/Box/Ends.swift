@@ -8,6 +8,8 @@ struct Ends: View {
     var off = false
     var small = false
     var saves = false
+    var steady = false
+    var waits = false
     var stop: (() -> Void)?
     let hear: () -> Void
     let send: () -> Void
@@ -15,18 +17,21 @@ struct Ends: View {
     var body: some View {
         let sends = full || busy
         HStack(spacing: Kit.pick(0, pad: 4, mac: 2)) {
-            if dictation.on || ((stop == nil || full) && (Kit.wide || !sends)) { mic }
-            if sends {
-                round(saves ? "checkmark" : "arrow.up", saves ? "Save" : "Send", main: true, action: send)
-                    .disabled(off || busy || !full)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .accessibilityIdentifier("send")
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-            } else if let stop {
-                round("stop.fill", "Stop", ground: Theme.fill, action: stop)
+            if steady || dictation.on || ((stop == nil || full) && (Kit.wide || !sends)) { mic }
+            if !sends, let stop {
+                round("stop.fill", "Stop", ink: Theme.text, ground: Theme.fill, action: stop)
                     .keyboardShortcut(".", modifiers: .command)
                     .accessibilityIdentifier("stop")
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
+            } else if sends || waits {
+                round(
+                    saves ? "checkmark" : "arrow.up", saves ? "Save" : "Send", ink: sends ? Theme.onAccent : Theme.text3,
+                    ground: sends ? Theme.accent : Theme.fill, action: send
+                )
+                .disabled(off || busy || !full)
+                .keyboardShortcut(.return, modifiers: .command)
+                .accessibilityIdentifier("send")
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
         .animation(.snap, value: sends)
@@ -60,14 +65,14 @@ struct Ends: View {
 
     private var glyph: CGFloat { small ? Kit.pick(18, pad: 12, mac: 12) : Kit.pick(18, pad: 14, mac: 14) }
 
-    private func round(_ icon: String, _ label: String, main: Bool = false, ground: Color = .clear, action: @escaping () -> Void) -> some View {
+    private func round(_ icon: String, _ label: String, ink: Color, ground: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: main ? glyph - 1 : glyph - 3, weight: .bold))
-                .foregroundStyle(main ? Theme.onAccent : Theme.text)
+                .font(.system(size: icon == "stop.fill" ? glyph - 3 : glyph - 1, weight: .bold))
+                .foregroundStyle(ink)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: side, height: side)
-                .background(main ? Theme.accent : ground, in: .circle)
+                .background(ground, in: .circle)
         }
         .buttonStyle(.press)
         .help(label)

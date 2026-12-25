@@ -99,17 +99,10 @@ private struct MachinePill: View {
     @Binding var machine: String
 
     var body: some View {
-        Menu {
-            Picker("Runs on", selection: $machine) {
-                ForEach([""] + client.fleet().workers, id: \.self) { Text($0.isEmpty ? FleetView.anyMachine : $0).tag($0) }
-            }
-            .pickerStyle(.inline)
-        } label: {
+        PickMenu("Runs on", selection: $machine, options: ([""] + client.fleet().workers).map { ($0, $0.isEmpty ? FleetView.anyMachine : $0) }) {
             Pill(words: machine.isEmpty ? FleetView.anyMachine : machine)
         }
-        .menuStyle(.button)
         .buttonStyle(.press)
-        .menuIndicator(.hidden)
         .accessibilityLabel("Runs on: \(machine.isEmpty ? FleetView.anyMachine : machine)")
         .accessibilityIdentifier("machine-pill")
     }

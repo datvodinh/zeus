@@ -21,7 +21,8 @@ func TestTheCoordinatorSeesItsMachinesAndWhetherAgentsAreAlive(t *testing.T) {
 	w.Machine(t, "m4", "old laptop", "claude-code")
 	set(t, w, `UPDATE projects SET machines = '{m1,m2,m4}'`)
 	set(t, w, `UPDATE machines SET role = 'code'`)
-	set(t, w, `UPDATE machines SET facts = facts || '{"signIns": [{"harness": "codex", "state": "no"}], "description": "the big one",
+	set(t, w, `UPDATE machines SET facts = facts || '{"harnesses": ["claude-code", "codex", "opencode"], "description": "the big one",
+		"signIns": [{"harness": "codex", "state": "no", "starts": true}, {"harness": "opencode", "state": "no"}],
 		"hardware": {"cpu": "M4", "cores": 12, "memory_bytes": 38654705664, "disk_bytes": 1610612736}}' WHERE id = 'm2'`)
 	set(t, w, `UPDATE machines SET last_seen = now() - interval '3 hours' WHERE id = 'm2'`)
 	fix, plan, idle, done := thread(t, w, "p1", "Fix the login"), thread(t, w, "p1", "Plan"), thread(t, w, "p1", "Idle"), thread(t, w, "p1", "Done")
@@ -65,7 +66,7 @@ Threads:
 	for _, c := range []struct{ tool, args, want string }{
 		{"fleet", `{}`, `{"how":"access always: threads run there. once: one thread may. ask: closed to this project; request_machine asks the person, and a thread that fits nowhere else asks by itself.","machines":[` +
 			`{"name":"m1","os":"linux","access":"always","online":true,"role":"code","agents":["claude-code","codex"],"running":1,"room":1,"threads":["Plan"]},` +
-			`{"name":"m2","os":"linux","access":"always","online":false,"away_for":"3h","role":"code","agents":["claude-code","codex (not signed in)"],"running":1,"room":1,"threads":["Idle","Fix the login"],"description":"the big one","hardware":{"cores":12,"cpu":"M4","disk_gb":1,"gpu":"","memory_gb":36}},` +
+			`{"name":"m2","os":"linux","access":"always","online":false,"away_for":"3h","role":"code","agents":["claude-code","codex (not signed in: the person signs it in from the app, under Machines, Agents)","opencode (not signed in)"],"running":1,"room":1,"threads":["Idle","Fix the login"],"description":"the big one","hardware":{"cores":12,"cpu":"M4","disk_gb":1,"gpu":"","memory_gb":36}},` +
 			`{"name":"theirs","os":"linux","access":"ask","online":true},` +
 			`{"name":"old laptop","os":"linux","access":"always","online":false,"away_for":"0s","role":"code","agents":["claude-code"],"running":0,"room":2}]}`},
 		{"list_threads", `{"state": "done"}`, `{"threads":[{"thread":"DONE","title":"Done","state":"done","last_sign":"0s ago","latest":"Merged"}]}`},

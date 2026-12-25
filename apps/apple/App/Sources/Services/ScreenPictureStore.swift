@@ -2,23 +2,20 @@
     import AppRules
     import ClientKit
     import Foundation
-    import Observation
 
     /// The newest picture of each computer's own screen, on this device only: readable while it is unlocked, left out
     /// of backups, gone on switch-off, unpair and sign-out (security.md). The file's date is when it was taken.
     @MainActor
-    @Observable
     final class ScreenPictureStore {
         static let shared = ScreenPictureStore()
 
-        struct Picture {
-            let image: PlatformImage
+        private struct Picture {
+            let jpeg: Data
             let takenMs: Int64
         }
 
-        private(set) var revision = 0
-        @ObservationIgnored private var memory: [String: Picture] = [:]
-        @ObservationIgnored private var folderMade = false
+        private var memory: [String: Picture] = [:]
+        private var folderMade = false
 
         nonisolated private static var folder: URL {
             let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
@@ -32,38 +29,35 @@
             return folder.appending(path: "\(name).jpg", directoryHint: .notDirectory)
         }
 
-        func picture(_ machine: String) -> Picture? {
-            _ = revision
-            if let hit = memory[machine] { return hit }
-            let url = file(machine)
-            guard let data = try? Data(contentsOf: url), let image = PlatformImage(data: data) else { return nil }
-            let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            let p = Picture(image: image, takenMs: Int64((date?.timeIntervalSince1970 ?? 0) * 1000))
-            memory[machine] = p
-            return p
+        func picture(_ machine: String) async -> PlatformImage? { await Self.picture(memory[machine]?.jpeg, at: file(machine)) }
+
+        private nonisolated static func picture(_ jpeg: Data?, at url: URL) async -> sending PlatformImage? {
+            guard let jpeg = jpeg ?? (try? Data(contentsOf: url)) else { return nil }
+            return await PlatformImage.ready(jpeg, most: 1000)
+        }
+
+        private func takenMs(_ machine: String) -> Int64? {
+            if let hit = memory[machine] { return hit.takenMs }
+            let date = (try? file(machine).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            return date.map { Int64($0.timeIntervalSince1970 * 1000) }
         }
 
         /// Keeps a picture the person's screen sent, when it is newer than the one kept.
         func ingest(_ machine: String, jpeg: Data, takenMs: Int64) {
-            guard PictureRules.accepts(stored: picture(machine)?.takenMs, incoming: takenMs), let image = PlatformImage(data: jpeg) else { return }
-            memory[machine] = Picture(image: image, takenMs: takenMs)
+            guard PictureRules.accepts(stored: self.takenMs(machine), incoming: takenMs) else { return }
+            memory[machine] = Picture(jpeg: jpeg, takenMs: takenMs)
             write(machine, jpeg, takenMs)
-            revision += 1
         }
 
         func delete(_ machine: String) {
-            let had = memory.removeValue(forKey: machine) != nil
-            let url = file(machine)
-            let onDisk = FileManager.default.fileExists(atPath: url.path)
-            try? FileManager.default.removeItem(at: url)
-            if had || onDisk { revision += 1 }
+            memory[machine] = nil
+            try? FileManager.default.removeItem(at: file(machine))
         }
 
         func deleteAll() {
             memory = [:]
             Self.wipeFiles()
             folderMade = false
-            revision += 1
         }
 
         /// Removes every kept picture from disk, from any thread (the test reset runs before the app has a window).

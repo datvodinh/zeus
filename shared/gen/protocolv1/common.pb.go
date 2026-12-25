@@ -906,8 +906,7 @@ type Machine struct {
 	SignIns []*MachineSignIn `protobuf:"bytes,28,rep,name=sign_ins,json=signIns,proto3" json:"sign_ins,omitempty"`
 	// Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
 	Fingerprint string `protobuf:"bytes,29,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
-	// What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
-	// online, so empty while it is offline, once all is done, or from a daemon too old to say.
+	// What is left to finish on it, as its daemon found at start and each hour (v1.72). Empty while offline or once done.
 	Setup []*SetupItem `protobuf:"bytes,30,rep,name=setup,proto3" json:"setup,omitempty"`
 	// What you set for it on its page. Unset for a daemon too old to take any.
 	Settings *MachineSettingsState `protobuf:"bytes,31,opt,name=settings,proto3" json:"settings,omitempty"`
@@ -1246,7 +1245,7 @@ func (x *SetupItem) GetCommand() string {
 }
 
 // MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
-// sign-in itself: no token, no key.
+// sign-in itself: no token, no key. starts (v1.100): an app can start that sign-in there, see SignInStart.
 type MachineSignIn struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Harness string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
@@ -1257,6 +1256,7 @@ type MachineSignIn struct {
 	// Who is signed in and on which plan, where the CLI's own file says.
 	Account       string `protobuf:"bytes,4,opt,name=account,proto3" json:"account,omitempty"`
 	Plan          string `protobuf:"bytes,5,opt,name=plan,proto3" json:"plan,omitempty"`
+	Starts        bool   `protobuf:"varint,6,opt,name=starts,proto3" json:"starts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1324,6 +1324,13 @@ func (x *MachineSignIn) GetPlan() string {
 		return x.Plan
 	}
 	return ""
+}
+
+func (x *MachineSignIn) GetStarts() bool {
+	if x != nil {
+		return x.Starts
+	}
+	return false
 }
 
 // MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
@@ -3186,13 +3193,14 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x18\n" +
-	"\acommand\x18\x04 \x01(\tR\acommand\"\x81\x01\n" +
+	"\acommand\x18\x04 \x01(\tR\acommand\"\x99\x01\n" +
 	"\rMachineSignIn\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12\x12\n" +
 	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x18\n" +
 	"\aaccount\x18\x04 \x01(\tR\aaccount\x12\x12\n" +
-	"\x04plan\x18\x05 \x01(\tR\x04plan\"\x8d\x01\n" +
+	"\x04plan\x18\x05 \x01(\tR\x04plan\x12\x16\n" +
+	"\x06starts\x18\x06 \x01(\bR\x06starts\"\x8d\x01\n" +
 	"\x0fMachineHardware\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\tR\x03cpu\x12\x14\n" +
 	"\x05cores\x18\x02 \x01(\x05R\x05cores\x12!\n" +

@@ -19,8 +19,8 @@ struct HostsSheet: View {
         SheetPage("Runs your projects", done: "Done") {
             Lead("The first one runs them. When it is busy, the next one steps in.")
             Rows {
-                ForEach(Array(hosts.enumerated()), id: \.offset) { i, host in
-                    HostRow(host: host, up: i > 0 ? { move(i, to: i - 1) } : nil, remove: hosts.count > 1 ? { remove(i) } : nil) {
+                ForEach(Array(zip(HostOrder<CoordinatorHost>.keys(hosts.map(\.harness)), hosts.indices)), id: \.0) { _, i in
+                    HostRow(host: hosts[i], up: i > 0 ? { move(i, to: i - 1) } : nil, remove: hosts.count > 1 ? { remove(i) } : nil) {
                         model.save(hosts: hosts.with($0, at: i))
                     }
                     .draggable("\(i)")

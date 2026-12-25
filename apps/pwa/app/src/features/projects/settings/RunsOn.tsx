@@ -3,9 +3,9 @@ import { Icon, Row, Rows } from "@app/ui";
 import { useState } from "react";
 import { RestoreSheet } from "../../../components/backup/RestoreSheet.tsx";
 import { Popup } from "../../../components/form/Popup.tsx";
-import { backupTime } from "../../../lib/backup.ts";
 import { count } from "../../../lib/format.ts";
 import { systemName } from "../../../lib/names.ts";
+import { backupTime } from "../../../lib/settings/backup.ts";
 import { Integration } from "./Integration.tsx";
 import { useCoordinator } from "./useCoordinator.ts";
 

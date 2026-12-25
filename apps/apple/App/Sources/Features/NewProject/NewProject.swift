@@ -89,18 +89,21 @@ struct NewProjectDialog: View {
 
     var body: some View {
         SheetPage(part == .code ? "Code" : part == .look ? "Look" : "New Project", back: back, done: later ? "Not Now" : nil) {
-            switch part {
-            case .code:
-                RepositoryList(reach: draft.reach, repo: draft.repo, fresh: picked) {
-                    draft.take($0)
-                    part = nil
+            Group {
+                switch part {
+                case .code:
+                    RepositoryList(reach: draft.reach, repo: draft.repo, fresh: picked) {
+                        draft.take($0)
+                        go(nil)
+                    }
+                case .look: LookPicker(look: $draft.look)
+                case nil:
+                    LookButton(look: draft.look, mood: .hello, size: Kit.pick(88, pad: 104, mac: 88)) { go(.look) }
+                    NewProjectName(draft: draft, create: create).padding(.top, 2).padding(.bottom, 6)
+                    NewProjectRows(draft: draft, code: { go(.code) }, add: { adding = true })
                 }
-            case .look: LookPicker(look: $draft.look)
-            case nil:
-                LookButton(look: draft.look, mood: .hello, size: Kit.pick(88, pad: 104, mac: 88)) { part = .look }
-                NewProjectName(draft: draft, create: create).padding(.top, 2).padding(.bottom, 6)
-                NewProjectRows(draft: draft, code: { part = .code }, add: { adding = true })
             }
+            .transition(.part(deeper: part != nil))
         } foot: {
             if part == nil {
                 Button(draft.busy ? "Starting" : "Start Project", action: create)
@@ -115,13 +118,15 @@ struct NewProjectDialog: View {
         .region("new-project-sheet")
     }
 
-    private var back: (() -> Void)? { part == nil ? nil : { part = nil } }
+    private var back: (() -> Void)? { part == nil ? nil : { go(nil) } }
+
+    private func go(_ to: Part?) { withAnimation(.travel) { part = to } }
 
     private var picked: RepositoryList.Fresh {
         let fresh = draft.fresh
         return RepositoryList.Fresh(owner: fresh.owner, name: fresh.name, chosen: fresh.chosen) {
             fresh.make($0)
-            part = nil
+            go(nil)
         }
     }
 

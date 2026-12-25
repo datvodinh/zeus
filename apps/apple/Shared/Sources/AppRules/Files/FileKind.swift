@@ -26,4 +26,15 @@ public enum FileKind: Sendable, Equatable {
             default: .other
             }
     }
+
+    public static func icon(_ path: String, mime: String = "") -> String {
+        switch FileKind(path, mime: mime) {
+        case .picture: "photo"
+        case .table: "tablecells"
+        case .pdf: "doc.richtext"
+        case .text where !["", "txt", "log"].contains(ext(path)): "chevron.left.forwardslash.chevron.right"
+        case .doc, .text: "doc.text"
+        case .other: "doc"
+        }
+    }
 }

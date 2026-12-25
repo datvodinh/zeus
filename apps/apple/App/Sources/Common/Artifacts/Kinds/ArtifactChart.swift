@@ -220,11 +220,10 @@ struct ChartFrame {
 }
 
 private struct ChartPie: View {
-    @Environment(\.onPaper) private var onPaper
     @Environment(\.ground) private var ground
     let c: ChartVm
 
-    private var edge: Color { onPaper ? Theme.paper : ground == .pane ? Theme.panelTop : Theme.bg2 }
+    private var edge: Color { ground == .pane ? Theme.panelTop : Theme.bg2 }
 
     var body: some View {
         Canvas { ctx, size in

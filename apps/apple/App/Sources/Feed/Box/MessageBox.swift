@@ -7,7 +7,6 @@ import SwiftUI
 struct MessageBox: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
     let stream: String
     var project = ""
     var placeholder = "Message"
@@ -21,6 +20,9 @@ struct MessageBox: View {
     @State private var busy = false
     @State private var dictation = Dictation()
     @State private var here = false
+    @State private var writes = false
+    @State private var models = false
+    @State private var top = BoxTop()
     @FocusState private var focused: Bool
 
     private var editing: MessageRef? { MessageActions.shared.editing.flatMap { $0.stream == stream ? $0 : nil } }
@@ -43,23 +45,25 @@ struct MessageBox: View {
 
     var body: some View {
         let full = dictation.on || !tray.isEmpty || !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let above = BoxTop(files: tray, quote: Quotes.shared.held[thread], editing: editing, replying: replying)
         VStack(alignment: .leading, spacing: 0) {
-            if !tray.isEmpty { Tray(project: project, items: tray) }
             if let tucked { TuckedLine(tucked: tucked) }
-            above
-            if Kit.wide { deskRows(full) } else { phoneRow(full) }
+            BoxTopRows(top: top, project: project, thread: thread)
+            if Kit.wide { deskRows(full) } else { phoneRows(full) }
             if !dictation.error.isEmpty {
                 Text(dictation.error).words(.small).foregroundStyle(Theme.text2).padding(.horizontal, 20).padding(.bottom, 12)
             }
         }
-        .animation(.settle, value: tray.map(\.id))
-        .animation(.settle, value: editing?.id)
-        .animation(.settle, value: replying?.id)
         .tapTypes($focused)
         .modifier(BoxFocus(stream: stream, thread: thread, here: here, focused: $focused))
         .modifier(Arrived(here: $here))
+        .onChange(of: above, initial: true) { was, now in withAnimation(was == now ? nil : .settle) { top = now } }
+        .onChange(of: focused || dictation.on || models) { _, now in
+            if !Kit.wide { withAnimation(.keyboard) { writes = now } }
+        }
         .onChange(of: editing?.id, initial: true) { _, _ in if let editing { edited = editing.text } }
         .onChange(of: dictation.on) { _, on in listens?(on) }
+        .sheet(isPresented: $models) { if let pick { ModelSheet(pick: pick) } }
         .onDisappear {
             focused = false
             if dictation.on { dictation.cancel() }
@@ -67,24 +71,12 @@ struct MessageBox: View {
         }
     }
 
-    @ViewBuilder private var above: some View {
-        if let q = Quotes.shared.held[thread] {
-            BoxLine(words: GitWords.lines(q.path, q.startLine, q.endLine), id: "quote-chip", cancelId: "quote-drop") {
-                Quotes.shared.held[thread] = nil
-            }
-        }
-        if editing != nil {
-            BoxLine(words: "Editing", id: "editing-chip") { MessageActions.shared.cancel() }
-        } else if let replying {
-            BoxLine(words: Plain.firstLine(replying.text), id: "reply-chip") { MessageActions.shared.cancel() }
-        }
-    }
-
-    private func phoneRow(_ full: Bool) -> some View {
-        HStack(alignment: .bottom, spacing: 0) {
-            if !project.isEmpty { AttachPlus(project: project, pick: pick) }
-            field(in: 44).padding(.leading, project.isEmpty ? 15 : 6).padding(.trailing, 6)
-            ends(full)
+    private func phoneRows(_ full: Bool) -> some View {
+        BarLayout(tall: writes) {
+            if !project.isEmpty { AttachPlus(project: project).part(.plus) }
+            field(in: 44).part(.words)
+            if writes, let pick, editing == nil { ModelPill(pick: pick) { models = true }.part(.model).transition(.opacity) }
+            ends(full).part(.ends)
         }
         .padding(5)
     }
@@ -113,13 +105,14 @@ struct MessageBox: View {
         .disabled(dictation.on)
         .onKeyPress(.upArrow, action: up)
         .onKeyPress(.escape, action: escape)
+        .modifier(Grows())
         .padding(.vertical, WordsField.side(.chat, in: height))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func ends(_ full: Bool) -> some View {
         Ends(
-            dictation: dictation, full: full, busy: busy, saves: editing != nil, stop: running ? stop : nil,
+            dictation: dictation, full: full, busy: busy, saves: editing != nil, steady: !Kit.wide, waits: writes, stop: running ? stop : nil,
             hear: {
                 if dictation.on { text.wrappedValue = dictation.ends(text.wrappedValue) } else { Task { await dictation.start() } }
             }, send: submit)
@@ -153,6 +146,22 @@ struct MessageBox: View {
             }
             busy = false
         }
+    }
+}
+
+private struct Grows: ViewModifier {
+    @State private var high: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { now in
+                withAnimation(high == nil ? nil : .keyboard) { high = now }
+            }
+            .frame(height: high, alignment: .top)
+            .clipped()
     }
 }
 

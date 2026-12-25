@@ -128,7 +128,8 @@ class App:
         note(f"window answers after {int(time.time() - began)} s")
 
     def windows(self):
-        """This instance's windows, the largest first (a sheet or a popover is a smaller window of its own)."""
+        """This instance's windows, the largest first (a sheet or a popover is a smaller window of its own). The system
+        keeps an empty one of 500 by 500 beside them, which holds nothing of the app."""
         mine = []
 
         def walk(x):
@@ -142,11 +143,12 @@ class App:
                     walk(v)
 
         walk(ad("list-windows", check=False).get("data"))
-        area = lambda w: (w.get("bounds") or {}).get("width", 0) * (w.get("bounds") or {}).get("height", 0)
-        return sorted(mine, key=area, reverse=True)
+        size = lambda w: ((w.get("bounds") or {}).get("width", 0), (w.get("bounds") or {}).get("height", 0))
+        return sorted((w for w in mine if size(w) != (500, 500)), key=lambda w: size(w)[0] * size(w)[1], reverse=True)
 
     def scope(self, window):
-        return ["--window-id", window["id"]] + (["--app", window["app_name"]] if window.get("app_name") else [])
+        """The window alone: with the app's name beside it, two copies of the app are an ambiguous target."""
+        return ["--window-id", window["id"]]
 
     def matches(self, id="", window=None, name="", role=""):
         args = ["find", *self.scope(window or self.window)]
@@ -162,8 +164,9 @@ class App:
             self.tree(what.replace(" ", "-").replace("/", "-"))
             raise
 
-    def see(self, id="", seconds=30, window=None, name=""):
-        return self.wait(id or name, seconds, lambda: self.matches(id, window, name))
+    def see(self, id="", seconds=30, window=None, name="", other=""):
+        """What has this id, or the `other` one it has in its second form."""
+        return self.wait(id or name, seconds, lambda: self.matches(id, window, name) or (other and self.matches(other, window)))
 
     def held(self, id, seconds=20):
         """The window that holds this: a sheet and a popover are windows of their own."""
@@ -173,6 +176,23 @@ class App:
         """Presses the first match whose name has these words (its accessibility press: no pointer, no focus)."""
         refs = lambda: [m["ref_id"] for m in self.matches(id, window, name, role) if m.get("ref_id") and words in (m.get("name") or "")]
         ad("click", self.wait(f"{id or name} {words}".strip(), seconds, refs)[0])
+
+    def menu(self, window):
+        """The rows of the menu that is open, with what `find` says of a match; the whole answer stays beside the pictures."""
+        env = ad("snapshot", *self.scope(window), "--surface", "menu", "--timeout-ms", "20000", check=False)
+        (OUT / f"menu-{look[0]}-tree.json").write_text(json.dumps(env, indent=1))
+        rows = []
+
+        def walk(x):
+            if isinstance(x, dict):
+                if x.get("role") == "menuitem":
+                    rows.append(x)
+                x = list(x.values())
+            for v in x if isinstance(x, list) else ():
+                walk(v)
+
+        walk(env.get("data"))
+        return rows
 
     def write(self, id, words, window=None):
         ad("set-value", self.see(id, 10, window)[0]["ref_id"], words)

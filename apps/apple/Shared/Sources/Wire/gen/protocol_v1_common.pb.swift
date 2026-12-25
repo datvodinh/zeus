@@ -630,8 +630,7 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
     set {_uniqueStorage()._fingerprint = newValue}
   }
 
-  /// What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
-  /// online, so empty while it is offline, once all is done, or from a daemon too old to say.
+  /// What is left to finish on it, as its daemon found at start and each hour (v1.72). Empty while offline or once done.
   public var setup: [Protocol_V1_SetupItem] {
     get {_storage._setup}
     set {_uniqueStorage()._setup = newValue}
@@ -688,7 +687,7 @@ public nonisolated struct Protocol_V1_SetupItem: Sendable {
 }
 
 /// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
-/// sign-in itself: no token, no key.
+/// sign-in itself: no token, no key. starts (v1.100): an app can start that sign-in there, see SignInStart.
 public nonisolated struct Protocol_V1_MachineSignIn: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -706,6 +705,8 @@ public nonisolated struct Protocol_V1_MachineSignIn: Sendable {
   public var account: String = String()
 
   public var plan: String = String()
+
+  public var starts: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2358,7 +2359,7 @@ nonisolated extension Protocol_V1_SetupItem: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineSignIn"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}state\0\u{1}kind\0\u{1}account\0\u{1}plan\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}state\0\u{1}kind\0\u{1}account\0\u{1}plan\0\u{1}starts\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2371,6 +2372,7 @@ nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftPro
       case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.account) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.plan) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.starts) }()
       default: break
       }
     }
@@ -2392,6 +2394,9 @@ nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftPro
     if !self.plan.isEmpty {
       try visitor.visitSingularStringField(value: self.plan, fieldNumber: 5)
     }
+    if self.starts != false {
+      try visitor.visitSingularBoolField(value: self.starts, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2401,6 +2406,7 @@ nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftPro
     if lhs.kind != rhs.kind {return false}
     if lhs.account != rhs.account {return false}
     if lhs.plan != rhs.plan {return false}
+    if lhs.starts != rhs.starts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

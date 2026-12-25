@@ -36,6 +36,7 @@ struct TitleCapsule: View {
                 .buttonStyle(.press)
                 .glassEffect(.regular.interactive(), in: .capsule)
                 .accessibilityLabel(said)
+                .accessibilityValue(title.extra)
                 .accessibilityIdentifier(title.id)
         } else {
             words
@@ -48,9 +49,15 @@ struct TitleCapsule: View {
     private var said: String { title.label.isEmpty ? title.name : title.label }
 
     private var words: some View {
-        AtMost(252) { line }
-            .frame(height: 44)
-            .contentShape(Capsule())
+        Group {
+            if let width = title.width {
+                line.frame(minWidth: 0, idealWidth: width, maxWidth: width)
+            } else {
+                AtMost(252) { line }
+            }
+        }
+        .frame(height: 44)
+        .contentShape(Capsule())
     }
 
     private var line: some View {
@@ -61,10 +68,17 @@ struct TitleCapsule: View {
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .truncationMode(title.closes ? .middle : .tail)
+            if title.width != nil { Spacer(minLength: 0) }
             if !title.extra.isEmpty, !connecting {
-                Text(title.extra).font(.role(.strong)).monospacedDigit().foregroundStyle(Theme.text2).fixedSize()
+                Text(title.extra)
+                    .font(.role(title.width == nil ? .strong : .body))
+                    .monospacedDigit()
+                    .foregroundStyle(title.width == nil ? Theme.text2 : Theme.text3)
+                    .contentTransition(.numericText())
+                    .fixedSize()
             }
         }
+        .animation(.settle, value: title.extra)
         .padding(.leading, title.look == nil ? 18 : 6)
         .padding(.trailing, title.look == nil ? 18 : 16)
     }

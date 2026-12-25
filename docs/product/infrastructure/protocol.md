@@ -22,7 +22,7 @@ Two socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.lines`, `journal.get`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, `bucket.access_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator without a [journal](#journals): `wake.done`, `coord.tool`, `coord.events` (live output for the chat); the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RemoteSwitch`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.lines`, `journal.get`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, `bucket.access_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator without a [journal](#journals): `wake.done`, `coord.tool`, `coord.events` (live output for the chat); the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RemoteSwitch`, `RunPushBranch`, `CapabilityRun`, `SignInStart` (an agent's own sign-in, as an app asked), `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
 
 ### Requests
 
@@ -62,6 +62,7 @@ From an app, about your computers, secrets and settings:
 | Method | What it does |
 | --- | --- |
 | `setup.code_create`, `machine.list`, `machine.decide` | Start pairing a computer; list them (each with its fingerprint); approve (step-up, else `forbidden` with reason `passkey`) or remove one ([identity](identity.md#machine-identity)) |
+| `sign.in_start` | Start an agent's own device sign-in on a computer whose row for that agent says it can (`MachineSignIn.starts`). The answer comes once its code is in the Inbox (`login.required`) or the computer is signed in already; `unavailable` while it is offline, `failed_precondition` with the reason when the sign-in did not start ([harnesses](harnesses.md#device-sign-in-on-the-worker)) |
 | `repo.list` | The repositories your computers have checked out |
 | `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; open or close its real screen (`kind: host`, the only kind they take) |
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |

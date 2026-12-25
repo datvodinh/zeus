@@ -25,7 +25,8 @@ import (
 	"example.com/app/worker/daemon/link"
 )
 
-// fakeCodexEnv makes the test binary answer as a Codex app-server: "in" is signed in, "out" is not.
+// fakeCodexEnv makes the test binary answer as a Codex app-server: "in" is signed in, "out" is not, "code" is not and
+// gives a device code, "refuses" gives none.
 const fakeCodexEnv = "LOGINS_FAKE_CODEX"
 
 func TestMain(m *testing.M) {
@@ -56,6 +57,14 @@ func fakeCodex(mode string) {
 			result = map[string]any{"account": nil, "requiresOpenaiAuth": true}
 			if mode == "in" {
 				result = map[string]any{"account": map[string]any{"type": "chatgpt"}, "requiresOpenaiAuth": true}
+			}
+		case "account/login/start":
+			switch mode {
+			case "code":
+				result = map[string]any{"loginId": "l1", "verificationUrl": "https://example.com/device", "userCode": "ABCD-1234"}
+			case "refuses":
+				_ = out.Encode(map[string]any{"id": msg.ID, "error": map[string]any{"code": -32000, "message": "device codes are switched off"}})
+				continue
 			}
 		case "model/list":
 			result = map[string]any{"data": []any{map[string]any{"id": "gpt-test", "displayName": "GPT Test", "isDefault": true}}}

@@ -3,7 +3,8 @@ import type { Machine } from "@app/protocol";
 import { useState } from "react";
 import { AgentRow } from "../../../components/agents/AgentRow.tsx";
 import { allowOn, keptOff } from "../../../components/agents/allow.ts";
-import { SignInSheet, signsIn } from "../../../components/agents/SignInSheet.tsx";
+import { SignInSheet } from "../../../components/agents/signin/SignInSheet.tsx";
+import { signsIn } from "../../../components/agents/signin/ways.ts";
 import { planOf, signInOn } from "../../../components/agents/signs.ts";
 import { Page } from "../../../components/chrome/Page.tsx";
 import { useClient } from "../../../hooks/useClient.ts";
@@ -45,7 +46,13 @@ export function AgentsPage({ m, info }: { m: MachineVm; info: Machine | undefine
           />
         ))}
       </div>
-      {signing && <SignInSheet harness={signing} machine={m.name} onClose={() => setSigning("")} />}
+      {signing && info && (
+        <SignInSheet
+          harness={signing}
+          machine={{ id: m.id, name: m.name, sign: signInOn(info, signing) }}
+          onClose={() => setSigning("")}
+        />
+      )}
     </Page>
   );
 }

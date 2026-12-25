@@ -41,6 +41,64 @@ func loginItem(app *stack.App) *pb.LoginRequired {
 	return last
 }
 
+// foundRow is what a computer says of a harness's sign-in on it, nil before it has said anything.
+func foundRow(app *stack.App, machine, harness string) *pb.MachineSignIn {
+	for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().Machines {
+		for _, r := range m.SignIns {
+			if m.Name == machine && r.Harness == harness {
+				return r
+			}
+		}
+	}
+	return nil
+}
+
+// Sign In in an app starts the computer's own sign-in with no run waiting: the code of one in flight is said again,
+// one that ran out takes its card with it, the next press brings a new one, and the computer's row says so when you
+// finish. A computer that is offline refuses.
+func TestSignInStartedFromAnApp(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	m := b.Pair(app, stack.MachineOpts{Name: "cx", Role: "code", ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1"}})
+	stack.Eventually(t, 30*time.Second, "the row that can be started", func() bool {
+		r := foundRow(app, "cx", "codex")
+		return r != nil && r.State == "no" && r.Starts
+	})
+	stack.Eventually(t, 30*time.Second, "the sign-in offered when the computer joins", func() bool {
+		l := loginItem(app)
+		return l != nil && l.Code != ""
+	})
+	offered := loginItem(app)
+	start := &pb.Request_SignInStart{SignInStart: &pb.SignInStart{Machine: offered.Machine, Harness: "codex"}}
+	app.Do(start)
+	if l := loginItem(app); l.Code != offered.Code {
+		t.Fatalf("a press while a code waits brought %q in place of %q", l.Code, offered.Code)
+	}
+	if err := os.WriteFile(filepath.Join(m.FakeDir, "codex-device-expire"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stack.Eventually(t, 20*time.Second, "the card goes with its code", func() bool { return loginItem(app).Code == "" })
+	stack.Eventually(t, 20*time.Second, "a new code for the next press", func() bool {
+		app.Do(start)
+		l := loginItem(app)
+		return l.Code != "" && l.Code != offered.Code && l.ExpiresMs > time.Now().UnixMilli()
+	})
+	if err := os.WriteFile(filepath.Join(m.FakeDir, "codex-device-ok"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stack.Eventually(t, 20*time.Second, "the card clears", func() bool { return loginItem(app).Code == "" })
+	stack.Eventually(t, 5*time.Second, "the computer's row", func() bool {
+		r := foundRow(app, "cx", "codex")
+		return r.State == "yes" && r.Kind == "subscription" && r.Account == "dev@example.com"
+	})
+	m.Proc.Stop()
+	stack.Eventually(t, 20*time.Second, "an offline computer refuses", func() bool {
+		_, err := app.Try(start)
+		return err != nil && strings.Contains(err.Error(), "cx is offline")
+	})
+}
+
 // A computer whose Codex is not signed in asks for a ChatGPT sign-in in the Inbox when it joins; a Codex thread waits
 // on it, needing you, and runs once you finish: checklist, reasoning, a command and a file edit through approvals,
 // the agent tools over MCP, usage. A push is denied in the Inbox, a steer interrupts the turn, and after the idle

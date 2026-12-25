@@ -26,20 +26,16 @@ struct TrashList: View {
                 Nothing("Nothing was deleted", size: 128)
             }
         } skeleton: {
-            ThreadBones(count: 3)
+            ThreadBones(count: 3, marked: true)
         }
         .region("files-trash")
         .loads(query)
     }
 
     private func row(_ e: Protocol_V1_FileEntry) -> some View {
-        Button {
+        FileRow(icon: e.icon, name: e.name, line: FileWords.line([FileWords.who(e.by), left(e)])) {
             nav.open(.file(FileSpot(project: project, path: e.path)))
-        } label: {
-            ThreadLines(title: Text(verbatim: e.name), line: Text(verbatim: FileWords.line([FileWords.who(e.by), left(e)]))) { EmptyView() }
         }
-        .buttonStyle(.row(Kit.wide ? Kit.now.radius.row : 0))
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("file-row")
         .modifier(BareRow())
         .swipeActions(edge: .trailing) {

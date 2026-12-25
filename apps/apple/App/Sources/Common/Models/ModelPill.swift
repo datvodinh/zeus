@@ -27,12 +27,13 @@ struct Pill: View {
 
 struct ModelPill: View {
     let pick: ModelPick
+    var press: (() -> Void)?
     @State private var open = false
 
     var body: some View {
         let name = ModelLists.shared.name(pick.harness, pick.model)
         Button {
-            open = true
+            if let press { press() } else { open = true }
         } label: {
             Pill(words: name)
         }

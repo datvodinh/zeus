@@ -27,7 +27,7 @@ struct ChatScreen: View {
                     if let p { NewChat(project: p, facts: facts, send: send).transition(.opacity) }
                 } else {
                     FeedScroll(
-                        stream: Streams.chat(project), items: chat.items, last: last(chat, posts),
+                        stream: Streams.chat(project), items: chat.items, last: last(chat, posts), sent: posts.last?.id ?? "",
                         reveal: { if case .show(let id)? = found { id } else { nil } }(), revealed: { nav.found = nil }
                     ) {
                         FeedView(

@@ -12,6 +12,14 @@ struct Started: View {
             if !m.files.isEmpty { SentFiles(project: place.project, files: m.files.map(SentFile.init)) }
             if !m.text.isEmpty { Brief(text: m.text, mine: true, id: "you-message", moreId: "start-more") }
         }
-        if !brief.isEmpty { Brief(text: brief, mine: by == "you", id: "thread-brief", moreId: "brief-more") }
+        if !brief.isEmpty { Brief(text: brief, by: who, id: "thread-brief", moreId: "brief-more") }
+    }
+
+    private var who: String {
+        switch by {
+        case "coordinator": "Coordinator"
+        case "schedule": "Schedule"
+        default: ""
+        }
     }
 }

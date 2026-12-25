@@ -9,9 +9,8 @@ final class DeskShotsTests: WorldCase {
     }
 
     private func overview(_ tab: String = "threads") {
-        if !one("overview").exists {
-            if one("pane-back").exists { go("pane-back") } else { go("open-threads") }
-        }
+        for _ in 0..<4 where !one("overview").exists && one("pane-back").exists { go("pane-back") }
+        if !one("overview").exists { go("open-threads") }
         go("overview-\(tab)")
     }
 
@@ -66,6 +65,11 @@ final class DeskShotsTests: WorldCase {
         if go("machine-card", "mac-studio") { shot("machine", after: 2) }
         go("machines-tab-agents")
         if go("agent-row", "Claude") { shot("agents", after: 2) }
+        if go("agent-row", "Codex"), go("agent-sign-in") {
+            comes("sign-in-code")
+            shot("signIn", after: 2)
+            outside()
+        }
         go("machines-tab-connections")
         shot("connections")
         go("side-account")
@@ -91,6 +95,8 @@ final class DeskShotsTests: WorldCase {
         try await billing("light")
         overview("files")
         shot("files-light", after: 2)
+        go("file-folder", "Outputs")
+        shot("folder-light")
         if go("file-row", "refund-plan") {
             shot("file-light", after: 3)
             if go("file-window") {

@@ -13,6 +13,10 @@ extension ThreadVm {
 
     func line(_ phase: ThreadIs? = nil) -> String { Fmt.nice((phase ?? self.phase()).line(facts)) }
 
+    func status(_ phase: ThreadIs, on machine: String, step: String) -> String {
+        Fmt.nice(phase.status(facts, on: machine, step: step, updatedMs: updatedMs))
+    }
+
     var work: Work {
         let words = planTotal > 0 && !planStep.isEmpty ? planStep : latest
         return words.isEmpty ? .think : Work(words: words)

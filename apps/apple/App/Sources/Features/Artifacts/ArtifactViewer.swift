@@ -183,7 +183,7 @@ struct ArtifactViewer: View {
         guard !page else { return }
         do {
             let got = try await ArtifactLoad.body(client.base, a)
-            read = got
+            withAnimation(read == nil ? nil : .fade) { read = got }
             err = ""
         } catch {
             if !Task.isCancelled { err = ArtifactLoad.words(error) }

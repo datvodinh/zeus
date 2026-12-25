@@ -324,6 +324,23 @@ public nonisolated struct Protocol_V1_LoginReport: Sendable {
   public init() {}
 }
 
+/// SignInStart starts an agent's own device sign-in on a computer, the one a run there raises by itself (v1.100). An
+/// app sends it when you press Sign In: the answer comes once the code is in the Inbox (login.required), or says in the
+/// CLI's words why there is none. The broker sends it on to the computer. MachineSignIn.starts says where it works.
+public nonisolated struct Protocol_V1_SignInStart: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var machine: String = String()
+
+  public var harness: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
 /// GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
 /// only for the forge it holds an app for and only for the run's task repositories.
@@ -1102,6 +1119,41 @@ nonisolated extension Protocol_V1_LoginReport: SwiftProtobuf.Message, SwiftProto
     if lhs.ok != rhs.ok {return false}
     if lhs.run != rhs.run {return false}
     if lhs.error != rhs.error {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_SignInStart: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SignInStart"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}harness\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 1)
+    }
+    if !self.harness.isEmpty {
+      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_SignInStart, rhs: Protocol_V1_SignInStart) -> Bool {
+    if lhs.machine != rhs.machine {return false}
+    if lhs.harness != rhs.harness {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

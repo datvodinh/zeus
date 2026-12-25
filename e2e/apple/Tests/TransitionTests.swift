@@ -143,8 +143,8 @@ final class TransitionTests: AppCase {
         pushed("threads to a thread", thread) { tap("thread-card") }
         popped("thread back to threads", to: overview) { leave() }
         tap("overview-files")
-        pushed("files to all files", el("files-root")) { tap("all-files") }
-        popped("all files back to files", to: overview) { leave() }
+        pushed("files to a folder", el("files-folder")) { tap("file-folder") }
+        popped("a folder back to files", to: overview) { leave() }
         tap("overview-threads")
         popped("threads back to chat, second", to: chat) { leave() }
 

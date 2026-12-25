@@ -8,6 +8,7 @@ import SwiftUI
 struct FeedView<End: View, Aside: View>: View {
     @Environment(Client.self) private var client
     @Environment(\.slim) private var slim
+    @Environment(\.feedStand) private var stand
     let items: [Item]
     let stream: String
     let project: String
@@ -19,6 +20,7 @@ struct FeedView<End: View, Aside: View>: View {
     var threads: [ThreadVm] = []
     var pulls: [PullVm] = []
     var posts: [Outbox.Item] = []
+    var endId = ""
     @ViewBuilder let end: End
     @ViewBuilder let aside: Aside
     @State private var opened = OpenSteps()
@@ -28,6 +30,7 @@ struct FeedView<End: View, Aside: View>: View {
         let id: String
         let turn: Turn
         var continued = false
+        var waits = false
     }
 
     var body: some View {
@@ -37,19 +40,21 @@ struct FeedView<End: View, Aside: View>: View {
         let found = FindInChat.shared.found(in: stream)
         FeedStack(rows: rows.count) {
             ForEach(rows) { row in
-                FeedTurn(turn: row.turn, continued: row.continued, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
+                FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
                     .modifier(FoundFill(on: row.turn.id == found))
                     .modifier(FoundMark(id: row.turn.id))
-                    .modifier(Arriving(id: row.id, arrivals: arrivals))
+                    .modifier(Rides(id: row.id, arrivals: arrivals))
             }
             if let thread { ChangeRows(t: thread) }
-            end
+            if endId.isEmpty { end } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
             Tail(now: now, look: look, open: hand.map(opened.has) ?? false, onOpen: hand.map { id in { toggle(id) } }) { aside }
+                .modifier(StaysPut())
         }
         .environment(opened)
         .environment(\.reading, slim ? .pane : .chat)
         .environment(\.feedPlace, FeedPlace(project: project, stream: stream, pulls: pulls, titles: Dictionary(threads.map { ($0.id, $0.title) }) { a, _ in a }))
-        .onChange(of: loaded, initial: true) { _, loaded in if loaded { arrivals.open(rows.map(\.id)) } }
+        .onChange(of: loaded, initial: true) { _, loaded in if loaded { arrivals.open(rows.map(\.id) + [endId]) } }
+        .onChange(of: rows.suffix(6).first?.id, initial: true) { _, id in stand?.landing = id }
         .region("feed")
     }
 
@@ -59,8 +64,11 @@ struct FeedView<End: View, Aside: View>: View {
         let turns = FeedRows.list(kept, inThread: thread != nil, held: Answers.shared.isHeld)
         let landed = posts.isEmpty ? [:] : client.outbox.landed(project, in: items)
         let waiting = Set(landed.values)
+        let after = thread == nil ? [] : kept.afterStep(inTurn: live.inTurn && !live.blocked)
         let rows = turns.enumerated().map { i, turn in
-            Row(id: landed[turn.id] ?? client.outbox.key(turn.id), turn: turn, continued: turn.follows(i > 0 ? turns[i - 1] : nil))
+            Row(
+                id: landed[turn.id] ?? client.outbox.key(turn.id), turn: turn, continued: turn.follows(i > 0 ? turns[i - 1] : nil),
+                waits: after.contains(turn.id))
         }
         return rows + posts.filter { !waiting.contains($0.id) }.map { Row(id: $0.id, turn: .post($0)) }
     }
@@ -73,6 +81,7 @@ struct FeedView<End: View, Aside: View>: View {
 private struct FeedTurn: View {
     let turn: Turn
     let continued: Bool
+    let waits: Bool
     let live: FeedLive
     let asking: Set<String>
 
@@ -81,7 +90,7 @@ private struct FeedTurn: View {
             if MessageActions.shared.waits(turn.id) {
                 DeletedLine(id: turn.id, theirs: !turn.isYours)
             } else {
-                FeedItem(turn: turn, continued: continued, live: live, asking: asking).equatable()
+                FeedItem(turn: turn, continued: continued, waits: waits, live: live, asking: asking).equatable()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -91,38 +100,5 @@ private struct FeedTurn: View {
 extension Turn {
     fileprivate func asked(_ asking: Set<String>) -> Set<String> {
         if case .threads(_, let threads) = self { asking.intersection(threads.map(\.id)) } else { [] }
-    }
-}
-
-@MainActor
-final class Arrivals {
-    private var seen: Set<String>?
-
-    func open(_ ids: [String]) { if seen == nil { seen = Set(ids) } }
-
-    func isNew(_ id: String) -> Bool { seen.map { !$0.contains(id) } ?? false }
-
-    func saw(_ id: String) { seen?.insert(id) }
-}
-
-private struct Arriving: ViewModifier {
-    let id: String
-    let arrivals: Arrivals
-    @State private var here: Bool
-
-    init(id: String, arrivals: Arrivals) {
-        self.id = id
-        self.arrivals = arrivals
-        _here = State(initialValue: !arrivals.isNew(id))
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(here ? 1 : 0)
-            .offset(y: here ? 0 : 14)
-            .onAppear {
-                arrivals.saw(id)
-                if !here { withAnimation(.settle) { here = true } }
-            }
     }
 }

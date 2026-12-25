@@ -10,11 +10,7 @@ struct FoldLine: View {
         FoldButton(open: $open) {
             HStack(spacing: 6) {
                 Text(words).lineLimit(1)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: Kit.pick(11, pad: 11, mac: 9), weight: .bold))
-                    .rotationEffect(.degrees(open ? 90 : 0))
-                    .animation(.snap, value: open)
-                    .accessibilityHidden(true)
+                FoldMark(open: open)
             }
             .font(.system(size: TextScale.shared.font(Kit.pick(15, pad: 15, mac: 13)), weight: .medium))
             .foregroundStyle(Theme.text2)
@@ -23,5 +19,17 @@ struct FoldLine: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.press)
+    }
+}
+
+struct FoldMark: View {
+    let open: Bool
+
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: Kit.pick(11, pad: 11, mac: 9), weight: .bold))
+            .rotationEffect(.degrees(open ? 90 : 0))
+            .animation(.snap, value: open)
+            .accessibilityHidden(true)
     }
 }

@@ -6,7 +6,6 @@ import SwiftUI
 
 struct SlideCard: View {
     @Environment(Client.self) private var client
-    @Environment(\.onPaper) private var onPaper
     let s: SlideVm
     let a: ArtifactVm
 
@@ -15,7 +14,7 @@ struct SlideCard: View {
     private var cover: Bool { !visual && !words && s.columns.isEmpty }
 
     var body: some View {
-        let shape = Color.clear
+        Color.clear
             .aspectRatio(16 / 9, contentMode: .fit)
             .overlay {
                 GeometryReader { g in
@@ -27,18 +26,9 @@ struct SlideCard: View {
                 }
             }
             .foregroundStyle(Theme.text)
-        Group {
-            if onPaper {
-                shape
-                    .background(Theme.paper)
-                    .clipShape(Theme.rounded(10))
-                    .overlay { Theme.rounded(10).strokeBorder(Theme.sep, lineWidth: 1) }
-            } else {
-                shape.card(Kit.now.radius.inner)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("slide")
+            .card(Kit.now.radius.inner)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("slide")
     }
 
     private func inside(_ u: CGFloat) -> some View {

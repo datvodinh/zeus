@@ -10,7 +10,7 @@ struct ApproveGroups<More: View>: View {
     var body: some View {
         if let m = approve.machine {
             if approve.agents {
-                agents
+                agents.transition(.part(deeper: true))
             } else {
                 VStack(spacing: Kit.now.gap) {
                     SheetQuestion(m.fingerprint.isEmpty ? "Add \(m.name)?" : "Does it show this code?")

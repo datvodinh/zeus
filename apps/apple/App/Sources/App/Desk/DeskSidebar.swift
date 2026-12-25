@@ -142,6 +142,12 @@ struct DeskSidebar: View {
     }
 }
 
+struct SideBack: View {
+    static let edge: CGFloat = 8
+
+    var body: some View { Color.clear.panel(Kit.pick(26, pad: 26, mac: 18)) }
+}
+
 private struct SidePanel: ViewModifier {
     @Environment(\.deskTop) private var top
 
@@ -149,18 +155,15 @@ private struct SidePanel: ViewModifier {
         #if os(macOS)
             if #available(macOS 27, *) {
                 content
-                    .padding(.leading, 8)
-                    .padding(.bottom, 8)
-                    .background { back.padding(.top, 8).padding(.leading, 8).padding(.bottom, 8).background(Theme.bg).ignoresSafeArea() }
+                    .padding([.leading, .bottom], SideBack.edge)
+                    .background { SideBack().padding([.leading, .vertical], SideBack.edge).background(Theme.bg).ignoresSafeArea() }
             } else {
                 content.background { Rectangle().fill(Theme.panel).ignoresSafeArea() }
             }
         #else
-            content.background { back }.padding(.top, top).padding(.leading, 8).padding(.bottom, 8).ignoresSafeArea(edges: .bottom)
+            content.background { SideBack() }.padding(.top, top).padding([.leading, .bottom], SideBack.edge).ignoresSafeArea(edges: .bottom)
         #endif
     }
-
-    private var back: some View { Color.clear.panel(Kit.pick(26, pad: 26, mac: 18)) }
 }
 
 private struct SideLine<Mark: View, Words: View>: View {

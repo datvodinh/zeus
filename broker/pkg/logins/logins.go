@@ -5,6 +5,7 @@ package logins
 
 import (
 	"context"
+	"sync"
 
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -25,10 +26,17 @@ type Host interface {
 	SetThreadSignIn(ctx context.Context, id, signIn string)
 	// ReplacePaused places paused threads again.
 	ReplacePaused(ctx context.Context)
+	// Online is a computer's session, nil while it is offline.
+	Online(id string) *computers.Machine
 }
 
 type Service struct {
 	host Host
+
+	mu     sync.Mutex
+	asking map[string][]chan *pb.LoginReport
 }
 
-func New(host Host) *Service { return &Service{host: host} }
+func New(host Host) *Service {
+	return &Service{host: host, asking: map[string][]chan *pb.LoginReport{}}
+}

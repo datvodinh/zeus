@@ -1,3 +1,4 @@
+import AppRules
 import CoreFFI
 import Foundation
 import Observation
@@ -38,6 +39,7 @@ public final class AppModel {
     public private(set) var projectsError: String?
     public private(set) var settings: AppSettings?
     @ObservationIgnored private var settingsSent: Task<String?, Never>?
+    @ObservationIgnored private var tookZone = false
     /// Design-review states from the `-state` launch argument (Debug builds): cold (skeletons stay), slow (every
     /// first load takes `-slow` seconds, 3 by default), offline, error, failing (sends, approvals and new projects refused).
     public let debugState: String
@@ -216,6 +218,7 @@ public final class AppModel {
         archived = []
         projectsLoaded = false
         settings = nil
+        tookZone = false
     }
 
     @ObservationIgnored private var pendingReload: Task<Void, Never>?
@@ -294,6 +297,15 @@ public final class AppModel {
         guard let got, settings == shown else { return }
         settings = got
         cache?.writeMessage("settings.pb", got)
+        await takeZone(for: got)
+    }
+
+    private func takeZone(for got: AppSettings) async {
+        guard !tookZone, let zone = HomeZone.taken(by: got.timeZone, here: TimeZone.current.identifier) else { return }
+        tookZone = true
+        var next = got
+        next.timeZone = zone
+        await saveSettings(next, refusal: true)
     }
 
     /// Saves the whole Settings message. A refusal is a toast, or with `refusal` the caller's to show in place.

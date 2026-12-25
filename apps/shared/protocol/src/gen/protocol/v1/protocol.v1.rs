@@ -1364,8 +1364,7 @@ pub struct Machine {
     /// Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
     #[prost(string, tag="29")]
     pub fingerprint: ::prost::alloc::string::String,
-    /// What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
-    /// online, so empty while it is offline, once all is done, or from a daemon too old to say.
+    /// What is left to finish on it, as its daemon found at start and each hour (v1.72). Empty while offline or once done.
     #[prost(message, repeated, tag="30")]
     pub setup: ::prost::alloc::vec::Vec<SetupItem>,
     /// What you set for it on its page. Unset for a daemon too old to take any.
@@ -1392,7 +1391,7 @@ pub struct SetupItem {
     pub command: ::prost::alloc::string::String,
 }
 /// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
-/// sign-in itself: no token, no key.
+/// sign-in itself: no token, no key. starts (v1.100): an app can start that sign-in there, see SignInStart.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineSignIn {
     #[prost(string, tag="1")]
@@ -1408,6 +1407,8 @@ pub struct MachineSignIn {
     pub account: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub plan: ::prost::alloc::string::String,
+    #[prost(bool, tag="6")]
+    pub starts: bool,
 }
 /// MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3711,6 +3712,16 @@ pub struct LoginReport {
     #[prost(string, tag="12")]
     pub error: ::prost::alloc::string::String,
 }
+/// SignInStart starts an agent's own device sign-in on a computer, the one a run there raises by itself (v1.100). An
+/// app sends it when you press Sign In: the answer comes once the code is in the Inbox (login.required), or says in the
+/// CLI's words why there is none. The broker sends it on to the computer. MachineSignIn.starts says where it works.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SignInStart {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub harness: ::prost::alloc::string::String,
+}
 /// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
 /// GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
 /// only for the forge it holds an app for and only for the run's task repositories.
@@ -4582,7 +4593,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -4841,6 +4852,9 @@ pub mod request {
         RunLines(super::RunLines),
         #[prost(message, tag="189")]
         JournalGet(super::JournalGet),
+        /// app: start an agent's own sign-in on a computer
+        #[prost(message, tag="190")]
+        SignInStart(super::SignInStart),
     }
 }
 /// Response answers the Request with the same id.
@@ -4980,7 +4994,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41, 42")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -5040,6 +5054,9 @@ pub mod event {
         /// all that you chose for this computer: after each hello and at each change
         #[prost(message, tag="41")]
         MachineSettings(super::MachineSettings),
+        /// start this agent's own sign-in, as an app asked
+        #[prost(message, tag="42")]
+        SignInStart(super::SignInStart),
     }
 }
 /// ErrorInfo describes a failed request.

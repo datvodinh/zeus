@@ -33,4 +33,20 @@ struct ThreadIsTests {
     func itsLine(_ facts: Facts, _ line: String) {
         #expect(ThreadIs(facts).line(facts) == line)
     }
+    @Test(arguments: [
+        (Facts(state: "needs_you", reason: "Needs approval"), "mac-studio", "", "Needs approval"),
+        (Facts(state: "needs_you"), "mac-studio", "", "Needs you"),
+        (Facts(state: "working", latest: "Ran the tests", active: true), "mac-studio", "Reading the receipts", "Reading the receipts"),
+        (Facts(state: "working", latest: "Ran the tests", active: true), "mac-studio", "", "Ran the tests"),
+        (Facts(state: "queued"), "", "", "Waiting for a machine"),
+        (Facts(state: "queued", reason: "Waits for linux-02"), "linux-02", "", "Waits for linux-02"),
+        (Facts(state: "paused", reason: "Paused by you"), "mac-studio", "", "Paused"),
+        (Facts(state: "failed", reason: "The disk was full"), "mac-studio", "", "Failed on mac-studio"),
+        (Facts(state: "failed"), "", "", "Failed"),
+        (Facts(state: "review_ready"), "mac-studio", "", "Ready for review"),
+        (Facts(state: "done"), "mac-studio", "", "Done")
+    ])
+    func whatStandsUnderItsName(_ facts: Facts, _ machine: String, _ step: String, _ says: String) {
+        #expect(ThreadIs(facts).status(facts, on: machine, step: step, updatedMs: 0) == says)
+    }
 }

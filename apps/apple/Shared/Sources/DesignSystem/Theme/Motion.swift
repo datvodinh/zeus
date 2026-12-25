@@ -9,7 +9,7 @@ extension Animation {
     public static var settle: Animation { moves(Tokens.nativeMotionSettle, bounce: 0) }
     public static var snap: Animation { moves(Tokens.nativeMotionSnap, bounce: 0.3) }
     public static var fade: Animation { .easeOut(duration: Tokens.nativeMotionFade) }
-    public static var keyboard: Animation { .interpolatingSpring(mass: 3, stiffness: 1000, damping: 500, initialVelocity: 0) }
+    public static var keyboard: Animation { .spring(duration: 0.344, bounce: 0) }
 
     private static func moves(_ seconds: Double, bounce: Double) -> Animation {
         still ? .linear(duration: 0) : .spring(duration: seconds * pace, bounce: bounce)
@@ -20,4 +20,11 @@ extension Animation {
     #else
         private static var still: Bool { UIAccessibility.isReduceMotionEnabled }
     #endif
+}
+
+@MainActor
+extension AnyTransition {
+    public static func part(deeper: Bool) -> AnyTransition {
+        .asymmetric(insertion: .offset(x: deeper ? 24 : -24).combined(with: .opacity), removal: .opacity)
+    }
 }

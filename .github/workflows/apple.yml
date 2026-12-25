@@ -182,7 +182,7 @@ jobs:
       IN_ONLY: ${{ github.event.inputs.only }}
       IN_SHOTS: ${{ github.event.inputs.shots }}
       IN_MAC_PICTURES: ${{ github.event.inputs.mac_pictures }}
-      SHOTS_ONLY: -only-testing:AppUITests/PhoneShotsTests -only-testing:AppUITests/StateShotsTests -only-testing:AppUITests/FirstRunShotsTests -only-testing:AppUITests/DeskShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/PhoneShotsTests -only-testing:AppUITests/StateShotsTests -only-testing:AppUITests/FirstRunShotsTests -only-testing:AppUITests/FilmShotsTests -only-testing:AppUITests/DeskShotsTests
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Mac pictures need agent-desktop (a GitHub runner starts without it)
@@ -354,18 +354,9 @@ jobs:
             # A pictures test walks a dozen boards: more than this runner does in a test's four minutes.
             limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
             mkdir -p "$RUNNER_TEMP/shots"
-            # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only). A script's
-            # background job ignores SIGINT without `set -m`, and simctl writes a film's end only on SIGINT.
-            (seen=" "; for i in $(seq 1 4800); do
-               for n in $(grep -o "RECORD:[A-Za-z]*" "$RUNNER_TEMP/test-phone.log" 2>/dev/null | cut -d: -f2); do
-                 case "$seen" in *" $n "*) continue ;; esac
-                 seen="$seen$n "
-                 (set -m; xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" & r=$!
-                  sleep 4; kill -INT $r; wait $r) &
-               done
-               grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
-               sleep 0.25
-             done) &
+            # The films show what people see: a runner's simulator may have less motion.
+            xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
+            python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-phone.log" "$PHONE" "$RUNNER_TEMP/shots" &
           fi
           run() { # <name of the log and the result bundle> <tests>
             # shellcheck disable=SC2086 # one word a test or a limit

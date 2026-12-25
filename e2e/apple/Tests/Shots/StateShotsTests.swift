@@ -14,7 +14,7 @@ final class StateShotsTests: ShotCase {
         shot("projectsEmpty", after: 2)
         home("Inbox")
         shot("inboxEmpty")
-        film("Sleep")
+        film("sleep") { rest(4) }
         home("Agenda")
         shot("agendaEmpty")
         home("Machines")
@@ -102,7 +102,7 @@ final class FirstRunShotsTests: ShotCase {
         landscape()
         try await launch(signedIn: false, setup: true)
         comes("use-email", "", 30)
-        film("Welcome")
+        film("welcome") { rest(4) }
         shot("welcome")
         go("use-email")
         words("email", "dana@example.com")

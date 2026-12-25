@@ -32,8 +32,9 @@ private struct FileDropZone: ViewModifier {
         if on {
             content
                 .dropDestination(for: DroppedFile.self) { files, _ in
-                    model.attach(files.map(\.url), to: project)
-                    for f in files { try? FileManager.default.removeItem(at: f.url.deletingLastPathComponent()) }
+                    model.attach(files.map(\.url), to: project) {
+                        for f in files { try? FileManager.default.removeItem(at: f.url.deletingLastPathComponent()) }
+                    }
                     return true
                 } isTargeted: {
                     over = $0

@@ -4,13 +4,12 @@ import SwiftUI
 
 struct ArtifactDiagram: View {
     let d: DiagramVm
-    var whole = false
     var parts = Parts()
     @State private var width: CGFloat = 0
 
     private var k: CGFloat {
         guard width > 0 else { return 1 }
-        return min(1, max(whole ? 0.05 : 0.75, width / max(1, d.width)))
+        return min(1, max(0.75, width / max(1, d.width)))
     }
 
     var body: some View {
@@ -20,8 +19,8 @@ struct ArtifactDiagram: View {
                 .frame(width: d.width * k, height: d.height * k, alignment: .topLeading)
                 .frame(minWidth: width)
         }
-        .scrollDisabled(whole || d.width * k <= width)
-        .scrollClipDisabled(whole || d.width * k <= width)
+        .scrollDisabled(d.width * k <= width)
+        .scrollClipDisabled(d.width * k <= width)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
@@ -68,7 +67,6 @@ struct ArtifactDiagram: View {
 }
 
 private struct EdgeLabel: View {
-    @Environment(\.onPaper) private var onPaper
     @Environment(\.ground) private var ground
     let words: String
 
@@ -79,7 +77,7 @@ private struct EdgeLabel: View {
             .fixedSize()
             .padding(.horizontal, 6)
             .frame(height: 18)
-            .background(onPaper ? Theme.paper : ground == .pane ? Theme.bg4 : Theme.bg2, in: Theme.rounded(5))
+            .background(ground == .pane ? Theme.bg4 : Theme.bg2, in: Theme.rounded(5))
     }
 }
 

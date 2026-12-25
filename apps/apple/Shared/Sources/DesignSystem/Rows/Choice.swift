@@ -31,24 +31,23 @@ public struct PickCell<V: Hashable>: View {
         if asForm {
             FormRow(label: label, sub: sub) { menu { Text(value) }.buttonStyle(FormButton(opens: true)) }
         } else {
-            menu { Cell(label, sub: sub, wrong: wrong) { Text(value).going(going) } }.buttonStyle(.row)
+            menu {
+                Cell(label, sub: sub, wrong: wrong) {
+                    HStack(spacing: Kit.pick(6, pad: 6, mac: 5)) {
+                        Text(value).going(going)
+                        UpDown()
+                    }
+                }
+            }
+            .buttonStyle(.row)
         }
     }
 
     private func menu<Shown: View>(@ViewBuilder _ shown: () -> Shown) -> some View {
-        Menu {
-            Picker(label, selection: selection) {
-                ForEach(Array(options.enumerated()), id: \.offset) { _, option in Text(option.1).tag(option.0).selectionDisabled(off.contains(option.0)) }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            shown()
-        }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .accessibilityLabel(going ? "\(label), on its way" : label)
-        .accessibilityValue(value)
-        .accessibilityIdentifier(id)
+        PickMenu(label, selection: selection, options: options, off: off, shown: shown)
+            .accessibilityLabel(going ? "\(label), on its way" : label)
+            .accessibilityValue(value)
+            .accessibilityIdentifier(id)
     }
 }
 

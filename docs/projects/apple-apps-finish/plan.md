@@ -90,7 +90,7 @@ Unit tests run with `swift test` in the Shared package; UI behavior runs in `e2e
 | P4 | A number key answers an open question; in the composer it types the digit instead | `KeyboardTests.testNumberKeysAnswer` | e2e/apple | same |
 | P4 | Up in an empty composer edits your last message; in a non-empty one it moves the caret | `KeyboardTests.testUpEditsTheLastMessage` | e2e/apple | same |
 | P4 | Files dropped on the chat become attachments; a feed attachment drags out as the file | `MacKeyboardTests.testDragInAndOut` on Xcode Cloud, else the manual check M.2 | Xcode Cloud | Xcode Cloud workflow (S3) |
-| P5 | A sign-in made on a worker while the Agents page is open shows without leaving it | `AgentSignInTests.testASignInShowsWhileThePageIsOpen` | e2e/apple | `gh workflow run apple.yml --ref main -f only=AppUITests/AgentSignInTests` |
+| P5 | A sign-in made on a worker while the Agents page is open shows without leaving it | `AgentSignInTests.testSignInShowsTheCodeAndSaysWhenItIsDone` | e2e/apple | `gh workflow run apple.yml --ref main -f only=AppUITests/AgentSignInTests` |
 | P5 | Agents say where they are signed in; a machine's Signed in group; Open Sign In on a waiting thread | `AgentSignInTests` (existing and two new) | e2e/apple | same |
 | P5 | Add Connection saves name, purpose, values and hosts; Edit changes them and an empty value keeps the stored one | `ConnectionTests` in `e2e/apple/Tests/Machines` | e2e/apple | `gh workflow run apple.yml --ref main -f only=AppUITests/ConnectionTests` |
 | P5 | Refused: a connection with no host that is not plain, or a bad host name, shows the broker's words and saves nothing | `ConnectionTests.testABadHostIsRefused`, `testABadVariableIsCaughtBeforeItIsSent` | e2e/apple | same |

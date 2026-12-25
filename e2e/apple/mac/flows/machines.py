@@ -9,6 +9,7 @@ def machines(broker):
                            ("connection", connection), ("addMachine", lambda app: add(app, broker))))
     boards(broker, begin, (("machineDetails", details),), E2E_MACHINE_DETAILS="1")
     boards(broker, begin, (("newConnection", new_connection),))
+    boards(broker, begin, (("signIn", sign_in),))
 
 
 def grid(app):
@@ -29,7 +30,7 @@ def details(app):
     app.click("machines-tab-machines")
     app.click("machine-card", "mac-studio")
     for row in ("setting-editor", "setting-desktops", "setting-idle"):
-        app.see(row)
+        app.see(row, other=f"{row}-pick")
     app.shot("machineDetails", 2)
     app.tree("machineDetails")
 
@@ -44,6 +45,15 @@ def agent(app):
     app.click("agent-row", "Claude")
     app.see("agent-detail")
     app.shot("agent", 2)
+
+
+def sign_in(app):
+    """A machine that is not signed in to an agent: the sheet with the code that machine asked for."""
+    app.click("machines-tab-agents")
+    app.click("agent-row", "Codex")
+    app.click("agent-sign-in")
+    app.held("sign-in-code", 60)
+    app.shot("signIn", 3)
 
 
 def connections(app):

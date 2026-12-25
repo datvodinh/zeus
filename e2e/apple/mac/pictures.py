@@ -3,8 +3,9 @@
 
 The app is started in the background (`open -g`) against brokers from the e2e/go web stack, driven only through the
 accessibility tree with `agent-desktop` ref actions, and its windows are captured where they sit. Nothing here brings
-the app forward, moves the pointer or sends a key: no `--headed`, no `--activate`, no `press`, no menus. XCUITest is
-never used on this Mac (docs/engineering/ci.md, The Mac app's pictures).
+the app forward, moves the pointer or sends a key: no `--headed`, no `--activate`, no `press`; a menu and a browser are
+opened on a runner alone (flows/runner.py). XCUITest is never used on this Mac (docs/engineering/ci.md, The Mac app's
+pictures).
 
 Every board is taken in dark, then in light (`M<board>-light.png`).
 
@@ -24,12 +25,14 @@ from flows.first import first
 from flows.machines import machines
 from flows.menubar import menubar
 from flows.places import places
+from flows.runner import runner
 from flows.settings import settings
 from flows.windows import windows
 from screen import screen
 from tool import APP, OUT, STACK, board, look, note, notes, permitted
 
-FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar}
+FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar,
+         "runner": runner}
 
 
 def walk(asked):

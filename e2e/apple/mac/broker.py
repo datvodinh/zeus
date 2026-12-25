@@ -68,13 +68,13 @@ class Broker:
     def code(self, name):
         return self.do({"setupCodeCreate": {"name": name, "role": "computer"}})["setupCode"]["code"]
 
-    def join(self, code, name, script='{"rules":[]}', repos=(), screen=False):
+    def join(self, code, name, script='{"rules":[]}', repos=(), screen=False, env=()):
         """A machine that ran the command. A code made without a name gives it this computer's own."""
-        call(f"/broker/{self.id}/pair", {"code": code, "name": name, "scenario": script, "apps": [], "env": [], "commands": "",
+        call(f"/broker/{self.id}/pair", {"code": code, "name": name, "scenario": script, "apps": [], "env": list(env), "commands": "",
                                           "repos": list(repos), "hostScreen": screen})
 
-    def pair(self, code, name, script='{"rules":[]}', repos=(), screen=False):
-        self.join(code, name, script, repos, screen)
+    def pair(self, code, name, script='{"rules":[]}', repos=(), screen=False, env=()):
+        self.join(code, name, script, repos, screen, env)
         return until(f"{name} to pair", 20, lambda: self.named(name))["id"]
 
     def turn_away(self):
@@ -89,9 +89,10 @@ class Broker:
         self.do({"machineDecide": {"machine": machine, **change}})
         call(f"/broker/{self.id}/stepup", {"off": True})
 
-    def machine(self, name, script, repos=(), screen=False):
-        mid = self.pair(self.code(name), name, script, repos, screen)
-        self.decide(mid, decision="approve", harnesses=["claude-code", "computer-use"])
+    def machine(self, name, script, repos=(), screen=False, more=(), env=()):
+        """A paired and approved machine with Claude Code, computer use and `more` agents."""
+        mid = self.pair(self.code(name), name, script, repos, screen, env)
+        self.decide(mid, decision="approve", harnesses=["claude-code", *more, "computer-use"])
         until(f"{name} to come online", 30, lambda: (self.named(name) or {}).get("online"))
         self.decide(mid, decision="update", hostScripts=True, **({"hostScreen": True} if screen else {}))
         self.allow()
@@ -116,7 +117,7 @@ def world(broker):
     ids = [broker.project(p["name"], p["look"], p.get("repository", "")) for p in data["projects"]]
     broker.coordinator(json.dumps({"rules": data["coordinator"]}))
     broker.machine("mac-studio", worker, ["acme/web"], screen=True)
-    broker.machine("linux-02", worker, ["acme/web"])
+    broker.machine("linux-02", worker, ["acme/web"], more=["codex"], env=["FAKE_CODEX_SIGNED_OUT=1"])
     for say in data["says"]:
         broker.say(ids[0], say["text"])
         time.sleep(say["wait"])

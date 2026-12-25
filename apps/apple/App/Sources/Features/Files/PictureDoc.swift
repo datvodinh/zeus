@@ -2,18 +2,14 @@ import DesignSystem
 import SwiftUI
 
 struct PictureDoc: View {
+    let data: Data
     let name: String
-    private let image: PlatformImage?
+    @State private var image: PlatformImage?
     @State private var scale: CGFloat = 1
     @State private var base: CGFloat = 1
     @State private var offset = CGSize.zero
     @State private var last = CGSize.zero
     @State private var fill = false
-
-    init(data: Data, name: String) {
-        self.name = name
-        image = PlatformImage(data: data)
-    }
 
     var body: some View {
         GeometryReader { box in
@@ -29,8 +25,11 @@ struct PictureDoc: View {
                     .gesture(pinch)
                     .simultaneousGesture(drag)
                     .onTapGesture(count: 2, perform: turn)
+                    .transition(.opacity)
             }
         }
+        .animation(.fade, value: image == nil)
+        .task(id: data) { image = await PlatformImage.ready(data) }
         .contentShape(Rectangle())
         .clipped()
         .accessibilityElement()

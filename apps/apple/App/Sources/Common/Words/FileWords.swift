@@ -7,6 +7,9 @@ extension Protocol_V1_FileEntry: @retroactive Filed {
     var isImage: Bool { mime.hasPrefix("image/") }
     var ext: String { (name as NSString).pathExtension.lowercased() }
     var parent: String { FileWords.parent(path) }
+    var title: String { isDir ? FileWords.folder(path) : name }
+    var icon: String { path == ".trash" ? "trash" : isDir ? "folder" : FileKind.icon(path, mime: mime) }
+    var made: String { isDir ? FileWords.count(Int(childCount)) : madeBy }
     var madeBy: String { conflictOf.isEmpty ? FileWords.who(by) : FileWords.line(["Conflict copy", FileWords.who(by)]) }
     var isFixed: Bool { readOnly || path == "README.md" || path == "memory" || path.hasPrefix("memory/") }
 }

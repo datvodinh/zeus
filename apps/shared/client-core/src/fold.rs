@@ -45,8 +45,19 @@ impl Stream {
     }
 }
 
+const NEXT_CODE_MS: i64 = 5 * 60 * 1000;
+
+const fn asked_again(old: &StreamEvent, new: &StreamEvent) -> bool {
+    match (&old.body, &new.body) {
+        (Some(Body::LoginRequired(a)), Some(Body::LoginRequired(_))) => {
+            a.expires_ms != 0 && a.expires_ms + NEXT_CODE_MS < new.ts_ms
+        }
+        _ => false,
+    }
+}
+
 fn merge(old: &mut StreamEvent, new: StreamEvent) {
-    let first_ts = old.ts_ms;
+    let first_ts = if asked_again(old, &new) { 0 } else { old.ts_ms };
     let mut new = new;
     match (&mut old.body, new.body.take()) {
         (Some(Body::ChatMessage(a)), Some(Body::ChatMessage(b))) if b.append => {

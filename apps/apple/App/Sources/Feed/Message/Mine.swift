@@ -7,6 +7,7 @@ struct Mine: View {
     let m: MessageRef
     var marks: MarksVm?
     var quote = ""
+    var waits = false
     var post: Outbox.Item?
 
     var body: some View {
@@ -26,7 +27,7 @@ struct Mine: View {
             InlineText(text: m.text, typed: true).reads()
         }
         .modifier(Acts(m: m, marks: marks, post: post, at: .mine))
-        .waiting(post != nil)
+        .waiting(waits || post != nil)
         .region(post == nil ? "you-message" : "pending-message")
         if let marks, marks.hasLine { MarkLine(marks: marks) }
     }

@@ -39,6 +39,11 @@ struct TestLaunchTests {
         #expect(TestLaunch.windows(["E2E_MENU_BAR_WINDOW": "1", "E2E_SETTINGS": "1"]) == [.settings, .menuBar])
     }
 
+    @Test func onlyAOneKeepsTheMascotStill() {
+        #expect(!TestLaunch.calm([:]) && !TestLaunch.calm(["E2E_CALM": "true"]))
+        #expect(TestLaunch.calm(["E2E_CALM": "1"]))
+    }
+
     @Test func onlyAOneKeepsTheAppFromAskingForNotifications() {
         #expect(TestLaunch.asksNotifications([:]))
         #expect(TestLaunch.asksNotifications(["E2E_NO_NOTIFICATIONS": "true"]))

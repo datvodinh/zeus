@@ -40,6 +40,8 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Models{Models: m}}, nil
+	case *pb.Request_SignInStart:
+		return nil, s.Logins.Start(ctx, a.who.UserID, p.SignInStart)
 	case *pb.Request_SetupCodeCreate:
 		sc, err := s.host.CreateSetupCode(ctx, p.SetupCodeCreate)
 		if err != nil {

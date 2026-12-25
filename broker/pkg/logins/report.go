@@ -14,6 +14,7 @@ var loginNames = map[string]string{"codex": "ChatGPT", "opencode": "ChatGPT", "g
 // Report: a machine's device-code sign-in shows in the Inbox under Sign In until it ends. A run waiting on it
 // leaves its thread needing you.
 func (s *Service) Report(ctx context.Context, d *computers.Machine, l *pb.LoginReport) error {
+	defer s.said(d.ID, l)
 	name := s.host.MachineName(ctx, d.ID)
 	id := "login:" + l.Harness + ":" + d.ID
 	what := loginNames[l.Harness]

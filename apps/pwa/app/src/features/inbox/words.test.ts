@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { approvalVm, loginVm } from "../../test/vm.ts";
-import { factLines, loginName, loginWords, stepWords } from "./words.ts";
+import { factLines, loginWords, stepWords } from "./words.ts";
 
 const words = (over: Parameters<typeof approvalVm>[0]) => stepWords(approvalVm(over));
 
@@ -56,18 +56,6 @@ test("a sign-in names the machine it is on, or the coordinator", () => {
   expect(loginWords(loginVm({ harness: "codex", machine: "coordinator" }))).toBe(
     "Sign in to ChatGPT for the coordinator",
   );
-});
-
-test.each([
-  ["codex", "ChatGPT"],
-  ["opencode", "ChatGPT in OpenCode"],
-  ["claude-code", "Claude"],
-  ["gemini-cli", "Google"],
-  ["grok-build", "Grok"],
-  ["computer-use", "Computer Use"],
-  ["mystery", "mystery"],
-])("signing in to %s is named %s", (h, want) => {
-  expect(loginName(h)).toBe(want);
 });
 
 test("a fact splits at its first space; a fact without one has no value", () => {

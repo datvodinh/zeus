@@ -40,3 +40,5 @@ func (h loginsHost) SetThreadSignIn(ctx context.Context, id, signIn string) {
 }
 
 func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
+
+func (h loginsHost) Online(id string) *computers.Machine { return h.s.online.Get(id) }

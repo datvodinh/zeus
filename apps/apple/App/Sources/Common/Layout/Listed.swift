@@ -22,19 +22,53 @@ struct Listed<Content: View>: View {
 }
 
 struct ListHead: View {
-    let words: String
+    private let words: String
+    private let count: Int
+    private let first: Bool
 
-    init(_ words: String) {
+    init(_ words: String, count: Int = 0, first: Bool = false) {
         self.words = words
+        self.count = count
+        self.first = first
     }
 
     var body: some View {
-        Text(words)
-            .words(.label)
-            .foregroundStyle(Theme.text3)
-            .padding(.horizontal, Kit.pick(16, pad: 16, mac: 12))
-            .padding(.top, Kit.pick(22, pad: 20, mac: 16))
-            .padding(.bottom, 6)
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: 6) {
+            Text(words).foregroundStyle(count > 0 ? Theme.text2 : Theme.text3)
+            if count > 0 {
+                Text(verbatim: "\(count)").monospacedDigit().foregroundStyle(Theme.text3).contentTransition(.numericText(value: Double(count)))
+            }
+        }
+        .words(.label)
+        .padding(.horizontal, Kit.pick(16, pad: 16, mac: 12))
+        .padding(.top, first ? Kit.pick(8, pad: 8, mac: 4) : Kit.pick(22, pad: 20, mac: 16))
+        .padding(.bottom, 6)
+        .geometryGroup()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct More: View {
+    private let count: Int
+    private let show: () -> Void
+
+    init(_ count: Int, show: @escaping () -> Void) {
+        self.count = count
+        self.show = show
+    }
+
+    var body: some View {
+        Button {
+            withAnimation(.settle, show)
+        } label: {
+            Text(verbatim: "\(count) more")
+                .words(.sub)
+                .monospacedDigit()
+                .foregroundStyle(Theme.text2)
+                .padding(.leading, Kit.pick(16 + RowIcon.wide + RowIcon.gap, pad: 16, mac: 12))
+                .frame(maxWidth: .infinity, minHeight: Kit.pick(44, pad: 44, mac: 30), alignment: .leading)
+        }
+        .buttonStyle(.row(Kit.wide ? Kit.now.radius.row : 0))
     }
 }

@@ -26,6 +26,7 @@ type fakeHost struct {
 	runs     map[string]store.Run
 	threads  map[string]store.Thread
 	replaced chan struct{}
+	online   map[string]*computers.Machine
 }
 
 func newHost() *fakeHost {
@@ -77,6 +78,8 @@ func (h *fakeHost) SetThreadSignIn(_ context.Context, id, signIn string) {
 }
 
 func (h *fakeHost) ReplacePaused(context.Context) { h.replaced <- struct{}{} }
+
+func (h *fakeHost) Online(id string) *computers.Machine { return h.online[id] }
 
 func (h *fakeHost) has(call string) bool {
 	h.mu.Lock()

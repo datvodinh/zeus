@@ -1,5 +1,6 @@
 import AppRules
 import ClientKit
+import CoreFFI
 import DesignSystem
 import SwiftUI
 
@@ -8,12 +9,13 @@ struct FileFinds: View {
     @Environment(Nav.self) private var nav
     let project: String
     let words: String
+    var artifacts: [ArtifactVm] = []
     @State private var got: Protocol_V1_FileSearchResult?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let got {
-                if got.names.isEmpty, got.lines.isEmpty {
+                if got.names.isEmpty, got.lines.isEmpty, artifacts.isEmpty {
                     Text("Nothing for \u{201C}\(words)\u{201D}")
                         .words(.sub)
                         .foregroundStyle(Theme.text2)
@@ -21,6 +23,7 @@ struct FileFinds: View {
                         .padding(.vertical, 12)
                         .accessibilityIdentifier("files-none")
                 }
+                ForEach(artifacts, id: \.name) { ArtifactItem(a: $0) }
                 ForEach(got.names, id: \.path) { FileItem(project: project, e: $0, line: FileWords.trail($0.path), id: "search-file") }
                 if !got.lines.isEmpty { ListHead("Inside files") }
                 ForEach(Array(got.lines.enumerated()), id: \.offset) { _, line in row(line) }
@@ -35,7 +38,11 @@ struct FileFinds: View {
         Button {
             nav.open(.file(FileSpot(project: project, path: l.path, line: Int(l.line))))
         } label: {
-            ThreadLines(title: Text(verbatim: FileWords.line([FileWords.base(l.path), "line \(l.line)"])), line: Text(marked(l))) { EmptyView() }
+            ThreadLines(title: Text(verbatim: FileWords.line([FileWords.base(l.path), "line \(l.line)"])), line: Text(marked(l))) {
+                RowIcon(FileKind.icon(l.path))
+            } aside: {
+                EmptyView()
+            }
         }
         .buttonStyle(.row(Kit.wide ? Kit.now.radius.row : 0))
         .accessibilityElement(children: .combine)

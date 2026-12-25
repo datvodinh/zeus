@@ -16347,6 +16347,9 @@ impl serde::Serialize for Event {
                 event::Kind::MachineSettings(v) => {
                     struct_ser.serialize_field("machineSettings", v)?;
                 }
+                event::Kind::SignInStart(v) => {
+                    struct_ser.serialize_field("signInStart", v)?;
+                }
             }
         }
         struct_ser.end()
@@ -16409,6 +16412,8 @@ impl<'de> serde::Deserialize<'de> for Event {
             "snapshotSwitch",
             "machine_settings",
             "machineSettings",
+            "sign_in_start",
+            "signInStart",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -16439,6 +16444,7 @@ impl<'de> serde::Deserialize<'de> for Event {
             RemoteSwitch,
             SnapshotSwitch,
             MachineSettings,
+            SignInStart,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -16487,6 +16493,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                             "remoteSwitch" | "remote_switch" => Ok(GeneratedField::RemoteSwitch),
                             "snapshotSwitch" | "snapshot_switch" => Ok(GeneratedField::SnapshotSwitch),
                             "machineSettings" | "machine_settings" => Ok(GeneratedField::MachineSettings),
+                            "signInStart" | "sign_in_start" => Ok(GeneratedField::SignInStart),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -16689,6 +16696,13 @@ impl<'de> serde::Deserialize<'de> for Event {
                                 return Err(serde::de::Error::duplicate_field("machineSettings"));
                             }
                             kind__ = map_.next_value::<::std::option::Option<_>>()?.map(event::Kind::MachineSettings)
+;
+                        }
+                        GeneratedField::SignInStart => {
+                            if kind__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("signInStart"));
+                            }
+                            kind__ = map_.next_value::<::std::option::Option<_>>()?.map(event::Kind::SignInStart)
 ;
                         }
                         GeneratedField::__SkipField__ => {
@@ -24544,6 +24558,9 @@ impl serde::Serialize for MachineSignIn {
         if !self.plan.is_empty() {
             len += 1;
         }
+        if self.starts {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.MachineSignIn", len)?;
         if !self.harness.is_empty() {
             struct_ser.serialize_field("harness", &self.harness)?;
@@ -24560,6 +24577,9 @@ impl serde::Serialize for MachineSignIn {
         if !self.plan.is_empty() {
             struct_ser.serialize_field("plan", &self.plan)?;
         }
+        if self.starts {
+            struct_ser.serialize_field("starts", &self.starts)?;
+        }
         struct_ser.end()
     }
 }
@@ -24575,6 +24595,7 @@ impl<'de> serde::Deserialize<'de> for MachineSignIn {
             "kind",
             "account",
             "plan",
+            "starts",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -24584,6 +24605,7 @@ impl<'de> serde::Deserialize<'de> for MachineSignIn {
             Kind,
             Account,
             Plan,
+            Starts,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -24611,6 +24633,7 @@ impl<'de> serde::Deserialize<'de> for MachineSignIn {
                             "kind" => Ok(GeneratedField::Kind),
                             "account" => Ok(GeneratedField::Account),
                             "plan" => Ok(GeneratedField::Plan),
+                            "starts" => Ok(GeneratedField::Starts),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -24635,6 +24658,7 @@ impl<'de> serde::Deserialize<'de> for MachineSignIn {
                 let mut kind__ = None;
                 let mut account__ = None;
                 let mut plan__ = None;
+                let mut starts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Harness => {
@@ -24667,6 +24691,12 @@ impl<'de> serde::Deserialize<'de> for MachineSignIn {
                             }
                             plan__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Starts => {
+                            if starts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("starts"));
+                            }
+                            starts__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -24678,6 +24708,7 @@ impl<'de> serde::Deserialize<'de> for MachineSignIn {
                     kind: kind__.unwrap_or_default(),
                     account: account__.unwrap_or_default(),
                     plan: plan__.unwrap_or_default(),
+                    starts: starts__.unwrap_or_default(),
                 })
             }
         }
@@ -36393,6 +36424,9 @@ impl serde::Serialize for Request {
                 request::Params::JournalGet(v) => {
                     struct_ser.serialize_field("journalGet", v)?;
                 }
+                request::Params::SignInStart(v) => {
+                    struct_ser.serialize_field("signInStart", v)?;
+                }
             }
         }
         struct_ser.end()
@@ -36642,6 +36676,8 @@ impl<'de> serde::Deserialize<'de> for Request {
             "runLines",
             "journal_get",
             "journalGet",
+            "sign_in_start",
+            "signInStart",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -36767,6 +36803,7 @@ impl<'de> serde::Deserialize<'de> for Request {
             SettingsReport,
             RunLines,
             JournalGet,
+            SignInStart,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -36910,6 +36947,7 @@ impl<'de> serde::Deserialize<'de> for Request {
                             "settingsReport" | "settings_report" => Ok(GeneratedField::SettingsReport),
                             "runLines" | "run_lines" => Ok(GeneratedField::RunLines),
                             "journalGet" | "journal_get" => Ok(GeneratedField::JournalGet),
+                            "signInStart" | "sign_in_start" => Ok(GeneratedField::SignInStart),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -37777,6 +37815,13 @@ impl<'de> serde::Deserialize<'de> for Request {
                                 return Err(serde::de::Error::duplicate_field("journalGet"));
                             }
                             params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::JournalGet)
+;
+                        }
+                        GeneratedField::SignInStart => {
+                            if params__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("signInStart"));
+                            }
+                            params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::SignInStart)
 ;
                         }
                         GeneratedField::__SkipField__ => {
@@ -45526,6 +45571,118 @@ impl<'de> serde::Deserialize<'de> for SetupItem {
             }
         }
         deserializer.deserialize_struct("protocol.v1.SetupItem", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for SignInStart {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.machine.is_empty() {
+            len += 1;
+        }
+        if !self.harness.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.SignInStart", len)?;
+        if !self.machine.is_empty() {
+            struct_ser.serialize_field("machine", &self.machine)?;
+        }
+        if !self.harness.is_empty() {
+            struct_ser.serialize_field("harness", &self.harness)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for SignInStart {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "machine",
+            "harness",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Machine,
+            Harness,
+            __SkipField__,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "machine" => Ok(GeneratedField::Machine),
+                            "harness" => Ok(GeneratedField::Harness),
+                            _ => Ok(GeneratedField::__SkipField__),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = SignInStart;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.SignInStart")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<SignInStart, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut machine__ = None;
+                let mut harness__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Machine => {
+                            if machine__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("machine"));
+                            }
+                            machine__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Harness => {
+                            if harness__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("harness"));
+                            }
+                            harness__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::__SkipField__ => {
+                            let _ = map_.next_value::<serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(SignInStart {
+                    machine: machine__.unwrap_or_default(),
+                    harness: harness__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.SignInStart", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for SnapshotReport {

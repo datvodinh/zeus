@@ -3,18 +3,16 @@ import DesignSystem
 import SwiftUI
 
 struct ArtifactTable: View {
-    @Environment(\.onPaper) private var onPaper
     let t: TableVm
     var most = 300
-    var preview = false
     var parts = Parts()
     @State private var all = false
     @State private var room: CGFloat = 0
     @State private var sizes = TableSizes()
 
     private var role: Role { Kit.pick(.sub, pad: .body, mac: .body) }
-    private var points: CGFloat { onPaper ? 15 : TextScale.shared.font(role.size) }
-    private var small: CGFloat { onPaper ? 13 : TextScale.shared.font(Role.small.size) }
+    private var points: CGFloat { TextScale.shared.font(role.size) }
+    private var small: CGFloat { TextScale.shared.font(Role.small.size) }
 
     var body: some View {
         let shown = all ? t.rows : Array(t.rows.prefix(most))
@@ -27,9 +25,8 @@ struct ArtifactTable: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .scrollDisabled(preview)
             .scrollClipDisabled(widths.reduce(0, +) + TableSizes.gap * CGFloat(max(0, widths.count - 1)) <= room + 1)
-            if !preview, shown.count < t.rows.count {
+            if shown.count < t.rows.count {
                 Button("Show all \(t.rows.count.formatted()) rows") { all = true }
                     .buttonStyle(.quiet.small)
                     .padding(.vertical, 12)

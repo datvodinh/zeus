@@ -41,6 +41,7 @@ struct LookPicker: View {
                         .fill(Theme.tone(color.key))
                         .frame(width: size, height: size)
                         .overlay { Circle().stroke(Theme.text, lineWidth: 2.5).padding(-4.25).opacity(on ? 1 : 0) }
+                        .animation(.fade, value: on)
                         .contentShape(Circle().inset(by: -8))
                 }
                 .buttonStyle(.press)
@@ -120,6 +121,7 @@ struct LookPicker: View {
                     Theme.rounded(20).fill(Theme.lens)
                         .padding(EdgeInsets(top: -9, leading: -5, bottom: -5, trailing: -5))
                         .opacity(on ? 1 : 0)
+                        .animation(.fade, value: on)
                 }
                 .contentShape(Rectangle())
         }

@@ -129,6 +129,7 @@ func more(m store.Machine, c *placement.Machine, as []*pb.Agent) *machineMore {
 		o.Room = 0
 	}
 	for _, h := range agents.Usable(m, f.Harnesses, as) {
+		in := computers.SignIn(f.SignIns, h)
 		switch {
 		case h == "script":
 			continue
@@ -136,7 +137,9 @@ func more(m store.Machine, c *placement.Machine, as []*pb.Agent) *machineMore {
 			h += " (no key)"
 		case !slices.Contains(c.Harnesses, h):
 			h += " (at its limit)"
-		case computers.SignIn(f.SignIns, h).GetState() == "no":
+		case in.GetState() == "no" && in.GetStarts():
+			h += " (not signed in: the person signs it in from the app, under Machines, Agents)"
+		case in.GetState() == "no":
 			h += " (not signed in)"
 		}
 		o.Agents = append(o.Agents, h)

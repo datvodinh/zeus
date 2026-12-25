@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -18,6 +19,8 @@ final class OpenSteps {
     func set(_ id: String, _ on: Bool) {
         if on { ids.insert(id) } else { ids.remove(id) }
     }
+
+    func binding(_ id: String) -> Binding<Bool> { Binding(get: { self.has(id) }, set: { self.set(id, $0) }) }
 }
 
 struct Steps: View {
@@ -33,7 +36,7 @@ struct Steps: View {
         let open = opened.has(id)
         VStack(alignment: .leading, spacing: 0) {
             if let line {
-                FoldLine(words: line.said, open: Binding(get: { opened.has(id) }, set: { opened.set(id, $0) }))
+                FoldLine(words: line.said, open: opened.binding(id))
                     .accessibilityIdentifier("calls-line")
             }
             Unfold(open: open, gap: line == nil ? 0 : Kit.pick(12, pad: 14, mac: 14)) {
@@ -61,7 +64,13 @@ private struct StepsBody: View {
                 StepBody(entry: only, step: known[only.id], live: live, thread: place.thread)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(entries) { StepRow(entry: $0, step: known[$0.id], live: live, thread: place.thread) }
+                    ForEach(StepRuns.of(entries.map(\.words), inTurn: live.inTurn), id: \.lowerBound) { run in
+                        if run.count == 1 {
+                            StepRow(entry: entries[run.lowerBound], step: known[entries[run.lowerBound].id], live: live, thread: place.thread)
+                        } else {
+                            StepRun(id: "run:\(entries[run.lowerBound].id)", entries: Array(entries[run]), steps: known, live: live, thread: place.thread)
+                        }
+                    }
                 }
                 .padding(.vertical, 6)
                 .environment(\.onCard, true)

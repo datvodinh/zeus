@@ -53,14 +53,14 @@ struct FeedLayingPropertyTests {
         for seed in 1...UInt64(Self.runs) {
             var rng = SplitMix(seed)
             let room = Double(rng.next(1_400))
-            let fromEnd = Double(rng.next(6_000)) - 400
-            let far = FeedLaying.far(fromEnd: fromEnd, room: room)
-            let near = FeedLaying.near(fromEnd: fromEnd)
-            try #require(!(far && near), "seed \(seed): \(fromEnd) from its end in \(room) is both near and far")
-            if fromEnd <= 0 { try #require(near && !far, "seed \(seed): at its end, \(fromEnd), in \(room)") }
-            let closer = fromEnd - Double(rng.next(500))
-            if !far { try #require(!FeedLaying.far(fromEnd: closer, room: room), "seed \(seed): closer, \(closer), turned far") }
-            if near { try #require(FeedLaying.near(fromEnd: closer), "seed \(seed): closer, \(closer), stopped being near") }
+            let left = Double(rng.next(6_000)) - 400
+            let far = FeedLaying.far(left: left, room: room)
+            let near = FeedLaying.near(left: left)
+            try #require(!(far && near), "seed \(seed): \(left) from its end in \(room) is both near and far")
+            if left <= 0 { try #require(near && !far, "seed \(seed): at its end, \(left), in \(room)") }
+            let closer = left - Double(rng.next(500))
+            if !far { try #require(!FeedLaying.far(left: closer, room: room), "seed \(seed): closer, \(closer), turned far") }
+            if near { try #require(FeedLaying.near(left: closer), "seed \(seed): closer, \(closer), stopped being near") }
         }
     }
 }

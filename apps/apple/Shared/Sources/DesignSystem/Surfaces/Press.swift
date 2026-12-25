@@ -5,6 +5,7 @@ public struct Press: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .geometryGroup()
             .scaleEffect(configuration.isPressed ? 0.965 : 1)
             .animation(configuration.isPressed ? .easeOut(duration: 0.09) : .snap, value: configuration.isPressed)
     }
@@ -30,15 +31,18 @@ public struct RowPress: ButtonStyle {
         let on: Bool
         @State private var over = false
         @Environment(\.isEnabled) private var enabled
+        @Environment(\.ground) private var ground
 
         var body: some View {
             let shape = Theme.rounded(radius)
             label
+                .environment(\.ground, on && ground == .page ? .card : ground)
                 .contentShape(shape)
                 .background { shape.fill(down ? Theme.down : on ? Theme.lens : over ? Theme.hover : .clear) }
                 .animation(.easeOut(duration: down ? 0.05 : 0.3), value: down)
                 .animation(.easeOut(duration: 0.12), value: over)
                 .onHover { over = $0 && Kit.pointer && enabled }
+                .geometryGroup()
         }
     }
 }

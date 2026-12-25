@@ -1055,6 +1055,15 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .journalGet(newValue)}
   }
 
+  /// app: start an agent's own sign-in on a computer
+  public var signInStart: Protocol_V1_SignInStart {
+    get {
+      if case .signInStart(let v)? = _storage._params {return v}
+      return Protocol_V1_SignInStart()
+    }
+    set {_uniqueStorage()._params = .signInStart(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Params: Equatable, Sendable {
@@ -1191,6 +1200,8 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     /// daemon: an agent's journal, to the project and back
     case runLines(Protocol_V1_RunLines)
     case journalGet(Protocol_V1_JournalGet)
+    /// app: start an agent's own sign-in on a computer
+    case signInStart(Protocol_V1_SignInStart)
 
   }
 
@@ -1979,6 +1990,15 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     set {kind = .machineSettings(newValue)}
   }
 
+  /// start this agent's own sign-in, as an app asked
+  public var signInStart: Protocol_V1_SignInStart {
+    get {
+      if case .signInStart(let v)? = kind {return v}
+      return Protocol_V1_SignInStart()
+    }
+    set {kind = .signInStart(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -2009,6 +2029,8 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     case snapshotSwitch(Protocol_V1_SnapshotSwitch)
     /// all that you chose for this computer: after each hello and at each change
     case machineSettings(Protocol_V1_MachineSettings)
+    /// start this agent's own sign-in, as an app asked
+    case signInStart(Protocol_V1_SignInStart)
 
   }
 
@@ -2205,7 +2227,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{2}\u{8}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{4}\u{2}diff_report\0\u{3}editor_report\0\u{4}\u{c}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{10}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{4}\u{e}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{4}\u{2}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{3}project_delete\0\u{4}\u{a}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0\u{3}credential_disallow\0\u{3}editor_trees_get\0\u{3}bucket_access_get\0\u{3}asset_list\0\u{3}artifact_versions\0\u{3}artifact_comment_post\0\u{3}artifact_rows\0\u{3}artifact_row_put\0\u{3}artifact_row_delete\0\u{3}artifact_edit\0\u{3}remote_watch\0\u{3}remote_answer\0\u{3}remote_report\0\u{3}snapshot_report\0\u{3}settings_report\0\u{3}run_lines\0\u{3}journal_get\0\u{b}idem\0\u{b}coord_hello\0\u{c}C\u{1}\u{1}\u{c}Y\u{1}\u{1}\u{c}u\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}y\u{1}\u{1}\u{c}X\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}P\u{1}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{2}\u{8}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{4}\u{2}diff_report\0\u{3}editor_report\0\u{4}\u{c}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{10}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{4}\u{e}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{4}\u{2}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{3}project_delete\0\u{4}\u{a}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0\u{3}credential_disallow\0\u{3}editor_trees_get\0\u{3}bucket_access_get\0\u{3}asset_list\0\u{3}artifact_versions\0\u{3}artifact_comment_post\0\u{3}artifact_rows\0\u{3}artifact_row_put\0\u{3}artifact_row_delete\0\u{3}artifact_edit\0\u{3}remote_watch\0\u{3}remote_answer\0\u{3}remote_report\0\u{3}snapshot_report\0\u{3}settings_report\0\u{3}run_lines\0\u{3}journal_get\0\u{3}sign_in_start\0\u{b}idem\0\u{b}coord_hello\0\u{c}C\u{1}\u{1}\u{c}Y\u{1}\u{1}\u{c}u\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}y\u{1}\u{1}\u{c}X\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}P\u{1}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3791,6 +3813,19 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .journalGet(v)
           }
         }()
+        case 190: try {
+          var v: Protocol_V1_SignInStart?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .signInStart(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .signInStart(v)
+          }
+        }()
         default: break
         }
       }
@@ -4285,6 +4320,10 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
       case .journalGet?: try {
         guard case .journalGet(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 189)
+      }()
+      case .signInStart?: try {
+        guard case .signInStart(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 190)
       }()
       case nil: break
       }
@@ -5387,7 +5426,7 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{3}desktop_open\0\u{1}wake\0\u{3}desktop_close\0\u{4}\u{5}models_probe\0\u{4}\u{4}diff_get\0\u{3}relay_request\0\u{4}\u{3}host_frame\0\u{3}editor_start\0\u{3}editor_dial\0\u{3}editor_stop\0\u{3}project_forget\0\u{3}remote_switch\0\u{3}snapshot_switch\0\u{3}machine_settings\0\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}\u{c} \u{1}\u{c}!\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{3}desktop_open\0\u{1}wake\0\u{3}desktop_close\0\u{4}\u{5}models_probe\0\u{4}\u{4}diff_get\0\u{3}relay_request\0\u{4}\u{3}host_frame\0\u{3}editor_start\0\u{3}editor_dial\0\u{3}editor_stop\0\u{3}project_forget\0\u{3}remote_switch\0\u{3}snapshot_switch\0\u{3}machine_settings\0\u{3}sign_in_start\0\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}\u{c} \u{1}\u{c}!\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5733,6 +5772,19 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
           self.kind = .machineSettings(v)
         }
       }()
+      case 42: try {
+        var v: Protocol_V1_SignInStart?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .signInStart(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .signInStart(v)
+        }
+      }()
       default: break
       }
     }
@@ -5847,6 +5899,10 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
     case .machineSettings?: try {
       guard case .machineSettings(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+    }()
+    case .signInStart?: try {
+      guard case .signInStart(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
     }()
     case nil: break
     }

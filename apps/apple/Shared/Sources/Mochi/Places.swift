@@ -6,7 +6,7 @@ struct Box {
     let size: Double
 }
 
-struct Tint {
+struct Tint: Hashable, Sendable {
     let red: Double
     let green: Double
     let blue: Double

@@ -131,3 +131,10 @@ custom_rules:
       - string
     message: "Read a Theme color (or add a token with a dark and a light value) instead of writing a color here."
     severity: error
+  # The Mac ends a browser sign-in on a queue of its own. A closure written in place belongs to the main actor and ends
+  # the app there; `WebAuth.ended` makes one that belongs to nobody.
+  web_sign_in_ends_anywhere:
+    name: "A browser sign-in ends on any queue"
+    regex: 'ASWebAuthenticationSession\([^\n]*\)\s*\{'
+    message: "Hand the session a @Sendable function (WebAuth.ended): the Mac calls it off the main thread."
+    severity: error

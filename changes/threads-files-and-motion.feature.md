@@ -1,0 +1,18 @@
+### iPhone, iPad and Mac
+
+- The message box on the iPhone has two rows while you type, as before 1.30: your words, and under them the plus, the
+  model by its name, and Send. It is one row again once you are done.
+- The last message moves up with the keyboard, and a new one slides in. The page stood still behind the keyboard.
+- The button to the newest message takes you there in one smooth move, also from far up.
+- A thread's page on the iPhone is laid out as it was before 1.30, in the new look: how far its plan is beside its name,
+  where it stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
+- A project's threads stand in groups with their number: Needs you, Working and Done. What each one made is right under
+  it, and on the iPhone each has a mark in front and two lines for what it does.
+- Files are plain rows with an icon for their kind, everywhere, with no picture of what is in them. The Files tab opens
+  on the folders, then the artifacts, then the other files. "All Files" is gone, since it is all there.
+- On the iPhone a project, a thread, a file and a machine's screen open out of the row you press and close back into it.
+- Tabs, folds, sheets and lists move from one state to the next. Many of them cut.
+- The iPhone app draws at the full speed of the display, up to 120 frames a second, and Mochi no longer keeps the
+  processor busy while it moves.
+- The + on the iPhone shows your latest photos and New Schedule again.
+- Steps of the same kind that follow each other are one line ("Ran 4 commands") that opens into them.

@@ -63,11 +63,11 @@ struct FeedLayingTests {
     }
 
     @Test func aFeedAtItsEndIsNearAndNotFar() {
-        #expect(FeedLaying.near(fromEnd: -110))
-        #expect(!FeedLaying.far(fromEnd: -110, room: 730))
-        #expect(FeedLaying.near(fromEnd: 0))
-        #expect(FeedLaying.near(fromEnd: 80))
-        #expect(!FeedLaying.near(fromEnd: 81))
+        #expect(FeedLaying.near(left: -12))
+        #expect(!FeedLaying.far(left: -12, room: 730))
+        #expect(FeedLaying.near(left: 0))
+        #expect(FeedLaying.near(left: 80))
+        #expect(!FeedLaying.near(left: 81))
     }
 
     @Test func aFeedAtItsEndStaysThereWhileItsWidthChangesUnlessSomethingElseMovesIt() {
@@ -79,11 +79,20 @@ struct FeedLayingTests {
     }
 
     @Test func theArrowWantsMostOfAScreenAndNeverLessThan240() {
-        #expect(!FeedLaying.far(fromEnd: 438, room: 730))
-        #expect(FeedLaying.far(fromEnd: 439, room: 730))
-        #expect(!FeedLaying.far(fromEnd: 240, room: 200))
-        #expect(FeedLaying.far(fromEnd: 241, room: 200))
-        #expect(!FeedLaying.far(fromEnd: 240, room: 0))
+        #expect(!FeedLaying.far(left: 438, room: 730))
+        #expect(FeedLaying.far(left: 439, room: 730))
+        #expect(!FeedLaying.far(left: 240, room: 200))
+        #expect(FeedLaying.far(left: 241, room: 200))
+        #expect(!FeedLaying.far(left: 240, room: 0))
+    }
+
+    @Test func rowsSlideOnlyInAFeedAtRestOnItsEnd() {
+        let open = FeedLaying.restsMs
+        #expect(FeedLaying.rides(near: true, moving: false, still: false, sinceOpenMs: open))
+        #expect(!FeedLaying.rides(near: false, moving: false, still: false, sinceOpenMs: open))
+        #expect(!FeedLaying.rides(near: true, moving: true, still: false, sinceOpenMs: open))
+        #expect(!FeedLaying.rides(near: true, moving: false, still: true, sinceOpenMs: open))
+        #expect(!FeedLaying.rides(near: true, moving: false, still: false, sinceOpenMs: open - 1))
     }
 
     @Test func theArrowJumpsAtOnceWhileAFlickStillGlides() {
