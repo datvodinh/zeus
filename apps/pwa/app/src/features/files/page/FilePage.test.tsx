@@ -133,7 +133,7 @@ test("a new name or folder moves the file, the page follows it, and Undo brings 
   await waitFor(() => expect(screen.getAllByTestId("file-move-to")).toHaveLength(3));
   const to = screen.getAllByTestId("file-move-to");
   expect(to.map((b) => [b.textContent, b.getAttribute("aria-checked")])).toEqual([
-    ["All Files", "false"],
+    ["Files", "false"],
     ["notes", "true"],
     ["outputs", "false"],
   ]);

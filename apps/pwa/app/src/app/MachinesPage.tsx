@@ -1,14 +1,13 @@
 import type { MachineVm } from "@app/client";
 import { Segmented, useDesk } from "@app/ui";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { NavButton } from "../components/chrome/NavButton.tsx";
 import { Page } from "../components/chrome/Page.tsx";
+import { Turning } from "../components/chrome/Turning.tsx";
 import { AgentScreen, AgentsScreen } from "../features/agents/index.ts";
 import { ConnectionScreen, ConnectionsScreen } from "../features/connections/index.ts";
 import { DesktopGrid } from "../features/desktops/index.ts";
 import { MachineScreen, MachinesScreen } from "../features/machines/index.ts";
-import { PlaceContext } from "../hooks/page/usePlace.ts";
-import { useWay } from "../hooks/page/useWay.ts";
 import { navigate } from "../lib/router.ts";
 import { addressOf } from "./mac/pane.ts";
 
@@ -55,7 +54,6 @@ export function machineItem({ tab, id, part }: MachinePlace) {
 export function MachinesPage({ tab, id, adding }: MachinePlace) {
   const wide = useDesk();
   const [added, setAdded] = useState(0);
-  const turn = useWay(machineTabs.indexOf(tab));
   const add = adds[tab];
   const apart = !wide && tab === "Connections";
   return (
@@ -81,13 +79,11 @@ export function MachinesPage({ tab, id, adding }: MachinePlace) {
         add && <NavButton icon="plus" label={add[0]} onClick={() => setAdded((n) => n + 1)} testId={add[1]} />
       }
     >
-      <PlaceContext.Provider value="embedded">
-        <div key={tab} className="tabbody" style={{ "--turn": turn } as CSSProperties}>
-          {tab === "Machines" && <MachinesScreen adding={adding} addPress={added} on={id} />}
-          {tab === "Agents" && <AgentsScreen on={id} />}
-          {tab === "Connections" && <ConnectionsScreen addPress={added} on={id} />}
-        </div>
-      </PlaceContext.Provider>
+      <Turning at={machineTabs.indexOf(tab)}>
+        {tab === "Machines" && <MachinesScreen adding={adding} addPress={added} on={id} />}
+        {tab === "Agents" && <AgentsScreen on={id} />}
+        {tab === "Connections" && <ConnectionsScreen addPress={added} on={id} />}
+      </Turning>
     </Page>
   );
 }

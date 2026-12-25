@@ -67,7 +67,7 @@ export function Window({ tab, onClose }: { tab: Tab; onClose: () => void }) {
           <div
             key={tab}
             ref={body}
-            className={cx("setpage form tabbody", `s-${tab}`)}
+            className={cx("setpage form tabbody", way !== 0 && "turns", `s-${tab}`)}
             role="tabpanel"
             aria-label={tabs.find((t) => t.key === tab)?.label}
             data-testid={`settings-${tab}`}

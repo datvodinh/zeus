@@ -1,4 +1,17 @@
 import type { ArtifactVm } from "@app/client";
+import type { IconName } from "@app/ui";
+
+const kinds: Record<string, [string, IconName]> = {
+  html: ["Page", "window"],
+  deck: ["Slides", "slides"],
+  table: ["Table", "table"],
+  chart: ["Chart", "bars"],
+  diagram: ["Diagram", "flow"],
+  media: ["Pictures", "image"],
+};
+
+export const kindWord = (kind: string) => kinds[kind]?.[0] ?? "Document";
+export const kindIcon = (kind: string): IconName => kinds[kind]?.[1] ?? "docText";
 
 export const artifactPath = (project: string, name: string) =>
   `/p/${encodeURIComponent(project)}/artifacts/${encodeURIComponent(name)}`;

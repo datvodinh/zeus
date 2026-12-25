@@ -212,18 +212,12 @@
   background: var(--lens);
   transition: transform var(--travel);
 }
-.seg.low {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: var(--low);
-  max-width: 480px;
-  margin: 0 auto;
-  height: 54px;
-  z-index: 30;
+.seg.top {
   display: grid;
+  width: 100%;
+  max-width: 480px;
 }
-.seg.low button {
+.seg.top button {
   padding: 0;
 }
 .seg.wide {

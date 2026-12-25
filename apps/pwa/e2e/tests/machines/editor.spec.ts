@@ -51,7 +51,7 @@ test("a machine without an editor offers none", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   const id = await broker.machine("plain-box");
   await app.goto(`${broker.url}/p/${p}/files`);
-  await expect(app.getByTestId("files-empty")).toBeVisible();
+  await expect(app.getByTestId("files-root")).toBeVisible();
   await app.goto(`${broker.url}/machines/${id}`);
   await app.getByTestId("machine-more").click();
   await expect(app.getByTestId("machine-details")).toBeVisible();

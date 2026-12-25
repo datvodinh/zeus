@@ -124,7 +124,7 @@ test("pause stops the run and keeps it paused until you resume", async ({ app, b
   await expect(app.getByTestId("pause")).toHaveCount(0);
 });
 
-test("a project's threads: what works stands over what is done, a row opens in the column", async ({
+test("a project's threads: what works stands over what is done, each with its number, a row opens in the column", async ({
   app,
   broker,
 }) => {
@@ -144,7 +144,7 @@ test("a project's threads: what works stands over what is done, a row opens in t
   await expect(rows).toHaveText([/^start: slow job/, /^start: fix Safari checkout/]);
   await expect(rows.first()).toHaveAttribute("data-state", "busy");
   await expect(rows.last()).toHaveAttribute("data-state", "done");
-  await expect(app.getByTestId("threads-grid").getByRole("heading")).toHaveText(["Done"]);
+  await expect(app.getByTestId("threads-grid").getByRole("heading")).toHaveText(["Working1", "Done1"]);
   await rows.first().click();
   await expect(app.getByTestId("pane").getByTestId("title")).toHaveText("start: slow job");
   await app.getByTestId("open-threads").click();

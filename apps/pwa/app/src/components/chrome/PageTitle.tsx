@@ -11,6 +11,7 @@ export interface TitleProps {
   mood?: Mood;
   extra?: ReactNode;
   capsule?: boolean;
+  fills?: boolean;
   onTitle?: (e: MouseEvent<HTMLElement>) => void;
   titleOpen?: boolean;
   titleLabel?: string;
@@ -28,6 +29,7 @@ export function PageTitle({
   mood,
   extra,
   capsule,
+  fills,
   onTitle,
   titleOpen,
   titleLabel,
@@ -61,7 +63,7 @@ export function PageTitle({
     </>
   );
   const kind = phone
-    ? cx("glass cap", !face && "plain", onTitle && "press")
+    ? cx("glass cap", !face && "plain", fills && "fills", onTitle && "press")
     : cx("ttl", at === "main" && onTitle && "glass", !onTitle && "flat", face && "k-face", !!sub && "k-sub");
   const props = { className: cx(kind, !shown && "late"), "data-testid": titleTestId };
   return onTitle ? (

@@ -2,6 +2,7 @@ import { lookOf, useDesk } from "@app/ui";
 import { useRef, useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
+import { stateOf } from "../../components/thread/state.ts";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
 import { useDropFiles } from "../../components/upload/AddFile.tsx";
 import { outbox, usePosts } from "../../components/upload/outbox.ts";
@@ -9,6 +10,7 @@ import { uploads } from "../../components/upload/uploads.ts";
 import { Feed } from "../../feed/Feed.tsx";
 import { chatNow } from "../../feed/now.ts";
 import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
+import { askingOf } from "../../feed/question/answers.ts";
 import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
 import { useAbout } from "../../hooks/chat/useAbout.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
@@ -42,11 +44,13 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
   const drop = useDropFiles(project);
   const [listens, setListens] = useState(false);
   const last = chat.items.at(-1);
-  const feed = useStickToBottom(`${chat.items.length} ${last?.tsMs ?? 0} ${posts.length}`);
+  const feed = useStickToBottom(`${chat.items.length} ${last?.tsMs ?? 0} ${posts.length}`, chat.loaded);
   const scroll = useScrollDown(feed, chat.items.length);
   const giveBack = useRef<(text: string) => void>(() => {});
   const look = lookOf(project, p?.avatar ?? "");
-  const trouble = troubleOf({ p, host, threads: chat.threads });
+  const trouble = troubleOf({ p, host });
+  const asking = askingOf(open);
+  const busy = chat.threads.filter((t) => stateOf(t, asking.has(t.id)) === "busy").length;
   const waits = host.away && !!host.name && last?.type === "message" && last.author === "human";
   const blank = chat.loaded && chat.items.length === 0 && posts.length === 0;
   const send = (text: string, replyTo = "") => {
@@ -77,7 +81,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
       title={p?.name ?? ""}
       face={look}
       mood={p && moodOf(p)}
-      sub={<Status p={p} host={host} threads={chat.threads} />}
+      sub={<Status p={p} host={host} busy={busy} />}
       state={!wide && offline ? <span data-testid="offline">Connecting</span> : undefined}
       left={inbox?.left}
       onTitle={() => (inbox ? navigate(`/p/${project}`) : openProjectSettings(project))}
@@ -87,7 +91,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
         inbox ? (
           <MoreMenu testId="item-more" items={inbox.menu} />
         ) : wide ? undefined : (
-          <ThreadsButton project={project} />
+          <ThreadsButton project={project} busy={busy} />
         )
       }
       scrollRef={feed}

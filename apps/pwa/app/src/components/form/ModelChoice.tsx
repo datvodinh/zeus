@@ -15,7 +15,7 @@ export interface ModelPick {
   onPick: (harness: string, model: string) => Promise<unknown>;
 }
 
-export function useModelLabel({ harness, model }: Pick<ModelPick, "harness" | "model">): string {
+function useModelLabel({ harness, model }: Pick<ModelPick, "harness" | "model">): string {
   const current = useModels(harness);
   const named = model
     ? current.models.find((m) => m.id === model)?.name

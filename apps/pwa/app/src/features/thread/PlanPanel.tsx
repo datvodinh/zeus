@@ -22,13 +22,14 @@ export function PlanPanel({ tv, look, onClose }: { tv: ThreadView; look: Look; o
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
   const at = stepOf(tv)?.at ?? 0;
-  const busy = !!tv.thread && stateOf(tv.thread) === "busy";
+  const is = tv.thread && stateOf(tv.thread);
+  const busy = is === "busy";
   return (
     <>
       <div ref={dim} className={cx("dim", wide && "clear")} aria-hidden="true" onPointerDown={onClose} />
       <div ref={box} className="glass plan" role="dialog" aria-label="Plan" data-testid="plan-panel">
         {tv.plan.map((s, i) => {
-          const done = s.state === "done";
+          const done = is === "done" || s.state === "done";
           const now = !done && i + 1 === at;
           return (
             <div
@@ -37,9 +38,22 @@ export function PlanPanel({ tv, look, onClose }: { tv: ThreadView; look: Look; o
               data-testid="plan-step"
               data-state={done ? "done" : now ? "now" : "todo"}
             >
+              {!wide && (
+                <span className="mark">
+                  {done ? (
+                    <Icon name="check" size={17} weight={2.4} />
+                  ) : now && s.state === "failed" ? (
+                    <Icon name="x" size={16} weight={2.8} className="red" />
+                  ) : now ? (
+                    <Face look={look} mood={busy ? work[workIn(s.text)].mood : undefined} />
+                  ) : (
+                    <i />
+                  )}
+                </span>
+              )}
               <span className="grow">{s.text}</span>
-              {done && <Icon name="check" size={wide ? 14 : 17} weight={2.4} />}
-              {now && busy && <Face look={look} mood={work[workIn(s.text)].mood} />}
+              {wide && done && <Icon name="check" size={14} weight={2.4} />}
+              {wide && now && busy && <Face look={look} mood={work[workIn(s.text)].mood} />}
             </div>
           );
         })}

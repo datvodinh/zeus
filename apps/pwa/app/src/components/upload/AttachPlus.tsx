@@ -1,7 +1,7 @@
 import { Icon, useDesk } from "@app/ui";
 import { useRef, useState } from "react";
 import { toast } from "../../lib/toast.ts";
-import { type MenuItem, openMenu, toggles } from "../menu/menu.ts";
+import { openMenu, toggles } from "../menu/menu.ts";
 import { PickSheet } from "./PickSheet.tsx";
 import { type Uploads, uploads } from "./uploads.ts";
 
@@ -12,15 +12,7 @@ export function addFiles(project: string, files: Iterable<File>, u: Uploads = up
   }
 }
 
-export function AttachPlus({
-  project,
-  more,
-  u = uploads,
-}: {
-  project: string;
-  more?: MenuItem[];
-  u?: Uploads;
-}) {
+export function AttachPlus({ project, u = uploads }: { project: string; u?: Uploads }) {
   const wide = useDesk();
   const input = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
@@ -28,7 +20,7 @@ export function AttachPlus({
     <>
       <button
         type="button"
-        className="round press"
+        className="round press plus"
         aria-label="Attach"
         onClick={(e) => {
           const from = e.currentTarget;
@@ -39,7 +31,6 @@ export function AttachPlus({
             items: [
               { label: "Upload a File", onSelect: () => input.current?.click(), testId: "attach-upload" },
               { label: "Project Files", onSelect: () => setPicking(true), testId: "attach-project-files" },
-              ...(more ?? []),
             ],
           });
         }}

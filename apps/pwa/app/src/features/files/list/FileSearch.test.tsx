@@ -22,7 +22,7 @@ test("names come first, then the lines with the word marked, and a line opens th
       ],
     },
   }));
-  renderScreen(<FileSearch project="p1" q="acct" />, { client: c });
+  renderScreen(<FileSearch project="p1" q="acct" artifacts={[]} />, { client: c });
   const hit = await screen.findByTestId("search-file-line", {}, { timeout: 2000 });
   expect(hit.textContent).toContain("knowledge.md, line 4");
   expect(hit.querySelector("b")?.textContent).toBe("acct");

@@ -19,26 +19,47 @@
 .steps {
   padding: 6px 0;
 }
-.steps > button {
+.sline {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   padding: 10px 18px;
   font-size: 15px;
   line-height: 20px;
   text-align: left;
 }
-.steps > .was {
+.sline.was {
   color: var(--t2);
 }
-.steps > button > .num {
+.sline > .num {
   flex: none;
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-[data-desk] .steps > button {
+.sline > .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  color: var(--t3);
+}
+.sline > .mark > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t1);
+}
+.steps .run > div {
+  padding-left: 30px;
+}
+[data-desk] .steps .run > div {
+  padding-left: 14px;
+}
+[data-desk] .sline {
+  gap: 14px;
   padding: 5px 14px;
   font-size: 13px;
   line-height: 18px;

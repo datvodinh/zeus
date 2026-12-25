@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, renderScreen } from "../../test/render.tsx";
-import { chatView, fleetView, machineVm, threadVm } from "../../test/vm.ts";
+import { chatView, fleetView, machineVm, questionVm, threadVm } from "../../test/vm.ts";
 import { ChatScreen } from "./ChatScreen.tsx";
 
 const site = (over: Parameters<typeof project>[0] = {}) =>
@@ -109,6 +109,18 @@ test("the status counts the threads at work, then says where a standby runs, els
   expect(screen.getByTestId("status-working").textContent).toBe("1 thread at work");
 });
 
+test("a thread that asks you something is not counted at work", () => {
+  const c = client();
+  const threads = ["t1", "t2"].map((id) => threadVm({ id, active: true }));
+  const asks: Item = { type: "question", id: "i1", tsMs: 1, question: questionVm({ thread: "t2" }) };
+  c.chats.set("p1", chatView({ threads, items: [asks] }));
+  show(c);
+  expect(screen.getByTestId("status-working").textContent).toBe("1 thread at work");
+  cleanup();
+  show(c, {}, false);
+  expect(screen.getByRole("button", { name: "Threads, 1 at work" }).textContent).toBe("1");
+});
+
 test("a project lost with its removed machine is read only: the reason and Archive replace the message box", async () => {
   const c = client();
   const reloadProjects = vi.fn();
@@ -186,10 +198,14 @@ test("the model by the box names the coordinator's, and a pick puts that agent f
   expect(screen.queryByRole("dialog", { name: "Model" })).toBeNull();
 });
 
-test("on a phone the plus holds the model", async () => {
+test("on a phone the model stands in the box, and the plus holds only files", async () => {
   show(client(), {}, false);
-  await waitFor(() => expect(screen.queryByTestId("model-capsule")).toBeNull());
-  await userEvent.click(screen.getByTestId("composer-plus"));
-  await userEvent.click(screen.getByTestId("attach-model"));
+  await userEvent.click(await screen.findByRole("button", { name: "Model: Opus" }));
   expect(await screen.findByRole("radio", { name: "Opus", checked: true })).toBeTruthy();
+  await userEvent.keyboard("{Escape}");
+  await userEvent.click(screen.getByTestId("composer-plus"));
+  expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual([
+    "Upload a File",
+    "Project Files",
+  ]);
 });

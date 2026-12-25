@@ -32,7 +32,6 @@ import Testing
         let done = SignInNow(starts: true, signed: true, code: "4F7K-2Q9D", refused: "late")
         #expect(done.step == .done)
         #expect(!done.asks)
-        #expect(!done.step.waits)
     }
 
     @Test func thePageIsReadAsAnAddress() {

@@ -1,4 +1,4 @@
-import type { ThreadView } from "@app/client";
+import type { QuestionVm, ThreadView } from "@app/client";
 import { Button, useDesk } from "@app/ui";
 import { useCallback, useState } from "react";
 import { Gone } from "../../components/chrome/Gone.tsx";
@@ -8,6 +8,7 @@ import { stateOf } from "../../components/thread/state.ts";
 import { threadAct } from "../../feed/actions/threadMenu.ts";
 import { Feed } from "../../feed/Feed.tsx";
 import { threadNow } from "../../feed/now.ts";
+import { Ask } from "../../feed/question/Ask.tsx";
 import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
 import { useFront } from "../../feed/question/front.ts";
 import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
@@ -24,6 +25,8 @@ import { HeroPicture } from "./HeroPicture.tsx";
 import { LivePage } from "./LivePage.tsx";
 import { NewThreadSheet } from "./NewThreadSheet.tsx";
 import { PlanPanel } from "./PlanPanel.tsx";
+import { FailedCard } from "./phone/FailedCard.tsx";
+import { ThreadTop } from "./phone/ThreadTop.tsx";
 import { machineOf, stepOf, whereOf } from "./plan.ts";
 import { ThreadDock } from "./ThreadDock.tsx";
 import { useFloat } from "./useFloat.ts";
@@ -43,13 +46,14 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
   const front = useFront(project);
   const questions = useOpenQuestions(tv.items);
   const beside = wide && pane && !!front && front === questions[0]?.id;
-  const open = beside ? [] : questions;
+  const inFeed = !wide && !inbox;
+  const open = beside || inFeed ? [] : questions;
   const asks = questions.length > 0;
   const [over, setOver] = useState<Over>(null);
   const close = useCallback(() => setOver(null), []);
   const menu = useMenuOf(id, tv, setOver);
   useFloat(id, over === "live", tv);
-  const feed = useStickToBottom(`${tv.items.length} ${tv.items.at(-1)?.tsMs ?? 0}`);
+  const feed = useStickToBottom(`${tv.items.length} ${tv.items.at(-1)?.tsMs ?? 0}`, tv.loaded);
   const scroll = useScrollDown(feed, tv.items.length);
   if (tv.loaded && !t) return <Gone what="Thread" home="/" />;
   const watch = () => {
@@ -58,6 +62,7 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
     if (d) navigate(desktopPath(d));
     else setOver("live");
   };
+  const failed = !!t && stateOf(t) === "failed";
   const list = `/p/${project}/threads`;
   const step = stepOf(tv);
   const sheet = over === "details" || over === "live";
@@ -90,6 +95,8 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
         }
         titleOpen={!inbox && tv.plan.length ? over === "plan" : undefined}
         titleTestId="thread-capsule"
+        fills={inFeed}
+        below={inFeed && <ThreadTop tv={tv} asks={asks} covered={over === "plan"} onScreen={watch} />}
         right={
           inbox ? (
             <MoreMenu testId="item-more" items={inbox.menu} />
@@ -122,7 +129,14 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
               thread={t}
               threads={c.core.threads(project)}
               pulls={tv.pulls}
-              end={stateOf(t) !== "done" && <HeroPicture tv={tv} onOpen={watch} />}
+              endId={inFeed ? (failed ? "failed" : questions[0]?.id) : undefined}
+              end={
+                inFeed ? (
+                  <InHand tv={tv} failed={failed} q={questions[0]} onDetails={() => setOver("details")} />
+                ) : (
+                  stateOf(t) !== "done" && <HeroPicture tv={tv} onOpen={watch} />
+                )
+              }
               aside={<Aside id={id} tv={tv} />}
             />
           )}
@@ -132,6 +146,26 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
       {over === "live" && <LivePage tv={tv} onClose={close} />}
       {over === "new" && <NewThreadSheet from={id} onClose={close} />}
     </>
+  );
+}
+
+function InHand({
+  tv,
+  failed,
+  q,
+  onDetails,
+}: {
+  tv: ThreadView;
+  failed: boolean;
+  q?: QuestionVm;
+  onDetails: () => void;
+}) {
+  if (failed) return <FailedCard tv={tv} onDetails={onDetails} />;
+  if (!q) return null;
+  return (
+    <div className="card askcard">
+      <Ask key={q.id} q={q} from="thread" />
+    </div>
   );
 }
 

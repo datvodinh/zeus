@@ -1,6 +1,9 @@
+import type { ArtifactVm } from "@app/client";
 import type { FileLine, FileSearchResult } from "@app/protocol";
 import { type ReactNode, useEffect, useState } from "react";
-import { PlainRow } from "../../../components/files/FileCard.tsx";
+import { ArtifactItem } from "../../../components/artifacts/index.ts";
+import { FileRow } from "../../../components/files/FileRow.tsx";
+import { iconOf } from "../../../components/files/kind.ts";
 import { base, line, trail } from "../../../components/files/words.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
@@ -23,7 +26,15 @@ export function snippet(l: Pick<FileLine, "snippet" | "ranges">): ReactNode[] {
   return out;
 }
 
-export function FileSearch({ project, q }: { project: string; q: string }) {
+export function FileSearch({
+  project,
+  q,
+  artifacts,
+}: {
+  project: string;
+  q: string;
+  artifacts: ArtifactVm[];
+}) {
   const c = useClient();
   const [got, setGot] = useState<FileSearchResult | null>(null);
   useEffect(() => {
@@ -39,7 +50,8 @@ export function FileSearch({ project, q }: { project: string; q: string }) {
     };
   }, [c, project, q]);
   if (!got) return null;
-  if (!got.names.length && !got.lines.length)
+  const named = artifacts.filter((a) => a.title.toLowerCase().includes(q.toLowerCase()));
+  if (!named.length && !got.names.length && !got.lines.length)
     return (
       <p className="t-sub t2 nohits" data-testid="files-none">
         Nothing for “{q}”
@@ -47,13 +59,17 @@ export function FileSearch({ project, q }: { project: string; q: string }) {
     );
   return (
     <div className="bare" data-testid="file-search">
+      {named.map((a) => (
+        <ArtifactItem key={a.name} a={a} />
+      ))}
       {got.names.map((e) => (
-        <Entry key={e.path} project={project} e={e} as="row" line={trail(e.path)} testId="search-file" />
+        <Entry key={e.path} project={project} e={e} line={trail(e.path)} testId="search-file" />
       ))}
       {got.lines.length > 0 && <h2 className="sec">Inside files</h2>}
       {got.lines.map((l) => (
-        <PlainRow
+        <FileRow
           key={`${l.path}:${l.line}`}
+          icon={iconOf(l.path)}
           name={line([base(l.path), `line ${l.line}`])}
           line={snippet(l)}
           onClick={() => openFile({ project, path: l.path, line: l.line })}

@@ -6,7 +6,7 @@ import SwiftUI
 struct SignInCode: View {
     let login: LoginVm?
 
-    private static var high: CGFloat { 182 + Role.name.line + Role.sub.line - Kit.pick(40, pad: 0, mac: 0) }
+    private static var high: CGFloat { 142 + Role.name.line + Role.sub.line }
 
     var body: some View {
         ZStack {

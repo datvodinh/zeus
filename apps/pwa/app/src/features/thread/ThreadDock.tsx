@@ -41,7 +41,7 @@ export function ThreadDock({
       throw e;
     }
   };
-  const pick = wide && t ? modelPick(c, t) : undefined;
+  const pick = t && modelPick(c, t);
   const runs = !!t?.active && t.state === "working";
   const box = (tucked: ReactNode) => (
     <MessageBox
@@ -65,7 +65,7 @@ export function ThreadDock({
   );
   return (
     <Dock scroll={scroll}>
-      {t && stateOf(t) === "failed" ? (
+      {wide && t && stateOf(t) === "failed" ? (
         <BoxOr
           id="failed"
           stream={stream}

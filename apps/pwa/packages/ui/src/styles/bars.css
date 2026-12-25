@@ -82,6 +82,29 @@
   --s: 32px;
 }
 
+.page:has(> .below) {
+  --under: calc(var(--navt) + 48px + var(--top, 60px));
+}
+.below {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--navt) + 44px);
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 6px;
+  pointer-events: none;
+}
+.below > * {
+  pointer-events: auto;
+}
+.below > .seg {
+  margin: 8px 0 2px;
+}
+
 .bar {
   position: absolute;
   left: 16px;

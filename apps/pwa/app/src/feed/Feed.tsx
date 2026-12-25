@@ -13,6 +13,8 @@ import { FeedItem } from "./FeedItem.tsx";
 import { postItem } from "./message/Posted.tsx";
 import type { Now } from "./now.ts";
 import { ChangeRows } from "./Outputs.tsx";
+import { useOpenQuestions } from "./question/AskOr.tsx";
+import { askingOf } from "./question/answers.ts";
 import { useHeld } from "./question/held.ts";
 import { type FeedRow, rowsOf, sameSpeaker } from "./rows.ts";
 import { Tail } from "./Tail.tsx";
@@ -35,12 +37,13 @@ interface FeedProps {
   posts?: Post[];
   onEdit?: (text: string) => void;
   end?: ReactNode;
+  endId?: string;
   aside?: ReactNode;
 }
 
 export function Feed(props: FeedProps) {
   const { items, stream, project, look, now, live, thread, threads = noThreads, pulls = noPulls } = props;
-  const { loaded = true, posts = noPosts, onEdit, end, aside } = props;
+  const { loaded = true, posts = noPosts, onEdit, end, endId, aside } = props;
   const inThread = stream.startsWith("thread:");
   const out = useLater();
   const held = useHeld();
@@ -55,7 +58,8 @@ export function Feed(props: FeedProps) {
   useLayoutEffect(() => outbox.arrived(found));
   const landed = new Set(found.values());
   const [first, setFirst] = useState<ReadonlySet<string> | null>(null);
-  if (!first && loaded) setFirst(new Set(rows.map((r) => r.id)));
+  if (!first && loaded) setFirst(new Set([...rows.map((r) => r.id), ...(endId ? [endId] : [])]));
+  const isNew = (id: string) => !!first && !first.has(id);
   const at: At = {
     stream,
     project,
@@ -64,13 +68,7 @@ export function Feed(props: FeedProps) {
     threads,
     pulls,
     base: inThread ? `/t/${stream.slice("thread:".length)}` : `/p/${project}`,
-    asking: new Set(
-      items.flatMap((it) =>
-        it.type === "question" && it.question.state === "open" && !held.has(it.question.id)
-          ? [it.question.thread]
-          : [],
-      ),
-    ),
+    asking: askingOf(useOpenQuestions(items)),
     live,
     steps,
     onEdit,
@@ -89,10 +87,7 @@ export function Feed(props: FeedProps) {
         <FeedItem r={r} at={at} />
       </div>
     ) : (
-      <div
-        key={found.get(r.id) ?? outbox.keyOf(r.id)}
-        className={cx("turn", first && !first.has(r.id) && "new")}
-      >
+      <div key={found.get(r.id) ?? outbox.keyOf(r.id)} className={cx("turn", isNew(r.id) && "new")}>
         {out.has(removal(r.id)) ? (
           <DeletedLine id={r.id} theirs={!isYours(r)} />
         ) : (
@@ -112,7 +107,13 @@ export function Feed(props: FeedProps) {
     <>
       {turns}
       <ChangeRows at={at} />
-      {end}
+      {endId ? (
+        <div key={endId} className={cx("turn", isNew(endId) && "new")}>
+          {end}
+        </div>
+      ) : (
+        end
+      )}
       <Tail
         now={now}
         look={look}

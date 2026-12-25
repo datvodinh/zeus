@@ -1,8 +1,10 @@
 import type { FileEntry } from "@app/protocol";
-import { isDir } from "../../../components/files/words.ts";
+import { isDir, readOnly } from "./words.ts";
 
 const byName = (a: FileEntry, b: FileEntry) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+
+const byAge = (a: FileEntry, b: FileEntry) => Number(b.modifiedMs - a.modifiedMs);
 
 const rank = (p: string) => (p === "outputs" ? 0 : p === "uploads" ? 1 : p === "memory" ? 3 : 2);
 
@@ -12,11 +14,17 @@ export function rootFolders(list: FileEntry[]): FileEntry[] {
     .toSorted((a, b) => rank(a.path) - rank(b.path) || byName(a, b));
 }
 
+export const recent = (list: FileEntry[]) =>
+  list
+    .filter((e) => !isDir(e) && !readOnly(e))
+    .toSorted(byAge)
+    .slice(0, 4);
+
 export const rootFiles = (list: FileEntry[]) => list.filter((e) => !isDir(e)).toSorted(byName);
 
 export function ordered(list: FileEntry[]): FileEntry[] {
   const dirs = list.filter(isDir).toSorted(byName);
-  const files = list.filter((e) => !isDir(e)).toSorted((a, b) => Number(b.modifiedMs - a.modifiedMs));
+  const files = list.filter((e) => !isDir(e)).toSorted(byAge);
   const paths = new Set(files.map((f) => f.path));
   const out = [...dirs];
   for (const f of files) {

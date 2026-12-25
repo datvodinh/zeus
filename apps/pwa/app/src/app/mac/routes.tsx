@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArtifactScreen } from "../../features/artifacts/index.ts";
 import { ChatScreen } from "../../features/chat/index.ts";
 import { ScreenPage } from "../../features/desktops/index.ts";
-import { AllFilesScreen, FilePage } from "../../features/files/index.ts";
+import { FilePage, FolderScreen } from "../../features/files/index.ts";
 import { ChangePage } from "../../features/git/index.ts";
 import { type Place as InboxPlace, InboxScreen } from "../../features/inbox/index.ts";
 import { MachineEditorScreen } from "../../features/machines/index.ts";
@@ -90,8 +90,9 @@ function projectPage(path: string, id: string): MacPlace | undefined {
   if (match("/p/:project", path)) return chat(id);
   for (const tab of overviewTabs)
     if (match(`/p/:project/${tab}`, path)) return chat(id, <Overview key={id} project={id} tab={tab} />);
-  if ((m = match("/p/:project/files/all", path) ?? match("/p/:project/files/all/:dir", path)))
-    return chat(id, <AllFilesScreen key={m.dir ?? ""} project={id} dir={m.dir} />);
+  if (match("/p/:project/files/all", path)) return chat(id, <Overview key={id} project={id} tab="files" />);
+  if ((m = match("/p/:project/files/all/:dir", path)))
+    return chat(id, <FolderScreen key={m.dir} project={id} dir={m.dir as string} />);
   if ((m = match("/p/:project/file/:path", path)))
     return chat(id, <FilePage key={m.path} project={id} path={m.path as string} />, true);
   if ((m = match("/p/:project/file/:path/full", path)))

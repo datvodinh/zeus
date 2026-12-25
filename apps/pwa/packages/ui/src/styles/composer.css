@@ -4,6 +4,7 @@
   right: 16px;
   bottom: calc(var(--low) + var(--keys, 0px));
   z-index: 30;
+  transition: bottom var(--settle);
 }
 .dock {
   width: 100%;
@@ -351,6 +352,56 @@ textarea.field {
 [data-desk] .dock > .line.bare .in {
   padding-left: 6px;
 }
-:root:not([data-desk]) .ends:has(.send:not(.wave)) > .dictate:not(.wave) {
+:root:not([data-desk]) :not(.tall) > .ends:has(.send:not(.wave)) > .dictate:not(.wave) {
   display: none;
+}
+.send.idle {
+  background: var(--fill);
+  color: var(--t3);
+}
+.send.idle:disabled {
+  opacity: 1;
+}
+:root:not([data-desk]) .line.grows {
+  display: block;
+}
+:root:not([data-desk]) .line.grows > .in {
+  width: calc(100% - 88px);
+  margin: 0 44px;
+  transition:
+    margin var(--settle),
+    width var(--settle);
+}
+:root:not([data-desk]) .line.grows.bare > .in {
+  width: calc(100% - 53px);
+  margin-left: 9px;
+  padding-left: 6px;
+}
+:root:not([data-desk]) .line.grows.tall > .in {
+  width: calc(100% - 14px);
+  margin: 0 7px 44px;
+}
+:root:not([data-desk]) .line.grows > :is(.plus, .ends, .pill) {
+  position: absolute;
+  bottom: 5px;
+}
+:root:not([data-desk]) .line.grows > .ends {
+  right: 5px;
+}
+:root:not([data-desk]) .line.grows > .pill {
+  left: 51px;
+  bottom: 9px;
+  max-width: calc(100% - 150px);
+  margin: 0;
+  transition:
+    transform var(--snap),
+    opacity var(--fade),
+    visibility var(--fade);
+}
+:root:not([data-desk]) .line.grows.bare > .pill {
+  left: 9px;
+}
+:root:not([data-desk]) .line.grows:not(.tall) > .pill {
+  opacity: 0;
+  visibility: hidden;
 }

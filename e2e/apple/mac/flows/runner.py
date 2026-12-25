@@ -1,22 +1,22 @@
-"""What only a runner may do: an open menu and a browser stand in front of whatever is on the screen, so on a Mac that
-belongs to someone both boards are left out. Their pictures are of the runner's whole screen."""
+"""What only a Mac that GitHub lends may do: an open menu and a browser stand in front of whatever is on the screen, so on
+a Mac that belongs to someone these boards are left out. Their pictures are of the whole screen."""
 
-import os
 import subprocess
 import time
 
 from app import App
-from tool import OUT, Skip, ad, board, look, note, picture
+from tool import HOSTED, OUT, Skip, ad, board, look, note, picture
 
 
 def runner(broker):
     if look[0] != "dark":
         return
-    if not os.environ.get("CI"):
+    if not HOSTED:
         note("no menu and no browser is opened on a Mac that belongs to someone")
         return
     board("choices", lambda: choices(broker))
     board("browser", lambda: browser(broker))
+    board("cost", lambda: cost(broker))
 
 
 def whole(name):
@@ -24,20 +24,24 @@ def whole(name):
 
 
 def choices(broker):
-    """Every choice of a row can be picked, and picking one closes the menu."""
+    """Every choice of a row can be picked, and the row then says the one that was."""
     with App(broker, E2E_SETTINGS="1") as app:
         window = app.held("settings", 40)
         app.click("go-advanced", window=window)
-        app.see("settings-advanced", 10, window)
-        app.click("time-zone", window=window)
+        said = lambda: "".join(str(m.get("name") or "") + str(m.get("value") or "") for m in app.matches("threads-at-once", window))
+        app.see("threads-at-once", 10, window)
+        was = said()
+        app.click("threads-at-once", window=window, headed=True)
         time.sleep(1.5)
         whole("choices")
         rows = app.menu(window)
         grey = [row.get("name") for row in rows if "disabled" in (row.get("states") or []) or not row.get("ref_id")]
-        note(f"choices: {len(rows)} rows, {len(grey)} of them grey")
+        note(f"choices: {len(rows)} rows, {len(grey)} of them grey, the row says {was!r}")
         if not rows or grey:
             raise Skip(f"the menu's rows can't be picked: {grey[:5]}")
-        ad("click", rows[0]["ref_id"])
+        ad("click", rows[0]["ref_id"], "--headed")
+        app.until("the row to say the choice", 10, lambda: said() != was)
+        note(f"choices: {rows[0].get('name')!r} was picked, the row says {said()!r}")
 
 
 def browser(broker):
@@ -51,3 +55,27 @@ def browser(broker):
         time.sleep(6)
         app.see("passkey-signin", 10)
         note("the app outlived the browser's sheet")
+
+
+def cost(broker):
+    """What an open chat with threads at work costs the processor, with Mochi in motion and with Mochi still."""
+    server = int(subprocess.run(["pgrep", "-x", "WindowServer"], capture_output=True, text=True, check=False).stdout.split()[0])
+    for words, extra in (("in motion", {}), ("still", {"E2E_CALM": "1"})):
+        with App(broker, **extra) as app:
+            app.click("project-row", "Billing web", 60)
+            app.see("question", 40)
+            time.sleep(20)
+            began, was = time.time(), [spent(app.pid), spent(server)]
+            time.sleep(30)
+            took = time.time() - began
+            mine, its = (100 * (spent(pid) - before) / took for pid, before in zip((app.pid, server), was))
+            note(f"cost, Mochi {words}: the app {mine:.1f}% of a processor, the window server {its:.1f}%")
+
+
+def spent(pid):
+    """The seconds of processor time a process has used."""
+    run = subprocess.run(["ps", "-o", "cputime=", "-p", str(pid)], capture_output=True, text=True, check=False)
+    seconds = 0.0
+    for part in run.stdout.strip().split(":"):
+        seconds = seconds * 60 + float(part or 0)
+    return seconds

@@ -1,5 +1,5 @@
 .feed {
-  padding: var(--under) 16px calc(var(--low) + var(--dock, 54px) + 14px);
+  padding: var(--under) 16px calc(var(--low) + var(--dock, 54px) + var(--keys, 0px) + 14px);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -121,10 +121,6 @@ button.under {
 .quiet.flush {
   padding-left: 2px;
 }
-.made {
-  align-self: flex-start;
-  width: 232px;
-}
 .hero-pic {
   position: relative;
   display: block;
@@ -201,9 +197,6 @@ button.under {
 }
 [data-desk] .quiet.flush {
   padding-left: 2px;
-}
-[data-desk] .made {
-  width: 216px;
 }
 [data-desk] .starts {
   left: 28px;

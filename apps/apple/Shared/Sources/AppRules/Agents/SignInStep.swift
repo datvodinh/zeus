@@ -26,8 +26,6 @@ public struct SignInNow: Equatable, Sendable {
 
 public enum SignInStep: Equatable, Sendable {
     case command, asking, code, done
-
-    public var waits: Bool { self == .asking || self == .code }
 }
 
 extension Fmt {

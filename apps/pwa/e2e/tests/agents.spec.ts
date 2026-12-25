@@ -66,6 +66,10 @@ test("who runs the projects: add a second agent, put it first, remove it, and it
   await expect(hosts).toHaveCount(2);
   await app.getByRole("button", { name: "Move Codex up" }).click();
   await expect(hosts.first()).toContainText("Codex");
+  // The list shows the move before it is saved, and a page that is left at once can take the request with it.
+  const saved = () =>
+    broker.do<{ settings: { coordinatorHosts: { harness: string }[] } }>({ settingsGet: {} });
+  await expect.poll(async () => (await saved()).settings.coordinatorHosts[0]?.harness).toBe("codex");
   await app.reload();
   await app.getByTestId("open-hosts").click();
   await expect(hosts.first()).toContainText("Codex");

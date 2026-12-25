@@ -1,12 +1,12 @@
 import type { FileEntry } from "@app/protocol";
+import { removeFile, restoreFile } from "../../../components/files/removing.ts";
+import { inGit, useLiveFiles } from "../../../components/files/useFiles.ts";
 import { base, parent } from "../../../components/files/words.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { filePath } from "../../../lib/fileOpen.ts";
 import { navigate } from "../../../lib/router.ts";
 import { toast } from "../../../lib/toast.ts";
-import { removeFile, restoreFile } from "../removing.ts";
-import { inGit, listFiles, useLiveFiles } from "../useFiles.ts";
 
 const say = (e: unknown) => toast((e as Error).message);
 
@@ -14,12 +14,9 @@ export function useFile(project: string, path: string, seed: FileEntry | undefin
   const c = useClient();
   const git = inGit(useProjects().projects, project);
   const deleted = path.startsWith(".trash/");
-  const list = useLiveFiles(
-    project,
-    (x) => listFiles(x, project, { prefix: parent(path), recursive: deleted }),
-    [path],
-  );
-  const entry = list.data ? list.data.find((e) => e.path === path) : seed;
+  const list = useLiveFiles(project, { prefix: parent(path), recursive: deleted });
+  const found = list.data?.find((e) => e.path === path);
+  const entry = list.loaded ? found : (found ?? seed);
   const move = async (to: string, said: string) => {
     try {
       const moved = await c.call("fileMove", { project, from: path, to }, "file");
@@ -46,11 +43,11 @@ export function useFile(project: string, path: string, seed: FileEntry | undefin
   const dir = parent(path);
   return {
     entry,
-    gone: !!list.data && !entry,
+    gone: list.loaded && !entry,
     git,
     deleted,
     resolve,
-    moveTo: (to: string) => move(to ? `${to}/${base(path)}` : base(path), `Moved to ${to || "All Files"}`),
+    moveTo: (to: string) => move(to ? `${to}/${base(path)}` : base(path), `Moved to ${to || "Files"}`),
     rename: (name: string) => move(dir ? `${dir}/${name}` : name, "Renamed"),
     remove: () => {
       if (!entry) return;

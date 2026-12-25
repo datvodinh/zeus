@@ -1,7 +1,7 @@
 import { cx, Icon } from "@app/ui";
-import { FileArt } from "../files/FileArt.tsx";
-import { kindOf } from "../files/kind.ts";
-import { thumbURL } from "../files/words.ts";
+import { Cut } from "../files/Cut.tsx";
+import { iconOf, kindOf } from "../files/kind.ts";
+import { size, thumbURL } from "../files/words.ts";
 import { type UpItem, type Uploads, uploads } from "./uploads.ts";
 
 const testIds = { uploading: "tray-uploading", failed: "tray-failed", ready: "tray-item" } as const;
@@ -11,57 +11,56 @@ export function Tray({ project, items, u = uploads }: { project: string; items: 
   return (
     <div className="tray" data-testid="composer-tray">
       {items.map((it) => (
-        <div
-          key={it.id}
-          className={cx("held-file", it.state)}
-          data-testid={testIds[it.state]}
-          title={it.error || it.name}
-        >
-          <Shown project={project} it={it} />
-          {it.state === "uploading" && <Ring p={it.progress} />}
-          {it.state === "failed" && (
-            <button
-              type="button"
-              className="again"
-              aria-label="Upload failed, try again"
-              onClick={() => u.retry(it.id)}
-              data-testid="tray-retry"
-            >
-              <Icon name="refresh" size={18} weight={2.4} />
-            </button>
-          )}
-          <button
-            type="button"
-            className="away"
-            aria-label={`Remove ${it.name}`}
-            onClick={() => u.remove(it.id)}
-            data-testid="tray-remove"
-          >
-            <Icon name="x" size={11} weight={3} />
-          </button>
-        </div>
+        <Held key={it.id} project={project} it={it} u={u} />
       ))}
     </div>
   );
 }
 
-function Shown({ project, it }: { project: string; it: UpItem }) {
+function Held({ project, it, u }: { project: string; it: UpItem; u: Uploads }) {
   const src =
     it.preview || (it.path && kindOf(it.name, it.mime) === "picture" ? thumbURL(project, it.path) : "");
   return (
-    <>
+    <div
+      className={cx("held-file", it.state, !src && "named")}
+      data-testid={testIds[it.state]}
+      title={it.error || it.name}
+    >
       <span className="pv">
         {src ? (
           <img src={src} alt="" draggable={false} />
         ) : (
-          <FileArt
-            project={project}
-            file={{ ...it, path: it.path || it.name, size: it.path ? it.size : Number.MAX_SAFE_INTEGER }}
-          />
+          <>
+            <Icon name={iconOf(it.name, it.mime)} className="front" />
+            <span className="tt">
+              <Cut words={it.name} />
+              <span className="ts num">{size(it.size)}</span>
+            </span>
+          </>
         )}
       </span>
-      {!src && <span className="nm one">{it.name}</span>}
-    </>
+      {it.state === "uploading" && <Ring p={it.progress} />}
+      {it.state === "failed" && (
+        <button
+          type="button"
+          className="again"
+          aria-label="Upload failed, try again"
+          onClick={() => u.retry(it.id)}
+          data-testid="tray-retry"
+        >
+          <Icon name="refresh" size={18} weight={2.4} />
+        </button>
+      )}
+      <button
+        type="button"
+        className="away"
+        aria-label={`Remove ${it.name}`}
+        onClick={() => u.remove(it.id)}
+        data-testid="tray-remove"
+      >
+        <Icon name="x" size={11} weight={3} />
+      </button>
+    </div>
   );
 }
 

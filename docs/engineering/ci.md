@@ -182,8 +182,9 @@ the iPhone's and the iPad's (`e2e/apple/Tests/Shots/WorldScripts.swift`, read by
 side. The run may press no key, so what is behind one opens at launch: `E2E_SETTINGS=1` the Settings
 window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
 `E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. A menu and a browser stand in front of
-whatever is on the screen, so only a hosted runner opens them, once each: one checks that a menu's choices can be picked,
-the other that the app outlives a browser sign-in that is closed (`flows/runner.py`). The boards are in
+whatever is on the screen, so only a Mac that GitHub lends opens them, once each (`flows/runner.py`): one checks that a
+menu's choices can be picked, the other that the app outlives a browser sign-in that is closed. The same flow notes what
+an open chat costs the processor, with Mochi in motion and with Mochi still. The boards are in
 `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact holds only the named PNGs (`M<board>.png`, `M<board>-light.png`,
 `-2` for a second window), the windows' accessibility trees and the run's notes. agent-desktop needs Accessibility and
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never

@@ -1,0 +1,51 @@
+.tcard {
+  position: relative;
+}
+.tmade {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -1px;
+  padding: 0 16px 12px calc(16px + var(--lead) + var(--lead-gap));
+}
+.tcard.has::before {
+  content: "";
+  position: absolute;
+  left: calc(15px + var(--lead) / 2);
+  top: calc(18px + var(--body-l));
+  bottom: 29px;
+  width: calc(var(--lead) / 2 + var(--lead-gap) - 5px);
+  border: solid var(--high);
+  border-width: 0 0 2px 2px;
+  border-bottom-left-radius: 11px;
+  pointer-events: none;
+}
+.tmade > .pic {
+  flex: none;
+  position: relative;
+  width: 58px;
+  height: 36px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--screen);
+}
+.tmade > .bit {
+  display: flex;
+  min-width: 0;
+}
+.tmade > .bit[data-out] {
+  position: absolute;
+  visibility: hidden;
+}
+.tmade > .rest {
+  flex: none;
+  padding-left: 2px;
+}
+[data-desk] .tmade {
+  margin-top: 0;
+  padding: 0 12px 7px;
+}
+[data-desk] .tcard.has::before {
+  content: none;
+}

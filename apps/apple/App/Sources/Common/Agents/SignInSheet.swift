@@ -27,17 +27,15 @@ struct SignInSheet: View {
         let now = SignInNow(
             starts: sign?.starts == true, signed: sign?.state == "yes", code: card?.code ?? "", shown: shown?.code ?? "", refused: refused)
         let waiting = now.step == .code ? "Waiting for \(Fmt.loginSite(harness))" : "Getting a code from \(name)"
-        SheetPage(
-            "Sign In to \(Fmt.harness(harness))", done: now.step == .command ? "Done" : nil, closes: now.step != .done,
-            aside: Kit.wide && now.step.waits ? AnyView(WaitLine(waiting)) : nil
-        ) {
+        SheetPage("Sign In to \(Fmt.harness(harness))", done: now.step == .command ? "Done" : nil, closes: now.step != .done) {
             switch now.step {
             case .command: command(on: name)
-            case .asking, .code: SignInCode(login: card ?? shown)
+            case .asking, .code:
+                SignInCode(login: card ?? shown)
+                WaitLine(waiting)
             case .done: PairSays(mood: .done, title: Fmt.signedIn(harness, plan: sign?.plan ?? ""), text: "On \(name)").region("sign-in-done")
             }
         } foot: {
-            if !Kit.wide, now.step.waits { WaitLine(waiting) }
             foot(now.step, card ?? shown)
         }
         .animation(.settle, value: now.step)

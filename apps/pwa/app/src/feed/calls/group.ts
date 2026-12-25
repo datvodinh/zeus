@@ -60,5 +60,6 @@ export function fold(items: Item[], thoughts: boolean): Row[] {
   return out;
 }
 
-export const toolsOf = (row: CallsRow): Tool[] =>
-  row.entries.flatMap((e) => (e.kind === "call" ? [e.tool] : []));
+export const toolIn = (e: Entry): Tool | undefined => (e.kind === "call" ? e.tool : undefined);
+
+export const toolsOf = (row: CallsRow): Tool[] => row.entries.flatMap((e) => toolIn(e) ?? []);

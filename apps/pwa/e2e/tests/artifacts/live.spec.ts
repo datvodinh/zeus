@@ -1,7 +1,7 @@
 // Live pages and edits in the web app: a page keeps rows through its bridge, and every open app shows a change at
 // once; your edit of a doc is its next version.
-import type { Page } from "@playwright/test";
 import { expect, startThread, test } from "../../support/stack.ts";
+import { settled } from "../../support/touch.ts";
 
 const coordinator = JSON.stringify({
   rules: [
@@ -63,10 +63,6 @@ const worker = JSON.stringify({
     },
   ],
 });
-
-/** A press on a page inside the frame reaches it once the pane around it has come to rest. */
-const settled = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 
 test("a live page shows the rows the agent wrote, and a row put in one app shows at once in another", async ({
   app,

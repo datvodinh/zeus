@@ -1,5 +1,5 @@
 import type { ThreadVm } from "@app/client";
-import { AnswerField, Button, useDesk } from "@app/ui";
+import { AnswerField, Button } from "@app/ui";
 import { threadAct } from "../../feed/actions/threadMenu.ts";
 import { Tuck } from "../../feed/question/Tuck.tsx";
 import { useClient } from "../../hooks/useClient.ts";
@@ -14,18 +14,6 @@ export function Failed({
   onTuck: () => void;
 }) {
   const c = useClient();
-  const wide = useDesk();
-  const field = <AnswerField placeholder="Tell it what to do" onSend={send} testId="failed-text" />;
-  const buttons = (
-    <>
-      <Button onClick={() => void threadAct(c, t.id, "resolve")} testId="resolve-capsule">
-        Resolve
-      </Button>
-      <Button main onClick={() => void threadAct(c, t.id, "retry")} testId="retry">
-        Run Again
-      </Button>
-    </>
-  );
   return (
     <div className="ask" data-testid="thread-failed">
       <div className="words">
@@ -37,17 +25,15 @@ export function Failed({
         <div className="q">Run it again?</div>
         {t.fix && <div className="t-sub t2">{t.fix}</div>}
       </div>
-      {wide ? (
-        <div className="arow">
-          {field}
-          {buttons}
-        </div>
-      ) : (
-        <>
-          <div className="pair">{buttons}</div>
-          {field}
-        </>
-      )}
+      <div className="arow">
+        <AnswerField placeholder="Tell it what to do" onSend={send} testId="failed-text" />
+        <Button onClick={() => void threadAct(c, t.id, "resolve")} testId="resolve-capsule">
+          Resolve
+        </Button>
+        <Button main onClick={() => void threadAct(c, t.id, "retry")} testId="retry">
+          Run Again
+        </Button>
+      </div>
       <Tuck onTuck={onTuck} />
     </div>
   );

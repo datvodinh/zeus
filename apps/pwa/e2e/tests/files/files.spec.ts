@@ -1,6 +1,6 @@
-// A project's Files beside its chat: the newest first and live, all of them by folder, a file open beside the chat with
-// rename and move, a delete for good, search by name and by line. The project has a repository, so git keeps the
-// history: no versions, no Recently Deleted and no conflict copies.
+// A project's Files beside its chat: the folders, live, a file open beside the chat with rename and move, a delete for
+// good, search by name and by line. The project has a repository, so git keeps the history: no versions, no Recently
+// Deleted and no conflict copies.
 import type { Page } from "@playwright/test";
 import { files } from "../../support/scenarios.ts";
 import { type Broker, expect, test } from "../../support/stack.ts";
@@ -22,24 +22,22 @@ const row = (app: Page, name: string) => app.getByTestId("pane").locator(`[data-
 const viewer = (app: Page) => app.getByTestId("file-viewer");
 const folder = (app: Page, name: string) =>
   app.getByTestId("pane").getByTestId("file-folder").filter({ hasText: name });
+const uploads = async (app: Page) => {
+  await folder(app, "Uploads").click();
+  await app.getByTestId("pane").getByTestId("files-folder").getByTestId("file-folder").click();
+};
 const more = async (app: Page, item: string) => {
   await app.getByTestId("file-more").click();
   await app.getByTestId(item).click();
 };
 
-test("Files has the newest first and stays live, All Files has the folders; a file opens beside the chat with rename and move", async ({
+test("Files opens on the folders, a folder is live with the newest first; a file opens beside the chat with rename and move", async ({
   app,
   broker,
 }) => {
   const p = await seed(broker);
   await app.goto(`${broker.url}/p/${p}/files`);
   const pane = app.getByTestId("pane");
-  const made = pane.getByTestId("files-list").getByTestId("file-row");
-  await expect(made.first()).toContainText("stripe-dashboard.png");
-  await broker.upload(p, "fresh-notes.md", { text: "# Fresh\n" });
-  await expect(made.first()).toContainText("fresh-notes.md");
-
-  await pane.getByTestId("all-files").click();
   await expect(pane.getByTestId("files-root").getByTestId("file-folder")).toHaveText([
     /Outputs/,
     /Uploads/,
@@ -47,6 +45,16 @@ test("Files has the newest first and stays live, All Files has the folders; a fi
     /Memory/,
   ]);
   await expect(pane.getByTestId("files-deleted")).toHaveCount(0);
+  await expect(pane.getByTestId("file-recent")).toHaveCount(4);
+  await expect(pane.getByTestId("file-recent").first()).toContainText("stripe-dashboard.png");
+  await uploads(app);
+  const made = pane.getByTestId("files-folder").getByTestId("file-row");
+  await expect(made.first()).toContainText("stripe-dashboard.png");
+  await broker.upload(p, "fresh-notes.md", { text: "# Fresh\n" });
+  await expect(made.first()).toContainText("fresh-notes.md");
+  await pane.getByTestId("back").click();
+  await pane.getByTestId("back").click();
+  await expect(pane.getByTestId("file-recent").first()).toContainText("fresh-notes.md");
 
   // Markdown, a table, a picture and a PDF, each beside the chat.
   await folder(app, "Outputs").click();
@@ -78,6 +86,7 @@ test("Files has the newest first and stays live, All Files has the folders; a fi
     .toBe(true);
 
   await app.goto(`${broker.url}/p/${p}/files`);
+  await uploads(app);
   await row(app, "stripe-dashboard.png").click();
   await expect(viewer(app).getByTestId("file-image").locator("img")).toBeVisible();
   await viewer(app).getByTestId("back").click();
@@ -114,7 +123,7 @@ test("Delete is for good once Undo has gone; a later write wins with no conflict
     .poll(async () => (await broker.files(p)).some((f) => f.path === "invoices/october.md"))
     .toBe(false);
 
-  await app.goto(`${broker.url}/p/${p}/files/all`);
+  await app.goto(`${broker.url}/p/${p}/files`);
   await folder(app, "Memory").click();
   await expect(pane.getByTestId("files-folder")).toBeVisible();
   await expect(pane.getByTestId("add-file")).toHaveCount(0);
@@ -132,7 +141,7 @@ test("search finds names and lines, a line opens the file there, and what you as
   const p = await seed(broker);
   // The search field shows once there is more than a glance's worth.
   for (const n of [1, 2, 3, 4, 5]) await broker.upload(p, `note-${n}.txt`, { text: `Note ${n}\n` });
-  await app.goto(`${broker.url}/p/${p}/files/all`);
+  await app.goto(`${broker.url}/p/${p}/files`);
   const pane = app.getByTestId("pane");
   const field = pane.getByTestId("files-search");
   await field.fill("refunds");

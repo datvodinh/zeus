@@ -12,8 +12,12 @@
 [data-desk] .pane .page > .foot {
   animation: come-x var(--settle);
 }
-[data-desk] .tabbody {
+.tabbody.turns {
+  --by: 64px;
   animation: come-tab var(--settle);
+}
+[data-desk] .tabbody.turns {
+  --by: 28px;
 }
 .window[data-moving] .pane .page > * {
   animation: none;
@@ -33,7 +37,7 @@
 @keyframes come-tab {
   from {
     opacity: 0;
-    transform: translateX(calc(var(--turn, 0) * 28px));
+    transform: translateX(calc(var(--turn, 0) * var(--by)));
   }
 }
 @keyframes title-in {
@@ -56,7 +60,6 @@
     view-transition-name: nav-right;
   }
   html:not([data-ripple]) .phone .bar > .tabs,
-  html:not([data-ripple]) .phone .page:not([inert]) > .seg.low,
   html:not([data-ripple]) .phone .page:not([inert]) > .dockwrap {
     view-transition-name: low;
   }

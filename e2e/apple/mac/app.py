@@ -172,10 +172,11 @@ class App:
         """The window that holds this: a sheet and a popover are windows of their own."""
         return self.wait(id, seconds, lambda: next((w for w in self.windows() if self.matches(id, w)), None))
 
-    def click(self, id="", words="", seconds=20, window=None, name="", role=""):
-        """Presses the first match whose name has these words (its accessibility press: no pointer, no focus)."""
+    def click(self, id="", words="", seconds=20, window=None, name="", role="", headed=False):
+        """Presses the first match whose name has these words (its accessibility press: no pointer, no focus). Headed, it
+        may open a menu in front of the screen, which only a runner allows."""
         refs = lambda: [m["ref_id"] for m in self.matches(id, window, name, role) if m.get("ref_id") and words in (m.get("name") or "")]
-        ad("click", self.wait(f"{id or name} {words}".strip(), seconds, refs)[0])
+        ad("click", self.wait(f"{id or name} {words}".strip(), seconds, refs)[0], *(["--headed"] if headed else []))
 
     def menu(self, window):
         """The rows of the menu that is open, with what `find` says of a match; the whole answer stays beside the pictures."""

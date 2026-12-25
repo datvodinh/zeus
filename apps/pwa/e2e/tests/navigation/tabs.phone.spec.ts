@@ -68,7 +68,7 @@ test("the chat's button opens the project's threads, files and schedules; /libra
 
   await page.getByTestId("overview-files").tap();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/files$`));
-  await expect(page.getByTestId("files-empty")).toContainText("No files yet");
+  await expect(page.getByTestId("files-root").getByTestId("file-folder")).toHaveText([/^Memory/]);
   await expect(page.getByTestId("add-file")).toHaveCount(1);
   await page.getByTestId("overview-schedules").tap();
   await expect(page.getByTestId("schedules-empty")).toBeVisible();

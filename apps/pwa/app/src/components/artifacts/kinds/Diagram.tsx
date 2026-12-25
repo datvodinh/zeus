@@ -97,10 +97,9 @@ function Node({ n, comment }: { n: DiagramNodeVm; comment: Parts["comment"] }) {
   );
 }
 
-/** `whole` shrinks it to fit with no floor, as a card's preview does. */
-export function DiagramView({ d, comment, pin, whole = false }: { d: DiagramVm; whole?: boolean } & Parts) {
+export function DiagramView({ d, comment, pin }: { d: DiagramVm } & Parts) {
   const { ref, w } = useSize<HTMLDivElement>({ w: d.width, h: 0 });
-  const k = Math.min(1, whole ? w / d.width : Math.max(0.75, w / d.width));
+  const k = Math.min(1, Math.max(0.75, w / d.width));
   return (
     <div ref={ref} className="kdiagram" data-testid="diagram">
       <div className="kdgsheet" style={{ width: d.width * k, height: d.height * k }}>

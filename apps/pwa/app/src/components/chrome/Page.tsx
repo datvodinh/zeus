@@ -3,6 +3,7 @@ import { type HTMLAttributes, type ReactNode, type Ref, type UIEvent, useState }
 import { usePlace } from "../../hooks/page/usePlace.ts";
 import { useConnection } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
+import { Below } from "./Below.tsx";
 import { NavButton } from "./NavButton.tsx";
 import { PageTitle, type TitleProps } from "./PageTitle.tsx";
 import { You } from "./You.tsx";
@@ -23,6 +24,7 @@ interface PageProps extends Partial<TitleProps>, Handlers {
   close?: boolean;
   left?: ReactNode;
   right?: ReactNode;
+  below?: ReactNode;
   low?: ReactNode;
   dock?: ReactNode;
   foot?: ReactNode;
@@ -46,6 +48,7 @@ export function Page(props: PageProps) {
     close,
     left,
     right,
+    below,
     low,
     dock,
     foot,
@@ -61,6 +64,7 @@ export function Page(props: PageProps) {
     mood,
     extra,
     capsule,
+    fills,
     onTitle,
     titleOpen,
     titleLabel,
@@ -81,7 +85,7 @@ export function Page(props: PageProps) {
       shown={!late || y === "past"}
       title={at === "phone" ? (says ?? title) : title}
       sub={at === "phone" ? undefined : (says ?? sub)}
-      {...{ face, mood, extra, capsule, onTitle, titleOpen, titleLabel, titleTestId }}
+      {...{ face, mood, extra, capsule, fills, onTitle, titleOpen, titleLabel, titleTestId }}
     />
   );
   const way = back !== undefined && (
@@ -128,6 +132,7 @@ export function Page(props: PageProps) {
           {right}
         </header>
       )}
+      {at === "phone" && below && <Below>{below}</Below>}
       {low}
       {dock}
       {foot && <div className="foot">{foot}</div>}

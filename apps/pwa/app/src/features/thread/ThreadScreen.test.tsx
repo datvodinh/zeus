@@ -133,23 +133,57 @@ describe("the title", () => {
   });
 });
 
-describe("the box", () => {
-  test("a failed thread says why and what helps, and runs again", async () => {
-    const over = {
-      state: "failed" as const,
-      active: false,
-      reason: "The disk is full",
-      fix: "Free some space",
-    };
-    const c = show(client(over));
-    expect(screen.getByTestId("thread-failed").textContent).toContain("The disk is full");
-    expect(screen.getByTestId("thread-failed").textContent).toContain("Free some space");
-    await userEvent.click(screen.getByTestId("retry"));
-    expect(acts(c)).toEqual(["retry"]);
+describe("under the title on a phone", () => {
+  const plan = [
+    { text: "Read the form", state: "done", doneMs: 1 },
+    { text: "Write the fix", state: "now", doneMs: 0 },
+  ];
+
+  test("stands the step in hand, and the title says how far it is", async () => {
+    show(client({}, { plan }));
+    expect(screen.getByTestId("thread-status").textContent).toBe("Write the fix");
+    expect(screen.getByTestId("plan-count").textContent).toBe("2/2");
+    await userEvent.click(screen.getByTestId("thread-capsule"));
+    expect(screen.getAllByTestId("plan-step")).toHaveLength(2);
   });
 
-  test("told what to do instead, a failed thread gets the words", async () => {
-    const c = show(client({ state: "failed", active: false, reason: "It broke" }));
+  test("a finished thread has its whole plan done", async () => {
+    show(client({ state: "done", active: false }, { plan }));
+    expect(screen.getByTestId("thread-status").textContent).toBe("Done");
+    await userEvent.click(screen.getByTestId("thread-capsule"));
+    expect(screen.getAllByTestId("plan-step").map((s) => s.dataset.state)).toEqual(["done", "done"]);
+  });
+});
+
+describe("the box", () => {
+  const broke = {
+    state: "failed" as const,
+    active: false,
+    reason: "The disk is full",
+    fix: "Free some space",
+  };
+
+  test.each([false, true])(
+    "a failed thread says why and what helps, and runs again (wide %s)",
+    async (wide) => {
+      const c = show(client(broke), { wide });
+      expect(screen.getByTestId("thread-failed").textContent).toContain("The disk is full");
+      expect(screen.getByTestId("thread-failed").textContent).toContain("Free some space");
+      await userEvent.click(screen.getByTestId("retry"));
+      expect(acts(c)).toEqual(["retry"]);
+    },
+  );
+
+  test("on a phone the failure stands in the chat, with the details, and the box stays free", async () => {
+    show(client(broke));
+    expect(within(screen.getByTestId("thread-feed")).getByTestId("thread-failed")).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
+    await userEvent.click(screen.getByTestId("failed-details"));
+    expect(screen.getByTestId("details")).toBeTruthy();
+  });
+
+  test("on the desk, told what to do instead, a failed thread gets the words", async () => {
+    const c = show(client({ state: "failed", active: false, reason: "It broke" }), { wide: true });
     await userEvent.type(screen.getByTestId("failed-text"), "Try the other host{Enter}");
     await waitFor(() =>
       expect(c.sentOf("threadSend")).toMatchObject([{ thread: "t1", text: "Try the other host" }]),
@@ -177,20 +211,23 @@ describe("the box", () => {
     expect(location.pathname).toBe("/inbox/l%201");
   });
 
-  test("on the desk it moves the thread to another model, and to another agent by name", async () => {
-    const c = show(client({ model: "opus" }), { wide: true });
-    await userEvent.click(await screen.findByRole("button", { name: "Model: Opus" }));
-    await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
-    await userEvent.click(screen.getByTestId("model-capsule"));
-    await userEvent.selectOptions(screen.getByTestId("model-agent"), "codex");
-    await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
-    await waitFor(() =>
-      expect(c.sentOf("threadSetModel")).toEqual([
-        { thread: "t1", model: "sonnet", harness: "" },
-        { thread: "t1", model: "sonnet", harness: "codex" },
-      ]),
-    );
-  });
+  test.each([true, false])(
+    "it moves the thread to another model, and to another agent by name (wide %s)",
+    async (wide) => {
+      const c = show(client({ model: "opus" }), { wide });
+      await userEvent.click(await screen.findByRole("button", { name: "Model: Opus" }));
+      await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
+      await userEvent.click(screen.getByTestId("model-capsule"));
+      await userEvent.selectOptions(screen.getByTestId("model-agent"), "codex");
+      await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
+      await waitFor(() =>
+        expect(c.sentOf("threadSetModel")).toEqual([
+          { thread: "t1", model: "sonnet", harness: "" },
+          { thread: "t1", model: "sonnet", harness: "codex" },
+        ]),
+      );
+    },
+  );
 
   test.each([
     ["a done thread", { state: "done" }],
@@ -232,10 +269,15 @@ describe("its screen", () => {
   });
 });
 
-test("a question it asks takes the box, and the last line waits for you", () => {
+test.each([
+  ["on a phone a question it asks stands in the chat, and the box stays free", false],
+  ["on the desk a question it asks takes the box", true],
+])("%s, and the last line waits for you", (_, wide) => {
   const ask = item("question", { question: questionVm({ thread: "t1" }) });
-  show(client({}, { items: [ask] }));
+  show(client({}, { items: [ask] }), { wide });
   expect(screen.getByTestId("item-title").textContent).toBe("Which database?");
+  expect(screen.getByTestId("thread-feed").contains(screen.getByTestId("item-title"))).toBe(!wide);
+  expect(!!screen.queryByRole("textbox", { name: "Message" })).toBe(!wide);
   expect(screen.getByTestId("tail").dataset.mood).toBe("ask");
 });
 

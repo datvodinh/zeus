@@ -38,14 +38,9 @@ export function SignInSheet({
       testId="sign-in-sheet"
       foot={
         waits ? (
-          <>
-            <WaitLine testId="sign-in-waiting">
-              {step === "code" ? `Waiting for ${site}` : `Getting a code from ${machine.name}`}
-            </WaitLine>
-            <Button main wide disabled={!login} onClick={open} testId="sign-in-open">
-              {login && login.code === opened ? "Open Again" : "Copy Code and Open"}
-            </Button>
-          </>
+          <Button main wide disabled={!login} onClick={open} testId="sign-in-open">
+            {login && login.code === opened ? "Open Again" : "Copy Code and Open"}
+          </Button>
         ) : step === "done" ? (
           <Button main wide onClick={onClose} testId="sign-in-finished">
             Done
@@ -59,7 +54,12 @@ export function SignInSheet({
     >
       <div key={waits ? "code" : step} className="stepin">
         {waits ? (
-          <SignInCode login={login} />
+          <>
+            <SignInCode login={login} />
+            <WaitLine testId="sign-in-waiting">
+              {step === "code" ? `Waiting for ${site}` : `Getting a code from ${machine.name}`}
+            </WaitLine>
+          </>
         ) : step === "done" ? (
           <div className="told-by" data-testid="sign-in-done">
             <Face mood="done" size={128} large />

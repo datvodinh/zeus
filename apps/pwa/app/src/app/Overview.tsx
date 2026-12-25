@@ -1,13 +1,12 @@
 import { lookOf, Segmented, useDesk } from "@app/ui";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { NavButton } from "../components/chrome/NavButton.tsx";
 import { Page } from "../components/chrome/Page.tsx";
-import { AddFile } from "../components/upload/AddFile.tsx";
-import { FilesScreen } from "../features/files/index.ts";
+import { Turning } from "../components/chrome/Turning.tsx";
+import { FilesButtons, FolderList } from "../features/files/index.ts";
 import { SchedulesScreen } from "../features/schedules/index.ts";
 import { ThreadsScreen } from "../features/threads/index.ts";
-import { PlaceContext } from "../hooks/page/usePlace.ts";
-import { useWay } from "../hooks/page/useWay.ts";
+import { useScrollPlaces } from "../hooks/page/useScrollPlaces.ts";
 import { useProjects } from "../hooks/useProjects.ts";
 import { openProjectSettings } from "../lib/projectSettings.ts";
 import { navigate } from "../lib/router.ts";
@@ -22,12 +21,12 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
   const { projects } = useProjects();
   const p = projects.find((x) => x.id === project);
   const [adding, setAdding] = useState(0);
-  const turn = useWay(overviewTabs.indexOf(tab));
+  const scroll = useScrollPlaces(tab);
   const seg = (
     <Segmented
       options={overviewTabs}
       value={tab}
-      place={wide ? "tabs" : "low"}
+      place={wide ? "tabs" : "top"}
       label="In this project"
       names={(v) => names[v]}
       onChange={(v) => navigate(`/p/${project}/${v}`, true)}
@@ -36,7 +35,7 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
   );
   const plus =
     tab === "files" ? (
-      <AddFile project={project} />
+      <FilesButtons project={project} />
     ) : tab === "threads" ? (
       <NavButton
         icon="plus"
@@ -62,16 +61,15 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
       onTitle={() => openProjectSettings(project)}
       titleLabel={p && `${p.name}, settings`}
       tabs={wide ? seg : undefined}
-      low={wide ? undefined : seg}
+      below={seg}
       right={plus}
+      scrollRef={scroll}
     >
-      <PlaceContext.Provider value="embedded">
-        <div key={tab} className="tabbody" style={{ "--turn": turn } as CSSProperties}>
-          {tab === "threads" && <ThreadsScreen project={project} />}
-          {tab === "files" && <FilesScreen project={project} />}
-          {tab === "schedules" && <SchedulesScreen project={project} adding={adding} />}
-        </div>
-      </PlaceContext.Provider>
+      <Turning at={overviewTabs.indexOf(tab)}>
+        {tab === "threads" && <ThreadsScreen project={project} />}
+        {tab === "files" && <FolderList project={project} />}
+        {tab === "schedules" && <SchedulesScreen project={project} adding={adding} />}
+      </Turning>
     </Page>
   );
 }

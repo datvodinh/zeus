@@ -15,7 +15,7 @@ export function size(b: number): string {
 }
 
 const named: Record<string, string> = {
-  "": "All Files",
+  "": "Files",
   outputs: "Outputs",
   uploads: "Uploads",
   memory: "Memory",

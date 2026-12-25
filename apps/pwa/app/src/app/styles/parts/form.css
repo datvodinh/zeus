@@ -123,6 +123,9 @@
   min-width: 0;
   font-size: 17px;
 }
+:root:not([data-desk]) .bare > .hunt {
+  margin: 0 16px;
+}
 .panel .hunt,
 .sheet .hunt,
 .pop .hunt {

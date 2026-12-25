@@ -1,8 +1,7 @@
 import type { Item, QuestionVm } from "@app/client";
 import { type ReactNode, useEffect, useMemo } from "react";
-import { nice } from "../../lib/format.ts";
-import { firstLine } from "../actions/actions.ts";
 import { Ask, type AskProps } from "./Ask.tsx";
+import { questionLine } from "./answers.ts";
 import { BoxOr } from "./BoxOr.tsx";
 import { setFront } from "./front.ts";
 import { useHeld } from "./held.ts";
@@ -42,7 +41,7 @@ export function AskOr({
     <BoxOr
       id={id}
       stream={stream}
-      line={firstLine(nice(q?.items[0]?.prompt ?? ""))}
+      line={questionLine(q)}
       renderAsk={(onTuck) => q && <Ask key={q.id} q={q} {...ask} onTuck={onTuck} />}
     >
       {children}
