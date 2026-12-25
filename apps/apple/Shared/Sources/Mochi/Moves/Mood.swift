@@ -232,7 +232,7 @@ extension Mood {
 
     private func sleep(_ t: Double) -> Pose {
         Pose(
-            eyes: eyes { Eye(outline: .closed, x: $0 * Eye.spread, z: 0.52 + 0.012 * waves(t, 1), plain: .shut) },
-            sy: 0.035 * waves(t, 1))
+            eyes: eyes { Eye(outline: .closed, x: $0 * Eye.spread, z: 0.92 + 0.012 * waves(t, 1), plain: .shut) },
+            sy: 0.03 * waves(t, 1) - 0.05, ears: 0.42)
     }
 }

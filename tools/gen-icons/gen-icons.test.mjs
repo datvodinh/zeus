@@ -34,7 +34,7 @@ const AVATARS = {
       light: { color: "#282834", strength: [0.34, 0.2] },
     },
     pools: { clear: both },
-    worn: { scarf: { dy: [2, 20], wide: [1, 0.27], high: [1, -0.3], at: 390 } },
+    worn: { scarf: { dy: 2, wide: 1.15, high: 1, at: 390 } },
     spots: {
       mug: { x: 378, y: 427, scale: 0.84, hold: [0.52, 0.919] },
       wrench: { x: 384, y: 320, scale: 0.94, hold: [0.48, 0.48], floats: true, for: "work" },
@@ -100,9 +100,7 @@ test("both platforms draw Glass with the same numbers", () => {
   assert.ok(
     swift.includes('"mug": Spot(x: 378.0, y: 427.0, scale: 0.84, floats: false, hold: (0.52, 0.919)),'),
   );
-  assert.ok(
-    swift.includes('"scarf": Fit(dy: (2.0, 20.0), wide: (1.0, 0.27), high: (1.0, -0.3), at: 390.0),'),
-  );
+  assert.ok(swift.includes('"scarf": Fit(dy: 2.0, wide: 1.15, high: 1.0, at: 390.0),'));
   assert.ok(swift.includes('static let madeFor = ["wrench": "work"]'));
   assert.ok(swift.includes('static let spins = ["work": 17.0, "sleep": 1.2]'));
 });

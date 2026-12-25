@@ -16,9 +16,9 @@ struct Outline: Equatable {
     static let closed: Self = {
         let dots = (0...half).map { i -> Dot in
             let u = Double(i) / Double(half) * 2 - 1
-            return Dot(x: 0.17 * u, z: 0.045 - 0.11 * (1 - u * u))
+            return Dot(x: 0.165 * u, z: 0.045 - 0.11 * (1 - pow(abs(u), 2.6)))
         }
-        return Self(dots: dots + dots.reversed(), stroke: 0.058)
+        return Self(dots: dots + dots.reversed(), stroke: edge)
     }()
 
     static func line(_ reach: Double) -> Self {

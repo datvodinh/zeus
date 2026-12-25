@@ -20,11 +20,11 @@ extension Places {
         "mint": Pair(dark: Tint(0, 213, 150), light: Tint(0, 134, 110)),
     ]
     static let worn: [String: Fit] = [
-        "glasses": Fit(dy: (-3.0, 58.0), wide: (1.15, 0.0), high: (1.2, -0.12), at: 311.0),
-        "shades": Fit(dy: (-93.0, 86.0), wide: (1.0, -0.03), high: (1.0, -0.1), at: 311.0),
-        "goggles": Fit(dy: (-13.0, 88.0), wide: (1.0, 0.0), high: (1.0, -0.1), at: 229.0),
-        "headphones": Fit(dy: (0.0, 88.0), wide: (1.0, 0.24), high: (1.0, -0.34), at: 256.0),
-        "scarf": Fit(dy: (2.0, 20.0), wide: (1.0, 0.27), high: (1.0, -0.3), at: 390.0),
+        "glasses": Fit(dy: -3.0, wide: 1.15, high: 1.2, at: 311.0),
+        "shades": Fit(dy: -93.0, wide: 1.0, high: 1.0, at: 311.0),
+        "goggles": Fit(dy: -13.0, wide: 1.0, high: 1.0, at: 229.0),
+        "headphones": Fit(dy: 0.0, wide: 1.0, high: 1.0, at: 256.0),
+        "scarf": Fit(dy: 2.0, wide: 1.0, high: 1.0, at: 390.0),
     ]
     static let spots: [String: Spot] = [
         "mug": Spot(x: 378.0, y: 427.0, scale: 0.84, floats: false, hold: (0.52, 0.919)),

@@ -52,7 +52,6 @@ struct Head: Sendable {
     private(set) var leaving: Leaving?
     private(set) var lift = 0.0
     private(set) var dim = 0.0
-    private(set) var flat = 0.0
     private(set) var aside = 0.0
     private(set) var frame: Int
     private var turn = 1.0
@@ -67,7 +66,6 @@ struct Head: Sendable {
         body = Body(sy: Spring(pose.sy), lean: Spring(pose.lean), roll: Spring(pose.roll), ears: Spring(pose.ears))
         lift = pose.lift
         dim = pose.dim
-        flat = asleep
         aside = look.room
         hat.y.rest(sits)
         hat.roll = pose.roll
@@ -76,13 +74,12 @@ struct Head: Sendable {
         tool.rise = -lift * reach
     }
 
-    static func upright(_ look: HeadLook, flat: Double) -> Self {
+    static func upright(_ look: HeadLook) -> Self {
         var head = Self(look, rests: true)
         head.body = Body()
         head.hat = Hat()
         head.tool = Tool()
         head.lift = 0
-        head.flat = flat
         return head
     }
 
@@ -91,7 +88,6 @@ struct Head: Sendable {
     var t: Double { Double(frame % mood.frames) / Mood.pace }
     var open: (Double, Double) { (max(0.05, pose.eyes[0].open * lids), max(0.05, pose.eyes[1].open * lids)) }
 
-    private var asleep: Double { look.mood == .sleep ? 1 : 0 }
     private var sits: Double { lift + body.sy.value * 0.8 }
     private var inUse: Bool { Places.madeFor[look.item] == mood.rawValue }
     private var reach: Double { look.item == "balloon" ? 70 : 36 }
@@ -140,8 +136,6 @@ struct Head: Sendable {
         body.ears.pull(to: pose.ears - body.lean.velocity * 0.5, stiff: 210, damp: 15, seconds: dt)
         lift = mix(lift, pose.lift, near(40, dt))
         dim = mix(dim, pose.dim, near(9, dt))
-        flat = mix(flat, asleep, near(13, dt))
-        if abs(flat - asleep) < 0.004 { flat = asleep }
     }
 
     private mutating func moveHat(_ dt: Double) {
@@ -171,7 +165,7 @@ struct Head: Sendable {
         var y = 0.0
         var roll = 0.0
         if !rests, Places.spots[look.item]?.floats == true {
-            let idle = (1 - tool.use) * (1 - dim) * (1 - 0.6 * flat)
+            let idle = (1 - tool.use) * (1 - dim)
             let used = inUse ? sin(t * mood.turning(mood == .search ? 3.2 : 8.5)) * tool.use : 0
             y = 3 * sin(t * mood.turning(1.7)) * idle
             roll = 0.035 * sin(t * mood.turning(1.36)) * idle + (mood == .search ? 0.16 : 0.12) * used

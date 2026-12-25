@@ -63,7 +63,7 @@
     "scarf": "scarf.sky"
   },
   "glass": {
-    "$comment": "How a head is drawn, in a square of 448. view is the part of it a picture shows, body where the glass stands, floor the line it stands on, head how wide it is. pools is the light a color leaves on the floor, shade the shadow of an item, ink the eyes. worn hats move with the glass: dy, wide and high are [awake, what lying flat adds], at the line they are squeezed around. spots says where an item stands or floats, hold the point of its picture that sits there, for the work it is made for. spins is a propeller's turns a second.",
+    "$comment": "How a head is drawn, in a square of 448. view is the part of it a picture shows, body where the glass stands, floor the line it stands on, head how wide it is. pools is the light a color leaves on the floor, shade the shadow of an item, ink the eyes. worn hats move with the glass: dy is how far down they sit, wide and high how much they are stretched around the line at. spots says where an item stands or floats, hold the point of its picture that sits there, for the work it is made for. spins is a propeller's turns a second.",
     "view": { "x": 4, "y": 8, "size": 440 },
     "body": { "x": 56, "y": 108, "size": 336 },
     "floor": 417.6,
@@ -83,11 +83,11 @@
       "mint": { "dark": "#00d596", "light": "#00866e" }
     },
     "worn": {
-      "glasses": { "dy": [-3, 58], "wide": [1.15, 0], "high": [1.2, -0.12], "at": 311 },
-      "shades": { "dy": [-93, 86], "wide": [1, -0.03], "high": [1, -0.1], "at": 311 },
-      "goggles": { "dy": [-13, 88], "wide": [1, 0], "high": [1, -0.1], "at": 229 },
-      "headphones": { "dy": [0, 88], "wide": [1, 0.24], "high": [1, -0.34], "at": 256 },
-      "scarf": { "dy": [2, 20], "wide": [1, 0.27], "high": [1, -0.3], "at": 390 }
+      "glasses": { "dy": -3, "wide": 1.15, "high": 1.2, "at": 311 },
+      "shades": { "dy": -93, "wide": 1, "high": 1, "at": 311 },
+      "goggles": { "dy": -13, "wide": 1, "high": 1, "at": 229 },
+      "headphones": { "dy": 0, "wide": 1, "high": 1, "at": 256 },
+      "scarf": { "dy": 2, "wide": 1, "high": 1, "at": 390 }
     },
     "spots": {
       "mug": { "x": 378, "y": 427, "scale": 0.84, "hold": [0.52, 0.919] },

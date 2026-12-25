@@ -13,41 +13,24 @@ const CELL = 0.036;
 
 export function draw(head: Head): boolean {
   const c = head.canvas.getContext("2d");
-  const { body, asleep, hat, item } = head.pictures;
+  const { body, hat, item } = head.pictures;
   if (!c || !body?.image) return false;
   const pixels = head.canvas.width;
   const k = pixels / VIEW.size;
   const { sy, lean, roll } = head.body;
   const tall = 1 + sy.value;
   const wide = 1 - sy.value * 0.55;
-  const flat = head.flat;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, pixels, pixels);
   c.setTransform(k, 0, 0, k, -(VIEW.x + head.aside) * k, -VIEW.y * k);
   pool(c, head, wide);
   c.save();
   c.translate(MIDDLE, FLOOR - head.lift * 116);
-  c.rotate(roll.value * (1 - flat));
+  c.rotate(roll.value);
   c.transform(1, 0, -lean.value, 1, 0, 0);
   c.scale(wide, tall);
   c.translate(-MIDDLE, -FLOOR);
-  if (flat < 1) {
-    c.save();
-    c.translate(MIDDLE, FLOOR);
-    c.scale(1 + 0.28 * flat, 1 - 0.42 * flat);
-    c.translate(-MIDDLE, -FLOOR);
-    glass(c, head, body.image, (1 - 0.5 * head.dim) * (1 - flat) ** 0.6, k);
-    c.restore();
-  }
-  if (flat > 0 && asleep?.image) {
-    c.save();
-    c.translate(MIDDLE, FLOOR);
-    c.scale(1 - 0.2 * (1 - flat), 1 + 0.6 * (1 - flat));
-    c.translate(-MIDDLE, -FLOOR - 6.4);
-    c.globalAlpha = flat ** 0.6;
-    c.drawImage(asleep.image, BODY.x, BODY.y, BODY.size, BODY.size);
-    c.restore();
-  }
+  glass(c, head, body.image, 1 - 0.5 * head.dim, k);
   eyes(c, head, k);
   const fit = worn[head.look.hat];
   if (hat?.image && fit) wear(c, head, hat.image, fit);
@@ -68,7 +51,7 @@ function shade(c: Pen, reach: number, stops: readonly (readonly [number, string]
 
 function pool(c: Pen, head: Head, wide: number) {
   const high = 1 - Math.min(0.55, head.lift * 1.5);
-  const reach = mix(104, 138, head.flat) * wide * (0.72 + 0.28 * high);
+  const reach = 104 * wide * (0.72 + 0.28 * high);
   const dark = head.look.theme === "dark";
   const color = (pools[head.look.color] ?? pools.clear)?.[head.look.theme] ?? shades.dark.color;
   const strong = (dark ? 0.3 : 0.34) * high * (1 - 0.5 * head.dim);
@@ -156,25 +139,24 @@ function eyes(c: Pen, head: Head, k: number) {
 
 function wear(c: Pen, head: Head, image: Picture, fit: Fit) {
   const on = head.hat.on.value;
-  const now = ([awake, flat]: readonly [number, number]) => awake + flat * head.flat;
   c.globalAlpha = (1 - 0.35 * head.dim) * clamp(on * 1.6, 0, 1);
-  c.translate(MIDDLE, fit.at + now(fit.dy) - 46 * (1 - on));
-  c.scale(now(fit.wide), now(fit.high));
+  c.translate(MIDDLE, fit.at + fit.dy - 46 * (1 - on));
+  c.scale(fit.wide, fit.high);
   c.translate(-MIDDLE, -fit.at);
   c.drawImage(image, 0, 0, 448, 448);
 }
 
 function top(c: Pen, head: Head, image: Picture, tall: number) {
-  const { hat, flat, lift } = head;
+  const { hat, lift } = head;
   const { roll, lean, sy } = head.body;
   const on = hat.on.value;
-  const high = mix(222.6 * tall, 117, flat);
-  const tilt = roll.value * (1 - flat);
+  const high = 222.6 * tall;
+  const tilt = roll.value;
   const hovers = head.look.hat === "halo" ? 3 * Math.sin(head.t * 2.1) : 0;
   c.save();
   c.globalAlpha = (1 - 0.35 * head.dim) * clamp(on * 1.6, 0, 1);
   c.translate(
-    MIDDLE + high * (Math.sin(tilt) + lean.value) + (head.look.hat === "flower" ? 26 * flat : 0),
+    MIDDLE + high * (Math.sin(tilt) + lean.value),
     FLOOR -
       52 * (1 - on) -
       lift * 116 -
@@ -204,8 +186,8 @@ function hold(
   if (!place || grown < 0.01) return;
   const { color, strength } = shades[head.look.theme];
   const size = 176 * place.scale * grown;
-  const x = place.x + (place.x > 300 ? 16 : 146) * head.flat;
-  const y = place.y + (place.floats ? at.y + (name === "balloon" ? 34 : 48) * head.flat : 0);
+  const x = place.x;
+  const y = place.y + (place.floats ? at.y : 0);
   c.save();
   c.globalAlpha = (1 - 0.35 * head.dim) * Math.min(1, grown * 1.5);
   if (!place.floats) {
