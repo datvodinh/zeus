@@ -22,7 +22,7 @@
                     .modifier(SideWidth(on: nav.sideShown))
             } detail: {
                 NavigationStack {
-                    PageAndPane(chat: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
+                    PageAndPane(most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
                 }
                 .steady()
             }
@@ -55,13 +55,12 @@
 
     private struct PageAndPane: View {
         @Environment(Nav.self) private var nav
-        let chat: String?
         let most: Double
 
         var body: some View {
             HStack(spacing: 0) {
-                DeskMain(chat: chat).steady().environment(\.barHost, .column)
-                MacPane(project: chat, most: most)
+                DeskMain().steady().environment(\.barHost, .column)
+                MacPane(most: most)
             }
             .animation(.travel, value: nav.paneShown)
             .animation(.travel, value: nav.paneWide)
@@ -89,7 +88,6 @@
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
         @State private var began: Double?
         @State private var leaves = false
-        let project: String?
         let most: Double
 
         var body: some View {
@@ -97,7 +95,7 @@
             let width = CGFloat(DeskColumns.mac.pane(dragged: nav.paneWide ? wide : base, most: most))
             ZStack {
                 if shown || leaves {
-                    PaneColumn(project: project)
+                    PaneColumn()
                         .environment(\.paneRoom, width - 20)
                         .overlay(alignment: .leading) { edge(Double(width)) }
                         .transition(.move(edge: .trailing))

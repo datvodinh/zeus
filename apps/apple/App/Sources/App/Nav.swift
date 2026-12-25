@@ -1,4 +1,5 @@
 import AppRules
+import ClientKit
 import DesignSystem
 import SwiftUI
 
@@ -282,6 +283,8 @@ extension Nav {
         case .machines: part.rawValue
         }
     }
+
+    func chat(of projects: [Project]) -> String? { Desk.chat(tab: tab, last: lastProject, projects: projects.map(\.id)) }
 
     func turn(_ to: MachinesPart) {
         if !desk { part = to } else if part != to { move { part = to } }

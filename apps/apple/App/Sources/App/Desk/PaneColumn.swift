@@ -1,13 +1,12 @@
-import AppRules
+import ClientKit
 import DesignSystem
 import SwiftUI
 
 struct PaneColumn: View {
     @Environment(Nav.self) private var nav
-    let project: String?
 
     var body: some View {
-        PanePages(project: project)
+        PanePages()
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
             .environment(\.covered, !nav.paneShown)
@@ -18,8 +17,8 @@ struct PaneColumn: View {
 }
 
 private struct PanePages: View {
+    @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
-    let project: String?
     @State private var stands = false
 
     private struct Layer: Identifiable {
@@ -31,7 +30,7 @@ private struct PanePages: View {
     private static let alive = 3
 
     private var layers: [Layer] {
-        let root = nav.tab == .projects ? project.map { [Route.overview($0)] } ?? [] : []
+        let root = nav.chat(of: model.projects).map { [Route.overview($0)] } ?? []
         return (root + nav.current).enumerated().map { Layer(depth: $0, route: $1) }.suffix(Self.alive)
     }
 

@@ -6,7 +6,6 @@ import SwiftUI
 struct DeskMain: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
-    let chat: String?
     @State private var way = Way()
 
     var body: some View {
@@ -16,6 +15,8 @@ struct DeskMain: View {
         }
         .animation(.settle, value: key)
     }
+
+    private var chat: String? { nav.chat(of: model.projects) }
 
     private var at: Int {
         switch nav.tab {
