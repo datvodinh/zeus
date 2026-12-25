@@ -115,11 +115,11 @@ final class DeskTests: AppCase {
             executionTimeAllowance = 300
             landscape()
             let billing = try await broker.project("Billing web")
-            try await broker.coordinator(Scenarios.coordinator)
+            try await broker.coordinator(Scenarios.silent)
             try await uneven(billing, "Billing web")
             try await launch()
             openChat("Billing web")
-            see(said("Billing web, note 24."))
+            see(said("Billing web, note 30."))
             try await climbs(billing, "Billing web")
         }
 
@@ -135,15 +135,22 @@ final class DeskTests: AppCase {
         try XCTSkipUnless(wide)
         landscape()
         let p = try await broker.project("Billing web")
-        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.coordinator(Scenarios.silent)
         let wanted = "Fix the currency rounding first."
         try await broker.chat(p, wanted)
-        for i in 1...24 { try await broker.chat(p, "Note \(i) on the release checklist.") }
+        for i in 1...30 { try await broker.chat(p, "Note \(i) on the release checklist.") }
         try await launch()
         openChat("Billing web")
-        see(said("Noted."))
+        see(said("Note 30"))
         XCTAssertFalse(said(wanted).exists && said(wanted).isHittable, "the chat opens at its end")
 
+        try await finds(wanted, in: p)
+        tap("side-machines")
+        gone(el("composer"))
+        try await finds(wanted, in: p)
+    }
+
+    private func finds(_ wanted: String, in project: String) async throws {
         tap("side-search")
         let field = el("palette-field")
         see(field)
@@ -151,9 +158,7 @@ final class DeskTests: AppCase {
         tap("palette-message")
         gone(el("palette"))
         see(el("composer"))
-        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: said(wanted))
-        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed, "the chat scrolls to the found message")
-        see(el("scroll-to-bottom"))
+        try await stays(at: wanted, in: project)
     }
 
     func testAnotherLongChatOpensAtItsEnd() async throws {
@@ -162,14 +167,14 @@ final class DeskTests: AppCase {
         let names = ["Billing web", "Docs site"]
         for name in names {
             let p = try await broker.project(name)
-            try await broker.coordinator(Scenarios.coordinator)
-            try await uneven(p, name, 20)
+            try await broker.coordinator(Scenarios.silent)
+            try await uneven(p, name)
         }
         try await launch()
         for turn in 1...6 {
             let name = names[turn % 2]
             openChat(name)
-            let last = said("\(name), note 20.")
+            let last = said("\(name), note 30.")
             see(last)
             let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: last)
             XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 5), .completed, "turn \(turn): \(name) opened away from its end")

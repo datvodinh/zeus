@@ -4,12 +4,10 @@ import XCTest
 /// plus. Another agent there only changes the list; a tap on one of its models makes that agent and model the
 /// coordinator's first choice.
 final class ModelCapsuleTests: AppCase {
-    private static let coordinator = #"{"rules":[{"match":["New event"],"steps":[{"sleep_ms":1}]}]}"#
-
     func testTheCoordinatorsAgentAndModelChange() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
-        try await broker.coordinator(Self.coordinator)
+        try await broker.coordinator(Scenarios.silent)
         try await broker.machine("linux-02", harnesses: ["claude-code", "computer-use", "codex"])
         try await launch()
         openChat("Billing web")

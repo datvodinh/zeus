@@ -59,6 +59,29 @@ struct FeedLayingPropertyTests {
         }
     }
 
+    /// A chat that opened at a message from a search could go to its end a moment later. Once you asked for a row far
+    /// from the end, nothing that comes or gets its real height moves the feed, until you go to its end yourself.
+    @Test func aRowYouAskedForStaysOnThePage() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            var left = Double(81 + rng.next(6_000))
+            var near = FeedLaying.stays(near: true, left: left, taken: true)
+            for step in 0..<60 {
+                let at = FeedLaying.restsMs + step * 40
+                let moves = [
+                    FeedLaying.settle(touched: true, revealing: false, sinceOpenMs: at, done: 0),
+                    FeedLaying.strays(near: near, moving: false, still: false, touched: true, left: left),
+                    FeedLaying.rides(near: near, moving: false, still: false, sinceOpenMs: at),
+                    FeedLaying.holds(near: near, moving: false, revealing: false, unfolding: false)
+                ]
+                try #require(!near && !moves.contains(true), "seed \(seed), step \(step): it left the row, \(left) from its end: \(moves)")
+                left = max(81, left + Double(rng.next(900)) - 300)
+                near = FeedLaying.stays(near: near, left: left, taken: false)
+            }
+            try #require(FeedLaying.stays(near: near, left: Double(rng.next(81)), taken: true), "seed \(seed): back at its end it stays there again")
+        }
+    }
+
     @Test func aFeedIsAdriftExactlyWhenNoneOfItShows() throws {
         for seed in 1...UInt64(Self.runs) {
             var rng = SplitMix(seed)

@@ -54,7 +54,7 @@ final class ChatGestureTests: AppCase {
         note.press(forDuration: 0.9)
         see(el("message-reply"))
         see(app.buttons["👍"].firstMatch)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 24, dy: app.frame.height * 0.72)).tap()
         gone(el("message-reply"))
         XCTAssertTrue(el("chat-feed").exists, "the touch that closed the menu left the chat open")
     }
@@ -63,11 +63,11 @@ final class ChatGestureTests: AppCase {
         try XCTSkipIf(wide)
         executionTimeAllowance = 300
         let billing = try await broker.project("Billing web")
-        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.coordinator(Scenarios.silent)
         try await uneven(billing, "Billing web")
         try await launch()
         openChat("Billing web")
-        see(said("Billing web, note 24."), 30)
+        see(said("Billing web, note 30."), 30)
         try await eventually("the app's probe noted how the chat opened", 10) { self.opened() != nil }
         let opened = try XCTUnwrap(opened())
         XCTAssertLessThanOrEqual(opened.late, 100, "for \(opened.late) ms the chat stood up to \(opened.off) points away from its end")

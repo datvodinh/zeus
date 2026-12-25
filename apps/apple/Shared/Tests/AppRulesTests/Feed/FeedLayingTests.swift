@@ -73,6 +73,13 @@ struct FeedLayingTests {
         #expect(FeedLaying.strayMs > 460)
     }
 
+    @Test func aFeedLeavesItsEndOnlyWhenYouTakeItAway() {
+        #expect(FeedLaying.stays(near: true, left: 900, taken: false))
+        #expect(!FeedLaying.stays(near: true, left: 900, taken: true))
+        #expect(!FeedLaying.stays(near: false, left: 900, taken: false))
+        #expect(FeedLaying.stays(near: false, left: 80, taken: true))
+    }
+
     @Test func theArrowWantsMostOfAScreenAndNeverLessThan240() {
         #expect(!FeedLaying.far(left: 438, room: 730))
         #expect(FeedLaying.far(left: 439, room: 730))

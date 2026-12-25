@@ -265,7 +265,8 @@ the keyboard on an iPhone and an iPad. One that fits on the page is moved with t
 one mover all the way (`FeedLaying.glides`). A page that opens with a movement moves as a whole: nothing inside its
 feed is animated for the first 400 ms, so the rows have their places before anything can delay them, and the feed looks
 six times in its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody
-having touched it, goes there by itself after 0.6 s.
+having touched it, goes there by itself after 0.6 s. A chat or a thread that Search or a report opens at a message
+stands at that message, and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
 
 ### Threads, files and schedules
 

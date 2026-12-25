@@ -5,6 +5,7 @@
 - The last message moves up with the keyboard, and a new one slides in. The page stood still behind the keyboard.
 - A long chat opens at its last message. On the iPhone it opened a little above it and jumped there.
 - The button to the newest message takes you there in one smooth move, also from far up.
+- A chat that Search opens at a message stays there. It could go on to its end a moment later.
 - A thread's page is laid out as it was before 1.30, in the new look: how far its plan is beside its name, where it
   stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
 - A project's threads stand in groups with their number: Needs you, Working and Done. Each has a mark in front and two

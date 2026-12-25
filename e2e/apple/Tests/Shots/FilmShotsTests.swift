@@ -188,6 +188,7 @@ final class FilmShotsTests: WorldCase {
     /// Right after it opens, and up to its first message: a stack has only guessed what it has not drawn yet.
     func test7AChatOfManyScreens() async throws {
         let mobile = try await broker.projectList().first { $0["name"] as? String == "Mobile app" }?["id"] as? String ?? ""
+        try await broker.coordinator(Scenarios.silent)
         try await uneven(mobile, "Mobile app")
         try await start()
         try await film("chatFar") {

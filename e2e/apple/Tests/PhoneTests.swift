@@ -398,4 +398,25 @@ final class SearchAndLibraryTests: AppCase {
         again.typeText("zzz")
         see(el("search-empty"))
     }
+
+    func testSearchOpensTheChatAtTheMessage() async throws {
+        try XCTSkipIf(wide)
+        let p = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.silent)
+        let wanted = "Fix the currency rounding first."
+        try await broker.chat(p, wanted)
+        for i in 1...30 { try await broker.chat(p, "Note \(i) on the release checklist.") }
+        try await launch()
+        openChat("Billing web")
+        see(said("Note 30"))
+
+        tab("Search")
+        let field = app.searchFields.firstMatch
+        see(field)
+        field.tap()
+        skipKeyboardIntro()
+        field.typeText("currency")
+        tap("search-message")
+        try await stays(at: wanted, in: p)
+    }
 }

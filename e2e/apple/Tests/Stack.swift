@@ -296,6 +296,9 @@ enum Scenarios {
         ]}
         """#
 
+    /// A coordinator that reads what you write and says nothing, so that your last words stay the end of the chat.
+    static let silent = #"{"rules":[{"match":["New event"],"steps":[{"sleep_ms":1}]}]}"#
+
     /// "seed files": the coordinator writes a plan, a CSV, invoice notes and a conflict copy, then points at two files.
     static let files = #"""
         {"rules":[

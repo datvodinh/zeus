@@ -47,6 +47,12 @@ public enum FeedLaying {
         left <= 80
     }
 
+    /// Whether a feed that belonged at its end still does, `left` away from it. What grows there or gets its real height
+    /// does not change that. Only you take it away: with a finger or a key, or by opening a row or asking for one.
+    public static func stays(near: Bool, left: Double, taken: Bool) -> Bool {
+        Self.near(left: left) || near && !taken
+    }
+
     /// How long a feed rests away from its end before it goes back there by itself: longer than any movement of ours.
     public static let strayMs = 600
 

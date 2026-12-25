@@ -20,6 +20,7 @@ final class FeedStand {
     var left: CGFloat = 0
     private(set) var moving = false
     private let opened = Date()
+    private var led = Date.distantPast
     private var stray: Task<Void, Never>?
     private var followed: (glides: Bool, at: Date)?
     var glide: Glide?
@@ -49,11 +50,23 @@ final class FeedStand {
         if phase == .interacting { touched = true }
     }
 
+    /// The app is about to bring a row on screen that you asked for.
+    func leads() {
+        touched = true
+        led = Date()
+    }
+
+    func ends() {
+        near = true
+        led = .distantPast
+    }
+
     func stands(left: CGFloat, rose: Bool) {
         self.left = left
         let rose = rose && sinceOpenMs >= FeedLaying.settleMs
         if rose { touched = true }
-        if FeedLaying.near(left: left) { near = true } else if moving || unfolding || rose { near = false }
+        let asked = Date().timeIntervalSince(led) * 1000 < Double(FeedLaying.strayMs)
+        near = FeedLaying.stays(near: near, left: left, taken: moving || unfolding || rose || asked)
     }
 
     func returns(_ back: @escaping @MainActor () -> Void) {

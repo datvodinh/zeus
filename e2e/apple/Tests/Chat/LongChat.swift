@@ -2,8 +2,8 @@ import XCTest
 
 /// A chat of many screens. The feed only guesses how high the messages are that it has not drawn yet.
 extension AppCase {
-    /// Notes of one paragraph up to six, each paragraph with words of its own.
-    func uneven(_ project: String, _ name: String, _ count: Int = 24) async throws {
+    /// Notes of one paragraph up to six, each paragraph with words of its own. More than the feed lays out whole.
+    func uneven(_ project: String, _ name: String, _ count: Int = 30) async throws {
         for i in 1...count {
             let words = "the refund export needs the charge id, the credit note and the amount on one line."
             try await broker.chat(project, (0...i % 6).map { "\(name), note \(i).\($0): \(words)" }.joined(separator: "\n\n"))
@@ -36,6 +36,21 @@ extension AppCase {
         for (i, by) in steps.dropLast().enumerated() {
             XCTAssertEqual(by, usual, accuracy: 30, "the page jumped in step \(i + 1): \(went)")
         }
+    }
+
+    /// The chat stands at a message you asked for, and neither its opening nor what comes in takes it on to its end.
+    func stays(at words: String, in project: String) async throws {
+        let message = said(words)
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: message)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed, "the chat did not open at the message")
+        see(el("scroll-to-bottom"))
+        try await Task.sleep(for: .seconds(2))
+        XCTAssertTrue(message.exists && message.isHittable, "the chat went on to its end by itself")
+        let at = message.frame.minY
+        try await broker.chat(project, "One more while you read.")
+        try await Task.sleep(for: .seconds(2))
+        XCTAssertTrue(message.exists && message.isHittable, "a new message took the page to its end")
+        XCTAssertEqual(message.frame.minY, at, accuracy: 2, "a new message moved what you read")
     }
 
     /// One step up, held at its end so that the page does not run on.
