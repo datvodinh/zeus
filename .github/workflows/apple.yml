@@ -394,8 +394,9 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b > /dev/null || true
           run phone "$only" && exit 0
           again
+      # Its own classes are the same in every part, so the last one runs them.
       - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
+        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true' && (github.event.inputs.only != '' || matrix.shard == fromJSON(needs.plan.outputs.count))
         working-directory: apps/apple
         run: |
           set -o pipefail
