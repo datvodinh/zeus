@@ -51,13 +51,15 @@ public nonisolated struct Protocol_V1_RunAssigned: @unchecked Sendable {
   /// Clears the value of `thread`. Subsequent reads from it will return its default value.
   public mutating func clearThread() {_uniqueStorage()._thread = nil}
 
-  /// First user message of the run (goal + context on a move).
+  /// What a run without a journal began with. Not set since v1.99.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var prompt: String {
     get {_storage._prompt}
     set {_uniqueStorage()._prompt = newValue}
   }
 
-  /// Harness session to resume after a move or model change.
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var resumeSession: String {
     get {_storage._resumeSession}
     set {_uniqueStorage()._resumeSession = newValue}
@@ -104,7 +106,7 @@ public nonisolated struct Protocol_V1_RunAssigned: @unchecked Sendable {
     set {_uniqueStorage()._baseBranch = newValue}
   }
 
-  /// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+  /// The run is a stay of this agent (v1.96). Always set since v1.99.
   public var agent: Protocol_V1_AgentStay {
     get {_storage._agent ?? Protocol_V1_AgentStay()}
     set {_uniqueStorage()._agent = newValue}
@@ -295,7 +297,9 @@ public nonisolated struct Protocol_V1_RunAccept: Sendable {
   public init() {}
 }
 
-/// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
+/// RunEvents carried what a run without a journal did. Not sent since v1.99.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_RunEvents: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -312,7 +316,9 @@ public nonisolated struct Protocol_V1_RunEvents: Sendable {
   public init() {}
 }
 
-/// RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
+/// RunEventsAck answered RunEvents.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_RunEventsAck: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -400,8 +406,12 @@ public nonisolated struct Protocol_V1_RunFinish: Sendable {
   /// finished | failed
   public var state: String = String()
 
+  /// Not set since v1.99.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var summary: String = String()
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var outputs: [Protocol_V1_Output] = []
 
   public var nativeSession: String = String()
@@ -416,7 +426,8 @@ public nonisolated struct Protocol_V1_RunFinish: Sendable {
   public init() {}
 }
 
-/// RunInput delivers your message (or the coordinator's) to a running thread.
+/// RunInput brings a run's agent everything that waits for it, in order. It is sent again until a line shows each item as
+/// received.
 public nonisolated struct Protocol_V1_RunInput: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -424,16 +435,17 @@ public nonisolated struct Protocol_V1_RunInput: Sendable {
 
   public var run: String = String()
 
+  /// One message, for a run without a journal. Not set since v1.99.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var text: String = String()
 
-  /// human | coordinator | peer
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var trust: String = String()
 
-  /// Stop the current turn first, then continue with this message.
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var steer: Bool = false
 
-  /// To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
-  /// again until a line shows each as received.
   public var items: [Protocol_V1_AgentItem] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -456,7 +468,9 @@ public nonisolated struct Protocol_V1_RunCancel: Sendable {
   public init() {}
 }
 
-/// RunSetModel applies at the next turn boundary.
+/// RunSetModel gave a run without a journal another model. Not sent since v1.99: that is an AgentItem.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_RunSetModel: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -483,8 +497,8 @@ public nonisolated struct Protocol_V1_AgentToolCall: Sendable {
 
   public var argsJson: String = String()
 
-  /// Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
-  /// what came of it and not carried out again.
+  /// The call's id and the line of the journal that shows it. A call sent again is answered with what came of it and not
+  /// carried out again. Empty for what the daemon itself reads.
   public var call: String = String()
 
   public var line: UInt64 = 0

@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -154,61 +153,91 @@ func TestDaemonSelfUpdate(t *testing.T) {
 	expectLog("not retried", `msg="update skipped: this version failed here before" version=1.3.0`)
 }
 
-const workerHoldsAnUpdate = `{"rules":[{"match":["start: command"],"steps":[
- {"tool":"Bash","input":{"command":"echo began >> ran.txt; while [ ! -e ../go ]; do sleep 0.1; done; echo ended >> ran.txt","description":"Run it"}},
- {"text":"It ran."}]}]}`
-
-// A run of today's core ends with its daemon, so an update waits until there is none.
-func TestAnUpdateWaitsForARun(t *testing.T) {
-	rel, key := stack.Bin(t, "release"), filepath.Join(t.TempDir(), "release.key")
-	pub := runOut(t, rel, "keygen", "-out", key)
-	installed, dl := t.TempDir(), t.TempDir()
-	self := stack.DaemonAt(t, "1.0.0", installed, "daemon")
-	t.Cleanup(func() { _ = exec.Command("pkill", "-f", installed).Run() })
-	offer := func(version string) {
-		stack.DaemonAt(t, version, dl, "daemon-"+runtime.GOOS+"-"+runtime.GOARCH)
-		runOut(t, rel, "sign", "-key", key, "-version", version, dl)
+// The computer that has a project keeps its records in a database of its own, and only a version that has connected opens
+// that. One that has not is given up, and the last one goes on with the records as it knows them.
+func TestAnUpdateOfTheProjectsComputer(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("the release that does not connect is a shell script, and Postgres does not run as root")
 	}
-	offer("1.0.0")
+	rel, key, dl := stack.Bin(t, "release"), filepath.Join(t.TempDir(), "release.key"), t.TempDir()
+	pub := runOut(t, rel, "keygen", "-out", key)
+	name := "daemon-" + runtime.GOOS + "-" + runtime.GOARCH
+	stack.DaemonAt(t, "1.0.0", dl, name)
+	runOut(t, rel, "sign", "-key", key, "-version", "1.0.0", dl)
+	self, older := stack.OlderDaemon(t)
+	t.Cleanup(func() { _ = exec.Command("pkill", "-f", filepath.Dir(self)).Run() })
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl, "-release-key", pub}})
 	br, app := b.Owner()
-	b.StartCoordinator(kit.CoordStart)
-	p := kit.NewProject(t, app, "Update")
-	m := b.Pair(app, stack.MachineOpts{
-		Name: "box", Role: "code", Daemon: self, Args: []string{"-release-key", pub}, Idle: 2 * time.Second,
-		Scenario: workerHoldsAnUpdate, ExtraEnv: []string{"AGENT_CORE=0"},
+	app.Subscribe("fleet")
+	host := b.Pair(app, stack.MachineOpts{
+		Name: "host", Role: "code", OwnRecords: true, Daemon: self, Args: []string{"-release-key", pub, "-update-health", "10s"},
+		Scenario: `{"rules":[{"match":["chat.message"],"steps":[{"text":"Here you go."}]}]}`,
 	})
-	version := func(a *stack.App) string {
-		for _, mc := range a.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
-			if mc.Name == "box" && mc.Online {
-				return mc.Version
-			}
-		}
-		return ""
-	}
-	th := kit.StartThread(t, app, p.Id, "start: command")
-	ran := func() string {
-		out, _ := os.ReadFile(filepath.Join(m.State, "work", th.Id, "ran.txt"))
-		return string(out)
-	}
-	stack.Eventually(t, 30*time.Second, "the command runs", func() bool { return ran() == "began\n" })
+	t.Cleanup(func() { stopPostgres(host.State) })
+	line := host.Behind(b)
+	id := machineNamed(t, app, "host")
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", CoordinatorMachine: id}}).GetProject().GetProject()
 
-	offer("1.1.0")
-	b.Restart()
-	app = br.Open()
-	stack.Eventually(t, 60*time.Second, "the new version is here", func() bool {
-		_, err := os.Stat(self + ".new")
-		return err == nil && version(app) != ""
-	})
-	time.Sleep(2 * time.Second)
-	if v := version(app); v != "1.0.0" || ran() != "began\n" {
-		t.Fatalf("in the middle of the command it is on %q, and the command wrote %q", v, ran())
+	asked := 0
+	// goesOn is that the project is there on a version of its computer, with everything said so far.
+	goesOn := func(version string, schema int64) {
+		t.Helper()
+		stack.Eventually(t, 60*time.Second, "the computer on "+version, func() bool {
+			for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+				if mc.Id == id {
+					return mc.Online && mc.Version == version
+				}
+			}
+			return false
+		})
+		if rec := records(t, app, pr.Id); rec.Schema != schema {
+			t.Fatalf("on %s the records are on schema %d, not %d", version, rec.Schema, schema)
+		}
+		app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "And now?"}})
+		asked++
+		app.Subscribe("chat:" + pr.Id)
+		stack.Eventually(t, 60*time.Second, "an answer", func() bool {
+			said := 0
+			for _, text := range app.Text("chat:" + pr.Id) {
+				if text == "Here you go." {
+					said++
+				}
+			}
+			return said == asked
+		})
 	}
-	if err := os.WriteFile(filepath.Join(m.State, "work", "go"), nil, 0o600); err != nil {
+	offer := func(version string) {
+		t.Helper()
+		runOut(t, rel, "sign", "-key", key, "-version", version, dl)
+		b.Restart()
+		app = br.Open()
+	}
+	goesOn("1.0.0", older)
+
+	at := t.TempDir()
+	script := fmt.Sprintf("#!/bin/sh\n: >%[1]s/begun\nwhile [ ! -e %[1]s/go ]; do sleep 0.05; done\nexec %[2]s \"$@\"\n", at, stack.DaemonAt(t, "1.1.0", filepath.Dir(self), "next"))
+	if err := os.WriteFile(filepath.Join(dl, name), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	stack.Eventually(t, 60*time.Second, "box on 1.1.0", func() bool { return version(app) == "1.1.0" })
-	if ran() != "began\nended\n" {
-		t.Errorf("the command wrote %q", ran())
+	offer("1.1.0")
+	stack.Eventually(t, 60*time.Second, "the new version starts", func() bool { _, err := os.Stat(filepath.Join(at, "begun")); return err == nil })
+	line.Shut()
+	if err := os.WriteFile(filepath.Join(at, "go"), nil, 0o600); err != nil {
+		t.Fatal(err)
 	}
+	stack.Eventually(t, 60*time.Second, "given up", func() bool { return strings.Contains(host.Proc.Output(), "update rolled back") })
+	line.Open()
+	goesOn("1.0.0", older)
+
+	if err := os.Remove(filepath.Join(dl, name)); err != nil { // go build writes over no script
+		t.Fatal(err)
+	}
+	stack.DaemonAt(t, "1.2.0", dl, name)
+	offer("1.2.0")
+	versions := stack.RecordsVersions(t)
+	goesOn("1.2.0", versions[len(versions)-1])
+	if err := host.Proc.Wait(30 * time.Second); err != nil {
+		t.Fatalf("the last version did not exit cleanly: %v", err)
+	}
+	goesOn("1.2.0", versions[len(versions)-1])
 }

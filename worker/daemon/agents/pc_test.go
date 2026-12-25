@@ -126,7 +126,7 @@ func (c *pc) boot() {
 	d.link = link.New(y.v.url+"/of/"+d.id, func() (*tls.Config, error) { return nil, nil })
 	log := slog.New(slog.NewTextHandler(logged{y, d}, &slog.HandlerOptions{Level: slog.LevelError}))
 	const beat = 2 * time.Millisecond
-	co := coordinator.New(coordinator.Config{Home: filepath.Join(c.dir, "coordinator"), Self: "/opt/daemon"}, log, d.link)
+	co := coordinator.New(coordinator.Config{Home: filepath.Join(c.dir, "coordinator")}, log, d.link)
 	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon", Beat: beat, Coordinator: co}, log,
 		logins.New(c.dir, nil, log, d.link), desktops.New(desktops.Config{}, log, d.link), d.link)
 	d.s = New(Config{

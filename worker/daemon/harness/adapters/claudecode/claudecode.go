@@ -31,7 +31,7 @@ func (Adapter) Name() string { return "claude-code" }
 func (Adapter) Binary() string { return "claude" }
 
 // Start launches the session and sends the prompt, if there is one.
-func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
+func (a Adapter) Start(_ context.Context, s harness.Spec) (harness.Process, error) {
 	bin := s.Binary
 	if bin == "" {
 		bin = a.Binary()
@@ -109,12 +109,6 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	p := &proc{cmd: cmd, stdin: stdin, items: make(chan harness.Item, 256), dir: dir, stderr: &stderr, done: make(chan struct{})}
 	p.m = newMapper(p.emit)
 	go p.read(stdout)
-	if s.Prompt != "" {
-		if err := p.Send(ctx, s.Prompt); err != nil {
-			p.Kill()
-			return nil, err
-		}
-	}
 	return p, nil
 }
 

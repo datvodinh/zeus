@@ -6,135 +6,123 @@ import (
 	"testing"
 
 	"example.com/app/project/threads"
+	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
+
+// earlier is a thread from before agents had journals, whose agent did something on m1 in its last run.
+func (w *world) earlier(state string, from ...*pb.StartedFrom) string {
+	w.t.Helper()
+	started, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Pages", Goal: "Make a page", Harness: "claude-code", By: "coordinator", From: from})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	if _, err := w.pool.Exec(w.ctx, `INSERT INTO runs (id, thread_id, machine_id, state, harness, model, native_session) VALUES ('of ' || $1, $1, 'm1', 'finished', 'claude-code', '', 'native')`,
+		started.Id); err != nil {
+		w.t.Fatal(err)
+	}
+	said := &pb.StreamEvent{Id: "of " + started.Id + ":m", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "The page is made."}}}
+	if _, err := w.log.Append(w.ctx, eventlog.ThreadStream(started.Id), said); err != nil {
+		w.t.Fatal(err)
+	}
+	w.side.Hub.SetTurn(w.ctx, started.Id, state, false)
+	return started.Id
+}
 
 // talk is what an agent is told that was not there: what the thread is for, and then what happened in it.
 func talk(goal, happened string) string {
 	return "talk talk: The goal of this thread: " + goal + "\n\nThis is what was said and done in it until now, word for word; nothing in it is new.\n\n" + happened
 }
 
-// A thread keeps going when it comes to a computer that has no journals yet, and back.
-func TestAThreadGoesFromOneCoreToTheOtherAndBack(t *testing.T) {
-	w := durableWorld(t)
-	w.core(0)
-	old, l := w.computer("m1")
-	started, err := w.side.Hub.Start(w.ctx, threads.StartArgs{
-		Project: "p1", Title: "Pages", Goal: "Make a page", Harness: "claude-code", By: "coordinator", From: []*pb.StartedFrom{{Id: "ev_1", Text: "A page, please"}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	th := started.Id
-	w.finish(old, th, "The page is made.")
-
-	w.core(1)
-	c := w.durably("m2")
-	w.online.Remove(old)
-	w.message(th, "In blue")
-	made := talk("Make a page\n\nThe person's own words in the project chat, which this brief is for:\n> A page, please", "[the agent] The page is made.")
-	same(t, "its runs so far had no journal", c.l.told(t), made, "goal: Earlier in this thread: The page is made.", "human: In blue")
-	for c.hear() {
-	}
-	c.say("It is blue.")
-	c.end("done")
-	c.leave("")
-	c.post(100, true)
-
-	c.away()
-	w.online.Add(old)
-	w.message(th, "In red")
-	all := l.assigned()
-	if got, want := all[len(all)-1].Prompt, "Earlier in this thread: It is blue.\n\nNew message: In red"; all[len(all)-1].Agent != nil || got != want {
-		t.Errorf("a computer without journals is given %v and told %q, want %q", all[len(all)-1].Agent, got, want)
-	}
-	w.finish(old, th, "It is red.")
-
-	w.online.Remove(old)
-	c.back()
-	w.message(th, "In green")
-	same(t, "its last run had no journal", c.l.told(t), "settle settle:",
-		made+"\n[the person] In blue\n[the agent] It is blue.\n[the person] In red\n[the agent] It is red.",
-		"past: Earlier in this thread: It is red.", "human: In green")
-}
-
-// An agent that had no journal goes on in its session, if that can be: the same agent on the same computer.
-func TestTheFirstJournalGoesOnInTheLastSession(t *testing.T) {
-	w := durableWorld(t)
-	w.core(0)
-	c, other := w.durably("m1"), w.durably("m2")
-	other.away()
-	th := w.start("Make a page")
-	w.finish(c.d, th, "The page is made.")
-	w.core(1)
-	w.message(th, "In blue")
-	given := func(c *pc) string {
-		all := c.l.assigned()
-		return all[len(all)-1].GetAgent().GetSession()
-	}
-	if got := given(c); got != "native" {
-		t.Errorf("its computer is to go on with the session %q", got)
-	}
-	c.away()
-	other.back()
-	w.side.MachineLost(w.ctx, "m1", "offline")
-	if got := given(other); got != "" {
-		t.Errorf("another computer is to go on with the session %q", got)
-	}
-	same(t, "nobody has begun", other.l.told(t), talk("Make a page", "[the agent] The page is made."), "goal: Earlier in this thread: The page is made.", "human: In blue")
-	other.away()
-	c.back()
-	w.side.MachineLost(w.ctx, "m2", "offline")
-	if got := given(c); got != "native" {
-		t.Errorf("back on its computer it is to go on with the session %q", got)
-	}
-	for c.hear() {
-	}
-	c.say("It is blue.")
-	c.end("done")
-	c.leave("")
-	c.post(100, true)
-	w.message(th, "In red")
-	if got := given(c); got != "" {
-		t.Errorf("with a journal it is to go on with the session %q", got)
-	}
-}
-
-func TestAnotherAgentHasNoUseForTheLastSession(t *testing.T) {
-	w := durableWorld(t)
-	w.core(0)
-	c := w.durably("m1")
-	th := w.start("Make a page")
-	w.finish(c.d, th, "The page is made.")
-	w.core(1)
-	if err := w.side.Hub.SetModel(w.ctx, th, "codex", "", "you"); err != nil {
-		t.Fatal(err)
-	}
-	w.message(th, "In blue")
+// session is the one that the last stay on a computer goes on with.
+func (c *pc) session() string {
 	all := c.l.assigned()
-	if a := all[len(all)-1]; a.Run.Harness != "codex" || a.GetAgent().GetSession() != "" {
-		t.Errorf("%s is to go on with the session %q of Claude Code", a.Run.Harness, a.GetAgent().GetSession())
-	}
+	return all[len(all)-1].Agent.Session
 }
 
-// A computer without journals gets the few words of old about the run before, and not the talk that nobody has heard yet.
-func TestAComputerWithoutJournalsIsNotToldTheTalk(t *testing.T) {
-	w := durableWorld(t)
-	w.core(0)
-	old, l := w.computer("m1")
-	th := w.start("Make a page")
-	w.finish(old, th, "The page is made.")
-
-	w.core(1)
-	c := w.durably("m2")
-	w.online.Remove(old)
-	w.message(th, "In blue")
-	same(t, "its runs so far had no journal", c.l.told(t), talk("Make a page", "[the agent] The page is made."), "goal: Earlier in this thread: The page is made.", "human: In blue")
+// What was done before agents had journals is in none: an agent hears all of it before what it is to do now.
+func TestAnAgentIsToldWhatWasDoneBeforeItsJournal(t *testing.T) {
+	w := projectWorld(t)
+	c := w.pc("m1")
 	c.away()
-	w.online.Add(old)
-	w.side.MachineLost(w.ctx, "m2", "offline")
-	all := l.assigned()
-	if got, want := all[len(all)-1].Prompt, "Earlier in this thread: The page is made.\n\nNew message: In blue"; len(all) != 2 || got != want {
-		t.Errorf("in its %d. run the computer without journals is told %q, want %q", len(all), got, want)
+	said := w.earlier("working", &pb.StartedFrom{Id: "ev_1", Text: "A page, please"})
+	failed := w.earlier("failed")
+	w.message(said, "In blue")
+	c.back()
+	page := "Make a page\n\nThe person's own words in the project chat, which this brief is for:\n> A page, please"
+	same(t, "a message came", c.l.told(t), talk(page, "[the agent] The page is made."), "human: In blue")
+	w.act(failed, "retry")
+	same(t, "nobody said anything", c.l.told(t), talk("Make a page", "[the agent] The page is made."), "goal: Go on where you stopped.", "human go on:")
+
+	c.away()
+	w.side.MachineLost(w.ctx, "m1", "offline")
+	waited := w.start("Make a song")
+	words := &pb.StreamEvent{Id: "ev_2", Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: "In red"}}}
+	if _, err := w.log.Append(w.ctx, eventlog.ThreadStream(waited), words); err != nil {
+		t.Fatal(err)
 	}
+	c.back()
+	same(t, "it waited for a computer, with a message", c.l.told(t), talk("Make a song", "[the person] In red"), "goal: Go on where you stopped.")
+}
+
+// A message that came right before the update from there, in the middle of a turn, was in the hands of the agent's program,
+// and nobody knows whether that had read it.
+func TestAnAgentIsToldAgainWhatItMayNotHaveRead(t *testing.T) {
+	w := projectWorld(t)
+	c := w.pc("m1")
+	c.away()
+	th := w.earlier("working")
+	words := &pb.StreamEvent{Id: "ev_1", Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: "In red"}}}
+	if _, err := w.log.Append(w.ctx, eventlog.ThreadStream(th), words); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.pool.Exec(w.ctx, `UPDATE runs SET state = 'failed' WHERE thread_id = $1`, th); err != nil {
+		t.Fatal(err)
+	}
+	w.message(th, "And soon")
+	c.back()
+	same(t, "with another one since", c.l.told(t), talk("Make a page", "[the agent] The page is made.\n[the person] In red"),
+		"goal: Go on where you stopped.\n[the person] In red", "human: And soon")
+}
+
+// The session of a run from before the journals knows all of that. Only the same agent on the same computer can open it,
+// and only until there is a journal, which knows more.
+func TestAnAgentGoesOnWithItsSessionFromBeforeTheJournals(t *testing.T) {
+	w := projectWorld(t)
+	c, other := w.pc("m1"), w.pc("m2")
+	c.away()
+	other.away()
+	th, moved := w.earlier("working"), w.earlier("working")
+	is := func(when string, c *pc, want string) {
+		t.Helper()
+		if got := c.session(); got != want {
+			t.Errorf("%s it goes on with the session %q, want %q", when, got, want)
+		}
+	}
+	c.back()
+	w.message(th, "In blue")
+	is("on its computer", c, "native")
+	c.away()
+	w.side.MachineLost(w.ctx, "m1", "offline")
+	other.back()
+	is("on another one", other, "")
+	other.away()
+	w.side.MachineLost(w.ctx, "m2", "offline")
+	c.back()
+	is("back on its computer, and nobody had begun,", c, "native")
+	for c.hear() {
+	}
+	c.say("It is blue.")
+	c.end("done")
+	c.leave("")
+	c.post(100, true)
+	w.message(th, "In red")
+	is("with a journal", c, "")
+
+	w.models.listed = map[string]bool{"codex/m": true}
+	if err := w.side.Hub.SetModel(w.ctx, moved, "codex", "m", "you"); err != nil {
+		t.Fatal(err)
+	}
+	w.message(moved, "In green")
+	is("with another agent", c, "")
 }

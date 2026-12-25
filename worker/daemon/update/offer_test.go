@@ -2,7 +2,6 @@ package update
 
 import (
 	"bytes"
-	"context"
 	"crypto/ed25519"
 	"encoding/base64"
 	"net/http"
@@ -158,35 +157,5 @@ func TestASecondOfferWhileOneIsTakenIsIgnoredUntilReset(t *testing.T) {
 	f.u.Offer(ctx(t), offer)
 	if !f.taken() || f.dl.hits.Load() != 2 {
 		t.Fatal("an offer after Reset was not taken")
-	}
-}
-
-func TestOfferWaitsForWhatWouldEndWithThisDaemonAndGivesUpWhenItStops(t *testing.T) {
-	t.Parallel()
-	f := newFixture(t, newBinary)
-	c, cancel := context.WithCancel(ctx(t))
-	asked := make(chan struct{}, 1)
-	f.u.held = func() int {
-		select {
-		case asked <- struct{}{}:
-		default:
-		}
-		return 1
-	}
-	done := make(chan struct{})
-	go func() { f.u.Offer(c, f.offer(t, "1.3.0", goodFiles())); close(done) }()
-	<-asked
-	if f.taken() {
-		t.Fatal("a release was handed over while something is held")
-	}
-	cancel()
-	<-done
-	if f.taken() || fileExists(f.self+".new") {
-		t.Fatal("the download was kept after the daemon stopped")
-	}
-	f.u.held = func() int { return 0 }
-	f.u.Offer(ctx(t), f.offer(t, "1.3.0", goodFiles()))
-	if !f.taken() {
-		t.Fatal("the next offer was not taken")
 	}
 }

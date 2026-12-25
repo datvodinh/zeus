@@ -116,14 +116,3 @@ func TestQuotedIsTheQuoteAsTheAgentReadsIt(t *testing.T) {
 		})
 	}
 }
-
-func TestHeldPromptListsHeldMessagesInOrder(t *testing.T) {
-	t.Parallel()
-	if got := heldPrompt(nil); got != "" {
-		t.Fatalf("heldPrompt(nil) = %q", got)
-	}
-	got := heldPrompt([]input{{text: "first"}, {text: "second"}})
-	if want := "\n\nNew message: first\n\nNew message: second"; got != want {
-		t.Fatalf("heldPrompt = %q, want %q", got, want)
-	}
-}

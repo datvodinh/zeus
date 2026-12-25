@@ -9,22 +9,8 @@ WHERE w.state = 'queued'
 GROUP BY w.project_id
 ORDER BY min(w.created_at);
 
--- name: ClaimWakeOf :one
--- One running wake per project: take the project's next queued wake while nothing of it runs. A person's words come
--- before any news, and then the oldest.
-UPDATE wakes SET state = 'running', started_at = now(), attempts = attempts + 1
-WHERE id = (
-  SELECT w.id FROM wakes w
-  WHERE w.project_id = $1 AND w.state = 'queued'
-    AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
-  ORDER BY w.kind IN ('chat.message', 'decision.answered', 'message.edited', 'message.deleted') DESC, w.created_at
-  LIMIT 1
-  FOR UPDATE SKIP LOCKED
-)
-RETURNING *;
-
 -- name: NextWakeOf :one
--- The one that ClaimWakeOf would take.
+-- A project's next wake, while none of it runs. A person's words come before any news, and then the oldest.
 SELECT w.* FROM wakes w
 WHERE w.project_id = $1 AND w.state = 'queued'
   AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
@@ -40,20 +26,6 @@ UPDATE wakes SET attempts = attempts + 1 WHERE id = $1;
 
 -- name: FinishWake :exec
 UPDATE wakes SET state = $2, done_at = now() WHERE id = $1;
-
--- name: RequeueWake :exec
-UPDATE wakes SET state = 'queued' WHERE id = $1 AND state = 'running';
-
--- name: RunningWakes :many
-SELECT id FROM wakes WHERE state = 'running' AND id <> ALL(sqlc.arg(held)::text[]);
-
--- name: RequeueRunningWakes :exec
--- But those that go on by themselves.
-UPDATE wakes SET state = 'queued' WHERE state = 'running' AND id <> ALL(sqlc.arg(held)::text[]);
-
--- name: HeldWakes :many
--- The wakes of coordinators with a journal: those go on with them, whatever stops in between.
-SELECT wake FROM coordinator_agents WHERE wake <> '';
 
 -- name: GetCoordinatorAgent :one
 SELECT * FROM coordinator_agents WHERE project_id = $1;
@@ -87,11 +59,6 @@ UPDATE coordinator_agents SET since = $2, reads = 0 WHERE project_id = $1;
 
 -- name: SetCoordinatorSession :exec
 UPDATE coordinator_agents SET session = $3 WHERE project_id = $1 AND stay = $2;
-
--- name: ForgetCoordinator :exec
--- The project's coordinator is in no journal any more.
-WITH gone AS (DELETE FROM coordinator_agents c WHERE c.project_id = $1 RETURNING c.agent)
-DELETE FROM agent_journals j USING gone WHERE j.agent = gone.agent;
 
 -- name: CountCoordinatorRead :one
 -- No row when it looked at as many things as it may for this wake.

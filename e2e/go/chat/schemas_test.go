@@ -21,9 +21,6 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// ofItsTime: its agents are on the core that there was.
-var ofItsTime = []string{"AGENT_CORE=0"}
-
 // copySchema is the schema of the copy a computer keeps of a project, 0 when it keeps none.
 func copySchema(m *stack.Machine, project string) int64 {
 	marks := map[string]tunnel.CopyBegin{}
@@ -48,7 +45,7 @@ func TestTheStandbyTakesOverAcrossASchemaChange(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-standby-every=1s", "-standby-after=3s"}})
 	owner, app := b.Owner()
 	app.Subscribe("projects", "fleet")
-	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin, ExtraEnv: ofItsTime})
+	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin})
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
 
@@ -97,7 +94,7 @@ func TestAnOlderBackupIsRestored(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})
 	owner, app := b.Owner()
 	app.Subscribe("projects", "fleet")
-	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin, ExtraEnv: ofItsTime})
+	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin})
 	b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()

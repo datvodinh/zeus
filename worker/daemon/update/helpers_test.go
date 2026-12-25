@@ -94,7 +94,6 @@ type fixture struct {
 	self string
 	priv ed25519.PrivateKey
 	dl   *downloads
-	held atomic.Int32
 }
 
 func newFixture(t *testing.T, binary []byte) *fixture {
@@ -113,7 +112,7 @@ func newFixture(t *testing.T, binary []byte) *fixture {
 	}
 	l := link.New(f.dl.srv.URL, func() (*tls.Config, error) { return nil, nil })
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	f.u = New(f.dir, f.self, 30*time.Second, log, l, func() int { return int(f.held.Load()) })
+	f.u = New(f.dir, f.self, 30*time.Second, log, l)
 	return f
 }
 

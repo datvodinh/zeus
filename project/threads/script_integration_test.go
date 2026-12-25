@@ -19,16 +19,14 @@ func (w *world) script(command string) string {
 	return th.Id
 }
 
-// began is the last stay on a computer, once its program has said something. That was given all there is to do, also when
-// the one before it was in the middle of something.
-func (c *pc) began() *pb.RunAssigned {
+// began has the program of the last stay on a computer say something. That was given all there is to do, also when the one
+// before it was in the middle of something.
+func (c *pc) began() {
 	for c.hear() {
 	}
 	c.write(&pb.AgentLine{Body: []byte("turn")})
 	c.say("Working on it.")
 	c.post(100, true)
-	all := c.l.assigned()
-	return all[len(all)-1]
 }
 
 // over ends the last turn of a stay, and then the stay.
@@ -42,14 +40,12 @@ func (c *pc) over(how string) {
 // A script is its command once more in each run, and nothing that anybody says to it. Its run is the whole thread, and
 // the coordinator does not hear of it.
 func TestAScriptHasItsCommandAndNothingElse(t *testing.T) {
-	w := durableWorld(t)
-	c, other := w.durably("m1"), w.durably("m2")
+	w := projectWorld(t)
+	c, other := w.pc("m1"), w.pc("m2")
 	other.away()
 	th := w.script("make backup")
 	same(t, "it starts", c.l.told(t), "run: make backup")
-	if a := c.began(); a.Prompt != "" {
-		t.Errorf("it is also told %q", a.Prompt)
-	}
+	c.began()
 	was := len(c.l.events())
 	w.message(th, "rm -rf /")
 	if now, mail := len(c.l.events()), w.count(`SELECT count(*) FROM agent_mail`); now != was || mail > 0 {
@@ -101,8 +97,8 @@ func TestAScriptThatComesToNothing(t *testing.T) {
 			c.post(100, true)
 		}, ""},
 	} {
-		w := durableWorld(t)
-		c := w.durably("m1")
+		w := projectWorld(t)
+		c := w.pc("m1")
 		th := w.script("make backup")
 		ends.how(w, c, th)
 		c.beat()

@@ -7,18 +7,20 @@ import (
 	"strings"
 	"testing"
 
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func call(tool, args string) *pb.CoordToolCall {
-	return &pb.CoordToolCall{Wake: "wk_1", Project: "p1", Tool: tool, ArgsJson: args}
+// use has the coordinator of p1 call one of its tools, in a turn on some news.
+func use(s *Coordinator, tool, args string) (string, error) {
+	return s.coordTool(context.Background(), &store.Wake{ID: "wk_1", ProjectID: "p1"}, tool, args)
 }
 
 func TestCoordToolRefusesArgumentsThatAreNotJSON(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
 	for _, args := range []string{"{", `{"text":`, `{"text":"a"`, "not json", `{"a":1}{`, "\x00\xff", strings.Repeat("[", 100000)} {
-		out, err := s.coordTool(context.Background(), nil, call("post_message", args))
+		out, err := use(s, "post_message", args)
 		if codeOf(err) != "bad_request" || out != "" {
 			t.Errorf("args %.20q: got %q, %v; want bad_request", args, out, err)
 		}
@@ -30,7 +32,7 @@ func TestCoordToolTakesArgumentsOfTheWrongShapeAsMissing(t *testing.T) {
 	h := &fakeHost{}
 	s := unitCoordinator(h)
 	for _, args := range []string{"", "{}", "null", `{"text":7}`, `{"text":["a"]}`, `{"text":{"a":1}}`, `{"text":null}`, `{"text":"  "}`} {
-		out, err := s.coordTool(context.Background(), nil, call("post_message", args))
+		out, err := use(s, "post_message", args)
 		if codeOf(err) != "bad_request" || !strings.Contains(err.Error(), "text is empty") || out != "" {
 			t.Errorf("args %q: got %q, %v; want the empty text refusal", args, out, err)
 		}
@@ -44,7 +46,7 @@ func TestCoordToolRefusesAnUnknownTool(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
 	for _, tool := range []string{"", "nonsense", "POST_MESSAGE", "sessions_send", "files_"} {
-		out, err := s.coordTool(context.Background(), nil, call(tool, "{}"))
+		out, err := use(s, tool, "{}")
 		if codeOf(err) != "not_found" || out != "" {
 			t.Errorf("tool %q: got %q, %v; want not_found", tool, out, err)
 		}
@@ -55,7 +57,7 @@ func TestCoordToolPostsNoMessageWithAnArtifactTheProjectDoesNotHave(t *testing.T
 	t.Parallel()
 	h := &fakeHost{}
 	s := unitCoordinator(h)
-	out, err := s.coordTool(context.Background(), nil, call("post_message", `{"text":"The plan is up","artifacts":["q4-plan"]}`))
+	out, err := use(s, "post_message", `{"text":"The plan is up","artifacts":["q4-plan"]}`)
 	if codeOf(err) != "not_found" || !strings.Contains(err.Error(), "q4-plan") || out != "" {
 		t.Fatalf("got %q, %v; want not_found naming the artifact", out, err)
 	}
@@ -69,7 +71,7 @@ func TestCoordToolPassesOnAHostError(t *testing.T) {
 	boom := errors.New("control side is away")
 	s := unitCoordinator(&fakeHost{listErr: boom, projectsErr: boom})
 	for _, tool := range []string{"usage", "list_projects"} {
-		if out, err := s.coordTool(context.Background(), nil, call(tool, "")); !errors.Is(err, boom) || out != "" {
+		if out, err := use(s, tool, ""); !errors.Is(err, boom) || out != "" {
 			t.Errorf("%s: got %q, %v; want %v", tool, out, err, boom)
 		}
 	}
@@ -82,7 +84,7 @@ func TestCoordToolConnectionsNeverCarryValues(t *testing.T) {
 		{Name: "flags", Keys: []*pb.CredentialKey{{Key: "FLAG_A"}, {Key: "FLAG_B"}}},
 		{Name: "bare"},
 	}}
-	out, err := unitCoordinator(h).coordTool(context.Background(), nil, call("connections", ""))
+	out, err := use(unitCoordinator(h), "connections", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +127,7 @@ func TestCoordToolRefusesAThreadThatDoesNotExist(t *testing.T) {
 	h := &fakeHost{}
 	s := unitCoordinator(h)
 	for _, tool := range ThreadTools {
-		out, err := s.coordTool(context.Background(), nil, call(tool, `{"thread":"nowhere","text":"hi","since":"x"}`))
+		out, err := use(s, tool, `{"thread":"nowhere","text":"hi","since":"x"}`)
 		if codeOf(err) != "not_found" || out != "" {
 			t.Errorf("%s: got %q, %v; want not_found", tool, out, err)
 		}
@@ -147,7 +149,7 @@ func TestCoordToolRequestDecisionRefusesQuestionsItCannotRead(t *testing.T) {
 		"no text":        `{"questions":[{"options":["a","b"]}]}`,
 		"one option":     `{"question":"which?","options":["a"]}`,
 	} {
-		out, err := s.coordTool(context.Background(), nil, call("request_decision", args))
+		out, err := use(s, "request_decision", args)
 		if codeOf(err) != "bad_request" || out != "" {
 			t.Errorf("%s: got %q, %v; want bad_request", name, out, err)
 		}
@@ -157,7 +159,7 @@ func TestCoordToolRequestDecisionRefusesQuestionsItCannotRead(t *testing.T) {
 func TestCoordToolReactNeedsAMessage(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
-	out, err := s.coordTool(context.Background(), nil, call("react", `{"message":"m1","emoji":"nope"}`))
+	out, err := use(s, "react", `{"message":"m1","emoji":"nope"}`)
 	if codeOf(err) != "bad_request" || out != "" {
 		t.Fatalf("got %q, %v; want bad_request for the emoji", out, err)
 	}

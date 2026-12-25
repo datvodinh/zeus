@@ -56,10 +56,10 @@ func stories(t *testing.T, more func(*story, map[string]func() func()) map[strin
 
 // storyWorld has two computers. What it returns begins a story there, with a thread that has just been started.
 func storyWorld(t *testing.T) func(rt *rapid.T) *story {
-	w := durableWorld(t)
-	w.inBetween(side.Config{Core: 1})
+	w := projectWorld(t)
+	w.inBetween(side.Config{})
 	w.models.listed = map[string]bool{"claude-code/m": true, "claude-code/n": true, "codex/m": true, "codex/n": true}
-	cs := []*pc{w.durably("m1"), w.durably("m2")}
+	cs := []*pc{w.pc("m1"), w.pc("m2")}
 	return func(rt *rapid.T) *story {
 		for _, c := range cs {
 			*c = pc{w: w, id: c.id, d: c.d, l: c.l, read: len(c.l.events()), was: len(c.l.events()), fail: rt.Fatalf}
@@ -83,6 +83,7 @@ type story struct {
 	there  map[string]bool // the computers that were there after the last step
 	beaten *pc             // whose heart beat in it
 	missed map[string]int  // the heartbeats of a run's computer that did not have it any more
+	opened int             // how long the journal was when somebody opened the thread again, whatever was left open in it
 	cut    bool            // the project's side was stopped in the middle of something
 }
 
@@ -108,6 +109,7 @@ func (s *story) steps() map[string]func() func() {
 		"resume":  act("resume"),
 		"retry":   act("retry"),
 		"resolve": func() func() { return s.resolve },
+		"reopen":  func() func() { return s.reopen },
 		"model": func() func() {
 			model := []string{"m", "n"}[s.one("model", 2)]
 			return func() { s.pick("", model) }
@@ -162,7 +164,7 @@ func (s *story) steps() map[string]func() func() {
 		}),
 		"restart": func() func() {
 			return func() {
-				s.w.build(side.Config{Core: 1})
+				s.w.build(side.Config{})
 				s.again()
 			}
 		},
@@ -207,6 +209,17 @@ func (s *story) resolve() {
 	}
 }
 
+func (s *story) reopen() {
+	j, _ := s.w.q.GetJournal(s.w.ctx, s.thread)
+	was := s.w.thread(s.thread).State
+	_ = s.w.side.Hub.Act(s.w.ctx, s.thread, "reopen")
+	if is := s.w.thread(s.thread).State; is != was && (was == "done" || was == "failed") {
+		s.opened = int(j.N)
+	}
+	// What nobody has heard yet, of a thread that could not begin, goes on with the next look for those.
+	s.w.side.Hub.PlaceStrays(s.w.ctx)
+}
+
 func (s *story) pick(harness, model string) {
 	err := s.w.side.Hub.SetModel(s.w.ctx, s.thread, harness, model, "you")
 	if err == nil || s.w.thread(s.thread).State != "done" {
@@ -239,23 +252,27 @@ func (s *story) journal() (n int, idle bool, waits []string) {
 	if err != nil {
 		s.rt.Fatal(err)
 	}
+	idle = j.Idle
 	for _, i := range j.Mail {
-		if i.Do == "" || i.Do == "go on" {
+		switch i.Do {
+		case "", "go on":
 			waits = append(waits, i.Id)
+		case "settle":
+			idle, waits = true, nil // nor is what the journal has open to do any more
 		}
 	}
-	return int(j.N), j.Idle, waits
+	return int(j.N), idle, waits
 }
 
 // check is what is so after every step.
 func (s *story) check() {
 	th := s.w.thread(s.thread)
-	_, idle, waits := s.journal()
+	n, idle, waits := s.journal()
 	_, none := s.w.q.ActiveRunForThread(s.w.ctx, s.thread)
 	switch still := slices.Contains([]string{"paused", "done", "failed"}, th.State); {
 	case th.InTurn && (still || none != nil):
 		s.fail("the thread is in a turn, and %s: %v", th.State, none)
-	case !th.InTurn && !still && (!idle || len(waits) > 0):
+	case !th.InTurn && !still && (!idle && n > s.opened || len(waits) > 0):
 		s.fail("the thread is between turns, and its agent has something to do: idle %v, %v waits", idle, waits)
 	}
 }
@@ -326,7 +343,7 @@ func (s *story) end() {
 // over is what is so when nothing happens any more.
 func (s *story) over() {
 	th := s.w.thread(s.thread)
-	n, _, waits := s.journal()
+	n, idle, waits := s.journal()
 	if th.InTurn {
 		s.fail("the thread is %s, and in a turn that nobody works on", th.State)
 	}
@@ -343,9 +360,10 @@ func (s *story) over() {
 	switch {
 	case th.State == "paused" && th.Reason != threads.PausedByYou:
 		s.fail("the thread waits for nothing: %s", th.Reason)
-	case th.State != "paused" && th.State != "done" && (len(waits) > 0 || m.some() && !m.broken):
+	case th.State != "paused" && th.State != "done" && (len(waits) > 0 || !idle && !m.broken):
 		s.fail("the thread is %s and its agent has something to do: %v %+v", th.State, waits, m)
-	case th.State == "failed" && !m.broken && !m.failed, th.State != "failed" && (m.broken || m.rest && len(m.open) > 0) && th.State != "paused" && th.State != "done":
+	case th.State == "failed" && !m.broken && !m.failed,
+		th.State != "failed" && m.at > s.opened && (m.broken || m.rest && len(m.open) > 0) && th.State != "paused" && th.State != "done":
 		// It may be either when it was stopped right after its turn had failed.
 		s.fail("the thread is %s, its agent %+v", th.State, m)
 	}

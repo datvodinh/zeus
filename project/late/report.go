@@ -78,9 +78,6 @@ func Build(t Took, from string, all, late Rows) Report {
 		body, _ := json.Marshal(m["body"])
 		return fmt.Sprintf("%s (%s): %s", str(m["id"]), str(m["state"]), body)
 	})
-	section(&b, "Messages held for a run", late["held_inputs"], func(m map[string]any) string {
-		return fmt.Sprintf("for run %s: %s", str(m["run_id"]), str(m["text"]))
-	})
 	section(&b, "Messages waiting for an agent", saidOnly(late["agent_mail"]), func(m map[string]any) string {
 		item, _ := m["item"].(map[string]any)
 		return fmt.Sprintf("in thread %s: %s", str(m["agent"]), str(item["text"]))
@@ -163,7 +160,7 @@ func waitingBodies(rows []json.RawMessage) map[string][]byte {
 // shown are the tables the report writes out; the others are counted. Events and their heads are in the chat and the
 // threads.
 var shown = map[string]bool{
-	"memory_entries": true, "schedules": true, "held_inputs": true, "agent_mail": true, "project_outbox": true, "project_files": true,
+	"memory_entries": true, "schedules": true, "agent_mail": true, "project_outbox": true, "project_files": true,
 	"events": true, "stream_heads": true,
 }
 

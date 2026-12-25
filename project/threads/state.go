@@ -229,93 +229,19 @@ func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
 		um.Marks = &pb.MessageMarks{Reply: reply}
 	}
 	ev := &pb.StreamEvent{Id: ids.New("ev"), Body: &pb.StreamEvent_UserMessage{UserMessage: um}}
-	in := input{text: asSaid(um), trust: trust, steer: m.Steer}
-	if mailed, err := s.mailed(ctx, t); err != nil {
-		return "", err
-	} else if mailed {
-		return ev.Id, s.say(ctx, t, in, ev)
-	}
-	s.host.Emit(ctx, stream, ev)
-	s.deliver(ctx, t, in)
-	return ev.Id, nil
+	return ev.Id, s.say(ctx, t, input{text: asSaid(um), trust: trust, steer: m.Steer}, ev)
 }
 
 // Deliver hands a message to a thread: into its running process (steer stops the current turn first), or a new run.
 func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bool) {
 	free := s.alone(threadID)
 	defer free()
-	if t, err := s.q.GetThread(ctx, threadID); err == nil {
-		s.deliver(ctx, t, input{text: msg, trust: trust, steer: steer})
-	}
-}
-
-func (s *Hub) deliver(ctx context.Context, t store.Thread, in input) {
-	mailed, err := s.mailed(ctx, t)
-	if err == nil && mailed {
-		err = s.say(ctx, t, in, nil)
-	}
+	t, err := s.q.GetThread(ctx, threadID)
 	if err != nil {
+		return
+	}
+	if err := s.say(ctx, t, input{text: msg, trust: trust, steer: steer}, nil); err != nil {
 		s.logger.Error("give a thread a message", "thread", t.ID, "err", err)
-	}
-	if err != nil || mailed {
-		return
-	}
-	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
-		s.toRun(ctx, t, run, in)
-		return
-	}
-	// No live process: a new run resumes the thread (same machine preferred through the resume session).
-	prompt := in.text
-	if before := s.before(ctx, t); before != "" {
-		prompt = before + "\n\nNew message: " + in.text
-	}
-	s.place(ctx, t, nil, prompt)
-}
-
-// before is what a thread's new run is told ahead of the message that starts it.
-func (s *Hub) before(ctx context.Context, t store.Thread) string {
-	prev, err := s.q.LastRunForThread(ctx, t.ID)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		// It never ran: the message must not take the place of what the thread is for.
-		return t.Goal + s.startedFor(ctx, t)
-	case err == nil && prev.Prompt != "":
-		// Its agent never began on what the last run was given.
-		return prev.Prompt
-	case err == nil && prev.Summary != "":
-		out := "Earlier in this thread: " + prev.Summary
-		if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
-			out += "\n\nYour checklist so far:\n" + cl
-		}
-		return out
-	}
-	return ""
-}
-
-// toRun gives a message to a thread's active run, now or when the run is on its computer.
-func (s *Hub) toRun(ctx context.Context, t store.Thread, run store.Run, in input) {
-	if run.Core == durable {
-		return // a script's (mailed)
-	}
-	s.works(ctx, t.ID)
-	// Only a run its computer said it has (running) takes a message directly. One that is starting is on its way
-	// there: a message sent now could pass the assignment and reach a computer that does not know the run yet,
-	// which drops it.
-	if d := s.online.Get(pgval.Text(run.MachineID)); d != nil && run.State == "running" {
-		s.send(ctx, d, run.ID, in)
-		return
-	}
-	// The run's computer is away, or the run has not reached it: the message waits for this run (held.go). A
-	// second run beside it would be two agents on one thread.
-	if err := s.hold(ctx, run.ID, in); err != nil {
-		s.logger.Error("hold a message", "run", run.ID, "err", err)
-	}
-	// The run may have reached its computer between the read above and the hold: the one who saw it arrive found
-	// nothing held then, so the message is sent from here. Whichever of the two takes it, it goes once.
-	if now, err := s.q.GetRun(ctx, run.ID); err == nil && now.State == "running" {
-		if d := s.online.Get(pgval.Text(now.MachineID)); d != nil {
-			s.sendHeld(ctx, d, run.ID)
-		}
 	}
 }
 
@@ -342,7 +268,7 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 		if t, err = q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model}); err != nil || !live {
 			return err
 		}
-		if err := q.SetRunModel(ctx, store.SetRunModelParams{ID: run.ID, Model: model}); err != nil || run.Core != durable {
+		if err := q.SetRunModel(ctx, store.SetRunModelParams{ID: run.ID, Model: model}); err != nil {
 			return err
 		}
 		i := todo(journals.Model)
@@ -354,20 +280,15 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_ModelChanged{ModelChanged: &pb.ModelChanged{Model: model, By: by}}})
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
-	if !live {
-		return nil
-	}
-	if run.Core == durable {
+	if live {
 		s.sendMail(ctx, run)
-	} else if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunSetModel{RunSetModel: &pb.RunSetModel{Run: run.ID, Model: model}}})
 	}
 	return nil
 }
 
-// ReconcileRuns: the daemon's running list against ours. Runs we moved away get cancelled, a run that is alive
-// takes the messages held for it, one that waits for its agent may have it by now (give), and a run we show as running
-// that the daemon no longer has is lost (lost.go).
+// ReconcileRuns: the daemon's running list against ours. Runs we moved away get cancelled, one that is alive gets what
+// waits for its agent, one that waits for its agent may have it by now (give), and a run we show as running that the daemon
+// no longer has is lost (lost.go).
 func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running []string) {
 	for _, id := range running {
 		r, err := s.q.GetRun(ctx, id)
@@ -375,11 +296,7 @@ func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running [
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
 			continue
 		}
-		if r.Core == durable {
-			s.tend(ctx, r)
-		} else if r.State == "running" {
-			s.sendHeld(ctx, d, r.ID)
-		}
+		s.tend(ctx, r)
 	}
 	s.letGone(ctx, d, running)
 	runs, err := s.q.ActiveRunsOnMachine(ctx, pgval.PText(d.ID))
@@ -387,7 +304,7 @@ func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running [
 		return
 	}
 	for _, r := range runs {
-		if r.Core == durable && r.State == "queued" {
+		if r.State == "queued" {
 			s.again(ctx, r, "queued")
 		}
 	}
@@ -467,19 +384,8 @@ func (s *Hub) stop(ctx context.Context, id string) error {
 	if err != nil {
 		return bad("the thread is not running")
 	}
-	if run.Core == durable {
-		if !t.InTurn || !s.online.Is(pgval.Text(run.MachineID)) {
-			return bad("no turn is running")
-		}
-		return s.tell(ctx, run, t, journals.Stop)
-	}
-	ts := s.turnOf(run.ID)
-	ts.mu.Lock()
-	in := ts.inTurn
-	ts.mu.Unlock()
-	d := s.online.Get(pgval.Text(run.MachineID))
-	if !in || d == nil {
+	if !t.InTurn || !s.online.Is(pgval.Text(run.MachineID)) {
 		return bad("no turn is running")
 	}
-	return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Steer: true}}})
+	return s.tell(ctx, run, t, journals.Stop)
 }

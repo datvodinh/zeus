@@ -122,7 +122,7 @@ it is sent (contract 19). Code: `project/chat/`.
 | The thread is | What happens |
 | --- | --- |
 | At work or between turns (`working`, `needs_you`, `review_ready`) | It gets the correction as your message, which starts a turn if it is idle |
-| Waiting for a run that is placed and not yet started | The correction is held for that run and goes to it once its computer has it |
+| Waiting for a run that is placed and not yet started | The correction waits like any message, and the agent begins with it |
 | Paused, resolved or failed | Nothing is delivered: an edit never starts work again. Its copy is still rewritten, or cleared on a delete |
 
 The coordinator's wake then names both groups, so it neither repeats the change nor loses it: "The server already

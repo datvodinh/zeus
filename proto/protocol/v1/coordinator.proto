@@ -1,4 +1,5 @@
-// The coordinator service: wakes and its tools.
+// How a coordinator without a journal worked: turns that were handed out one by one. Nothing of this is sent since v1.99,
+// and it stays because the contract only grows. A coordinator is an agent like any other now (AgentStay.wake).
 
 syntax = "proto3";
 
@@ -10,60 +11,53 @@ import "protocol/v1/settings.proto";
 
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
-// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
+// Wake was one turn.
 message Wake {
+  option deprecated = true;
   string id = 1;
   string project = 2;
-  // chat.message | thread.done | thread.failed | question | approval.requested | brief | schedule.fired | ...
   string kind = 3;
-  // The envelope text the host reads.
   string envelope = 4;
-  // Context pack for a new host: instructions, memory, open threads, last chat messages.
   string context_pack = 5;
-  // Host session to resume while the same host stays in use.
   string resume_session = 6;
   CoordinatorHost host = 7;
-  // How long the turn may run: 3 minutes for a wake from your message, 5 for others.
   int64 timeout_ms = 8;
-  // Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
   int32 attempt = 9;
 }
 
-// WakeDone ends a wake.
+// WakeDone ended one.
 message WakeDone {
+  option deprecated = true;
   string wake = 1;
   string host_session = 2;
-  // ok | limit | error | no_login | timed_out
   string outcome = 3;
   string error = 4;
   Usage usage = 5;
-  // The Wake's attempt (v1.93).
   int32 attempt = 6;
 }
 
-// CoordToolCall is one coordinator MCP tool call, executed by the broker.
+// CoordToolCall was a call of one of its tools.
 message CoordToolCall {
+  option deprecated = true;
   string wake = 1;
   string project = 2;
   string tool = 3;
   string args_json = 4;
-  // The Wake's attempt (v1.93).
   int32 attempt = 5;
-  // The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
   int64 call = 6;
 }
 
-// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
+// CoordEvents carried its live output.
 message CoordEvents {
+  option deprecated = true;
   string wake = 1;
   repeated StreamEvent events = 2;
-  // The Wake's attempt (v1.93).
   int32 attempt = 3;
-  // The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
   int64 first = 4;
 }
 
-// CoordToolResult answers CoordToolCall.
+// CoordToolResult answered CoordToolCall.
 message CoordToolResult {
+  option deprecated = true;
   string result_json = 1;
 }

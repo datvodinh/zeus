@@ -3,15 +3,11 @@ package threads
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
-
 	"example.com/app/project/inbox"
-	"example.com/app/project/journals"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -27,31 +23,48 @@ const (
 	cameMax = 1_500
 )
 
-// talk is what was said and done in a thread while it had no journal, for the run that is to have the agent next.
-// Nothing, when the journal has it all.
-func (s *Hub) talk(ctx context.Context, t store.Thread, run string) ([]*pb.AgentItem, error) {
-	old, err := s.q.LastRunOfCore(ctx, store.LastRunOfCoreParams{ThreadID: t.ID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	} else if err != nil {
-		return nil, err
-	}
+// talk is what an agent is told that knows nothing of its thread: the goal, and all that was said and done there before its
+// agents had a journal; next is what it is to do. There is no talk in a thread that is younger than journals: what was said
+// there waits for its agent.
+func (s *Hub) talk(ctx context.Context, t store.Thread) (talk, next string, err error) {
 	j, err := s.Journals.Read(ctx, t.ID)
-	if err != nil || j.Run == run || j.N > 0 && j.Run != old.ID {
-		return nil, err
+	if err != nil || j.N > 0 {
+		return "", "", err
 	}
+	goal := t.Goal + s.startedFor(ctx, t)
 	evs, err := s.log.Last(ctx, eventlog.ThreadStream(t.ID), talkKinds, 5000)
 	if err != nil {
-		return nil, err
+		return "", "", err
 	}
 	evs = slices.DeleteFunc(evs, func(ev *pb.StreamEvent) bool {
 		return slices.ContainsFunc(j.Mail, func(i *pb.AgentItem) bool { return i.Id == ev.Id })
 	})
-	text := talkOf(t.Goal+s.startedFor(ctx, t), evs)
-	if text == "" {
-		return nil, nil
+	// What another thread says waits as well, and its event has another id.
+	if !slices.ContainsFunc(evs, func(ev *pb.StreamEvent) bool { return ev.GetPeerMessage() == nil }) {
+		return "", goal, nil
 	}
-	return []*pb.AgentItem{{Id: "talk:" + old.ID, Do: journals.Talk, Text: text}}, nil
+	next = goOn
+	if was, err := s.q.LastRunWithSession(ctx, t.ID); err == nil && was.State == "failed" {
+		next = goesOn(evs)
+	}
+	return talkOf(goal, evs), next, nil
+}
+
+const goOn = "Go on where you stopped."
+
+// goesOn has an agent go on with a turn that was cut short before there were journals. What was said after the last thing it
+// did there, the session of that turn may not know.
+func goesOn(evs []*pb.StreamEvent) string {
+	out := goOn
+	for _, ev := range eventlog.Fold(evs) {
+		switch {
+		case ev.GetAgentMessage() != nil || ev.GetToolCall() != nil:
+			out = goOn
+		case (ev.GetUserMessage() != nil || ev.GetPeerMessage() != nil) && !eventlog.Deleted(ev):
+			out += "\n" + toldOf(ev)
+		}
+	}
+	return out
 }
 
 // talkOf is events of a thread as an agent is told them that was not there. The oldest are left out if it is too much.
@@ -120,6 +133,14 @@ func toldOf(ev *pb.StreamEvent) string {
 		}
 	}
 	return ""
+}
+
+func checklist(p *pb.PlanUpdate) string {
+	var b strings.Builder
+	for _, st := range p.GetSteps() {
+		fmt.Fprintf(&b, "- [%s] %s\n", st.State, st.Text)
+	}
+	return strings.TrimSpace(b.String())
 }
 
 // brief is the beginning and the end of a text that is too long.

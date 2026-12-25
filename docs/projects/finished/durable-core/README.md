@@ -1,7 +1,7 @@
 # The durable core
 
-> Status, 2026-12-25: In execution, and near its end. The owner approved the design on 2026-12-23. All of it is released
-> as 1.30.0 and on for every project; what is left is to delete the old parts, once no project has needed them for a week.
+> Status, 2026-12-25: Finished. The owner approved the design on 2026-12-23. It was released as 1.30.0, on for every
+> project, and the old core was deleted the same day, on the owner's word.
 > The stages that were to follow are dropped, but for one that is not decided ([below](#where-it-ends)).
 > Scope: `worker/daemon`, `project/`, `shared/`, `proto/`, `broker/`, `e2e/go`; contract change: yes, additions only;
 > migrations: yes, in the records database.
@@ -214,7 +214,7 @@ something last. That comes with what a person writes and when a computer is gone
 ### Where it ends
 
 The journal, the mailbox, the keeper and the one handoff replace the runner, the held messages, the coordinator's queue
-and the seven notes. They also bring most of what [harness-adapters](../harness-adapters/README.md) designed: its
+and the seven notes. They also bring most of what [harness-adapters](../../harness-adapters/README.md) designed: its
 supervisor, its queue and its handoff.
 
 Four more stages were planned after this one. On 2026-12-24 the owner dropped three of them, to keep the code small:
@@ -228,9 +228,9 @@ Four more stages were planned after this one. On 2026-12-24 the owner dropped th
 
 ### Beside the old core
 
-The new core grew beside the one that ran. A project is on one of the two (`projects.core`), and an agent uses the new
-one where its project and its computer's daemon both have it. All projects moved over with one release
-([P9](plan.md#p9-moving-over)); the old parts are deleted once none has needed them for a week.
+The new core grew beside the one that ran. A project was on one of the two (`projects.core`), and an agent used the new
+one where its project and its computer's daemon both had it. All projects moved over with 1.30.0
+([P9](plan.md#p9-moving-over)), and the release after it has no old core any more.
 
 ## What the apps see
 
@@ -296,11 +296,11 @@ If a part cannot be built without changing a flow, it is left out and brought to
 | D2 | Repair three faults of today's core first? | Now; with the new core | Now | 90%: each is small, and each can stop a thread or a coordinator today | Now | Owner, 2026-12-23 |
 | D3 | May the broker keep a sealed copy of every line? | Yes, sealed with the project's key; no copy | Yes | 80%: without it an agent waits for its computer; the broker cannot read it | No copy. The answer of 2026-12-23 was yes | Owner, 2026-12-24 |
 | D4 | What holds a project's records on a computer? | One SQLite file; Postgres as today | One SQLite file | 80%: one program less to install, start, update and back up | Postgres as today: the move was a part of the stage that is dropped | Owner, 2026-12-24 |
-| D5 | Does the coordinator get a shell? | No; a workspace with git | No | 75%: it decides and delegates; what it writes goes through the project's one writer | No shell. This replaces D26 to D30 of [persistent-agents](../persistent-agents/README.md) | Owner, 2026-12-23 |
+| D5 | Does the coordinator get a shell? | No; a workspace with git | No | 75%: it decides and delegates; what it writes goes through the project's one writer | No shell. This replaces D26 to D30 of [persistent-agents](../../persistent-agents/README.md) | Owner, 2026-12-23 |
 | D6 | May a flow or a screen change with the core? | No; where it helps | No | Owner's rule | No. Only the new interface design changes them | Owner, 2026-12-23 |
 | D7 | Who goes on when a computer does not come back? | The same agent, from a copy; a new one, from a handoff | None asked for | Owner's rule | [A new one](#when-a-computer-is-gone): the coordinator and the project keep the progress, the memory and the files | Owner, 2026-12-24 |
-| D8 | Are there agents that last? | Yes; only for a thread | None asked for | Owner's rule | No. An agent is there for its thread and ends with it. This drops [persistent-agents](../persistent-agents/README.md) | Owner, 2026-12-24 |
-| D9 | Does each thread get a container? | Yes; a folder of its own | None asked for | Owner's rule | No. A worktree or a new folder on a branch of its own is enough, and a container makes the code harder. This drops the rest of [agent-sandboxes](../agent-sandboxes/README.md) | Owner, 2026-12-24 |
+| D8 | Are there agents that last? | Yes; only for a thread | None asked for | Owner's rule | No. An agent is there for its thread and ends with it. This drops [persistent-agents](../../persistent-agents/README.md) | Owner, 2026-12-24 |
+| D9 | Does each thread get a container? | Yes; a folder of its own | None asked for | Owner's rule | No. A worktree or a new folder on a branch of its own is enough, and a container makes the code harder. This drops the rest of [agent-sandboxes](../../agent-sandboxes/README.md) | Owner, 2026-12-24 |
 | D10 | What does the coordinator know of machines and threads? | What it asks for; how all of them stand | None asked for | Owner's rule | How every machine of its project stands, and whether the agent of each thread is alive | Owner, 2026-12-24 |
 
 ## Out of scope

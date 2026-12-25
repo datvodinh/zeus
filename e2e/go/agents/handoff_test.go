@@ -66,7 +66,7 @@ func (y *durable) says(th *pb.Thread, runs int, words ...string) {
 // other is a second computer for the project's agents.
 func (y *durable) other(scenario string) *stack.Machine {
 	y.t.Helper()
-	return y.b.Pair(y.app, stack.MachineOpts{Name: "other", Role: "code", Scenario: scenario, ExtraEnv: []string{stack.NewCore}})
+	return y.b.Pair(y.app, stack.MachineOpts{Name: "other", Role: "code", Scenario: scenario})
 }
 
 // saved waits until the project has so many saves of its threads' work.

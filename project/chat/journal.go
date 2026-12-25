@@ -93,7 +93,7 @@ func (s *Coordinator) accepted(ctx context.Context, d *computers.Machine, a *pb.
 	return err
 }
 
-// session is kept with the project too: a computer that keeps no journal of it goes on with that.
+// session is kept with the project too: its coordinator's next journal begins with that.
 func (s *Coordinator) session(ctx context.Context, r *store.CoordinatorAgent, id string) error {
 	if id == "" {
 		return nil
@@ -157,7 +157,7 @@ func shown(wake string, lines []*pb.AgentLine, reply *wakeReply) []*pb.StreamEve
 		ev.Id = l.Run[strings.LastIndexByte(l.Run, '_')+1:] + ":" + ev.Id
 		evs = append(evs, ev)
 	}
-	return liveChat(wake, evs, func() *wakeReply { return reply })
+	return liveChat(wake, evs, reply)
 }
 
 // finished: a stay is over. A coordinator that is not done with its wake goes on in another one, and one that could not
@@ -296,8 +296,8 @@ func another(ctx context.Context, q *store.Queries, r *store.CoordinatorAgent, w
 	return q.EndCoordinatorStay(ctx, store.EndCoordinatorStayParams{ProjectID: w.ProjectID, Stay: r.Stay})
 }
 
-// watch looks after every coordinator that works on a wake in a journal: a turn that takes too long ends. passed is the
-// time since the last look; it counts while the computer is there. Only Loop calls it.
+// watch looks after every coordinator that works on a wake: a turn that takes too long ends. passed is the time since the
+// last look; it counts while the computer is there. Only Loop calls it.
 func (s *Coordinator) watch(ctx context.Context, passed time.Duration) {
 	projects, err := s.q.WorkingCoordinators(ctx)
 	if err != nil {
@@ -329,33 +329,6 @@ func (s *Coordinator) look(ctx context.Context, project string, passed time.Dura
 	s.follow(ctx, project)
 }
 
-// stayTurn is the turn of a coordinator with a journal, whose records count what it does.
-type stayTurn struct {
-	q *store.Queries
-	w store.Wake
-}
-
-func (t *stayTurn) byPerson() bool { return t.w.Kind == "chat.message" }
-
-func (t *stayTurn) budget(ctx context.Context, call *pb.CoordToolCall) error {
-	if !readTools[call.Tool] {
-		return nil
-	}
-	most := int32(math.MaxInt32)
-	if t.byPerson() {
-		most = readBudget
-	}
-	_, err := t.q.CountCoordinatorRead(ctx, store.CountCoordinatorReadParams{ProjectID: t.w.ProjectID, Wake: t.w.ID, Most: most})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return errRead
-	}
-	return err
-}
-
-func (t *stayTurn) replied(ctx context.Context) {
-	_ = t.q.SetCoordinatorReply(ctx, store.SetCoordinatorReplyParams{ProjectID: t.w.ProjectID, Wake: t.w.ID, Reply: 1})
-}
-
 // stayTool carries out a call of a coordinator's tool, once, however often it is sent.
 func (s *Coordinator) stayTool(ctx context.Context, d *computers.Machine, p *pb.AgentToolCall) (*pb.AgentToolResult, error) {
 	r, err := s.stayOf(ctx, d, p.Run)
@@ -370,8 +343,24 @@ func (s *Coordinator) stayTool(ctx context.Context, d *computers.Machine, p *pb.
 		case w.State != "running":
 			return "", errTurnOver
 		}
-		return s.coordTool(ctx, &stayTurn{s.q, w}, &pb.CoordToolCall{Wake: w.ID, Project: w.ProjectID, Tool: p.Tool, ArgsJson: p.ArgsJson})
+		return s.coordTool(ctx, &w, p.Tool, p.ArgsJson)
 	})
+}
+
+// budget counts what a turn looks at, and refuses it when a person waits for the answer and it looked at enough.
+func (s *Coordinator) budget(ctx context.Context, w *store.Wake, tool string) error {
+	if !readTools[tool] {
+		return nil
+	}
+	most := int32(math.MaxInt32)
+	if w.Kind == "chat.message" {
+		most = readBudget
+	}
+	_, err := s.q.CountCoordinatorRead(ctx, store.CountCoordinatorReadParams{ProjectID: w.ProjectID, Wake: w.ID, Most: most})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errRead
+	}
+	return err
 }
 
 // errRead has a turn that looked at enough answer; errTurnOver is for one whose time was up.

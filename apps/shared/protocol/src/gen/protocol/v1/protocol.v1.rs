@@ -1238,7 +1238,7 @@ pub struct Thread {
     /// Set when a schedule started it ("Scheduled · daily 8 AM").
     #[prost(string, tag="16")]
     pub schedule_label: ::prost::alloc::string::String,
-    /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+    /// When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
     #[prost(string, tag="17")]
     pub pause_reason: ::prost::alloc::string::String,
     /// Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
@@ -1917,18 +1917,17 @@ pub struct Heartbeat {
     /// Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
     #[prost(message, optional, tag="4")]
     pub setup: ::core::option::Option<MachineSetup>,
-    /// The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
-    /// daemon.
+    /// Not set since v1.99: the coordinators it has are among its runs.
+    #[deprecated]
     #[prost(message, optional, tag="5")]
     pub wakes: ::core::option::Option<MachineWakes>,
 }
-/// MachineWakes is a list of its own, so "none running" differs from "not sent".
+/// MachineWakes were the turns of coordinators without a journal (coordinator.proto).
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct MachineWakes {
     #[prost(message, repeated, tag="1")]
     pub wakes: ::prost::alloc::vec::Vec<RunningWake>,
 }
-/// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunningWake {
     #[prost(string, tag="1")]
@@ -3342,53 +3341,45 @@ pub struct CoordinatorHost {
     #[prost(bool, tag="4")]
     pub no_login: bool,
 }
-/// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
+/// Wake was one turn.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Wake {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    /// chat.message | thread.done | thread.failed | question | approval.requested | brief | schedule.fired | ...
     #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
-    /// The envelope text the host reads.
     #[prost(string, tag="4")]
     pub envelope: ::prost::alloc::string::String,
-    /// Context pack for a new host: instructions, memory, open threads, last chat messages.
     #[prost(string, tag="5")]
     pub context_pack: ::prost::alloc::string::String,
-    /// Host session to resume while the same host stays in use.
     #[prost(string, tag="6")]
     pub resume_session: ::prost::alloc::string::String,
     #[prost(message, optional, tag="7")]
     pub host: ::core::option::Option<CoordinatorHost>,
-    /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
     #[prost(int64, tag="8")]
     pub timeout_ms: i64,
-    /// Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
     #[prost(int32, tag="9")]
     pub attempt: i32,
 }
-/// WakeDone ends a wake.
+/// WakeDone ended one.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct WakeDone {
     #[prost(string, tag="1")]
     pub wake: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub host_session: ::prost::alloc::string::String,
-    /// ok | limit | error | no_login | timed_out
     #[prost(string, tag="3")]
     pub outcome: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub error: ::prost::alloc::string::String,
     #[prost(message, optional, tag="5")]
     pub usage: ::core::option::Option<Usage>,
-    /// The Wake's attempt (v1.93).
     #[prost(int32, tag="6")]
     pub attempt: i32,
 }
-/// CoordToolCall is one coordinator MCP tool call, executed by the broker.
+/// CoordToolCall was a call of one of its tools.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordToolCall {
     #[prost(string, tag="1")]
@@ -3399,28 +3390,24 @@ pub struct CoordToolCall {
     pub tool: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub args_json: ::prost::alloc::string::String,
-    /// The Wake's attempt (v1.93).
     #[prost(int32, tag="5")]
     pub attempt: i32,
-    /// The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
     #[prost(int64, tag="6")]
     pub call: i64,
 }
-/// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
+/// CoordEvents carried its live output.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CoordEvents {
     #[prost(string, tag="1")]
     pub wake: ::prost::alloc::string::String,
     #[prost(message, repeated, tag="2")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
-    /// The Wake's attempt (v1.93).
     #[prost(int32, tag="3")]
     pub attempt: i32,
-    /// The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
     #[prost(int64, tag="4")]
     pub first: i64,
 }
-/// CoordToolResult answers CoordToolCall.
+/// CoordToolResult answered CoordToolCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordToolResult {
     #[prost(string, tag="1")]
@@ -3704,7 +3691,7 @@ pub struct LoginReport {
     pub done: bool,
     #[prost(bool, tag="6")]
     pub ok: bool,
-    /// run is the run waiting on it, if any.
+    /// The run waiting on it, if any; for a coordinator the wake.
     #[prost(string, tag="7")]
     pub run: ::prost::alloc::string::String,
     /// Why it failed, in the CLI's words.
@@ -4054,10 +4041,11 @@ pub struct RunAssigned {
     pub run: ::core::option::Option<Run>,
     #[prost(message, optional, tag="2")]
     pub thread: ::core::option::Option<Thread>,
-    /// First user message of the run (goal + context on a move).
+    /// What a run without a journal began with. Not set since v1.99.
+    #[deprecated]
     #[prost(string, tag="3")]
     pub prompt: ::prost::alloc::string::String,
-    /// Harness session to resume after a move or model change.
+    #[deprecated]
     #[prost(string, tag="4")]
     pub resume_session: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
@@ -4079,7 +4067,7 @@ pub struct RunAssigned {
     /// works in the project's repository. Empty: the checkout's own HEAD.
     #[prost(string, tag="11")]
     pub base_branch: ::prost::alloc::string::String,
-    /// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+    /// The run is a stay of this agent (v1.96). Always set since v1.99.
     #[prost(message, optional, tag="12")]
     pub agent: ::core::option::Option<AgentStay>,
 }
@@ -4191,7 +4179,7 @@ pub struct RunAccept {
     #[prost(string, tag="3")]
     pub restore_error: ::prost::alloc::string::String,
 }
-/// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
+/// RunEvents carried what a run without a journal did. Not sent since v1.99.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunEvents {
     #[prost(string, tag="1")]
@@ -4201,7 +4189,7 @@ pub struct RunEvents {
     #[prost(message, repeated, tag="3")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
 }
-/// RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
+/// RunEventsAck answered RunEvents.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunEventsAck {
     #[prost(uint64, tag="1")]
@@ -4251,8 +4239,11 @@ pub struct RunFinish {
     /// finished | failed
     #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
+    /// Not set since v1.99.
+    #[deprecated]
     #[prost(string, tag="3")]
     pub summary: ::prost::alloc::string::String,
+    #[deprecated]
     #[prost(message, repeated, tag="4")]
     pub outputs: ::prost::alloc::vec::Vec<Output>,
     #[prost(string, tag="5")]
@@ -4263,21 +4254,22 @@ pub struct RunFinish {
     #[prost(bool, tag="7")]
     pub no_login: bool,
 }
-/// RunInput delivers your message (or the coordinator's) to a running thread.
+/// RunInput brings a run's agent everything that waits for it, in order. It is sent again until a line shows each item as
+/// received.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunInput {
     #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
+    /// One message, for a run without a journal. Not set since v1.99.
+    #[deprecated]
     #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
-    /// human | coordinator | peer
+    #[deprecated]
     #[prost(string, tag="3")]
     pub trust: ::prost::alloc::string::String,
-    /// Stop the current turn first, then continue with this message.
+    #[deprecated]
     #[prost(bool, tag="4")]
     pub steer: bool,
-    /// To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
-    /// again until a line shows each as received.
     #[prost(message, repeated, tag="5")]
     pub items: ::prost::alloc::vec::Vec<AgentItem>,
 }
@@ -4289,7 +4281,7 @@ pub struct RunCancel {
     #[prost(string, tag="2")]
     pub reason: ::prost::alloc::string::String,
 }
-/// RunSetModel applies at the next turn boundary.
+/// RunSetModel gave a run without a journal another model. Not sent since v1.99: that is an AgentItem.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunSetModel {
     #[prost(string, tag="1")]
@@ -4306,8 +4298,8 @@ pub struct AgentToolCall {
     pub tool: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub args_json: ::prost::alloc::string::String,
-    /// Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
-    /// what came of it and not carried out again.
+    /// The call's id and the line of the journal that shows it. A call sent again is answered with what came of it and not
+    /// carried out again. Empty for what the daemon itself reads.
     #[prost(string, tag="4")]
     pub call: ::prost::alloc::string::String,
     #[prost(uint64, tag="5")]
@@ -4342,7 +4334,7 @@ pub struct ThreadSend {
 }
 /// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
 /// default, from the thread's next run. With harness it also moves the thread to that agent (claude-code | codex |
-/// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
+/// opencode | grok-build | gemini-cli): its session on the old agent ends, and the new one is told what was said and done.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSetModel {
     #[prost(string, tag="1")]
@@ -4771,7 +4763,7 @@ pub mod request {
         DiffReport(super::DiffReport),
         #[prost(message, tag="69")]
         EditorReport(super::EditorReport),
-        /// coordinator
+        /// coordinator, before v1.99
         #[prost(message, tag="81")]
         WakeDone(super::WakeDone),
         #[prost(message, tag="82")]

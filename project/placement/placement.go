@@ -40,6 +40,8 @@ type Machine struct {
 	// NoKey are the harnesses the computer has but cannot run: they run on a provider key only, and its daemon says
 	// there is none in its environment. They are not in Harnesses.
 	NoKey []string
+	// Old: its daemon is of before agents had journals, and runs none until it has updated itself.
+	Old bool
 }
 
 // Decision is where a thread runs, or why it is paused and how to fix it.
@@ -97,6 +99,8 @@ func Place(req Request, machines []Machine) Decision {
 			}
 		case n.Script && !scriptFits(n.Runtime, m):
 			reasons["sandbox"]++
+		case m.Old:
+			reasons["old"]++
 		case m.Capacity > 0 && m.Running >= m.Capacity:
 			reasons["busy"]++
 		default:
@@ -232,6 +236,9 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 	}
 	d := Decision{Paused: true}
 	switch {
+	case reasons["old"] > 0:
+		d.Reason = "Every " + what + " that fits has an older version of the app"
+		d.Fix = "It starts when one has updated itself"
 	case reasons["offline"] > 0 && reasons["os"] == 0 && reasons["apps"] == 0:
 		d.Reason = "No " + what + " is online"
 		d.Fix = "Turn on a paired " + what + ", and the thread starts by itself"

@@ -23,12 +23,11 @@ import (
 	"example.com/app/shared/common/toolsock"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
-	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/sidecar"
 )
 
 // Call is one of our tools as an agent's journal has it, in Line. The broker carries it out once, however often it is
-// asked, and says again what came of it. Old: a daemon before this one may have begun it. The zero Call is in no journal.
+// asked, and says again what came of it. Old: a daemon before this one may have begun it.
 type Call struct {
 	ID   string
 	Line uint64
@@ -38,21 +37,17 @@ type Call struct {
 // ErrNobody is what Carry returns when nobody waits any more for what a call came to.
 var ErrNobody = errors.New("nobody waits for this call")
 
-// Tool runs one of the agent's own tools: here, or at the broker.
-func (p *Place) Tool(ctx context.Context, name string, args json.RawMessage) toolsock.Response {
-	// What was begun is done, also when the program that asked is gone.
-	res, err := p.Carry(context.WithoutCancel(ctx), Call{}, name, args)
-	if err != nil {
-		return toolsock.Response{Error: err.Error()}
-	}
-	return res
+// Tool is for nobody (doors.Behind): the doors that this daemon opens itself are for git, and an agent's calls come from
+// its journal (Carry).
+func (p *Place) Tool(context.Context, string, json.RawMessage) toolsock.Response {
+	return toolsock.Response{Error: "there are no tools here"}
 }
 
 // once are tools that are done here, or with nothing that says whether it was done before.
 var once = []string{"computer_click", "computer_type", "computer_key", "computer_scroll", "artifact_publish", "artifact_reply"}
 
-// Carry is Tool for a call that is in a journal. When ctx ends it is given up, and whoever has the journal then asks for
-// it again.
+// Carry runs one of the agent's own tools: here, or at the broker. When ctx ends it is given up, and whoever has the
+// journal then asks for it again.
 func (p *Place) Carry(ctx context.Context, c Call, name string, args json.RawMessage) (toolsock.Response, error) {
 	if c.Old && slices.Contains(once, name) {
 		return toolsock.Response{Error: "Nobody knows whether this was done, since the app on this computer was started again meanwhile. Look before you do it again."}, nil
@@ -69,8 +64,7 @@ func (p *Place) carry(ctx context.Context, c Call, name string, args json.RawMes
 		return p.agentTool(ctx, c, name, args)
 	}
 	if t, ok := strings.CutPrefix(name, "computer_"); ok {
-		res, _, _ := p.computerAct(ctx, c, t, args)
-		return res, nil
+		return p.computerAct(ctx, c, t, args), nil
 	}
 	if name == "file_propose" {
 		return p.proposeFile(ctx, args), nil
@@ -143,46 +137,30 @@ func (p *Place) sandbox(ctx context.Context) (*sidecar.Client, error) {
 	return p.desk.Client(ctx)
 }
 
-// CallTool runs one tool for the agent that has no tool server: computer actions here, agent tools through the broker.
-func (p *Place) CallTool(ctx context.Context, name string, input json.RawMessage) (harness.ToolResult, error) {
-	if t, ok := strings.CutPrefix(name, "computer_"); ok {
-		res, w, h := p.computerAct(ctx, Call{}, t, input)
-		if res.Error != "" {
-			return harness.ToolResult{}, errors.New(res.Error)
-		}
-		return harness.ToolResult{Text: res.Text, Image: res.Image, Width: w, Height: h}, nil
-	}
-	res := p.Tool(ctx, name, input)
-	if res.Error != "" {
-		return harness.ToolResult{}, errors.New(res.Error)
-	}
-	return harness.ToolResult{Text: res.Text}, nil
-}
-
 // computerAct asks policy before every computer action, for every harness: Claude Code's hook leaves the agent
 // tools to this, Codex raises no approval for an MCP call, and ACP agents' own requests for these tools are allowed.
-func (p *Place) computerAct(ctx context.Context, c Call, action string, raw json.RawMessage) (toolsock.Response, int, int) {
+func (p *Place) computerAct(ctx context.Context, c Call, action string, raw json.RawMessage) toolsock.Response {
 	if !slices.Contains([]string{"screenshot", "click", "type", "key", "scroll"}, action) {
-		return toolsock.Response{Error: "unknown computer action " + action}, 0, 0
+		return toolsock.Response{Error: "unknown computer action " + action}
 	}
 	in := map[string]any{}
 	_ = json.Unmarshal(raw, &in)
 	if intent, _ := in["intent"].(string); needsIntent(p.a.Run.Harness, action) && !slices.Contains(intents, intent) {
-		return toolsock.Response{Error: "State the intent of this " + action + ": look, navigate, fill, send, buy or delete. Nothing was done."}, 0, 0
+		return toolsock.Response{Error: "State the intent of this " + action + ": look, navigate, fill, send, buy or delete. Nothing was done."}
 	}
 	if err := p.waitWhileDriving(ctx); err != nil {
-		return toolsock.Response{Error: err.Error()}, 0, 0
+		return toolsock.Response{Error: err.Error()}
 	}
 	sc, err := p.sandbox(ctx)
 	if err != nil {
-		return toolsock.Response{Error: err.Error()}, 0, 0
+		return toolsock.Response{Error: err.Error()}
 	}
 	ap := computerAsk(p.a.Run.Harness, action, in, p.cwd, labelUnder(ctx, sc, action, in))
 	if ok, why := p.AllowAs(ctx, c.ID, ap); !ok {
 		if why == "" {
 			why = "not allowed"
 		}
-		return toolsock.Response{Error: "Denied: " + why}, 0, 0
+		return toolsock.Response{Error: "Denied: " + why}
 	}
 	return p.computerDo(ctx, action, raw)
 }
@@ -205,7 +183,7 @@ func (p *Place) waitWhileDriving(ctx context.Context) error {
 	return nil
 }
 
-func (p *Place) computerDo(ctx context.Context, action string, raw json.RawMessage) (toolsock.Response, int, int) {
+func (p *Place) computerDo(ctx context.Context, action string, raw json.RawMessage) toolsock.Response {
 	var a struct {
 		X, Y, Dy    float64
 		Text, Keys  string
@@ -213,11 +191,11 @@ func (p *Place) computerDo(ctx context.Context, action string, raw json.RawMessa
 	}
 	_ = json.Unmarshal(raw, &a)
 	if err := p.waitWhileDriving(ctx); err != nil {
-		return toolsock.Response{Error: err.Error()}, 0, 0
+		return toolsock.Response{Error: err.Error()}
 	}
 	sc, err := p.sandbox(ctx)
 	if err != nil {
-		return toolsock.Response{Error: err.Error()}, 0, 0
+		return toolsock.Response{Error: err.Error()}
 	}
 	switch action {
 	case "screenshot":
@@ -234,7 +212,7 @@ func (p *Place) computerDo(ctx context.Context, action string, raw json.RawMessa
 	case "scroll":
 		err = sc.Call(ctx, "scroll", map[string]any{"x": int(a.X), "y": int(a.Y), "dy": int(a.Dy)}, nil)
 	default:
-		return toolsock.Response{Error: "unknown computer action " + action}, 0, 0
+		return toolsock.Response{Error: "unknown computer action " + action}
 	}
 	typed := p.hidden(a.Text) // before the label cuts it
 	step := &pb.Step{
@@ -244,19 +222,19 @@ func (p *Place) computerDo(ctx context.Context, action string, raw json.RawMessa
 	if err != nil {
 		step.Status, step.Detail = "failed", err.Error()
 		p.tell(steps.Event(step))
-		return toolsock.Response{Error: err.Error()}, 0, 0
+		return toolsock.Response{Error: err.Error()}
 	}
 	time.Sleep(settleAfter)
 	jpg, w, h, err := sc.Screenshot(ctx, 70, 1280)
 	if err != nil {
 		step.Status, step.Detail = "failed", err.Error()
 		p.tell(steps.Event(step))
-		return toolsock.Response{Error: err.Error()}, 0, 0
+		return toolsock.Response{Error: err.Error()}
 	}
 	p.tell(&pb.StreamEvent{TsMs: time.Now().UnixMilli(), Body: &pb.StreamEvent_CuStep{CuStep: &pb.CuStep{Action: action, X: int32(a.X), Y: int32(a.Y), Text: typed + a.Keys}}})
 	step.Screenshot = jpg
 	p.tell(steps.Event(step))
-	return toolsock.Response{Text: fmt.Sprintf("screen %dx%d after %s", w, h, action), Image: jpg}, w, h
+	return toolsock.Response{Text: fmt.Sprintf("screen %dx%d after %s", w, h, action), Image: jpg}
 }
 
 func (p *Place) isDriving() bool { return p.desk != nil && p.desk.IsDriving() }
@@ -339,17 +317,14 @@ func repoOfRemote(u string) string {
 	return parts[len(parts)-2] + "/" + parts[len(parts)-1]
 }
 
-// agentTool sends one of the agent's own tool calls to the broker. The agent's events ship in batches on their own, so
-// the call waits for the ones that are there, here or by its line there: what the tool posts (an output, a checklist)
-// then lands after the steps that came before it, not in the middle of them.
+// agentTool sends one of the agent's own tool calls to the broker. The lines of its journal ship on their own, so the call
+// waits there for its line: what the tool posts (an output, a checklist) then lands after the steps that came before it,
+// not in the middle of them.
 func (p *Place) agentTool(ctx context.Context, c Call, tool string, args []byte) (toolsock.Response, error) {
-	if c.ID == "" {
-		p.stream.Settle()
-	}
 	res, err := p.insist(ctx, c.ID, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{
 		Run: p.id, Tool: tool, ArgsJson: string(args), Call: c.ID, Line: c.Line,
 	}}})
-	if we, ok := errors.AsType[*wire.Error](err); ok && we.Code == "conflict" && c.ID != "" {
+	if we, ok := errors.AsType[*wire.Error](err); ok && we.Code == "conflict" {
 		return toolsock.Response{}, ErrNobody
 	}
 	if err != nil {

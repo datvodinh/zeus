@@ -1,7 +1,6 @@
 package workplace
 
 import (
-	"context"
 	"encoding/json"
 	"os/exec"
 	"path/filepath"
@@ -64,42 +63,6 @@ func TestRepoOfRemoteIsTheOwnerAndNameOfAnOrigin(t *testing.T) {
 	}
 }
 
-func toolEvent(id, status, title, category string) *pb.StreamEvent {
-	return &pb.StreamEvent{Id: id, Body: &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{
-		Status: status, Tool: &pb.ToolInfo{Title: title, Category: category, Native: "Bash"},
-	}}}
-}
-
-func TestAFinishedToolCallBecomesOneStep(t *testing.T) {
-	t.Parallel()
-	var steps Steps
-	var got []*pb.Step
-	for _, ev := range []*pb.StreamEvent{
-		toolEvent("t1", "in_progress", "List files", "execute"),
-		toolEvent("t1", "completed", "List files", "execute"),
-		toolEvent("t1", "completed", "List files", "execute"),
-		toolEvent("t2", "failed", "Run tests", "execute"),
-		toolEvent("t3", "completed", "", "execute"),
-		toolEvent("t4", "completed", "Click", "computer"),
-		{Id: "m1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "hi"}}},
-		toolEvent("", "completed", "No id", "read"),
-		toolEvent("", "completed", "No id again", "read"),
-	} {
-		if step := steps.Of(ev); step != nil {
-			got = append(got, step.GetStep())
-		}
-	}
-	want := []string{"List files:done", "Run tests:failed", "No id:done", "No id again:done"}
-	if len(got) != len(want) {
-		t.Fatalf("%d steps, want %d: %v", len(got), len(want), got)
-	}
-	for i, s := range got {
-		if s.GetLabel()+":"+s.GetStatus() != want[i] || s.GetKind() != "tool" || s.GetDetail() != "Bash" || s.GetAtMs() == 0 {
-			t.Errorf("step %d = %v, want %s", i, s, want[i])
-		}
-	}
-}
-
 func TestOnlyAnAllowFromTheBrokerIsAYes(t *testing.T) {
 	t.Parallel()
 	b := &linktest.Broker{Answer: func(req *pb.Request) (*pb.Response, error) {
@@ -147,15 +110,10 @@ func TestToolsAndCredentialsAreAskedForUnderTheRun(t *testing.T) {
 		return &pb.Response{Ok: true, Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: at.GetRun() + " " + at.GetTool() + " " + at.GetArgsJson()}}}, nil
 	}}
 	p := newPlaces(t, b, Config{}).Open(assigned("r7", "claude-code"), (&shown{}).stream())
-	if res := p.Tool(t.Context(), "post_progress", json.RawMessage(`{"checklist":[]}`)); res.Error != "" || res.Text != `r7 post_progress {"checklist":[]}` {
+	if res := use(t, p, "post_progress", `{"checklist":[]}`); res.Error != "" || res.Text != `r7 post_progress {"checklist":[]}` {
 		t.Errorf("a tool call answered %+v", res)
 	}
-	gone, cancel := context.WithCancel(t.Context())
-	cancel()
-	if res := p.Tool(gone, "post_progress", json.RawMessage(`{}`)); res.Text != `r7 post_progress {}` {
-		t.Errorf("a tool call whose program is gone by now is not done: %+v", res)
-	}
-	if res := p.Tool(t.Context(), "broken", nil); res.Error != "invalid: no such tool" {
+	if res := use(t, p, "broken", ""); res.Error != "invalid: no such tool" {
 		t.Errorf("a refused tool call answered %+v", res)
 	}
 	if c, err := p.Credential(t.Context(), &pb.GitCredentialGet{Host: "github.com", Run: "someone-else"}); err != nil || c.Password != "tok-r7-github.com" {
@@ -172,33 +130,12 @@ func TestComputerToolsFailWithoutADesktop(t *testing.T) {
 	thread := &shown{}
 	p := newPlaces(t, b, Config{}).Open(assigned("r1", "claude-code"), thread.stream())
 	for _, tool := range []string{"computer_screenshot", "computer_click"} {
-		if res := p.Tool(t.Context(), tool, json.RawMessage(`{"x":1,"intent":"look"}`)); res.Error != "this computer has no desktops" {
+		if res := use(t, p, tool, `{"x":1,"intent":"look"}`); res.Error != "this computer has no desktops" {
 			t.Errorf("%s answered %+v", tool, res)
 		}
 	}
-	if _, err := p.CallTool(t.Context(), "computer_screenshot", nil); err == nil || err.Error() != "this computer has no desktops" {
-		t.Errorf("CallTool = %v", err)
-	}
 	if len(b.All()) != 0 || len(thread.take()) != 0 {
 		t.Error("a computer tool with no desktop reached the broker or left a step")
-	}
-}
-
-func TestCallToolReturnsAnAgentToolsTextOrItsError(t *testing.T) {
-	t.Parallel()
-	b := &linktest.Broker{Answer: func(req *pb.Request) (*pb.Response, error) {
-		if req.GetAgentTool().GetTool() == "bad" {
-			return nil, wire.Errf("invalid", "nope")
-		}
-		return &pb.Response{Ok: true, Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: `{"ok":true}`}}}, nil
-	}}
-	p := newPlaces(t, b, Config{}).Open(assigned("r1", "computer-use"), (&shown{}).stream())
-	res, err := p.CallTool(t.Context(), "state_get", json.RawMessage(`{}`))
-	if err != nil || res.Text != `{"ok":true}` || res.Image != nil {
-		t.Errorf("CallTool = %+v, %v", res, err)
-	}
-	if _, err := p.CallTool(t.Context(), "bad", nil); err == nil || err.Error() != "invalid: nope" {
-		t.Errorf("CallTool of a refused tool = %v", err)
 	}
 }
 

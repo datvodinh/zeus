@@ -81,8 +81,12 @@ func TestRunCallsFromAComputerThatDoesNotOwnTheRunAreRefused(t *testing.T) {
 	d := computers.NewMachine("m_1", "mini", &fakeLink{})
 	calls := map[string]func(h *Hub) error{
 		"RunAccepted": func(h *Hub) error { return h.RunAccepted(context.Background(), d, &pb.RunAccept{Run: "r_1"}) },
-		"RunEvents": func(h *Hub) error {
-			_, err := h.RunEvents(context.Background(), d, &pb.RunEvents{Run: "r_1", FirstDseq: 1, Events: []*pb.StreamEvent{{}}})
+		"RunLines": func(h *Hub) error {
+			_, err := h.RunLines(context.Background(), d, &pb.RunLines{Run: "r_1", Lines: []*pb.AgentLine{{N: 1}}})
+			return err
+		},
+		"JournalGet": func(h *Hub) error {
+			_, err := h.JournalGet(context.Background(), d, &pb.JournalGet{Run: "r_1"})
 			return err
 		},
 		"RunFinished": func(h *Hub) error { return h.RunFinished(context.Background(), d, &pb.RunFinish{Run: "r_1"}) },
@@ -118,29 +122,12 @@ func TestRunAcceptedRefusesARunThatAlreadyEnded(t *testing.T) {
 		t.Run(state, func(t *testing.T) {
 			t.Parallel()
 			host := &fakeHost{run: store.Run{ID: "r_1", State: state}}
-			err := newTestHub(host, nil).RunAccepted(context.Background(), computers.NewMachine("m_1", "mini", &fakeLink{}), &pb.RunAccept{Run: "r_1", NativeSession: "s"})
+			err := newTestHub(host, nil).RunAccepted(context.Background(), computers.NewMachine("m_1", "mini", &fakeLink{}), &pb.RunAccept{Run: "r_1"})
 			if err == nil {
 				t.Fatal("accepting an ended run succeeded")
 			}
 			if code := codeOf(t, err); code != "conflict" {
 				t.Fatalf("code = %q, want conflict", code)
-			}
-		})
-	}
-}
-
-func TestRunFinishedForARunThatAlreadyEndedChangesNothing(t *testing.T) {
-	t.Parallel()
-	for _, state := range []string{"finished", "failed"} {
-		t.Run(state, func(t *testing.T) {
-			t.Parallel()
-			host := &fakeHost{run: store.Run{ID: "r_1", State: state}}
-			err := newTestHub(host, nil).RunFinished(context.Background(), computers.NewMachine("m_1", "mini", &fakeLink{}), &pb.RunFinish{Run: "r_1", State: "failed", Error: "late"})
-			if err != nil {
-				t.Fatalf("RunFinished = %v", err)
-			}
-			if n := host.emitCount(); n != 0 {
-				t.Fatalf("a second finish emitted %d events", n)
 			}
 		})
 	}

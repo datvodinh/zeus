@@ -212,7 +212,11 @@ func (b *book) same(what string, is *Journal) {
 	if !slices.EqualFunc(is.Mail, w.Mail, func(x, y *pb.AgentItem) bool { return proto.Equal(x, y) }) {
 		b.Fatalf("%s: the mail is %v\nwant %v", what, is.Mail, w.Mail)
 	}
-	if is.Wants() != slices.ContainsFunc(w.Mail, func(i *pb.AgentItem) bool { return i.Do == "" || i.Do == GoOn }) {
+	wants := false
+	for _, i := range w.Mail {
+		wants = i.Do == "" || i.Do == GoOn || wants && i.Do != Settle
+	}
+	if is.Wants() != wants {
 		b.Fatalf("%s: wants a turn: %v, with %v", what, is.Wants(), is.Mail)
 	}
 }

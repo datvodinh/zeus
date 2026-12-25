@@ -411,15 +411,33 @@ func TestAnOldJournalGoes(t *testing.T) {
 	y.end()
 }
 
+// A project side of before 1.30 gives a run without an agent, and waits until it hears of that.
+func TestARunWithoutAnAgentFails(t *testing.T) {
+	t.Parallel()
+	y := one(t)
+	why := make(chan string, 1)
+	y.before = func(req *pb.Request) error {
+		why <- req.GetRunFinish().GetError()
+		return wire.Errf("conflict", "it is over")
+	}
+	y.at.now.s.Assigned(&pb.RunAssigned{Run: &pb.Run{Id: "r1", Harness: "codex"}, Thread: y.thread})
+	if got := <-why; !strings.HasPrefix(got, "could not start codex: the project's machine has an older version") {
+		t.Errorf("it failed with %q", got)
+	}
+	if ids := y.at.now.s.IDs(); len(ids) != 0 {
+		t.Errorf("the heartbeat has %q", ids)
+	}
+	y.end()
+}
+
 // Only what an agent did here is on this computer: a daemon that never had one has no journals.
 func TestNoAgentNoJournals(t *testing.T) {
 	t.Parallel()
 	y := one(t)
 	c := y.at
 	c.now.s.Forget("p1")
-	if c.now.s.Input(&pb.RunInput{Run: "r1"}) || c.now.s.Cancel("r1", "moved") {
-		t.Error("it knows of a run that is not here")
-	}
+	c.now.s.Input(&pb.RunInput{Run: "r1"})
+	c.now.s.Cancel("r1", "moved")
 	c.now.s.Close()
 	c.now.s.Close()
 	c.now.s.Assigned(&pb.RunAssigned{Run: &pb.Run{Id: "r1"}, Thread: y.thread, Agent: &pb.AgentStay{}})

@@ -30,6 +30,8 @@ type Config struct {
 	// Opened runs once the database answers, before the records count as ready: it brings the schema up to date,
 	// starts what works on the records, and returns the schema's version.
 	Opened func(ctx context.Context, url string) (schema int64, err error)
+	// Closed runs before the database stops, and ends what Opened started.
+	Closed func()
 }
 
 // Service opens the database once and keeps it up.
@@ -37,15 +39,16 @@ type Service struct {
 	cfg Config
 	log *slog.Logger
 
-	mu      sync.Mutex
-	state   string
-	err     string
-	engine  string
-	since   int64
-	schema  int64
-	url     string
-	server  *server
-	opening bool
+	mu     sync.Mutex
+	state  string
+	err    string
+	engine string
+	since  int64
+	schema int64
+	url    string
+	server *server
+	// opening ends what opens the database, and waits until it has; nil when nothing does.
+	opening func()
 	retryAt time.Time
 }
 
@@ -63,13 +66,18 @@ func (s *Service) Exists() bool {
 // Ensure opens the database in the background unless it is open or opening. A failure is tried again after a minute.
 func (s *Service) Ensure(ctx context.Context) {
 	s.mu.Lock()
-	if s.opening || s.state == "ready" || time.Now().Before(s.retryAt) {
-		s.mu.Unlock()
+	defer s.mu.Unlock()
+	if s.opening != nil || s.state == "ready" || time.Now().Before(s.retryAt) {
 		return
 	}
-	s.opening, s.state, s.err = true, "starting", ""
-	s.mu.Unlock()
-	go s.open(ctx)
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	s.opening, s.state, s.err = func() { cancel(); <-done }, "starting", ""
+	go func() {
+		defer close(done)
+		defer cancel()
+		s.open(ctx)
+	}()
 }
 
 func (s *Service) open(ctx context.Context) {
@@ -91,7 +99,7 @@ func (s *Service) open(ctx context.Context) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.opening = false
+	s.opening = nil
 	if err != nil {
 		if srv != nil {
 			srv.stop()
@@ -151,11 +159,20 @@ func (s *Service) Info() *pb.Records {
 	return &pb.Records{State: s.state, Engine: s.engine, Managed: s.cfg.URL == "", Error: s.err, SinceMs: s.since, Schema: s.schema}
 }
 
-// Close stops the database the daemon runs. A database it was given is left alone.
+// Close lets go of the database, and stops it if it is the daemon's own. Ensure opens it again.
 func (s *Service) Close() {
 	s.mu.Lock()
+	opening := s.opening
+	s.mu.Unlock()
+	if opening != nil {
+		opening()
+	}
+	if s.cfg.Closed != nil {
+		s.cfg.Closed()
+	}
+	s.mu.Lock()
 	srv := s.server
-	s.server, s.state, s.url = nil, "", ""
+	s.server, s.state, s.url, s.retryAt = nil, "", "", time.Time{}
 	s.mu.Unlock()
 	if srv != nil {
 		srv.stop()

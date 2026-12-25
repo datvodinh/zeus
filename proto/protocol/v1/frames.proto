@@ -122,7 +122,7 @@ message Request {
     DaemonHello daemon_hello = 52;
     Heartbeat heartbeat = 53;
     RunAccept run_accept = 54;
-    RunEvents run_events = 55;
+    RunEvents run_events = 55 [deprecated = true];
     RunFinish run_finish = 56;
     ScreenFrame screen_frame = 57;
     LeaseGet lease_get = 58;
@@ -136,10 +136,10 @@ message Request {
     ModelsReport models_report = 66;
     DiffReport diff_report = 68;
     EditorReport editor_report = 69;
-    // coordinator
-    WakeDone wake_done = 81;
-    CoordToolCall coord_tool = 82;
-    CoordEvents coord_events = 83;
+    // coordinator, before v1.99
+    WakeDone wake_done = 81 [deprecated = true];
+    CoordToolCall coord_tool = 82 [deprecated = true];
+    CoordEvents coord_events = 83 [deprecated = true];
 
     // relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
     RelayCall relay_call = 150;
@@ -213,7 +213,7 @@ message Response {
     Schedule schedule = 29;
     PairResult pair_result = 30;
     HelloResult hello = 31;
-    RunEventsAck run_events_ack = 32;
+    RunEventsAck run_events_ack = 32 [deprecated = true];
     Lease lease = 33;
     ApprovalDecision approval_decision = 34;
     AgentToolResult agent_tool_result = 35;
@@ -229,7 +229,7 @@ message Response {
     Steps steps = 45;
     Questions questions = 46;
     Models models = 47;
-    CoordToolResult coord_tool_result = 50;
+    CoordToolResult coord_tool_result = 50 [deprecated = true];
     PullRequest pull_request = 51;
     ChangedFiles changed_files = 52;
     CheckRuns check_runs = 53;
@@ -261,7 +261,7 @@ message Event {
     RunAssigned run_assigned = 10;
     RunInput run_input = 11;
     RunCancel run_cancel = 12;
-    RunSetModel run_set_model = 13;
+    RunSetModel run_set_model = 13 [deprecated = true];
     ScreenWatch screen_watch = 14;
     ScreenInput screen_input = 15;
     RunPushBranch run_push_branch = 16;
@@ -269,7 +269,7 @@ message Event {
     DaemonUpdate daemon_update = 18;
     DesktopOpen desktop_open = 19;
     DesktopClose desktop_close = 21;
-    Wake wake = 20;
+    Wake wake = 20 [deprecated = true];
     ModelsProbe models_probe = 26;
     DiffGet diff_get = 30;
     RelayRequest relay_request = 31;

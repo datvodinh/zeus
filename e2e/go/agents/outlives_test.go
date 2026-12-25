@@ -14,7 +14,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// durable is a project of the new core with one computer for its threads (docs/projects/durable-core, part 4).
+// durable is a project with one computer for its threads.
 type durable struct {
 	t       *testing.T
 	b       *stack.Broker
@@ -46,9 +46,9 @@ func newDurableWith(t *testing.T, broker stack.Options, o stack.MachineOpts) *du
 	t.Cleanup(func() { <-room })
 	b := stack.StartBroker(t, broker)
 	br, app := b.Owner()
-	home := b.StartCoordinator(kit.CoordStart, stack.NewCore) // before the project, which is on the core that it has then
+	home := b.StartCoordinator(kit.CoordStart)
 	pr := kit.NewProject(t, app, "Durable")
-	o.Name, o.Role, o.ExtraEnv = "box", "code", append(o.ExtraEnv, stack.NewCore)
+	o.Name, o.Role = "box", "code"
 	return &durable{t: t, b: b, br: br, app: app, project: pr.Id, home: home, box: b.Pair(app, o)}
 }
 

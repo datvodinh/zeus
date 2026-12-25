@@ -699,6 +699,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .runAccept(newValue)}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var runEvents: Protocol_V1_RunEvents {
     get {
       if case .runEvents(let v)? = _storage._params {return v}
@@ -811,7 +812,9 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .editorReport(newValue)}
   }
 
-  /// coordinator
+  /// coordinator, before v1.99
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var wakeDone: Protocol_V1_WakeDone {
     get {
       if case .wakeDone(let v)? = _storage._params {return v}
@@ -820,6 +823,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .wakeDone(newValue)}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var coordTool: Protocol_V1_CoordToolCall {
     get {
       if case .coordTool(let v)? = _storage._params {return v}
@@ -828,6 +832,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .coordTool(newValue)}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var coordEvents: Protocol_V1_CoordEvents {
     get {
       if case .coordEvents(let v)? = _storage._params {return v}
@@ -1136,6 +1141,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case daemonHello(Protocol_V1_DaemonHello)
     case heartbeat(Protocol_V1_Heartbeat)
     case runAccept(Protocol_V1_RunAccept)
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case runEvents(Protocol_V1_RunEvents)
     case runFinish(Protocol_V1_RunFinish)
     case screenFrame(Protocol_V1_ScreenFrame)
@@ -1150,9 +1156,13 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case modelsReport(Protocol_V1_ModelsReport)
     case diffReport(Protocol_V1_DiffReport)
     case editorReport(Protocol_V1_EditorReport)
-    /// coordinator
+    /// coordinator, before v1.99
+    ///
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case wakeDone(Protocol_V1_WakeDone)
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case coordTool(Protocol_V1_CoordToolCall)
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case coordEvents(Protocol_V1_CoordEvents)
     /// relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
     case relayCall(Protocol_V1_RelayCall)
@@ -1421,6 +1431,7 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .hello(newValue)}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var runEventsAck: Protocol_V1_RunEventsAck {
     get {
       if case .runEventsAck(let v)? = _storage._result {return v}
@@ -1549,6 +1560,7 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .models(newValue)}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var coordToolResult: Protocol_V1_CoordToolResult {
     get {
       if case .coordToolResult(let v)? = _storage._result {return v}
@@ -1720,6 +1732,7 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case schedule(Protocol_V1_Schedule)
     case pairResult(Protocol_V1_PairResult)
     case hello(Protocol_V1_HelloResult)
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case runEventsAck(Protocol_V1_RunEventsAck)
     case lease(Protocol_V1_Lease)
     case approvalDecision(Protocol_V1_ApprovalDecision)
@@ -1736,6 +1749,7 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case steps(Protocol_V1_Steps)
     case questions(Protocol_V1_Questions)
     case models(Protocol_V1_Models)
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case coordToolResult(Protocol_V1_CoordToolResult)
     case pullRequest(Protocol_V1_PullRequest)
     case changedFiles(Protocol_V1_ChangedFiles)
@@ -1818,6 +1832,7 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     set {kind = .runCancel(newValue)}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var runSetModel: Protocol_V1_RunSetModel {
     get {
       if case .runSetModel(let v)? = kind {return v}
@@ -1882,6 +1897,7 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     set {kind = .desktopClose(newValue)}
   }
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var wake: Protocol_V1_Wake {
     get {
       if case .wake(let v)? = kind {return v}
@@ -1988,6 +2004,7 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     case runAssigned(Protocol_V1_RunAssigned)
     case runInput(Protocol_V1_RunInput)
     case runCancel(Protocol_V1_RunCancel)
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case runSetModel(Protocol_V1_RunSetModel)
     case screenWatch(Protocol_V1_ScreenWatch)
     case screenInput(Protocol_V1_ScreenInput)
@@ -1996,6 +2013,7 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     case daemonUpdate(Protocol_V1_DaemonUpdate)
     case desktopOpen(Protocol_V1_DesktopOpen)
     case desktopClose(Protocol_V1_DesktopClose)
+    /// NOTE: This field was marked as deprecated in the .proto file.
     case wake(Protocol_V1_Wake)
     case modelsProbe(Protocol_V1_ModelsProbe)
     case diffGet(Protocol_V1_DiffGet)

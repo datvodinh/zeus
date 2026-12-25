@@ -18,14 +18,12 @@ const HookWait = 31 * time.Minute
 // whose own answer then comes first.
 const ToolWait = 36 * time.Minute
 
-// Spec says how to start one session.
+// Spec says how to start one session. It does nothing before its first Send.
 type Spec struct {
 	// Binary overrides the harness executable (tests point it at a fake).
 	Binary string
 	Cwd    string
 	Model  string
-	// Prompt is the first user message. A session without one does nothing before its first Send.
-	Prompt string
 	// Resume is a native session id to continue.
 	Resume string
 	// SystemPrompt is appended to the harness's own.

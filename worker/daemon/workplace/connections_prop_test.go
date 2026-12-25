@@ -37,7 +37,7 @@ func TestNoStepShowsAValueThatWasTyped(t *testing.T) {
 		}
 		args, _ := json.Marshal(map[string]string{"text": text, "why": "sign in with " + secret})
 		typed := len(acted())
-		if res := p.Tool(t.Context(), "computer_type", args); res.Error != "" || len(acted()) != typed+1 {
+		if res := use(t, p, "computer_type", string(args)); res.Error != "" || len(acted()) != typed+1 {
 			rt.Fatalf("typing answered %+v", res)
 		}
 		evs := thread.take()

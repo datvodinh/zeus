@@ -133,8 +133,11 @@ Left out, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harn
       `AgentStay.session`. Not planned: an agent whose computer still has its session goes on in that, and is not told
       the talk. The apps' way of putting a stream's events together (`eventlog.Fold`) lost what a tool call had said
       before its end; the talk needed it whole. Tests: T.40, T.57. 2026-12-24.
-- [ ] P9.5 The old parts deleted, by the list in [plan.md](plan.md#p9-moving-over). After a week in which no project
-      needed them.
+- [x] P9.5 The old parts deleted, by the list in [plan.md](plan.md#p9-moving-over), on the day of the release and on the
+      owner's word: no project needed them. The messages of the contract that only they used are marked `deprecated` and
+      stay, since the check of the contract lets nothing go. What was found on the way: a thread that was resolved before
+      its agent had begun, and opened again, began by itself; and after an update that could not connect, the last version
+      had no database for its projects. Tests: T.64. 2026-12-25.
 - [x] P9.6 An audit of the whole: what was written twice is written once, and what nothing ran any more is gone (160
       lines less, without tests and generated code). 2026-12-25.
 
@@ -146,6 +149,6 @@ Left out, for the reasons in [plan.md](plan.md#p8-commands-that-outlive-the-harn
       2026-12-24. For scripts, the computer-use loop, desktops and what the coordinator sees:
       `docs/product/agents/{coordinator,schedules,desktops}.md`,
       `docs/product/infrastructure/{protocol,workers,updates,placement}.md` and the rest. 2026-12-25.
-- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap: why a turn of OpenCode or Codex failed. P9.5 is
-      the one step that is left. 2026-12-25.
-- [ ] F.3 Moved to `finished/`, row added. After P9.5.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap: why a turn of OpenCode or Codex failed. The one
+      stage after this that is not dropped, apps with a copy of their own, is not decided. 2026-12-25.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-25.

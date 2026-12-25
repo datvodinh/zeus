@@ -337,8 +337,8 @@ func (q *Queries) OpenJournal(ctx context.Context, arg OpenJournalParams) (Agent
 }
 
 const overWithAgent = `-- name: OverWithAgent :many
-SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.last_dseq, r.started_at, r.ended_at, r.created_at, r.prompt, r.core FROM agent_journals j JOIN runs r ON r.id = j.run
-WHERE r.machine_id = $1 AND r.core = 1 AND r.state IN ('finished', 'failed') AND r.id <> ALL($2::text[])
+SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.started_at, r.ended_at, r.created_at FROM agent_journals j JOIN runs r ON r.id = j.run
+WHERE r.machine_id = $1 AND r.state IN ('finished', 'failed') AND r.id <> ALL($2::text[])
 `
 
 type OverWithAgentParams struct {
@@ -365,12 +365,9 @@ func (q *Queries) OverWithAgent(ctx context.Context, arg OverWithAgentParams) ([
 			&i.Model,
 			&i.NativeSession,
 			&i.Summary,
-			&i.LastDseq,
 			&i.StartedAt,
 			&i.EndedAt,
 			&i.CreatedAt,
-			&i.Prompt,
-			&i.Core,
 		); err != nil {
 			return nil, err
 		}

@@ -35,9 +35,9 @@ func clonePath(root, repo string) string {
 	return filepath.Join(root, owner, name)
 }
 
-// Folder makes ready what the agent works in: a git worktree of the named repo per thread, or a plain folder per
+// folder makes ready what the agent works in: a git worktree of the named repo per thread, or a plain folder per
 // thread. A new worktree is whole after FromBase, and the project's files are there after SyncDown.
-func (p *Place) Folder(ctx context.Context) (err error) {
+func (p *Place) folder(ctx context.Context) (err error) {
 	if p.cwd, err = p.workdir(ctx); err != nil {
 		return err
 	}

@@ -69,7 +69,6 @@ var tables = []table{
 	{"approvals", byProject, "", ""},
 	{"questions", byProject, "", ""},
 	{"runs", byThread, "", ""},
-	{"held_inputs", `t.run_id IN (SELECT id FROM runs WHERE thread_id IN (SELECT id FROM threads WHERE project_id = $1))`, "t.run_id, t.n", ""},
 	{"agent_journals", byProject, "", ""},
 	{"agent_lines", byAgent, "", ""},
 	{"agent_mail", byAgent, "", ""},

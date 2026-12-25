@@ -95,12 +95,9 @@ type Stream struct {
 	There func(ctx context.Context) error
 	// Tell adds something to it that is done here, as a step on the agent's desktop.
 	Tell func(ev *pb.StreamEvent)
-	// Settle waits a moment until the broker has what is in it: what a tool then posts comes after.
-	Settle func()
 }
 
-// Place is that of one agent, for one stay here. To start its program: Folder, SyncDown and Lease, or Ready for all of
-// them at once, then Doors, FromBase and Program.
+// Place is that of one agent, for one stay here. To start its program: Ready, then Doors, FromBase and Program.
 type Place struct {
 	d      *Places
 	a      *pb.RunAssigned
@@ -135,8 +132,8 @@ type Place struct {
 	login string
 	early memory
 
-	ckMu sync.Mutex
-	sent atomic.Value // what the folder was like when it was sent last (checkpoint.Meta.Same)
+	pushing sync.Mutex
+	sent    atomic.Value // what the folder was like when it was sent last (checkpoint.Meta.Same)
 }
 
 // Open is the place for an assigned stay. Nothing is made yet.
@@ -176,7 +173,7 @@ func (p *Place) Ready(ctx context.Context, try func(ctx context.Context, do func
 	beside.Go(func() { p.remember(ctx) })
 	leased := make(chan error, 1)
 	beside.Go(func() { leased <- try(ctx, func() error { return p.Lease(ctx) }) })
-	if err := try(ctx, func() error { return p.Folder(ctx) }); err != nil {
+	if err := try(ctx, func() error { return p.folder(ctx) }); err != nil {
 		return err
 	}
 	if err := <-leased; err != nil {
@@ -222,7 +219,7 @@ type Kept struct {
 	Login   string `json:"login,omitempty"`
 }
 
-// Kept is that of this place, after Folder and again after Program.
+// Kept is that of this place, after Ready and again after Program.
 func (p *Place) Kept() *Kept {
 	return &Kept{Cwd: p.cwd, Src: p.src, Restore: p.restoreErr, Files: p.files != nil, Assets: p.assets, Staging: p.staging, Login: p.Login()}
 }
@@ -243,7 +240,7 @@ func (p *Place) Back(k *Kept) {
 	}
 }
 
-// Cwd is the folder the agent works in, after Folder.
+// Cwd is the folder the agent works in, after Ready.
 func (p *Place) Cwd() string { return p.cwd }
 
 // RestoreError is why the thread's work from the last computer is not in the folder, if it is not.

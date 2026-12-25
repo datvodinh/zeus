@@ -118,7 +118,7 @@ func (w *World) Worker(t testing.TB, id, name string) (*computers.Machine, *Link
 func (w *World) machine(t testing.TB, id, name, role string, harnesses []string) (*computers.Machine, *Link) {
 	t.Helper()
 	ctx := context.Background()
-	facts, _ := json.Marshal(computers.Facts{Harnesses: harnesses, Capacity: 2})
+	facts, _ := json.Marshal(computers.Facts{Harnesses: harnesses, Capacity: 2, AllAgents: true})
 	if _, err := w.Q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: name, Role: role, Os: "linux", Arch: "arm64", Facts: facts, PublicKey: []byte(id)}); err != nil {
 		t.Fatalf("sidetest: create machine: %v", err)
 	}

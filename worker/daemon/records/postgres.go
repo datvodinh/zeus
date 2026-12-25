@@ -81,7 +81,8 @@ func start(ctx context.Context, cfg Config, log *slog.Logger) (*server, error) {
 	if err != nil {
 		return nil, err
 	}
-	if out, err := run(ctx, bin, "pg_ctl", "start", "-D", data, "-w", "-t", "60", "-l", filepath.Join(cfg.Dir, "postgres.log"), "-o", fmt.Sprintf("-p %d", port)); err != nil {
+	// Not cut short: a Postgres that comes up after that would have nobody to stop it.
+	if out, err := run(context.WithoutCancel(ctx), bin, "pg_ctl", "start", "-D", data, "-w", "-t", "60", "-l", filepath.Join(cfg.Dir, "postgres.log"), "-o", fmt.Sprintf("-p %d", port)); err != nil {
 		return nil, fmt.Errorf("start Postgres: %w: %s", err, out)
 	}
 	u := url.URL{

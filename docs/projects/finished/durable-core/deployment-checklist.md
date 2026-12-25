@@ -19,13 +19,26 @@ and the way back is a switch for one project, one computer or all ([plan.md](pla
       1.30.0. The trial broker runs it since 5:09 in the morning, with its records on the new version and nothing in the
       logs. No agent has run there since, so the restarts, crashes, switches and moves were tried with the released
       programs themselves on a stack of their own: all 118 tests of agents, coordinators, desktops and scripts passed.
-- [ ] R.3 The old parts deleted. After: R.2, and a week in which no project used them. Not undone by a
-      switch: the release before is the way back. Result:
+- [ ] R.3 The old parts deleted. After: R.2, and the owner's word (2026-12-25), which took the place of a week of
+      waiting; T.64. It goes out with the next release. Verify, on the trial broker: the records are on their new version,
+      each thread that was open goes on, and nothing is in the logs. Rollback: [to 1.30.0](#back-to-1300). Open here for
+      good, since the pull request that deletes them closes this folder.
+
+## Back to 1.30.0
+
+Tried on 2026-12-25 with the released programs, in the middle of a turn, which went on. With the daemon of the project's
+computer stopped, in its records: the part of `shared/db/records/00065_old_core_goes.sql` after `-- +goose Down`, and
+
+```sql
+DELETE FROM goose_records_version WHERE version_id = 65;
+```
+
+Then the older programs are started. The journals stay as they are, on the daemons too, and every agent goes on with its own.
 
 ## Back to an older release
 
-Tried on 2026-12-25 with the real 1.29.0, in the middle of a turn. With the daemon of the project's computer stopped, in
-its records:
+From 1.30.0. Tried on 2026-12-25 with the real 1.29.0, in the middle of a turn. With the daemon of the project's computer
+stopped, in its records:
 
 ```sql
 UPDATE projects SET core = 0;

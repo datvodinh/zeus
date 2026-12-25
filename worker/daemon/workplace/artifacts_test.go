@@ -61,15 +61,15 @@ func TestArtifactToolsReachTheProjectOverTheMachinesLink(t *testing.T) {
 	write(t, filepath.Join(p.cwd, "artifacts", "q4-plan", "index.md"), "# Q4\n")
 	write(t, filepath.Join(p.cwd, "artifacts", "leak", "index.md"), "# Leak\nthe-runs-own-token-value\n")
 
-	res := p.Tool(t.Context(), "artifact_publish", json.RawMessage(`{"path":"artifacts/q4-plan","kind":"doc","title":"Q4 plan"}`))
+	res := use(t, p, "artifact_publish", `{"path":"artifacts/q4-plan","kind":"doc","title":"Q4 plan"}`)
 	if res.Error != "" || !strings.Contains(res.Text, `"q4-plan"`) {
 		t.Fatalf("publish answered %+v", res)
 	}
-	res = p.Tool(t.Context(), "artifact_publish", json.RawMessage(`{"path":"artifacts/leak","kind":"doc","title":"Leak"}`))
+	res = use(t, p, "artifact_publish", `{"path":"artifacts/leak","kind":"doc","title":"Leak"}`)
 	if !strings.Contains(res.Error, "index.md line 2 holds the value of a connection") || strings.Contains(res.Error, "the-runs-own-token-value") {
 		t.Fatalf("a publish with the run's value answered %+v", res)
 	}
-	if res := p.Tool(t.Context(), "artifact_list", json.RawMessage(`{}`)); res.Error != "" || !strings.Contains(res.Text, "artifacts") {
+	if res := use(t, p, "artifact_list", `{}`); res.Error != "" || !strings.Contains(res.Text, "artifacts") {
 		t.Fatalf("list answered %+v", res)
 	}
 	route.mu.Lock()

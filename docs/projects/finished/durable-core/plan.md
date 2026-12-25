@@ -9,12 +9,13 @@ that were to follow are dropped or not decided ([README](README.md#where-it-ends
 - **No flow changes.** [What the apps see](README.md#what-the-apps-see) is the contract. `apps/**` and `design/**`
   belong to the new interface design; this project does not touch them.
 - **Beside, not instead.** The old core stays until no project has needed it for a week, so a project can go back to it.
-  P1 to P4 went to `main` switched off; the release with P5 to P7 and P9 turns the new core on for every project.
+  P1 to P4 went to `main` switched off; the release with P5 to P7 and P9 turns the new core on for every project. The
+  owner had the old core deleted on the day of that release.
 - **The seam stays.** The project side and a computer keep talking in runs (`RunAssigned`, `RunInput`, `RunFinish`,
   `Heartbeat.runs`). Additions only, so an older daemon and an older broker go on working. Contract numbers are taken
   at the merge: P4 has v1.96, P7 has v1.98.
 - **Every computer.** Linux, macOS and Windows. What was not run on one is said so, here and in
-  [gaps.md](../../engineering/gaps.md).
+  [gaps.md](../../../engineering/gaps.md).
 - **No secret on disk that is not there today.** The keeper gets the program's environment, its keys and what to hide
   over its own socket, and keeps them in memory. Values are hidden before a record is written.
 - **An old keeper talks to a new daemon.** The socket's messages only ever gain fields.
@@ -426,7 +427,7 @@ An agent that had no journal so far does not begin from nothing:
 | Something to do now | Comes after the talk, in today's words: your message, or where a turn that was cut off had stopped |
 | A run without a journal in between, on a computer with an older daemon | Works as today, from today's few words about the run before. When the thread is back in its journal, what was open there is settled, and what that run did is told as the talk |
 
-The way back, in case something is wrong with the new core. Each holds from a thread's next run on:
+The way back of 1.30.0, in case something had been wrong with the new core. Each held from a thread's next run on:
 
 | For | How |
 | --- | --- |
@@ -443,8 +444,9 @@ The way back, in case something is wrong with the new core. Each holds from a th
 | A run's desktop | A process of its own holds it (`daemon desk`, `worker/daemon/desktops/holder`), in a box under `desks/` in the state folder, as the keeper does with a program. The next daemon finds it (`desktops.Set`). It ends with its run, or by itself when no daemon came for an hour. A power cut ends it, and the agent's next step on the screen starts another |
 | What the broker knows of desktops | Each daemon says at every new connection which ones are up, and says it again while the project's computer is away; the answer says who watches. Before, a desktop that was up when a connection broke was shown nowhere until it changed, and who watched one saw a still picture after a restart of its daemon |
 
-**The old parts** are the way back, so they stay until no project has needed them for a week. Then they go in one pull
-request, provided that every computer of the workspace says `all_agents` and no run with `core = 0` is open:
+**The old parts** were the way back, and were to stay until no project had needed them for a week. The owner had them
+deleted on 2026-12-25, the day of the release, once every project was on the new core and every computer of the workspace
+said `all_agents`. They went in one pull request:
 
 | Where | What goes |
 | --- | --- |
@@ -453,19 +455,24 @@ request, provided that every computer of the workspace says `all_agents` and no 
 | Records and wire | `held.sql`, `projects.core`, `runs.core`, `AGENT_CORE`, `RunAssigned.prompt` and `.resume_session`, and that the tests run on both cores |
 | It stays | `threads/talk.go`: somebody can open a thread from before the journals at any time |
 
-One thing is the owner's to decide then, since a person sees it: a computer that was off for months comes back with a
-daemon that can run nothing any more until it is updated.
+What they left open in the records goes on with a journal (records migration `00065`). The messages that only they used
+stay in the contract, marked as deprecated, because `buf breaking` lets none go.
+
+A computer that was off for months comes back with a daemon that runs no agent until it has updated itself, which it does
+within a minute of its first connection. Until then its threads wait and say so, as they did for a daemon that was too
+old before.
 
 ## Order
 
 P1, P2 and P3 do not depend on each other and are built in that order. P4 needs all three. P5, P6 and P7 need P4, and P9
 needs P5 to P7. P1 to P4 were pull requests of their own, switched off. All the rest goes out together, as one pull
-request and one release (the owner, 2026-12-24); only the old parts are deleted later.
+request and one release (the owner, 2026-12-24); only the old parts were deleted later, the same day.
 
 ## Test design
 
 `e2e:go` tests live in `e2e/go/<feature>`; a property test's name ends in what it promises. The suite that proves that
-no flow changed is the one that exists. It runs on the new core, and with `AGENT_CORE=0` on today's.
+no flow changed is the one that exists. It ran on the new core, and with `AGENT_CORE=0` on the old one while that was
+there. The tests that compared the two went with it: T.23, T.24, T.40 and the last one of T.57.
 
 | # | Part | Behavior | Test |
 | --- | --- | --- | --- |
@@ -529,6 +536,7 @@ no flow changed is the one that exists. It runs on the new core, and with `AGENT
 | T.58 | P9 | A script goes on over a restart of its daemon, runs once, and runs nothing but its command | `TestAScriptAndARestart` in `e2e/go/agents`, `TestAScriptRunsUntilItsEnd`, `TestAScriptRunsNothingElse` |
 | T.59 | P9 | The computer-use agent goes on over a restart and a power cut | `TestTheComputerUseAgentAndARestart`, `TestTheComputerUseAgentAndAPowerCut` in `e2e/go/desktops` |
 | T.60 | P9 | An agent's desktop is there and shown after a restart, a crash and a time without a connection, and after a power cut there is another | `TestAnAgentsDesktopAndARestart` in `e2e/go/desktops`, `TestTheBrokerKnowsTheDesktopsThatAreUp`, `TestADaemonKnowsWhoWatches` |
+| T.64 | P9 | What the old core left in a project's records goes on with a journal; a thread and a coordinator wait for a computer with an older daemon until it has updated itself | `TestWhatHadNoJournalGoesOnWithOne` in `shared/db`, `TestAThreadWaitsForAnOlderDaemonToUpdateItself`, `TestACoordinatorWaitsForItsComputerToUpdateItself`; by hand with the programs of 1.29.0 and 1.30.0 |
 | T.63 | P9 | The agents, their folders and their saves on macOS and Windows | `go test ./agents/... ./checkpoint ./workplace` in `worker/daemon`, in `native.yml` |
 
 ## Release plan
@@ -537,4 +545,4 @@ no flow changed is the one that exists. It runs on the new core, and with `AGENT
 | --- | --- | --- | --- | --- |
 | P1 to P4 to `main` | New code, switched off; new empty tables | Nothing uses it | The suite, once with the core off and once with it on | The release before |
 | P5 to P7 and P9, in one release | On for every project, at a thread's next run | A computer with an older daemon runs its threads as today | The suite on both cores, T.40, T.41. Then on the owner's trial broker: threads, a restart in the middle of one, a switch, a move; its log of refused lines and failed stays, which has to stay empty | [The way back](#p9-moving-over), for one project, one computer or all |
-| The old parts go | The runner, held messages, the notes, the coordinator's turns | A daemon that is too old for the new core is told to update, as today | The whole suite | None after it: the step before stays until no project used the old core for a week |
+| The old parts go | The runner, held messages, the notes, the coordinator's turns | A daemon that is too old for the new core runs no agent until it has updated itself | The whole suite, T.64 | [To 1.30.0](deployment-checklist.md#back-to-1300), with the records set back |

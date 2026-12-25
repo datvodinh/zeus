@@ -124,6 +124,13 @@ One test run per item. Authoritative for test state. Each test's name and behavi
 - [x] T.63 The agents, their folders and their saves on each system. Result: 2026-12-25, passes on Windows 11. It found
       that no thread in a git repository could start there since 1.24.4. On macOS they run for the first time with the
       release's own run.
+- [x] T.64 From the old core to the only one that is left. Result: 2026-12-25, passes. By hand, with the released
+      programs of 1.29.0 and 1.30.0 changed for these in the middle of a turn, the broker first and the daemons at once
+      or after a while: an agent with a journal worked on in the same program, one without went on in its session, and
+      each knew what had been said, also to another harness. It found that a message was lost which an agent without a
+      journal had been given and had not read yet; it is told again now. Back to 1.30.0 in the middle of a turn: the same
+      program worked on through both changes. Twelve flows of a person with a thread, played on 1.30.0 and on this: the
+      apps are sent the same, event by event.
 - [x] T.P9 `mise run e2e`, and once more with `AGENT_CORE=0`: every end-to-end test. Result: 2026-12-25, with the new
       design in: 327 Go tests and 152 of the web app pass on each core.
 - [x] T.41 The real Claude Code, Codex and OpenCode, each through a restart, a switch and a move, on the smallest

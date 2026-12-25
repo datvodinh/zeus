@@ -364,7 +364,7 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
     set {_uniqueStorage()._scheduleLabel = newValue}
   }
 
-  /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+  /// When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
   public var pauseReason: String {
     get {_storage._pauseReason}
     set {_uniqueStorage()._pauseReason = newValue}

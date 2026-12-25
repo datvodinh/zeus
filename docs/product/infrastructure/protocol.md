@@ -22,7 +22,7 @@ Two socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.lines`, `journal.get`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, `bucket.access_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator without a [journal](#journals): `wake.done`, `coord.tool`, `coord.events` (live output for the chat); the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RemoteSwitch`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.lines`, `journal.get`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, `bucket.access_get`, login and usage reports, capability results, screen frames, `desktop.report` | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RemoteSwitch`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
 
 ### Requests
 
@@ -82,9 +82,9 @@ From a daemon:
 
 | Method | What it does |
 | --- | --- |
-| `pair.join`, `pair.prove`, `daemon.hello`, `heartbeat` | Redeem a setup code; answer the challenge; open an approved computer's session; every 15 s, two missed and it is offline, with the runs and coordinator turns it has |
-| `run.accept`, `run.events`, `run.finish` | A run started; its mapped events, ordered per run (the broker drops repeats and numbers the stream); its end |
-| `run.lines`, `journal.get` | An agent's [journal](#journals), in place of `run.events`: its next lines, answered with how far the project has it; the lines that the computer does not have |
+| `pair.join`, `pair.prove`, `daemon.hello`, `heartbeat` | Redeem a setup code; answer the challenge; open an approved computer's session; every 15 s, two missed and it is offline, with the runs it has |
+| `run.accept`, `run.finish` | A run started; its end |
+| `run.lines`, `journal.get` | An agent's [journal](#journals): its next lines, answered with how far the project has it; the lines that the computer does not have |
 | `approval.ask`, `lease.get`, `git.credential_get` | Wait for policy or you to decide a step; the run's secrets, short-lived; a credential for one git remote |
 | `bucket.access_get` | This worker's own keys to the broker's bucket, which read the workspace's assets (it mounts them read only) and write only its own staging folder; each ask makes new keys and ends the ones before |
 | `agent.tool` | An agent's tool call, passed on by its daemon. With an id (`call`) it is carried out once, however often it is sent |
@@ -93,13 +93,13 @@ From a daemon:
 | `snapshot.report` | Where the pictures of the computer's own screen stand (`on`, or `unavailable` with a reason); the picture itself is a `screen.frame` of `snapshot:<machine>` |
 | `settings.report` | What holds of the settings you chose for this computer, after each change; its hello carries the same ([workers](workers.md#settings)) |
 | `remote.report` | Where the computer's remote desktop stands (`ready` with its first still, `off`, `unavailable` with a reason) |
-| `wake.done`, `coord.tool`, `coord.events` | A turn of a coordinator without a journal: its end, its tool calls, its live output for the chat, each with the turn's hand-out and its own number |
+| `run.events`, `wake.done`, `coord.tool`, `coord.events` | Not sent any more: agents without a journal used them before 1.30. They stay in the contract, marked `deprecated`, because it only ever grows (`PACKAGE` below) |
 | `relay.call`, `relay.reply` | An app's request passed to the computer that holds its project (the broker sends it; an app that does is refused); that computer's answer |
 | `host.frame` | Everything else between the broker and a computer that holds projects' records, in either direction ([hosts](hosts.md#a-project-on-its-computer)) |
 
-Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it
-(`ownRun`) and on the coordinator turns the broker handed it (`FromMachine` in `project/chat/hostmachine.go`), and
-only an app session can resolve an approval.
+Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on the runs given to it, those of
+threads (`OwnRun` in `project/side/side.go`) and of coordinators (`stayOf` in `project/chat/stay.go`), and only an app
+session can resolve an approval.
 
 Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
 
@@ -126,9 +126,9 @@ writes it, and the project keeps a copy, so the agent goes on from it whatever e
 | A project's coordinator | It is such an agent too. Its runs are named after the project (`cs_<project>_…`) and are in no list of runs. Each wake is one thing said to it, given once the one before it is done, and its lines go to the project's chat |
 | A scheduled script | It has one as well. Its first item is its command, and nothing that is said later is ever run |
 
-An agent has none on a computer whose daemon does not say that it keeps them all (`Machine.all_agents`), because it is
-older or was [told not to](workers.md#agents-that-outlive-the-daemon). It ends with its daemon there and uses `run.events`,
-or for a coordinator `Wake`, `coord.events`, `coord.tool` and `wake.done`.
+A daemon says that it keeps the journals of all its agents (`Machine.all_agents`). One that does not is from before 1.30, and
+gets no agent until it has updated itself
+([placement.md](placement.md#what-is-from-before-the-journals)).
 
 ## Streams
 
@@ -195,16 +195,6 @@ comes back holding the stream up to any seq. The one item left as it is: a tool 
   each connection how far that is. The project side stores a batch of lines with their events and with how far it is, in
   one transaction, and takes a line that comes twice only when it is the same one ([Journals](#journals)). Every line is
   on the computer's disk before it is sent, so a daemon that restarts sends the rest.
-- Daemon to broker, a run without a journal: its events carry a `dseq` from 1. The daemon keeps them in an in-memory spool until
-  `RunEventsAck { upto_dseq }`, resends from the first unacknowledged event after a gap or reconnect, and the broker
-  skips anything at or below the run's `last_dseq`. The daemon resends a batch on its next socket while the broker
-  may still be handling the first copy, so `Hub.RunEvents` reads `last_dseq`, stores the events and advances
-  `last_dseq` as one step: one batch of a run at a time, and one transaction (`eventlog.AppendManyWith`), whose
-  `last_dseq < upto` update fails the whole batch if another writer got there first. A broker that dies mid-batch has
-  stored all of it with its `last_dseq`, or none of it. A daemon restart loses the spool, but it also ends the
-  process, so there is nothing after it to lose. An agent's own tool call (an output, a checklist) is a direct request,
-  so the daemon first waits up to two seconds for the spool to be acknowledged: what the tool posts lands after the
-  steps before it, not between them.
 - Broker to apps: every stored event, in seq order, with no gap. Live events go through a buffer of 1024 per
   subscription; when it is full the event is dropped from the buffer, the subscription is marked behind
   (`eventlog.Sub.Behind`) and the pump reads what is missing from the log, so the end of a burst never waits for a
@@ -224,12 +214,10 @@ sequenceDiagram
   D->>P: run.lines, the lines after k
 ```
 
-- The spool and the way to the apps are model-checked in
+- Both ways are model-checked in
   [`formal/Delivery.tla` and `formal/Subscribe.tla`](../../engineering/formal/README.md).
-- An agent's tool calls and questions have ids, and each is carried out once however often it is sent. So are the events
-  and calls of a coordinator without a journal, which are numbered from 1 in each turn
-  ([coordinator.md](../agents/coordinator.md#on-an-older-daemon)).
+- An agent's tool calls and questions have ids, and each is carried out once however often it is sent.
 - Other requests carry no idempotency key (`Request.idem` was removed in contract v1.67: nothing read it). A daemon sends a
-  request again when its connection ended before the answer, numbered anew by the next connection, except the
-  tool call of an agent without a journal, which it never sends twice ([workers.md](workers.md#connection)). A retried app
+  request again when its connection ended before the answer, numbered anew by the next connection
+  ([workers.md](workers.md#connection)). A retried app
   request can repeat a side effect, so the iPhone's Outbox looks for its message in the chat before it sends again.
