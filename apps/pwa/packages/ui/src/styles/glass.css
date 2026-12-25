@@ -98,6 +98,7 @@
 .edge.bottom {
   bottom: calc(var(--keys, 0px) - 2px);
   height: calc(var(--low) + 86px);
+  transition: bottom var(--settle);
   background: linear-gradient(
     0deg,
     var(--ground, var(--page)) 14%,

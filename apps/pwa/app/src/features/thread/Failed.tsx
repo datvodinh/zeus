@@ -1,7 +1,6 @@
 import type { ThreadVm } from "@app/client";
-import { AnswerField, Button } from "@app/ui";
+import { AnswerField, Button, Corner } from "@app/ui";
 import { threadAct } from "../../feed/actions/threadMenu.ts";
-import { Tuck } from "../../feed/question/Tuck.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 
 export function Failed({
@@ -34,7 +33,7 @@ export function Failed({
           Run Again
         </Button>
       </div>
-      <Tuck onTuck={onTuck} />
+      <Corner does="tuck" onClick={onTuck} testId="question-fold" />
     </div>
   );
 }

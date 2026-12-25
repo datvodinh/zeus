@@ -15,6 +15,7 @@ def runner(broker):
         note("no menu and no browser is opened on a Mac that belongs to someone")
         return
     board("choices", lambda: choices(broker))
+    board("chooseRepository", lambda: repository(broker))
     board("browser", lambda: browser(broker))
     board("cost", lambda: cost(broker))
 
@@ -42,6 +43,18 @@ def choices(broker):
         ad("click", rows[0]["ref_id"], "--headed")
         app.until("the row to say the choice", 10, lambda: said() != was)
         note(f"choices: {rows[0].get('name')!r} was picked, the row says {said()!r}")
+
+
+def repository(broker):
+    """A project without a repository gets one in its settings: a page of their popover, which takes a real press only."""
+    broker.old(broker.project("Recipes", "chef.mint"))
+    with App(broker) as app:
+        app.click("project-row", "Recipes", 60)
+        app.see("choose-repository", 40)
+        app.click("project-name-capsule")
+        app.click("project-code", window=app.held("project-code"), headed=True)
+        app.held("repo")
+        app.shot("chooseRepository", 3)
 
 
 def browser(broker):

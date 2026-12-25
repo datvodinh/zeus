@@ -200,7 +200,6 @@ function Threads({ r, at }: { r: ThreadsRow; at: At }) {
           key={t.id}
           t={t}
           asked={at.asking.has(t.id)}
-          inChat
           menu={() => threadMenu(c, t.id, t)}
           testId="thread-chip"
         />

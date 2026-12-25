@@ -109,7 +109,9 @@ test("pause stops the run and keeps it paused until you resume", async ({ app, b
   await expect(app.getByTestId("agent-text").first()).toHaveText("Working on it.");
   await threadMenu(app, "pause");
   await expect(app.getByTestId("thread-status")).toHaveText("Paused");
-  await expect(app.getByTestId("thread-feed").getByTestId("tail")).toHaveAttribute("data-mood", "sleep");
+  const line = app.getByTestId("thread-feed").getByTestId("tail");
+  await expect(line).toHaveText("Paused");
+  await expect(line.getByTestId("glass")).toBeHidden();
   await app.goto(`${broker.url}/p/${p}`);
   await expect(app.getByTestId("thread-chip").filter({ hasText: "start: slow job" })).toContainText("Paused");
   await app.goto(`${broker.url}/p/${p}/threads`);

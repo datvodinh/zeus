@@ -65,6 +65,9 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.pill.waits {
+  opacity: 0;
+}
 .quoted {
   display: flex;
   align-items: center;
@@ -266,7 +269,8 @@
   color: var(--t2);
   transition:
     background-color 0.12s,
-    color 0.12s;
+    color 0.12s,
+    opacity var(--fade);
 }
 @media (hover: hover) {
   [data-desk] .round:not(.send):hover:not(:disabled),
@@ -400,6 +404,12 @@ textarea.field {
 }
 :root:not([data-desk]) .line.grows.bare > .pill {
   left: 9px;
+}
+:root:not([data-desk]) .line.grows.tall > .pill {
+  transition:
+    transform var(--snap),
+    opacity var(--fade) 0.1s,
+    visibility var(--fade) 0.1s;
 }
 :root:not([data-desk]) .line.grows:not(.tall) > .pill {
   opacity: 0;

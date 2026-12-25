@@ -7,7 +7,16 @@ import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { item } from "../../test/feedItems.ts";
 import { renderScreen, type Shell } from "../../test/render.tsx";
-import { chatView, desktopVm, fleetView, questionVm, threadView, threadVm } from "../../test/vm.ts";
+import {
+  chatView,
+  desktopVm,
+  fleetView,
+  inboxView,
+  loginVm,
+  questionVm,
+  threadView,
+  threadVm,
+} from "../../test/vm.ts";
 import { ThreadScreen } from "./ThreadScreen.tsx";
 
 afterEach(() => {
@@ -205,10 +214,29 @@ describe("the box", () => {
     expect(c.sentOf("threadSend").at(-1)).toMatchObject({ text: "Why?", quote });
   });
 
+  const signIn = "login:codex:m1";
+  const waits = (login?: string) => {
+    const c = client({ state: "needs_you", signIn });
+    c.inbox = inboxView({ logins: login ? [loginVm({ id: login })] : [] });
+    return c;
+  };
+
   test("a thread that waits for a sign-in opens it in the Inbox", async () => {
-    show(client({ state: "needs_you", signIn: "l 1" }));
+    const c = show(waits(signIn));
     await userEvent.click(screen.getByTestId("open-sign-in"));
-    expect(location.pathname).toBe("/inbox/l%201");
+    expect(location.pathname).toBe("/inbox/login%3Acodex%3Am1");
+    expect(c.sentOf("signInStart")).toEqual([]);
+  });
+
+  test("a sign-in you closed is asked for again, and what stops it is said", async () => {
+    const c = show(waits().fail("signInStart", "unavailable", "Studio is offline"));
+    await userEvent.click(screen.getByTestId("open-sign-in"));
+    await waitFor(() => expect(said()).toBe("Studio is offline"));
+    expect(location.pathname).toBe("/");
+    c.on("signInStart", () => undefined);
+    await userEvent.click(screen.getByTestId("open-sign-in"));
+    await waitFor(() => expect(location.pathname).toBe("/inbox/login%3Acodex%3Am1"));
+    expect(c.sentOf("signInStart").at(-1)).toEqual({ machine: "m1", harness: "codex" });
   });
 
   test.each([true, false])(
@@ -272,13 +300,13 @@ describe("its screen", () => {
 test.each([
   ["on a phone a question it asks stands in the chat, and the box stays free", false],
   ["on the desk a question it asks takes the box", true],
-])("%s, and the last line waits for you", (_, wide) => {
+])("%s, and the last line is gone", (_, wide) => {
   const ask = item("question", { question: questionVm({ thread: "t1" }) });
   show(client({}, { items: [ask] }), { wide });
   expect(screen.getByTestId("item-title").textContent).toBe("Which database?");
   expect(screen.getByTestId("thread-feed").contains(screen.getByTestId("item-title"))).toBe(!wide);
   expect(!!screen.queryByRole("textbox", { name: "Message" })).toBe(!wide);
-  expect(screen.getByTestId("tail").dataset.mood).toBe("ask");
+  expect(screen.queryByTestId("tail")).toBeNull();
 });
 
 test("a thread that is not there says so", () => {

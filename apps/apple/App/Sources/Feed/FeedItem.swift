@@ -93,7 +93,7 @@ private struct StartedThreads: View {
         Theirs {
             Lined {
                 ForEach(threads) { t in
-                    ThreadRow(t: t, asked: asking.contains(t.id), inChat: true, bare: false, id: "thread-chip")
+                    ThreadRow(t: t, asked: asking.contains(t.id), bare: false, id: "thread-chip")
                         .modifier(HoldsThread(t: t, asked: asking.contains(t.id), inChat: true))
                 }
             }

@@ -216,6 +216,7 @@ one at a time, so the last one on the stream is the newest. A row is:
 - `unread` (posts that are not yours after the read mark; `project.read {project, seq}` only moves it forward),
   `open_questions`, `active_threads`, and `pinned`, `muted`, `archived` (`project.flags`, each optional). A row shows
   no counts: its name is bold while a question is open, and its Mochi works while a thread does.
+- `closed`: the cards in its chat you closed for good (`project.flags {close}`), which no app shows again.
 
 ## Conversations
 
@@ -229,12 +230,14 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   many threads are at work; else "On X until Y is back" while the standby runs the project; else the repository.
 - **Under your last message** stands what holds it: "Sends when X is back", or "Sends after the restore".
 - **The coordinator's work** is one quiet line that unfolds ("Read 2 files, ran 1 command"), without what the chat shows
-  itself: a thread it started, a question, a message it passed on. While its turn runs, the last line says what it does
-  now.
+  itself: a thread it started, a question, a message it passed on. While its turn runs, the last line is Mochi with what
+  it does now; when the turn ends, both leave and the chat keeps its place.
 - **A thread it started** is a row under the message that started it, with the row's own live state. Links to threads,
   pull requests, commits and files are links in the words.
 - **A new chat** has the project's Mochi and name over three first messages ("Look around the code", "Run the tests",
-  "What changed this week?"). A project with no repository yet shows the search for one there ("Choose a repository").
+  "What changed this week?"). A project with no repository yet shows the search for one there ("Choose a repository"). Its
+  x closes the card for good, on every device, and Code in the project's settings opens the same search
+  (`ChooseRepository`, `Common/Repository`).
 - **When the project's machine is away** and the app holds none of its messages, the page is Mochi asleep over "Its
   messages are on X, which is offline." A project lost with its machine (`lost_with`) can be read but not written to:
   the box gives way to what happened and "Archive P" (`Lost.tsx`, `Lost.swift`).
@@ -330,13 +333,15 @@ the sidebar, on the app's icon and in the menu bar (`count.ts`, `Client.inbox`).
   box, so what led to it is right above it. An item that belongs to no thread shows the question alone.
 - **On a phone** the newest item is an open card you answer in place, the others are rows under it.
 - **Answering or deleting** opens the next item, and Undo brings the last one back. Delete closes a question without
-  an answer and does not allow a step. A sign-in has no Delete: it goes when it is done or its code runs out.
+  an answer and does not allow a step.
 - **What a step says** depends on it (`words.ts`, `StepWords` in `AppRules`): a command with its facts; a machine that
   wants to join with the code it prints ("Does linux-02 show this code?"); a thread that writes to another; a schedule
   that runs on its own; a change someone made to the project outside the app. "Ask Why" writes the question to the
   thread and opens it.
 - **A sign-in** shows the code and opens the page it is typed on. An agent signs in on its machine; nothing here takes
-  a key or a password. Its age counts from when it was last asked for, not from the first code.
+  a key or a password. Its age counts from when it was last asked for, not from the first code. It goes when it is done or
+  its code runs out, or when you close it, with the x on its card or Delete (`sign.in_close`): then it returns only when
+  you press Sign In or a new run needs it ([infrastructure/harnesses.md](infrastructure/harnesses.md#device-sign-in-on-the-worker)).
 
 What needs an answer is also a push, a line on the Lock Screen and in the widgets ([Apple apps](#apple-apps)). A
 project's row and a thread's row say only that something waits.

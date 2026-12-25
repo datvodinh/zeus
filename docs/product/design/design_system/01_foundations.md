@@ -18,8 +18,8 @@ nothing else but red for what failed or goes away. It is the same system in dark
    and the one main button of a page ([The accent](02_colors_and_typography.md#the-accent)).
 5. **Words, not icons.** A row, a menu and a button are words. Icons stand on the tabs, the sidebar and round buttons,
    and are drawn plain ([Icons](04_components_and_assets.md#icons)).
-6. **Glass says what is happening.** Work, waiting, success and trouble are a mood of Glass with a tool in its hand
-   and a few words. Nothing spins and no dots blink.
+6. **Glass says what is happening.** Work is a mood of Glass with a tool in its hand and a few words, and Glass is there
+   only while the work goes on. Nothing spins and no dots blink.
 7. **A decision stands in two places.** What waits for you is in the Inbox, and in the chat or the thread that asked.
    No other page of the app repeats it. A count shows on the Inbox.
 8. **What you pressed tells you.** A button changes its own words ("Copied", "Merged"). What can be taken back leaves
@@ -27,7 +27,9 @@ nothing else but red for what failed or goes away. It is the same system in dark
 9. **Nothing explains itself.** A page has no helper lines. One quiet note under a group is right only for a
    consequence you cannot see from the control.
 10. **Nothing shifts.** Live data never moves what you are reading. What opens, opens in place.
-11. **Chrome is the platform's.** On Apple the navigation, sheets, tab bar, sidebar, toolbars and menus are the
+11. **You can put away what the app suggests.** A card that asks for something you did not ask for has a close button. Once
+    closed it stays closed on every device, and what it offered stays in the settings.
+12. **Chrome is the platform's.** On Apple the navigation, sheets, tab bar, sidebar, toolbars and menus are the
     system's own, and glass is the system's Liquid Glass. Never draw traffic lights or a menu bar.
 
 ## Surfaces

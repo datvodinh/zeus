@@ -7,13 +7,14 @@ enum Turn: Identifiable, Equatable {
     case item(Item)
     case calls(id: String, entries: [CallEntry])
     case threads(id: String, threads: [ThreadVm])
-    case time(id: String, at: Int64, first: Bool)
+    case time(of: String, at: Int64, first: Bool)
     case post(Outbox.Item)
 
     var id: String {
         switch self {
         case .item(let it): it.itemId
-        case .calls(let id, _), .threads(let id, _), .time(let id, _, _): id
+        case .calls(let id, _), .threads(let id, _): id
+        case .time(let of, _, _): "time:\(of)"
         case .post(let post): post.id
         }
     }
@@ -68,12 +69,15 @@ enum FeedRows {
         return 3_600_000
     }()
 
-    static func list(_ items: [Item], inThread: Bool, held: (String) -> Bool) -> [Turn] {
+    static func list(_ items: [Item], posts: [Outbox.Item], inThread: Bool, held: (String) -> Bool) -> [Turn] {
         var out: [Turn] = []
         var at: Int64 = -1
+        func comes(_ id: String, _ ts: Int64) {
+            if at < 0 ? !inThread : ts - at > gap { out.append(.time(of: id, at: ts, first: out.isEmpty)) }
+            at = max(at, ts)
+        }
         for row in Feed.rows(items, inThread: inThread) where draws(row, inThread: inThread, held: held) {
-            if at < 0 ? !inThread : row.tsMs - at > gap { out.append(.time(id: "time:\(row.id)", at: row.tsMs, first: out.isEmpty)) }
-            at = max(at, row.tsMs)
+            comes(row.id, row.tsMs)
             switch row {
             case .calls(let id, let entries): out.append(.calls(id: id, entries: entries))
             case .item(.thread(let id, _, let thread)):
@@ -84,6 +88,10 @@ enum FeedRows {
                 }
             case .item(let it): out.append(.item(it))
             }
+        }
+        for post in posts {
+            comes(post.id, post.at)
+            out.append(.post(post))
         }
         return out
     }

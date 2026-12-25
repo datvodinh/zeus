@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
+import type { Post } from "../components/upload/outbox.ts";
 import { FakeClient } from "../test/fakeClient.ts";
 import { inThread, showFeed as show } from "../test/feed.tsx";
 import { agentItem, item, messageItem, outputVm, toolItem, youItem } from "../test/feedItems.ts";
@@ -30,6 +31,28 @@ describe("messages", () => {
     expect(words("thread-post")).toEqual(["Fix currencyIt broke", "Again", "ThreadMe too"]);
     await userEvent.click(ids("connector")[0] as HTMLElement);
     expect(location.pathname).toBe("/t/t7");
+  });
+
+  test("one on its way after a pause comes with its time, in the order it will have", () => {
+    const post: Post = {
+      id: "m-1",
+      project: "p1",
+      text: "and now?",
+      files: [],
+      replyTo: "",
+      after: "",
+      atMs: 9 * 3_600_000,
+      state: "sending",
+      why: "",
+      accepted: "",
+    };
+    show([messageItem({ tsMs: 3_600_000, text: "Done." })], { posts: [post] });
+    const rows = [...document.querySelectorAll("[data-testid=feed-time], [data-testid=pending-message]")];
+    expect(rows.map((r) => r.getAttribute("data-testid"))).toEqual([
+      "feed-time",
+      "feed-time",
+      "pending-message",
+    ]);
   });
 
   test("a message without words shows only what it made", () => {
@@ -84,11 +107,12 @@ describe("steps", () => {
     show([toolItem({ category: "read", title: "Read a.ts" }), running], {
       ...inThread(),
       live: { inTurn: true, blocked: false },
-      now: { mood: "work", item: "laptop", words: "Running the tests", live: true },
+      now: { mood: "work", item: "laptop", words: "Running the tests", lingers: 0 },
     });
-    expect(screen.getByTestId("tail").getAttribute("aria-expanded")).toBe("false");
-    await userEvent.click(screen.getByTestId("tail"));
-    expect(screen.getByTestId("tail").getAttribute("aria-expanded")).toBe("true");
+    const line = screen.getByTestId("presence");
+    expect(line.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(line);
+    expect(line.getAttribute("aria-expanded")).toBe("true");
     expect(ids("call-row").map((r) => r.querySelector(".one")?.textContent)).toEqual([
       "Read a.ts",
       "Running the tests",

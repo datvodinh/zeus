@@ -1,8 +1,18 @@
 .feed {
+  --gap: 12px;
   padding: var(--under) 16px calc(var(--low) + var(--dock, 54px) + var(--keys, 0px) + 14px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap);
+}
+.feed > .unfold {
+  transition:
+    grid-template-rows var(--settle),
+    margin var(--settle),
+    opacity var(--fade);
+}
+.feed > .unfold:not(.on) {
+  margin-top: calc(-1 * var(--gap));
 }
 .feed.end {
   min-height: 100%;
@@ -156,10 +166,10 @@ button.under {
 }
 
 [data-desk] .feed {
+  --gap: 14px;
   max-width: 776px;
   margin: 0 auto;
   padding: 68px 28px calc(var(--dock, 78px) + 38px);
-  gap: 14px;
 }
 [data-desk] .feed > * + .when {
   margin-top: 18px;

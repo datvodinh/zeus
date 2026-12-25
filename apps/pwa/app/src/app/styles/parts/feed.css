@@ -1,4 +1,6 @@
-.turn.new {
+.turn.new,
+.when.new,
+.alive.new {
   animation: turn-in var(--settle);
 }
 @keyframes turn-in {
@@ -234,25 +236,6 @@ button.quietline {
 .ask {
   display: block;
 }
-.tuck {
-  position: absolute;
-  right: 14px;
-  top: 14px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: var(--t2);
-}
-.tuck::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-}
-.ask:has(> .tuck) > .words {
-  padding-right: 48px;
-}
 .q.long {
   font-size: var(--voice);
   line-height: var(--voice-l);
@@ -290,22 +273,6 @@ button.quietline {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-[data-desk] .tuck {
-  right: 12px;
-  top: 12px;
-  width: 26px;
-  height: 26px;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-[data-desk] .tuck:hover {
-  background: var(--lens);
-  color: var(--t1);
-}
-[data-desk] .ask:has(> .tuck) > .words {
-  padding-right: 36px;
 }
 [data-desk] .tucked {
   height: 34px;

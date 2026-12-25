@@ -26,9 +26,11 @@ struct ProjectMain: View {
             edits.instruct(p, $0, model: model)
         }
         Rows {
-            Cell("Code", value: code)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("project-code")
+            if p.needsRepository {
+                Cell("Code", value: code, chevron: true) { open(.code) }.accessibilityIdentifier("project-code")
+            } else {
+                Cell("Code", value: code).accessibilityElement(children: .combine).accessibilityIdentifier("project-code")
+            }
             Cell("Runs on", value: host(machines), chevron: true) { open(.runsOn) }
                 .accessibilityIdentifier("project-coordinator")
             if !own.isEmpty {

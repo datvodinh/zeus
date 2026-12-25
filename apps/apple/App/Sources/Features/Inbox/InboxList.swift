@@ -19,7 +19,7 @@ struct InboxList: View {
                     if item.id == shown.id { open(item) } else { row(item) }
                 }
                 .modifier(BareRow())
-                .modifier(Removes(on: item.refusal != nil) { remove(item) })
+                .modifier(Removes { remove(item) })
             }
         }
         .listStyle(.plain)
@@ -74,18 +74,13 @@ struct InboxList: View {
 }
 
 struct Removes: ViewModifier {
-    let on: Bool
     let remove: () -> Void
 
     func body(content: Content) -> some View {
-        if on {
-            content
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete")
-                }
-                .contextMenu { Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("hold-delete-inbox") }
-        } else {
-            content
-        }
+        content
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete")
+            }
+            .contextMenu { Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("hold-delete-inbox") }
     }
 }

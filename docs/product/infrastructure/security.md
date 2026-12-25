@@ -270,7 +270,8 @@ The `audit` table records every approval decision (by policy or by you), every l
 permit to push and every push the broker's gate passes or refuses ([secrets.md](secrets.md#the-push-gate)), every
 asset the broker copies in or removes for a project's computer and every such write it refuses (`asset.promote`,
 `asset.remove`, `asset.refused`; [storage.md](storage.md#one-writer)), device
-sign-ins on a computer (`login.required`, `login.done`), capability calls and results, credential and rule changes,
+sign-ins on a computer (`login.asked`, `login.required`, `login.done`, and `login.closed` for a card you closed),
+capability calls and results, credential and rule changes,
 machine decisions and scopes, checkpoint uploads and restores, pull requests opened, merged and refused, session sends
 and project creation, and every sign-in, refusal, step-up and sign-out of a known person, with the address and the
 browser ([identity.md](identity.md)). There is no UI for the audit log; query Postgres directly.

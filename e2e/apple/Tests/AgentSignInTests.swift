@@ -73,8 +73,8 @@ final class AgentSignInTests: AppCase {
         }
     }
 
-    /// A thread that waits for a machine's sign-in offers Sign In; it opens the sign-in in the Inbox, and nothing waits
-    /// once the machine is signed in.
+    /// A thread that waits for a machine's sign-in offers Sign In; it opens the sign-in in the Inbox, also after its card
+    /// there was closed, and nothing waits once the machine is signed in.
     func testSignInOnAWaitingThread() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Codex web")
@@ -89,8 +89,17 @@ final class AgentSignInTests: AppCase {
         tap("open-sign-in")
         see(el("open-login"))
         see(text("linux-08"))
+
+        // Closed for good once Undo is gone: from then on Sign In has to ask for a new code. The tab kept its thread.
+        tap("sign-in-close")
+        see(el("inbox-clear"))
+        gone(el("toast-action"), 30)
+        tab("Projects")
+        tap("open-sign-in")
+        see(el("open-login"), 60)
+        see(text("linux-08"))
         try await broker.touch("linux-08", "codex-device-ok")
-        try await eventually("the sign-in is done and nothing waits", 90) { try await broker.approvals().isEmpty }
+        see(el("inbox-clear"), 90)
     }
 
     private static let codexCoordinator = #"""

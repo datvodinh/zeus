@@ -44,6 +44,8 @@ final class ModelLists {
         return model.isEmpty ? Fmt.harness(harness) : model
     }
 
+    func answered(_ harness: String) -> Bool { harness.isEmpty || lists[harness] != nil || failed[harness] != nil }
+
     func choice(_ harness: String, _ model: String) -> String {
         model.isEmpty ? "Default" : models(harness).first { $0.id == model }?.said ?? model
     }

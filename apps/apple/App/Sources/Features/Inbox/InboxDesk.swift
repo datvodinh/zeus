@@ -22,7 +22,7 @@ struct InboxDesk: View {
         HStack(spacing: 0) {
             if !tight || !picked { list.frame(maxWidth: tight ? .infinity : Self.list) }
             if !tight || picked {
-                OpenItem(item: shown, ask: AnyView(ask(shown, AskHead())), remove: shown.refusal == nil ? nil : { remove(shown) }, back: tight ? { nav.inboxItem = nil } : nil)
+                OpenItem(item: shown, ask: AnyView(ask(shown, AskHead())), remove: { remove(shown) }, back: tight ? { nav.inboxItem = nil } : nil)
                     .environment(\.paneRoom, width - (tight ? 8 : Self.list) - Kit.pick(8, pad: 8, mac: 20))
                     .padding(.leading, tight ? 8 : 0)
             }
@@ -51,7 +51,6 @@ struct InboxDesk: View {
         .onKeyPress(.downArrow) { move(1) }
         .onKeyPress(.upArrow) { move(-1) }
         .onKeyPress(keys: [.delete, .deleteForward]) { _ in
-            guard shown.refusal != nil else { return .ignored }
             remove(shown)
             return .handled
         }
@@ -83,7 +82,7 @@ struct InboxDesk: View {
             .padding(.bottom, 10)
         }
         .buttonStyle(.row(Kit.now.radius.row, on: item.id == shown.id))
-        .contextMenu { if item.refusal != nil { Button("Delete", role: .destructive) { remove(item) }.accessibilityIdentifier("hold-delete-inbox") } }
+        .contextMenu { Button("Delete", role: .destructive) { remove(item) }.accessibilityIdentifier("hold-delete-inbox") }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(item.id == shown.id ? .isSelected : [])
         .accessibilityIdentifier("inbox-row")
@@ -100,7 +99,7 @@ private struct OpenItem: View {
     @Environment(Nav.self) private var nav
     let item: InboxItem
     let ask: AnyView
-    let remove: (() -> Void)?
+    let remove: () -> Void
     let back: (() -> Void)?
 
     var body: some View {
@@ -134,14 +133,12 @@ private struct OpenItem: View {
         MoreMenu(id: "item-more") {
             if !about.thread.isEmpty {
                 Button("Open Thread") { nav.open(.thread(about.thread)) }.accessibilityIdentifier("item-thread")
+                Divider()
             } else if !about.project.isEmpty {
                 Button("Open Project") { nav.open(.chat(about.project)) }.accessibilityIdentifier("item-project")
-            }
-            if let remove {
                 Divider()
-                Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete")
             }
+            Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete")
         }
-        .disabled(remove == nil && about.project.isEmpty && about.thread.isEmpty)
     }
 }

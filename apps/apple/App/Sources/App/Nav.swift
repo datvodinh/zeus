@@ -5,7 +5,7 @@ extension EnvironmentValues {
     @Entry var phoneTab: PhoneTab?
 }
 
-enum ProjectPart: Hashable { case main, look, machines, runsOn }
+enum ProjectPart: Hashable { case main, look, code, machines, runsOn }
 
 struct ProjectPopover: Equatable {
     let project: String

@@ -180,6 +180,8 @@ message Request {
     JournalGet journal_get = 189;
     // app: start an agent's own sign-in on a computer
     SignInStart sign_in_start = 190;
+    // app: take a sign-in's card out of the Inbox
+    SignInClose sign_in_close = 191;
   }
 }
 

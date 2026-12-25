@@ -39,7 +39,7 @@ struct ChatScreen: View {
                                 Under { Text(facts.restoring ? "Sends after the restore" : "Sends when \(facts.machine) is back") }
                                     .accessibilityIdentifier("chat-waits")
                             }
-                            if let p, p.lostWith.isEmpty { ChooseRepository(project: p) }
+                            if let p { ChooseRepository(project: p) }
                         } aside: {
                         }
                     }
@@ -84,10 +84,9 @@ struct ChatScreen: View {
     }
 
     private func now(_ chat: ChatView, _ facts: ChatFacts, _ posts: [Outbox.Item]) -> Now {
-        let now = Now.chat(
-            chat, asks: !chat.items.openQuestions.isEmpty, offline: !online, failed: posts.contains { $0.state == .failed }, listens: listens)
-        guard let trouble = facts.trouble, online else { return now }
-        return Now(mood: .sleep, words: trouble.words)
+        if let trouble = facts.trouble, online { return Now(words: trouble.words) }
+        let sends = online && posts.contains { $0.state == .sent || $0.state == .sending && $0.files.isEmpty }
+        return .chat(chat, sends: sends, listens: listens)
     }
 
     private func last(_ chat: ChatView, _ posts: [Outbox.Item]) -> String {
@@ -97,12 +96,6 @@ struct ChatScreen: View {
     private func send(_ text: String, _ reply: String = "") {
         client.outbox.send(project: project, text: text, replyTo: reply)
         model.haptic(.send)
-    }
-}
-
-extension Item {
-    fileprivate var isYours: Bool {
-        if case .message(_, _, let author, _, _, _, _, _, _, _, _, _, _) = self { author == "human" } else { false }
     }
 }
 

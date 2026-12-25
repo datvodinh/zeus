@@ -54,4 +54,20 @@ test("the box has two rows with the model's name while you write, and the last m
   await field.blur();
   await expect(model).toBeHidden();
   await expect.poll(async () => (await edges(box)).height).toBe(one.height);
+
+  const ahead = await box.evaluate(async (box, words) => {
+    const last = [...document.querySelectorAll("p")].findLast((p) => p.textContent === words);
+    const gap = () => box.getBoundingClientRect().top - (last?.getBoundingClientRect().bottom ?? 0);
+    const rests = gap();
+    let most = rests;
+    document.documentElement.style.setProperty("--keys", "240px");
+    const until = performance.now() + 1200;
+    while (performance.now() < until) {
+      await new Promise(requestAnimationFrame);
+      most = Math.max(most, gap());
+    }
+    return { most: most - rests, ends: gap() - rests };
+  }, "That is all.");
+  expect(ahead.most).toBeLessThan(8);
+  expect(Math.abs(ahead.ends)).toBeLessThan(2);
 });

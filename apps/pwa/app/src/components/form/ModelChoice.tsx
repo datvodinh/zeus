@@ -1,6 +1,6 @@
 import { Row, Rows, Sheet, useDesk } from "@app/ui";
 import { useRef, useState } from "react";
-import { useModels } from "../../hooks/useModels.ts";
+import { knownModel, useModels } from "../../hooks/useModels.ts";
 import { harnessName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
 import { Popover } from "../overlays/Popover.tsx";
@@ -15,16 +15,18 @@ export interface ModelPick {
   onPick: (harness: string, model: string) => Promise<unknown>;
 }
 
-function useModelLabel({ harness, model }: Pick<ModelPick, "harness" | "model">): string {
+function useModelLabel({
+  harness,
+  model,
+}: Pick<ModelPick, "harness" | "model">): [label: string, waits: boolean] {
   const current = useModels(harness);
-  const named = model
-    ? current.models.find((m) => m.id === model)?.name
-    : current.models.find((m) => m.isDefault)?.name;
-  return harness ? (named ?? (model || harnessName[harness] || "Model")) : "Automatic";
+  if (!harness) return ["Automatic", false];
+  const named = current.models.find((m) => (model ? m.id === model : m.isDefault))?.name ?? knownModel(model);
+  return [named ?? (model || harnessName[harness] || "Model"), !named && current.loading];
 }
 
 export function ModelCapsule(pick: ModelPick) {
-  const label = useModelLabel(pick);
+  const [label, waits] = useModelLabel(pick);
   const [from, setFrom] = useState<HTMLElement | null>(null);
   const pill = useRef<HTMLButtonElement>(null);
   return (
@@ -33,6 +35,7 @@ export function ModelCapsule(pick: ModelPick) {
         ref={pill}
         label={`Model: ${label}`}
         open={!!from}
+        waits={waits}
         onClick={() => setFrom(from ? null : pill.current)}
         testId="model-capsule"
       >

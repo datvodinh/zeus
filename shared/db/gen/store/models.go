@@ -424,6 +424,7 @@ type Project struct {
 	StandbyFor         string
 	Repository         string
 	PolicyFrom         string
+	Closed             []string
 }
 
 type ProjectAside struct {

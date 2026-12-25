@@ -12,10 +12,12 @@ function named(m: Models): Models {
   return { ...m, models };
 }
 
+export const knownModel = (m: string): string | undefined => modelNames.get(m);
+
 /** The name a CLI gave the model, once its list was loaded; else the id itself ("Default" for none). */
 export function modelName(m: string): string {
   if (!m) return "Default";
-  return modelNames.get(m) ?? m;
+  return knownModel(m) ?? m;
 }
 
 export type ModelList = {

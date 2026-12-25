@@ -22,13 +22,10 @@ struct FootButtons<Buttons: View>: View {
 }
 
 struct AboveHome: ViewModifier {
+    @State private var up = Keyboard.up
+
     func body(content: Content) -> some View {
-        #if os(iOS)
-            let up = KeyboardWatch.shared.up
-            content.padding(.bottom, up ? 10 : HomeBar.high > 0 ? 0 : 14).animation(.keyboard, value: up)
-        #else
-            content.padding(.bottom, 14)
-        #endif
+        content.padding(.bottom, up ? 10 : HomeBar.high > 0 ? 0 : 14).animation(.keyboard, value: up).hearsKeyboard($up)
     }
 }
 

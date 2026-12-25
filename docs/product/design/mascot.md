@@ -15,9 +15,9 @@ in dark and near-black in light.
 | `hello` | A first meeting: the sign-in page, a new project, a new thread |
 | `think`, `read`, `search`, `write`, `work`, `screen` | An agent works, by what it does right now |
 | `ship` | Something is on its way out: a push, a message to a thread |
-| `queue` | It waits for something that is not you |
+| `queue` | An agent at work waits for something that is not you |
 | `ask` | It waits for your answer |
-| `listen` | You are dictating |
+| `listen` | You dictate while it works |
 | `done`, `thanks` | A turn ended well; you answered |
 | `error` | Something failed |
 | `offline` | Its machine or the network is away |
@@ -28,6 +28,8 @@ in dark and near-black in light.
   (controller), using a tool (wrench), sending, waiting (mug). The kind comes from the tool the agent calls, else from
   the first word of its own sentence (`components/glass/work.ts`, `Mochi/Work.swift`).
 - **Color never means a state.** It says which project.
+- **Asleep it keeps its shape.** The body settles a little and breathes slowly, the hat goes with it, and the eyes are
+  two thin, calm lines.
 - **A head without a mood is still.** It costs nothing. One with a mood moves at its own slow pace, stops off screen
   and in the background, and when the mood goes it finishes and comes to rest. Under Reduce Motion it holds the mood's
   picture.
@@ -42,9 +44,9 @@ with its item beside it.
 | A project's row, the sidebar, search | `ask` while a question is open, `work` while anything runs, else none | 62, 24 |
 | The title of a chat | The same | 32, 30 |
 | "You": the four pages, the sidebar's foot | None, clear | 34, 24 |
-| The last line of a conversation | What the work does, with the tool in its hand; `ask`, `sleep` or `ready` at rest | 40, 34 |
-| A thread's row in a list | What it does; `ask`; `queue`; at rest the time, or on a phone a plain bubble in its place | 28 in front in a project's Threads, 32 in a chat; 26 |
-| The step in hand of a plan | What the thread does | 30, 24 |
+| The last line of a conversation | Only while an agent works: what the work does, with the tool in its hand | 40, 34 |
+| A thread's row in a list | Only while it works: what it does. Else the time, or in front on a phone a plain bubble | 28 in front in a project's Threads, 32 in a chat; 26 |
+| The step in hand of a plan | Only while the thread works: what it does. Else a plain mark | 30, 24 |
 | A question's first line, an Inbox row | None | 26 and 44, 26 and 28 |
 | An empty page, a page that failed | What fits: `sleep`, `search`, `offline`, `error` | 128 to 150 |
 | The first run | `hello`, `offline`, by the step; it follows the pointer | 270 |
@@ -54,6 +56,10 @@ with its item beside it.
 | The app icon, the browser's tab | The clear head on `#232326` | |
 
 Lists show the hat and the color. The item shows only where Mochi is large.
+
+**Beside a conversation Mochi means work.** At the end of a chat, in a thread's row and in a plan it comes when an agent
+starts and leaves when it stops. A thread that waits for you, is paused, failed or is done says so in words alone. A
+project's face, an empty page and a first meeting have theirs all the time.
 
 ## A project's look
 

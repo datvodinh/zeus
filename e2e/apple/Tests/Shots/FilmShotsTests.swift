@@ -18,47 +18,56 @@ final class FilmShotsTests: WorldCase {
         rest(1.5)
     }
 
-    private func writes(_ words: String) {
+    /// The keyboard comes up twice: the first one of a run is late, as the system still loads it.
+    private func writes(_ words: String, still: TimeInterval) {
         go("project-row", "Data reports")
         comes("chat-feed")
-        rest(1.5)
+        rest(still)
         go("composer")
         skipKeyboardIntro()
-        rest(1.5)
+        rest(still)
+        keyboardAway()
+        rest(still)
+        go("composer")
+        rest(still)
         app.typeText(words)
-        rest(0.5)
+        rest(1)
         go("send")
         rest(4)
         keyboardAway()
-        rest(1.5)
-        app.swipeDown()
-        app.swipeDown()
-        rest(1)
-        go("scroll-to-bottom", "", 3)
-        rest(2)
-        edgeBack()
+        rest(still)
     }
 
     func test1TheChat() async throws {
         try await start()
-        film("chat") { writes("How many people signed up?") }
-        film("chatSlow", slow: true) { writes("And how many stayed?") }
+        film("chat") {
+            writes("How many people signed up?", still: 1.5)
+            app.swipeDown()
+            app.swipeDown()
+            rest(1)
+            go("scroll-to-bottom", "", 3)
+            rest(2)
+            edgeBack()
+        }
     }
 
-    func test2TheLongChatAndThePlus() async throws {
+    func test2TheChatSlowly() async throws {
+        try await start()
+        film("chatSlow", slow: true) { writes("And how many stayed?", still: 6) }
+    }
+
+    func test3TheLongChatAndThePlus() async throws {
         try await start()
         film("chatLong") {
             go("project-row", "Billing web")
             comes("chat-feed")
             rest(1.5)
-            go("question-fold")
-            rest(1.5)
-            go("question-fold")
-            rest(1)
+            foldsQuestions()
             for _ in 0..<3 { app.swipeDown() }
             rest(1)
             go("scroll-to-bottom")
             rest(2)
+            foldsQuestions()
             openPlus()
             rest(1.5)
             go("attach-recent", "", 3)
@@ -73,7 +82,15 @@ final class FilmShotsTests: WorldCase {
         }
     }
 
-    func test3AProjectsPages() async throws {
+    /// An open question stands where the message box is, and another one can come during the walk.
+    private func foldsQuestions() {
+        for _ in 0..<3 where !el("composer").exists {
+            go("question-fold", "", 3)
+            rest(1.5)
+        }
+    }
+
+    func test4AProjectsPages() async throws {
         try await start()
         go("project-row", "Billing web")
         comes("chat-feed")
@@ -121,7 +138,7 @@ final class FilmShotsTests: WorldCase {
         }
     }
 
-    func test4TheTabs() async throws {
+    func test5TheTabs() async throws {
         try await start()
         film("tabs") {
             for tab in ["Inbox", "Agenda", "Machines", "Projects", "Machines"] {
@@ -158,7 +175,7 @@ final class FilmShotsTests: WorldCase {
         }
     }
 
-    func test5TheMascot() async throws {
+    func test6TheMascot() async throws {
         calm = false
         try await launch()
         film("mascot") { rest(8) }

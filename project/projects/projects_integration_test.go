@@ -189,6 +189,28 @@ func TestSetFlagsChangesOnlyTheFlagsSent(t *testing.T) {
 	wantCode(t, err, "not_found")
 }
 
+func TestACardClosedInAProjectsChatStaysClosed(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	p := w.create()
+	yes := true
+	for range 2 {
+		got, err := w.s.SetFlags(ctx, you, &pb.ProjectFlags{Id: p.Id, Close: "repository"})
+		if err != nil || !slices.Equal(got.Closed, []string{"repository"}) || got.Pinned {
+			t.Fatalf("closed = %v, pinned %v, %v", got.GetClosed(), got.GetPinned(), err)
+		}
+	}
+	if _, err := w.s.SetFlags(ctx, you, &pb.ProjectFlags{Id: p.Id, Pinned: &yes}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := w.s.List(ctx, false)
+	if err != nil || !slices.Equal(list.Projects[0].Closed, []string{"repository"}) {
+		t.Fatalf("the list says %v, %v", list.GetProjects(), err)
+	}
+	_, err = w.s.SetFlags(ctx, you, &pb.ProjectFlags{Id: p.Id, Close: "everything"})
+	wantCode(t, err, "bad_request")
+}
+
 func TestRowCountsUnreadAndShowsTheLastMessage(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()

@@ -194,7 +194,10 @@ type Project struct {
 	// (contract 20, v1.75). The project stays listed away, read only, until you archive it. Empty otherwise.
 	LostWith string `protobuf:"bytes,33,opt,name=lost_with,json=lostWith,proto3" json:"lost_with,omitempty"`
 	// Machines (Machine ids) one of the project's open threads may use, and no other thread: an Allow Once.
-	MachinesOnce  []string `protobuf:"bytes,34,rep,name=machines_once,json=machinesOnce,proto3" json:"machines_once,omitempty"`
+	MachinesOnce []string `protobuf:"bytes,34,rep,name=machines_once,json=machinesOnce,proto3" json:"machines_once,omitempty"`
+	// The cards in the project's chat you closed (v1.101): `repository`, which asks for the project's repository. No
+	// app shows a closed one again; what it offered stays in the project's settings.
+	Closed        []string `protobuf:"bytes,35,rep,name=closed,proto3" json:"closed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -428,6 +431,13 @@ func (x *Project) GetLostWith() string {
 func (x *Project) GetMachinesOnce() []string {
 	if x != nil {
 		return x.MachinesOnce
+	}
+	return nil
+}
+
+func (x *Project) GetClosed() []string {
+	if x != nil {
+		return x.Closed
 	}
 	return nil
 }
@@ -2974,91 +2984,6 @@ func (x *RuleInfo) GetCreatedMs() int64 {
 	return 0
 }
 
-// LeaseInfo is one live credential lease.
-type LeaseInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
-	MachineName   string                 `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
-	Harness       string                 `protobuf:"bytes,3,opt,name=harness,proto3" json:"harness,omitempty"`
-	ThreadTitle   string                 `protobuf:"bytes,4,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
-	IssuedMs      int64                  `protobuf:"varint,5,opt,name=issued_ms,json=issuedMs,proto3" json:"issued_ms,omitempty"`
-	ExpiresMs     int64                  `protobuf:"varint,6,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LeaseInfo) Reset() {
-	*x = LeaseInfo{}
-	mi := &file_protocol_v1_common_proto_msgTypes[26]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LeaseInfo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LeaseInfo) ProtoMessage() {}
-
-func (x *LeaseInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_common_proto_msgTypes[26]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LeaseInfo.ProtoReflect.Descriptor instead.
-func (*LeaseInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_common_proto_rawDescGZIP(), []int{26}
-}
-
-func (x *LeaseInfo) GetRun() string {
-	if x != nil {
-		return x.Run
-	}
-	return ""
-}
-
-func (x *LeaseInfo) GetMachineName() string {
-	if x != nil {
-		return x.MachineName
-	}
-	return ""
-}
-
-func (x *LeaseInfo) GetHarness() string {
-	if x != nil {
-		return x.Harness
-	}
-	return ""
-}
-
-func (x *LeaseInfo) GetThreadTitle() string {
-	if x != nil {
-		return x.ThreadTitle
-	}
-	return ""
-}
-
-func (x *LeaseInfo) GetIssuedMs() int64 {
-	if x != nil {
-		return x.IssuedMs
-	}
-	return 0
-}
-
-func (x *LeaseInfo) GetExpiresMs() int64 {
-	if x != nil {
-		return x.ExpiresMs
-	}
-	return 0
-}
-
 var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
@@ -3072,7 +2997,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
 	"\aruntime\x18\b \x01(\tR\aruntime\x12\x18\n" +
-	"\agranted\x18\t \x03(\tR\agrantedJ\x04\b\x04\x10\x05R\x03env\"\xd6\a\n" +
+	"\agranted\x18\t \x03(\tR\agrantedJ\x04\b\x04\x10\x05R\x03env\"\xee\a\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -3107,7 +3032,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x12integration_branch\x18\x1f \x01(\tR\x11integrationBranch\x12%\n" +
 	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushed\x12\x1b\n" +
 	"\tlost_with\x18! \x01(\tR\blostWith\x12#\n" +
-	"\rmachines_once\x18\" \x03(\tR\fmachinesOnceJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
+	"\rmachines_once\x18\" \x03(\tR\fmachinesOnce\x12\x16\n" +
+	"\x06closed\x18# \x03(\tR\x06closedJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +
@@ -3355,15 +3281,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"created_by\x18\b \x01(\tR\tcreatedBy\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\t \x01(\x03R\tcreatedMsJ\x04\b\x05\x10\x06R\x03env\"\xb9\x01\n" +
-	"\tLeaseInfo\x12\x10\n" +
-	"\x03run\x18\x01 \x01(\tR\x03run\x12!\n" +
-	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12\x18\n" +
-	"\aharness\x18\x03 \x01(\tR\aharness\x12!\n" +
-	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x1b\n" +
-	"\tissued_ms\x18\x05 \x01(\x03R\bissuedMs\x12\x1d\n" +
-	"\n" +
-	"expires_ms\x18\x06 \x01(\x03R\texpiresMsB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
+	"created_ms\x18\t \x01(\x03R\tcreatedMsJ\x04\b\x05\x10\x06R\x03envB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_common_proto_rawDescOnce sync.Once
@@ -3377,7 +3295,7 @@ func file_protocol_v1_common_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_common_proto_rawDescData
 }
 
-var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_protocol_v1_common_proto_goTypes = []any{
 	(*Needs)(nil),                // 0: protocol.v1.Needs
 	(*Project)(nil),              // 1: protocol.v1.Project
@@ -3405,18 +3323,17 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*ChecklistStep)(nil),        // 23: protocol.v1.ChecklistStep
 	(*Agent)(nil),                // 24: protocol.v1.Agent
 	(*RuleInfo)(nil),             // 25: protocol.v1.RuleInfo
-	(*LeaseInfo)(nil),            // 26: protocol.v1.LeaseInfo
-	nil,                          // 27: protocol.v1.MachineSettingsState.ErrorsEntry
-	(*Changes)(nil),              // 28: protocol.v1.Changes
-	(*MachineScreen)(nil),        // 29: protocol.v1.MachineScreen
-	(*FileRef)(nil),              // 30: protocol.v1.FileRef
+	nil,                          // 26: protocol.v1.MachineSettingsState.ErrorsEntry
+	(*Changes)(nil),              // 27: protocol.v1.Changes
+	(*MachineScreen)(nil),        // 28: protocol.v1.MachineScreen
+	(*FileRef)(nil),              // 29: protocol.v1.FileRef
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	2,  // 0: protocol.v1.Project.last_message:type_name -> protocol.v1.LastMessage
 	0,  // 1: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
-	28, // 2: protocol.v1.Thread.changes:type_name -> protocol.v1.Changes
+	27, // 2: protocol.v1.Thread.changes:type_name -> protocol.v1.Changes
 	14, // 3: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
-	29, // 4: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
+	28, // 4: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
 	8,  // 5: protocol.v1.Machine.hardware:type_name -> protocol.v1.MachineHardware
 	9,  // 6: protocol.v1.Machine.load:type_name -> protocol.v1.MachineLoad
 	7,  // 7: protocol.v1.Machine.sign_ins:type_name -> protocol.v1.MachineSignIn
@@ -3426,10 +3343,10 @@ var file_protocol_v1_common_proto_depIdxs = []int32{
 	12, // 11: protocol.v1.MachineCheckouts.checkouts:type_name -> protocol.v1.MachineCheckout
 	10, // 12: protocol.v1.MachineSettingsState.chosen:type_name -> protocol.v1.MachineSettings
 	10, // 13: protocol.v1.MachineSettingsState.applied:type_name -> protocol.v1.MachineSettings
-	27, // 14: protocol.v1.MachineSettingsState.errors:type_name -> protocol.v1.MachineSettingsState.ErrorsEntry
+	26, // 14: protocol.v1.MachineSettingsState.errors:type_name -> protocol.v1.MachineSettingsState.ErrorsEntry
 	15, // 15: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
 	18, // 16: protocol.v1.Usage.windows:type_name -> protocol.v1.UsageWindow
-	30, // 17: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
+	29, // 17: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
 	18, // [18:18] is the sub-list for method output_type
 	18, // [18:18] is the sub-list for method input_type
 	18, // [18:18] is the sub-list for extension type_name
@@ -3452,7 +3369,7 @@ func file_protocol_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_common_proto_rawDesc), len(file_protocol_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

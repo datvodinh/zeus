@@ -24,6 +24,7 @@ struct ArtifactViewer: View {
     @State private var follows = false
     @State private var sent = false
     @State private var versions: [ArtifactVm] = []
+    @State private var typesInPage = Keyboard.inPage
 
     private var page: Bool { a.kind == "html" }
     private var late: Bool { !Kit.wide && !page && a.kind != "deck" }
@@ -38,6 +39,7 @@ struct ArtifactViewer: View {
         content(talks)
             .overlay(alignment: .bottom) { if Kit.wide, newer { later.padding(.bottom, 16) } }
             .lower { low }
+            .hearsKeyboard($typesInPage, inPage: true)
             .screen()
             .bar(title(talks)) {
                 Text("v\(a.version), \(talks.thread)").accessibilityIdentifier("artifact-version")
@@ -165,7 +167,7 @@ struct ArtifactViewer: View {
     }
 
     @ViewBuilder private var low: some View {
-        if !Kit.wide, !Keyboard.inPage {
+        if !Kit.wide, !typesInPage {
             VStack(spacing: 4) {
                 if newer { later }
                 Dock {

@@ -16,12 +16,12 @@ final class ChatGestureTests: AppCase {
         try await launch()
         openChat("Billing web")
         see(said("Note 10"), 30)
-        try await eventually("the coordinator is done; the last line says \(el("tail").label)") { el("tail").label == "ready" }
+        gone(el("tail"), 30)
     }
 
     func testTheArrowGoesBackToTheEndAndASwipeReplies() async throws {
         try await openNotes()
-        XCTAssertTrue(el("tail").isHittable, "a long chat opens at its end")
+        XCTAssertTrue(said("Note 10").isHittable, "a long chat opens at its end")
         XCTAssertFalse(el("scroll-to-bottom").exists, "the arrow is up over a chat at its end")
 
         drag(0.3, 0.8)
@@ -31,7 +31,7 @@ final class ChatGestureTests: AppCase {
         XCTAssertEqual(arrow.frame.midX, app.frame.midX, accuracy: 2, "the arrow sits in the middle")
         tap("scroll-to-bottom")
         gone(arrow, 10)
-        XCTAssertTrue(el("tail").isHittable, "one tap reaches the end")
+        XCTAssertTrue(said("Note 10").isHittable, "one tap reaches the end")
 
         let note = said("Note 10")
         let start = note.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))

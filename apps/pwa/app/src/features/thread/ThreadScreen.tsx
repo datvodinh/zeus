@@ -1,6 +1,7 @@
 import type { QuestionVm, ThreadView } from "@app/client";
 import { Button, useDesk } from "@app/ui";
 import { useCallback, useState } from "react";
+import { OpenSignIn } from "../../components/agents/signin/OpenSignIn.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
 import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
@@ -172,17 +173,7 @@ function InHand({
 function Aside({ id, tv }: { id: string; tv: ThreadView }) {
   const c = useClient();
   const t = tv.thread;
-  if (t?.state === "needs_you" && t.signIn)
-    return (
-      <Button
-        main
-        small
-        onClick={() => navigate(`/inbox/${encodeURIComponent(t.signIn)}`)}
-        testId="open-sign-in"
-      >
-        Sign In
-      </Button>
-    );
+  if (t?.state === "needs_you" && t.signIn) return <OpenSignIn card={t.signIn} />;
   if (t?.state === "review_ready")
     return (
       <Button small onClick={() => void threadAct(c, id, "resolve")} testId="resolve-capsule">

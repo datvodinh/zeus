@@ -75,9 +75,14 @@ struct MessageBox: View {
         BarLayout(tall: writes) {
             if !project.isEmpty { AttachPlus(project: project).part(.plus) }
             field(in: 44).part(.words)
-            if writes, let pick, editing == nil { ModelPill(pick: pick) { models = true }.part(.model).transition(.opacity) }
+            if writes, let pick, editing == nil {
+                ModelPill(pick: pick) { models = true }
+                    .part(.model)
+                    .transition(.asymmetric(insertion: .opacity.animation(.fade.delay(0.1)), removal: .opacity.animation(.fade)))
+            }
             ends(full).part(.ends)
         }
+        .loadsModels(pick?.harness ?? "")
         .padding(5)
     }
 

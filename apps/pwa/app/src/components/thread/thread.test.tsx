@@ -63,18 +63,13 @@ const glass = () => screen.queryByTestId("glass")?.dataset.mood;
 describe("a thread's row", () => {
   test.each([
     [{ active: true, latest: "Reading app.ts" }, "read"],
-    [{}, "queue"],
-    [{ state: "needs_you" }, "ask"],
+    [{}, undefined],
+    [{ state: "needs_you" }, undefined],
     [{ state: "done", updatedMs: 1 }, undefined],
     [{ state: "paused" }, undefined],
   ] as [Over, string | undefined][])("%o shows Glass as %s, or the time", (over, mood) => {
     renderScreen(<ThreadRow t={threadVm(over)} />);
     expect(glass()).toBe(mood);
-  });
-
-  test("in the chat that already asks, the row keeps its time", () => {
-    renderScreen(<ThreadRow t={threadVm({ state: "needs_you", updatedMs: 1 })} inChat />);
-    expect(glass()).toBeUndefined();
   });
 
   test("a thread that drives an app shows its screen once a picture came", () => {

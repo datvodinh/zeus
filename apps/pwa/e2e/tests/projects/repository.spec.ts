@@ -26,3 +26,32 @@ test("a project from before chooses its one repository", async ({ app, broker })
   expect(made?.repository).toBe("acme/web");
   expect(made?.repos).toEqual(["acme/web"]);
 });
+
+// Closed once, the card stays away: in another open window, after a reload, and the project's settings still choose.
+test("a closed card stays away everywhere, and the settings still choose the repository", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Storefront");
+  await broker.oldProject(p, []);
+  const other = await app.context().newPage();
+  for (const page of [app, other]) {
+    await page.goto(`${broker.url}/p/${p}`);
+    await expect(page.getByTestId("choose-repository")).toBeVisible();
+  }
+  await app.getByTestId("choose-repository-close").click();
+  for (const page of [app, other]) await expect(page.getByTestId("choose-repository")).toHaveCount(0);
+  await app.reload();
+  await expect(app.getByTestId("new-chat")).toBeVisible();
+  await expect(app.getByTestId("choose-repository")).toHaveCount(0);
+
+  await app.getByTestId("project-name-capsule").click();
+  const code = app.getByTestId("project-code");
+  await expect(code).toContainText("None");
+  await code.click();
+  const sheet = app.getByTestId("choose-repository-sheet");
+  await sheet.getByRole("radio", { name: /storefront/ }).click();
+  await sheet.getByTestId("sheet-primary").click();
+  await expect(sheet).toHaveCount(0);
+  await expect(code).toContainText("acme/storefront");
+});

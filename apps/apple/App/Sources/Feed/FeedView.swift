@@ -38,15 +38,17 @@ struct FeedView<End: View, Aside: View>: View {
         let asking = items.asking
         let hand = rows.last { $0.turn.isRunning }?.turn.id
         let found = FindInChat.shared.found(in: stream)
-        FeedStack(rows: rows.count) {
-            ForEach(rows) { row in
-                FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
-                    .modifier(FoundFill(on: row.turn.id == found))
-                    .modifier(FoundMark(id: row.turn.id))
-                    .modifier(Rides(id: row.id, arrivals: arrivals))
+        VStack(alignment: .leading, spacing: 0) {
+            FeedStack(rows: rows.count) {
+                ForEach(rows) { row in
+                    FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
+                        .modifier(FoundFill(on: row.turn.id == found))
+                        .modifier(FoundMark(id: row.turn.id))
+                        .modifier(Rides(id: row.id, arrivals: arrivals))
+                }
+                if let thread { ChangeRows(t: thread) }
+                if endId.isEmpty { end } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
             }
-            if let thread { ChangeRows(t: thread) }
-            if endId.isEmpty { end } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
             Tail(now: now, look: look, open: hand.map(opened.has) ?? false, onOpen: hand.map { id in { toggle(id) } }) { aside }
                 .modifier(StaysPut())
         }
@@ -61,16 +63,15 @@ struct FeedView<End: View, Aside: View>: View {
     private var rows: [Row] {
         let actions = MessageActions.shared
         let kept = items.filter { it in !actions.isGone(it.itemId) && (it.marks?.deleted != true || actions.waits(it.itemId)) }
-        let turns = FeedRows.list(kept, inThread: thread != nil, held: Answers.shared.isHeld)
         let landed = posts.isEmpty ? [:] : client.outbox.landed(project, in: items)
-        let waiting = Set(landed.values)
+        let there = Set(landed.values)
+        let turns = FeedRows.list(kept, posts: posts.filter { !there.contains($0.id) }, inThread: thread != nil, held: Answers.shared.isHeld)
         let after = thread == nil ? [] : kept.afterStep(inTurn: live.inTurn && !live.blocked)
-        let rows = turns.enumerated().map { i, turn in
-            Row(
-                id: landed[turn.id] ?? client.outbox.key(turn.id), turn: turn, continued: turn.follows(i > 0 ? turns[i - 1] : nil),
-                waits: after.contains(turn.id))
+        let key = { (id: String) in landed[id] ?? client.outbox.key(id) }
+        return turns.enumerated().map { i, turn in
+            let id = if case .time(let of, _, _) = turn { "time:\(key(of))" } else { key(turn.id) }
+            return Row(id: id, turn: turn, continued: turn.follows(i > 0 ? turns[i - 1] : nil), waits: after.contains(turn.id))
         }
-        return rows + posts.filter { !waiting.contains($0.id) }.map { Row(id: $0.id, turn: .post($0)) }
     }
 
     private func toggle(_ id: String) { withAnimation(.settle) { opened.set(id, !opened.has(id)) } }

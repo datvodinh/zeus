@@ -34,6 +34,12 @@ export function undo(id: string) {
   put(entries, id, undefined);
 }
 
+/** Shows an item again, whether its delete was sent or still waits. */
+export function keep(id: string) {
+  clearTimeout(entries.get().get(id)?.timer);
+  put(entries, id, undefined);
+}
+
 export function later(id: string, words: string, send: () => Promise<unknown>, onUndo?: () => void) {
   clearTimeout(entries.get().get(id)?.timer);
   const drop = () => {

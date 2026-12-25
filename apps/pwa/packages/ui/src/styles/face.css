@@ -20,10 +20,14 @@
   opacity: 1;
 }
 .alive {
+  --s: 40px;
+  --by: 15px;
+  --in: 0px;
+  position: relative;
   align-self: stretch;
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
   flex: none;
   min-height: 40px;
   max-width: 100%;
@@ -33,25 +37,55 @@
   line-height: 20px;
   font-weight: 500;
   letter-spacing: calc(var(--k) * -0.015em);
+  transition:
+    color var(--fade),
+    opacity var(--fade);
 }
 .alive.live {
   color: var(--t1);
 }
-.alive > .face {
-  --s: 40px;
+.alive.goes {
+  opacity: 0;
+}
+.alive > .mochi {
+  flex: none;
+  width: 0;
+  margin: 0 -12px 0 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.6);
+  transform-origin: 0 50%;
+  transition:
+    width var(--settle),
+    margin var(--settle),
+    transform var(--settle),
+    opacity var(--fade),
+    visibility var(--fade);
+}
+.alive.live > .mochi {
+  width: var(--s);
+  margin: 0 calc(var(--by) - 12px) 0 var(--in);
+  opacity: 1;
+  visibility: visible;
+  transform: none;
 }
 .alive > .aw {
   flex: 1;
+  text-align: left;
+}
+.alive > button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 [data-desk] .alive {
-  gap: 13px;
+  --s: 34px;
+  --by: 13px;
+  --in: -2px;
   min-height: 34px;
+  margin-bottom: -2px;
   font-size: 13px;
   line-height: 18px;
-  margin: 0 0 -2px -2px;
-}
-[data-desk] .alive > .face {
-  --s: 34px;
 }
 .none {
   display: grid;

@@ -55,7 +55,7 @@ enum SearchHits {
             .map { t in
                 Hit(
                     id: "t:\(t.id)", kind: .thread, title: t.title, sub: name(t.project), mark: Fmt.when(t.updatedMs), project: t.project,
-                    mood: t.state == "needs_you" ? .ask : t.active ? .work : nil, opens: .page(.thread(t.id)))
+                    mood: t.phase() == .busy ? .work : nil, opens: .page(.thread(t.id)))
             }
         let said = model.projects.flatMap { p in client.chat(p.id).items.compactMap { found($0, in: p, has) } }.sorted { $0.0 > $1.0 }
         return [

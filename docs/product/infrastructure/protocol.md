@@ -36,7 +36,7 @@ From an app, about a project and its work:
 | --- | --- |
 | `subscribe`, `unsubscribe` | Replay each stream to its head, then follow it live; stop ([Streams](#streams)) |
 | `project.create`, `project.update`, `project.list` | Make a project with its coordinator chat; change its settings (the whole set each time); list them, pinned first, then by latest message, archived only when asked |
-| `project.read`, `project.flags` | Move your read mark forward; pin, mute or archive a project |
+| `project.read`, `project.flags` | Move your read mark forward; pin, mute or archive a project, or close a card in its chat for good (`Project.closed`) |
 | `project.delete` | Delete an archived project and everything it keeps but its repository, after a passkey step-up (the device key on Apple); refused `not_archived`, `restoring` or `update_computer` (its computer's daemon is too old) and then nothing is deleted. `project.removed` follows on `projects` |
 | `chat.send` | Your message in a project chat; the coordinator wakes on it |
 | `thread.list`, `thread.get`, `thread.steps` | A project's threads; one thread with its runs (Details); a thread's steps, oldest first, 200 a page (at most 500) |
@@ -63,6 +63,7 @@ From an app, about your computers, secrets and settings:
 | --- | --- |
 | `setup.code_create`, `machine.list`, `machine.decide` | Start pairing a computer; list them (each with its fingerprint); approve (step-up, else `forbidden` with reason `passkey`) or remove one ([identity](identity.md#machine-identity)) |
 | `sign.in_start` | Start an agent's own device sign-in on a computer whose row for that agent says it can (`MachineSignIn.starts`). The answer comes once its code is in the Inbox (`login.required`) or the computer is signed in already; `unavailable` while it is offline, `failed_precondition` with the reason when the sign-in did not start ([harnesses](harnesses.md#device-sign-in-on-the-worker)) |
+| `sign.in_close` | Take a sign-in's card out of the Inbox on every device. It stays out until Sign In is pressed or a run that started later needs it ([harnesses](harnesses.md#device-sign-in-on-the-worker)) |
 | `repo.list` | The repositories your computers have checked out |
 | `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; open or close its real screen (`kind: host`, the only kind they take) |
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |

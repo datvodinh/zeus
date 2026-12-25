@@ -345,13 +345,14 @@ public final class AppModel {
 
     /// Pin, mute or archive a project row; the row comes back as the broker has it.
     @discardableResult
-    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async -> Bool {
+    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil, close: String = "") async -> Bool {
         guard let client else { return false }
         var f = Protocol_V1_ProjectFlags()
         f.id = id
         if let pinned { f.pinned = pinned }
         if let muted { f.muted = muted }
         if let archived { f.archived = archived }
+        f.close = close
         do {
             try await client.send(.projectFlags(f))
             if archived == true { projects.removeAll { $0.id == id } }

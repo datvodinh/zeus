@@ -15,6 +15,7 @@ public final class Outbox {
         public let project: String
         public let text: String
         public let files: [String]
+        public let at: Int64
         public var state: State
         public var replyTo = ""
         var after = ""
@@ -46,7 +47,8 @@ public final class Outbox {
         let files = client?.attachments.take(project) ?? []
         items.append(
             Item(
-                id: "m-\(UUID().uuidString.lowercased())", project: project, text: text, files: files, state: .queued, replyTo: replyTo,
+                id: "m-\(UUID().uuidString.lowercased())", project: project, text: text, files: files,
+                at: Int64(Date().timeIntervalSince1970 * 1000), state: .queued, replyTo: replyTo,
                 after: client?.chat(project).items.last?.itemId ?? ""))
         pump()
     }

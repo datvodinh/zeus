@@ -44,8 +44,8 @@ export function PlanPanel({ tv, look, onClose }: { tv: ThreadView; look: Look; o
                     <Icon name="check" size={17} weight={2.4} />
                   ) : now && s.state === "failed" ? (
                     <Icon name="x" size={16} weight={2.8} className="red" />
-                  ) : now ? (
-                    <Face look={look} mood={busy ? work[workIn(s.text)].mood : undefined} />
+                  ) : now && busy ? (
+                    <Face look={look} mood={work[workIn(s.text)].mood} />
                   ) : (
                     <i />
                   )}

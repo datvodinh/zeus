@@ -31,6 +31,8 @@ has the same name on both sides.
 | What an agent says, a long one folded | `Says`, `SaysCard`, `FoldLine` | `Says`, `Folded` |
 | A file, a folder or an artifact | `FileRow`, small as `FileChip` | `FileRow`, small as `FileChip` |
 | A question, and the box that becomes it | `Ask`, `AskOr` | `Ask`, `AskOr`, `BoxOr` |
+| The button in a card's corner that puts it away | `Corner` | `Corner` |
+| A card that leaves when it is closed | `FadesOut` | `Unfold` with `still` |
 | An agent's sign-in, with its code | `SignInSheet`, `SignInCode` | `SignInSheet`, `SignInCode` |
 | What a sheet waits for, in one line | `WaitLine` | `WaitLine` |
 | A machine that joins, until you allow it | `PairCode`, `PairStep`, `PairSays` | `PairWaiting`, `PairProgress`, `PairFailed` |
@@ -72,9 +74,10 @@ has the same name on both sides.
 
 ## Mochi in a line
 
-The end of a conversation is one line, always the same height: Mochi with the mood and the tool of what happens now,
-and beside it the words of the step ("Running the checkout tests"), "Waiting for you" or, at rest, nothing. Its look and
-moods are in [mascot.md](../mascot.md).
+While an agent works the end of the conversation is one line: Mochi with the mood and the tool of what happens now, and
+beside it the words of the step ("Running the checkout tests"). When the work ends Mochi leaves. In a thread the words
+that say how it stands remain ("Done in 4 min", "Paused"); in a chat the line goes. The conversation above it keeps its
+place while it comes and goes. Its look and moods are in [mascot.md](../mascot.md).
 
 ## The message box
 
@@ -116,6 +119,17 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
 - **Actions on a message** are Reply, Copy, Edit (yours), Forward and Delete under five reactions
   ([holding](06_interaction_and_states.md#holding-swiping-and-scrolling)).
 
+### Cards that suggest
+
+A card that asks for something you did not start has an x in its corner: "Choose a repository" in the chat of a project
+without one, a sign-in in the Inbox. One press closes it, and the page closes the gap in one movement.
+
+- **Closed is closed.** It goes from every device and does not come back by itself. A sign-in's card returns when you press
+  Sign In, or when an agent that started after you closed it needs the sign-in.
+- **What it offered stays where you would look for it**: the repository under Code in the project's settings, the sign-in on
+  the agent's and the machine's page.
+- An agent's question and a step to allow are not such cards: they are answered, or closed with Delete in the Inbox.
+
 ### A thread's page on a phone
 
 From the top: the title, one line with how the thread is ("Step 3 of 5 on linux-02", "Waiting for your answer"), and
@@ -155,7 +169,7 @@ a card at the end of the conversation instead, and the box stays.
 
 A thread with a plan says how far it is in its title ("2/5"). Pressing the title opens the plan over the page, which
 dims behind it: one glass card with a line for each step. Done has a tick and quieter words, the step in hand has the
-project's Mochi at it, what is to come has an empty ring. A thread at rest shows every step done.
+project's Mochi at it while the thread works, what is to come has an empty ring. A thread at rest shows every step done.
 
 ## Inbox parts
 
@@ -164,15 +178,15 @@ project's Mochi at it, what is to come has an empty ring. A thread at rest shows
 - **The open item** adds what it is about: the command, the facts, the words of the message, a code to compare, and
   its answer. "Ask Why" writes the question into the chat's box.
 - What you answered leaves the list at once and the next item opens; Undo brings it back open. Delete is a swipe on a
-  phone, a key and a menu on the desk: a question closes without an answer, a step counts as Don’t Allow. A sign-in has
-  no Delete.
+  phone, a key and a menu on the desk: a question closes without an answer, a step counts as Don’t Allow, a sign-in's card
+  is put away as with its x.
 
 ## Lists
 
 | Row | What it says |
 | --- | --- |
 | Project | Face, name (bold while it asks), its last news or its repository, the time |
-| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In front of it on a phone, at its end on the desk, its Mochi while it works or waits; else a plain bubble on a phone and the time on the desk. A failed thread's line is red |
+| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In front of it on a phone, at its end on the desk, its Mochi while it works; else a plain bubble on a phone and the time on the desk. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
 | Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page |
 | Connection | Its mark or first letters, name, where it goes, in how many projects it is allowed |

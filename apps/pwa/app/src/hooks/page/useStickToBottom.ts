@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { endOf, glide, gliding, stopGlide } from "../../lib/window/glide.ts";
+import { keysHigh } from "../../lib/window/keyboard.ts";
 import { plays, settles, still } from "../../lib/window/motion.ts";
 
 const HOLDS = 600;
@@ -13,10 +14,11 @@ export function unfolding(from: Element) {
   from.dispatchEvent(new CustomEvent("unfolds", { bubbles: true }));
 }
 
-function closes(column: HTMLElement, by: number) {
+function closes(el: HTMLElement, column: HTMLElement, by: number) {
   if (!plays() || column.getAnimations().length) return;
   const low = Number.parseFloat(getComputedStyle(column).paddingBottom);
   column.animate({ paddingBottom: [`${low + by}px`, `${low}px`] }, settles());
+  el.scrollTop = el.scrollHeight;
 }
 
 export function useStickToBottom(dep: unknown, loaded = true) {
@@ -24,6 +26,7 @@ export function useStickToBottom(dep: unknown, loaded = true) {
   const atBottom = useRef(true);
   const opened = useRef(Number.POSITIVE_INFINITY);
   const high = useRef(0);
+  const keys = useRef(keysHigh());
   const pressed = useRef<{ line: Element; until: number } | null>(null);
   const follow = useCallback(() => {
     const el = ref.current;
@@ -31,6 +34,8 @@ export function useStickToBottom(dep: unknown, loaded = true) {
     const column = el.firstElementChild instanceof HTMLElement ? el.firstElementChild : null;
     const was = high.current;
     high.current = column?.offsetHeight ?? 0;
+    const withKeys = keysHigh() !== keys.current;
+    keys.current = keysHigh();
     const p = pressed.current;
     if (p && performance.now() < p.until && p.line.isConnected) {
       stopGlide(el);
@@ -42,9 +47,10 @@ export function useStickToBottom(dep: unknown, loaded = true) {
     }
     if (!atBottom.current || gliding(el)) return;
     const rests = performance.now() - opened.current > RESTS && !still();
-    if (rests && endOf(el) - el.scrollTop >= STEP) return glide(el, 0.36, RIDE);
+    if (rests && endOf(el) - el.scrollTop >= STEP)
+      return glide(el, 0.36, withKeys ? Number.POSITIVE_INFINITY : RIDE);
     el.scrollTop = el.scrollHeight;
-    if (rests && column && was - high.current >= STEP) closes(column, was - high.current);
+    if (rests && column && was - high.current >= STEP) closes(el, column, was - high.current);
   }, []);
   useEffect(() => {
     const el = ref.current;

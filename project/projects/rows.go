@@ -116,7 +116,7 @@ func projectPB(p store.Project, needsYou int32) *pb.Project {
 		Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
 		Machines: p.Machines, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
 		Avatar: readLook(p.Avatar), Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived, CoordinatorMachine: p.CoordinatorMachine,
-		CoordinatorStandby: p.CoordinatorStandby, StandbyFor: p.StandbyFor, Repository: p.Repository,
+		CoordinatorStandby: p.CoordinatorStandby, StandbyFor: p.StandbyFor, Repository: p.Repository, Closed: p.Closed,
 	}
 	if p.Repository != "" {
 		out.IntegrationBranch = stategit.IntegrationBranch
@@ -205,7 +205,7 @@ func (s *Service) List(ctx context.Context, archived bool) (*pb.Projects, error)
 			ID: r.ID, Name: r.Name, Instructions: r.Instructions,
 			CreatedAt: r.CreatedAt, Repos: r.Repos, Machines: r.Machines, SessionVisibility: r.SessionVisibility,
 			Icon: r.Icon, Color: r.Color, Avatar: r.Avatar, Pinned: r.Pinned, Muted: r.Muted, Archived: r.Archived, ReadSeq: r.ReadSeq, CoordinatorMachine: r.CoordinatorMachine,
-			CoordinatorStandby: r.CoordinatorStandby, StandbyFor: r.StandbyFor, Repository: r.Repository,
+			CoordinatorStandby: r.CoordinatorStandby, StandbyFor: r.StandbyFor, Repository: r.Repository, Closed: r.Closed,
 		}))
 	}
 	sort.SliceStable(out.Projects, func(i, j int) bool {
@@ -225,10 +225,21 @@ func latest(p *pb.Project) int64 {
 	return p.CreatedMs
 }
 
+// cards are the ones in a project's chat that a person can close (Project.closed).
+var cards = []string{"repository"}
+
 func (s *Service) SetFlags(ctx context.Context, who who.Identity, f *pb.ProjectFlags) (*pb.Project, error) {
 	p, err := s.q.GetProject(ctx, f.Id)
 	if err != nil {
 		return nil, wire.Errf("not_found", "no such project")
+	}
+	if f.Close != "" {
+		if !slices.Contains(cards, f.Close) {
+			return nil, bad("no card is called %s", f.Close)
+		}
+		if err := s.q.CloseProjectCard(ctx, store.CloseProjectCardParams{ID: f.Id, Card: f.Close}); err != nil {
+			return nil, err
+		}
 	}
 	pinned, muted, archived := p.Pinned, p.Muted, p.Archived
 	if f.Pinned != nil {

@@ -349,16 +349,22 @@ jobs:
           fi
           only="$ONLY"
           limits="$LIMITS"
+          # A pictures test walks a dozen boards and a speed test repeats its swipes: more than a test's four minutes.
+          if [ "$IN_SHOTS" = "true" ] || [ "$SPEED_ON" = "1" ]; then
+            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+          fi
           if [ "$IN_SHOTS" = "true" ]; then
             [ -z "$only" ] && only="$SHOTS_ONLY"
-            # A pictures test walks a dozen boards: more than this runner does in a test's four minutes.
-            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
             mkdir -p "$RUNNER_TEMP/shots"
             # The films show what people see: a runner's simulator may have less motion.
             xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
-            python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-phone.log" "$PHONE" "$RUNNER_TEMP/shots" &
+            # The message box's plus shows the newest photos. Without this the system's own question stands over them.
+            xcrun simctl privacy "$PHONE" grant photos "$bundle" || true
           fi
           run() { # <name of the log and the result bundle> <tests>
+            if [ "$IN_SHOTS" = "true" ]; then
+              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-$1.log" "$PHONE" "$RUNNER_TEMP/shots" &
+            fi
             # shellcheck disable=SC2086 # one word a test or a limit
             TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
               -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
@@ -379,15 +385,15 @@ jobs:
           # macOS unmounts the simulator runtimes nobody uses a while after the first simctl call. When that lands as
           # the tests install or launch, the simulator dies and no test starts: boot it again and run once more.
           if grep -q "^Test Case" "$RUNNER_TEMP/test-phone.log"; then
-            if [ "$IN_SHOTS" != "true" ] && again; then exit 0; fi
+            if again; then exit 0; fi
             exit 1
           fi
           echo "::warning::The simulator died before any test started: booting it and running the tests once more"
-          rm -rf "$RUNNER_TEMP/phone.xcresult"
+          rm -rf "$RUNNER_TEMP/phone.xcresult" "$RUNNER_TEMP/test-phone.log"
           xcrun simctl shutdown "$PHONE" 2>/dev/null || true
           xcrun simctl bootstatus "$PHONE" -b > /dev/null || true
           run phone "$only" && exit 0
-          [ "$IN_SHOTS" != "true" ] && again
+          again
       - name: UI tests on iPad
         if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
         working-directory: apps/apple
@@ -403,6 +409,7 @@ jobs:
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+            xcrun simctl privacy "$PAD" grant photos "$(jq -r .bundleIdPrefix "$GITHUB_WORKSPACE/product.json")" || true
           fi
           run() {
             # shellcheck disable=SC2086 # one word a test or a limit
@@ -446,7 +453,7 @@ jobs:
       - name: Export the screenshots
         if: always() && github.event.inputs.shots == 'true'
         run: |
-          for d in phone pad; do
+          for d in phone phone-again pad; do
             [ -d "$RUNNER_TEMP/$d.xcresult" ] || continue
             mkdir -p "$RUNNER_TEMP/shots/$d"
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true

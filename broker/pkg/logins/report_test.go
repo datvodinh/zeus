@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -42,8 +43,20 @@ func (h *fakeHost) note(format string, args ...any) {
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	ev.TsMs = time.Now().UnixMilli()
 	h.events = append(h.events, emitted{stream, ev})
 	return ev
+}
+
+func (h *fakeHost) Card(_ context.Context, id string) *pb.StreamEvent {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, e := range slices.Backward(h.events) {
+		if e.ev.Id == id {
+			return e.ev
+		}
+	}
+	return nil
 }
 
 func (h *fakeHost) Audit(_ context.Context, actor, action string, detail any) {

@@ -112,6 +112,9 @@
 .plan .now {
   font-weight: 600;
 }
+.plan .now > .mark > i {
+  border-color: var(--t1);
+}
 .plan .face {
   --s: 30px;
 }

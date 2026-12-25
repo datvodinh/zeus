@@ -11,6 +11,7 @@ export interface ThreadsRow {
 export interface TimeRow {
   type: "time";
   id: string;
+  of: string;
   tsMs: number;
 }
 
@@ -67,7 +68,8 @@ export function rowsOf(
   let at = -1;
   for (const r of fold(items, inThread)) {
     if (!draws(r, inThread, held)) continue;
-    if (at < 0 ? !inThread : r.tsMs - at > GAP) out.push({ type: "time", id: `time:${r.id}`, tsMs: r.tsMs });
+    if (at < 0 ? !inThread : r.tsMs - at > GAP)
+      out.push({ type: "time", id: `time:${r.id}`, of: r.id, tsMs: r.tsMs });
     at = Math.max(at, r.tsMs);
     if (r.type !== "thread") {
       out.push(r);

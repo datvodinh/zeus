@@ -244,6 +244,19 @@ func (l *Log) Last(ctx context.Context, stream string, kinds []string, n int) ([
 	return decode(rows)
 }
 
+// Item is the last event of one item of a stream, nil when the stream has none.
+func (l *Log) Item(ctx context.Context, stream, id string) (*pb.StreamEvent, error) {
+	rows, err := store.New(l.pool).EventsByID(ctx, store.EventsByIDParams{Stream: stream, ID: id})
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	evs, err := decode(rows[len(rows)-1:])
+	if err != nil {
+		return nil, err
+	}
+	return evs[0], nil
+}
+
 // Steps is a page of a thread stream's steps: those after the first after, at most limit.
 func (l *Log) Steps(ctx context.Context, stream string, after, limit int) ([]*pb.StreamEvent, error) {
 	rows, err := store.New(l.pool).StepEvents(ctx, store.StepEventsParams{Stream: stream, After: int32(after), Lim: int32(limit)})

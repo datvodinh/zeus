@@ -30,7 +30,7 @@ test("leaving one that finished while you watched floats nothing", async () => {
   await userEvent.click(screen.getByTestId("screen-open"));
   c.threads.set("t1", { ...working, thread: threadVm({ state: "done" }) });
   act(() => c.emit("thread:t1"));
-  await waitFor(() => expect(screen.getByTestId("tail").dataset.mood).toBe("ready"));
+  await waitFor(() => expect(screen.getByTestId("presence").textContent).toBe("Done"));
   unmount();
   expect(pipNow().thread).toBe("");
 });

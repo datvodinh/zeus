@@ -127,6 +127,11 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/repository", ["name": name])["repository"] as? String ?? ""
     }
 
+    /// Makes a project look like one from before a project had one repository: none of its own, these in its list.
+    func oldProject(_ project: String, repos: [String] = []) async throws {
+        try await Stack.call("/broker/\(id)/old-project", ["project": project, "repos": repos])
+    }
+
     func projectNames() async throws -> [String] {
         try await projectList().compactMap { $0["name"] as? String }
     }

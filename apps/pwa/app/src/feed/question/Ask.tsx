@@ -1,5 +1,5 @@
 import type { AnswerVm, QuestionVm } from "@app/client";
-import { AnswerField, cx, Icon, type Look, useDesk } from "@app/ui";
+import { AnswerField, Corner, cx, Icon, type Look, useDesk } from "@app/ui";
 import { type ReactNode, useRef } from "react";
 import { useConnection } from "../../hooks/useClient.ts";
 import { nice } from "../../lib/format.ts";
@@ -7,7 +7,6 @@ import { isApple } from "../../lib/window/appearance.ts";
 import { AskFrom } from "./AskFrom.tsx";
 import { type From, isConfirm, isMachineAsk, mainOf } from "./answers.ts";
 import { MachineLine } from "./MachineLine.tsx";
-import { Tuck } from "./Tuck.tsx";
 import { useAnswer } from "./useAnswer.ts";
 import { useAskKeys } from "./useAskKeys.ts";
 
@@ -117,7 +116,7 @@ export function Ask({ q, from, who, look, at, onTuck, onDone, keys = true }: Ask
         </>
       )}
       {!wide && field}
-      {onTuck && <Tuck onTuck={onTuck} />}
+      {onTuck && <Corner does="tuck" onClick={onTuck} testId="question-fold" />}
     </div>
   );
 }

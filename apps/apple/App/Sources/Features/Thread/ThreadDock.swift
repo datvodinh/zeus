@@ -64,7 +64,7 @@ private struct Failed: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AskWords(question: "Run it again?", reason: Fmt.nice(t.reason), tucks: true) {
+            AskWords(question: "Run it again?", reason: Fmt.nice(t.reason), corner: .tuck(tuck)) {
                 if !t.fix.isEmpty {
                     Text(Fmt.nice(t.fix)).words(.sub).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
                 }
@@ -79,7 +79,6 @@ private struct Failed: View {
             .environment(\.asksInRow, true)
         }
         .padding(12)
-        .overlay(alignment: .topTrailing) { TuckButton(action: tuck) }
         .environment(\.ground, .card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("thread-failed")

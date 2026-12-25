@@ -166,6 +166,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: bottom var(--settle);
 }
 
 .light {
@@ -185,6 +186,7 @@
   text-align: left;
   background: var(--glass-menu);
   animation: light-in var(--travel);
+  transition: bottom var(--settle);
 }
 .light.plain {
   left: 0;

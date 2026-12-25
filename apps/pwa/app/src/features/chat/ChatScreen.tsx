@@ -8,7 +8,7 @@ import { useDropFiles } from "../../components/upload/AddFile.tsx";
 import { outbox, usePosts } from "../../components/upload/outbox.ts";
 import { uploads } from "../../components/upload/uploads.ts";
 import { Feed } from "../../feed/Feed.tsx";
-import { chatNow } from "../../feed/now.ts";
+import { chatNow, says } from "../../feed/now.ts";
 import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
 import { askingOf } from "../../feed/question/answers.ts";
 import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
@@ -63,16 +63,11 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
       return Promise.reject(e instanceof Error ? e : new Error(String(e)));
     }
   };
-  const now = chatNow({
-    items: chat.items,
-    working: chat.working,
-    asks: open.length > 0,
-    offline,
-    failed: posts.some((x) => x.state === "failed"),
-    listens,
-  });
-  const away =
-    trouble && !offline ? { ...now, mood: "sleep" as const, words: trouble.words, live: false } : now;
+  const sends = posts.some((x) => x.state === "sending" || x.state === "sent");
+  const now =
+    trouble && !offline
+      ? says(trouble.words)
+      : chatNow({ items: chat.items, working: chat.working, sends, listens });
   return (
     <Page
       kind="feed"
@@ -110,7 +105,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
                 {p.repository ? (
                   <Starts onSend={(text) => void send(text)} />
                 ) : (
-                  <ChooseRepository project={p} onChosen={reload} />
+                  <ChooseRepository key={p.id} project={p} />
                 )}
               </div>
             )}
@@ -132,7 +127,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
             stream={`chat:${project}`}
             project={project}
             look={look}
-            now={away}
+            now={now}
             live={{ inTurn: chat.working, blocked: false }}
             loaded={chat.loaded}
             threads={chat.threads}
@@ -146,7 +141,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
                     {host.restoring ? "Sends after the restore" : `Sends when ${host.name} is back`}
                   </p>
                 )}
-                {p && !p.lostWith && <ChooseRepository project={p} onChosen={reload} />}
+                {p && !p.lostWith && <ChooseRepository key={p.id} project={p} />}
               </>
             }
           />

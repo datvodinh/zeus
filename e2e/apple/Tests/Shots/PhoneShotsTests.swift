@@ -107,7 +107,8 @@ final class PhoneShotsTests: WorldCase {
         go("plan-close")
         if go("calls-line") {
             shot("threadSteps")
-            if go("call-row") { shot("threadStepOpen") }
+            go("call-group", "", 3)
+            if go("call-row", "", 3) { shot("threadStepOpen") }
         }
         go("composer")
         shot("threadWriting", after: 2)
@@ -202,9 +203,9 @@ final class PhoneShotsTests: WorldCase {
         comes("project-row", "", 30)
         home("Inbox")
         shot("inbox", after: 2)
-        if go("inbox-row") { shot("inboxItem") }
+        if go("inbox-row", "", 3) { shot("inboxItem") }
         home("Inbox")
-        if go("inbox-row", "mac-mini") { shot("inboxMachine") }
+        if go("inbox-row", "mac-mini", 3) { shot("inboxMachine") }
 
         home("Agenda")
         shot("agenda", after: 2)

@@ -84,6 +84,7 @@
   margin: 0 auto;
   overflow: hidden;
   animation: light-in var(--travel);
+  transition: bottom var(--settle);
 }
 .keybar .run {
   display: flex;

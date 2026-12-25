@@ -15,6 +15,8 @@ import (
 // Host is what logins needs from the rest of the broker.
 type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+	// Card is the last event of a card in the Inbox, nil when it has none.
+	Card(ctx context.Context, id string) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	MachineName(ctx context.Context, id string) string
 	// OwnRun is a run, when it is on that computer.

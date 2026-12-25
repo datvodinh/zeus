@@ -4,8 +4,6 @@ syntax = "proto3";
 
 package protocol.v1;
 
-import "protocol/v1/common.proto";
-
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
@@ -168,10 +166,32 @@ message LoginReport {
   string error = 12;
 }
 
+// LoginRequired is an Inbox item for a device-code login, or login.expiring.
+message LoginRequired {
+  string harness = 1;
+  string machine = 2;
+  string machine_name = 3;
+  string code = 4;
+  string url = 5;
+  int64 expires_ms = 6;
+  // paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+  bool paste = 7;
+  // You closed its card (SignInClose): there is nothing left to do, and a fresh code does not bring it back.
+  bool closed = 8;
+}
+
 // SignInStart starts an agent's own device sign-in on a computer, the one a run there raises by itself (v1.100). An
 // app sends it when you press Sign In: the answer comes once the code is in the Inbox (login.required), or says in the
 // CLI's words why there is none. The broker sends it on to the computer. MachineSignIn.starts says where it works.
 message SignInStart {
+  string machine = 1;
+  string harness = 2;
+}
+
+// SignInClose takes a sign-in's card out of every Inbox (v1.101): login.required follows with nothing left to do. A
+// fresh code for the same sign-in does not bring it back; Sign In does (SignInStart), and so does a run that started
+// after you closed it and needs it. The broker answers it.
+message SignInClose {
   string machine = 1;
   string harness = 2;
 }
@@ -238,6 +258,16 @@ message CredentialInfo {
   // Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
   // person saved naming it (v1.80).
   repeated ConnectionUse allowed = 17;
+}
+
+// LeaseInfo is one live credential lease.
+message LeaseInfo {
+  string run = 1;
+  string machine_name = 2;
+  string harness = 3;
+  string thread_title = 4;
+  int64 issued_ms = 5;
+  int64 expires_ms = 6;
 }
 
 // ConnectionUse is one thread or one schedule a connection is allowed in.

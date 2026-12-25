@@ -137,8 +137,8 @@ A pointer gets each spring a quarter faster.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade.
 - **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.
-- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`): the box grows to two rows and
-  the end of the conversation rises with it, in one movement.
+- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`, `lib/window/keyboard.ts`): the box
+  grows to two rows and the end of the conversation rises with it, in one movement.
 - **A conversation moves as one page.** A new message slides in from under the box while the others rise to make room
   (`Rides`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
@@ -163,6 +163,7 @@ ended while you watch, a failure.
   has a label.
 - **VoiceOver says each thing once.** A control with only an icon has its name; a chosen row says it is selected; a
   value that is on its way says so.
+- **What is covered is out of reach.** While the plan lies over a thread, VoiceOver finds the plan and not the page under it.
 - **Identifiers** for tests go on the control itself. A place that only holds others uses `.region("id")` in Swift, a
   point that exists in Debug builds only.
 

@@ -32,6 +32,7 @@ struct ModelPill: View {
 
     var body: some View {
         let name = ModelLists.shared.name(pick.harness, pick.model)
+        let answered = ModelLists.shared.answered(pick.harness)
         Button {
             if let press { press() } else { open = true }
         } label: {
@@ -42,6 +43,8 @@ struct ModelPill: View {
         .frame(maxWidth: Kit.pick(180, pad: 260, mac: 220), alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .loadsModels(pick.harness)
+        .opacity(answered ? 1 : 0)
+        .animation(.fade, value: answered)
         .accessibilityLabel("Model")
         .accessibilityValue(name)
         .accessibilityIdentifier("model-capsule")

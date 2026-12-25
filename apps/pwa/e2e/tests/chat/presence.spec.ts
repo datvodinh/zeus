@@ -1,5 +1,5 @@
 // The last line of a chat: while the coordinator works its Glass acts out the work and says it in words, and once the
-// turn ends it rests without any.
+// turn ends the line is gone and the last message comes down in one move.
 import { expect, test } from "../../support/stack.ts";
 
 const coordinator = JSON.stringify({
@@ -16,7 +16,7 @@ const coordinator = JSON.stringify({
   ],
 });
 
-test("the last line: thinking, then the running step in words, at rest once the coordinator answered", async ({
+test("the last line: thinking, then the running step in words, gone once the coordinator answered", async ({
   app,
   broker,
 }) => {
@@ -33,9 +33,29 @@ test("the last line: thinking, then the running step in words, at rest once the 
   await expect(words).toHaveText("Thinking");
   await expect(line).toHaveAttribute("data-mood", "work", { timeout: 20_000 });
   await expect(words).toHaveText("Running the checkout tests");
+  const leaves = app.evaluate(async () => {
+    const tail = document.querySelector("[data-testid=tail]");
+    for (;;) {
+      if (!tail?.isConnected || tail.classList.contains("goes")) break;
+      await new Promise(requestAnimationFrame);
+    }
+    const notes = document.querySelectorAll("[data-testid=coordinator-message]");
+    const at = () => notes[notes.length - 1]?.getBoundingClientRect().bottom ?? 0;
+    const from = at();
+    let [low, back, gone] = [from, 0, 0];
+    while (!gone || performance.now() - gone < 1200) {
+      if (!gone && !tail?.isConnected) gone = performance.now();
+      await new Promise(requestAnimationFrame);
+      low = Math.max(low, at());
+      back = Math.max(back, low - at());
+    }
+    return { down: at() - from, back };
+  });
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "All green." })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(line).toHaveAttribute("data-mood", "ready");
-  await expect(words).toHaveCount(0);
+  await expect(line).toHaveCount(0);
+  const { down, back } = await leaves;
+  expect(down).toBeGreaterThan(20);
+  expect(back).toBeLessThan(2);
 });

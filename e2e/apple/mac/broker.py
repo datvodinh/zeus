@@ -55,6 +55,11 @@ class Broker:
         self.allow()
         return made
 
+    def old(self, project, repos=()):
+        """As a project from before one had a repository: none of its own, these in its list."""
+        call(f"/broker/{self.id}/old-project", {"project": project, "repos": list(repos)})
+        return project
+
     def allow(self):
         """Every project may always use every paired machine, so no board waits on asking."""
         call(f"/broker/{self.id}/allow")

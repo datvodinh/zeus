@@ -8,7 +8,6 @@ struct ThreadRow: View {
     @Environment(Nav.self) private var nav
     let t: ThreadVm
     var asked = false
-    var inChat = false
     var bare = true
     var marked = false
     var line: Text?
@@ -27,8 +26,8 @@ struct ThreadRow: View {
                     time(phase)
                 }
             } else {
-                ThreadLines(title: title, line: words(phase), red: phase == .failed, bare: bare, centered: isDrawn(phase)) {
-                    if isDrawn(phase) { ThreadFace(t: t, asked: asked) } else { time(phase) }
+                ThreadLines(title: title, line: words(phase), red: phase == .failed, bare: bare, centered: phase == .busy) {
+                    if phase == .busy { ThreadFace(t: t, asked: asked) } else { time(phase) }
                 }
             }
         }
@@ -51,7 +50,6 @@ struct ThreadRow: View {
     }
 
     private func time(_ phase: ThreadIs) -> RowTime { phase == .paused ? RowTime("Paused") : RowTime(t.updatedMs) }
-    private func isDrawn(_ phase: ThreadIs) -> Bool { phase == .busy || phase == .waits || (phase == .asks && !inChat) }
 }
 
 struct ThreadMark: View {

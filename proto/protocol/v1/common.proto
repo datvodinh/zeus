@@ -96,6 +96,9 @@ message Project {
   string lost_with = 33;
   // Machines (Machine ids) one of the project's open threads may use, and no other thread: an Allow Once.
   repeated string machines_once = 34;
+  // The cards in the project's chat you closed (v1.101): `repository`, which asks for the project's repository. No
+  // app shows a closed one again; what it offered stays in the project's settings.
+  repeated string closed = 35;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -487,14 +490,4 @@ message RuleInfo {
   int64 expires_ms = 7;
   string created_by = 8;
   int64 created_ms = 9;
-}
-
-// LeaseInfo is one live credential lease.
-message LeaseInfo {
-  string run = 1;
-  string machine_name = 2;
-  string harness = 3;
-  string thread_title = 4;
-  int64 issued_ms = 5;
-  int64 expires_ms = 6;
 }

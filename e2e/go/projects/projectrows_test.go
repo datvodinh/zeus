@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,4 +111,8 @@ func TestProjectsAreAChatList(t *testing.T) {
 	if ids := listIDs(app, true); len(ids) != 1 || ids[0] != docs.Id {
 		t.Fatalf("archived list: %v", ids)
 	}
+
+	// A card you closed in the chat stays closed on the row every device gets.
+	app.Do(&pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: billing.Id, Close: "repository"}})
+	waitRow(t, app, billing.Id, "closed", func(p *pb.Project) bool { return slices.Equal(p.Closed, []string{"repository"}) && p.Pinned })
 }

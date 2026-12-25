@@ -6,15 +6,13 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { LeaseInfo } from "./common_pb";
-import { file_protocol_v1_common } from "./common_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file protocol/v1/logins.proto.
  */
 export const file_protocol_v1_logins: GenFile = /*@__PURE__*/
-  fileDesc("Chhwcm90b2NvbC92MS9sb2dpbnMucHJvdG8SC3Byb3RvY29sLnYxIpkBCglNb2RlbEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgppc19kZWZhdWx0GAUgASgIEg4KBmhpZGRlbhgGIAEoCBIPCgdlZmZvcnRzGAcgAygJEhYKDmRlZmF1bHRfZWZmb3J0GAggASgJIrIBCgZNb2RlbHMSDwoHaGFybmVzcxgBIAEoCRINCgVsb2dpbhgCIAEoCRImCgZtb2RlbHMYAyADKAsyFi5wcm90b2NvbC52MS5Nb2RlbEluZm8SEgoKZmV0Y2hlZF9tcxgEIAEoAxITCgtjbGlfdmVyc2lvbhgFIAEoCRISCgpyZWZyZXNoaW5nGAYgASgIEg0KBWVycm9yGAcgASgJEhQKDG1hY2hpbmVfbmFtZRgIIAEoCSIuCgpNb2RlbHNMaXN0Eg8KB2hhcm5lc3MYASABKAkSDwoHcmVmcmVzaBgCIAEoCCIqCgtNb2RlbHNQcm9iZRIPCgdoYXJuZXNzGAEgASgJSgQIAhADSgQIAxAEIjMKDE1vZGVsc1JlcG9ydBIjCgZtb2RlbHMYASABKAsyEy5wcm90b2NvbC52MS5Nb2RlbHMijgIKDUNyZWRlbnRpYWxTZXQSDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEg0KBXZhbHVlGAUgASgJEhIKCmV4cGlyZXNfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSEwoLZGVzY3JpcHRpb24YCyABKAkSLAoGdmFsdWVzGAwgAygLMhwucHJvdG9jb2wudjEuQ3JlZGVudGlhbFZhbHVlEg0KBWhvc3RzGA0gAygJSgQIAxAESgQICBAJSgQICRAKSgQIChALSgQIDhAPUgNlbnZSBmFnZW50c1IHbGVhc2Vfc1INYXNrX2VhY2hfdGltZVIFcGxhaW4iLQoPQ3JlZGVudGlhbFZhbHVlEgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCSJJChBDcmVkZW50aWFsUmV2b2tlEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZkZWxldGUYBCABKAhKBAgDEARSA2VudiIQCg5DcmVkZW50aWFsTGlzdCIpCghMZWFzZUdldBILCgNydW4YASABKAlKBAgCEANKBAgDEARKBAgEEAUi0wEKBUxlYXNlEigKA2VudhgBIAMoCzIbLnByb3RvY29sLnYxLkxlYXNlLkVudkVudHJ5EhIKCmV4cGlyZXNfbXMYAiABKAMSMAoKY29ubmVjdG9ycxgLIAMoCzIcLnByb3RvY29sLnYxLkxlYXNlZENvbm5lY3RvchoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBSgQIAxAESgQIBBAFSgQIBRAGSgQIBhAHSgQIBxAISgQICBAJSgQICRAKSgQIChALIjwKD0xlYXNlZENvbm5lY3RvchIMCgRuYW1lGAEgASgJEg0KBWhvc3RzGAIgAygJSgQIAxAEUgZ2YWx1ZXMiQQoGQm94S2V5Eg8KB21hY2hpbmUYASABKAkSDAoEY2VydBgCIAEoDBILCgNrZXkYAyABKAwSCwoDc2lnGAQgASgMIrMBCgtMb2dpblJlcG9ydBIPCgdoYXJuZXNzGAEgASgJEgwKBGNvZGUYAiABKAkSCwoDdXJsGAMgASgJEhIKCmV4cGlyZXNfbXMYBCABKAMSDAoEZG9uZRgFIAEoCBIKCgJvaxgGIAEoCBILCgNydW4YByABKAkSDQoFZXJyb3IYDCABKAlKBAgIEAlKBAgJEApKBAgKEAtKBAgLEAxKBAgNEA5KBAgOEA9KBAgPEBBKBAgQEBEiLwoLU2lnbkluU3RhcnQSDwoHbWFjaGluZRgBIAEoCRIPCgdoYXJuZXNzGAIgASgJIpcBChBHaXRDcmVkZW50aWFsR2V0EgsKA3J1bhgBIAEoCRIQCghwcm90b2NvbBgCIAEoCRIMCgRob3N0GAMgASgJEgwKBHBhdGgYBCABKAkSDwoHcHJvamVjdBgFIAEoCRIWCg5lZGl0b3Jfc2Vzc2lvbhgGIAEoCRIPCgd0aHJlYWRzGAcgAygJEg4KBnBlcnNvbhgIIAEoCSJUCg1HaXRDcmVkZW50aWFsEhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJEhIKCmV4cGlyZXNfbXMYAyABKAMSCwoDdXJsGAQgASgJIvMCCg5DcmVkZW50aWFsSW5mbxIMCgRraW5kGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIcHJvdmlkZXIYBCABKAkSEgoKZXhwaXJlc19tcxgFIAEoAxISCgp1cGRhdGVkX21zGAYgASgDEhAKCG1hY2hpbmVzGAcgAygJEiYKBmxlYXNlcxgLIAMoCzIWLnByb3RvY29sLnYxLkxlYXNlSW5mbxIMCgRoaW50GAwgASgJEhMKC2Rlc2NyaXB0aW9uGA0gASgJEigKBGtleXMYDiADKAsyGi5wcm90b2NvbC52MS5DcmVkZW50aWFsS2V5Eg0KBWhvc3RzGA8gAygJEisKB2FsbG93ZWQYESADKAsyGi5wcm90b2NvbC52MS5Db25uZWN0aW9uVXNlSgQIAxAESgQICBAJSgQICRAKSgQIChALSgQIEBARUgNlbnZSBmFnZW50c1IHbGVhc2Vfc1INYXNrX2VhY2hfdGltZVIFcGxhaW4iigEKDUNvbm5lY3Rpb25Vc2USDgoGdGhyZWFkGAEgASgJEhAKCHNjaGVkdWxlGAIgASgJEg8KB3Byb2plY3QYAyABKAkSFAoMcHJvamVjdF9uYW1lGAQgASgJEg0KBXRpdGxlGAUgASgJEhAKCHNpbmNlX21zGAYgASgDEg8KB3J1bm5pbmcYByABKAgiMgoSQ3JlZGVudGlhbERpc2FsbG93EgwKBG5hbWUYASABKAkSDgoGdGhyZWFkGAIgASgJIioKDUNyZWRlbnRpYWxLZXkSCwoDa2V5GAEgASgJEgwKBGhpbnQYAiABKAkiPwoLQ3JlZGVudGlhbHMSMAoLY3JlZGVudGlhbHMYASADKAsyGy5wcm90b2NvbC52MS5DcmVkZW50aWFsSW5mb0IyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
+  fileDesc("Chhwcm90b2NvbC92MS9sb2dpbnMucHJvdG8SC3Byb3RvY29sLnYxIpkBCglNb2RlbEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgppc19kZWZhdWx0GAUgASgIEg4KBmhpZGRlbhgGIAEoCBIPCgdlZmZvcnRzGAcgAygJEhYKDmRlZmF1bHRfZWZmb3J0GAggASgJIrIBCgZNb2RlbHMSDwoHaGFybmVzcxgBIAEoCRINCgVsb2dpbhgCIAEoCRImCgZtb2RlbHMYAyADKAsyFi5wcm90b2NvbC52MS5Nb2RlbEluZm8SEgoKZmV0Y2hlZF9tcxgEIAEoAxITCgtjbGlfdmVyc2lvbhgFIAEoCRISCgpyZWZyZXNoaW5nGAYgASgIEg0KBWVycm9yGAcgASgJEhQKDG1hY2hpbmVfbmFtZRgIIAEoCSIuCgpNb2RlbHNMaXN0Eg8KB2hhcm5lc3MYASABKAkSDwoHcmVmcmVzaBgCIAEoCCIqCgtNb2RlbHNQcm9iZRIPCgdoYXJuZXNzGAEgASgJSgQIAhADSgQIAxAEIjMKDE1vZGVsc1JlcG9ydBIjCgZtb2RlbHMYASABKAsyEy5wcm90b2NvbC52MS5Nb2RlbHMijgIKDUNyZWRlbnRpYWxTZXQSDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEg0KBXZhbHVlGAUgASgJEhIKCmV4cGlyZXNfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSEwoLZGVzY3JpcHRpb24YCyABKAkSLAoGdmFsdWVzGAwgAygLMhwucHJvdG9jb2wudjEuQ3JlZGVudGlhbFZhbHVlEg0KBWhvc3RzGA0gAygJSgQIAxAESgQICBAJSgQICRAKSgQIChALSgQIDhAPUgNlbnZSBmFnZW50c1IHbGVhc2Vfc1INYXNrX2VhY2hfdGltZVIFcGxhaW4iLQoPQ3JlZGVudGlhbFZhbHVlEgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCSJJChBDcmVkZW50aWFsUmV2b2tlEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZkZWxldGUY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");
 
 /**
  * ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
@@ -526,6 +524,64 @@ export const LoginReportSchema: GenMessage<LoginReport> = /*@__PURE__*/
   messageDesc(file_protocol_v1_logins, 13);
 
 /**
+ * LoginRequired is an Inbox item for a device-code login, or login.expiring.
+ *
+ * @generated from message protocol.v1.LoginRequired
+ */
+export type LoginRequired = Message<"protocol.v1.LoginRequired"> & {
+  /**
+   * @generated from field: string harness = 1;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: string machine = 2;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: string machine_name = 3;
+   */
+  machineName: string;
+
+  /**
+   * @generated from field: string code = 4;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string url = 5;
+   */
+  url: string;
+
+  /**
+   * @generated from field: int64 expires_ms = 6;
+   */
+  expiresMs: bigint;
+
+  /**
+   * paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+   *
+   * @generated from field: bool paste = 7;
+   */
+  paste: boolean;
+
+  /**
+   * You closed its card (SignInClose): there is nothing left to do, and a fresh code does not bring it back.
+   *
+   * @generated from field: bool closed = 8;
+   */
+  closed: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.LoginRequired.
+ * Use `create(LoginRequiredSchema)` to create a new message.
+ */
+export const LoginRequiredSchema: GenMessage<LoginRequired> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 14);
+
+/**
  * SignInStart starts an agent's own device sign-in on a computer, the one a run there raises by itself (v1.100). An
  * app sends it when you press Sign In: the answer comes once the code is in the Inbox (login.required), or says in the
  * CLI's words why there is none. The broker sends it on to the computer. MachineSignIn.starts says where it works.
@@ -549,7 +605,33 @@ export type SignInStart = Message<"protocol.v1.SignInStart"> & {
  * Use `create(SignInStartSchema)` to create a new message.
  */
 export const SignInStartSchema: GenMessage<SignInStart> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 14);
+  messageDesc(file_protocol_v1_logins, 15);
+
+/**
+ * SignInClose takes a sign-in's card out of every Inbox (v1.101): login.required follows with nothing left to do. A
+ * fresh code for the same sign-in does not bring it back; Sign In does (SignInStart), and so does a run that started
+ * after you closed it and needs it. The broker answers it.
+ *
+ * @generated from message protocol.v1.SignInClose
+ */
+export type SignInClose = Message<"protocol.v1.SignInClose"> & {
+  /**
+   * @generated from field: string machine = 1;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: string harness = 2;
+   */
+  harness: string;
+};
+
+/**
+ * Describes the message protocol.v1.SignInClose.
+ * Use `create(SignInCloseSchema)` to create a new message.
+ */
+export const SignInCloseSchema: GenMessage<SignInClose> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 16);
 
 /**
  * AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
@@ -617,7 +699,7 @@ export type GitCredentialGet = Message<"protocol.v1.GitCredentialGet"> & {
  * Use `create(GitCredentialGetSchema)` to create a new message.
  */
 export const GitCredentialGetSchema: GenMessage<GitCredentialGet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 15);
+  messageDesc(file_protocol_v1_logins, 17);
 
 /**
  * GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
@@ -654,7 +736,7 @@ export type GitCredential = Message<"protocol.v1.GitCredential"> & {
  * Use `create(GitCredentialSchema)` to create a new message.
  */
 export const GitCredentialSchema: GenMessage<GitCredential> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 16);
+  messageDesc(file_protocol_v1_logins, 18);
 
 /**
  * CredentialInfo is a credential name without its value.
@@ -737,7 +819,51 @@ export type CredentialInfo = Message<"protocol.v1.CredentialInfo"> & {
  * Use `create(CredentialInfoSchema)` to create a new message.
  */
 export const CredentialInfoSchema: GenMessage<CredentialInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 17);
+  messageDesc(file_protocol_v1_logins, 19);
+
+/**
+ * LeaseInfo is one live credential lease.
+ *
+ * @generated from message protocol.v1.LeaseInfo
+ */
+export type LeaseInfo = Message<"protocol.v1.LeaseInfo"> & {
+  /**
+   * @generated from field: string run = 1;
+   */
+  run: string;
+
+  /**
+   * @generated from field: string machine_name = 2;
+   */
+  machineName: string;
+
+  /**
+   * @generated from field: string harness = 3;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: string thread_title = 4;
+   */
+  threadTitle: string;
+
+  /**
+   * @generated from field: int64 issued_ms = 5;
+   */
+  issuedMs: bigint;
+
+  /**
+   * @generated from field: int64 expires_ms = 6;
+   */
+  expiresMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.LeaseInfo.
+ * Use `create(LeaseInfoSchema)` to create a new message.
+ */
+export const LeaseInfoSchema: GenMessage<LeaseInfo> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 20);
 
 /**
  * ConnectionUse is one thread or one schedule a connection is allowed in.
@@ -794,7 +920,7 @@ export type ConnectionUse = Message<"protocol.v1.ConnectionUse"> & {
  * Use `create(ConnectionUseSchema)` to create a new message.
  */
 export const ConnectionUseSchema: GenMessage<ConnectionUse> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 18);
+  messageDesc(file_protocol_v1_logins, 21);
 
 /**
  * CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
@@ -819,7 +945,7 @@ export type CredentialDisallow = Message<"protocol.v1.CredentialDisallow"> & {
  * Use `create(CredentialDisallowSchema)` to create a new message.
  */
 export const CredentialDisallowSchema: GenMessage<CredentialDisallow> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 19);
+  messageDesc(file_protocol_v1_logins, 22);
 
 /**
  * CredentialKey is one value of a connection without the value.
@@ -843,7 +969,7 @@ export type CredentialKey = Message<"protocol.v1.CredentialKey"> & {
  * Use `create(CredentialKeySchema)` to create a new message.
  */
 export const CredentialKeySchema: GenMessage<CredentialKey> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 20);
+  messageDesc(file_protocol_v1_logins, 23);
 
 /**
  * Credentials returns names only.
@@ -862,5 +988,5 @@ export type Credentials = Message<"protocol.v1.Credentials"> & {
  * Use `create(CredentialsSchema)` to create a new message.
  */
 export const CredentialsSchema: GenMessage<Credentials> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 21);
+  messageDesc(file_protocol_v1_logins, 24);
 

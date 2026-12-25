@@ -987,6 +987,109 @@ func (x *LoginReport) GetError() string {
 	return ""
 }
 
+// LoginRequired is an Inbox item for a device-code login, or login.expiring.
+type LoginRequired struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Harness     string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
+	Machine     string                 `protobuf:"bytes,2,opt,name=machine,proto3" json:"machine,omitempty"`
+	MachineName string                 `protobuf:"bytes,3,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	Code        string                 `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
+	Url         string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
+	ExpiresMs   int64                  `protobuf:"varint,6,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+	Paste bool `protobuf:"varint,7,opt,name=paste,proto3" json:"paste,omitempty"`
+	// You closed its card (SignInClose): there is nothing left to do, and a fresh code does not bring it back.
+	Closed        bool `protobuf:"varint,8,opt,name=closed,proto3" json:"closed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginRequired) Reset() {
+	*x = LoginRequired{}
+	mi := &file_protocol_v1_logins_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginRequired) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginRequired) ProtoMessage() {}
+
+func (x *LoginRequired) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_logins_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginRequired.ProtoReflect.Descriptor instead.
+func (*LoginRequired) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *LoginRequired) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LoginRequired) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *LoginRequired) GetMachineName() string {
+	if x != nil {
+		return x.MachineName
+	}
+	return ""
+}
+
+func (x *LoginRequired) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *LoginRequired) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *LoginRequired) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
+func (x *LoginRequired) GetPaste() bool {
+	if x != nil {
+		return x.Paste
+	}
+	return false
+}
+
+func (x *LoginRequired) GetClosed() bool {
+	if x != nil {
+		return x.Closed
+	}
+	return false
+}
+
 // SignInStart starts an agent's own device sign-in on a computer, the one a run there raises by itself (v1.100). An
 // app sends it when you press Sign In: the answer comes once the code is in the Inbox (login.required), or says in the
 // CLI's words why there is none. The broker sends it on to the computer. MachineSignIn.starts says where it works.
@@ -1000,7 +1103,7 @@ type SignInStart struct {
 
 func (x *SignInStart) Reset() {
 	*x = SignInStart{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[14]
+	mi := &file_protocol_v1_logins_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1012,7 +1115,7 @@ func (x *SignInStart) String() string {
 func (*SignInStart) ProtoMessage() {}
 
 func (x *SignInStart) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[14]
+	mi := &file_protocol_v1_logins_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1025,7 +1128,7 @@ func (x *SignInStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignInStart.ProtoReflect.Descriptor instead.
 func (*SignInStart) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{14}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SignInStart) GetMachine() string {
@@ -1036,6 +1139,61 @@ func (x *SignInStart) GetMachine() string {
 }
 
 func (x *SignInStart) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+// SignInClose takes a sign-in's card out of every Inbox (v1.101): login.required follows with nothing left to do. A
+// fresh code for the same sign-in does not bring it back; Sign In does (SignInStart), and so does a run that started
+// after you closed it and needs it. The broker answers it.
+type SignInClose struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Machine       string                 `protobuf:"bytes,1,opt,name=machine,proto3" json:"machine,omitempty"`
+	Harness       string                 `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignInClose) Reset() {
+	*x = SignInClose{}
+	mi := &file_protocol_v1_logins_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignInClose) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignInClose) ProtoMessage() {}
+
+func (x *SignInClose) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_logins_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignInClose.ProtoReflect.Descriptor instead.
+func (*SignInClose) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SignInClose) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *SignInClose) GetHarness() string {
 	if x != nil {
 		return x.Harness
 	}
@@ -1069,7 +1227,7 @@ type GitCredentialGet struct {
 
 func (x *GitCredentialGet) Reset() {
 	*x = GitCredentialGet{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[15]
+	mi := &file_protocol_v1_logins_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1081,7 +1239,7 @@ func (x *GitCredentialGet) String() string {
 func (*GitCredentialGet) ProtoMessage() {}
 
 func (x *GitCredentialGet) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[15]
+	mi := &file_protocol_v1_logins_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1094,7 +1252,7 @@ func (x *GitCredentialGet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitCredentialGet.ProtoReflect.Descriptor instead.
 func (*GitCredentialGet) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{15}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GitCredentialGet) GetRun() string {
@@ -1168,7 +1326,7 @@ type GitCredential struct {
 
 func (x *GitCredential) Reset() {
 	*x = GitCredential{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[16]
+	mi := &file_protocol_v1_logins_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1180,7 +1338,7 @@ func (x *GitCredential) String() string {
 func (*GitCredential) ProtoMessage() {}
 
 func (x *GitCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[16]
+	mi := &file_protocol_v1_logins_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1193,7 +1351,7 @@ func (x *GitCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitCredential.ProtoReflect.Descriptor instead.
 func (*GitCredential) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{16}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GitCredential) GetUsername() string {
@@ -1250,7 +1408,7 @@ type CredentialInfo struct {
 
 func (x *CredentialInfo) Reset() {
 	*x = CredentialInfo{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[17]
+	mi := &file_protocol_v1_logins_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1262,7 +1420,7 @@ func (x *CredentialInfo) String() string {
 func (*CredentialInfo) ProtoMessage() {}
 
 func (x *CredentialInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[17]
+	mi := &file_protocol_v1_logins_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1275,7 +1433,7 @@ func (x *CredentialInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CredentialInfo.ProtoReflect.Descriptor instead.
 func (*CredentialInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{17}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CredentialInfo) GetKind() string {
@@ -1362,6 +1520,91 @@ func (x *CredentialInfo) GetAllowed() []*ConnectionUse {
 	return nil
 }
 
+// LeaseInfo is one live credential lease.
+type LeaseInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	MachineName   string                 `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	Harness       string                 `protobuf:"bytes,3,opt,name=harness,proto3" json:"harness,omitempty"`
+	ThreadTitle   string                 `protobuf:"bytes,4,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
+	IssuedMs      int64                  `protobuf:"varint,5,opt,name=issued_ms,json=issuedMs,proto3" json:"issued_ms,omitempty"`
+	ExpiresMs     int64                  `protobuf:"varint,6,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaseInfo) Reset() {
+	*x = LeaseInfo{}
+	mi := &file_protocol_v1_logins_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaseInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaseInfo) ProtoMessage() {}
+
+func (x *LeaseInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_logins_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaseInfo.ProtoReflect.Descriptor instead.
+func (*LeaseInfo) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *LeaseInfo) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetMachineName() string {
+	if x != nil {
+		return x.MachineName
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetThreadTitle() string {
+	if x != nil {
+		return x.ThreadTitle
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetIssuedMs() int64 {
+	if x != nil {
+		return x.IssuedMs
+	}
+	return 0
+}
+
+func (x *LeaseInfo) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
 // ConnectionUse is one thread or one schedule a connection is allowed in.
 type ConnectionUse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1382,7 +1625,7 @@ type ConnectionUse struct {
 
 func (x *ConnectionUse) Reset() {
 	*x = ConnectionUse{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[18]
+	mi := &file_protocol_v1_logins_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1394,7 +1637,7 @@ func (x *ConnectionUse) String() string {
 func (*ConnectionUse) ProtoMessage() {}
 
 func (x *ConnectionUse) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[18]
+	mi := &file_protocol_v1_logins_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1407,7 +1650,7 @@ func (x *ConnectionUse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConnectionUse.ProtoReflect.Descriptor instead.
 func (*ConnectionUse) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{18}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ConnectionUse) GetThread() string {
@@ -1471,7 +1714,7 @@ type CredentialDisallow struct {
 
 func (x *CredentialDisallow) Reset() {
 	*x = CredentialDisallow{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[19]
+	mi := &file_protocol_v1_logins_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1483,7 +1726,7 @@ func (x *CredentialDisallow) String() string {
 func (*CredentialDisallow) ProtoMessage() {}
 
 func (x *CredentialDisallow) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[19]
+	mi := &file_protocol_v1_logins_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1496,7 +1739,7 @@ func (x *CredentialDisallow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CredentialDisallow.ProtoReflect.Descriptor instead.
 func (*CredentialDisallow) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{19}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CredentialDisallow) GetName() string {
@@ -1524,7 +1767,7 @@ type CredentialKey struct {
 
 func (x *CredentialKey) Reset() {
 	*x = CredentialKey{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[20]
+	mi := &file_protocol_v1_logins_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1536,7 +1779,7 @@ func (x *CredentialKey) String() string {
 func (*CredentialKey) ProtoMessage() {}
 
 func (x *CredentialKey) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[20]
+	mi := &file_protocol_v1_logins_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1549,7 +1792,7 @@ func (x *CredentialKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CredentialKey.ProtoReflect.Descriptor instead.
 func (*CredentialKey) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{20}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CredentialKey) GetKey() string {
@@ -1576,7 +1819,7 @@ type Credentials struct {
 
 func (x *Credentials) Reset() {
 	*x = Credentials{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[21]
+	mi := &file_protocol_v1_logins_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1588,7 +1831,7 @@ func (x *Credentials) String() string {
 func (*Credentials) ProtoMessage() {}
 
 func (x *Credentials) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[21]
+	mi := &file_protocol_v1_logins_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1601,7 +1844,7 @@ func (x *Credentials) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Credentials.ProtoReflect.Descriptor instead.
 func (*Credentials) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{21}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Credentials) GetCredentials() []*CredentialInfo {
@@ -1615,7 +1858,7 @@ var File_protocol_v1_logins_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/logins.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xe5\x01\n" +
+	"\x18protocol/v1/logins.proto\x12\vprotocol.v1\"\xe5\x01\n" +
 	"\tModelInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -1701,8 +1944,21 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\x03run\x18\a \x01(\tR\x03run\x12\x14\n" +
 	"\x05error\x18\f \x01(\tR\x05errorJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11\"A\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11\"\xd9\x01\n" +
+	"\rLoginRequired\x12\x18\n" +
+	"\aharness\x18\x01 \x01(\tR\aharness\x12\x18\n" +
+	"\amachine\x18\x02 \x01(\tR\amachine\x12!\n" +
+	"\fmachine_name\x18\x03 \x01(\tR\vmachineName\x12\x12\n" +
+	"\x04code\x18\x04 \x01(\tR\x04code\x12\x10\n" +
+	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\x12\x14\n" +
+	"\x05paste\x18\a \x01(\bR\x05paste\x12\x16\n" +
+	"\x06closed\x18\b \x01(\bR\x06closed\"A\n" +
 	"\vSignInStart\x12\x18\n" +
+	"\amachine\x18\x01 \x01(\tR\amachine\x12\x18\n" +
+	"\aharness\x18\x02 \x01(\tR\aharness\"A\n" +
+	"\vSignInClose\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x18\n" +
 	"\aharness\x18\x02 \x01(\tR\aharness\"\xdb\x01\n" +
 	"\x10GitCredentialGet\x12\x10\n" +
@@ -1736,7 +1992,15 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\x05hosts\x18\x0f \x03(\tR\x05hosts\x124\n" +
 	"\aallowed\x18\x11 \x03(\v2\x1a.protocol.v1.ConnectionUseR\aallowedJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vJ\x04\b\x10\x10\x11R\x03envR\x06agentsR\alease_sR\rask_each_timeR\x05plain\"\xcb\x01\n" +
+	"\x10\vJ\x04\b\x10\x10\x11R\x03envR\x06agentsR\alease_sR\rask_each_timeR\x05plain\"\xb9\x01\n" +
+	"\tLeaseInfo\x12\x10\n" +
+	"\x03run\x18\x01 \x01(\tR\x03run\x12!\n" +
+	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12\x18\n" +
+	"\aharness\x18\x03 \x01(\tR\aharness\x12!\n" +
+	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x1b\n" +
+	"\tissued_ms\x18\x05 \x01(\x03R\bissuedMs\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\xcb\x01\n" +
 	"\rConnectionUse\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x1a\n" +
 	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x18\n" +
@@ -1766,7 +2030,7 @@ func file_protocol_v1_logins_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_logins_proto_rawDescData
 }
 
-var file_protocol_v1_logins_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_protocol_v1_logins_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_protocol_v1_logins_proto_goTypes = []any{
 	(*ModelInfo)(nil),          // 0: protocol.v1.ModelInfo
 	(*Models)(nil),             // 1: protocol.v1.Models
@@ -1782,27 +2046,29 @@ var file_protocol_v1_logins_proto_goTypes = []any{
 	(*LeasedConnector)(nil),    // 11: protocol.v1.LeasedConnector
 	(*BoxKey)(nil),             // 12: protocol.v1.BoxKey
 	(*LoginReport)(nil),        // 13: protocol.v1.LoginReport
-	(*SignInStart)(nil),        // 14: protocol.v1.SignInStart
-	(*GitCredentialGet)(nil),   // 15: protocol.v1.GitCredentialGet
-	(*GitCredential)(nil),      // 16: protocol.v1.GitCredential
-	(*CredentialInfo)(nil),     // 17: protocol.v1.CredentialInfo
-	(*ConnectionUse)(nil),      // 18: protocol.v1.ConnectionUse
-	(*CredentialDisallow)(nil), // 19: protocol.v1.CredentialDisallow
-	(*CredentialKey)(nil),      // 20: protocol.v1.CredentialKey
-	(*Credentials)(nil),        // 21: protocol.v1.Credentials
-	nil,                        // 22: protocol.v1.Lease.EnvEntry
-	(*LeaseInfo)(nil),          // 23: protocol.v1.LeaseInfo
+	(*LoginRequired)(nil),      // 14: protocol.v1.LoginRequired
+	(*SignInStart)(nil),        // 15: protocol.v1.SignInStart
+	(*SignInClose)(nil),        // 16: protocol.v1.SignInClose
+	(*GitCredentialGet)(nil),   // 17: protocol.v1.GitCredentialGet
+	(*GitCredential)(nil),      // 18: protocol.v1.GitCredential
+	(*CredentialInfo)(nil),     // 19: protocol.v1.CredentialInfo
+	(*LeaseInfo)(nil),          // 20: protocol.v1.LeaseInfo
+	(*ConnectionUse)(nil),      // 21: protocol.v1.ConnectionUse
+	(*CredentialDisallow)(nil), // 22: protocol.v1.CredentialDisallow
+	(*CredentialKey)(nil),      // 23: protocol.v1.CredentialKey
+	(*Credentials)(nil),        // 24: protocol.v1.Credentials
+	nil,                        // 25: protocol.v1.Lease.EnvEntry
 }
 var file_protocol_v1_logins_proto_depIdxs = []int32{
 	0,  // 0: protocol.v1.Models.models:type_name -> protocol.v1.ModelInfo
 	1,  // 1: protocol.v1.ModelsReport.models:type_name -> protocol.v1.Models
 	6,  // 2: protocol.v1.CredentialSet.values:type_name -> protocol.v1.CredentialValue
-	22, // 3: protocol.v1.Lease.env:type_name -> protocol.v1.Lease.EnvEntry
+	25, // 3: protocol.v1.Lease.env:type_name -> protocol.v1.Lease.EnvEntry
 	11, // 4: protocol.v1.Lease.connectors:type_name -> protocol.v1.LeasedConnector
-	23, // 5: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
-	20, // 6: protocol.v1.CredentialInfo.keys:type_name -> protocol.v1.CredentialKey
-	18, // 7: protocol.v1.CredentialInfo.allowed:type_name -> protocol.v1.ConnectionUse
-	17, // 8: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
+	20, // 5: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
+	23, // 6: protocol.v1.CredentialInfo.keys:type_name -> protocol.v1.CredentialKey
+	21, // 7: protocol.v1.CredentialInfo.allowed:type_name -> protocol.v1.ConnectionUse
+	19, // 8: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
 	9,  // [9:9] is the sub-list for method output_type
 	9,  // [9:9] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
@@ -1815,14 +2081,13 @@ func file_protocol_v1_logins_proto_init() {
 	if File_protocol_v1_logins_proto != nil {
 		return
 	}
-	file_protocol_v1_common_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_logins_proto_rawDesc), len(file_protocol_v1_logins_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

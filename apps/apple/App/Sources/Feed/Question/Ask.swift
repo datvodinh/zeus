@@ -29,7 +29,6 @@ struct Ask: View {
         if q.items.indices.contains(now) {
             content(q.items[now], now)
                 .padding(Kit.pick(10, pad: 12, mac: 12))
-                .overlay(alignment: .topTrailing) { if let tuck { TuckButton(action: tuck) } }
                 .environment(\.ground, .card)
                 .onAppear { if picked.count != q.items.count { picked = q.blank } }
                 .answerKeys(OpenAsk(id: q.id, createdMs: q.createdMs, options: q.isConfirm ? 0 : q.items[now].options.count), on: takesKeys && !connecting) { key in
@@ -50,7 +49,7 @@ struct Ask: View {
         return VStack(alignment: .leading, spacing: 0) {
             AskWords(
                 question: Fmt.nice(item.prompt), look: look, who: who, step: q.items.count > 1 ? "\(now + 1) of \(q.items.count)" : "", at: at,
-                tucks: tuck != nil
+                corner: .tuck(tuck)
             ) {
                 if let machine { MachineLine(machine: machine) }
             }

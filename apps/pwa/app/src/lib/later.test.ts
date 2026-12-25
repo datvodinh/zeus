@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { clearLater, later, undo, useLater, useStage } from "./later.ts";
+import { clearLater, keep, later, undo, useLater, useStage } from "./later.ts";
 import { hideToast, takeToastAction, useToast } from "./toast.ts";
 
 beforeEach(() => {
@@ -76,4 +76,19 @@ test("with no words nothing is said, and leaving the page sends what still waits
   expect(send).toHaveBeenCalledTimes(1);
   await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+test("what you ask for again shows at once, sent or not", async () => {
+  const now = seen();
+  const send = vi.fn(sent);
+  act(() => later("a", "Deleted", send));
+  act(() => keep("a"));
+  expect(now.current.out.has("a")).toBe(false);
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(send).not.toHaveBeenCalled();
+  act(() => later("a", "Deleted", send));
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  act(() => keep("a"));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(now.current.out.has("a")).toBe(false);
 });

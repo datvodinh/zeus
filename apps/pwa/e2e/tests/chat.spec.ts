@@ -48,9 +48,9 @@ test("a long chat that opens with a question shows its last line above the quest
   await app.reload();
   await expect(app.getByTestId("question-option")).toHaveCount(2);
   const above = async () => {
-    const line = await app.getByTestId("tail").boundingBox();
+    const line = await app.getByTestId("you-message").last().boundingBox();
     const asked = await app.getByTestId("question").boundingBox();
-    return !!line && !!asked && line.y + line.height <= asked.y;
+    return !!line && !!asked && line.y > 0 && line.y + line.height <= asked.y;
   };
   await app.waitForTimeout(500);
   expect(await above()).toBe(true);
@@ -71,7 +71,7 @@ test("the coordinator's decision stands over the message box: Undo opens it agai
   await expect(asked).toContainText("Which Stripe account is canonical for refunds?");
   await expect(options).toHaveCount(2);
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
-  await expect(app.getByTestId("tail")).toHaveAttribute("data-mood", "ask");
+  await expect(app.getByTestId("tail")).toHaveCount(0);
 
   // Undo inside the 5 seconds opens it again.
   await options.filter({ hasText: "acct_1Nx · US" }).click();

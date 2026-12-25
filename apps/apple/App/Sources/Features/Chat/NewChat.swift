@@ -19,7 +19,7 @@ struct NewChat: View {
                 hello(face: false)
                 Color.clear
             }
-            VStack(spacing: 0) { below }.frame(maxWidth: .infinity)
+            ZStack(alignment: .bottom) { below.transition(.opacity) }.frame(maxWidth: .infinity).animation(.fade, value: project.needsRepository)
         }
         .padding(.horizontal, Kit.pick(16, pad: 28, mac: 28))
         .padding(.bottom, Kit.pick(5, pad: 10, mac: 10))
@@ -57,7 +57,7 @@ struct NewChat: View {
         if !project.lostWith.isEmpty {
             EmptyView()
         } else if project.repository.isEmpty {
-            ChooseRepository(project: project)
+            ChooseRepository(project: project, alone: true)
         } else if !facts.away {
             starts.region("first-messages")
         }

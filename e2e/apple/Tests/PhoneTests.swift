@@ -67,7 +67,7 @@ final class ProjectsTests: AppCase {
 }
 
 final class ChatTests: AppCase {
-    func testTheLastLineSaysWhatTheCoordinatorDoesAndItsReplyStreams() async throws {
+    func testTheLastLineSaysWhatTheCoordinatorDoesAndLeavesWithTheReply() async throws {
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.streaming)
         try await launch()
@@ -79,7 +79,7 @@ final class ChatTests: AppCase {
         see(text("watch the numbers all week"), 60)
         see(el("coordinator-message"))
         XCTAssertFalse(text("look at the threads first").exists, "what it thinks stays out of the chat")
-        try await eventually("the last line rests; it says \(el("tail").label)") { el("tail").label == "ready" }
+        gone(el("tail"))
     }
 }
 

@@ -85,8 +85,15 @@
   opacity: 0.7;
 }
 .askcard {
+  position: relative;
   border-radius: var(--r-ask);
   padding: 10px;
+}
+:is(.ask, .askcard):has(> .corner) > .words {
+  padding-right: 48px;
+}
+[data-desk] :is(.ask, .askcard):has(> .corner) > .words {
+  padding-right: 36px;
 }
 .dock.asks .cmd,
 .askcard .cmd {

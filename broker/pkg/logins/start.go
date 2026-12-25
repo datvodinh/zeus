@@ -23,7 +23,7 @@ func (s *Service) Start(ctx context.Context, by string, r *pb.SignInStart) error
 	s.mu.Lock()
 	s.asking[key] = append(s.asking[key], said)
 	s.mu.Unlock()
-	defer s.asked(key, said)
+	defer s.answered(key, said)
 	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_SignInStart{SignInStart: r}}); err != nil {
 		return wire.Errf("unavailable", "%s did not answer", name)
 	}
@@ -43,7 +43,14 @@ func (s *Service) Start(ctx context.Context, by string, r *pb.SignInStart) error
 
 func key(machine, harness string) string { return harness + ":" + machine }
 
-func (s *Service) asked(key string, said chan *pb.LoginReport) {
+// asked says whether someone who pressed Sign In waits for the code.
+func (s *Service) asked(machine, harness string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.asking[key(machine, harness)]) > 0
+}
+
+func (s *Service) answered(key string, said chan *pb.LoginReport) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.asking[key] = slices.DeleteFunc(s.asking[key], func(c chan *pb.LoginReport) bool { return c == said })

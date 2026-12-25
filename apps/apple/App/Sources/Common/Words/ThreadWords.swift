@@ -22,12 +22,5 @@ extension ThreadVm {
         return words.isEmpty ? .think : Work(words: words)
     }
 
-    func mood(asked: Bool = false) -> Mood? {
-        switch phase(asked: asked) {
-        case .busy: work.mood
-        case .waits: .queue
-        case .asks: .ask
-        default: nil
-        }
-    }
+    func mood(asked: Bool = false) -> Mood? { phase(asked: asked) == .busy ? work.mood : nil }
 }

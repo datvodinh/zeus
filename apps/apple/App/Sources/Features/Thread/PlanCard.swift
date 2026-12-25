@@ -47,7 +47,7 @@ struct PlanCard: View {
         .padding(.vertical, 8)
     }
 
-    private var mood: Mood? { tv.thread.map { Now.thread(tv, $0, asks: asks, beside: false).mood } }
+    private var mood: Mood? { tv.thread.flatMap { Now.thread(tv, $0, asks: asks, beside: false).mood } }
 }
 
 private struct PlanRow: View {
@@ -81,10 +81,10 @@ private struct PlanRow: View {
             Image(systemName: "checkmark").font(.drawn(14, .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
         } else if now, step.state == "failed" {
             Image(systemName: "xmark").font(.drawn(14, .bold)).foregroundStyle(Theme.danger).accessibilityHidden(true)
-        } else if now {
+        } else if now, let mood {
             Face(look, mood: mood, size: 30).padding(-3)
         } else {
-            Circle().strokeBorder(Theme.text3, lineWidth: 1.6).frame(width: 17, height: 17)
+            Circle().strokeBorder(now ? Theme.text : Theme.text3, lineWidth: 1.6).frame(width: 17, height: 17)
         }
     }
 }

@@ -155,6 +155,12 @@ writes stays on that computer. Three things start one:
 - **The first time a computer with Codex connects**, when Codex is not signed in and no `OPENAI_API_KEY` is set
   (`OfferCodex`).
 
+**You can close its card** (`sign.in_close`, contract v1.101, `broker/pkg/logins/close.go`): the item's last event says
+`closed` and has nothing left to do, so it is gone from every device, and after a restart of the broker too. A fresh code
+for the same sign-in does not bring it back. Sign In in an app does, and so does a run that started after you closed it
+and needs the sign-in; a sign-in that succeeds ends it. The coordinator's own has no Sign In in an app, so its closed
+card stays away for 24 hours.
+
 A code that ran out is replaced in the same row while a run or an open sheet still waits. The row keeps the time it was
 first asked for; one that had been over for more than five minutes counts as asked again, so its age starts anew
 (`asked_again` in `apps/shared/client-core/src/fold.rs`). The daemon looks at its sign-ins right after one ends, so the

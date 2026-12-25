@@ -95,6 +95,7 @@ struct ThreadScreen: View {
             ThreadBlocks()
         }
         .modifier(ThreadTop(id: id, tv: tv, asks: asks, on: inFeed))
+        .accessibilityHidden(nav.threadPlan == id && !tv.plan.isEmpty)
         .overlay(alignment: .top) { PlanOver(id: id, tv: tv, asks: asks) }
         .lower {
             if let inbox {
@@ -147,12 +148,11 @@ struct ThreadScreen: View {
 
 private struct ThreadAside: View {
     @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
     let t: ThreadVm
 
     var body: some View {
         if t.state == "needs_you", !t.signIn.isEmpty {
-            Button("Sign In") { nav.open(.inboxItem(t.signIn)) }.buttonStyle(.main.small).accessibilityIdentifier("open-sign-in")
+            OpenSignIn(card: t.signIn)
         } else if t.state == "review_ready" {
             Button("Resolve") { Task { await model.act(t.id, "resolve") } }.buttonStyle(.quiet.small).accessibilityIdentifier("resolve-capsule")
         }

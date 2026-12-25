@@ -103,6 +103,31 @@
 .ib:disabled {
   opacity: 0.4;
 }
+.ib.corner {
+  position: absolute;
+  right: 10px;
+  top: 16px;
+  width: 32px;
+  height: 32px;
+  color: var(--t2);
+}
+.words:has(> .from) ~ .ib.corner {
+  top: 12px;
+}
+.ib.corner::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+[data-desk] .ib.corner {
+  right: 9px;
+  top: 13px;
+  width: 26px;
+  height: 26px;
+}
+[data-desk] .words:has(> .from) ~ .ib.corner {
+  top: 10px;
+}
 
 .badge {
   display: grid;

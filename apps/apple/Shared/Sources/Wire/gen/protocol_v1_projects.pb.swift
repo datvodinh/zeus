@@ -312,7 +312,7 @@ public nonisolated struct Protocol_V1_ProjectRead: Sendable {
   public init() {}
 }
 
-/// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
+/// ProjectFlags pins, mutes or archives a project, or closes a card in its chat; unset fields stay as they are.
 public nonisolated struct Protocol_V1_ProjectFlags: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -346,6 +346,9 @@ public nonisolated struct Protocol_V1_ProjectFlags: Sendable {
   public var hasArchived: Bool {self._archived != nil}
   /// Clears the value of `archived`. Subsequent reads from it will return its default value.
   public mutating func clearArchived() {self._archived = nil}
+
+  /// The card to close, by its name in Project.closed (v1.101).
+  public var close: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1019,7 +1022,7 @@ nonisolated extension Protocol_V1_ProjectRead: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_ProjectFlags: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectFlags"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{1}close\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1031,6 +1034,7 @@ nonisolated extension Protocol_V1_ProjectFlags: SwiftProtobuf.Message, SwiftProt
       case 2: try { try decoder.decodeSingularBoolField(value: &self._pinned) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self._muted) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self._archived) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.close) }()
       default: break
       }
     }
@@ -1053,6 +1057,9 @@ nonisolated extension Protocol_V1_ProjectFlags: SwiftProtobuf.Message, SwiftProt
     try { if let v = self._archived {
       try visitor.visitSingularBoolField(value: v, fieldNumber: 4)
     } }()
+    if !self.close.isEmpty {
+      try visitor.visitSingularStringField(value: self.close, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1061,6 +1068,7 @@ nonisolated extension Protocol_V1_ProjectFlags: SwiftProtobuf.Message, SwiftProt
     if lhs._pinned != rhs._pinned {return false}
     if lhs._muted != rhs._muted {return false}
     if lhs._archived != rhs._archived {return false}
+    if lhs.close != rhs.close {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

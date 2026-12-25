@@ -8,17 +8,25 @@ interface Flags {
   pinned?: boolean;
   muted?: boolean;
   archived?: boolean;
+  close?: string;
 }
 
-export async function flagProject(c: Client, p: Project, f: Flags, reload: () => void, done?: string) {
+export async function flagProject(
+  c: Client,
+  p: Project,
+  f: Flags,
+  reload: () => void,
+  done?: string,
+): Promise<boolean> {
   try {
     await c.request("projectFlags", { id: p.id, ...f });
   } catch (e) {
     toast((e as Error).message);
-    return;
+    return false;
   }
   reload();
   if (done) toast(done, "Undo", () => void flagProject(c, p, { archived: false }, reload));
+  return true;
 }
 
 export function projectMenu(c: Client, p: Project, reload: () => void): MenuContent {
