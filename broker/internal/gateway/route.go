@@ -240,7 +240,7 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {
-		return nil, true, notFound(kind)
+		return nil, true, r.nowhere(ctx, kind, id)
 	}
 	project := ""
 	if kind == "project" {
@@ -406,8 +406,8 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 	return r.Local.FromMachine(ctx, d, req)
 }
 
-// nowhere is the answer about a thing no connected computer holds. An agent keeps what it has to say until its project
-// hears it, so it is told whether the project can still come back.
+// nowhere is the answer about a thing no connected computer holds. A person and an agent are told whether its project can
+// still come back: an agent keeps what it has to say until then.
 func (r *Routed) nowhere(ctx context.Context, kind, id string) error {
 	if _, nobodys := r.Homes.Whose(ctx, kind, id); !nobodys {
 		return &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}

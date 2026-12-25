@@ -20,7 +20,8 @@ Create.
 The computer runs the project side on its own database ([workers.md](workers.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it. The
 broker holds no project: its database has no project table ([The broker's own records](#the-brokers-own-records)),
-and a request about a project, a thread or a run that no computer holds is `not_found`. A project that is in no place
+and a request about a project, a thread or a run that no computer holds is `not_found`. It is `unavailable`, with reason
+`away`, as long as a computer that holds projects and cannot be asked now may be the one. A project that is in no place
 (no `project_homes` row, not deleted) is the computer's that sends its row: a computer paired before with another
 broker keeps the projects it made there, and the broker writes down where they are when it first hears of each
 (`homes.heard`).
