@@ -1,10 +1,12 @@
-"""A long chat opens at its end, whichever project you come from. Read from its scroll bar, so it holds in the background."""
+"""A long chat opens at its end, whichever project you come from, and the round button leads there from many screens up.
+Read from its scroll bar, so it holds in the background."""
 
 import json
 import time
 
 from app import App
-from tool import Skip, board, look, note
+from flows.films import film, wheel
+from tool import HOSTED, Skip, board, look, note
 
 WORDS = ("About **{{env.text}}**: the refund batch ran for the three October invoices and two of them went through. The third is held by the "
          "bank until Monday, so the refund thread stays open and I will check it again then. Nothing else needs you today.")
@@ -38,3 +40,21 @@ def ends(broker):
         note(f"ends: another project, twelve times, stood at {' '.join(f'{at:.3f}' for at in stood)} of its chat")
         if min(stood) < 0.98:
             raise Skip("a long chat opened away from its end")
+        if HOSTED:
+            far(app, broker, ids)
+
+
+def far(app, broker, ids):
+    """The way down after a message that came meanwhile, on film. Going up needs a real wheel."""
+    name = LONG[1][0]
+    app.click("project-row", name)
+    time.sleep(2)
+    wheel(app, 80, 12000)
+    broker.say(ids[name], "One more while you read")
+    time.sleep(6)
+    up = app.stands()
+    film(app, "far", 6, ("scroll-to-bottom", ""))
+    down = app.stands()
+    note(f"far: the button led from {up:.3f} to {down:.3f} of the chat")
+    if up > 0.9 or down < 0.98:
+        raise Skip("the button did not lead from far up to the end")
