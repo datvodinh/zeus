@@ -51,9 +51,23 @@ export function App() {
       setError((e as Error).message);
     }
   }, []);
+  // The server may be starting again when the page opens: it is asked until it answers.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (auth) return;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    let live = true;
+    const ask = async () => {
+      const state = await authState().catch(() => null);
+      if (!live) return;
+      if (state) setAuth(state);
+      else next = setTimeout(() => void ask(), 2000);
+    };
+    void ask();
+    return () => {
+      live = false;
+      clearTimeout(next);
+    };
+  }, [auth]);
   useEffect(() => {
     const f = () => {
       if (/^#(setup|recover|auth)=/.test(location.hash)) location.reload();

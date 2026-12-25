@@ -45,7 +45,9 @@ Code: `broker/pkg/auth`.
   item to do. A first passkey added after that keeps those codes and makes no more. `/v1/auth/state` reports
   `passkeys` and `recoveryCodes` (unused) for the signed-in owner.
 - **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
-  as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
+  as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`. While the
+  broker's database does not answer, nobody is told that they are signed out: the answer is a 503, and an app keeps what
+  it has and tries again.
 - **Sign-in audit:** each step of a known person signing in is a row in their workspace's `audit` table, with the
   person as actor: `auth.sign_in` (a session starts with both factors; `method` passkey, email, github, apple or
   recovery, `ip`, `user_agent`), `auth.first_factor` (an email, GitHub or Apple sign-in that still owes the

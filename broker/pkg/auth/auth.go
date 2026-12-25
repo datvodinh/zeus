@@ -138,16 +138,33 @@ func FromContext(ctx context.Context) (Identity, bool) {
 
 // Check reads the session cookie.
 func (a *Auth) Check(r *http.Request) (Identity, bool) {
+	id, err := a.whose(r)
+	return id, err == nil
+}
+
+// errSignedOut: a request is from nobody who is signed in.
+var errSignedOut = errors.New("sign in first")
+
+// whose is who a request is from. An error other than errSignedOut says that nobody can tell now.
+func (a *Auth) whose(r *http.Request) (Identity, error) {
 	c, err := r.Cookie(CookieName)
 	if err != nil || c.Value == "" {
-		return Identity{}, false
+		return Identity{}, errSignedOut
 	}
 	h := hashToken(c.Value)
 	row, err := a.q.GetWebSessionFull(r.Context(), h)
-	if err != nil || !row.MfaOk {
-		return Identity{}, false
+	switch {
+	case errors.Is(err, pgx.ErrNoRows) || err == nil && !row.MfaOk:
+		return Identity{}, errSignedOut
+	case err != nil:
+		return Identity{}, err
 	}
-	return Identity{UserID: row.UserID, Name: row.Name, Workspace: row.WorkspaceID, Session: h}, true
+	return Identity{UserID: row.UserID, Name: row.Name, Workspace: row.WorkspaceID, Session: h}, nil
+}
+
+// notNow answers when the database does not: an app that hears that nobody is signed in shows the sign-in page.
+func notNow(w http.ResponseWriter) {
+	http.Error(w, "the server's database does not answer", http.StatusServiceUnavailable)
 }
 
 // partial is a session that passed its first factor and still needs the passkey.
@@ -176,9 +193,13 @@ func (a *Auth) SteppedUp(ctx context.Context, id Identity) bool {
 // Require wraps a handler so only a signed-in member reaches it.
 func (a *Auth) Require(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, ok := a.Check(r)
-		if !ok {
-			http.Error(w, "sign in first", http.StatusUnauthorized)
+		id, err := a.whose(r)
+		switch {
+		case errors.Is(err, errSignedOut):
+			http.Error(w, err.Error(), http.StatusUnauthorized)
+			return
+		case err != nil:
+			notNow(w)
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, id)))
@@ -216,8 +237,13 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 
 func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	n, _ := a.q.CountUsers(ctx)
-	id, ok := a.Check(r)
+	n, err := a.q.CountUsers(ctx)
+	id, nobody := a.whose(r)
+	if err != nil || nobody != nil && !errors.Is(nobody, errSignedOut) {
+		notNow(w)
+		return
+	}
+	ok := nobody == nil
 	out := map[string]any{
 		"setup": n == 0, "signedIn": ok, "name": id.Name,
 		"providers": map[string]bool{"email": a.emailOn(), "github": a.cfg.GitHub.ClientID != "", "apple": a.cfg.Apple.ClientID != ""},

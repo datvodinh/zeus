@@ -3,10 +3,11 @@
 package threads_test
 
 import (
+	"slices"
 	"testing"
 
-	"example.com/app/project/side"
 	"example.com/app/project/threads"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // comes is what can come from an agent in the middle of a turn.
@@ -28,7 +29,7 @@ func TestAThreadThatIsPutToRestStaysSo(t *testing.T) {
 			t.Parallel()
 			w := projectWorld(t)
 			at := w.pc("m1")
-			hook := w.inBetween(side.Config{})
+			hook := w.inBetween()
 			hook.Writes = true
 			// one has both happen, the second right before the n-th write of the first, and says whether it has so many.
 			one := func(what string, agentFirst bool, n int) bool {
@@ -71,6 +72,36 @@ func TestAThreadThatIsPutToRestStaysSo(t *testing.T) {
 	}
 }
 
+// Bug: a heartbeat that came while the database failed ended every agent of that computer, as a run that could not be read
+// counted as one that is not there.
+// Property: wherever the database fails while a heartbeat is answered, no agent is told to stop but one that is not known.
+func TestAFailingDatabaseEndsNoAgent(t *testing.T) {
+	t.Parallel()
+	w := projectWorld(t)
+	d, l := w.computer("m1")
+	w.inBetween()
+	runs := []string{"r_unknown", w.activeRun(w.start("Make a page")).ID, w.activeRun(w.start("Make another one")).ID}
+	told := func() (out []string) {
+		for _, ev := range l.events() {
+			if c := ev.GetRunCancel(); c != nil {
+				out = append(out, c.Run)
+			}
+		}
+		return out
+	}
+	beat := func() {
+		_, _, _ = w.side.FromMachine(w.ctx, d, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: runs}}})
+	}
+	for n := 1; w.stopped(n, beat); n++ {
+		if slices.ContainsFunc(told(), func(run string) bool { return run != runs[0] }) {
+			t.Fatalf("the database failed at query %d, and of %v these were told to stop: %v", n, runs, told())
+		}
+	}
+	if beat(); !slices.Contains(told(), runs[0]) {
+		t.Fatal("a run that nobody knows goes on")
+	}
+}
+
 // Property: whenever you write while the last lines of a turn come, or those of something that the agent takes between
 // two turns, the thread is in a turn after that. Nobody hears of an end that was none.
 func TestAThreadIsInATurnWhileAMessageWaits(t *testing.T) {
@@ -78,7 +109,7 @@ func TestAThreadIsInATurnWhileAMessageWaits(t *testing.T) {
 	w := projectWorld(t)
 	w.models.listed = map[string]bool{"claude-code/n": true}
 	at := w.pc("m1")
-	hook := w.inBetween(side.Config{})
+	hook := w.inBetween()
 	for _, between := range []bool{false, true} {
 		for n, more := 1, true; more; n++ {
 			c := &pc{w: w, id: at.id, fail: t.Errorf, d: at.d, l: at.l, read: len(at.l.events())}

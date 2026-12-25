@@ -8,7 +8,6 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"example.com/app/project/side"
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -138,7 +137,7 @@ func TestAThreadRunsWheneverItsComputerComes(t *testing.T) {
 	w := newWorld(t)
 	w.project()
 	w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}, AllAgents: true})
-	hook := w.inBetween(side.Config{})
+	hook := w.inBetween()
 	for n, more := 1, true; more; n++ {
 		var d *computers.Machine
 		var th string

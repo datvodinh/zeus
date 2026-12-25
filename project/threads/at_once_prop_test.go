@@ -10,8 +10,6 @@ import (
 	"testing"
 
 	"pgregory.net/rapid"
-
-	"example.com/app/project/side"
 )
 
 // aPersons are the steps of a story that a person takes. In the ones that are apart the project's side has no part.
@@ -53,7 +51,7 @@ func TestTheProjectsSideIsStoppedInTheMiddle(t *testing.T) {
 			}
 			more[name+", stopped"] = func() {
 				do := step()
-				s.w.stopped(side.Config{}, 1+s.one("query", 30), do)
+				s.w.stopped(1+s.one("query", 30), do)
 				s.cut = true
 				s.again()
 				if k := s.one("a person is first", 2*len(aPersons)); k < len(aPersons) {

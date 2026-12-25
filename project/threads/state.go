@@ -293,6 +293,9 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running []string) {
 	for _, id := range running {
 		r, err := s.q.GetRun(ctx, id)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return // that says nothing about the run, and the next heartbeat asks again
+		}
 		if err != nil || pgval.Text(r.MachineID) != d.ID || isOver(r) {
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
 			continue

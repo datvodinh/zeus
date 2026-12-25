@@ -97,6 +97,18 @@ describe("signed out", () => {
     expect(screen.queryByTestId("main")).toBeNull();
     expect(openClient).not.toHaveBeenCalled();
   });
+
+  test("a server that does not answer yet is asked again, and nothing says later that it failed", async () => {
+    vi.useFakeTimers();
+    vi.mocked(authState).mockRejectedValueOnce(new Error("Service Unavailable")).mockResolvedValue(authOf());
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.queryByTestId("signin")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(screen.getByTestId("signin")).toBeTruthy();
+    expect(screen.queryByTestId("error")).toBeNull();
+    expect(authState).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("signed in on a phone", () => {

@@ -44,6 +44,15 @@ func (downDB) Query(context.Context, string, ...any) (pgx.Rows, error) { return 
 
 func (downDB) QueryRow(context.Context, string, ...any) pgx.Row { return downRow{} }
 
+// emptyDB counts nobody, and has no more than that.
+type emptyDB struct{ downDB }
+
+type zeroRow struct{}
+
+func (zeroRow) Scan(...any) error { return nil }
+
+func (emptyDB) QueryRow(context.Context, string, ...any) pgx.Row { return zeroRow{} }
+
 func testConfig() Config {
 	return Config{
 		RPID: testRPID, Origins: []string{testOrigin}, PublicURL: testOrigin + "/", Secure: true,

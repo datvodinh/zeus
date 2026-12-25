@@ -57,7 +57,7 @@ func stories(t *testing.T, more func(*story, map[string]func() func()) map[strin
 // storyWorld has two computers. What it returns begins a story there, with a thread that has just been started.
 func storyWorld(t *testing.T) func(rt *rapid.T) *story {
 	w := projectWorld(t)
-	w.inBetween(side.Config{})
+	w.inBetween()
 	w.models.listed = map[string]bool{"claude-code/m": true, "claude-code/n": true, "codex/m": true, "codex/n": true}
 	cs := []*pc{w.pc("m1"), w.pc("m2")}
 	return func(rt *rapid.T) *story {

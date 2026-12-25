@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"example.com/app/project/side"
 	"example.com/app/project/threads"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -311,14 +310,14 @@ func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
 // that.
 func TestAThreadGoesOnAtTheResetAlsoAfterARestart(t *testing.T) {
 	w := projectWorld(t)
-	w.inBetween(side.Config{})
+	w.inBetween()
 	th, c := w.agentAtWork()
 	w.side.Hub.UsageReport(w.ctx, &pb.UsageReport{Run: c.run, Usage: &pb.Usage{
 		Login: "claude-code:subscription", Provider: "anthropic", Status: "limited", ResetsMs: time.Now().Add(time.Second).UnixMilli(),
 	}})
 	c.end("limited")
 	c.post(100, true)
-	w.stopped(side.Config{}, 0, func() {})
+	w.stopped(0, func() {})
 	ctx, stop := context.WithCancel(w.ctx)
 	defer stop()
 	w.side.Start(ctx)

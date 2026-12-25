@@ -134,18 +134,14 @@ public final class AppModel {
         }
     }
 
-    /// The broker can be briefly out of reach at launch (a VPN coming up, the network waking), so a failed connection
-    /// is tried a few more times before the app asks for the server.
+    /// The broker can be briefly out of reach at launch (a VPN coming up, the network waking, the server starting again), so
+    /// a failed connection is tried a few more times before the app asks for the server.
     private func stateRetrying(_ auth: AuthAPI) async throws -> AuthState {
-        let transient: Set<URLError.Code> = [
-            .cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet, .timedOut,
-            .cannotFindHost, .dnsLookupFailed
-        ]
         var wait = 0.5
         for _ in 0..<4 {
             do {
                 return try await auth.state()
-            } catch let e as URLError where transient.contains(e.code) {
+            } catch where Self.isNetwork(error) {
                 try? await Task.sleep(for: .seconds(wait))
                 wait *= 2
             }
@@ -258,6 +254,8 @@ public final class AppModel {
     }
 
     static func isNetwork(_ error: any Error) -> Bool {
+        // What is in front of a server that starts again answers with a 5xx, and so does one whose database is away.
+        if let e = error as? BrokerError { return e.code.hasPrefix("http_5") }
         guard let e = error as? URLError else { return false }
         return [
             .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
@@ -272,7 +270,7 @@ public final class AppModel {
 
     /// A failed load's cause in one line.
     public static func cause(_ error: any Error) -> String {
-        if let e = error as? BrokerError, e.code == "unavailable" { return "The server isn\u{2019}t responding." }
+        if let e = error as? BrokerError, e.code == "unavailable" || isNetwork(e) { return "The server isn\u{2019}t responding." }
         if let e = error as? URLError {
             switch e.code {
             case .notConnectedToInternet, .networkConnectionLost: return "You\u{2019}re offline."
