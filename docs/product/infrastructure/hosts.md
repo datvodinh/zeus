@@ -174,7 +174,8 @@ When the first computer connects again, the broker asks it to set the project as
 the first mirror, so before anything is routed to its project side: the rows go out of its records into one sealed
 file, `copies/<project>.aside`, because they are older than what the standby has and two computers must not run one
 project. When that fails, as while its own coordinator still writes, the broker asks again. Until then nothing it says of
-the project counts. Then the broker asks the standby to give the project back (`copy.return`): the row names the first
+the project counts. Once the first computer's late records are reported ([below](#the-late-records)), so that no rows
+set aside later take the place of these, the broker asks the standby to give the project back (`copy.return`): the row names the first
 computer as the coordinator's again and the standby as the standby, and the ordinary move between computers carries
 the records once nothing is in flight. A computer's state writer commits and watches nothing from its hello until the
 mirror that answers it, so it never writes to the branch of a project its standby runs ([storage](storage.md#one-writer)).
@@ -193,12 +194,12 @@ sequenceDiagram
     H->>B: hello
     B->>H: copy.aside (rows into copies/<project>.aside)
     B->>H: mirror
-    B->>S: copy.return
-    S->>H: the project, as in a move between computers (through the broker)
     B->>S: late.heads (where the copy ended)
     B->>H: late.out.begin, late.out.next (the report)
     B->>S: late.begin, late.piece, late.commit (a thread, a late.records wake)
     B->>H: late.out.end (the aside file goes)
+    B->>S: copy.return
+    S->>H: the project, as in a move between computers (through the broker)
 ```
 
 ### The late records

@@ -223,7 +223,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if err := d.openAgents(ctx); err != nil && update.OnTrial() {
 		return err // the last version has them again
 	}
-	backoff := time.Second
+	wait := time.Duration(0)
 	for ctx.Err() == nil {
 		start := time.Now()
 		var next *update.Release
@@ -246,15 +246,12 @@ func (d *Daemon) Run(ctx context.Context) error {
 			d.updater.Reset()
 			continue
 		}
-		if time.Since(start) > time.Minute {
-			backoff = time.Second
-		}
-		d.log.Warn("broker connection ended", "err", err, "retry_in", backoff)
+		wait = nextWait(wait, time.Since(start))
+		d.log.Warn("broker connection ended", "err", err, "retry_in", wait)
 		select {
 		case <-ctx.Done():
-		case <-time.After(backoff):
+		case <-time.After(wait):
 		}
-		backoff = min(backoff*2, 30*time.Second)
 	}
 	for _, f := range d.logins.Flights() {
 		select {
@@ -263,6 +260,15 @@ func (d *Daemon) Run(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// nextWait is how long the daemon waits before it connects again: longer each time, but short after a connection that
+// held for some seconds. A line that drops now and then would cost half a minute each time otherwise.
+func nextWait(last, held time.Duration) time.Duration {
+	if held > 5*time.Second {
+		return time.Second
+	}
+	return min(max(2*last, time.Second), 30*time.Second)
 }
 
 func (d *Daemon) openAgents(ctx context.Context) error {

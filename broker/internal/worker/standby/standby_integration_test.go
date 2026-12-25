@@ -320,3 +320,29 @@ func TestTakeOverWhoseAnswerWasLostGoesOnWhenTheStandbyOwnsTheProject(t *testing
 		t.Fatal("the project the standby owns was not recorded as taken")
 	}
 }
+
+// Bug: a project went back to its computer while that one still kept the rows it had set aside. When it went away again
+// before they were reported, the next ones took their place, and nobody ever heard what was late in the first.
+func TestAProjectGoesBackOnceWhatWasLateIsReported(t *testing.T) {
+	t.Parallel()
+	s, fl, _ := newStandby(t)
+	lists := make(chan homestest.Answer, 3)
+	lists <- func(*pb.HostFrame) ([]byte, error) { return nil, errors.New("the line dropped") }
+	lists <- says(`["p2","p1"]`)
+	lists <- says(`["p2"]`)
+	fl.Run(t, "m1", script{
+		tunnel.KindCopyList: says(`{}`),
+		tunnel.KindLateList: func(f *pb.HostFrame) ([]byte, error) { return (<-lists)(f) },
+	}.answer)
+	standby := fl.Run(t, "m2", script{tunnel.KindCopyList: says(`{}`)}.answer)
+	pr := held("p1", "m2", "")
+	pr.StandbyFor = "m1"
+	fl.Hold(t, "m2", pr)
+
+	for pass, want := range []int{0, 0, 1} {
+		s.Pass(t.Context())
+		if n := len(standby.Frames(tunnel.KindCopyReturn)); n != want {
+			t.Fatalf("after pass %d the standby was asked %d times to give the project back, want %d", pass+1, n, want)
+		}
+	}
+}

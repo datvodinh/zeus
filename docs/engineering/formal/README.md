@@ -22,7 +22,10 @@ report of a take it has (`TRUE`, as both its configs set) or makes another threa
 in eleven states: A goes off, the standby takes over, A comes back and sets its rows aside, and the report is sent
 twice because the answer to the first commit was lost. A third switch, `AtOnce`, is project-host-resilience P6: a
 removed computer's project is taken over at once (`TRUE`, as both configs set) or after the standby's wait as for any
-computer away; with `AtOnce = FALSE`, `RemovedAtOnce` fails as soon as time passes after the removal.
+computer away; with `AtOnce = FALSE`, `RemovedAtOnce` fails as soon as time passes after the removal. The last,
+`ReportFirst`, has the standby give the project back only once the first computer's late records are reported (`TRUE`, as
+both configs set); with `FALSE`, `LateKept` fails in twelve states: the project is taken over a second time, and the
+rows set aside then take the place of those that nobody has read.
 
 ## Running them
 
