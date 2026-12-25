@@ -47,6 +47,15 @@ public enum FeedLaying {
         left <= 80
     }
 
+    /// How long a feed rests away from its end before it goes back there by itself: longer than any movement of ours.
+    public static let strayMs = 600
+
+    /// Whether the feed stands away from its end though nobody moved it: its rows got their real heights only after it
+    /// had opened there. Never once you have touched it.
+    public static func strays(near: Bool, moving: Bool, still: Bool, touched: Bool, left: Double) -> Bool {
+        near && !moving && !still && !touched && !Self.near(left: left)
+    }
+
     /// Whether the feed is far enough from its end for the arrow that leads back: most of the room it shows in, and
     /// never less than 240.
     public static func far(left: Double, room: Double) -> Bool {

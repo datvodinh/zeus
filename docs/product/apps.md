@@ -257,7 +257,9 @@ Opening a chat or a thread shows its end. A short one is laid out whole and a lo
 `AppRules`, `useStickToBottom`), and it stays at the end while you are there: when a message comes, when the box or the
 keyboard rises, while a column opens beside it, or when the window changes its width. In Swift the rules of that are in
 `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when something comes in at the end,
-and `Glide` takes you there from the round button.
+and `Glide` takes you there from the round button. A page that opens with a movement moves as a whole: nothing inside its
+feed is animated for the first 400 ms, so the rows have their places before anything can delay them. A feed that still
+comes to rest away from its end, with nobody having touched it, goes there by itself after 0.6 s.
 
 ### Threads, files and schedules
 

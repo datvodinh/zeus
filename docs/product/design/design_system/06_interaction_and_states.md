@@ -133,9 +133,10 @@ A pointer gets each spring a quarter faster.
   other way as it fades, and each keeps where you were in it (`Turning`).
 - **Nothing cuts.** A line of words that changes, a row that comes or goes, a sheet's next step, a button that becomes
   another: each moves with settle or fades. A list that changes keeps its other rows in one piece (`.geometryGroup()`).
-- **On the desk** another place opens at once: the old fades while the new comes over it with a shift of 10 in the
-  direction of the sidebar's order, so nothing is ever empty between them (`Takeover`, `useLeaves`). The pane's pages
-  change with it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
+- **On the desk** another place opens at once: the old lies over the new and fades away, while the new takes its place
+  under it with a shift of 10 in the direction of the sidebar's order. So the page is never empty between them, nor
+  darker (`Takeover`, `useLeaves`). The pane's pages change with it. In the pane a level deeper comes 24 from the right,
+  a tab 28 from its side.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade.
 - **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.

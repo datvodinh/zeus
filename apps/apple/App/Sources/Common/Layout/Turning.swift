@@ -4,10 +4,14 @@ import SwiftUI
 @MainActor
 final class Way {
     private(set) var sign: CGFloat = 1
+    private(set) var turns = 0
     private var at: Int?
 
     func turned(to index: Int) -> Way {
-        if let at, at != index { sign = index < at ? -1 : 1 }
+        if let at, at != index {
+            sign = index < at ? -1 : 1
+            turns += 1
+        }
         at = index
         return self
     }

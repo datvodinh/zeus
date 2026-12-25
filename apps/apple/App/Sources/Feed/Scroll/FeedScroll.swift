@@ -54,7 +54,7 @@ struct FeedScroll<Content: View>: View {
                 } else if was.low != now.low, stand.rides, reveal == nil {
                     withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
                 } else {
-                    stands(now)
+                    stands(now, rose: now.rose(from: was), proxy)
                 }
             }
             .task(id: held) {
@@ -80,7 +80,7 @@ struct FeedScroll<Content: View>: View {
                     try? await Task.sleep(for: .milliseconds(at - slept))
                     slept = at
                     if Task.isCancelled { return }
-                    settle(proxy)
+                    settle(proxy, look: true)
                 }
             }
             .onChange(of: last) { _, _ in
@@ -111,6 +111,7 @@ struct FeedScroll<Content: View>: View {
                         .transition(.scale(scale: 0.86).combined(with: .offset(y: 10)).combined(with: .opacity))
                 }
             }
+            .transaction { if stand.sinceOpenMs < FeedLaying.restsMs { $0.animation = nil } }
         }
     }
 
@@ -135,19 +136,22 @@ struct FeedScroll<Content: View>: View {
         stand.touched = true
         if on {
             unfolding += 1
+            stand.unfolding = true
             stand.still = true
         } else {
             Task {
                 try? await Task.sleep(for: .milliseconds(120))
                 unfolding -= 1
+                stand.unfolding = unfolding > 0
                 stand.still = held != nil || unfolding > 0
             }
         }
     }
 
-    private func settle(_ proxy: ScrollViewProxy) {
-        guard FeedLaying.settle(touched: stand.touched, revealing: reveal != nil, sinceOpenMs: stand.sinceOpenMs, done: stand.settled) else { return }
-        stand.settled += 1
+    private func settle(_ proxy: ScrollViewProxy, look: Bool = false) {
+        let done = look ? 0 : stand.settled
+        guard FeedLaying.settle(touched: stand.touched, revealing: reveal != nil, sinceOpenMs: stand.sinceOpenMs, done: done) else { return }
+        if !look { stand.settled += 1 }
         proxy.scrollTo("bottom", anchor: .bottom)
     }
 
@@ -157,8 +161,9 @@ struct FeedScroll<Content: View>: View {
         held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
     }
 
-    private func stands(_ now: FeedGeometry) {
-        stand.stands(left: now.left)
+    private func stands(_ now: FeedGeometry, rose: Bool, _ proxy: ScrollViewProxy) {
+        stand.stands(left: now.left, rose: rose)
+        stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
         let away = !stand.near && (fresh || FeedLaying.far(left: now.left, room: now.room))
         if away != far { withAnimation(.settle) { far = away } }

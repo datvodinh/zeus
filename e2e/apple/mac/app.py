@@ -32,6 +32,22 @@ def boards(broker, begin, steps, **extra):
                 note(f"skipped {left.pop(0)[0]}: {e} ({screen()})")
 
 
+def parts(env, role):
+    """Everything of this role in what `snapshot` answered."""
+    found = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            if x.get("role") == role:
+                found.append(x)
+            x = list(x.values())
+        for v in x if isinstance(x, list) else ():
+            walk(v)
+
+    walk(env.get("data"))
+    return found
+
+
 def running():
     run = subprocess.run(["pgrep", "-n", "-f", f"{APP}/Contents/MacOS/"], capture_output=True, text=True, check=False)
     return int(run.stdout.strip() or 0)
@@ -182,18 +198,15 @@ class App:
         """The rows of the menu that is open, with what `find` says of a match; the whole answer stays beside the pictures."""
         env = ad("snapshot", *self.scope(window), "--surface", "menu", "--timeout-ms", "20000", check=False)
         (OUT / f"menu-{look[0]}-tree.json").write_text(json.dumps(env, indent=1))
-        rows = []
+        return parts(env, "menuitem")
 
-        def walk(x):
-            if isinstance(x, dict):
-                if x.get("role") == "menuitem":
-                    rows.append(x)
-                x = list(x.values())
-            for v in x if isinstance(x, list) else ():
-                walk(v)
-
-        walk(env.get("data"))
-        return rows
+    def stands(self):
+        """Where the page's list stands, from 0 at its start to 1 at its end: the value of the window's last scroll bar."""
+        env = ad("snapshot", *self.scope(self.window), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000")
+        bars = [b for b in parts(env, "scrollbar") if b.get("value") not in (None, "")]
+        if not bars:
+            raise Skip("no scroll bar in the window")
+        return float(max(bars, key=lambda b: b["bounds"]["x"])["value"])
 
     def write(self, id, words, window=None):
         ad("set-value", self.see(id, 10, window)[0]["ref_id"], words)

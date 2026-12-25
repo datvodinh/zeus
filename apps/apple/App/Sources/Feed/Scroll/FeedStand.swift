@@ -11,12 +11,14 @@ final class FeedStand {
 
     var near = true
     var still = false
+    var unfolding = false
     var touched = false
     var settled = 0
     var unfolds: ((Bool) -> Void)?
     var left: CGFloat = 0
     private(set) var moving = false
     private let opened = Date()
+    private var stray: Task<Void, Never>?
     var glide: Glide?
     #if os(iOS)
         weak var scroll: UIScrollView?
@@ -29,14 +31,27 @@ final class FeedStand {
 
     var rides: Bool { FeedLaying.rides(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
+    private var strays: Bool { FeedLaying.strays(near: near, moving: moving, still: still, touched: touched, left: left) }
+
     func moves(_ phase: ScrollPhase) {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
         if phase == .interacting { touched = true }
     }
 
-    func stands(left: CGFloat) {
+    func stands(left: CGFloat, rose: Bool) {
         self.left = left
-        if FeedLaying.near(left: left) { near = true } else if moving { near = false }
+        let rose = rose && sinceOpenMs >= FeedLaying.settleMs
+        if rose { touched = true }
+        if FeedLaying.near(left: left) { near = true } else if moving || unfolding || rose { near = false }
+    }
+
+    func returns(_ back: @escaping @MainActor () -> Void) {
+        stray?.cancel()
+        guard strays else { return }
+        stray = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(FeedLaying.strayMs))
+            if !Task.isCancelled, self?.strays == true { back() }
+        }
     }
 }
 
@@ -57,5 +72,9 @@ struct FeedGeometry: Equatable {
         low = g.contentInsets.bottom.rounded()
         room = (g.containerSize.height - g.contentInsets.bottom).rounded()
         left = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
+    }
+
+    func rose(from was: Self) -> Bool {
+        left > was.left && high == was.high && wide == was.wide && room == was.room && low == was.low
     }
 }

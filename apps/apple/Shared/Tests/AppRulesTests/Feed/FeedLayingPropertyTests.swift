@@ -34,6 +34,31 @@ struct FeedLayingPropertyTests {
         }
     }
 
+    /// A long chat opened far above its end when another project was on screen before it: its rows got their heights
+    /// while the page still moved in. Whatever the rows do, a feed at rest that nobody touched ends at its end, goes
+    /// there in one move, and a touched one is left where it stands.
+    @Test func aFeedNobodyTouchedComesToRestAtItsEnd() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            var touched = false
+            var left = 0.0
+            for step in 0..<60 {
+                if rng.next(40) == 0 { touched = true }
+                if rng.next(3) == 0 { left = max(0, left + Double(rng.next(6_000)) - 2_000) }
+                let moving = rng.next(6) == 0
+                let still = rng.next(6) == 0
+                let strays = { FeedLaying.strays(near: true, moving: moving, still: still, touched: touched, left: left) }
+                let goes = strays()
+                if goes {
+                    try #require(!touched && !moving && !still, "seed \(seed), step \(step): it went to its end on its own under a hand")
+                    left = 0
+                }
+                try #require(!strays(), "seed \(seed), step \(step): it would go to its end again and again")
+                if !touched, !moving, !still { try #require(FeedLaying.near(left: left), "seed \(seed), step \(step): at rest \(left) from its end") }
+            }
+        }
+    }
+
     @Test func aFeedIsAdriftExactlyWhenNoneOfItShows() throws {
         for seed in 1...UInt64(Self.runs) {
             var rng = SplitMix(seed)

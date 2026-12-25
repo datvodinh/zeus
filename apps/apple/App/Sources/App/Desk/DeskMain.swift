@@ -10,8 +10,11 @@ struct DeskMain: View {
     @State private var way = Way()
 
     var body: some View {
-        let from = way.turned(to: at).sign * 10
-        ZStack { page.id(key).transition(Takeover(from: from)) }.animation(.settle, value: key)
+        let way = way.turned(to: at)
+        ZStack {
+            page.zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
+        }
+        .animation(.settle, value: key)
     }
 
     private var at: Int {
@@ -47,12 +50,14 @@ struct DeskMain: View {
 
 struct Takeover: Transition {
     var from: CGFloat = 0
+    var covers = false
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         let leaves = phase == .didDisappear
+        let comes = phase == .willAppear
         content
-            .offset(y: phase == .willAppear ? from : 0)
-            .opacity(phase.isIdentity ? 1 : 0)
+            .offset(y: comes ? from : 0)
+            .opacity(leaves || comes && !covers ? 0 : 1)
             .allowsHitTesting(!leaves)
             .accessibilityHidden(true, isEnabled: leaves)
             .transformEnvironment(\.covered) { if leaves { $0 = true } }

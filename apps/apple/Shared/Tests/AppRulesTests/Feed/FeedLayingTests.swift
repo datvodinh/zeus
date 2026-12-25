@@ -78,6 +78,16 @@ struct FeedLayingTests {
         #expect(!FeedLaying.holds(near: true, moving: false, revealing: false, unfolding: true))
     }
 
+    @Test func aFeedThatNobodyMovedGoesBackToItsEnd() {
+        #expect(FeedLaying.strays(near: true, moving: false, still: false, touched: false, left: 900))
+        #expect(!FeedLaying.strays(near: true, moving: false, still: false, touched: false, left: 80))
+        #expect(!FeedLaying.strays(near: false, moving: false, still: false, touched: false, left: 900))
+        #expect(!FeedLaying.strays(near: true, moving: true, still: false, touched: false, left: 900))
+        #expect(!FeedLaying.strays(near: true, moving: false, still: true, touched: false, left: 900))
+        #expect(!FeedLaying.strays(near: true, moving: false, still: false, touched: true, left: 900))
+        #expect(FeedLaying.strayMs > 460)
+    }
+
     @Test func theArrowWantsMostOfAScreenAndNeverLessThan240() {
         #expect(!FeedLaying.far(left: 438, room: 730))
         #expect(FeedLaying.far(left: 439, room: 730))

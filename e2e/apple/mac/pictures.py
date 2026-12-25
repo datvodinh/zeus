@@ -20,6 +20,7 @@ import subprocess
 import sys
 
 from broker import Broker, world
+from flows.chats import chats
 from flows.desk import desk
 from flows.films import films
 from flows.first import first
@@ -33,7 +34,7 @@ from screen import screen
 from tool import APP, OUT, STACK, board, look, note, notes, permitted
 
 FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar,
-         "runner": runner, "films": films}
+         "runner": runner, "films": films, "chats": chats}
 
 
 def walk(asked):

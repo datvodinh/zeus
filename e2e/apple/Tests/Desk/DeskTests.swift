@@ -132,6 +132,30 @@ final class DeskTests: AppCase {
         see(el("scroll-to-bottom"))
     }
 
+    func testAnotherLongChatOpensAtItsEnd() async throws {
+        try XCTSkipUnless(wide)
+        landscape()
+        let names = ["Billing web", "Docs site"]
+        for name in names {
+            let p = try await broker.project(name)
+            try await broker.coordinator(Scenarios.coordinator)
+            for i in 1...20 {
+                let more = Array(repeating: "The refund export needs the charge id, the credit note and the amount on one line.", count: i % 6)
+                try await broker.chat(p, (["\(name), note \(i)."] + more).joined(separator: "\n\n"))
+            }
+        }
+        try await launch()
+        for turn in 1...6 {
+            let name = names[turn % 2]
+            openChat(name)
+            let last = said("\(name), note 20.")
+            see(last)
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: last)
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 5), .completed, "turn \(turn): \(name) opened away from its end")
+            XCTAssertFalse(el("scroll-to-bottom").exists, "turn \(turn): the arrow is up over \(name) at its end")
+        }
+    }
+
     #if os(macOS)
         func testEscapeClosesThePaletteThenThePane() async throws {
             try await start()

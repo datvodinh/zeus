@@ -186,8 +186,9 @@ whatever is on the screen, so only a Mac that GitHub lends opens them, once each
 menu's choices can be picked, the other that the app outlives a browser sign-in that is closed. The same flow notes what
 an open chat costs the processor, with Mochi in motion and with Mochi still. Motion is judged from films
 (`flows/films.py`, `F<name>.mov`): another project, another place, a thread that opens, a tab, a message you send, and
-the way down after a real wheel went up. They are of the whole screen, so they too are taken only there. The boards are
-in `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact
+the way down after a real wheel went up. They are of the whole screen, so they too are taken only there. `flows/chats.py`
+checks where a chat stands: two long ones, opened in turn twelve times, each at its end by the value of its scroll bar.
+The boards are in `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact
 holds the named PNGs (`M<board>.png`, `M<board>-light.png`, `-2` for a second window), the films, the windows'
 accessibility trees and the run's notes. agent-desktop needs Accessibility and
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never
