@@ -21,6 +21,7 @@
 - On the iPad the search card keeps its place while you type, and its whole list can be reached over the keyboard.
 - A conversation on the Mac scrolls more smoothly: the messages that pass under the pointer no longer cost anything.
   React, Reply, Copy and More come when the pointer rests on a message.
+- Long messages with links, lists and tables scroll by more easily on the iPhone, the iPad and the Mac.
 - The iPhone app draws at the full speed of the display, up to 120 frames a second, and Mochi no longer keeps the
   processor busy while it moves.
 - Pages no longer stand still for a moment while the app saves what it holds, or while an answer is written in a long

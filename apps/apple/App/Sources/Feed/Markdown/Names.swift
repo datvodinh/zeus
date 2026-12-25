@@ -15,6 +15,7 @@ extension EnvironmentValues {
     @Entry var feedPlace = FeedPlace()
 }
 
+@MainActor
 enum Names {
     enum Piece: Equatable {
         case words(String)
@@ -23,16 +24,13 @@ enum Names {
         case commit(sha: String, url: String)
     }
 
-    private static var name: Regex<(Substring, Substring?, Substring?)> {
+    private static let name =
         /\[([^\]\n]*)\]\(([^)\s]+)\)|https?:\/\/[^\s\/)\]]+\/[\w.\-]+\/[\w.\-]+\/(?:pull\/\d+|commit\/[0-9a-f]{7,40})/
-    }
-    private static var threadLink: Regex<(Substring, Substring)> { /thread:([^)\s]+)/ }
-    private static var pullLink: Regex<(Substring, Substring, Substring)> { /pr:([\w.\-]+\/[\w.\-]+)#(\d+)/ }
-    private static var commitLink: Regex<(Substring, Substring, Substring)> { /commit:([\w.\-]+\/[\w.\-]+)@([0-9a-f]{7,40})/ }
-    private static var pullURL: Regex<(Substring, Substring, Substring)> { /https?:\/\/[^\/]+\/([\w.\-]+\/[\w.\-]+)\/pull\/(\d+).*/ }
-    private static var commitURL: Regex<(Substring, Substring, Substring)> {
-        /https:\/\/github\.com\/([\w.\-]+\/[\w.\-]+)\/commit\/([0-9a-f]{7,40})/
-    }
+    private static let threadLink = /thread:([^)\s]+)/
+    private static let pullLink = /pr:([\w.\-]+\/[\w.\-]+)#(\d+)/
+    private static let commitLink = /commit:([\w.\-]+\/[\w.\-]+)@([0-9a-f]{7,40})/
+    private static let pullURL = /https?:\/\/[^\/]+\/([\w.\-]+\/[\w.\-]+)\/pull\/(\d+).*/
+    private static let commitURL = /https:\/\/github\.com\/([\w.\-]+\/[\w.\-]+)\/commit\/([0-9a-f]{7,40})/
 
     static func may(_ text: String) -> Bool {
         text.contains("](") || text.contains("/pull/") || text.contains("/commit/")
@@ -72,6 +70,7 @@ enum Names {
 }
 
 extension [PullVm] {
+    @MainActor
     func named(_ o: OutputVm) -> PullVm? {
         guard o.kind == "pr", !isEmpty else { return nil }
         let at = Names.pull(o.url)

@@ -178,34 +178,41 @@ messages, 16 ms with 2,000. `@app/client` keeps each view until the core takes s
 
 ### The Mac's conversation passes under the pointer for nothing (2026-12-25)
 
-The conversation on the Mac scrolled visibly less smoothly than other apps on the same display. Measured on a MacBook with
-a 120 Hz display: optimized builds, a chat of 90 messages in a window of 1,512 by 949 points, the same synthetic wheel for
-every app, 9 s a run, the app in the background so that nobody's work is disturbed. Only the time in which the page moves
-counts (gaps over 100 ms are left out), and a frame is late after 12.5 ms:
+The conversation on the Mac scrolled visibly less smoothly than other apps on the same display. Measured on a MacBook
+with a 120 Hz display: optimized builds, a chat of 90 messages in a window of 1,512 by 949 points, the same synthetic
+wheel for every app, 9 s a run, the app in the background so that nobody's work is disturbed. Only the time in which
+the page moves counts (gaps over 100 ms are left out), and a frame is late after 12.5 ms:
 
-| | Frames a second | Late frames | Processor while scrolling |
-| --- | --- | --- | --- |
-| 1.30.0 | 73 | 36 to 46% | 53% |
-| Now | 88 | 18% | 32% |
-| A plain SwiftUI list of 90 rows, for comparison | 92 | 15% | 9% |
-| The same rows in AppKit's own scroll view | 92 | 17% | 6% |
+| | Frames a second | Late frames | The longest 5% of the gaps | Processor while scrolling |
+| --- | --- | --- | --- | --- |
+| 1.30.0 | 72 | 36 to 46% | 32 ms | 52% |
+| Now | 90 | 18% | 20 ms | 32% |
+| A plain SwiftUI list of 90 rows, for comparison | 92 | 15% | | 9% |
+| The same rows in AppKit's own scroll view | 92 | 17% | | 6% |
+| Claude's desktop app, a page in Chromium | 99 | | 17 ms | 38% |
 
 At rest the app used 15% of a processor for Mochi in motion and uses none now, since Core Animation plays it. What had
 cost the frames:
 
-- **What came for a message under the pointer.** The page moves under a pointer that rests, so every message that passed
-  it built its row of buttons, with menus and glass, and threw it away again. That was the largest part, about 20 points
-  of the processor. The buttons and the selection of a message's words come now once the pointer has rested on it and
-  the page stands (`Pointed`, `Selects`).
-- **Text that can be selected** is a view of AppKit's own for each text, with areas for the cursor that the window goes
-  through on every frame.
+- **What came for a message under the pointer.** The page moves under a pointer that rests, so every message that
+  passed it built its row of buttons, with menus and glass, and threw it away again. That was the largest part, about
+  20 points of the processor. The buttons and the selection of a message's words come now once the pointer has rested
+  on it and the page stands (`Pointed`, `Selects`).
+- **Text that can be selected** is a view of AppKit's own for each text, with areas for the cursor that the window
+  goes through on every frame.
 - **Gradients.** A card's edge was a gradient stroke, which the processor draws. It is a plain stroke now, with a mask
   for the light on its upper edge.
+- **What a message says was read again each time it came on screen**, on the iPhone and the iPad too. A pattern written
+  in a computed property or inside a function is built anew on every use: a line with two links took 1.4 ms and takes
+  0.08 ms, a long answer with a list, a table and code 3 ms and now 0.5 ms (both on a Linux server under load). The
+  patterns are built once (`Names`, `MarkdownParse`), and the finished words of the last 2,048 lines are kept
+  (`InlineWords`, `Recent`). Before, all of them went once 512 were there.
 
-Leaving out single parts of what is left (the way rows ride up, the menus, the anchors, the glass, the shadows) added no
-frames, and neither did a list of AppKit's own, so the conversation stays a SwiftUI list. A stack that lays every row
-out at once was slower (55% of the processor). GitHub's Macs draw too few frames for such a measurement; what they can
-tell is how much of the main thread a scroll takes (`sample`).
+Leaving out single parts of what is left (the way rows ride up, the menus, the anchors, the glass, the shadows, all
+that answers the pointer) added no frames, and neither did a list of AppKit's own, so the conversation stays a SwiftUI
+list. A stack that lays every row out at once was slower (55% of the processor), so only the rows of the last screens
+are laid out whole, for a chat that opens at its end (`FeedLaying`). GitHub's Macs draw too few frames for such a
+measurement; what they can tell is how much of the main thread a scroll takes (`sample`).
 
 ### The durable core (2026-12-25)
 

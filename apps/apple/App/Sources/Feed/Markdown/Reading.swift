@@ -85,7 +85,11 @@ struct Stacked: Layout {
 
     private func wide(_ room: CGFloat?, _ subviews: Subviews) -> CGFloat {
         if let room, !hugs, room.isFinite { return room }
-        let own = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        return min(own, room ?? own)
+        var own: CGFloat = 0
+        for view in subviews {
+            own = max(own, view.sizeThatFits(.unspecified).width)
+            if let room, own >= room { return room }
+        }
+        return own
     }
 }

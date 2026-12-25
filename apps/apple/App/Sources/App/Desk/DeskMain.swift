@@ -70,6 +70,7 @@ struct Takeover: Transition {
         let leaves = phase == .didDisappear
         let comes = phase == .willAppear
         content
+            .compositingGroup()
             .offset(y: comes ? from : 0)
             .opacity(leaves || comes && !covers ? 0 : 1)
             .allowsHitTesting(!leaves)
