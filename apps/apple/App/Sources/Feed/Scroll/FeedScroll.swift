@@ -200,6 +200,9 @@ struct FeedScroll<Content: View>: View {
             far = false
             fresh = false
         }
+        #if DEBUG && os(iOS)
+            ChromeProbe.shared.arrow()
+        #endif
         let glide = Glide(stand, over: ground.back)
         if let last = stand.last { proxy.scrollTo(last, anchor: .bottom) }
         Task { @MainActor in
