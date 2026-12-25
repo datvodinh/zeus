@@ -298,7 +298,10 @@ func (s *story) beat(c *pc) {
 	if over && c.d != nil && !slices.Contains(c.runs(), last) {
 		s.missed[last]++
 	}
-	if run, err := s.w.q.ActiveRunForThread(s.w.ctx, s.thread); err == nil && run.ID == c.run && was && !c.left && c.mind().some() && !s.w.thread(s.thread).InTurn {
+	run, err := s.w.q.ActiveRunForThread(s.w.ctx, s.thread)
+	th := s.w.thread(s.thread)
+	still := th.State == "paused" || th.State == "done" // somebody did that at the same time
+	if err == nil && run.ID == c.run && was && !c.left && c.mind().some() && !th.InTurn && !still {
 		s.fail("a heartbeat ended a turn that the agent on %s has not ended", c.id)
 	}
 	s.beaten = c
