@@ -350,6 +350,51 @@ fn inside_a_thread_a_change_of_its_record_is_not_a_row_but_its_finish_is() {
 }
 
 #[test]
+fn a_failure_that_repeats_the_agents_last_words_does_not_say_them_twice() {
+    let says = |text: &str| {
+        Body::AgentMessage(pb::AgentMessage {
+            text: text.to_owned(),
+            ..Default::default()
+        })
+    };
+    let fails = |summary: &str| {
+        let mut end = ev(
+            T1,
+            3,
+            "c",
+            0,
+            Body::ThreadFinished(pb::ThreadFinished {
+                summary: summary.to_owned(),
+                ..Default::default()
+            }),
+        );
+        end.kind = "thread.failed".to_owned();
+        end
+    };
+    let summary = |end: pb::StreamEvent| {
+        let view = core_of([
+            ev(T1, 1, "a", 0, says("The file has 412 lines.")),
+            ev(T1, 2, "b", 0, says("API Error: overloaded\n")),
+            end,
+        ])
+        .thread("t1");
+        match view.items.last() {
+            Some(Item::Finished {
+                summary,
+                failed: true,
+                ..
+            }) => summary.clone(),
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(summary(fails("API Error: overloaded")), "");
+    assert_eq!(
+        summary(fails("The computer restarted")),
+        "The computer restarted"
+    );
+}
+
+#[test]
 fn a_thread_shows_the_pull_requests_of_its_project_only() {
     let pull = |project: &str, number: i32| {
         Body::PullRequestChanged(pb::PullRequestChanged {

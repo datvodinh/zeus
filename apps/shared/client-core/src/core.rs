@@ -1,6 +1,7 @@
 //! The core: every stream folded so far, and what a shell does with it (ingest, cursors, snapshot, restore).
 
 use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 use protocol::v1::{StreamEvent, stream_event::Body};
 
@@ -101,26 +102,30 @@ impl Core {
     /// socket is up. Each stream keeps its newest `per_stream` events; its cursor stays, so a resubscribe asks only
     /// for what came after.
     pub fn snapshot(&self, per_stream: usize) -> String {
-        let streams: Vec<serde_json::Value> = self
+        self.keep(per_stream).json()
+    }
+
+    /// What a snapshot holds, taken at once: the events are shared, so writing them out does not hold the core.
+    pub fn keep(&self, per_stream: usize) -> Kept {
+        let streams = self
             .streams
             .iter()
             .filter(|(name, _)| self.loaded.contains(*name))
             .map(|(name, st)| {
-                let evs: Vec<&StreamEvent> = st.events().collect();
-                let cut = evs.len().saturating_sub(per_stream);
+                let all = st.shared();
+                let cut = all.len().saturating_sub(per_stream);
                 // Artifacts and their comments are kept however old: a resubscribe asks only for what came after.
-                let keep: Vec<&StreamEvent> = evs
+                let old = all[..cut]
                     .iter()
-                    .enumerate()
-                    .filter(|(i, ev)| {
-                        *i >= cut || ev.id.starts_with("art:") || ev.id.starts_with("cm:")
-                    })
-                    .map(|(_, ev)| *ev)
-                    .collect();
-                serde_json::json!({ "name": name, "seq": st.seq, "events": keep })
+                    .filter(|ev| ev.id.starts_with("art:") || ev.id.starts_with("cm:"));
+                (
+                    name.clone(),
+                    st.seq,
+                    old.chain(&all[cut..]).cloned().collect(),
+                )
             })
             .collect();
-        serde_json::json!({ "v": 1, "streams": streams }).to_string()
+        Kept(streams)
     }
 
     /// Loads a [`Core::snapshot`] into an empty core. Restored streams count as loaded. Returns false (and keeps
@@ -150,17 +155,7 @@ impl Core {
                 self.note(&ev);
                 self.note_artifact(&ev);
                 self.note_removed(&ev);
-                let st = self.streams.entry(s.name.clone()).or_default();
-                let key = if ev.id.is_empty() {
-                    format!("seq:{}", ev.seq)
-                } else {
-                    ev.id.clone()
-                };
-                if !st.items.contains_key(&key) {
-                    st.order.push(key.clone());
-                }
-                st.seq = st.seq.max(ev.seq);
-                st.items.insert(key, ev);
+                self.streams.entry(s.name.clone()).or_default().put_back(ev);
             }
             let st = self.streams.entry(s.name.clone()).or_default();
             st.seq = st.seq.max(s.seq);
@@ -179,6 +174,35 @@ impl Core {
         if let Some(thread) = stream.strip_prefix("thread:") {
             self.steps.remove(thread);
         }
+    }
+}
+
+/// The loaded streams of a core at one moment: name, cursor and events of each.
+pub struct Kept(Vec<(String, u64, Vec<Arc<StreamEvent>>)>);
+
+impl Kept {
+    pub fn json(&self) -> String {
+        #[derive(serde::Serialize)]
+        struct Snap<'a> {
+            v: u32,
+            streams: Vec<SnapStream<'a>>,
+        }
+        #[derive(serde::Serialize)]
+        struct SnapStream<'a> {
+            name: &'a str,
+            seq: u64,
+            events: Vec<&'a StreamEvent>,
+        }
+        let streams = self
+            .0
+            .iter()
+            .map(|(name, seq, events)| SnapStream {
+                name,
+                seq: *seq,
+                events: events.iter().map(Arc::as_ref).collect(),
+            })
+            .collect();
+        serde_json::to_string(&Snap { v: 1, streams }).unwrap_or_default()
     }
 }
 

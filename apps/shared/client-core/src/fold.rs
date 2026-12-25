@@ -2,6 +2,7 @@
 //! earlier one in place; `append` bodies add their text instead of replacing it.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use protocol::v1::{StreamEvent, stream_event::Body};
 
@@ -10,10 +11,10 @@ use protocol::v1::{StreamEvent, stream_event::Body};
 pub struct Stream {
     /// Highest seq seen. Resubscribing asks for events after it.
     pub seq: u64,
-    /// Merge keys in order of first appearance.
-    pub order: Vec<String>,
-    /// Latest folded event per key.
-    pub items: HashMap<String, StreamEvent>,
+    /// Folded events in order of first appearance, shared with a snapshot that is being written.
+    events: Vec<Arc<StreamEvent>>,
+    /// Where the event of each merge key stands.
+    at: HashMap<String, usize>,
 }
 
 impl Stream {
@@ -25,23 +26,51 @@ impl Stream {
         if ev.seq > self.seq {
             self.seq = ev.seq;
         }
+        match self.slot(&ev) {
+            Ok(old) => merge(Arc::make_mut(old), ev),
+            Err(key) => self.push(key, ev),
+        }
+        true
+    }
+
+    /// Puts back an event a snapshot kept, as it was folded.
+    pub fn put_back(&mut self, ev: StreamEvent) {
+        self.seq = self.seq.max(ev.seq);
+        match self.slot(&ev) {
+            Ok(old) => *old = Arc::new(ev),
+            Err(key) => self.push(key, ev),
+        }
+    }
+
+    /// Events in display order.
+    pub fn events(&self) -> impl Iterator<Item = &StreamEvent> {
+        self.events.iter().map(Arc::as_ref)
+    }
+
+    /// The same events, to read once the core has gone on.
+    pub fn shared(&self) -> &[Arc<StreamEvent>] {
+        &self.events
+    }
+
+    pub fn get(&self, key: &str) -> Option<&StreamEvent> {
+        self.at.get(key).map(|i| self.events[*i].as_ref())
+    }
+
+    fn slot(&mut self, ev: &StreamEvent) -> Result<&mut Arc<StreamEvent>, String> {
         let key = if ev.id.is_empty() {
             format!("seq:{}", ev.seq)
         } else {
             ev.id.clone()
         };
-        if let Some(old) = self.items.get_mut(&key) {
-            merge(old, ev);
-        } else {
-            self.order.push(key.clone());
-            self.items.insert(key, ev);
+        match self.at.get(&key) {
+            Some(i) => Ok(&mut self.events[*i]),
+            None => Err(key),
         }
-        true
     }
 
-    /// Events in display order.
-    pub fn events(&self) -> impl Iterator<Item = &StreamEvent> {
-        self.order.iter().filter_map(|k| self.items.get(k))
+    fn push(&mut self, key: String, ev: StreamEvent) {
+        self.at.insert(key, self.events.len());
+        self.events.push(Arc::new(ev));
     }
 }
 
