@@ -128,7 +128,7 @@ func (m *Making) add(thread, branch, start string) error {
 	if start != "" {
 		args = append(args, start)
 	}
-	_, err := run(m.Command(context.Background(), m.src, args...), "worktree")
+	_, err := run("worktree", func() *exec.Cmd { return m.Command(context.Background(), m.src, args...) })
 	if err != nil {
 		m.Leave()
 	}
@@ -139,6 +139,7 @@ func (m *Making) add(thread, branch, start string) error {
 // starts no housekeeping that would go on by itself.
 func (m *Making) Command(ctx context.Context, in string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", in, "-c", "gc.auto=0", "-c", "maintenance.auto=false"}, args...)...)
+	cmd.Env = append(os.Environ(), gitclone.Plain)
 	inherit(cmd, m.mark)
 	return cmd
 }

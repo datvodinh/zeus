@@ -164,7 +164,8 @@ it (the computer lost its power, the daemon was ended) removes what is there and
 first for a git that outlived its daemon, which holds a lock on that file, because a git that fails removes the folder
 it was making. A folder an older daemon left by half is known by the lock git itself keeps on a worktree until it has
 finished. Locks a stopped git left on the checkout's branches and settings go once they are a minute old
-(`gitclone.Unlock`).
+(`gitclone.Unlock`). Threads that start together share the checkout, with their agents, and git gives up at once when
+another git changes the same file in it: the daemon's own try again for a second or two (`gitclone.Patient`).
 
 Beside that work branch, a thread's work reaches origin only through the agent's own `git push`, which the broker's
 gate takes only to the thread's own branch `thread/<id>` ([secrets.md](secrets.md#the-push-gate)), and the pull

@@ -2,6 +2,7 @@ package workplace
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -168,19 +169,23 @@ func (p *Place) FromBase(ctx context.Context, d *doors.Doors) error {
 func (p *Place) moveToBase(ctx context.Context, branch string, d *doors.Doors) error {
 	ctx, cancel := context.WithTimeout(ctx, baseTimeout)
 	defer cancel()
-	env := baseEnv(os.Environ(), d.Env(), d.Proxy())
-	git := func(args ...string) (string, error) {
-		cmd := p.making.Command(ctx, p.cwd, args...)
-		cmd.Env = env
-		out, err := cmd.CombinedOutput()
-		return strings.TrimSpace(string(out)), err
+	env := append(baseEnv(os.Environ(), d.Env(), d.Proxy()), gitclone.Plain)
+	git := func(args ...string) error {
+		return gitclone.Patient(func() error {
+			cmd := p.making.Command(ctx, p.cwd, args...)
+			cmd.Env = env
+			if out, err := cmd.CombinedOutput(); err != nil {
+				return errors.New(strings.TrimSpace(string(out)))
+			}
+			return nil
+		})
 	}
-	if out, err := git("fetch", "-q", "origin", branch); err != nil {
-		p.d.log.Info("base branch not fetched; the thread starts from the checkout", "run", p.id, "branch", branch, "why", out)
+	if err := git("fetch", "-q", "origin", branch); err != nil {
+		p.d.log.Info("base branch not fetched; the thread starts from the checkout", "run", p.id, "branch", branch, "why", err)
 		return nil
 	}
-	if out, err := git("reset", "-q", "--hard", "FETCH_HEAD"); err != nil {
-		return fmt.Errorf("the thread's folder could not start from %s: %s", branch, out)
+	if err := git("reset", "-q", "--hard", "FETCH_HEAD"); err != nil {
+		return fmt.Errorf("the thread's folder could not start from %s: %w", branch, err)
 	}
 	return nil
 }

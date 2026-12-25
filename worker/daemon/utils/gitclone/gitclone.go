@@ -20,19 +20,21 @@ import (
 func Keep(ctx context.Context, dir, remote, user, password string, extra ...string) error {
 	basic := base64.StdEncoding.EncodeToString([]byte(user + ":" + password))
 	env := append(os.Environ(),
-		"GIT_TERMINAL_PROMPT=0",
+		Plain, "GIT_TERMINAL_PROMPT=0",
 		"GIT_CONFIG_COUNT=2",
 		"GIT_CONFIG_KEY_0=credential.helper", "GIT_CONFIG_VALUE_0=",
 		"GIT_CONFIG_KEY_1=http.extraheader", "GIT_CONFIG_VALUE_1=Authorization: Basic "+basic,
 	)
 	git := func(in string, args ...string) error {
-		cmd := exec.CommandContext(ctx, "git", args...)
-		cmd.Dir, cmd.Env, cmd.WaitDelay = in, env, 5*time.Second
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			return errors.New(strings.TrimSpace(string(out)))
-		}
-		return nil
+		return Patient(func() error {
+			cmd := exec.CommandContext(ctx, "git", args...)
+			cmd.Dir, cmd.Env, cmd.WaitDelay = in, env, 5*time.Second
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				return errors.New(strings.TrimSpace(string(out)))
+			}
+			return nil
+		})
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
 		Unlock(filepath.Join(dir, ".git"))
