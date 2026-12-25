@@ -44,8 +44,8 @@ has the same name on both sides.
   On a phone it is at least 54 high, on the pointer desk 34.
 - A group on a page is one card, its hairlines starting at the text. A list of things (projects, threads, connections)
   lies on the page without a card.
-- A row that opens a page has no chevron on the desk. A choice has a small up and down mark after its value and opens as
-  a menu there.
+- A row of settings that opens more ends in a chevron, one that opens a choice in a small up and down mark after its
+  value. A row of a list (a project, a thread, a file) has neither.
 - A refusal stands in the row, in red, in place of the second line. A value on its way is half as strong until the
   other side has it.
 - In the Mac's Settings window the same rows draw as a form: label column, control, no cards (`\.asForm`).
@@ -68,6 +68,7 @@ has the same name on both sides.
 
 - A sheet asks for one thing. X at the top left, the title in the middle, the answer at the foot. What removes
   something asks in a small sheet with the question in the round face.
+- What does not fit in a sheet scrolls between its title and its foot, and fades at the end where it goes on.
 - **A menu holds words.** What removes comes last, in red, after a line. On the web a menu is one glass panel: on the
   desk at the pointer, on a phone under what you hold, with the rest of the page dimmed. On Apple it is the system's.
 - **A choice** opens at its value as a list with a tick on what holds.

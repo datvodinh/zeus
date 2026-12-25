@@ -1,4 +1,5 @@
 import AppRules
+import DesignSystem
 import SwiftUI
 
 extension EnvironmentValues {
@@ -72,6 +73,7 @@ final class Nav {
     private(set) var sideKept = true
     private(set) var tight = false
     private var panes: [PhoneTab: Bool] = [:]
+    private var barsAway: Set<PhoneTab> = []
     @ObservationIgnored private var kept: [String: Kept] = [:]
     private var offers: [String: Route] = [:]
     @ObservationIgnored var projectOf: (String) -> String? = { _ in nil }
@@ -116,7 +118,13 @@ final class Nav {
 
     var current: [Route] { path(tab).wrappedValue }
 
-    func barHidden(_ t: PhoneTab) -> Bool { !path(t).wrappedValue.isEmpty }
+    func barHidden(_ t: PhoneTab) -> Bool { !path(t).wrappedValue.isEmpty || barsAway.contains(t) }
+
+    func barLags(_ t: PhoneTab) -> Bool { path(t).wrappedValue.isEmpty == barsAway.contains(t) }
+
+    func moveBar(_ t: PhoneTab, away: Bool) {
+        withAnimation(.settle) { if away { barsAway.insert(t) } else { barsAway.remove(t) } }
+    }
 
     func top(_ r: Route) -> Bool { current.last == r && (!desk || paneShown) }
 
@@ -144,7 +152,12 @@ final class Nav {
             if let target, !target.kept(opening: id) { self.target = nil }
             if pip == id { pip = nil }
         }
-        if desk { beside(r) } else if current.last != r { stacks.push(r) }
+        if desk {
+            beside(r)
+        } else if current.last != r {
+            moveBar(tab, away: true)
+            stacks.push(r)
+        }
     }
 
     func openThread(_ id: String, at target: ThreadTarget) {

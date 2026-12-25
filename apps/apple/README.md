@@ -71,7 +71,8 @@ and a screen is built from the parts below.
   page a route names.
 - **iPhone**: the system's tab bar with icons alone, each tab with its name for VoiceOver, and the system's search
   tab. A pushed page hides the bar from the moment it starts to come, and a pop brings it back the same way
-  (`Nav.barHidden`, `Chrome`). Every tab is built once behind the launch screen (`Warm`), so its first visit draws at
+  (`Nav.barHidden`, `Chrome`). Its state follows the stack in a change of its own (`Nav.moveBar`), since only a change
+  with an animation makes the system move the bar and not cut it. Every tab is built once behind the launch screen (`Warm`), so its first visit draws at
   once. A project, a thread, a file, an artifact and a live screen zoom out of their row (`.zooms(from:)`), other pages
   are pushed. `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on

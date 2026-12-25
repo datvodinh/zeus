@@ -78,6 +78,7 @@ function Body({ c }: { c: CredentialInfo }) {
             label={k.key}
             value={<span className="num">{`••••${k.hint}`}</span>}
             mono
+            go
             onClick={() => setKey(k.key)}
             testId="conn-key-row"
           />

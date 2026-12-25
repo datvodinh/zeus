@@ -162,8 +162,8 @@ Four tabs, Projects, Inbox, Agenda and Machines, and a round Search button besid
 keeps its name for VoiceOver and the tests.
 
 - **iPhone** (`App/Sources/App/Phone`): the system's tab bar and one `NavigationStack` a tab. Only the tab pages have
-  the bar, and every page reads that from one place (`Nav.barHidden`), so going back brings it in as the page starts
-  to move. Each tab is built once behind a cover when the app opens, so its first visit draws at once (`Warm.swift`).
+  the bar, and every page reads that from one place (`Nav.barHidden`): it glides away as a page comes and glides back
+  as soon as the last one goes. Each tab is built once behind a cover when the app opens, so its first visit draws at once (`Warm.swift`).
   What a list opens grows out of its row (`Nav.open(_:from:)`, `.zooms(from:)`), and the app asks for 120 frames a second
   (`CADisableMinimumFrameDurationOnPhone`).
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen

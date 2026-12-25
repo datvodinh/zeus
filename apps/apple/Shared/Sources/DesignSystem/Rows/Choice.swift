@@ -32,12 +32,7 @@ public struct PickCell<V: Hashable>: View {
             FormRow(label: label, sub: sub) { menu { Text(value) }.buttonStyle(FormButton(opens: true)) }
         } else {
             menu {
-                Cell(label, sub: sub, wrong: wrong) {
-                    HStack(spacing: Kit.pick(6, pad: 6, mac: 5)) {
-                        Text(value).going(going)
-                        UpDown()
-                    }
-                }
+                Cell(label, sub: sub, wrong: wrong) { Chosen(value, going: going) }
             }
             .buttonStyle(.row)
         }
@@ -48,6 +43,24 @@ public struct PickCell<V: Hashable>: View {
             .accessibilityLabel(going ? "\(label), on its way" : label)
             .accessibilityValue(value)
             .accessibilityIdentifier(id)
+    }
+}
+
+public struct Chosen: View {
+    @Environment(\.asForm) private var asForm
+    private let words: String
+    private let going: Bool
+
+    public init(_ words: String, going: Bool = false) {
+        self.words = words
+        self.going = going
+    }
+
+    public var body: some View {
+        HStack(spacing: Kit.pick(6, pad: 6, mac: 5)) {
+            Text(words).going(going)
+            if !asForm { UpDown() }
+        }
     }
 }
 

@@ -68,6 +68,9 @@ struct PhoneStack<Home: View>: View {
                 .modifier(TabBarShown())
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+        .onChange(of: nav.barLags(tab), initial: true) { _, lags in
+            if lags { nav.moveBar(tab, away: !nav.path(tab).wrappedValue.isEmpty) }
+        }
         .environment(\.phoneTab, tab)
         .environment(\.zoomSpace, zoom)
     }

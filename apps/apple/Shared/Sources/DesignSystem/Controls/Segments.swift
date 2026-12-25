@@ -25,7 +25,7 @@ public struct Segments<Value: Hashable>: View {
             ForEach(options, id: \.value) { option in segment(option) }
         }
         .padding(inset)
-        .frame(height: high.grown)
+        .frame(height: place == .bar ? high : high.grown)
         .modifier(SegmentGround(place: place))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)

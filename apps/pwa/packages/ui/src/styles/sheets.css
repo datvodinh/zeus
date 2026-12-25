@@ -78,9 +78,42 @@
   overscroll-behavior: contain;
   margin: 0 -18px;
   padding: 0 18px;
+  -webkit-mask: linear-gradient(
+    transparent,
+    var(--screen) var(--cut-top) calc(100% - var(--cut-low)),
+    transparent
+  );
+  mask: linear-gradient(transparent, var(--screen) var(--cut-top) calc(100% - var(--cut-low)), transparent);
+  animation:
+    cut-top linear both,
+    cut-low linear both;
+  animation-timeline: scroll(self), scroll(self);
+  animation-range:
+    0 28px,
+    calc(100% - 28px) 100%;
 }
 .sheet > .sbody > * {
   flex: none;
+}
+@property --cut-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --cut-low {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes cut-top {
+  to {
+    --cut-top: 28px;
+  }
+}
+@keyframes cut-low {
+  from {
+    --cut-low: 28px;
+  }
 }
 .sheet .q {
   text-align: center;

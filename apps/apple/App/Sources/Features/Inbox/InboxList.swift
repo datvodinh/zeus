@@ -15,9 +15,11 @@ struct InboxList: View {
     var body: some View {
         List {
             ForEach(items) { item in
-                Group {
-                    if item.id == shown.id { open(item) } else { row(item) }
+                ZStack(alignment: .top) {
+                    if item.id == shown.id { open(item).transition(.opacity) } else { row(item).transition(.opacity) }
                 }
+                .frame(maxWidth: .infinity, alignment: .top)
+                .clippedHigh()
                 .modifier(BareRow())
                 .modifier(Removes { remove(item) })
             }

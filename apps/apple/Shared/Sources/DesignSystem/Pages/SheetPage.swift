@@ -58,6 +58,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
+            .softEnds()
             if hasFoot {
                 VStack(spacing: 10) { foot }
                     .padding(.horizontal, 18)
@@ -117,6 +118,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
                     }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .softEnds()
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
             } action: {
