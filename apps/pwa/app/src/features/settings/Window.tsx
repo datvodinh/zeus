@@ -1,5 +1,6 @@
 import { cx, Icon, IconButton, useLeave } from "@app/ui";
 import { type CSSProperties, useEffect, useRef } from "react";
+import { TabPage } from "../../components/chrome/Turning.tsx";
 import { useHeight } from "../../hooks/page/useHeight.ts";
 import { useWay } from "../../hooks/page/useWay.ts";
 import { navigate } from "../../lib/router.ts";
@@ -64,16 +65,17 @@ export function Window({ tab, onClose }: { tab: Tab; onClose: () => void }) {
           ))}
         </div>
         <div className="sethold" style={height ? { height } : undefined}>
-          <div
+          <TabPage
             key={tab}
             ref={body}
-            className={cx("setpage form tabbody", way !== 0 && "turns", `s-${tab}`)}
+            way={way}
+            className={cx("setpage form", `s-${tab}`)}
             role="tabpanel"
             aria-label={tabs.find((t) => t.key === tab)?.label}
             data-testid={`settings-${tab}`}
           >
             <SettingsBody tab={tab} />
-          </div>
+          </TabPage>
         </div>
       </div>
     </>

@@ -1,16 +1,19 @@
 import type { ArtifactVm, ThreadVm } from "@app/client";
 import type { FileEntry } from "@app/protocol";
 import { type IconName, LiveScreen } from "@app/ui";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { artifactPath, kindIcon } from "../../components/artifacts/index.ts";
 import { FileChip } from "../../components/files/FileChip.tsx";
 import { iconOf } from "../../components/files/kind.ts";
 import { useScreen } from "../../hooks/machines/useScreen.ts";
+import { stood } from "../../hooks/page/useHere.ts";
 import { openFile } from "../../lib/fileOpen.ts";
 import { navigate } from "../../lib/router.ts";
+import { fades, plays } from "../../lib/window/motion.ts";
 import { useFits } from "./useFits.ts";
 
 const MOST = 4;
+const ROWS_FIRST = 120;
 
 interface Piece {
   key: string;
@@ -51,6 +54,12 @@ export function ThreadMade({
   const all = [...artifacts.map(pieceOf), ...files.map(fileOf(t.project))];
   const fits = useFits(box, `${run} ${all.map((p) => p.key).join()}`, all.length);
   const shown = Math.min(MOST, fits, all.length);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !stood(el) || !plays()) return;
+    for (const piece of el.children)
+      piece.animate([{ opacity: 0 }, { opacity: 1 }], { ...fades(), delay: ROWS_FIRST, fill: "backwards" });
+  }, []);
   return (
     <div className="tmade" ref={box}>
       {run && (

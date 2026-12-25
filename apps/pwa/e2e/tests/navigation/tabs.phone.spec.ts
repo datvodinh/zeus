@@ -141,3 +141,27 @@ test("a face comes with its page, and what leaves the top bar leaves no blur ove
   });
   expect(blur).toBe("none");
 });
+
+test("a tab's page that was left fades out under the next one, out of reach: no empty frame between them", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await startThread(app, broker, p, "start: fix the button");
+  await app.goto(`${broker.url}/p/${p}/threads`);
+  await expect(app.getByTestId("thread-card")).toContainText("start: fix the button");
+  const left = await app.evaluate(async () => {
+    document.querySelector<HTMLElement>('[data-testid="overview-files"]')?.click();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const el = document.querySelector<HTMLElement>(".tabbody.left");
+    return { words: el?.textContent ?? "", inert: el?.inert, high: el?.offsetHeight ?? 0 };
+  });
+  expect(left.words).toContain("start: fix the button");
+  expect(left.inert).toBe(true);
+  expect(left.high).toBeGreaterThan(40);
+  await expect(app.locator(".tabbody")).toHaveCount(1);
+  await expect(app.getByTestId("files-root")).toBeVisible();
+});

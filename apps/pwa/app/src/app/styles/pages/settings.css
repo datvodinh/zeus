@@ -73,6 +73,7 @@
   }
 }
 .sethold {
+  position: relative;
   max-height: calc(100vh - var(--top) - 94px - 24px);
   overflow: hidden auto;
   overscroll-behavior: contain;

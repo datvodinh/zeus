@@ -157,3 +157,36 @@ test("a thread opens beside the chat in one movement: its page does not come in 
   });
   expect(again).not.toContain("come-x");
 });
+
+test("another page fades in over the one before it, which nobody can reach any more: no empty frame between them", async ({
+  app,
+  broker,
+}) => {
+  await broker.project("Docs site");
+  const p = await broker.project("Billing web");
+  await app.goto(`${broker.url}/p/${p}`);
+  const title = app.getByTestId("project-name-capsule").getByTestId("title");
+  await expect(title).toHaveText("Billing web");
+  for (const [press, before] of [
+    ["Docs site", "Billing web"],
+    ["Inbox", "Docs site"],
+  ] as const) {
+    const left = await app.evaluate(async (name) => {
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="sidebar"] :is(a, button)')];
+      rows.find((row) => row.textContent.includes(name))?.click();
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      const el = document.querySelector<HTMLElement>(".stage > .goes");
+      return {
+        words: el?.textContent ?? "",
+        inert: el?.inert,
+        high: el?.querySelector<HTMLElement>(".page")?.offsetHeight,
+      };
+    }, press);
+    expect(left.words).toContain(before);
+    expect(left.inert).toBe(true);
+    expect(left.high).toBeGreaterThan(400);
+    await expect(app.locator(".stage > .place")).toHaveCount(1);
+  }
+  await expect(app).toHaveURL(/\/inbox/);
+});

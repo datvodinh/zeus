@@ -35,5 +35,7 @@
   folds move from one state to the next. Many of them jumped.
 - A page is whole from the first moment. The mascots came after it when you changed the tab, a question's card stayed for
   a moment over the next page, and in a wide window a thread's page came in twice.
+- The page you leave fades into the one that comes: another project, a tab, another page of the settings. For a moment
+  nothing stood there.
 - Steps of the same kind that follow each other are one line that opens into them.
 - A thread that failed no longer says its last sentence twice.

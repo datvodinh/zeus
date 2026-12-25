@@ -5,28 +5,49 @@
 [data-desk] .stage .page > .dockwrap {
   animation: come-y var(--settle);
 }
-[data-desk] .stage .tbar > .ttl {
+[data-desk] .stage .place:not(.came) .tbar > .ttl {
   animation: title-in var(--fade);
 }
 [data-desk] .pane .page > .scroll,
 [data-desk] .pane .page > .foot {
   animation: come-x var(--settle);
 }
-.tabbody.turns {
+.place.under {
+  isolation: isolate;
+}
+.stage > .came {
+  --faint: 1;
+}
+.place.goes {
+  animation: title-out var(--fade) both;
+}
+.tabbody {
   --by: 64px;
+}
+[data-desk] .tabbody {
+  --by: 28px;
+}
+.tabbody.turns {
   animation:
     come-tab var(--settle),
     title-in var(--fade);
 }
-[data-desk] .tabbody.turns {
-  --by: 28px;
+.tabbody.left {
+  position: absolute;
+  overflow: clip;
+  animation:
+    go-tab var(--settle) both,
+    title-out var(--fade) both;
+}
+.tabbody.left * {
+  animation: none;
 }
 .window[data-moving] .pane .page > * {
   animation-duration: 0s;
 }
 @keyframes come-y {
   from {
-    opacity: 0;
+    opacity: var(--faint, 0);
     transform: translateY(calc(var(--way) * 10px));
   }
 }
@@ -41,8 +62,18 @@
     transform: translateX(calc(var(--turn, 0) * var(--by)));
   }
 }
+@keyframes go-tab {
+  to {
+    transform: translateX(calc(var(--turn, 0) * -1 * var(--by)));
+  }
+}
 @keyframes title-in {
   from {
+    opacity: 0;
+  }
+}
+@keyframes title-out {
+  to {
     opacity: 0;
   }
 }

@@ -1,5 +1,6 @@
 import { cx, type Look } from "@app/ui";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef } from "react";
+import { stood } from "../../hooks/page/useHere.ts";
 import { rootZoom } from "../../lib/window/textSize.ts";
 import { Head, type HeadLook } from "./head.ts";
 import type { Mood } from "./moods.ts";
@@ -14,7 +15,6 @@ const inView = (el: HTMLElement) => {
   const at = el.getBoundingClientRect();
   return at.bottom > 0 && at.top < innerHeight;
 };
-const withItsPage = (el: HTMLElement) => !el.closest(".page, .tabbody")?.hasAttribute("data-here");
 
 interface FaceProps {
   look?: Look;
@@ -60,7 +60,7 @@ export function Face({
     paper.height = seat.pixels;
     const one = new Head(paper, wanted(), () => paper.classList.add("on"));
     one.size(seat.pixels, seat.wide);
-    if (withItsPage(room) && inView(room) && one.atOnce()) paper.classList.add("now");
+    if (!stood(room) && inView(room) && one.atOnce()) paper.classList.add("now");
     head.current = one;
     const sized = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     sized?.observe(room);
