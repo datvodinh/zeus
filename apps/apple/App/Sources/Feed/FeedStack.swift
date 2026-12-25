@@ -1,22 +1,20 @@
 import AppRules
 import SwiftUI
 
-struct FeedStack<Row: Identifiable, Drawn: View, End: View>: View where Row.ID == String {
-    @Environment(\.feedStand) private var stand
-    let rows: [Row]
-    let lines: (Row) -> Int
-    @ViewBuilder let row: (Row) -> Drawn
-    @ViewBuilder let end: End
-    @State private var first: Row.ID?
+struct FeedStack<Content: View>: View {
+    let rows: Int
+    @ViewBuilder let content: Content
+    @State private var was: Bool?
 
     var body: some View {
-        let was = rows.lastIndex { $0.id == first }
-        let cut = FeedLaying.cut(rows: rows.count, was: was, atEnd: stand?.near ?? true) { lines(rows[$0]) }
-        VStack(alignment: .leading, spacing: FeedStand.gap) {
-            if cut > 0 { OlderRows(rows: rows[..<cut], lines: lines, row: row) }
-            ForEach(rows[cut...], content: row)
-            end
+        let lazy = FeedLaying.lazy(rows: rows, was: was)
+        Group {
+            if lazy {
+                LazyVStack(alignment: .leading, spacing: FeedStand.gap) { content }
+            } else {
+                VStack(alignment: .leading, spacing: FeedStand.gap) { content }
+            }
         }
-        .onChange(of: rows.indices.contains(cut) ? rows[cut].id : nil, initial: true) { _, now in first = now }
+        .onChange(of: lazy, initial: true) { _, now in was = now }
     }
 }

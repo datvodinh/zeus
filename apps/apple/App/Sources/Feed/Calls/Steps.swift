@@ -21,10 +21,6 @@ final class OpenSteps {
     }
 
     func binding(_ id: String) -> Binding<Bool> { Binding(get: { self.has(id) }, set: { self.set(id, $0) }) }
-
-    func hasAll(_ id: String) -> Bool { has("all \(id)") }
-
-    func setAll(_ id: String) { set("all \(id)", true) }
 }
 
 struct Steps: View {

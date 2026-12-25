@@ -76,7 +76,6 @@ struct FindBar: View {
     let stream: String
     let items: [Item]
     let proxy: ScrollViewProxy
-    let stand: FeedStand
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -144,14 +143,10 @@ struct FindBar: View {
 
     private func show(_ id: String) {
         let row = client.outbox.key(id)
-        let far = stand.wants?(row) ?? false
-        Task { @MainActor in
-            if far { try? await Task.sleep(for: .milliseconds(40)) }
-            withAnimation(.settle) {
-                proxy.scrollTo(row, anchor: .center)
-            } completion: {
-                proxy.scrollTo(row, anchor: .center)
-            }
+        withAnimation(.settle) {
+            proxy.scrollTo(row, anchor: .center)
+        } completion: {
+            proxy.scrollTo(row, anchor: .center)
         }
     }
 }

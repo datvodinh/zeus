@@ -38,12 +38,13 @@ struct FeedView<End: View, Aside: View>: View {
         let hand = rows.last { $0.turn.isRunning }?.turn.id
         let found = FindInChat.shared.found(in: stream)
         VStack(alignment: .leading, spacing: 0) {
-            FeedStack(rows: rows, lines: \.turn.lines) { row in
-                FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
-                    .modifier(FoundFill(on: row.turn.id == found))
-                    .modifier(FoundMark(id: row.turn.id))
-                    .modifier(Rides(id: row.id, arrivals: arrivals))
-            } end: {
+            FeedStack(rows: rows.count) {
+                ForEach(rows) { row in
+                    FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
+                        .modifier(FoundFill(on: row.turn.id == found))
+                        .modifier(FoundMark(id: row.turn.id))
+                        .modifier(Rides(id: row.id, arrivals: arrivals))
+                }
                 if let thread { ChangeRows(t: thread) }
                 if endId.isEmpty { end } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
             }

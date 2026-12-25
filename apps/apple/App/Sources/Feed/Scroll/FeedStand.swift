@@ -4,8 +4,6 @@ import SwiftUI
 
 #if os(iOS)
     import UIKit
-#else
-    import AppKit
 #endif
 
 @MainActor
@@ -20,9 +18,6 @@ final class FeedStand {
     var settled = 0
     var unfolds: ((Bool) -> Void)?
     var left: CGFloat = 0
-    private(set) var seen: FeedGeometry?
-    var sees: (() -> Void)?
-    var wants: ((String) -> Bool)?
     private(set) var moving = false
     private let opened = Date()
     private var stray: Task<Void, Never>?
@@ -54,23 +49,6 @@ final class FeedStand {
         if phase == .interacting { touched = true }
     }
 
-    func looks(at now: FeedGeometry) {
-        seen = now
-        sees?()
-    }
-
-    /// Moves the feed along with rows that were moved by as much, so that nothing on screen changes.
-    func shifts(by: CGFloat) {
-        guard let scroll else { return }
-        #if os(iOS)
-            UIView.performWithoutAnimation { scroll.contentOffset.y += by }
-        #else
-            let clip = scroll.contentView
-            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + by))
-            scroll.reflectScrolledClipView(clip)
-        #endif
-    }
-
     func stands(left: CGFloat, rose: Bool) {
         self.left = left
         let rose = rose && sinceOpenMs >= FeedLaying.settleMs
@@ -97,14 +75,12 @@ struct FeedGeometry: Equatable {
     let wide: CGFloat
     let room: CGFloat
     let page: CGFloat
-    let tall: CGFloat
     let low: CGFloat
     let left: CGFloat
 
     init(_ g: ScrollGeometry) {
         high = g.contentSize.height.rounded()
         wide = g.containerSize.width.rounded()
-        tall = g.visibleRect.height.rounded()
         low = g.contentInsets.bottom.rounded()
         room = (g.containerSize.height - g.contentInsets.bottom).rounded()
         page = (g.containerSize.height - g.contentInsets.top).rounded()

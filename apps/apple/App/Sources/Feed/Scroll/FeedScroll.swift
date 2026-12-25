@@ -47,7 +47,6 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
-                stand.looks(at: now)
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
                 if held.map({ $0 > Date() }) ?? false {
@@ -97,14 +96,14 @@ struct FeedScroll<Content: View>: View {
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .onChange(of: reveal, initial: true) { _, id in if id != nil { stand.near = false } }
             .modifier(
-                RevealScroll(proxy: proxy, stand: stand, id: reveal, key: client.outbox.key) { id in
+                RevealScroll(proxy: proxy, id: reveal, key: client.outbox.key) { id in
                     marked = FoundRow(id: id)
                     revealed()
                 }
             )
             .environment(\.foundRow, marked)
             .environment(\.feedStand, stand)
-            .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
+            .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if far {
                     DownButton(fresh: fresh) { toBottom(proxy) }

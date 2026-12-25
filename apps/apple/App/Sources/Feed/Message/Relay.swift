@@ -4,18 +4,18 @@ import SwiftUI
 
 struct Relay: View {
     @Environment(Nav.self) private var nav
-    @Environment(OpenSteps.self) private var opened
     let id: String
     let ts: Int64
     let thread: String
     let title: String
     let text: String
+    @State private var open = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FoldLine(words: "Told \(thread.isEmpty ? "the coordinator" : title.isEmpty ? "the thread" : title)", open: opened.binding(id))
+            FoldLine(words: "Told \(thread.isEmpty ? "the coordinator" : title.isEmpty ? "the thread" : title)", open: $open)
                 .accessibilityIdentifier("relay-sent")
-            Unfold(open: opened.has(id), gap: Kit.pick(12, pad: 14, mac: 14)) {
+            Unfold(open: open, gap: Kit.pick(12, pad: 14, mac: 14)) {
                 Theirs { told }
             }
         }

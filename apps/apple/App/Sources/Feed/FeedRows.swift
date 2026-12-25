@@ -38,18 +38,6 @@ enum Turn: Identifiable, Equatable {
         return isRunning
     }
 
-    /// About how many lines it takes, by what is shown of it unfolded.
-    @MainActor var lines: Int {
-        let line = Kit.pick(40, pad: 90, mac: 90)
-        return switch self {
-        case .item(.message(_, _, _, _, let text, _, _, _, _, _, _, _, _)), .item(.agent(_, _, let text, _)): 2 + text.utf8.count / line
-        case .item(.you(_, _, let text, _, let author, _, _)) where author != "coordinator": 2 + text.utf8.count / line
-        case .post(let post): 2 + post.text.utf8.count / line
-        case .threads(_, let threads): 3 * threads.count
-        default: 2
-        }
-    }
-
     func follows(_ before: Self?) -> Bool {
         guard case .item(.message(_, _, "thread", _, _, _, _, _, _, _, let thread, _, _)) = self,
             case .item(.message(_, _, "thread", _, _, _, _, _, _, _, let last, _, _))? = before

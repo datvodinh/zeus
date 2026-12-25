@@ -1,28 +1,23 @@
 import AppRules
 import Testing
 
-/// A feed opens on its end: its last rows are laid out whole, and it settles there only until you touch it.
+/// A feed opens on its end: a short one is laid out whole, and a feed settles there only until you touch it.
 struct FeedLayingTests {
-    @Test func aShortFeedIsLaidOutWhole() {
-        for rows in [0, 5, FeedLaying.whole] {
-            #expect(FeedLaying.cut(rows: rows, was: nil, atEnd: true) { _ in 90 } == 0)
+    @Test func aShortFeedOpensWholeAndALongOneLazy() {
+        for rows in [0, 5, FeedLaying.whole] { #expect(!FeedLaying.lazy(rows: rows, was: nil)) }
+        for rows in [FeedLaying.whole + 1, 2000] { #expect(FeedLaying.lazy(rows: rows, was: nil)) }
+    }
+
+    @Test func aFeedThatGrowsIsRebuiltAtMostOnce() {
+        var lazy = FeedLaying.lazy(rows: 0, was: nil)
+        var flips: [Int] = []
+        for rows in 1...400 {
+            let now = FeedLaying.lazy(rows: rows, was: lazy)
+            if now != lazy { flips.append(rows) }
+            lazy = now
         }
-    }
-
-    @Test func ofALongOneTheRowsThatFillAScreenAre() {
-        #expect(FeedLaying.cut(rows: 2000, was: nil, atEnd: true) { _ in 4 } == 2000 - FeedLaying.screen / 4)
-        #expect(FeedLaying.cut(rows: 2000, was: nil, atEnd: true) { _ in 0 } == 2000 - FeedLaying.screen / 2)
-        #expect(FeedLaying.cut(rows: 2000, was: nil, atEnd: true) { $0 == 1999 ? 500 : 2 } == 1999)
-    }
-
-    @Test func theyStayWhereTheyBeganUntilTooManyAreWhole() {
-        #expect(FeedLaying.cut(rows: FeedLaying.most, was: 0, atEnd: true) { _ in 4 } == 0)
-        #expect(FeedLaying.cut(rows: 100, was: 100 - FeedLaying.most, atEnd: true) { _ in 4 } == 100 - FeedLaying.most)
-        #expect(FeedLaying.cut(rows: 101, was: 100 - FeedLaying.most, atEnd: true) { _ in 4 } == 101 - FeedLaying.screen / 4)
-    }
-
-    @Test func awayFromTheEndNoRowIsBuiltAnew() {
-        #expect(FeedLaying.cut(rows: 900, was: 20, atEnd: false) { _ in 4 } == 20)
+        #expect(flips == [FeedLaying.most + 1])
+        #expect(FeedLaying.lazy(rows: 3, was: true))
     }
 
     @Test func itSettlesOnlyWhileOpeningAndUntouched() {
