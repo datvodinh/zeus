@@ -1,3 +1,4 @@
+import AppRules
 import DesignSystem
 import SwiftUI
 
@@ -41,9 +42,13 @@ import SwiftUI
     /// way there, so a second change on the way adds its own movement and the first keeps its pace.
     @MainActor
     final class Glide {
+        private let travel: CGFloat
         private let cover = UIView()
+        private var above: CGFloat = 0
         private var watch: NSKeyValueObservation?
 
+        /// Takes a feed the rest of the way to its end when the box or the keyboard under it moved. The system has done all
+        /// of it by then, unless the feed stood a little above its end.
         static func follows(_ stand: FeedStand, left: CGFloat) -> Bool {
             guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return false }
             let at = scroll.contentOffset
@@ -55,38 +60,33 @@ import SwiftUI
             return true
         }
 
-        static func toEnd(_ stand: FeedStand, over ground: Color) -> Bool {
-            guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return false }
+        /// Holds a picture of the feed over it while it looks for its end. Nil when it stands there already.
+        init?(_ stand: FeedStand, over ground: Color) {
+            guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return nil }
             let seen = scroll.bounds
+            let far = Self.end(of: scroll) - seen.minY
             let shown = scroll.convert(seen, to: content).intersection(content.bounds)
-            guard !shown.isNull, let picture = content.resizableSnapshotView(from: shown, afterScreenUpdates: false, withCapInsets: .zero) else { return false }
-            picture.frame = content.convert(shown, to: scroll).offsetBy(dx: -seen.minX, dy: -seen.minY)
-            let end = end(of: scroll)
-            let far = end - seen.minY
-            guard far > 1 else { return false }
+            guard far > 1, !shown.isNull, let picture = content.resizableSnapshotView(from: shown, afterScreenUpdates: false, withCapInsets: .zero)
+            else { return nil }
+            travel = min(far, seen.height)
             stand.glide?.lands()
-            scroll.setContentOffset(CGPoint(x: seen.minX, y: end), animated: false)
-            let glide = Glide()
-            stand.glide = glide
-            glide.runs(picture, in: scroll, over: content, by: min(far, seen.height), ground: UIColor(ground))
-            return true
-        }
-
-        private func runs(_ picture: UIView, in scroll: UIScrollView, over content: UIView, by travel: CGFloat, ground: UIColor) {
-            let still = UIAccessibility.isReduceMotionEnabled
-            let above = still ? 0 : travel
+            stand.glide = self
+            picture.frame = content.convert(shown, to: scroll).offsetBy(dx: -seen.minX, dy: -seen.minY)
             cover.isUserInteractionEnabled = false
             cover.clipsToBounds = true
-            cover.backgroundColor = ground
-            cover.frame = CGRect(x: 0, y: scroll.contentOffset.y - above, width: scroll.bounds.width, height: still ? scroll.bounds.height : travel)
+            cover.backgroundColor = UIColor(ground)
+            cover.frame = seen
             cover.addSubview(picture)
             scroll.insertSubview(cover, aboveSubview: content)
-            watch = scroll.observe(\.contentOffset) { [weak cover] scroll, _ in
-                MainActor.assumeIsolated { cover?.frame.origin.y = scroll.contentOffset.y - above }
-            }
+            watch = scroll.observe(\.contentOffset) { [weak self] scroll, _ in MainActor.assumeIsolated { self?.keeps(scroll) } }
+        }
+
+        /// The feed stands at its end: the picture leaves upward and the end comes in under it.
+        func runs(_ stand: FeedStand) {
+            guard cover.superview != nil, let scroll = stand.scroll, let content = stand.content else { return }
             CATransaction.begin()
             CATransaction.setCompletionBlock { [self] in MainActor.assumeIsolated { lands() } }
-            if still {
+            if UIAccessibility.isReduceMotionEnabled {
                 let fade = CABasicAnimation(keyPath: "opacity")
                 fade.fromValue = 1
                 fade.toValue = 0
@@ -94,12 +94,17 @@ import SwiftUI
                 cover.layer.opacity = 0
                 cover.layer.add(fade, forKey: "glide")
             } else {
+                above = travel
+                cover.frame.size.height = travel
+                keeps(scroll)
                 let move = Self.way(travel, seconds: 0.46)
                 content.layer.add(move, forKey: "glide")
                 cover.layer.add(move, forKey: "glide")
             }
             CATransaction.commit()
         }
+
+        private func keeps(_ scroll: UIScrollView) { cover.frame.origin.y = scroll.contentOffset.y - above }
 
         private func lands() {
             watch = nil
@@ -158,43 +163,43 @@ import SwiftUI
             override func hitTest(_ point: NSPoint) -> NSView? { nil }
         }
 
+        private let travel: CGFloat
         private let room = Flipped(frame: .zero)
+        private let cover = Flipped(frame: .zero)
 
-        static func toEnd(_ stand: FeedStand, over ground: Color) -> Bool {
-            guard let scroll = stand.scroll, scroll.window != nil, let content = scroll.documentView, let moves = content.layer else { return false }
+        /// Holds a picture of the feed over it while it looks for its end. Nil when it stands there already.
+        init?(_ stand: FeedStand, over ground: Color) {
+            guard let scroll = stand.scroll, scroll.window != nil, let content = scroll.documentView else { return nil }
             let clip = scroll.contentView
             let seen = clip.bounds
-            let end = clip.constrainBoundsRect(seen.offsetBy(dx: 0, dy: content.frame.maxY)).minY
+            let far = clip.constrainBoundsRect(seen.offsetBy(dx: 0, dy: content.frame.maxY)).minY - seen.minY
             let shown = content.convert(seen, from: clip).intersection(content.bounds)
-            guard clip.isFlipped, end - seen.minY > 1, !shown.isEmpty, let drawn = content.bitmapImageRepForCachingDisplay(in: shown) else { return false }
+            guard clip.isFlipped, far > 1, !shown.isEmpty, let drawn = content.bitmapImageRepForCachingDisplay(in: shown) else { return nil }
             content.cacheDisplay(in: shown, to: drawn)
             let picture = NSImage(size: shown.size)
             picture.addRepresentation(drawn)
             let old = NSImageView(image: picture)
             old.frame = content.convert(shown, to: clip).offsetBy(dx: -seen.minX, dy: -seen.minY)
+            travel = min(far, seen.height)
             stand.glide?.lands()
-            clip.scroll(to: NSPoint(x: seen.minX, y: end))
-            scroll.reflectScrolledClipView(clip)
-            let glide = Glide()
-            stand.glide = glide
-            glide.runs(old, in: scroll, moving: moves, by: min(end - seen.minY, seen.height), ground: ground)
-            return true
-        }
-
-        private func runs(_ old: NSView, in scroll: NSScrollView, moving content: CALayer, by travel: CGFloat, ground: Color) {
-            let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            room.frame = scroll.contentView.frame
+            stand.glide = self
+            room.frame = clip.frame
             room.clipsToBounds = true
-            let cover = Flipped(frame: NSRect(x: 0, y: still ? 0 : -travel, width: room.frame.width, height: still ? room.frame.height : travel))
+            cover.frame = room.bounds
             cover.clipsToBounds = true
             cover.wantsLayer = true
             scroll.effectiveAppearance.performAsCurrentDrawingAppearance { cover.layer?.backgroundColor = NSColor(ground).cgColor }
             cover.addSubview(old)
             room.addSubview(cover)
-            scroll.addSubview(room, positioned: .above, relativeTo: scroll.contentView)
+            scroll.addSubview(room, positioned: .above, relativeTo: clip)
+        }
+
+        /// The feed stands at its end: the picture leaves upward and the end comes in under it.
+        func runs(_ stand: FeedStand) {
+            guard room.superview != nil, let content = stand.scroll?.documentView?.layer else { return }
             CATransaction.begin()
             CATransaction.setCompletionBlock { [self] in MainActor.assumeIsolated { lands() } }
-            if still {
+            if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
                 let fade = CABasicAnimation(keyPath: "opacity")
                 fade.fromValue = 1
                 fade.toValue = 0
@@ -202,6 +207,7 @@ import SwiftUI
                 cover.layer?.opacity = 0
                 cover.layer?.add(fade, forKey: "glide")
             } else {
+                cover.frame = NSRect(x: 0, y: -travel, width: room.frame.width, height: travel)
                 let move = CASpringAnimation(perceptualDuration: 0.46, bounce: 0)
                 move.keyPath = "position.y"
                 move.isAdditive = true

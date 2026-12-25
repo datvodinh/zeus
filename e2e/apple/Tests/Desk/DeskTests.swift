@@ -120,7 +120,7 @@ final class DeskTests: AppCase {
             try await launch()
             openChat("Billing web")
             see(said("Billing web, note 30."))
-            try await climbs(billing, "Billing web")
+            try await climbsAndReturns(billing, "Billing web")
         }
 
         /// Waits until an element is gone or out of reach: a hidden sidebar column may stay in the tree off screen.

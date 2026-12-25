@@ -22,11 +22,12 @@ struct FeedScroll<Content: View>: View {
     @State private var unfolding = 0
     @State private var room: CGFloat = 0
     @State private var held: Date?
+    @State private var opening = 0
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                column.frame(minHeight: room, alignment: .bottom)
+                page
             }
             .onGeometryChange(for: CGFloat.self) {
                 Kit.pointer ? $0.size.height : 0
@@ -51,8 +52,8 @@ struct FeedScroll<Content: View>: View {
                 if was.wide > 0, was.wide != now.wide { hold() }
                 if held.map({ $0 > Date() }) ?? false {
                     proxy.scrollTo("bottom", anchor: .bottom)
-                } else if was.low != now.low, stand.rides, reveal == nil {
-                    follows(from: was, to: now, proxy)
+                } else if was.low != now.low, stand.follows, reveal == nil {
+                    follows(now, proxy)
                 } else {
                     stands(now, rose: now.rose(from: was), proxy)
                 }
@@ -72,15 +73,15 @@ struct FeedScroll<Content: View>: View {
             }
             .onAppear {
                 stand.unfolds = unfolds
+                stand.opens()
                 settle(proxy)
             }
-            .task {
-                var slept = 0
-                for at in FeedLaying.looksMs {
-                    try? await Task.sleep(for: .milliseconds(at - slept))
-                    slept = at
+            .task(id: opening) {
+                while stand.sinceOpenMs < FeedLaying.settleMs {
+                    try? await Task.sleep(for: .milliseconds(FeedLaying.tickMs))
                     if Task.isCancelled { return }
-                    settle(proxy, look: true)
+                    stand.ticks()
+                    if FeedLaying.looksMs.contains(stand.sinceOpenMs) { settle(proxy, look: true) }
                 }
             }
             .onChange(of: last) { _, _ in
@@ -102,6 +103,7 @@ struct FeedScroll<Content: View>: View {
             )
             .environment(\.foundRow, marked)
             .environment(\.feedStand, stand)
+            .transaction { if !stand.rests { $0.animation = nil } }
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if far {
@@ -110,8 +112,18 @@ struct FeedScroll<Content: View>: View {
                         .transition(.scale(scale: 0.86).combined(with: .offset(y: 10)).combined(with: .opacity))
                 }
             }
-            .transaction { if stand.sinceOpenMs < FeedLaying.restsMs { $0.animation = nil } }
         }
+    }
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+            ZStack(alignment: .bottom) {
+                FeedFloor()
+                column.modifier(Pinned())
+            }
+        #else
+            column.frame(minHeight: room, alignment: .bottom)
+        #endif
     }
 
     private var column: some View {
@@ -160,9 +172,9 @@ struct FeedScroll<Content: View>: View {
         held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
     }
 
-    private func follows(from was: FeedGeometry, to now: FeedGeometry, _ proxy: ScrollViewProxy) {
+    private func follows(_ now: FeedGeometry, _ proxy: ScrollViewProxy) {
         #if os(iOS)
-            if stand.glides(from: was, to: now), Glide.follows(stand, left: now.left) {
+            if Glide.follows(stand, left: now.left) {
                 Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
                 return
             }
@@ -180,11 +192,19 @@ struct FeedScroll<Content: View>: View {
 
     private func toBottom(_ proxy: ScrollViewProxy) {
         stand.ends()
+        opening += 1
         withAnimation(.settle) {
             far = false
             fresh = false
         }
-        if !Glide.toEnd(stand, over: ground.back) { proxy.scrollTo("bottom", anchor: .bottom) }
-        Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+        let glide = Glide(stand, over: ground.back)
+        if let last = stand.last { proxy.scrollTo(last, anchor: .bottom) }
+        Task { @MainActor in
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(16))
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
+            glide?.runs(stand)
+        }
     }
 }

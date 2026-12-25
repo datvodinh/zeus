@@ -60,11 +60,15 @@ struct Rides: ViewModifier {
     private func ride(_ by: CGFloat) {
         guard by != 0 else { return }
         guard stand?.rides == true else {
+            stand?.lays()
             at = to
             return
         }
         let most = CGFloat(FeedLaying.rideMost)
         to += min(max(by, -most), most)
+        #if DEBUG && os(iOS)
+            if let ms = stand?.sinceOpenMs, ms < FeedLaying.settleMs, abs(by) > 8 { ChromeProbe.shared.note("slid \(Int(by)) at \(ms)") }
+        #endif
         withAnimation(.settle) { at = to }
     }
 }

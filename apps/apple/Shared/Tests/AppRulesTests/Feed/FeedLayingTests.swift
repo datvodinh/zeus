@@ -33,7 +33,7 @@ struct FeedLayingTests {
     @Test func itLooksAgainOnlyWhileItStillSettles() {
         #expect(!FeedLaying.looksMs.isEmpty)
         #expect(FeedLaying.looksMs == FeedLaying.looksMs.sorted())
-        #expect(FeedLaying.looksMs.allSatisfy { $0 > 0 && $0 < FeedLaying.settleMs })
+        #expect(FeedLaying.looksMs.allSatisfy { $0 > 0 && $0 < FeedLaying.settleMs && $0.isMultiple(of: FeedLaying.tickMs) })
         #expect(FeedLaying.looksMs.count < FeedLaying.settles)
     }
 
@@ -88,28 +88,39 @@ struct FeedLayingTests {
         #expect(!FeedLaying.far(left: 240, room: 0))
     }
 
-    /// An iPhone's page is 760 high under its header, the box takes 87 of it, and 442 once the keyboard is up.
-    @Test func aFeedThatFitsIsLeftToSwiftUIWhenTheKeyboardComesAndGoes() {
-        #expect(!FeedLaying.glides(high: 300, page: 760, was: 87, low: 442, keyboard: 327))
-        #expect(!FeedLaying.glides(high: 300, page: 760, was: 442, low: 87, keyboard: 0))
-        #expect(FeedLaying.glides(high: 2_000, page: 760, was: 87, low: 442, keyboard: 327))
-        #expect(FeedLaying.glides(high: 2_000, page: 760, was: 442, low: 87, keyboard: 0))
+    @Test func aFeedIsAsHighAsThePageAndKeepsThatUnderTheKeyboard() {
+        #expect(FeedLaying.least(was: 0, page: 671, keyboard: 0, rests: true) == 671)
+        #expect(FeedLaying.least(was: 671, page: 377, keyboard: 328, rests: false) == 671)
+        #expect(FeedLaying.least(was: 671, page: 315, keyboard: 328, rests: true) == 671)
+        #expect(FeedLaying.least(was: 671, page: 609, keyboard: 0, rests: false) == 671)
+        #expect(FeedLaying.least(was: 671, page: 609, keyboard: 0, rests: true) == 609)
+        #expect(FeedLaying.least(was: 609, page: 671, keyboard: 0, rests: false) == 671)
+        #expect(FeedLaying.least(was: 0, page: 315, keyboard: 328, rests: true) == 643)
     }
 
-    @Test func oneThatFitsOnlyWithoutTheKeyboardGoesUpAsOneThatDoesNot() {
-        #expect(FeedLaying.glides(high: 500, page: 760, was: 87, low: 105, keyboard: 327))
-        #expect(FeedLaying.glides(high: 500, page: 760, was: 105, low: 442, keyboard: 327))
-        #expect(!FeedLaying.glides(high: 500, page: 760, was: 442, low: 424, keyboard: 0))
-        #expect(!FeedLaying.glides(high: 500, page: 760, was: 424, low: 87, keyboard: 0))
-        #expect(!FeedLaying.glides(high: 500, page: 760, was: 87, low: 130, keyboard: 0))
+    @Test func aFeedComesToRestOnceItsRowsKeepTheirPlaces() {
+        let (open, laid) = (FeedLaying.restsMs, FeedLaying.laidMs)
+        #expect(!FeedLaying.rests(sinceOpenMs: 0, sinceLaidMs: 0))
+        #expect(!FeedLaying.rests(sinceOpenMs: open - 1, sinceLaidMs: laid))
+        #expect(!FeedLaying.rests(sinceOpenMs: open, sinceLaidMs: laid - 1))
+        #expect(FeedLaying.rests(sinceOpenMs: open, sinceLaidMs: laid))
+        #expect(FeedLaying.rests(sinceOpenMs: FeedLaying.settleMs, sinceLaidMs: 0))
     }
 
     @Test func rowsSlideOnlyInAFeedAtRestOnItsEnd() {
+        #expect(FeedLaying.rides(near: true, moving: false, still: false, rests: true))
+        #expect(!FeedLaying.rides(near: false, moving: false, still: false, rests: true))
+        #expect(!FeedLaying.rides(near: true, moving: true, still: false, rests: true))
+        #expect(!FeedLaying.rides(near: true, moving: false, still: true, rests: true))
+        #expect(!FeedLaying.rides(near: true, moving: false, still: false, rests: false))
+    }
+
+    @Test func theKeyboardTakesAFeedAlongOnlyFromItsEnd() {
         let open = FeedLaying.restsMs
-        #expect(FeedLaying.rides(near: true, moving: false, still: false, sinceOpenMs: open))
-        #expect(!FeedLaying.rides(near: false, moving: false, still: false, sinceOpenMs: open))
-        #expect(!FeedLaying.rides(near: true, moving: true, still: false, sinceOpenMs: open))
-        #expect(!FeedLaying.rides(near: true, moving: false, still: true, sinceOpenMs: open))
-        #expect(!FeedLaying.rides(near: true, moving: false, still: false, sinceOpenMs: open - 1))
+        #expect(FeedLaying.follows(near: true, moving: false, still: false, sinceOpenMs: open))
+        #expect(!FeedLaying.follows(near: false, moving: false, still: false, sinceOpenMs: open))
+        #expect(!FeedLaying.follows(near: true, moving: true, still: false, sinceOpenMs: open))
+        #expect(!FeedLaying.follows(near: true, moving: false, still: true, sinceOpenMs: open))
+        #expect(!FeedLaying.follows(near: true, moving: false, still: false, sinceOpenMs: open - 1))
     }
 }

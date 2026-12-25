@@ -18,11 +18,12 @@ final class FeedStand {
     var settled = 0
     var unfolds: ((Bool) -> Void)?
     var left: CGFloat = 0
+    var last: String?
     private(set) var moving = false
-    private let opened = Date()
+    private(set) var sinceOpenMs = 0
+    private var laidMs = 0
     private var led = Date.distantPast
     private var stray: Task<Void, Never>?
-    private var followed: (glides: Bool, at: Date)?
     var glide: Glide?
     #if os(iOS)
         weak var scroll: UIScrollView?
@@ -31,19 +32,25 @@ final class FeedStand {
         weak var scroll: NSScrollView?
     #endif
 
-    var sinceOpenMs: Int { Int(Date().timeIntervalSince(opened) * 1000) }
+    var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
-    var rides: Bool { FeedLaying.rides(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
+    var rides: Bool { FeedLaying.rides(near: near, moving: moving, still: still, rests: rests) }
 
-    /// Which way the feed goes along with the box and the keyboard. A movement that SwiftUI began it also ends.
-    func glides(from was: FeedGeometry, to now: FeedGeometry) -> Bool {
-        let own = followed.map { !$0.glides && Date().timeIntervalSince($0.at) * 1000 < Double(FeedLaying.followsMs) } ?? false
-        let glides = !own && FeedLaying.glides(high: now.high, page: now.page, was: was.low, low: now.low, keyboard: Keyboard.high)
-        followed = (glides, Date())
-        return glides
-    }
+    var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
     private var strays: Bool { FeedLaying.strays(near: near, moving: moving, still: still, touched: touched, left: left) }
+
+    /// The feed comes onto the screen, for the first time or once more.
+    func opens() {
+        sinceOpenMs = 0
+        laidMs = 0
+        settled = 0
+    }
+
+    func ticks() { sinceOpenMs += FeedLaying.tickMs }
+
+    /// One of its rows found its place.
+    func lays() { if !rests { laidMs = sinceOpenMs } }
 
     func moves(_ phase: ScrollPhase) {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
@@ -56,9 +63,12 @@ final class FeedStand {
         led = Date()
     }
 
+    /// You go to its end: it opens there once more.
     func ends() {
         near = true
+        touched = false
         led = .distantPast
+        opens()
     }
 
     func stands(left: CGFloat, rose: Bool) {
@@ -87,7 +97,6 @@ struct FeedGeometry: Equatable {
     let high: CGFloat
     let wide: CGFloat
     let room: CGFloat
-    let page: CGFloat
     let low: CGFloat
     let left: CGFloat
 
@@ -95,8 +104,7 @@ struct FeedGeometry: Equatable {
         high = g.contentSize.height.rounded()
         wide = g.containerSize.width.rounded()
         low = g.contentInsets.bottom.rounded()
-        room = (g.containerSize.height - g.contentInsets.bottom).rounded()
-        page = (g.containerSize.height - g.contentInsets.top).rounded()
+        room = g.containerSize.height.rounded()
         left = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
     }
 

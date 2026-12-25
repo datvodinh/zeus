@@ -212,4 +212,27 @@ final class FilmShotsTests: WorldCase {
             edgeBack()
         }
     }
+
+    /// Mochi makes room for the keyboard and comes back, and leaves as the first message comes.
+    func test8ANewChat() async throws {
+        _ = try await broker.project("Fresh one")
+        try await start()
+        await film("newChat") {
+            go("project-row", "Fresh one")
+            comes("chat-feed")
+            rest(2)
+            go("composer")
+            skipKeyboardIntro()
+            rest(2)
+            keyboardAway()
+            rest(2)
+            go("composer")
+            rest(1.5)
+            app.typeText("Hello there")
+            go("send")
+            rest(3)
+            keyboardAway()
+            rest(1.5)
+        }
+    }
 }

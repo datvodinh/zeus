@@ -71,7 +71,8 @@ struct FeedLayingPropertyTests {
                 let moves = [
                     FeedLaying.settle(touched: true, revealing: false, sinceOpenMs: at, done: 0),
                     FeedLaying.strays(near: near, moving: false, still: false, touched: true, left: left),
-                    FeedLaying.rides(near: near, moving: false, still: false, sinceOpenMs: at),
+                    FeedLaying.rides(near: near, moving: false, still: false, rests: true),
+                    FeedLaying.follows(near: near, moving: false, still: false, sinceOpenMs: at),
                     FeedLaying.holds(near: near, moving: false, revealing: false, unfolding: false)
                 ]
                 try #require(!near && !moves.contains(true), "seed \(seed), step \(step): it left the row, \(left) from its end: \(moves)")
@@ -94,28 +95,54 @@ struct FeedLayingPropertyTests {
         }
     }
 
-    /// The messages of a short chat flew off the top of an iPhone as the keyboard went away: SwiftUI moved a feed that
-    /// fits, and the app moved it once more with every step. Whatever steps the keyboard and the box take, one of the
-    /// two takes a feed all the way, and it is never the app for one that fits in the end.
-    @Test func oneMoverTakesAFeedAllTheWay() throws {
+    /// The messages of a short chat flew off the top of an iPhone as the keyboard went away, and later jumped at each of
+    /// its steps: the feed changed its height in that step too. It never does, also one made under the keyboard, however
+    /// the box grows and shrinks between two steps. At rest without the keyboard a feed that fits has nothing to scroll.
+    @Test func aFeedKeepsItsHeightInEveryStepOfTheKeyboard() throws {
         for seed in 1...UInt64(Self.runs) {
             var rng = SplitMix(seed)
-            let page = Double(500 + rng.next(700))
-            let high = Double(rng.next(2_000))
-            let keyboard = Double(200 + rng.next(220))
-            let rest = Double(50 + rng.next(60))
-            let writing = keyboard + FeedLaying.box
-            for (from, to, up) in [(rest, writing, keyboard), (writing, rest, 0)] {
-                var low = from
-                var movers: Set<Bool> = []
-                while low != to {
-                    let step = Double(1 + rng.next(400))
-                    let next = to > from ? min(to, low + step) : max(to, low - step)
-                    movers.insert(FeedLaying.glides(high: high, page: page, was: low, low: next, keyboard: up))
-                    low = next
+            let (tall, rows, covers) = (Double(560 + rng.next(700)), Double(rng.next(1_400)), Double(200 + rng.next(160)))
+            var keyboard = rng.next(2) == 0 ? covers : 0
+            var box = Double(50 + rng.next(60))
+            var least = FeedLaying.least(was: 0, page: tall - box - keyboard, keyboard: keyboard, rests: true)
+            for step in 0..<60 {
+                let was = max(rows, tall - box - keyboard, least)
+                switch rng.next(4) {
+                case 0:
+                    keyboard = keyboard > 0 ? 0 : covers
+                    let now = max(rows, tall - box - keyboard, least)
+                    try #require(now == was, "seed \(seed), step \(step): from \(was) to \(now) with the keyboard")
+                case 1:
+                    box = Double(50 + rng.next(200))
+                    if keyboard > 0 { least = FeedLaying.least(was: least, page: tall - box - keyboard, keyboard: keyboard, rests: true) }
+                default:
+                    least = FeedLaying.least(was: least, page: tall - box - keyboard, keyboard: keyboard, rests: true)
+                    let now = max(rows, tall - box - keyboard, least)
+                    if keyboard == 0 { try #require(now == max(rows, tall - box), "seed \(seed), step \(step): \(now) to scroll in \(tall - box)") }
                 }
-                try #require(movers.count == 1, "seed \(seed): \(high) on a page of \(page) changed its mover from \(from) to \(to)")
-                if high <= page - to { try #require(movers == [false], "seed \(seed): \(high) fits on \(page - to) and was moved twice") }
+                least = FeedLaying.least(was: least, page: tall - box - keyboard, keyboard: keyboard, rests: false)
+            }
+        }
+    }
+
+    /// A long chat opened with a gap in it on a slow iPhone: a row that got its real height late slid to its place.
+    /// However late and however often rows do that, none slides within a moment of the last one. A feed comes to rest once
+    /// they keep their places, at the latest as its opening ends, and stays at rest.
+    @Test func rowsThatFindTheirPlaceAsAFeedOpensDoNotSlide() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            let often = 2 + rng.next(12)
+            var laid = 0
+            var rested = false
+            for at in stride(from: 0, through: FeedLaying.settleMs * 2, by: FeedLaying.tickMs) {
+                let rests = FeedLaying.rests(sinceOpenMs: at, sinceLaidMs: at - laid)
+                try #require(rests || !rested, "seed \(seed): it was at rest and is not at \(at)")
+                try #require(rests || at < FeedLaying.settleMs, "seed \(seed): it is not at rest at \(at), though it opened long ago")
+                if rests, at < FeedLaying.settleMs {
+                    try #require(at >= FeedLaying.restsMs && at - laid >= FeedLaying.laidMs, "seed \(seed): at rest at \(at), \(at - laid) after a row moved")
+                }
+                rested = rests
+                if !rests, rng.next(often) == 0 { laid = at }
             }
         }
     }

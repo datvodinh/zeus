@@ -11,14 +11,17 @@ extension AppCase {
     }
 
     /// Goes from the end up to the first note by equal steps. What is on the page moves as far as the finger each
-    /// time, and a message that comes on the way moves nothing.
-    func climbs(_ project: String, _ name: String) async throws {
+    /// time, and a message that comes on the way moves nothing. From up there the arrow leads to that message.
+    func climbsAndReturns(_ project: String, _ name: String) async throws {
         let first = "\(name), note 1.0"
+        let news = "One more for \(name)."
+        try await Task.sleep(for: .seconds(1))
+        let stood = room(under: "\(name), note 30.")
         var was = try notes(name)
         var steps: [CGFloat] = []
         while (was.first { $0.key.hasPrefix(first) }?.value ?? 0) < 60, steps.count < 40 {
             if steps.count == 4 {
-                try await broker.chat(project, "One more for \(name).")
+                try await broker.chat(project, news)
                 try await Task.sleep(for: .seconds(2))
                 let now = try notes(name)
                 XCTAssertEqual(try moved(was, now), 0, accuracy: 2, "a new message moved what you read")
@@ -36,6 +39,11 @@ extension AppCase {
         for (i, by) in steps.dropLast().enumerated() {
             XCTAssertEqual(by, usual, accuracy: 30, "the page jumped in step \(i + 1): \(went)")
         }
+        tap("scroll-to-bottom")
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: said(news))
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 3), .completed, "the arrow led to an empty page")
+        XCTAssertEqual(room(under: news), stood, accuracy: 4, "the arrow did not lead to the end")
+        gone(el("scroll-to-bottom"), 5)
     }
 
     /// The chat stands at a message you asked for, and neither its opening nor what comes in takes it on to its end.
@@ -61,6 +69,8 @@ extension AppCase {
         }
         at(0.28).press(forDuration: 0.05, thenDragTo: at(0.7), withVelocity: .slow, thenHoldForDuration: 0.3)
     }
+
+    private func room(under words: String) -> CGFloat { el("composer").frame.minY - said(words).frame.maxY }
 
     /// How high each paragraph on the page stands.
     private func notes(_ name: String) throws -> [String: CGFloat] {

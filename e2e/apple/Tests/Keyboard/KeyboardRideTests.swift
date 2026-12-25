@@ -1,8 +1,8 @@
 import XCTest
 
 /// iPhone: while the keyboard comes and goes a chat goes straight to its new place, whether it fits on the page, only
-/// without the keyboard, or not at all. SwiftUI moves one that fits by itself. Moved a second time by the app it flew off
-/// the top of the screen. The app's probe (DEBUG) notes from where to where the feed went and how far it got on the way.
+/// without the keyboard, or not at all. One that fits flew off the top of the screen, as its page changed its height in the
+/// same step. The app's probe (DEBUG) notes from where to where the feed went and how far it got on the way.
 final class KeyboardRideTests: AppCase {
     private struct Ride {
         let up: Bool
@@ -21,6 +21,21 @@ final class KeyboardRideTests: AppCase {
         }
     }
 
+    private func goesStraight(_ rides: some Sequence<Ride>, _ chat: String) {
+        for ride in rides {
+            let way = "\(chat), \(ride.up ? "up" : "down") from \(ride.from) to \(ride.to), between \(ride.low) and \(ride.high)"
+            XCTAssertTrue(ride.up ? ride.to < ride.from - 100 : ride.to > ride.from + 100, "the chat stayed where it was: \(way)")
+            XCTAssertGreaterThanOrEqual(ride.low, min(ride.from, ride.to) - 30, "the chat flew past its place: \(way)")
+            XCTAssertLessThanOrEqual(ride.high, max(ride.from, ride.to) + 30, "the chat fell past its place: \(way)")
+        }
+    }
+
+    private func showsAKeyboard() throws {
+        tap("composer")
+        try XCTSkipUnless(app.keyboards.firstMatch.waitForExistence(timeout: 6), "this simulator shows no software keyboard")
+        skipKeyboardIntro()
+    }
+
     func testAChatGoesStraightToItsPlaceWithTheKeyboard() async throws {
         try XCTSkipIf(wide)
         executionTimeAllowance = 300
@@ -30,8 +45,7 @@ final class KeyboardRideTests: AppCase {
         try await launch()
         openChat("Billing web")
         see(said("Noted."), 30)
-        tap("composer")
-        try XCTSkipUnless(app.keyboards.firstMatch.waitForExistence(timeout: 6), "this simulator shows no software keyboard")
+        try showsAKeyboard()
         keyboardAway()
 
         for notes in [1, 4, 12] {
@@ -42,18 +56,47 @@ final class KeyboardRideTests: AppCase {
             see(said("Note \(notes):"), 30)
             gone(el("tail"), 30)
             try await Task.sleep(for: .seconds(1.5))
-            let before = rides().count
+            let (before, stood) = (rides().count, said("Note \(notes):").frame.maxY)
             tap("composer")
             try await eventually("the keyboard comes up", 6) { self.keyboardUp }
             try await Task.sleep(for: .seconds(1.5))
             keyboardAway()
             try await eventually("both ways are noted", 10) { self.rides().count >= before + 2 }
-            for ride in rides().dropFirst(before) {
-                let way = "\(notes) notes, \(ride.up ? "up" : "down") from \(ride.from) to \(ride.to), between \(ride.low) and \(ride.high)"
-                XCTAssertTrue(ride.up ? ride.to < ride.from - 100 : ride.to > ride.from + 100, "the chat stayed where it was: \(way)")
-                XCTAssertGreaterThanOrEqual(ride.low, min(ride.from, ride.to) - 30, "the chat flew past its place: \(way)")
-                XCTAssertLessThanOrEqual(ride.high, max(ride.from, ride.to) + 30, "the chat fell past its place: \(way)")
-            }
+            goesStraight(rides().dropFirst(before), "\(notes) notes")
+            XCTAssertEqual(said("Note \(notes):").frame.maxY, stood, accuracy: 2, "\(notes) notes stand elsewhere than before the keyboard")
+        }
+    }
+
+    /// The first message of a new chat makes its feed while the keyboard is up, so that feed never stood on the page
+    /// without it. A finger that pulls the chat down puts the keyboard away too, and the chat comes back to its place.
+    func testANewChatGoesStraightToItsPlaceWithTheKeyboard() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.silent)
+        try await launch()
+        openChat("Billing web")
+        try showsAKeyboard()
+        type("composer", "Hello there")
+        tap("send")
+        see(said("Hello there"), 30)
+        _ = el("tail").waitForExistence(timeout: 5)
+        gone(el("tail"), 40)
+        try await Task.sleep(for: .seconds(1.5))
+        let before = rides().count
+        keyboardAway()
+        try await eventually("the way down is noted", 10) { self.rides().count > before }
+        goesStraight(rides().dropFirst(before), "the first message")
+
+        try await Task.sleep(for: .seconds(1))
+        let stood = said("Hello there").frame.maxY
+        tap("composer")
+        try await eventually("the keyboard comes up", 6) { self.keyboardUp }
+        try await Task.sleep(for: .seconds(1.5))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 90)))
+        try await eventually("the finger puts the keyboard away", 6) { !self.keyboardUp }
+        try await eventually("the message is back at \(stood) and not at \(self.said("Hello there").frame.maxY)", 6) {
+            abs(self.said("Hello there").frame.maxY - stood) < 2
         }
     }
 }

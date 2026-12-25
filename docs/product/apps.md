@@ -261,13 +261,22 @@ or the keyboard rises, while a column opens beside it, or when the window change
 web). In Swift a feed of up to 24 rows is laid out whole, and a longer one is a single lazy stack, its end included
 (`FeedLaying` in `AppRules`, `FeedStack`): what you read stands still on the way up and when a message comes in. The
 rules of the rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when
-something comes in at the end, and `Glide` moves the feed itself to its end from the round button, and with the box and
-the keyboard on an iPhone and an iPad. One that fits on the page is moved with the keyboard by SwiftUI, and each has
-one mover all the way (`FeedLaying.glides`). A page that opens with a movement moves as a whole: nothing inside its
-feed is animated for the first 400 ms, so the rows have their places before anything can delay them, and the feed looks
-six times in its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody
-having touched it, goes there by itself after 0.6 s. A chat or a thread that Search or a report opens at a message
-stands at that message, and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
+something comes in at the end, and `Glide` moves the feed itself to its end from the round button. From far up it first
+looks for the end, behind a picture of the page you leave: a lazy stack only guesses where its end is until the last rows
+are drawn.
+
+On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
+about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
+the keyboard is up (`FeedLaying.least`, `FeedFloor`): a chat of two lines goes along like one of many screens, also one
+that was made under the keyboard by its first message. `Glide.follows` takes a feed that stood a little above its end
+the rest of the way.
+
+A page that opens with a movement moves as a whole: nothing inside its feed is animated until the feed has come to rest,
+0.4 s after it opened at the earliest and once none of its rows has moved for 0.25 s. Both are counted on a clock that
+runs only while the app has time to draw, so a slow device never gets ahead of its own page. The feed looks six times in
+its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody having touched it,
+goes there by itself after 0.6 s. A chat or a thread that Search or a report opens at a message stands at that message,
+and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
 
 ### Threads, files and schedules
 

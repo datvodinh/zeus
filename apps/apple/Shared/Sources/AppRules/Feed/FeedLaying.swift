@@ -15,13 +15,16 @@ public enum FeedLaying {
         return was || rows > most
     }
 
+    /// The step of a feed's own clock. It takes one step after another only while the app has time for them: a page still
+    /// busy laying out its rows has not been open for long, whatever the time says.
+    public static let tickMs = 50
     /// How long after it opens a feed still moves itself to its end when its height changes.
     public static let settleMs = 1500
     /// How many times it does: a stack whose guess keeps changing must not hold the feed in a loop.
     public static let settles = 12
     /// When, after it opens, a feed looks at where it stands once more even if nothing changed. A page that opens
     /// inside a moving transition can be placed before it has its real size, and then nothing tells it to move.
-    public static let looksMs = [30, 70, 120, 200, 350, 700]
+    public static let looksMs = [50, 100, 150, 200, 350, 700]
 
     /// Whether the feed moves to its end now. Never once you have touched it, and never while it is showing a row
     /// that search found.
@@ -68,28 +71,38 @@ public enum FeedLaying {
         left > max(240, room * 0.6)
     }
 
-    /// How long a feed is open before what comes slides in: until then it is still being laid out.
+    /// How long after it opens a feed comes to rest, at the earliest.
     public static let restsMs = 400
+    /// And how long none of its rows has moved by then.
+    public static let laidMs = 250
+
+    /// Whether a feed that opened has come to rest. Until then a row that gets its real height puts the others right at
+    /// once: they slid there on a slow iPhone, and the page showed a gap on the way.
+    public static func rests(sinceOpenMs: Int, sinceLaidMs: Int) -> Bool {
+        sinceOpenMs >= settleMs || sinceOpenMs >= restsMs && sinceLaidMs >= laidMs
+    }
 
     /// Whether rows slide to their new place when something is added at the end: only while the feed stands there at
     /// rest, and not while it unfolds a row or changes its width.
-    public static func rides(near: Bool, moving: Bool, still: Bool, sinceOpenMs: Int) -> Bool {
+    public static func rides(near: Bool, moving: Bool, still: Bool, rests: Bool) -> Bool {
+        near && !moving && !still && rests
+    }
+
+    /// Whether the feed goes along with the box and the keyboard under it. As it opens they only find their places.
+    public static func follows(near: Bool, moving: Bool, still: Bool, sinceOpenMs: Int) -> Bool {
         near && !moving && !still && sinceOpenMs >= restsMs
     }
 
-    /// How high the message box and the space around it are while you write.
-    public static let box = 115.0
+    /// How long the page over the box keeps its height before a feed takes a lower one on.
+    public static let quietMs = 300
 
-    /// Whether the feed goes to its new end at once and is drawn on the way there, when the box or the keyboard under it
-    /// changes its height from `was` to `low`. That is for one that does not fit under its header, on a `page` this high.
-    /// One that fits is moved by SwiftUI with every frame. A second movement on top threw its messages off the screen.
-    public static func glides(high: Double, page: Double, was: Double, low: Double, keyboard: Double) -> Bool {
-        guard low > was else { return high > page }
-        return high > page - max(low, keyboard > 0 ? keyboard + box : 0)
+    /// How high a feed is at least: as high as the page over the box, so one that fits stands at its end like a long one.
+    /// It takes a higher page on at once and a lower one when that `rests`, and with the keyboard up it is as high as the
+    /// page will be without it. The system moves a feed with the keyboard, but twice if its height changes in that step.
+    public static func least(was: Double, page: Double, keyboard: Double, rests: Bool) -> Double {
+        guard rests else { return max(was, page) }
+        return keyboard > 0 ? max(was, page + keyboard) : page
     }
-
-    /// How long after the last change a movement that SwiftUI began stays its own.
-    public static let followsMs = 600
 
     /// How far rows slide at most. A long answer that comes at once takes the last part of the way, not a whole screen.
     public static let rideMost = 160.0

@@ -106,16 +106,17 @@ and a screen is built from the parts below.
 ## The feed
 
 - `FeedView` turns the core's items into turns (`FeedRows`) and draws them in `FeedScroll`, which stands at the end,
-  stays there while you are there, and lays out a long conversation as you scroll (`FeedLaying`). On the Mac a short
-  conversation is as high as its column too, because macOS draws a line above content that ends below the bar.
+  stays there while you are there, and lays out a long conversation as you scroll (`FeedLaying`). A short conversation is
+  as high as the page over the box: on the Mac because macOS draws a line above content that ends below the bar, on an
+  iPhone and an iPad so that the system takes it along with the keyboard like a long one (`FeedFloor`).
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
   `Answers` for its five seconds of Undo.
 - **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. `Rides` moves the rows up as one page when
   something comes in at the end or the box grows, in place of a scroll that jumps. `Glide` is the round button's way to
-  the end: the page stands there at once, and a picture of where you were and the end pass by together, played by Core
-  Animation, so the way is as smooth from a thousand messages up as from one.
+  the end: the page looks for its end behind a picture of where you were, then the picture and the end pass by together,
+  played by Core Animation, so the way is as smooth from a thousand messages up as from one.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the
