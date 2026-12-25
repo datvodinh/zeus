@@ -55,11 +55,9 @@ func TestAHostOpensItsRecordsWhenItFirstHostsAProject(t *testing.T) {
 		t.Fatalf("the records were made just now: %v", rec)
 	}
 	// Its project side runs on them: the records have the newest schema, the last migration in shared/db.
-	versions := stack.RecordsVersions(t)
-	newest := []string{strconv.FormatInt(versions[len(versions)-1], 10)}
 	tables := b.Strings(`SELECT table_name::text FROM information_schema.tables WHERE table_schema LIKE 'records\_%' AND table_name IN ('projects', 'threads', 'events')`)
-	if rec.Schema == 0 || len(newest) != 1 || strconv.FormatInt(rec.Schema, 10) != newest[0] || len(tables) != 3 {
-		t.Fatalf("the records' schema: %d, the newest is %v, with tables %v", rec.Schema, newest, tables)
+	if newest := stack.RecordsVersion(t); rec.Schema != newest || len(tables) != 3 {
+		t.Fatalf("the records' schema: %d, the newest is %d, with tables %v", rec.Schema, newest, tables)
 	}
 	// The same records after a restart: the day they were made does not change.
 	host.Proc.Stop()

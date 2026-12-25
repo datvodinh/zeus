@@ -41,12 +41,13 @@ func noScratchLeft(t *testing.T, b *stack.Broker) {
 // The project's computer has not updated to the last migration and its standby has: the standby's copy is on the
 // older schema, and when the computer stays away the standby opens it forward and runs the project.
 func TestTheStandbyTakesOverAcrossASchemaChange(t *testing.T) {
-	bin, older := stack.OlderDaemon(t)
+	next, _ := stack.NextDaemonAt(t, "2.0.0", t.TempDir(), "daemon")
+	older := stack.RecordsVersion(t)
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-standby-every=1s", "-standby-after=3s"}})
 	owner, app := b.Owner()
 	app.Subscribe("projects", "fleet")
-	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin})
-	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
+	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1)})
+	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1), Daemon: next})
 	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
 
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
@@ -90,12 +91,13 @@ func TestTheStandbyTakesOverAcrossASchemaChange(t *testing.T) {
 
 // A backup made by a computer on the older schema is restored onto one on the newest: the copy opens forward.
 func TestAnOlderBackupIsRestored(t *testing.T) {
-	bin, older := stack.OlderDaemon(t)
+	next, _ := stack.NextDaemonAt(t, "2.0.0", t.TempDir(), "daemon")
+	older := stack.RecordsVersion(t)
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})
 	owner, app := b.Owner()
 	app.Subscribe("projects", "fleet")
-	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1), Daemon: bin})
-	b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
+	co := b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: strings.Replace(sayHello, "%s", "the coordinator computer", 1)})
+	b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1), Daemon: next})
 	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
 	chat := "chat:" + pr.Id

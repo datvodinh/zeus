@@ -164,7 +164,7 @@ func TestAnUpdateOfTheProjectsComputer(t *testing.T) {
 	name := "daemon-" + runtime.GOOS + "-" + runtime.GOARCH
 	stack.DaemonAt(t, "1.0.0", dl, name)
 	runOut(t, rel, "sign", "-key", key, "-version", "1.0.0", dl)
-	self, older := stack.OlderDaemon(t)
+	self, older := stack.DaemonAt(t, "1.0.0", t.TempDir(), "daemon"), stack.RecordsVersion(t)
 	t.Cleanup(func() { _ = exec.Command("pkill", "-f", filepath.Dir(self)).Run() })
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl, "-release-key", pub}})
 	br, app := b.Owner()
@@ -215,7 +215,8 @@ func TestAnUpdateOfTheProjectsComputer(t *testing.T) {
 	goesOn("1.0.0", older)
 
 	at := t.TempDir()
-	script := fmt.Sprintf("#!/bin/sh\n: >%[1]s/begun\nwhile [ ! -e %[1]s/go ]; do sleep 0.05; done\nexec %[2]s \"$@\"\n", at, stack.DaemonAt(t, "1.1.0", filepath.Dir(self), "next"))
+	next, _ := stack.NextDaemonAt(t, "1.1.0", filepath.Dir(self), "next")
+	script := fmt.Sprintf("#!/bin/sh\n: >%[1]s/begun\nwhile [ ! -e %[1]s/go ]; do sleep 0.05; done\nexec %[2]s \"$@\"\n", at, next)
 	if err := os.WriteFile(filepath.Join(dl, name), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -232,12 +233,11 @@ func TestAnUpdateOfTheProjectsComputer(t *testing.T) {
 	if err := os.Remove(filepath.Join(dl, name)); err != nil { // go build writes over no script
 		t.Fatal(err)
 	}
-	stack.DaemonAt(t, "1.2.0", dl, name)
+	_, newer := stack.NextDaemonAt(t, "1.2.0", dl, name)
 	offer("1.2.0")
-	versions := stack.RecordsVersions(t)
-	goesOn("1.2.0", versions[len(versions)-1])
+	goesOn("1.2.0", newer)
 	if err := host.Proc.Wait(30 * time.Second); err != nil {
 		t.Fatalf("the last version did not exit cleanly: %v", err)
 	}
-	goesOn("1.2.0", versions[len(versions)-1])
+	goesOn("1.2.0", newer)
 }
