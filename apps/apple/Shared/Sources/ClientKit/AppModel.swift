@@ -141,7 +141,7 @@ public final class AppModel {
         for _ in 0..<4 {
             do {
                 return try await auth.state()
-            } catch where Self.isNetwork(error) {
+            } catch let e where Self.isNetwork(e) {
                 try? await Task.sleep(for: .seconds(wait))
                 wait *= 2
             }
