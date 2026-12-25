@@ -46,10 +46,8 @@ type Service struct {
 	since  int64
 	schema int64
 	url    string
-	server *server
-	// opening ends what opens the database, and waits until it has; nil when nothing does.
-	opening func()
-	retryAt time.Time
+	// keeping ends what keeps the database up, and waits until that has closed it; nil when nothing does.
+	keeping func()
 }
 
 // New prepares the records; nothing starts until Ensure.
@@ -63,55 +61,88 @@ func (s *Service) Exists() bool {
 	return err == nil
 }
 
-// Ensure opens the database in the background unless it is open or opening. A failure is tried again after a minute.
+// Ensure has the database opened in the background and kept up until Close, unless it is already.
 func (s *Service) Ensure(ctx context.Context) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.opening != nil || s.state == "ready" || time.Now().Before(s.retryAt) {
+	if s.keeping != nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(ctx)
+	closed, end := context.WithCancel(context.WithoutCancel(ctx))
 	done := make(chan struct{})
-	s.opening, s.state, s.err = func() { cancel(); <-done }, "starting", ""
+	s.keeping, s.state = func() { cancel(); end(); <-done }, "starting"
 	go func() {
 		defer close(done)
-		defer cancel()
-		s.open(ctx)
+		s.keep(ctx, closed)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.keeping, s.state, s.err, s.url = nil, "", "", ""
 	}()
 }
 
-func (s *Service) open(ctx context.Context) {
-	url, srv, err := s.cfg.URL, (*server)(nil), error(nil)
-	if url == "" {
-		srv, err = start(ctx, s.cfg, s.log)
-		if err == nil {
-			url = srv.url
+// keep opens the database, and opens it again when that failed or when a Postgres of the daemon's own has ended: nobody
+// else starts that one. What is open stays open until closed ends, also when ctx, the daemon's life, is over before.
+func (s *Service) keep(ctx, closed context.Context) {
+	for pause := time.Second; ctx.Err() == nil; pause = min(2*pause, time.Minute) {
+		began := time.Now()
+		srv, err := s.open(ctx)
+		if err != nil {
+			s.log.Error("records", "err", err)
+			s.says("failed", err.Error())
+		} else {
+			srv.lasts(closed)
+			if s.cfg.Closed != nil {
+				s.cfg.Closed()
+			}
+			if closed.Err() != nil {
+				srv.stop()
+				return
+			}
+			s.log.Warn("the database has ended, so it is started again")
+			s.says("starting", "")
+		}
+		if time.Since(began) > time.Minute {
+			pause = time.Second
+		}
+		select {
+		case <-time.After(pause):
+		case <-ctx.Done():
 		}
 	}
-	var engine string
-	var since int64
-	if err == nil {
-		engine, since, err = prepare(ctx, url)
+}
+
+// says is how the records are while they are not open.
+func (s *Service) says(state, err string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.state, s.err, s.url = state, err, ""
+}
+
+func (s *Service) open(ctx context.Context) (srv *server, err error) {
+	url := s.cfg.URL
+	if url == "" {
+		if srv, err = start(ctx, s.cfg, s.log); err != nil {
+			return nil, err
+		}
+		url = srv.url
 	}
+	engine, since, err := prepare(ctx, url)
 	var schema int64
 	if err == nil && s.cfg.Opened != nil {
 		schema, err = s.cfg.Opened(ctx, url)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.opening = nil
 	if err != nil {
-		if srv != nil {
-			srv.stop()
-		}
-		s.state, s.err, s.retryAt = "failed", err.Error(), time.Now().Add(time.Minute)
-		s.log.Error("records", "err", err)
-		return
+		srv.stop()
+		return nil, err
 	}
 	// The folder is the mark that this computer keeps records, also when the database is one it was given.
 	_ = os.MkdirAll(s.cfg.Dir, 0o700)
-	s.state, s.engine, s.since, s.schema, s.url, s.server = "ready", engine, since, schema, url, srv
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.state, s.err, s.engine, s.since, s.schema, s.url = "ready", "", engine, since, schema, url
 	s.log.Info("records ready", "engine", engine, "managed", srv != nil)
+	return srv, nil
 }
 
 // prepare connects and writes down when the database was first made.
@@ -162,19 +193,9 @@ func (s *Service) Info() *pb.Records {
 // Close lets go of the database, and stops it if it is the daemon's own. Ensure opens it again.
 func (s *Service) Close() {
 	s.mu.Lock()
-	opening := s.opening
+	keeping := s.keeping
 	s.mu.Unlock()
-	if opening != nil {
-		opening()
-	}
-	if s.cfg.Closed != nil {
-		s.cfg.Closed()
-	}
-	s.mu.Lock()
-	srv := s.server
-	s.server, s.state, s.url, s.retryAt = nil, "", "", time.Time{}
-	s.mu.Unlock()
-	if srv != nil {
-		srv.stop()
+	if keeping != nil {
+		keeping()
 	}
 }

@@ -170,8 +170,13 @@ func (s *Service) elog() *eventlog.Log {
 	return s.events
 }
 
-// Close stops the project side and lets go of the database.
+// Close stops the project side and lets go of the database. A project on its way in or out is given up: it holds a
+// connection from one frame to the next, and closing waits for them all.
 func (s *Service) Close() {
+	s.moveMu.Lock()
+	defer s.moveMu.Unlock()
+	s.moveDrop()
+	s.outDrop()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.side == nil {

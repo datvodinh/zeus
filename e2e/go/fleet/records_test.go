@@ -105,8 +105,8 @@ func stopPostgres(state string) {
 }
 
 // With no database given, the daemon runs its own Postgres in its state folder: the pinned build, this computer
-// only, with a password nothing else has. It stops with the daemon, comes back with the same records, and a
-// daemon that died takes over the one it left running.
+// only, with a password nothing else has. It stops with the daemon, comes back with the same records, a daemon that
+// died takes over the one it left running, and one that ends while the daemon runs is started again.
 func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("Postgres does not run as root")
@@ -164,4 +164,19 @@ func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 	if now := postmaster(host.State); now == 0 || now == left {
 		t.Fatalf("the next daemon should run its own Postgres: was %d, now %d", left, now)
 	}
+
+	// Its Postgres is killed and the daemon lives on.
+	answers := func() bool {
+		_, err := app.Try(&pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{Project: pr.Id}})
+		return err == nil
+	}
+	stack.Eventually(t, time.Minute, "the project answers", answers)
+	left = postmaster(host.State)
+	if p, err := os.FindProcess(left); err != nil || p.Kill() != nil {
+		t.Fatalf("its Postgres %d could not be killed (%v)", left, err)
+	}
+	stack.Eventually(t, time.Minute, "the project answers again", func() bool {
+		now := postmaster(host.State)
+		return now != 0 && now != left && answers()
+	})
 }

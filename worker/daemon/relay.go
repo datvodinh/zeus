@@ -154,6 +154,9 @@ func (d *Daemon) relayedRequest(ctx context.Context, claims relaytoken.Claims, c
 	}
 	res, err := d.host.Request(ctx, who.Identity{UserID: claims.User, Name: call.UserName, SteppedUp: claims.Stepped}, req)
 	if err != nil {
+		if _, refused := errors.AsType[*wire.Error](err); !refused {
+			err = wire.Errf("internal", "%s", err)
+		}
 		return nil, err
 	}
 	body, err := proto.Marshal(res)
