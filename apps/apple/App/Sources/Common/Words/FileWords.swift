@@ -11,7 +11,7 @@ extension Protocol_V1_FileEntry: @retroactive Filed {
     var icon: String { path == ".trash" ? "trash" : isDir ? "folder" : FileKind.icon(path, mime: mime) }
     var made: String { isDir ? FileWords.count(Int(childCount)) : madeBy }
     var madeBy: String { conflictOf.isEmpty ? FileWords.who(by) : FileWords.line(["Conflict copy", FileWords.who(by)]) }
-    var isFixed: Bool { readOnly || path == "README.md" || path == "memory" || path.hasPrefix("memory/") }
+    public var isFixed: Bool { readOnly || path == "README.md" || path == "memory" || path.hasPrefix("memory/") }
 }
 
 enum FileWords {

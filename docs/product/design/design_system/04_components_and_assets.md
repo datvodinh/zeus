@@ -190,8 +190,8 @@ fit and then "+3". On a phone a thin line leads from its mark to them.
   when. There is no picture of what is inside, anywhere in the app: you see that when you open it.
 - The icon is a line drawing in `text-2` with no tile behind it: a folder, a sheet of paper, a table, a picture, a
   chart, code, and so on (`FileKind` in `AppRules`, `components/files/kind.ts`).
-- A project's Files opens on its folders, then its artifacts, then the files that are in no folder. A folder is a page
-  of the same rows.
+- A project's Files starts with Recent, the four newest files wherever they are, then its folders, its artifacts and the
+  files that are in no folder. A folder is a page of the same rows.
 - A comment on an artifact sits on the part it is about. On a phone it opens a sheet, on the desk a popover at the part.
 
 ## Git

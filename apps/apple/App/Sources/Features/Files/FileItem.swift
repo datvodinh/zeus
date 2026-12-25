@@ -15,7 +15,7 @@ struct FileItem: View {
     var fresh = false
     var id: String?
 
-    private var from: String { "file:\(project)/\(e.path)" }
+    private var from: String { "\(id ?? kind):\(project)/\(e.path)" }
 
     var body: some View {
         FileRow(

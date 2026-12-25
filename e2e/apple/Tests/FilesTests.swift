@@ -1,8 +1,8 @@
 import XCTest
 
-/// iPhone: the files of a project kept in git. Files opens on the folders; a later write wins with no conflict copy; a
-/// delete waits for Undo and is then for good, with no Recently Deleted; search finds a line; asking about a file sends
-/// it, and the message box's plus adds one, or your latest photos, or a schedule.
+/// iPhone: the files of a project kept in git. Files opens on the newest files and the folders; a later write wins with
+/// no conflict copy; a delete waits for Undo and is then for good, with no Recently Deleted; search finds a line; asking
+/// about a file sends it, and the message box's plus adds one, or your latest photos, or a schedule.
 final class FilesTests: AppCase {
     func testTheFilesTheirFoldersAndADelete() async throws {
         try XCTSkipIf(wide)
@@ -12,6 +12,7 @@ final class FilesTests: AppCase {
         openOverview("files")
         see(el("files-root"), 30)
         XCTAssertFalse(el("files-deleted").exists, "a project kept in git has no Recently Deleted")
+        XCTAssertTrue(all("file-recent").firstMatch.label.contains("stripe-dashboard.png"), "the newest file stands on top")
         openFolder("Uploads")
         let day = all("file-folder").matching(NSPredicate(format: "label MATCHES %@", #"\d{4}-\d\d-\d\d.*"#)).firstMatch
         if see(day) { day.tap() }

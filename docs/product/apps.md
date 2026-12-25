@@ -466,11 +466,13 @@ keeps it until it is done; the page takes it back. A new one needs a name, what 
 
 ## Files
 
-`features/files`, `Features/Files`. The tab in the Overview is the project's folder: its folders first, then the
-[artifacts](#artifacts), five at first, then the files that are in no folder, the pull requests and the links the threads
-reported, and what was deleted. Over eight things it starts with a search of its own. Each is a row with an icon for its
+`features/files`, `Features/Files`. The tab in the Overview is the project's folder. It starts with Recent, the four
+newest files of the whole project, then come its folders, the [artifacts](#artifacts), five at first, the files that are
+in no folder, the pull requests and the links the threads reported, and what was deleted (`FileOrder` in `AppRules`,
+`components/files/order.ts`). Over eight things it has a search of its own on top. Each is a row with an icon for its
 kind, its name, who made it and when (`FileKind` in `AppRules`, `components/files/kind.ts`); no list shows what is in a
 file. A folder opens as a page of the same rows (`FolderList`), and one that has just come in is lit for two seconds.
+Project Files in the message box's plus has the same groups.
 
 - **A file's page** draws Markdown, code, text, PDF and pictures. Its title renames it and lists its versions; the "…"
   menu has Versions, Rename, Move, Download and Delete. On a phone a box at the foot asks about it, on the desk the

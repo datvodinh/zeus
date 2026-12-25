@@ -4,6 +4,7 @@ import Testing
 private struct Entry: Filed {
     let path: String
     var isDir = false
+    var isFixed = false
     var modifiedMs: Int64 = 0
     var conflictOf = ""
     var name: String { path.split(separator: "/").last.map(String.init) ?? path }
@@ -13,6 +14,15 @@ private struct Entry: Filed {
     @Test func theTopFoldersStandInTheirOwnOrderAndTheTrashApart() {
         let list = ["memory", "zebra", "uploads", ".trash", "Apps", "outputs"].map { Entry(path: $0, isDir: true) }
         #expect(FileOrder.folders(list).map(\.path) == ["outputs", "uploads", "Apps", "zebra", "memory"])
+    }
+
+    @Test func theFourNewestFilesStandOnTopWithoutFoldersOrWhatYouCannotChange() {
+        let list = [
+            Entry(path: "outputs/a.md", modifiedMs: 3), Entry(path: "memory/rules.md", isFixed: true, modifiedMs: 9), Entry(path: "b.md", modifiedMs: 7),
+            Entry(path: "outputs", isDir: true, modifiedMs: 8), Entry(path: "uploads/c.png", modifiedMs: 5), Entry(path: "d.md", modifiedMs: 1),
+            Entry(path: "e.md", modifiedMs: 2)
+        ]
+        #expect(FileOrder.recent(list).map(\.path) == ["b.md", "uploads/c.png", "outputs/a.md", "e.md"])
     }
 
     @Test func filesAtTheTopGoByName() {

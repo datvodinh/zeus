@@ -21,6 +21,8 @@ struct FolderList: View {
     ]
 
     private var query: FileQuery { FileQuery(project: project, prefix: folder) }
+    private var newest: FileQuery? { folder.isEmpty ? .newest(project) : nil }
+    private var newer: [Protocol_V1_FileEntry]? { newest.map { FilesStore.shared.list($0) } ?? [] }
 
     var body: some View {
         let list = FilesStore.shared.list(query)
@@ -33,7 +35,7 @@ struct FolderList: View {
                 }
                 .region("files-failed")
             } else {
-                Loading(ready: list != nil || !why.isEmpty) {
+                Loading(ready: FilesStore.shared.answered(query, newest)) {
                     shown(list ?? [], artifacts)
                 } skeleton: {
                     ThreadBones(marked: true)
@@ -41,8 +43,8 @@ struct FolderList: View {
             }
         }
         .screen()
-        .loads(query)
-        .onChange(of: list.map(Self.marks), initial: true) { _, now in light(now) }
+        .loads(query, and: newest)
+        .onChange(of: list.flatMap { a in newer.map { Self.marks(a + $0) } }, initial: true) { _, now in light(now) }
         .task(id: fresh) {
             guard !fresh.isEmpty else { return }
             try? await Task.sleep(for: .seconds(2))
@@ -57,13 +59,20 @@ struct FolderList: View {
             Nothing("Nothing in this folder", item: "books", size: 128).region("files-empty")
         } else {
             Listed { if folder == "memory" { memory(list) } else { rows(FileOrder.inside(list)) } }
-                .refreshable { await FilesStore.shared.load(query, client) }
+                .refreshable { await again() }
                 .region("files-folder")
         }
     }
 
-    private func rows(_ list: [Protocol_V1_FileEntry]) -> some View {
-        ForEach(list, id: \.path) { FileItem(project: project, e: $0, fresh: fresh.contains(Self.mark($0))) }
+    @ViewBuilder private func group(_ head: String, _ list: [Protocol_V1_FileEntry], first: Bool = false, id: String? = nil) -> some View {
+        if !list.isEmpty {
+            ListHead(head, first: first)
+            rows(list, id: id)
+        }
+    }
+
+    private func rows(_ list: [Protocol_V1_FileEntry], id: String? = nil) -> some View {
+        ForEach(list, id: \.path) { FileItem(project: project, e: $0, fresh: fresh.contains(Self.mark($0)), id: id) }
     }
 
     @ViewBuilder private func memory(_ list: [Protocol_V1_FileEntry]) -> some View {
@@ -92,23 +101,25 @@ struct FolderList: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
-            .refreshable { await FilesStore.shared.load(query, client) }
+            .refreshable { await again() }
             .region("files-root")
         }
     }
 
     @ViewBuilder private func whole(_ list: [Protocol_V1_FileEntry], _ artifacts: [ArtifactVm]) -> some View {
-        let files = FileOrder.files(list)
+        let recent = FileOrder.recent(newer ?? [])
         let few = !all && artifacts.count > Self.shown + 1
-        rows(FileOrder.folders(list))
+        group("Recent", recent, first: true, id: "file-recent")
+        group("Folders", FileOrder.folders(list), first: recent.isEmpty)
         if !artifacts.isEmpty { ListHead("Artifacts") }
         ForEach(few ? Array(artifacts.prefix(Self.shown)) : artifacts, id: \.name) { ArtifactItem(a: $0) }
         if few { More(artifacts.count - Self.shown) { all = true }.accessibilityIdentifier("files-more-artifacts") }
-        if !files.isEmpty { ListHead("Files") }
-        rows(files)
+        group("Files", FileOrder.files(list))
         Results(project: project)
         if let trash = list.first(where: { $0.path == ".trash" }) { FileItem(project: project, e: trash).padding(.top, 18) }
     }
+
+    private func again() async { await FilesStore.shared.load(query, and: newest, client) }
 
     private static func mark(_ e: Protocol_V1_FileEntry) -> String { "\(e.path)@\(e.version)" }
     private static func marks(_ list: [Protocol_V1_FileEntry]) -> Set<String> { Set(list.filter { !$0.isDir }.map(mark)) }
