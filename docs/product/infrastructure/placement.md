@@ -166,7 +166,8 @@ it was making. A folder an older daemon left by half is known by the lock git it
 finished. What a stopped git left in the checkout itself goes once it is a minute old (`gitclone.Unlock`): its locks on
 branches and settings, and a worktree that it had only begun, with which every later fetch there fails. Threads that start
 together share the checkout, with their agents, and git gives up at once when another git changes the same file in it or
-makes a worktree of it: the daemon's own try again for a second or two (`gitclone.Patient`).
+makes a worktree of it, on Windows also when it only reads such a file: the daemon's own try again for a second or two
+(`gitclone.Run`).
 
 Beside that work branch, a thread's work reaches origin only through the agent's own `git push`, which the broker's
 gate takes only to the thread's own branch `thread/<id>` ([secrets.md](secrets.md#the-push-gate)), and the pull

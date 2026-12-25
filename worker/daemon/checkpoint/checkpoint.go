@@ -8,8 +8,6 @@ package checkpoint
 
 import (
 	"archive/tar"
-	"bytes"
-	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -59,29 +57,18 @@ func BaseFile(dir string) string { return dir + ".base" }
 func git(dir string, env []string, args ...string) (string, error) {
 	return run(args[0], func() *exec.Cmd {
 		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
-		cmd.Env = append(append(os.Environ(), gitclone.Plain), env...)
+		cmd.Env = append(os.Environ(), env...)
 		return cmd
 	})
 }
 
 // run gives what a git command prints. what names it in an error.
 func run(what string, command func() *exec.Cmd) (string, error) {
-	var out, errb bytes.Buffer
-	err := gitclone.Patient(func() error {
-		out.Reset()
-		errb.Reset()
-		cmd := command()
-		cmd.Stdout, cmd.Stderr = &out, &errb
-		err := cmd.Run()
-		if err == nil {
-			return nil
-		}
-		return fmt.Errorf("git %s: %s", what, cmp.Or(strings.TrimSpace(errb.String()+" "+out.String()), err.Error()))
-	})
+	out, err := gitclone.Run(command)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("git %s: %w", what, err)
 	}
-	return strings.TrimSpace(out.String()), nil
+	return out, nil
 }
 
 var who = []string{"GIT_AUTHOR_NAME=checkpoint", "GIT_AUTHOR_EMAIL=checkpoint@localhost", "GIT_COMMITTER_NAME=checkpoint", "GIT_COMMITTER_EMAIL=checkpoint@localhost"}

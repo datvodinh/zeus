@@ -3,6 +3,7 @@ package workplace
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os/exec"
 	"path/filepath"
@@ -26,6 +27,7 @@ func TestThreadsThatStartTogetherAllStartFromTheirBaseBranch(t *testing.T) {
 	b := remoteAt(origin)
 	b.HTTP = http.NotFoundHandler()
 	places := newPlaces(t, b, Config{Repos: fixed(map[string]string{"acme/named": checkout})})
+	places.log = slog.New(slog.NewTextHandler(t.Output(), nil))
 	threads := 0
 	var others sync.WaitGroup
 	ctx, enough := context.WithCancel(t.Context())
@@ -70,5 +72,9 @@ func startOf(t *testing.T, p *Place) string {
 	if err := p.FromBase(t.Context(), d); err != nil {
 		return err.Error()
 	}
-	return git(t, p.Cwd(), "rev-parse", "HEAD")
+	at, err := p.git("rev-parse", "HEAD")
+	if err != nil {
+		return err.Error()
+	}
+	return at
 }

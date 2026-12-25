@@ -158,7 +158,6 @@ func (m *Making) git(args ...string) (string, error) {
 // starts no housekeeping that would go on by itself.
 func (m *Making) Command(ctx context.Context, in string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", in, "-c", "gc.auto=0", "-c", "maintenance.auto=false"}, args...)...)
-	cmd.Env = append(os.Environ(), gitclone.Plain)
 	inherit(cmd, m.mark)
 	return cmd
 }

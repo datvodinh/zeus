@@ -2,7 +2,6 @@ package workplace
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -125,7 +124,10 @@ func (p *Place) source(ctx context.Context) (string, string, error) {
 		p.d.log.Warn("the thread's repository was not fetched; it starts from the clone this computer has", "run", p.id, "repo", repo, "err", err)
 	}
 	has := func(ref string) bool {
-		return exec.Command("git", "-C", dir, "rev-parse", "-q", "--verify", "refs/remotes/"+ref).Run() == nil
+		_, err := gitclone.Run(func() *exec.Cmd {
+			return exec.Command("git", "-C", dir, "rev-parse", "-q", "--verify", "refs/remotes/"+ref)
+		})
+		return err == nil
 	}
 	if base := "origin/" + p.a.GetBaseBranch(); fetched && p.a.GetBaseBranch() != "" && has(base) {
 		p.based = true
@@ -159,26 +161,29 @@ func (p *Place) FromBase(ctx context.Context, d *doors.Doors) error {
 			return err
 		}
 	}
-	head, err := exec.Command("git", "-C", p.cwd, "rev-parse", "HEAD").Output()
+	head, err := p.git("rev-parse", "HEAD")
 	if err != nil {
 		return fmt.Errorf("the thread's folder has no commit to start from: %w", err)
 	}
-	return p.making.Done(string(head), "")
+	return p.making.Done(head, "")
+}
+
+// git gives what a git in the agent's folder prints.
+func (p *Place) git(args ...string) (string, error) {
+	return gitclone.Run(func() *exec.Cmd { return exec.Command("git", append([]string{"-C", p.cwd}, args...)...) })
 }
 
 func (p *Place) moveToBase(ctx context.Context, branch string, d *doors.Doors) error {
 	ctx, cancel := context.WithTimeout(ctx, baseTimeout)
 	defer cancel()
-	env := append(baseEnv(os.Environ(), d.Env(), d.Proxy()), gitclone.Plain)
+	env := baseEnv(os.Environ(), d.Env(), d.Proxy())
 	git := func(args ...string) error {
-		return gitclone.Patient(func() error {
+		_, err := gitclone.Run(func() *exec.Cmd {
 			cmd := p.making.Command(ctx, p.cwd, args...)
 			cmd.Env = env
-			if out, err := cmd.CombinedOutput(); err != nil {
-				return errors.New(strings.TrimSpace(string(out)))
-			}
-			return nil
+			return cmd
 		})
+		return err
 	}
 	if err := git("fetch", "-q", "origin", branch); err != nil {
 		p.d.log.Info("base branch not fetched; the thread starts from the checkout", "run", p.id, "branch", branch, "why", err)
