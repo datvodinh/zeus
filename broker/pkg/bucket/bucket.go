@@ -38,7 +38,9 @@ type Service struct {
 	cfg       Config
 	workspace string
 	iam       *IAM
-	log       *slog.Logger
+	// dropped are the removed workers whose users are gone.
+	dropped map[string]bool
+	log     *slog.Logger
 	// store writes with the broker's own keys; holds says which computer holds a project (Writer).
 	store *assets.Store
 	holds func(ctx context.Context, host, project string) bool
@@ -47,7 +49,7 @@ type Service struct {
 
 // New is the service for one workspace; with no bucket it gives no keys.
 func New(cfg Config, workspace string, log *slog.Logger) *Service {
-	s := &Service{cfg: cfg, workspace: workspace, log: log}
+	s := &Service{cfg: cfg, workspace: workspace, dropped: map[string]bool{}, log: log}
 	if cfg.Endpoint != "" && cfg.WorkerKey.AccessKey == "" {
 		ep := cfg.IAM
 		if ep == "" {
@@ -74,6 +76,7 @@ func (s *Service) Access(ctx context.Context, machine string) (*pb.BucketAccess,
 	if key.AccessKey == "" {
 		iamMu.Lock()
 		defer iamMu.Unlock()
+		delete(s.dropped, machine) // it may be removed at this moment
 		if err := s.iam.Revoke(ctx, user(machine)); err != nil {
 			return nil, unavailable(err)
 		}
@@ -112,15 +115,23 @@ func (s *Service) Refresh(ctx context.Context, machines []string) {
 	}
 }
 
-// Revoke deletes a removed worker's user and its keys. A shared key is the owner's to rotate.
-func (s *Service) Revoke(ctx context.Context, machine string) {
+// Drop deletes the users of removed workers with their keys. One that the S3 server did not delete is tried again the next
+// time. A shared key is the owner's to rotate.
+func (s *Service) Drop(ctx context.Context, removed []string) {
 	if s.iam == nil {
 		return
 	}
 	iamMu.Lock()
 	defer iamMu.Unlock()
-	if err := s.iam.Revoke(ctx, user(machine)); err != nil {
-		s.log.Warn("a removed worker's bucket keys are not deleted", "machine", machine, "err", err)
+	for _, m := range removed {
+		if s.dropped[m] {
+			continue
+		}
+		if err := s.iam.Revoke(ctx, user(m)); err != nil {
+			s.log.Warn("a removed worker's bucket keys are not deleted yet", "machine", m, "err", err)
+			continue
+		}
+		s.dropped[m] = true
 	}
 }
 

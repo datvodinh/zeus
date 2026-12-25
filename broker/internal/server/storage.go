@@ -3,7 +3,9 @@ package server
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"example.com/app/broker/internal/metrics"
@@ -58,6 +60,15 @@ func (s *Server) scopeWorkerKeys(ctx context.Context) {
 		ids = append(ids, m.ID)
 	}
 	s.bucket.Refresh(ctx, ids)
+}
+
+// dropKeys deletes the keys that removed computers have to the bucket.
+func (s *Server) dropKeys(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	if removed, err := s.homes.RemovedComputers(ctx); err == nil {
+		s.bucket.Drop(ctx, slices.Sorted(maps.Keys(removed)))
+	}
 }
 
 // openBlobs opens a workspace's blob store: in its data folder, or in the broker's bucket under the workspace's

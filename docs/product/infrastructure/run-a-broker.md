@@ -223,7 +223,8 @@ that holds the project ([gaps.md](../../engineering/gaps.md#git-as-the-source-of
   whose policy reads `<workspace>/assets/` and writes only its own staging folder, `<workspace>/staging/<machine>/`.
   The broker sets every worker's policy again when it starts, so keys made before take the same scope. The worker
   asks for its keys over its socket (`bucket.access_get`), keeps them 0600 in its state folder and asks again when
-  its mount keeps failing; each ask ends the keys before. Removing the worker deletes its user. A server with no IAM
+  its mount keeps failing; each ask ends the keys before. Removing the worker deletes its user; when the S3 server does
+  not do it, the broker asks it again each hour and when it starts. A server with no IAM
   API (R2) takes one key for every worker instead: `BROKER_S3_WORKER_ACCESS_KEY` and `BROKER_S3_WORKER_SECRET_KEY`,
   which removing a worker does not end and which write whatever you let them, so with it only the read-only mount
   keeps a worker from writing the assets ([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)).

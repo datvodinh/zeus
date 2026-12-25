@@ -204,12 +204,12 @@ func (s *timed) check() {
 	if now := len(last) - len(s.due); now < s.sure || now > s.asked {
 		s.fail("%d times were to run now, and %d were accepted, but %d were recorded", s.asked, s.sure, now)
 	}
-	chat, shown := map[string]int{}, map[string]*pb.ScheduleRun{}
-	for _, ev := range eventlog.Fold(s.w.events(eventlog.ChatStream("p1"))) {
-		chat[ev.Id]++
-	}
-	for _, ev := range s.w.events(eventlog.SchedulesStream("p1")) {
-		shown[strings.TrimPrefix(ev.Id, "run:")] = ev.GetScheduleEvent().GetRun()
+	item := func(stream, id string) *pb.StreamEvent {
+		ev, err := s.w.log.Item(s.w.ctx, stream, id)
+		if err != nil {
+			s.rt.Fatal(err)
+		}
+		return ev
 	}
 	threads := map[string]bool{}
 	for _, r := range runs {
@@ -218,10 +218,10 @@ func (s *timed) check() {
 			s.fail("%v has not a thread of its own", r)
 		}
 		threads[r.thread] = r.thread != ""
-		if told := chat["sched:"+r.id]; (told == 1) != (ran && final) {
-			s.fail("the chat is told %d times how %v came out, the last attempt: %v", told, r, final)
+		if told := item(eventlog.ChatStream("p1"), "sched:"+r.id) != nil; told != (ran && final) {
+			s.fail("the chat is told how %v came out: %v, and it is the last attempt: %v", r, told, final)
 		}
-		if is := shown[r.id]; is.GetState() != r.state || is.GetThread() != r.thread {
+		if is := item(eventlog.SchedulesStream("p1"), "run:"+r.id).GetScheduleEvent().GetRun(); is.GetState() != r.state || is.GetThread() != r.thread {
 			s.fail("the apps are shown %v, and it is %v", is, r)
 		}
 	}
