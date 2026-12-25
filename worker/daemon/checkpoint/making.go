@@ -123,16 +123,35 @@ func stands(f *os.File) bool {
 
 // add puts a new worktree in place of what is at the folder.
 func (m *Making) add(thread, branch, start string) error {
-	Discard(m.dir, m.src, thread)
+	m.clear(thread)
 	args := []string{"worktree", "add", "-B", branch, m.dir}
 	if start != "" {
 		args = append(args, start)
 	}
-	_, err := run("worktree", func() *exec.Cmd { return m.Command(context.Background(), m.src, args...) })
+	_, err := m.git(args...)
 	if err != nil {
 		m.Leave()
 	}
 	return err
+}
+
+// clear removes what is at the folder, whole or not, and what git keeps of it. Git itself neither removes nor adds a
+// worktree that it was stopped in the middle of adding, and one file of it left empty stops every git in the repository.
+func (m *Making) clear(thread string) {
+	if common, err := m.git("rev-parse", "--git-common-dir"); err == nil {
+		if !filepath.IsAbs(common) {
+			common = filepath.Join(m.src, common)
+		}
+		gitclone.Unlock(common)
+		_ = os.Remove(filepath.Join(common, "refs", "heads", "thread", thread+".lock"))
+		_ = os.RemoveAll(filepath.Join(common, "worktrees", filepath.Base(m.dir)))
+	}
+	Discard(m.dir)
+	_, _ = m.git("worktree", "prune")
+}
+
+func (m *Making) git(args ...string) (string, error) {
+	return run(args[0], func() *exec.Cmd { return m.Command(context.Background(), m.src, args...) })
 }
 
 // Command is a git at work on the folder. The folder waits for it, also when this daemon ends before it does, so it
@@ -166,26 +185,11 @@ func (m *Making) Leave() {
 	}
 }
 
-// Discard removes a thread's folder, whole or not, and what is kept beside it. Git locks a worktree and its branch while
-// it adds it, and neither removes nor adds one that was left locked.
-func Discard(dir, src, thread string) {
+// Discard removes a thread's folder and what is kept beside it.
+func Discard(dir string) {
 	_ = os.Remove(BaseFile(dir))
 	_ = os.Remove(fromFile(dir))
-	if src != "" {
-		if common, err := git(src, nil, "rev-parse", "--git-common-dir"); err == nil {
-			if !filepath.IsAbs(common) {
-				common = filepath.Join(src, common)
-			}
-			gitclone.Unlock(common)
-			_ = os.Remove(filepath.Join(common, "refs", "heads", "thread", thread+".lock"))
-		}
-		_, _ = git(src, nil, "worktree", "unlock", dir)
-		_, _ = git(src, nil, "worktree", "remove", "--force", dir)
-	}
 	_ = os.RemoveAll(dir)
-	if src != "" {
-		_, _ = git(src, nil, "worktree", "prune")
-	}
 }
 
 // Fresh makes dir a worktree on the thread's branch after a restore failed. It starts from start, or if that is empty from
