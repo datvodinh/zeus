@@ -49,14 +49,17 @@ Windows computer), and Linux needs none beyond the signed release.
 
 The broker notices a new `release.json` within 30 s and offers it to every connected daemon on another version. Each
 daemon checks the signature against the key it pinned at install, takes only newer versions, verifies the binary's
-SHA-256, waits until nothing runs that would end with it (only a run [without a journal](placement.md#runs-without-a-journal)
-does), swaps (keeping `daemon.old`), and rolls back if the new binary does not connect within 45 seconds. That is less than the minute after
+SHA-256, swaps (keeping `daemon.old`), and rolls back if the new binary does not connect within 45 seconds. That is less than the minute after
 which the threads of a computer that is away go on somewhere else, so they are still its own when the last version is back.
 A new version that cannot open what the last one kept of its agents ends by itself and says no hello.
+The [records](workers.md#records) of the projects on a computer it opens only once it has connected: that brings them up to
+date, and before that the last version may need them as it knows them. The last version closes them before the swap, and has
+them open again when it is back.
 
 Agents, their desktops, coordinators and scheduled scripts work on meanwhile: they are not the daemon's children, and the
 new version goes on with them ([workers.md](workers.md#agents-that-outlive-the-daemon)). A keeper runs on from the version that
-started it, until its run is over.
+started it, until its run is over. In versions before 1.30 the agents end with their daemon, so it waits with an update until
+none is left; it is given no new ones meanwhile ([placement.md](placement.md#what-is-from-before-the-journals)).
 
 Windows uses the same scheme; a real Windows worker is not yet verified. It does not remove the file of a program that still
 runs: one that is in the way gets a name of its own (`daemon.exe.old.<number>`), and a later update removes it.
@@ -70,7 +73,7 @@ sequenceDiagram
   Note over B: notices a new release.json within 30 s
   B->>D: DaemonUpdate with the signed manifest
   D->>D: checks the signature against the pinned key, a newer version, each SHA-256
-  D->>D: waits until no work runs that would end with it, swaps, keeps daemon.old
+  D->>D: swaps, keeps daemon.old
   alt the new binary connects within 45 seconds
     D->>B: hello from the new version
   else it does not

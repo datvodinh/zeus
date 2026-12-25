@@ -87,7 +87,7 @@ memory is a project's.
   message and not a `report_output` file.
 - **The coordinator integrates.** Threads open pull requests against the project's integration branch, and the
   coordinator decides whether each is merged there, by itself. It has no git of its own
-  ([durable-core](../durable-core/README.md) D5), so a conflict goes back to the thread that opened the pull request.
+  ([durable-core](../finished/durable-core/README.md) D5), so a conflict goes back to the thread that opened the pull request.
 - **The default branch is yours.** Only you merge into it, from an app, as today. "Answers only from you"
   ([infrastructure/security.md](../../product/infrastructure/security.md#principles)) and the short list that always asks are unchanged.
 

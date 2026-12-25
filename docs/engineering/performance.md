@@ -18,7 +18,7 @@ and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
 | Test | What it times |
 | --- | --- |
 | `TestSpeedOpenLongThread` | A new device opening a long thread: `subscribe` from seq 0 until the answer, over a seeded thread (default 20,064 events: streamed thoughts and answers, tool calls with output). `open_thread.fold_print` is a fingerprint of the folded result; a change to replay must leave it the same |
-| `TestSpeedIngest` | The broker taking in live output on the coordinator socket: one event per call (a streaming reply) and 200 per call (a burst) |
+| `TestSpeedIngest` | The project taking in an agent's live output as its computer sends it: one line of its journal per call (a streaming reply) and 200 per call (a burst) |
 | `TestSpeedChatSend` | Your message: `chat.send` until it is back on the chat stream |
 | `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the text streaming back. Of its ten messages only the first starts the host's program |
 | `TestSpeedStartThread` | Your message until the thread exists, and until its agent's first words on a paired machine |
@@ -149,8 +149,8 @@ frame to pulse the dot at its end (`StreamingText`), and the activity line anima
 
 Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,
 the lines that come back. On the way to the first words that is a few disk flushes more than before, and none of it grows
-with the thread. Both cores of 1.30.0 on the same server (`AGENT_CORE`), medians while the disk had little else to do (a
-chat message took 3 ms):
+with the thread. The two cores of 1.30.0 on the same server, before the old one was deleted, as medians while the disk had
+little else to do (a chat message took 3 ms):
 
 | Path | Old core | Durable core |
 | --- | --- | --- |
@@ -166,5 +166,3 @@ What it saves is not in this table, because the harness of these tests starts at
 started again for each message, and a thread's agent begins before its folder is there: behind a slow line after 3.2 s, and
 not after 23.4 s (`TestAThreadStartsAtOnce`).
 
-`TestSpeedIngest` does not run since the project's own computer takes a coordinator's wakes: the test plays the
-coordinator itself, and waits for a wake that never comes. It goes with the old core.

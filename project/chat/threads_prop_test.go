@@ -19,7 +19,7 @@ import (
 func TestACoordinatorKnowsOnlyItsOwnThreads(t *testing.T) {
 	ctx := context.Background()
 	w := offices(t)
-	durably(t, w, "p1")
+	hosted(t, w, "p1")
 	w.Project(t, "p2", "Theirs")
 	theirs := thread(t, w, "p2", "Theirs")
 	o := opened(w, "m1", t.Fatalf)

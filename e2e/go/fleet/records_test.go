@@ -95,6 +95,15 @@ func postmaster(state string) int {
 	return pid
 }
 
+// stopPostgres ends the Postgres that a daemon left in its state folder.
+func stopPostgres(state string) {
+	if pid := postmaster(state); pid != 0 {
+		if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.SIGQUIT) != nil {
+			_ = p.Kill()
+		}
+	}
+}
+
 // With no database given, the daemon runs its own Postgres in its state folder: the pinned build, this computer
 // only, with a password nothing else has. It stops with the daemon, comes back with the same records, and a
 // daemon that died takes over the one it left running.
@@ -106,13 +115,7 @@ func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 	_, app := b.Owner()
 	app.Subscribe("fleet")
 	host := b.Pair(app, stack.MachineOpts{Name: "host", Role: "code", OwnRecords: true})
-	t.Cleanup(func() {
-		if pid := postmaster(host.State); pid != 0 {
-			if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.SIGQUIT) != nil {
-				_ = p.Kill()
-			}
-		}
-	})
+	t.Cleanup(func() { stopPostgres(host.State) })
 	id := machineNamed(t, app, "host")
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", CoordinatorMachine: id}}).GetProject().GetProject()
 	rec := records(t, app, pr.Id)

@@ -30,15 +30,12 @@ import (
 	"example.com/app/worker/daemon/link"
 )
 
-// Updater takes a signed release the broker offers, swaps it in once nothing would end with this daemon, and rolls back
-// if the new version does not connect.
+// Updater takes a signed release the broker offers, swaps it in, and rolls back if the new version does not connect.
 type Updater struct {
 	dir, self   string
 	healthAfter time.Duration
 	log         *slog.Logger
 	link        *link.Link
-	// held is how much would end with this daemon: an update waits until that is nothing.
-	held func() int
 	// UnderService: a service manager runs this daemon and starts the binary again when it exits.
 	UnderService bool
 
@@ -48,9 +45,9 @@ type Updater struct {
 	ready    chan Release
 }
 
-// New makes an updater for the daemon binary at self, with its state in dir. held counts what would end with this daemon.
-func New(dir, self string, healthAfter time.Duration, log *slog.Logger, l *link.Link, held func() int) *Updater {
-	return &Updater{dir: dir, self: self, healthAfter: healthAfter, log: log, link: l, held: held, ready: make(chan Release, 1)}
+// New makes an updater for the daemon binary at self, with its state in dir.
+func New(dir, self string, healthAfter time.Duration, log *slog.Logger, l *link.Link) *Updater {
+	return &Updater{dir: dir, self: self, healthAfter: healthAfter, log: log, link: l, ready: make(chan Release, 1)}
 }
 
 // Ready delivers a downloaded, checked release to try.
@@ -150,7 +147,7 @@ func refuse(dir, version string) {
 }
 
 // Offer checks an offered release: signed by the pinned key, newer than this daemon, not one that failed here
-// before, with a binary for this machine. It downloads and checks that binary, then hands it to Run once nothing is held.
+// before, with a binary for this machine. It downloads and checks that binary, then hands it to Run.
 func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
 	key := ReleaseKey(d.dir)
 	if key == nil {
@@ -201,17 +198,6 @@ func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
 		d.updating = false
 		d.mu.Unlock()
 		return
-	}
-	for d.held() > 0 {
-		select {
-		case <-time.After(5 * time.Second):
-		case <-ctx.Done():
-			_ = os.Remove(path)
-			d.mu.Lock()
-			d.updating = false
-			d.mu.Unlock()
-			return
-		}
 	}
 	d.log.Info("update ready", "from", common.Version, "to", rel.Version)
 	select {

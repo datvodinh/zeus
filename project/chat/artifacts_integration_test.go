@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
-	"time"
 
 	"example.com/app/project/artifacts"
 	"example.com/app/shared/computers"
@@ -39,7 +38,7 @@ func TestPostMessageShowsAnArtifactAThreadPublishedAtItsLiveVersion(t *testing.T
 		}
 	}
 
-	if _, err := s.coordTool(ctx, nil, call("post_message", `{"text":"The plan is up","artifacts":["q4-plan"]}`)); err != nil {
+	if _, err := use(s, "post_message", `{"text":"The plan is up","artifacts":["q4-plan"]}`); err != nil {
 		t.Fatal(err)
 	}
 	var cm *pb.ChatMessage
@@ -74,8 +73,10 @@ func TestPostMessageFindsAnArtifactByItsTitleAndNamesWhatTheProjectHas(t *testin
 		}
 	}
 
-	turn := &wakeTurn{kind: "chat.message", start: time.Now()}
-	if _, err := s.coordTool(ctx, turn, call("post_message", `{"text":"The plan is up","thread_refs":["t_1"],"artifacts":[" q4 PLAN "]}`)); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO coordinator_agents (project_id, agent, wake) VALUES ('p1', 'co_1', 'wk_1')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := use(s, "post_message", `{"text":"The plan is up","thread_refs":["t_1"],"artifacts":[" q4 PLAN "]}`); err != nil {
 		t.Fatal(err)
 	}
 	var cm *pb.ChatMessage
@@ -87,13 +88,13 @@ func TestPostMessageFindsAnArtifactByItsTitleAndNamesWhatTheProjectHas(t *testin
 	if cm == nil || len(cm.Artifacts) != 1 || cm.Artifacts[0].Name != "q4-plan" {
 		t.Fatalf("posted %v, want the q4-plan card", cm)
 	}
-	if turn.itsReply() == nil {
-		t.Fatal("a post that shows an artifact and names its thread is not the wake's reply")
+	if r, err := q.GetCoordinatorAgent(ctx, "p1"); err != nil || r.Reply != 1 {
+		t.Fatalf("a post that shows an artifact and names its thread is not the wake's reply: %v", err)
 	}
 
 	posted := len(h.emits)
 	for _, name := range []string{"Release board", "q5-plan"} {
-		_, err := s.coordTool(ctx, nil, call("post_message", `{"text":"Here","artifacts":["`+name+`"]}`))
+		_, err := use(s, "post_message", `{"text":"Here","artifacts":["`+name+`"]}`)
 		if codeOf(err) != "not_found" {
 			t.Fatalf("%s: %v, want not_found", name, err)
 		}

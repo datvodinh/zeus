@@ -1,7 +1,6 @@
 package agents
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -94,43 +93,4 @@ func TestAThreadThatIsDoneSaysSo(t *testing.T) {
 	if now := y.app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail().GetThread(); now.Active || now.State != "working" {
 		t.Errorf("it is %s, active %v", now.State, now.Active)
 	}
-}
-
-// A project of the new core has computers with an older daemon, and a thread goes from one to the other and back. A
-// project that is on the old one goes on as it did, also on a computer that could do it otherwise.
-func TestBothCoresSideBySide(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
-	_, app := b.Owner()
-	b.StartCoordinator(kit.CoordStart, "AGENT_CORE=0")
-	before := kit.NewProject(t, app, "Before")
-	b.StartCoordinator(kit.CoordStart, stack.NewCore)
-	since := kit.NewProject(t, app, "Since")
-	// A message may still go to a computer that has just left, and then to the next one: runs of one core count as one.
-	cores := func(th *pb.Thread) string {
-		return strings.Join(slices.Compact(b.Strings(`SELECT core::text FROM `+kit.SchemaOf(t, b, th.Project)+`.runs WHERE thread_id = $1 ORDER BY created_at`, th.Id)), " ")
-	}
-	says := func(th *pb.Thread, text, answer, want string) {
-		t.Helper()
-		if text != "" {
-			app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: text}})
-		}
-		app.Wait("thread:"+th.Id, 40*time.Second, answer, func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage().GetText() == answer })
-		app.Wait("thread:"+th.Id, 20*time.Second, "its run is over", func(*pb.StreamEvent) bool {
-			runs := kit.RunsOf(t, app, th.Id)
-			return runs[len(runs)-1].State == "finished"
-		})
-		if got := cores(th); got != want {
-			t.Errorf("after %q its runs had the cores %q, not %q", answer, got, want)
-		}
-	}
-	older := b.Pair(app, stack.MachineOpts{Name: "older", Role: "code", Scenario: kit.WorkerChat, Idle: time.Second, ExtraEnv: []string{"AGENT_CORE=0"}})
-	th := kit.StartThread(t, app, since.Id, "start: chat")
-	says(th, "", "First turn done.", "0")
-	older.Proc.Stop()
-	newer := b.Pair(app, stack.MachineOpts{Name: "newer", Role: "code", Scenario: kit.WorkerChat, Idle: time.Second, ExtraEnv: []string{stack.NewCore}})
-	says(th, "Can you add a second line?", "Added the second line.", "0 1")
-	says(kit.StartThread(t, app, before.Id, "start: chat"), "", "First turn done.", "0")
-	newer.Proc.Stop()
-	older.Run()
-	says(th, "one more thing", "Resumed and did one more thing.", "0 1 0")
 }

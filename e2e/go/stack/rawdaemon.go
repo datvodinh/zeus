@@ -24,8 +24,8 @@ import (
 type RawDaemon struct {
 	t    *Machine
 	conn *conn
-	// Wakes are the coordinator turns the broker handed this computer.
-	Wakes chan *pb.Wake
+	// Runs are the runs this computer was assigned.
+	Runs chan *pb.RunAssigned
 	// Relays are the relayed calls the broker passed to this computer.
 	Relays chan *pb.RelayRequest
 	// Switches are the SnapshotSwitch events the broker sent this computer.
@@ -37,7 +37,7 @@ type RawDaemon struct {
 
 // Raw connects as this machine (stop its daemon first: a second session replaces the first) and says hello.
 func (m *Machine) Raw(b *Broker) *RawDaemon {
-	return m.RawWith(b, &pb.Machine{Os: "linux", Harnesses: []string{"claude-code"}})
+	return m.RawWith(b, &pb.Machine{Os: "linux", Harnesses: []string{"claude-code"}, AllAgents: true})
 }
 
 // RawWith is Raw with the facts it says in its hello, such as the pictures of its screen it can take.
@@ -66,10 +66,10 @@ func (m *Machine) RawWith(b *Broker, facts *pb.Machine) *RawDaemon {
 		m.t.Fatalf("raw daemon dial: %v", err)
 	}
 	nonce := make(chan string, 1)
-	d := &RawDaemon{t: m, key: key, Wakes: make(chan *pb.Wake, 64), Relays: make(chan *pb.RelayRequest, 64), Frames: make(chan *pb.HostFrame, 256), Switches: make(chan *pb.SnapshotSwitch, 64)}
+	d := &RawDaemon{t: m, key: key, Runs: make(chan *pb.RunAssigned, 64), Relays: make(chan *pb.RelayRequest, 64), Frames: make(chan *pb.HostFrame, 256), Switches: make(chan *pb.SnapshotSwitch, 64)}
 	d.conn = newConn(ws, func(ev *pb.Event) {
-		if w := ev.GetWake(); w != nil {
-			d.Wakes <- w
+		if ra := ev.GetRunAssigned(); ra != nil {
+			d.Runs <- ra
 		}
 		if r := ev.GetRelayRequest(); r != nil {
 			d.Relays <- r
@@ -111,6 +111,16 @@ func (d *RawDaemon) Try(p any) (*pb.Response, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	return d.conn.call(ctx, req)
+}
+
+// Write adds what the apps are shown to the journal of a run's agent, behind its line after, as one batch.
+func (d *RawDaemon) Write(run string, after uint64, evs ...*pb.StreamEvent) (*pb.RunLinesAck, error) {
+	lines := make([]*pb.AgentLine, len(evs))
+	for i, ev := range evs {
+		lines[i] = &pb.AgentLine{N: after + uint64(i) + 1, Run: run, Event: ev, More: true}
+	}
+	res, err := d.Try(&pb.Request_RunLines{RunLines: &pb.RunLines{Run: run, After: after, Lines: lines}})
+	return res.GetRunLinesAck(), err
 }
 
 // Do sends one daemon request and fails the test on error.

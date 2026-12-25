@@ -39,18 +39,15 @@ type Coordinator struct {
 	host   CoordinatorHost
 	Parts
 
-	mu       sync.Mutex
 	wakeKick chan struct{}
-	// turns are the wakes a computer runs now, by wake.
-	turns map[string]*wakeTurn
-	// adrift are the wakes the last sweep found running with no turn, and took the time of each turn that a journal
-	// has. Only Loop touches them.
-	adrift map[string]bool
-	took   map[string]time.Duration
-	// each has a lock for a project's coordinator that has a journal (alone), and resets when its host's last limit is
-	// over (under mu). unheard has the turns and stays that heartbeats leave out.
-	each    sync.Map
-	resets  map[string]int64
+	// each has a lock for a project's coordinator (alone).
+	each sync.Map
+	// took is the time of each turn. Only Loop touches it.
+	took map[string]time.Duration
+	// mu guards resets: when the last limit of a project's host is over.
+	mu     sync.Mutex
+	resets map[string]int64
+	// unheard has the stays that heartbeats leave out.
 	unheard journals.Unheard
 	// across counts the messages each project's coordinator sent other projects (across.go).
 	across across
@@ -96,7 +93,7 @@ type CoordinatorHost interface {
 func NewCoordinator(q *store.Queries, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
 	return &Coordinator{
 		q: q, log: log, online: online, logger: logger, host: host, Parts: parts,
-		wakeKick: make(chan struct{}, 1), turns: map[string]*wakeTurn{}, resets: map[string]int64{},
+		wakeKick: make(chan struct{}, 1), resets: map[string]int64{},
 	}
 }
 
@@ -179,23 +176,6 @@ func (s *Coordinator) hostOf(ctx context.Context, project string) (*pb.Coordinat
 		return hosts[0], cs
 	}
 	return hosts[cs.HostIndex], cs
-}
-
-// buildWake adds the host to use and, for a new host, the context pack.
-func (s *Coordinator) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, error) {
-	h, cs := s.hostOf(ctx, w.ProjectID)
-	wk := &pb.Wake{
-		Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: h, ResumeSession: cs.HostSession,
-		TimeoutMs: turnLimit(w.Kind).Milliseconds(), Attempt: w.Attempts,
-	}
-	if cs.HostSession == "" {
-		pack, err := s.contextPack(ctx, w.ProjectID)
-		if err != nil {
-			return nil, err
-		}
-		wk.ContextPack = pack
-	}
-	return wk, nil
 }
 
 // contextPack: project instructions, memory, files threads proposed, how its machines and threads stand, items waiting on

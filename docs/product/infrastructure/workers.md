@@ -100,7 +100,7 @@ A daemon URL is `https://host:port` (the broker's daemon port) or `via+https://h
 the same TLS connection inside a WebSocket at `/v1/via`, for a broker behind a tunnel,
 [run-a-broker.md](run-a-broker.md#machines-through-the-public-address)).
 The daemon keeps one WebSocket to `<daemon-url>/v1/daemon` over mutual TLS, answers the broker's challenge, and then
-sends a heartbeat every 15 seconds listing the runs and the coordinator turns it holds. With each it pings the broker,
+sends a heartbeat every 15 seconds listing the runs it holds, a coordinator's among them. With each it pings the broker,
 and when no answer comes within 15 seconds it drops the connection and makes a new one: a line lost without a word (a
 Wi-Fi left, a router restarted) looks open for many minutes. The broker marks it offline after two missed
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
@@ -112,8 +112,7 @@ broker shows as running that the daemon no longer holds is ended and its thread 
 30 s. Requests made while the socket is down wait for the next connection, and one whose connection ended before its
 answer goes out again on it. A running agent outlives the connection it was started on the same way: its next command,
 its agent tools and an approval it waits for wait too, and go on when the broker is back. A tool call that was already
-sent goes out again and is still carried out once, because it has an id ([protocol.md](protocol.md#journals)). Only a
-run without a journal is told to look before it does such a step again (`link.ErrMaybeDone`).
+sent goes out again and is still carried out once, because it has an id ([protocol.md](protocol.md#journals)).
 
 An app's question that reaches the computer just before its connection ends is answered on the next one, as long as the
 app still waits (15 seconds).
@@ -148,11 +147,6 @@ A keeper that no daemon comes back to ends its harness and itself after an hour,
 deleted, and a desktop does the same. So after the service was stopped for good, an agent may work on for that hour: delete
 `boxes/` and `desks/` in the state folder to end them all at once. On Linux with systemd each of them is a unit of its own
 beside the daemon's (`systemctl --user list-units 'apart-*'`), so a stop of the service does not end it.
-
-**The way back.** With `AGENT_CORE=0` in its environment a daemon has its agents as its children, as before: they end with
-it, and their runs start again from the thread's last summary. A run that is under way ends as it began. For one project it is
-`UPDATE projects SET core = 0 WHERE id = '…'` in the records of its computer, and `core = 1` turns it on again. It holds
-from a thread's next run on, and nothing of the talk is lost either way.
 
 ### What it reports
 
@@ -281,7 +275,7 @@ The computer that hosts a project keeps a database for that project's records
 
 ```mermaid
 flowchart LR
-    first["First coordinator turn or relayed call<br/>(or a records folder from before)"] --> given{"-records-url given?"}
+    first["First relayed call<br/>(or a records folder from before)"] --> given{"-records-url given?"}
     given -- yes --> use["Use that database"]
     given -- no --> bin{"Postgres unpacked<br/>in the user cache?"}
     bin -- no --> dl["Download the pinned build,<br/>check its SHA-256, unpack"]
@@ -292,9 +286,10 @@ flowchart LR
     schema --> ready["records: ready"]
 ```
 
-- **When it opens.** With the first coordinator turn or relayed call the computer gets, and at start on a computer
-  that has a `records/` folder from before (the folder is made also when the database is one it was given, as the
-  mark that this computer keeps records). It opens in the background: a turn never waits for it.
+- **When it opens.** With the first relayed call the computer gets, which a new project begins with, and once the daemon
+  has connected on a computer that has a `records/` folder from before (the folder is made also when the database is one it
+  was given, as the mark that this computer keeps records). It opens in the background, and `HostInfo.records` says how far
+  it is.
 - **Its own Postgres.** Without `-records-url` the daemon runs PostgreSQL 17 itself. The build comes from the
   embedded-postgres-binaries releases on Maven Central (Linux and macOS on x86-64 and arm64, Windows on x86-64), is
   checked against a SHA-256 pinned in the daemon and unpacked once into `<user cache dir>/app-daemon`. `-records-bin`
@@ -302,8 +297,9 @@ flowchart LR
 - **Where it lives.** `<state>/records/data` is the data folder, `password` the one password (0600), `postgres.log`
   its log. It listens on `127.0.0.1` on a free port chosen at each start, has no unix socket and asks for the
   password (`scram-sha-256`).
-- **Life.** It stops with the daemon. A daemon that died leaves it running; the next one stops that server and
-  starts its own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
+- **Life.** It stops with the daemon, and before a new version of that is tried
+  ([updates.md](updates.md#self-update)). A daemon that died leaves it running; the next one stops that server and starts its
+  own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
 - **When the computer is removed.** Its records stay on it, and the broker hands on each project they held: to a
   standby with a copy, to a restore from the backup, or listed as lost with it until you archive it
   ([hosts.md](hosts.md#a-removed-computers-projects)).

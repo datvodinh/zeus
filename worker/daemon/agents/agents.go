@@ -1,11 +1,12 @@
-// Package agents has the agents on this computer whose journals it keeps (docs/projects/durable-core). For each it does
-// what the agent's core decides (agent): a place for the work, a keeper with the program, our tools, and every line to
-// the project side. A daemon that takes over from another goes on with each where that one ended.
+// Package agents has the agents on this computer (docs/product/infrastructure/workers.md, Agents that outlive the daemon).
+// For each it does what the agent's core decides (agent): a place for the work, a keeper with the program, our tools, and
+// every line to the project side. The next daemon goes on with each where this one ends.
 package agents
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -248,12 +249,19 @@ func (s *Service) add(y *stay) {
 	s.works.Go(y.live)
 }
 
+var errOldSide = errors.New("the project's machine has an older version of the app. It updates itself: start the thread again after that")
+
 // Assigned is a stay for this computer. One that is here already only takes what is new to it.
 func (s *Service) Assigned(a *pb.RunAssigned) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.life == nil || s.life.Err() != nil {
 		return // the project side says it again
+	}
+	if a.Agent == nil { // of before 1.30: without an answer it would wait for good
+		y := s.stay(a)
+		s.works.Go(func() { defer y.end(); y.fail(errOldSide) })
+		return
 	}
 	if y := s.stays[a.Run.Id]; y != nil {
 		y.take(a.Agent.Items)
@@ -270,22 +278,18 @@ func (s *Service) find(run string) *stay {
 	return s.stays[run]
 }
 
-// Input is all that waits for an agent. It is false when the run is none of these.
-func (s *Service) Input(in *pb.RunInput) bool {
-	y := s.find(in.Run)
-	if y != nil {
+// Input is all that waits for an agent.
+func (s *Service) Input(in *pb.RunInput) {
+	if y := s.find(in.Run); y != nil {
 		y.take(in.Items)
 	}
-	return y != nil
 }
 
-// Cancel says that the project side ended a stay, and why. It is false when the run is none of these.
-func (s *Service) Cancel(run, why string) bool {
-	y := s.find(run)
-	if y != nil {
+// Cancel says that the project side ended a stay, and why.
+func (s *Service) Cancel(run, why string) {
+	if y := s.find(run); y != nil {
 		y.cancel(why)
 	}
-	return y != nil
 }
 
 // PushBranch pushes the work of a stay as a branch.

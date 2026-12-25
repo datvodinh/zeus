@@ -9,9 +9,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// FromMachine answers one request from a connected computer that belongs to the project side: its runs, the
-// coordinator's turns it hosts, approvals, screens and tools. ok is false when the request is not one of them
-// (sign-ins, model lists and relay answers stay with the control side).
+// FromMachine answers one request from a connected computer that belongs to the project side: its runs, the coordinators
+// it has, approvals, screens and tools. ok is false when the request is not one of them (sign-ins, model lists and relay
+// answers stay with the control side).
 func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Request) (res *pb.Response, ok bool, err error) {
 	if res, ok, err := s.Coordinator.FromStay(ctx, d, req); ok {
 		return res, true, err
@@ -21,16 +21,9 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 		runs, stays := chat.Stays(p.Heartbeat.Runs)
 		s.Hub.ReconcileRuns(ctx, d, runs)
 		s.Coordinator.Tend(ctx, d, stays)
-		s.Coordinator.Reconcile(ctx, d.ID, p.Heartbeat.Wakes)
 		return nil, true, nil
 	case *pb.Request_RunAccept:
 		return nil, true, s.Hub.RunAccepted(ctx, d, p.RunAccept)
-	case *pb.Request_RunEvents:
-		upto, err := s.Hub.RunEvents(ctx, d, p.RunEvents)
-		if err != nil {
-			return nil, true, err
-		}
-		return &pb.Response{Result: &pb.Response_RunEventsAck{RunEventsAck: &pb.RunEventsAck{UptoDseq: upto}}}, true, nil
 	case *pb.Request_RunFinish:
 		return nil, true, s.Hub.RunFinished(ctx, d, p.RunFinish)
 	case *pb.Request_ScreenFrame:
@@ -38,15 +31,7 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 		return nil, true, nil
 	case *pb.Request_DesktopReport:
 		return nil, true, s.Desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
-	case *pb.Request_WakeDone, *pb.Request_CoordTool, *pb.Request_CoordEvents:
-		res, err = s.Coordinator.FromMachine(ctx, d, req)
-		return res, true, err
 	case *pb.Request_LeaseGet:
-		if p.LeaseGet.Run == "" {
-			// No run: the coordinator host's model login, for the computer that runs a wake.
-			res, err = s.Coordinator.FromMachine(ctx, d, req)
-			return res, true, err
-		}
 		l, err := s.Hub.RunLease(ctx, d, p.LeaseGet)
 		if err != nil {
 			return nil, true, err
@@ -65,8 +50,7 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 		if !chat.IsWake(p.LoginReport.Run) {
 			return nil, false, nil
 		}
-		res, err = s.Coordinator.FromMachine(ctx, d, req)
-		return res, true, err
+		return nil, true, s.Coordinator.LoginReport(ctx, d, p.LoginReport)
 	case *pb.Request_CapabilityResult:
 		s.Nodes.Result(d, p.CapabilityResult)
 		return nil, true, nil
@@ -101,8 +85,8 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 	return nil, false, nil
 }
 
-// MachineOnline is a computer connecting: its runs resume, paused threads are placed again, and the coordinator's
-// turns it hosts go on.
+// MachineOnline is a computer connecting: its runs resume, paused threads are placed again, and the coordinators it has
+// go on.
 func (s *Side) MachineOnline(ctx context.Context, d *computers.Machine) {
 	s.Hub.ResumeRunsOn(ctx, d)
 	s.Hub.ReplacePaused(ctx)

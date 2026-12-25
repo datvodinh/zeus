@@ -2,7 +2,6 @@ package chat
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
@@ -14,25 +13,18 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// sweepEvery is how often Loop looks for a wake that is running for nobody.
-const sweepEvery = 30 * time.Second
-
-// Loop hands each project's queued wakes to the computer that runs its coordinator, one running wake per project.
-// A project whose computer is away keeps its wakes queued until it is back.
+// Loop gives each project's coordinator its next wake, one at a time, and looks after those that are at work. A project
+// whose computer is away keeps its wakes queued until it is back.
 func (s *Coordinator) Loop(ctx context.Context) {
 	t := time.NewTicker(2 * time.Second)
 	defer t.Stop()
-	swept, looked := time.Now(), time.Now()
+	looked := time.Now()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-s.wakeKick:
 		case <-t.C:
-		}
-		if time.Since(swept) >= sweepEvery {
-			swept = time.Now()
-			s.sweep(ctx)
 		}
 		passed := time.Since(looked)
 		looked = time.Now()
@@ -49,108 +41,19 @@ func (s *Coordinator) pass(ctx context.Context, passed time.Duration) {
 		return
 	}
 	for _, project := range projects {
-		for s.handWake(ctx, project) {
-		}
-	}
-}
-
-// handWake starts the project's next wake on its coordinator computer; false when there is nothing to start.
-func (s *Coordinator) handWake(ctx context.Context, project string) bool {
-	d := s.hostMachine(ctx, project)
-	if d == nil {
-		return false
-	}
-	if yes, err := s.journaled(ctx, project, d.ID); yes || err != nil {
-		if err == nil {
+		if d := s.hostMachine(ctx, project); d != nil {
 			s.giveWake(ctx, project, d)
 		}
-		return false
-	}
-	if err := s.forget(ctx, project); err != nil {
-		return false
-	}
-	w, err := s.q.ClaimWakeOf(ctx, project)
-	if err != nil {
-		return false
-	}
-	wk, err := s.buildWake(ctx, w)
-	if err != nil {
-		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
-		return true
-	}
-	t := s.handOut(w, d.ID)
-	s.coordWorking(ctx, w.ProjectID, w.ID, true)
-	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_Wake{Wake: wk}}); err != nil {
-		s.giveBack(ctx, func(_ string, o *wakeTurn) bool { return o == t })
-	}
-	return false
-}
-
-// handOut makes the turn a computer speaks for from now on.
-func (s *Coordinator) handOut(w store.Wake, machine string) *wakeTurn {
-	t := &wakeTurn{machine: machine, attempt: w.Attempts, kind: w.Kind, start: time.Now()}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.turns[w.ID] = t
-	return t
-}
-
-// giveBack forgets the turns that are lost and queues their wakes again, each to be handed out as a new turn.
-func (s *Coordinator) giveBack(ctx context.Context, lost func(wake string, t *wakeTurn) bool) {
-	s.mu.Lock()
-	var wakes []string
-	for wake, t := range s.turns {
-		if lost(wake, t) {
-			wakes = append(wakes, wake)
-			delete(s.turns, wake)
-		}
-	}
-	s.mu.Unlock()
-	for _, wake := range wakes {
-		_ = s.q.RequeueWake(ctx, wake)
-		if w, err := s.q.GetWake(ctx, wake); err == nil {
-			s.coordWorking(ctx, w.ProjectID, w.ID, false)
-		}
 	}
 }
 
-// Reconcile hears from a computer which turns it runs. One it was given and leaves out is gone there (the wake never
-// arrived, or its daemon started again), and nothing else would end it: the computer is connected.
-func (s *Coordinator) Reconcile(ctx context.Context, machine string, runs *pb.MachineWakes) {
-	if runs == nil {
-		return // an older daemon does not say
+// takes is a computer that is there and can have a coordinator, or nil. One with an older version of the app cannot
+// before it has updated itself.
+func (s *Coordinator) takes(m *store.Machine) *computers.Machine {
+	if !computers.FactsOf(*m).AllAgents {
+		return nil
 	}
-	has := map[string]int32{}
-	for _, w := range runs.Wakes {
-		has[w.Wake] = w.Attempt
-	}
-	s.giveBack(ctx, func(wake string, t *wakeTurn) bool {
-		return t.machine == machine && s.unheard.Lost(fmt.Sprintf("%s:%d", wake, t.attempt), has[wake] != t.attempt)
-	})
-}
-
-// sweep queues a wake again that the records show running while no computer runs it: writing its end failed, and its
-// project runs one wake at a time. It takes two looks in a row, since a turn ends in memory before it does there.
-func (s *Coordinator) sweep(ctx context.Context) {
-	held, err := s.held(ctx)
-	if err != nil {
-		return
-	}
-	running, err := s.q.RunningWakes(ctx, held)
-	if err != nil {
-		return
-	}
-	adrift := map[string]bool{}
-	for _, wake := range running {
-		switch {
-		case s.turn(wake) != nil:
-		case s.adrift[wake]:
-			_ = s.q.RequeueWake(ctx, wake)
-		default:
-			adrift[wake] = true
-		}
-	}
-	s.adrift = adrift
+	return s.online.Get(m.ID)
 }
 
 // hostMachine is the computer that runs a project's coordinator, or nil while it is away. A project keeps its
@@ -163,7 +66,7 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *computer
 	}
 	if pr.CoordinatorMachine != "" {
 		if m, err := s.q.GetMachine(ctx, pr.CoordinatorMachine); err == nil && m.Status == "approved" {
-			return s.online.Get(m.ID)
+			return s.takes(&m)
 		}
 	}
 	harness := "claude-code"
@@ -180,7 +83,7 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *computer
 		if ok, _ := computers.CanHost(m, []string{harness}); !ok {
 			continue
 		}
-		d := s.online.Get(m.ID)
+		d := s.takes(&m)
 		if d == nil {
 			continue
 		}
@@ -206,50 +109,21 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *computer
 	return best
 }
 
-// FromMachine takes a coordinator method from a paired computer's socket. Only the computer that runs a wake speaks
-// for it, and only for the hand-out it runs: its tools, its live output, its end and the host's own sign-in. What was
-// begun is carried through when the connection it came on ends: the computer asks again on the next one.
-func (s *Coordinator) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Request) (*pb.Response, error) {
-	whole := context.WithoutCancel(ctx)
-	switch p := req.Params.(type) {
-	case *pb.Request_WakeDone:
-		t := s.turnOf(d.ID, p.WakeDone.Wake, p.WakeDone.Attempt)
-		if t == nil {
-			return nil, errNoWake
-		}
-		return nil, s.wakeDone(whole, t, p.WakeDone)
-	case *pb.Request_CoordTool:
-		t := s.turnOf(d.ID, p.CoordTool.Wake, p.CoordTool.Attempt)
-		if t == nil {
-			return nil, errNoWake
-		}
-		res, err := t.once(ctx, p.CoordTool.Call, func() (string, error) { return s.coordTool(whole, t, p.CoordTool) })
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: res}}}, nil
-	case *pb.Request_CoordEvents:
-		t := s.turnOf(d.ID, p.CoordEvents.Wake, p.CoordEvents.Attempt)
-		if t == nil {
-			return nil, errNoWake
-		}
-		return nil, s.coordEvents(whole, t, p.CoordEvents)
-	case *pb.Request_LoginReport:
-		// The sign-in outlives the wake that started it: the wake names the project, and the project its computer.
-		w, err := s.q.GetWake(ctx, p.LoginReport.Run)
-		if err != nil {
-			return nil, wire.Errf("forbidden", "no such wake")
-		}
-		if pr, err := s.q.GetProject(ctx, w.ProjectID); err != nil || pr.CoordinatorMachine != d.ID {
-			return nil, wire.Errf("forbidden", "this machine does not run that project's coordinator")
-		}
-		s.Logins.CoordinatorReport(ctx, p.LoginReport)
-		if p.LoginReport.Done && p.LoginReport.Ok {
-			s.backOnPrimary(ctx)
-		}
-		return nil, nil
+// LoginReport takes how a coordinator's host signs in, from the computer that has the coordinator. The sign-in outlives
+// the wake that started it, which it names as its run: the wake names the project, and the project its computer.
+func (s *Coordinator) LoginReport(ctx context.Context, d *computers.Machine, p *pb.LoginReport) error {
+	w, err := s.q.GetWake(ctx, p.Run)
+	if err != nil {
+		return wire.Errf("forbidden", "no such wake")
 	}
-	return nil, wire.Errf("forbidden", "%s is not a coordinator method", req.Method)
+	if pr, err := s.q.GetProject(ctx, w.ProjectID); err != nil || pr.CoordinatorMachine != d.ID {
+		return wire.Errf("forbidden", "this machine does not run that project's coordinator")
+	}
+	s.Logins.CoordinatorReport(ctx, p)
+	if p.Done && p.Ok {
+		s.backOnPrimary(ctx)
+	}
+	return nil
 }
 
 // IsWake says whether an id a daemon sent as a run names a coordinator wake.
@@ -294,9 +168,8 @@ func (s *Coordinator) HostMoved(ctx context.Context, project string) {
 	s.KickWakes()
 }
 
-// MachineGone puts the wakes a computer was running back in the queue: they wait for it.
+// MachineGone: the coordinators on a computer wait for it.
 func (s *Coordinator) MachineGone(ctx context.Context, machine string) {
-	s.giveBack(ctx, func(_ string, t *wakeTurn) bool { return t.machine == machine })
 	s.show(ctx, machine, false)
 	s.hostedChanged(ctx, machine)
 }

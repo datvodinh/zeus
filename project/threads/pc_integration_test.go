@@ -15,7 +15,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// pc is a computer on the durable core as the project side sees one: its daemon takes what it is sent, and the agent on
+// pc is a computer as the project side sees one: its daemon takes what it is sent, and the agent on
 // it writes lines. Nothing happens by itself, a test says each step.
 type pc struct {
 	w    *world
@@ -46,6 +46,7 @@ type mind struct {
 	turn, rest, limited bool     // rest: it waits until somebody says something
 	begun, broken       bool     // the last stay had a turn, or could not begin
 	failed              bool     // the last turn did, and nothing was said since but a stop
+	at                  int      // the line that says that it failed, or could not begin
 }
 
 func (c *pc) mind() *mind {
@@ -55,7 +56,7 @@ func (c *pc) mind() *mind {
 		case "stay":
 			m.rest, m.limited, m.begun, m.broken, m.failed = false, false, false, false, false
 		case "broken":
-			m.broken = true
+			m.broken, m.at = true, int(l.N)
 		case "item":
 			m.known[l.Got] = true
 			m.failed = m.failed && (how == "model" || how == "stop")
@@ -69,6 +70,9 @@ func (c *pc) mind() *mind {
 		case "end":
 			m.failed = how == "failed" || m.failed && !m.turn
 			m.turn, m.rest, m.limited = false, how == "failed", how == "limited"
+			if m.rest {
+				m.at = int(l.N)
+			}
 			if how == "done" || how == "stopped" {
 				m.open = nil
 			}
@@ -330,8 +334,8 @@ func (c *pc) back() {
 	}
 }
 
-// durably is an approved, connected computer whose agents have a journal.
-func (w *world) durably(id string) *pc {
+// pc is an approved, connected computer.
+func (w *world) pc(id string) *pc {
 	w.machine(id, computers.Facts{Harnesses: []string{"claude-code", "codex", "script"}, HostScripts: true, AllAgents: true})
 	c := &pc{w: w, id: id, fail: w.t.Fatalf}
 	c.back()

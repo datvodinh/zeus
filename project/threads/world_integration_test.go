@@ -45,10 +45,6 @@ type world struct {
 }
 
 func newWorld(t *testing.T) *world {
-	return newWorldWith(t, side.Config{})
-}
-
-func newWorldWith(t *testing.T, cfg side.Config) *world {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	blobs, err := blob.Open(t.TempDir())
@@ -59,7 +55,15 @@ func newWorldWith(t *testing.T, cfg side.Config) *world {
 		t: t, ctx: context.Background(), pool: pool, q: store.New(pool), log: eventlog.New(pool), blobs: blobs,
 		online: computers.NewOnline(), its: pool, models: &models{}, ctl: &control{},
 	}
-	w.build(cfg)
+	w.build(side.Config{})
+	return w
+}
+
+// projectWorld is a world that has a project.
+func projectWorld(t *testing.T) *world {
+	t.Helper()
+	w := newWorld(t)
+	w.project()
 	return w
 }
 
@@ -142,12 +146,6 @@ func (l *link) events() []*pb.Event {
 	return append([]*pb.Event(nil), l.pushed...)
 }
 
-func (l *link) clear() {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.pushed = nil
-}
-
 func (l *link) assigned() []*pb.RunAssigned {
 	var out []*pb.RunAssigned
 	for _, ev := range l.events() {
@@ -182,7 +180,7 @@ func (w *world) connect(id string) (*computers.Machine, *link) {
 
 // computer is an approved, connected computer that has Claude Code.
 func (w *world) computer(id string) (*computers.Machine, *link) {
-	w.machine(id, computers.Facts{Harnesses: []string{"claude-code"}})
+	w.machine(id, computers.Facts{Harnesses: []string{"claude-code"}, AllAgents: true})
 	return w.connect(id)
 }
 

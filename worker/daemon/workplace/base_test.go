@@ -37,7 +37,7 @@ func worktree(t *testing.T, checkout, base string) *Place {
 func inFolder(t *testing.T, p *Place) *Place {
 	t.Helper()
 	t.Cleanup(p.Close)
-	if err := p.Folder(t.Context()); err != nil {
+	if err := p.folder(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 	return p

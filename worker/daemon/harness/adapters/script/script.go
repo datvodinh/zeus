@@ -29,16 +29,10 @@ func (Adapter) Binary() string { return "sh" }
 // maxOutput keeps the log readable; the tail is what matters on failure.
 const maxOutput = 64 << 10
 
-// Start runs the command that is its prompt. Without one the first text that it is sent is the command.
+// Start runs nothing yet: the first text that it is sent is the command.
 func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
 	p := &proc{spec: s, items: make(chan harness.Item, 64), done: make(chan struct{})}
 	p.ctx, p.cancel = context.WithCancel(ctx)
-	if s.Prompt != "" {
-		if err := p.begin(s.Prompt); err != nil {
-			p.cancel()
-			return nil, err
-		}
-	}
 	context.AfterFunc(p.ctx, p.unused)
 	return p, nil
 }

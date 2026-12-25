@@ -141,20 +141,35 @@ func TestSpeedOpenLongThread(t *testing.T) {
 	fmt.Printf("PERF %-28s %12s\n", "open_thread.fold_print", f.Print())
 }
 
-// The broker taking in live output: batches on the coordinator socket, the way the service forwards a host's
-// stream. One event per call is a streaming reply; 200 per call is a burst (a replayed spool, a fast tool loop).
+// The project taking in live output: batches of an agent's journal, the way its computer sends them. One line per call is
+// a streaming reply; 200 per call is a burst (what was written while the connection was gone, a fast tool loop).
 func TestSpeedIngest(t *testing.T) {
 	gate(t)
 	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Speed")
-	co := b.DialCoordinator()
-	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "go"}})
-	var w *pb.Wake
+	b.StartCoordinator(kit.CoordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code"})
+	m.Proc.Stop()
+	raw := m.Raw(b)
+	thread := "thread:" + kit.StartThread(t, app, pr.Id, "start: output").Id
+	app.Subscribe(thread)
+	var run string
 	select {
-	case w = <-co.Wakes:
+	case ra := <-raw.Runs:
+		run = ra.Run.Id
 	case <-time.After(20 * time.Second):
-		t.Fatal("no wake")
+		t.Fatal("the computer was not given the thread")
+	}
+	var upto uint64
+	write := func(evs []*pb.StreamEvent) time.Duration {
+		start := time.Now()
+		ack, err := raw.Write(run, upto, evs...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		upto = ack.Upto
+		return time.Since(start)
 	}
 	batch := func(n, round int) []*pb.StreamEvent {
 		evs := make([]*pb.StreamEvent, n)
@@ -165,17 +180,13 @@ func TestSpeedIngest(t *testing.T) {
 	}
 	var one []time.Duration
 	for r := range 200 {
-		start := time.Now()
-		co.Do(&pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: w.Id, Events: batch(1, r)}})
-		one = append(one, time.Since(start))
+		one = append(one, write(batch(1, r)))
 	}
 	var many []time.Duration
 	for r := range 25 {
-		start := time.Now()
-		co.Do(&pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: w.Id, Events: batch(200, r)}})
-		many = append(many, time.Since(start))
+		many = append(many, write(batch(200, r)))
 	}
-	app.Wait("chat:"+pr.Id, 30*time.Second, "the last event", func(ev *pb.StreamEvent) bool {
+	app.Wait(thread, 30*time.Second, "the last event", func(ev *pb.StreamEvent) bool {
 		return strings.HasSuffix(ev.Id, ":t200_24_199")
 	})
 	report(t, "ingest.one_event.median", ms(median(one)), "ms")
@@ -225,8 +236,9 @@ func waitSeen(t *testing.T, app *stack.App, stream string, f func(*pb.StreamEven
 	}
 }
 
-// Everything the system adds before a reply's first words, with a host that answers at once: the wake, the host
-// process starting, its tools connecting, the text coming back into the chat. A real model's own wait is on top.
+// Everything the system adds before a reply's first words, with a harness that answers at once: the message in the
+// coordinator's mail, the order to its program, which only the first of them starts, and the text on its way back into
+// the chat. A real model's own wait is on top.
 func TestSpeedFirstWords(t *testing.T) {
 	gate(t)
 	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})

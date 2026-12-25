@@ -133,7 +133,7 @@ message Thread {
   int64 updated_ms = 15;
   // Set when a schedule started it ("Scheduled · daily 8 AM").
   string schedule_label = 16;
-  // When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+  // When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
   string pause_reason = 17;
   // Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
   string inbound = 18;

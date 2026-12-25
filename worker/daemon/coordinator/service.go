@@ -1,8 +1,9 @@
+// Package coordinator has what the agent of a project's coordinator needs on this computer: what it is told, its tools, a
+// sign-in, its folder, and the clone of the project's repository.
 package coordinator
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,45 +13,31 @@ import (
 	"sync"
 	"time"
 
-	"example.com/app/shared/common/mcpstdio"
 	"example.com/app/shared/common/modelkeys"
-	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness"
-	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/harness/adapters/acp"
 	"example.com/app/worker/daemon/link"
 )
 
-// Config is how this computer starts coordinator hosts.
+// Config is what this computer has for coordinators.
 type Config struct {
-	// Self is this executable (for the mcp helper).
-	Self string
-	// HarnessBins overrides host executables (tests use a fake).
+	// HarnessBins overrides host executables.
 	HarnessBins map[string]string
-	// WorkDir is the host's working folder (it has no tools that touch files).
-	WorkDir string
-	// WakeTimeout bounds a wake whose broker sent no limit of its own.
-	WakeTimeout time.Duration
-	// Home holds the hosts' own folders (homes/<harness>), apart from the person's config.
+	// Home holds the hosts' own folders (homes/<harness>), apart from the person's config, and the folder they work in.
 	Home string
 	// Clones holds the clone of each project's repository this computer coordinates (<state>/project/repos).
 	// Empty keeps none.
 	Clones string
 }
 
-// Service runs the coordinator turns ("wakes") the broker hands this computer.
+// Service has it.
 type Service struct {
 	cfg  Config
 	log  *slog.Logger
 	link *link.Link
-	// turns are the wakes this computer was handed, by wake, a while past their end.
-	mu    sync.Mutex
-	turns map[string]*turn
-	// work counts the turns, clones and fetches that run now.
+	// work counts the clones and fetches that run now.
 	work sync.WaitGroup
-	// retry is the first wait before a turn asks again for a project whose computer is away.
-	retry time.Duration
 	// signing is set while the host's ChatGPT sign-in runs (one at a time).
 	signMu  sync.Mutex
 	signing bool
@@ -60,19 +47,10 @@ type Service struct {
 
 // New makes a service. Home is required: the daemon keeps it under its state folder.
 func New(cfg Config, log *slog.Logger, l *link.Link) *Service {
-	if cfg.Self == "" {
-		cfg.Self, _ = os.Executable()
-	}
-	if cfg.WorkDir == "" {
-		cfg.WorkDir = filepath.Join(cfg.Home, "work")
-	}
-	if cfg.WakeTimeout == 0 {
-		cfg.WakeTimeout = 5 * time.Minute
-	}
-	return &Service{cfg: cfg, log: log, link: l, turns: map[string]*turn{}, retry: time.Second}
+	return &Service{cfg: cfg, log: log, link: l}
 }
 
-// HasHome says whether this computer has run a coordinator turn before: the hosts' folders are there.
+// HasHome says whether a coordinator was on this computer before: the hosts' folders are there.
 func (s *Service) HasHome() bool {
 	es, err := os.ReadDir(filepath.Join(s.cfg.Home, "homes"))
 	return err == nil && len(es) > 0
@@ -142,126 +120,11 @@ do the work yourself. Rules:
   it changed): the project does not have it. Merge what still matters with your own tools (memory, files, schedules,
   one chat post), then resolve_thread.`
 
-// run runs one coordinator turn on a host harness and reports its end. A turn that was stopped reports none: the
-// daemon stops, or its project side gave it up, and either way the wake is handed out again.
-func (s *Service) run(ctx context.Context, t *turn, w *pb.Wake) {
-	done := &pb.WakeDone{Wake: w.Id, Attempt: w.Attempt, Outcome: "error"}
-	defer func() {
-		if ctx.Err() != nil {
-			return
-		}
-		if done.Outcome != "ok" {
-			s.log.Warn("wake ended without a reply", "wake", w.Id, "outcome", done.Outcome, "err", done.Error)
-		}
-		if err := s.deliver(ctx, &pb.Request{Params: &pb.Request_WakeDone{WakeDone: done}}); err != nil {
-			s.log.Error("wake done", "wake", w.Id, "err", err)
-		}
-	}()
-	host := w.Host
-	if host == nil || host.Harness == "" {
-		host = &pb.CoordinatorHost{Harness: "claude-code"}
-	}
-	a, err := adapters.Get(host.Harness)
-	if err != nil {
-		done.Error = err.Error()
-		return
-	}
-	s.KeepClone(w.Project, time.Now())
-	cwd, err := s.Office()
-	if err != nil {
-		done.Error = err.Error()
-		return
-	}
-	env, home, err := s.Login(w.Id, host)
-	if err != nil {
-		done.Outcome, done.Error = "no_login", err.Error()
-		return
-	}
-	live := s.forward(ctx, t, w)
-	defer live.close()
-	calls := &hostCalls{s: s, w: w, live: live}
-	sock := filepath.Join(os.TempDir(), "co-"+w.Id+".sock")
-	srv, err := toolsock.Listen(ctx, sock, func(_ context.Context, r toolsock.Request) toolsock.Response {
-		// What was begun is done, also when the program that asked is gone.
-		return calls.do(ctx, r.Tool, r.Args)
-	})
-	if err != nil {
-		done.Error = err.Error()
-		return
-	}
-	defer srv.Close()
-	// Streamable HTTP on localhost with a token for this wake only; the stdio shim stays for other hosts.
-	hs, err := mcpstdio.ListenHTTP("coordinator", Tools(), calls.do)
-	if err != nil {
-		done.Error = err.Error()
-		return
-	}
-	defer hs.Close()
-	prompt := wakePrompt(w)
-	limit := s.cfg.WakeTimeout
-	if w.TimeoutMs > 0 {
-		limit = time.Duration(w.TimeoutMs) * time.Millisecond
-	}
-	wctx, cancel := s.clock(ctx, limit)
-	defer cancel()
-	spec := harness.Spec{
-		Binary: s.cfg.HarnessBins[host.Harness], Cwd: cwd, HomeDir: home, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
-		SystemPrompt: Brief, Env: env, AllowedTools: Allowed(),
-		MCP: &harness.MCPServer{
-			Name: "coordinator", URL: hs.URL, Headers: map[string]string{"Authorization": "Bearer " + hs.Token},
-			Command: s.cfg.Self, Args: []string{"coordinator-mcp", "-sock", sock},
-		},
-	}
-	p, err := a.Start(wctx, spec)
-	if err != nil {
-		done.Error = err.Error()
-		return
-	}
-	defer p.Kill()
-	var session string
-	var usage *pb.Usage
-	for {
-		select {
-		case <-wctx.Done():
-			done.Outcome, done.Error = "timed_out", "the wake timed out"
-			return
-		case it, ok := <-p.Items():
-			if !ok {
-				err := p.Wait()
-				if err == nil {
-					err = errors.New("the host exited before the turn ended")
-				}
-				done.Error = err.Error()
-				if strings.Contains(strings.ToLower(done.Error), "limit") {
-					done.Outcome = "limit"
-				}
-				return
-			}
-			if it.Session != "" {
-				session = it.Session
-			}
-			if it.Usage != nil {
-				usage = it.Usage
-			}
-			live.add(it.Event)
-			if te := it.Event.GetTurnEnd(); te != nil {
-				done.HostSession, done.Usage = session, usage
-				switch te.Reason {
-				case "limited":
-					done.Outcome = "limit"
-				case "error":
-					done.Outcome, done.Error = "error", "the host turn failed"
-				default:
-					done.Outcome = "ok"
-				}
-				return
-			}
-		}
-	}
-}
-
 // Office is the folder that every coordinator here works in. None has a tool that touches files.
-func (s *Service) Office() (string, error) { return s.cfg.WorkDir, os.MkdirAll(s.cfg.WorkDir, 0o700) }
+func (s *Service) Office() (string, error) {
+	dir := filepath.Join(s.cfg.Home, "work")
+	return dir, os.MkdirAll(dir, 0o700)
+}
 
 // Login settles what the host runs on for this wake, which is always this computer's own: the broker sends no sign-in
 // and no key. docs/product/infrastructure/hosts.md says what each host takes. A model with nothing to run on is an error,
@@ -298,21 +161,6 @@ func (s *Service) Login(wake string, host *pb.CoordinatorHost) (env map[string]s
 		s.signIn(wake, home)
 	}
 	return env, home, key(provider, variable)
-}
-
-func wakePrompt(w *pb.Wake) string {
-	var sb strings.Builder
-	if w.ContextPack != "" {
-		sb.WriteString("Project context:\n")
-		sb.WriteString(w.ContextPack)
-		sb.WriteString("\n\n")
-	}
-	var env map[string]any
-	if json.Unmarshal([]byte(w.Envelope), &env) == nil {
-		fmt.Fprintf(&sb, "New event (%s):\n", w.Kind)
-	}
-	sb.WriteString(w.Envelope)
-	return sb.String()
 }
 
 // signIn starts OpenCode's ChatGPT device sign-in in the coordinator's own OpenCode folder; the code waits in the

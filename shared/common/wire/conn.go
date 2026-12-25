@@ -34,9 +34,6 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
 
-// ErrUnanswered is a request that was sent on a socket that ended before the answer: it may have been carried out.
-var ErrUnanswered = errors.New("connection closed")
-
 // Errf builds an Error.
 func Errf(code, format string, args ...any) *Error {
 	return &Error{Code: code, Message: fmt.Sprintf(format, args...)}
@@ -148,7 +145,7 @@ func (c *Conn) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) 
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	case <-c.closed:
-		return nil, ErrUnanswered
+		return nil, errors.New("connection closed")
 	}
 }
 

@@ -120,7 +120,7 @@ them (`Hub.PlaceStrays`). When it starts, it shows the apps each thread that the
 **What is said to an agent** waits in the project's records until a line of its journal shows it (`agent_mail`): a message
 of yours, the coordinator's or another thread's, a new model, a stop. The run that is there gets it at once, else the next
 one gets it, and it is read once whatever is away or restarts. A pause keeps what waits. When a thread is resolved nothing
-that was said before goes on.
+that was said before goes on: opened again, it waits for what you say next.
 
 **A restart of the daemon** ends no run: the next daemon goes on with its agents
 ([workers.md](workers.md#agents-that-outlive-the-daemon)). A computer that has lost their journals is given the same runs
@@ -173,21 +173,14 @@ request it opens.
 Thread history and state live in the project's records ([hosts.md](hosts.md#a-project-on-its-computer)), never on
 the worker that runs the thread, so a move loses nothing but the process and, for computer threads, the desktop.
 
-### Runs without a journal
+### What is from before the journals
 
-On a computer whose daemon does not keep the journals of all its agents ([protocol.md](protocol.md#journals)), and in a
-project that was taken back to it ([workers.md](workers.md#agents-that-outlive-the-daemon)), a thread goes on from less:
+Agents have a journal since 1.30 ([protocol.md](protocol.md#journals)). What is older goes on like this:
 
-- **The next run** gets the goal, the last thing the agent said and the checklist, not the talk (`goOn` in
-  `threads/moves.go`), in the harness's own session when it is on the same computer. One whose agent never began gets the
-  words of the run before it (`runs.prompt`).
-- **A message while the run's computer is away**, or before the run has begun, is held for that run (`threads/held.go`,
-  `held_inputs`). It goes in when the computer is back and a heartbeat lists the run, moves with the run, or starts the
-  next one. Pause and resolve drop it; it stays in the thread.
-- **A restart of the daemon** ends the run, because the daemon takes its processes with it. A run the project shows as
-  `running` that two heartbeats in a row did not list is lost (`threads/lost.go`). Mid-turn, or with a message held, it is
-  marked `failed` and the thread is placed again, with the line "`<computer>` restarted, so this run started again from
-  where it stopped". Between turns it just closes.
-
-When a thread's next run has a journal, that begins with what the thread shows of its talk until then
-(`threads/talk.go`), unless it goes on in the session that knows it.
+- **A machine with an older version** is given no agent until it has updated itself, which it does as soon as nothing works
+  on it any more ([updates.md](updates.md#self-update)). A thread that fits only there waits, and says so.
+- **A thread that is older** begins its journal with what it shows of its talk until then (`threads/talk.go`). When the same
+  agent starts on the same computer it goes on in the session that knows it, and is told again what was said after the last
+  thing that was done there.
+- **The records** change with the first start of a newer version (migration `00065`): a run without a journal ends, its thread
+  goes on with a new one when it was in a turn, and the messages that waited for the run wait for the agent.

@@ -313,7 +313,7 @@ public nonisolated struct Protocol_V1_LoginReport: Sendable {
 
   public var ok: Bool = false
 
-  /// run is the run waiting on it, if any.
+  /// The run waiting on it, if any; for a coordinator the wake.
   public var run: String = String()
 
   /// Why it failed, in the CLI's words.

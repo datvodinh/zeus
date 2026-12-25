@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"os"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -59,9 +58,6 @@ type Config struct {
 	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
 	// otherwise.
 	PullPoll, PullIdle time.Duration
-	// Core is the core that the agents of a new project use: 1, the durable one (docs/projects/durable-core), unless
-	// AGENT_CORE is 0 in the environment.
-	Core int32
 }
 
 // WithDefaults fills what is unset with the usual timings and limits.
@@ -82,9 +78,6 @@ func (c Config) WithDefaults() Config {
 	set(&c.ScheduleRetryBackoff, 30*time.Second)
 	if c.CheckpointMaxBytes == 0 {
 		c.CheckpointMaxBytes = 200 << 20
-	}
-	if os.Getenv("AGENT_CORE") != "0" {
-		c.Core = 1
 	}
 	return c
 }
@@ -205,7 +198,7 @@ func New(cfg Config, d Deps) *Side {
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
 	s.Inbox.UsePolicyFiles(s.State)
 	s.keepers()
-	s.Projects = projects.New(q, d.Log, projectsHost{s}, cfg.Core)
+	s.Projects = projects.New(q, d.Log, projectsHost{s})
 	s.Agents = agents.New(q, agentsHost{s})
 	s.Covers = threads.NewCovers(q, d.Blobs, d.Logger)
 	s.Steps = steps.New(q, d.Log, d.Blobs, d.Logger)
@@ -247,9 +240,8 @@ func (s *Side) Follow(c Config) {
 	}
 }
 
-// Start requeues what a stop interrupted and runs the coordinator's loop and the pull requests' until ctx ends.
+// Start runs the coordinator's loop and the pull requests' until ctx ends.
 func (s *Side) Start(ctx context.Context) {
-	s.Coordinator.Requeue(ctx)
 	s.Hub.AwaitResets(ctx)
 	go s.Hub.ShowThreads(ctx)
 	go s.Coordinator.Loop(ctx)

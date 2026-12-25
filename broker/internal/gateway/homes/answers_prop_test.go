@@ -21,13 +21,12 @@ func TestAnAnswerFindsTheComputerThatAsked(t *testing.T) {
 		"run": func(id string) *pb.Event {
 			return &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: &pb.RunAssigned{Run: &pb.Run{Id: id}}}}
 		},
-		"wake": func(id string) *pb.Event { return &pb.Event{Kind: &pb.Event_Wake{Wake: &pb.Wake{Id: id}}} },
 		"diff": func(id string) *pb.Event { return &pb.Event{Kind: &pb.Event_DiffGet{DiffGet: &pb.DiffGet{Id: id}}} },
 		"capability": func(id string) *pb.Event {
 			return &pb.Event{Kind: &pb.Event_CapabilityRun{CapabilityRun: &pb.CapabilityRun{Call: id}}}
 		},
 	}
-	kinds := []string{"run", "wake", "diff", "capability"}
+	kinds := []string{"run", "diff", "capability"}
 	rapid.Check(t, func(rt *rapid.T) {
 		kind := rapid.SampledFrom(kinds).Draw(rt, "kind")
 		id := rapid.StringMatching(`[a-z]{1,3}_[a-z0-9]{1,12}`).Draw(rt, "id")

@@ -34,7 +34,7 @@ func TestACallFromAJournalIsAskedForUntilThereIsAnAnswer(t *testing.T) {
 		}
 		return &pb.Response{Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: at.GetCall()}}}, nil
 	}}
-	p := newPlaces(t, b, Config{}).Open(assigned("r1", "claude-code"), Stream{Settle: func() { t.Error("it waits for more than its own line") }})
+	p := newPlaces(t, b, Config{}).Open(assigned("r1", "claude-code"), Stream{})
 	call := func(name string) (string, error) {
 		res, err := p.Carry(t.Context(), Call{ID: "r1.p1.c1", Line: 7}, name, json.RawMessage(`{}`))
 		return res.Text + res.Error, err

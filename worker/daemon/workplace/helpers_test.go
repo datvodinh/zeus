@@ -2,6 +2,7 @@ package workplace
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"example.com/app/shared/common/ids"
+	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/desktops/holder"
@@ -90,7 +92,7 @@ type shown struct {
 }
 
 func (s *shown) stream() Stream {
-	return Stream{Settle: func() {}, Tell: func(ev *pb.StreamEvent) {
+	return Stream{Tell: func(ev *pb.StreamEvent) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.evs = append(s.evs, ev)
@@ -109,6 +111,16 @@ func (s *shown) take() []*pb.StreamEvent {
 // assigned is an assignment of a run of harness on a thread.
 func assigned(id, harness string) *pb.RunAssigned {
 	return &pb.RunAssigned{Run: &pb.Run{Id: id, Harness: harness}, Thread: &pb.Thread{Id: "th_" + id, Title: "A thread", Goal: "do it"}}
+}
+
+// use has the agent of p call one of its tools.
+func use(t testing.TB, p *Place, tool, args string) toolsock.Response {
+	t.Helper()
+	res, err := p.Carry(t.Context(), Call{ID: "c1", Line: 1}, tool, json.RawMessage(args))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
 }
 
 // opened are the doors of a program of p.

@@ -16,7 +16,7 @@ import (
 
 // aPersons are the steps of a story that a person takes. In the ones that are apart the project's side has no part.
 var (
-	aPersons = []string{"write", "steer", "stop", "pause", "resume", "retry", "resolve", "model", "agent"}
+	aPersons = []string{"write", "steer", "stop", "pause", "resume", "retry", "resolve", "reopen", "model", "agent"}
 	apart    = []string{"hear", "work", "away", "new disk", "a minute", "cannot begin", "idle", "restart"}
 )
 
@@ -53,7 +53,7 @@ func TestTheProjectsSideIsStoppedInTheMiddle(t *testing.T) {
 			}
 			more[name+", stopped"] = func() {
 				do := step()
-				s.w.stopped(side.Config{Core: 1}, 1+s.one("query", 30), do)
+				s.w.stopped(side.Config{}, 1+s.one("query", 30), do)
 				s.cut = true
 				s.again()
 				if k := s.one("a person is first", 2*len(aPersons)); k < len(aPersons) {
@@ -88,6 +88,38 @@ func TestTwoThingsAtOnce(t *testing.T) {
 		s.w.hook.Before(1+min(s.one("query", 30), s.one("or query", 30)), second, first)
 		s.check()
 		s.handed()
+		s.end()
+	})
+}
+
+// Bug: a thread that was resolved before its agent had begun, and opened again, did what it was for by itself.
+// Property: whatever happened in a thread before you resolved it, once it is opened again nothing goes on in it before
+// somebody says something.
+func TestAnOpenedThreadWaitsForYou(t *testing.T) {
+	begin := storyWorld(t)
+	rapid.Check(t, func(rt *rapid.T) {
+		s := begin(rt)
+		defer s.resolve()
+		if stands := s.stands(); s.one("begun", 4) > 0 {
+			stands[s.name("the thread", maps.Keys(stands))]()
+		}
+		steps := s.steps()
+		for range s.one("steps", 4) {
+			steps[s.name("step", maps.Keys(steps))]()()
+		}
+		s.resolve()
+		runs := len(s.w.runs(s.thread))
+		if err := s.w.side.Hub.Act(s.w.ctx, s.thread, "reopen"); err != nil {
+			rt.Fatal(err)
+		}
+		for range 2 {
+			s.w.side.Hub.PlaceStrays(s.w.ctx)
+			s.w.calm(s.cs...)
+		}
+		if th := s.w.thread(s.thread); th.State != "working" || th.InTurn || len(s.w.runs(s.thread)) != runs {
+			s.fail("it goes on by itself")
+		}
+		s.write(false)
 		s.end()
 	})
 }

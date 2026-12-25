@@ -1,6 +1,6 @@
 // Package journals is the project's side of its agents: the copy of each one's journal, what was said to it and is in no
 // line of that yet, and the calls of our tools in it. The journal itself is on the computer that has the agent
-// (docs/projects/durable-core).
+// (docs/product/infrastructure/protocol.md, Journals).
 package journals
 
 import (
@@ -22,15 +22,6 @@ import (
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-// Core is the core (projects.core, runs.core) whose agents have a journal.
-const Core = 1
-
-// On says whether a project's agents have a journal on a machine. Daemons of before 1.30 say that they keep some, but
-// know less of them than an agent is told now, so they are given none.
-func On(pr store.Project, m store.Machine) bool {
-	return pr.Core == Core && computers.FactsOf(m).AllAgents
-}
 
 // Host is what journals needs from the rest of the project side.
 type Host interface {
@@ -73,8 +64,19 @@ type Journal struct {
 	Mail []*pb.AgentItem
 }
 
-// Wants says that something waits which the agent has a turn for.
-func (j *Journal) Wants() bool { return slices.ContainsFunc(j.Mail, wantsTurn) }
+// Wants says that something waits which the agent has a turn for. What was said before its work was over is not to do any
+// more.
+func (j *Journal) Wants() bool {
+	for _, i := range slices.Backward(j.Mail) {
+		switch i.Do {
+		case "", GoOn:
+			return true
+		case Settle:
+			return false
+		}
+	}
+	return false
+}
 
 // Reason is why the last turn that ended did (TurnEnd.reason).
 func (s *Service) Reason(ctx context.Context, j *Journal) (string, error) {
@@ -91,8 +93,6 @@ func (s *Service) Began(ctx context.Context, agent, run string) bool {
 	last, err := s.q.LastLineRun(ctx, agent)
 	return err == nil && last == run
 }
-
-func wantsTurn(i *pb.AgentItem) bool { return i.Do == "" || i.Do == GoOn }
 
 // What an item asks for, beside a text to read and act on (AgentItem.do).
 const (

@@ -87,7 +87,7 @@ func TestAThreadStartsFromItsBaseBranch(t *testing.T) {
 		}
 		p := places.Open(a, Stream{})
 		defer p.Close()
-		if err := p.Folder(t.Context()); err != nil {
+		if err := p.folder(t.Context()); err != nil {
 			rt.Fatal(err)
 		}
 		if a.Checkpoint != nil != (p.RestoreError() != "") {

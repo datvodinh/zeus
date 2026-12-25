@@ -228,7 +228,7 @@ func TestARequestNobodyTakesIsForbidden(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	for _, req := range []*pb.Request{
-		{Method: "run.events", Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r_1"}}},
+		{Method: "run.lines", Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: "r_1"}}},
 		{Method: "daemon.hello", Params: &pb.Request_DaemonHello{DaemonHello: &pb.DaemonHello{}}},
 		{Method: "nothing"},
 		{},

@@ -39,11 +39,11 @@ func looksAndTypes(t *testing.T, happens func(desk *stack.Machine, answers func(
 	}
 	b := stack.StartBroker(t, stack.Options{MoveAfter: time.Minute})
 	_, app := b.Owner()
-	b.StartCoordinator(coordComputerUse, stack.NewCore)
+	b.StartCoordinator(coordComputerUse)
 	pr := kit.NewProject(t, app, "Desk")
 	desk := b.Pair(app, stack.MachineOpts{
 		Name: "desk", Role: "computer",
-		ExtraEnv: []string{stack.NewCore, "ANTHROPIC_API_KEY=sk-ant-e2e-0001", "ANTHROPIC_BASE_URL=" + api.srv.URL},
+		ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-e2e-0001", "ANTHROPIC_BASE_URL=" + api.srv.URL},
 	})
 	th := kit.StartThread(t, app, pr.Id, "start: say hello")
 	select {
@@ -143,10 +143,10 @@ func TestAnAgentsDesktopAndARestart(t *testing.T) {
 			}
 			b := stack.StartBroker(t, stack.Options{MoveAfter: time.Minute})
 			_, app := b.Owner()
-			b.StartCoordinator(kit.CoordStart, stack.NewCore)
+			b.StartCoordinator(kit.CoordStart)
 			pr := kit.NewProject(t, app, "Desk")
 			desk := b.Pair(app, stack.MachineOpts{
-				Name: "desk", Role: "computer", Scenario: types, Sidecar: sidecar, Idle: 5 * time.Second, ExtraEnv: []string{stack.NewCore},
+				Name: "desk", Role: "computer", Scenario: types, Sidecar: sidecar, Idle: 5 * time.Second,
 			})
 			line := desk.Behind(b)
 			th := kit.StartThread(t, app, pr.Id, "start: desk")

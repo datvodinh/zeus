@@ -295,15 +295,6 @@ type FileUpload struct {
 	CreatedAt pgtype.Timestamptz
 }
 
-type HeldInput struct {
-	RunID     string
-	N         int32
-	Text      string
-	Trust     string
-	Steer     bool
-	CreatedAt pgtype.Timestamptz
-}
-
 type Lease struct {
 	ID          string
 	Kind        string
@@ -433,7 +424,6 @@ type Project struct {
 	StandbyFor         string
 	Repository         string
 	PolicyFrom         string
-	Core               int32
 }
 
 type ProjectAside struct {
@@ -550,12 +540,9 @@ type Run struct {
 	Model         string
 	NativeSession string
 	Summary       string
-	LastDseq      int64
 	StartedAt     pgtype.Timestamptz
 	EndedAt       pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
-	Prompt        string
-	Core          int32
 }
 
 type Schedule struct {

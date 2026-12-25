@@ -198,12 +198,6 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	p.thread = res.Thread.ID
 	p.emit(harness.Item{Session: p.thread})
 	go p.wait()
-	if s.Prompt != "" {
-		if err := p.Send(ctx, s.Prompt); err != nil {
-			p.Kill()
-			return nil, err
-		}
-	}
 	return p, nil
 }
 

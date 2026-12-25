@@ -199,7 +199,7 @@ thread's Details; the coordinator's `set_thread_model` changes the model only):
   agent ends (`Hub.setAgent`, `threads/moves.go`) and the thread's harness, provider and model change. One CLI cannot open
   another CLI's session, so the new agent is told the thread from its journal: what was said and what was done, word for
   word, up to 200,000 characters, and beyond that the goal, the messages, the checklist and the last steps, with a file
-  that has all of it. If a turn was running, or the thread was waiting on the old agent's limit, it begins at once and goes
+  that has all of it, in which it is told to look for what it needs. If a turn was running, or the thread was waiting on the old agent's limit, it begins at once and goes
   on where the turn stopped; otherwise it begins with your next message. An agent that had the thread before goes on in the
   session that it had there, and is told what happened since. A resolved thread, a script and a computer-use thread
   refuse the change.

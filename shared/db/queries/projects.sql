@@ -15,7 +15,7 @@ SELECT memory FROM projects WHERE id = $1;
 UPDATE projects SET memory = $2 WHERE id = $1;
 
 -- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, session_visibility, icon, color, avatar, repository, core) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *;
+INSERT INTO projects (id, name, instructions, repos, machines, session_visibility, icon, color, avatar, repository) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;
 
 -- name: ListProjectOutputs :many
 SELECT e.body, e.ts, t.id AS thread_id, t.title AS thread_title

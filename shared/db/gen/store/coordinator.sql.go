@@ -38,38 +38,6 @@ func (q *Queries) BeginWake(ctx context.Context, id string) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
-const claimWakeOf = `-- name: ClaimWakeOf :one
-UPDATE wakes SET state = 'running', started_at = now(), attempts = attempts + 1
-WHERE id = (
-  SELECT w.id FROM wakes w
-  WHERE w.project_id = $1 AND w.state = 'queued'
-    AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
-  ORDER BY w.kind IN ('chat.message', 'decision.answered', 'message.edited', 'message.deleted') DESC, w.created_at
-  LIMIT 1
-  FOR UPDATE SKIP LOCKED
-)
-RETURNING id, project_id, kind, envelope, state, attempts, created_at, started_at, done_at
-`
-
-// One running wake per project: take the project's next queued wake while nothing of it runs. A person's words come
-// before any news, and then the oldest.
-func (q *Queries) ClaimWakeOf(ctx context.Context, projectID string) (Wake, error) {
-	row := q.db.QueryRow(ctx, claimWakeOf, projectID)
-	var i Wake
-	err := row.Scan(
-		&i.ID,
-		&i.ProjectID,
-		&i.Kind,
-		&i.Envelope,
-		&i.State,
-		&i.Attempts,
-		&i.CreatedAt,
-		&i.StartedAt,
-		&i.DoneAt,
-	)
-	return i, err
-}
-
 const coordinatorAgentsOn = `-- name: CoordinatorAgentsOn :many
 SELECT project_id, agent, stay, machine_id, harness, model, session, wake, since, reads, reply FROM coordinator_agents WHERE machine_id = $1 AND stay <> ''
 `
@@ -196,17 +164,6 @@ func (q *Queries) FinishWake(ctx context.Context, arg FinishWakeParams) error {
 	return err
 }
 
-const forgetCoordinator = `-- name: ForgetCoordinator :exec
-WITH gone AS (DELETE FROM coordinator_agents c WHERE c.project_id = $1 RETURNING c.agent)
-DELETE FROM agent_journals j USING gone WHERE j.agent = gone.agent
-`
-
-// The project's coordinator is in no journal any more.
-func (q *Queries) ForgetCoordinator(ctx context.Context, projectID string) error {
-	_, err := q.db.Exec(ctx, forgetCoordinator, projectID)
-	return err
-}
-
 const getCoordinatorAgent = `-- name: GetCoordinatorAgent :one
 SELECT project_id, agent, stay, machine_id, harness, model, session, wake, since, reads, reply FROM coordinator_agents WHERE project_id = $1
 `
@@ -314,31 +271,6 @@ func (q *Queries) GiveCoordinatorWake(ctx context.Context, arg GiveCoordinatorWa
 	return err
 }
 
-const heldWakes = `-- name: HeldWakes :many
-SELECT wake FROM coordinator_agents WHERE wake <> ''
-`
-
-// The wakes of coordinators with a journal: those go on with them, whatever stops in between.
-func (q *Queries) HeldWakes(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, heldWakes)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var wake string
-		if err := rows.Scan(&wake); err != nil {
-			return nil, err
-		}
-		items = append(items, wake)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const moveCoordinator = `-- name: MoveCoordinator :exec
 UPDATE coordinator_agents SET stay = $2, machine_id = $3, harness = $4, model = $5 WHERE project_id = $1
 `
@@ -371,7 +303,7 @@ ORDER BY w.kind IN ('chat.message', 'decision.answered', 'message.edited', 'mess
 LIMIT 1
 `
 
-// The one that ClaimWakeOf would take.
+// A project's next wake, while none of it runs. A person's words come before any news, and then the oldest.
 func (q *Queries) NextWakeOf(ctx context.Context, projectID string) (Wake, error) {
 	row := q.db.QueryRow(ctx, nextWakeOf, projectID)
 	var i Wake
@@ -401,49 +333,6 @@ type PutSettingParams struct {
 func (q *Queries) PutSetting(ctx context.Context, arg PutSettingParams) error {
 	_, err := q.db.Exec(ctx, putSetting, arg.Key, arg.Value)
 	return err
-}
-
-const requeueRunningWakes = `-- name: RequeueRunningWakes :exec
-UPDATE wakes SET state = 'queued' WHERE state = 'running' AND id <> ALL($1::text[])
-`
-
-// But those that go on by themselves.
-func (q *Queries) RequeueRunningWakes(ctx context.Context, held []string) error {
-	_, err := q.db.Exec(ctx, requeueRunningWakes, held)
-	return err
-}
-
-const requeueWake = `-- name: RequeueWake :exec
-UPDATE wakes SET state = 'queued' WHERE id = $1 AND state = 'running'
-`
-
-func (q *Queries) RequeueWake(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, requeueWake, id)
-	return err
-}
-
-const runningWakes = `-- name: RunningWakes :many
-SELECT id FROM wakes WHERE state = 'running' AND id <> ALL($1::text[])
-`
-
-func (q *Queries) RunningWakes(ctx context.Context, held []string) ([]string, error) {
-	rows, err := q.db.Query(ctx, runningWakes, held)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const setCoordinatorReply = `-- name: SetCoordinatorReply :exec

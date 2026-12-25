@@ -113,18 +113,18 @@ message Heartbeat {
   MachineSignIns sign_ins = 3;
   // Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
   MachineSetup setup = 4;
-  // The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
-  // daemon.
-  MachineWakes wakes = 5;
+  // Not set since v1.99: the coordinators it has are among its runs.
+  MachineWakes wakes = 5 [deprecated = true];
 }
 
-// MachineWakes is a list of its own, so "none running" differs from "not sent".
+// MachineWakes were the turns of coordinators without a journal (coordinator.proto).
 message MachineWakes {
+  option deprecated = true;
   repeated RunningWake wakes = 1;
 }
 
-// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
 message RunningWake {
+  option deprecated = true;
   string wake = 1;
   int32 attempt = 2;
 }

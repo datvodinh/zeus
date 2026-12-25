@@ -134,7 +134,7 @@ func (m *mind) note(note, rest string, done func(key string) bool) {
 			delete(m.steps, key)
 		case strings.HasPrefix(line, app+"This step was done"):
 			m.steps[key] = "done"
-		case strings.HasPrefix(line, app+"Nobody knows how this step ended"):
+		case strings.HasPrefix(line, app+"This step was cut off"), strings.HasPrefix(line, app+"Nobody knows how this step ended"):
 			delete(m.steps, key)
 			if done(key) {
 				m.steps[key] = "done"

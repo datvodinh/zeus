@@ -82,7 +82,7 @@ flowchart LR
 2. **The integration branch.** Threads branch from it and open pull requests against it. The coordinator merges
    them and resolves conflicts, with git on that branch and nothing else. `.zeus/` is read from its head (D1).
    Changed in phase 2 (S5): the coordinator has no git, so a conflict goes back to the thread. A workspace of its own,
-   decided on 2026-12-10, was dropped on 2026-12-24 ([durable-core](../durable-core/README.md) D5).
+   decided on 2026-12-10, was dropped on 2026-12-24 ([durable-core](../finished/durable-core/README.md) D5).
 3. **The state writer.** One small service on the project side: it takes a change (a memory file, a schedule, a
    thread summary), runs the secret scanner, commits to the integration branch and pushes. When the git host cannot
    be reached it commits and pushes later (D12). Built in phase 3 with the GitHub App's Git Data API rather than the

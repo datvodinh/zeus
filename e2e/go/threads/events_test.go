@@ -12,9 +12,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Each event of a run is stored once, in the daemon's order (docs/engineering/formal/Delivery.tla, ExactlyOnceInOrder). A daemon
-// sends a batch again when its socket drops mid-call, while the broker may still be working on the first copy: here
-// the same batches arrive eight at a time.
+// Each line of an agent's journal is stored once, in order (docs/engineering/formal/Delivery.tla, ExactlyOnceInOrder). A daemon
+// sends a batch again when its socket drops mid-call, while the project may still be working on the first copy: here the
+// same batches arrive eight at a time.
 func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{MoveAfter: time.Minute})
 	_, app := b.Owner()
@@ -32,14 +32,14 @@ func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 	})
 	raw := m.Raw(b)
 
-	// An empty batch is answered with the last dseq stored.
-	var res *pb.Response
+	// An empty batch is answered with how far the journal is stored.
+	var ack *pb.RunLinesAck
 	stack.Eventually(t, 10*time.Second, "the project's computer sees the daemon back", func() bool {
 		var err error
-		res, err = raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id}})
+		ack, err = raw.Write(run.Id, 0)
 		return err == nil
 	})
-	next := res.GetRunEventsAck().GetUptoDseq() + 1
+	upto := ack.GetUpto()
 	const batches, copies, size = 5, 8, 3
 	for n := range batches {
 		evs := make([]*pb.StreamEvent, size)
@@ -49,11 +49,11 @@ func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 		var wg sync.WaitGroup
 		for range copies {
 			wg.Go(func() {
-				_, _ = raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id, FirstDseq: next, Events: evs}})
+				_, _ = raw.Write(run.Id, upto, evs...)
 			})
 		}
 		wg.Wait()
-		next += size
+		upto += size
 	}
 	want := batches * size
 	stack.Eventually(t, 10*time.Second, "the lines arrived", func() bool {
@@ -73,8 +73,8 @@ func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 			t.Fatalf("out of order at %d: %q", i, got)
 		}
 	}
-	if res, err := raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id}}); err != nil || res.GetRunEventsAck().GetUptoDseq() != next-1 {
-		t.Fatalf("last dseq %v, want %d (%v)", res.GetRunEventsAck().GetUptoDseq(), next-1, err)
+	if ack, err := raw.Write(run.Id, upto); err != nil || ack.GetUpto() != upto {
+		t.Fatalf("the journal is stored up to line %d, want %d (%v)", ack.GetUpto(), upto, err)
 	}
 }
 
@@ -95,11 +95,11 @@ func TestBurstLargerThanTheLiveBufferStillArrives(t *testing.T) {
 		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "solo"
 	})
 	raw := m.Raw(b)
-	var res *pb.Response
+	var ack *pb.RunLinesAck
 	var err error
 	// The project's computer learns of the raw connection from the broker's mirror, a moment after it is made.
 	stack.Eventually(t, 10*time.Second, "the project's computer sees the worker back", func() bool {
-		res, err = raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id}})
+		ack, err = raw.Write(run.Id, 0)
 		return err == nil || !strings.Contains(err.Error(), "not connected")
 	})
 	if err != nil {
@@ -110,7 +110,7 @@ func TestBurstLargerThanTheLiveBufferStillArrives(t *testing.T) {
 	for i := range evs {
 		evs[i] = &pb.StreamEvent{Id: fmt.Sprintf("burst-%d", i), Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: fmt.Sprintf("burst %d", i)}}}
 	}
-	if _, err := raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id, FirstDseq: res.GetRunEventsAck().GetUptoDseq() + 1, Events: evs}}); err != nil {
+	if _, err := raw.Write(run.Id, ack.GetUpto(), evs...); err != nil {
 		t.Fatal(err)
 	}
 	stack.Eventually(t, 15*time.Second, "the whole burst reached the app with nothing else happening on the stream", func() bool {

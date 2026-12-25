@@ -17,8 +17,6 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
   `broker/pkg/machinesettings`, the web's a folder `features/machines/settings/`. `daemon.go` is at 478 lines of 500,
   so it only calls them.
 - The daemon's parts read their value through the settings package at the moment they use it; none keeps a copy.
-- [durable-core](../durable-core/README.md) is changing `worker/daemon/runner` at the same time: P1 and P3 touch
-  `run.go`, `base.go` and `connections.go` in a few lines each, and are rebased on it, not beside it.
 
 ## Wire
 

@@ -1,6 +1,7 @@
 -- name: CreateThread :one
-INSERT INTO threads (id, project_id, parent_id, title, goal, state, needs, harness, provider, model, schedule_label)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *;
+-- One that works has something to do from the start.
+INSERT INTO threads (id, project_id, parent_id, title, goal, state, in_turn, needs, harness, provider, model, schedule_label)
+VALUES ($1, $2, $3, $4, $5, $6, $6 = 'working', $7, $8, $9, $10, $11) RETURNING *;
 
 -- name: GetThread :one
 SELECT * FROM threads WHERE id = $1;
@@ -13,14 +14,13 @@ SELECT * FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at;
 
 -- name: StrayThreads :many
 -- The threads that have something to do and nobody who works on it, all of them or one: whoever was about to give them a
--- run was stopped before that.
+-- run was stopped before that. What was said before a thread was resolved is not to do any more.
 SELECT t.* FROM threads t WHERE (sqlc.arg(id)::text = '' OR t.id = sqlc.arg(id)) AND t.state NOT IN ('paused', 'done', 'failed')
   AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.thread_id = t.id AND r.state IN ('queued', 'starting', 'running', 'handing_off'))
   AND (t.in_turn
-    OR t.state = 'working' AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.thread_id = t.id)
-    OR EXISTS (SELECT 1 FROM agent_mail m WHERE m.agent = t.id AND coalesce(m.item->>'do', '') IN ('', 'go on'))
-    OR EXISTS (SELECT 1 FROM agent_calls c WHERE c.agent = t.id AND c.answer IS NOT NULL AND NOT c.got)
-      AND (SELECT r.core FROM runs r WHERE r.thread_id = t.id ORDER BY r.created_at DESC LIMIT 1) = 1)
+    OR EXISTS (SELECT 1 FROM agent_mail m WHERE m.agent = t.id AND coalesce(m.item->>'do', '') IN ('', 'go on')
+      AND NOT EXISTS (SELECT 1 FROM agent_mail s WHERE s.agent = m.agent AND s.n > m.n AND s.item->>'do' = 'settle'))
+    OR EXISTS (SELECT 1 FROM agent_calls c WHERE c.agent = t.id AND c.answer IS NOT NULL AND NOT c.got))
 ORDER BY t.created_at;
 
 -- name: ThreadsShownWrong :many
@@ -73,7 +73,7 @@ UPDATE threads SET harness = $2, provider = $3, model = $4, sign_in = '', in_tur
 WHERE id = $1 RETURNING *;
 
 -- name: CreateRun :one
-INSERT INTO runs (id, thread_id, machine_id, state, harness, model, prompt, core) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
+INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;
 
 -- name: GetRun :one
 SELECT * FROM runs WHERE id = $1;
@@ -82,8 +82,9 @@ SELECT * FROM runs WHERE id = $1;
 SELECT r.*, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
 WHERE r.thread_id = $1 ORDER BY r.created_at;
 
--- name: LastRunOfCore :one
-SELECT * FROM runs WHERE thread_id = $1 AND core = $2 ORDER BY created_at DESC LIMIT 1;
+-- name: LastRunWithSession :one
+-- Only runs from before agents had journals have one.
+SELECT * FROM runs WHERE thread_id = $1 AND native_session <> '' ORDER BY created_at DESC LIMIT 1;
 
 -- name: ActiveRunForThread :one
 SELECT * FROM runs WHERE thread_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
@@ -121,22 +122,8 @@ UPDATE runs SET state = $2,
   ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
 WHERE id = $1 AND state NOT IN ('finished', 'failed') AND NOT (state = 'running' AND $2 IN ('queued', 'starting')) RETURNING *;
 
--- name: GiveRun :one
--- The run has its thread's agent now, and the words it was made with are in the mail of that. No row when it is over.
-UPDATE runs SET prompt = '' WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING *;
-
--- name: SetRunNative :exec
-UPDATE runs SET native_session = $2 WHERE id = $1;
-
 -- name: SetRunSummary :exec
--- A run with a summary has begun, so the words it was started with go (AdvanceRunDseq).
-UPDATE runs SET summary = CASE WHEN sqlc.arg(summary)::text = '' THEN summary ELSE sqlc.arg(summary) END,
-  prompt = CASE WHEN sqlc.arg(summary)::text = '' THEN prompt ELSE '' END,
-  native_session = CASE WHEN sqlc.arg(native)::text = '' THEN native_session ELSE sqlc.arg(native) END WHERE id = sqlc.arg(id);
-
--- name: AdvanceRunDseq :execrows
--- The agent has begun: it has the words it was started with.
-UPDATE runs SET last_dseq = $2, prompt = '' WHERE id = $1 AND last_dseq < $2;
+UPDATE runs SET summary = $2 WHERE id = $1;
 
 -- name: SetRunModel :exec
 UPDATE runs SET model = $2 WHERE id = $1;

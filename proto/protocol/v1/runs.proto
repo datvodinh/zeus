@@ -13,10 +13,9 @@ option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 message RunAssigned {
   Run run = 1;
   Thread thread = 2;
-  // First user message of the run (goal + context on a move).
-  string prompt = 3;
-  // Harness session to resume after a move or model change.
-  string resume_session = 4;
+  // What a run without a journal began with. Not set since v1.99.
+  string prompt = 3 [deprecated = true];
+  string resume_session = 4 [deprecated = true];
   reserved 5;
   reserved "task_token";
   string project_instructions = 6;
@@ -32,7 +31,7 @@ message RunAssigned {
   // The branch of the thread's repository its work starts from: the project's integration branch when the thread
   // works in the project's repository. Empty: the checkout's own HEAD.
   string base_branch = 11;
-  // Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+  // The run is a stay of this agent (v1.96). Always set since v1.99.
   AgentStay agent = 12;
 }
 
@@ -115,15 +114,17 @@ message RunAccept {
   string restore_error = 3;
 }
 
-// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
+// RunEvents carried what a run without a journal did. Not sent since v1.99.
 message RunEvents {
+  option deprecated = true;
   string run = 1;
   uint64 first_dseq = 2;
   repeated StreamEvent events = 3;
 }
 
-// RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
+// RunEventsAck answered RunEvents.
 message RunEventsAck {
+  option deprecated = true;
   uint64 upto_dseq = 1;
 }
 
@@ -159,24 +160,23 @@ message RunFinish {
   string run = 1;
   // finished | failed
   string state = 2;
-  string summary = 3;
-  repeated Output outputs = 4;
+  // Not set since v1.99.
+  string summary = 3 [deprecated = true];
+  repeated Output outputs = 4 [deprecated = true];
   string native_session = 5;
   string error = 6;
   // It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
   bool no_login = 7;
 }
 
-// RunInput delivers your message (or the coordinator's) to a running thread.
+// RunInput brings a run's agent everything that waits for it, in order. It is sent again until a line shows each item as
+// received.
 message RunInput {
   string run = 1;
-  string text = 2;
-  // human | coordinator | peer
-  string trust = 3;
-  // Stop the current turn first, then continue with this message.
-  bool steer = 4;
-  // To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
-  // again until a line shows each as received.
+  // One message, for a run without a journal. Not set since v1.99.
+  string text = 2 [deprecated = true];
+  string trust = 3 [deprecated = true];
+  bool steer = 4 [deprecated = true];
   repeated AgentItem items = 5;
 }
 
@@ -186,8 +186,9 @@ message RunCancel {
   string reason = 2;
 }
 
-// RunSetModel applies at the next turn boundary.
+// RunSetModel gave a run without a journal another model. Not sent since v1.99: that is an AgentItem.
 message RunSetModel {
+  option deprecated = true;
   string run = 1;
   string model = 2;
 }
@@ -197,8 +198,8 @@ message AgentToolCall {
   // message_coordinator | post_progress | ...
   string tool = 2;
   string args_json = 3;
-  // Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
-  // what came of it and not carried out again.
+  // The call's id and the line of the journal that shows it. A call sent again is answered with what came of it and not
+  // carried out again. Empty for what the daemon itself reads.
   string call = 4;
   uint64 line = 5;
 }

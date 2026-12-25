@@ -9,7 +9,7 @@ import (
 
 // No bug behind this one: the rule held in the invariants pass and is kept so it stays true. Property: a thread is
 // either paused with no computer named, or placed on a listed computer that is approved, connected, not avoided, of a
-// fitting role, with room, and with a harness that computer has, that the request allows and that has headroom.
+// fitting role, up to date, with room, and with a harness it has, that the request allows and that has headroom.
 func TestPlaceOnlyPicksAComputerThatFits(t *testing.T) {
 	harnesses := []string{"claude", "codex", "opencode", "gemini", "grok"}
 	some := func(t *rapid.T, label string) []string {
@@ -23,7 +23,7 @@ func TestPlaceOnlyPicksAComputerThatFits(t *testing.T) {
 				ID: id, Name: rapid.SampledFrom([]string{"mac", "server", id}).Draw(t, "name"),
 				Role:      rapid.SampledFrom([]string{"code", "computer", "capability"}).Draw(t, "role"),
 				Harnesses: some(t, "has"),
-				Online:    rapid.Bool().Draw(t, "online"), Approved: rapid.Bool().Draw(t, "approved"),
+				Online:    rapid.Bool().Draw(t, "online"), Approved: rapid.Bool().Draw(t, "approved"), Old: rapid.Bool().Draw(t, "old"),
 				Running: rapid.IntRange(0, 3).Draw(t, "running"), Capacity: rapid.IntRange(0, 3).Draw(t, "capacity"),
 			})
 		}
@@ -50,7 +50,7 @@ func TestPlaceOnlyPicksAComputerThatFits(t *testing.T) {
 		m := machines[i]
 		roleOK := m.Role == "computer" || (req.Needs.Kind != "computer" && m.Role == "code")
 		switch {
-		case !m.Approved, !m.Online, slices.Contains(req.Avoid, m.ID), !roleOK:
+		case !m.Approved, !m.Online, m.Old, slices.Contains(req.Avoid, m.ID), !roleOK:
 			t.Fatalf("placed on %+v for %+v", m, req)
 		case m.Capacity > 0 && m.Running >= m.Capacity:
 			t.Fatalf("placed on a full computer: %d of %d", m.Running, m.Capacity)

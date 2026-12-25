@@ -52,7 +52,7 @@ func (s *tale) one(of string, n int) int { return rapid.IntRange(0, n-1).Draw(s.
 
 func (s *tale) begin() {
 	set(s.t, s.w, `DELETE FROM projects`)
-	durably(s.t, s.w, s.project)
+	hosted(s.t, s.w, s.project)
 	for _, id := range []string{"m1", "m2"} {
 		if d := s.w.Online.Get(id); d != nil {
 			s.w.Online.Remove(d)
@@ -201,7 +201,6 @@ func (s *tale) say(o *office) {
 // again: the project's side is started again. It knows of nobody, and every computer comes back to it.
 func (s *tale) again() {
 	s.w.Again(s.t)
-	s.w.Side.Coordinator.Requeue(context.Background())
 	for _, o := range s.os {
 		if o.d != nil {
 			o.away()

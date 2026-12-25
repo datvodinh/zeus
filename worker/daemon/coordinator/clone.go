@@ -2,6 +2,7 @@ package coordinator
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -42,3 +43,15 @@ func (s *Service) clone(ctx context.Context, project string) error {
 	}
 	return gitclone.Keep(ctx, filepath.Join(s.cfg.Clones, project), c.Url, c.Username, c.Password)
 }
+
+// ForgetClone removes the clone this computer kept of a deleted project's repository. The repository itself is
+// not touched.
+func (s *Service) ForgetClone(project string) {
+	if project == "" || project == "." || project == ".." || strings.ContainsAny(project, `/\`) {
+		return
+	}
+	_ = os.RemoveAll(filepath.Join(s.cfg.Clones, project))
+}
+
+// Wait waits for the clones and fetches that run now, which end with the daemon.
+func (s *Service) Wait() { s.work.Wait() }

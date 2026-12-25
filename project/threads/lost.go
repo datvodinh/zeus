@@ -42,8 +42,8 @@ func (s *Hub) letGone(ctx context.Context, d *computers.Machine, running []strin
 	}
 }
 
-// runLost fails a lost run and, when the thread was mid-turn or has messages waiting, starts it again from the last
-// run's summary and checkpoint (the same computer is preferred, which keeps the harness session).
+// runLost fails a lost run and, when the thread was mid-turn or has messages waiting, gives its agent another one (the
+// same computer is preferred, which has its session).
 func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 	free := s.alone(r.ThreadID)
 	defer free()
@@ -52,8 +52,7 @@ func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 		return
 	}
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
-	held := s.takeHeld(ctx, r.ID)
-	carryOn := (t.InTurn || len(held) > 0 || s.waits(ctx, r)) && !rests(t.State)
+	carryOn := (t.InTurn || s.waits(ctx, r)) && !rests(t.State)
 	state := "finished"
 	if carryOn {
 		state = "failed"
@@ -62,7 +61,6 @@ func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 	if err != nil {
 		return
 	}
-	s.turns.Delete(r.ID)
 	s.host.Audit(ctx, d.ID, "run.lost", map[string]string{"run": r.ID, "thread": t.ID})
 	s.emitRun(ctx, r2, d.Name())
 	if !carryOn {
@@ -73,5 +71,5 @@ func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "lost:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
 		Text: d.Name() + " restarted, so this run started again from where it stopped",
 	}}})
-	s.place(ctx, t, nil, s.goOn(ctx, t)+heldPrompt(held))
+	s.place(ctx, t, nil)
 }

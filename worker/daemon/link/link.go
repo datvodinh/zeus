@@ -70,12 +70,8 @@ func (l *Link) Up() bool {
 	return l.conn != nil
 }
 
-// ErrMaybeDone answers an agent's tool call whose connection ended before the answer. Sent again it could start a
-// second thread or ask the person twice, so the agent is told instead.
-var ErrMaybeDone = errors.New("the connection to the broker ended before it answered, so this may be done already: look before you do it again")
-
 // Call sends a request on the current connection, waiting for one if the broker is away. A request whose connection
-// ends before the answer goes out again on the next one, except a tool call nobody would know again (ErrMaybeDone).
+// ends before the answer goes out again on the next one, so what would do harm twice has an id that it is known by.
 func (l *Link) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	for {
 		l.mu.Lock()
@@ -89,9 +85,6 @@ func (l *Link) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) 
 			if err == nil || errors.As(err, &we) || ctx.Err() != nil {
 				return res, err
 			}
-			if onceOnly(req) && errors.Is(err, wire.ErrUnanswered) {
-				return nil, ErrMaybeDone
-			}
 			// Connection dropped mid-call: wait for the next one and retry.
 		}
 		select {
@@ -101,12 +94,6 @@ func (l *Link) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) 
 			return nil, ctx.Err()
 		}
 	}
-}
-
-// onceOnly says whether a request could be carried out twice when it is sent twice: a tool call of an agent or of a
-// coordinator without what its project side knows it by.
-func onceOnly(req *pb.Request) bool {
-	return req.GetAgentTool() != nil && req.GetAgentTool().GetCall() == "" || req.GetCoordTool() != nil && req.GetCoordTool().GetCall() == 0
 }
 
 // HTTPClient talks to the broker's daemon port with this machine's certificate; the string is the base URL. All of them
