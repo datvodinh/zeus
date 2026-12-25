@@ -22,6 +22,7 @@ struct FeedScroll<Content: View>: View {
     @State private var unfolding = 0
     @State private var room: CGFloat = 0
     @State private var held: Date?
+    @State private var reading = false
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -37,7 +38,7 @@ struct FeedScroll<Content: View>: View {
             .screen()
             .scrollEdgeEffectStyle(.soft, for: .all)
             .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges)
+            .defaultScrollAnchor(unfolding > 0 ? .top : Trial.on("anchor") && reading ? nil : .bottom, for: .sizeChanges)
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
@@ -173,6 +174,8 @@ struct FeedScroll<Content: View>: View {
 
     private func stands(_ now: FeedGeometry, rose: Bool, _ proxy: ScrollViewProxy) {
         stand.stands(left: now.left, rose: rose)
+        if Trial.on("anchor"), reading == stand.near { reading = !stand.near }
+        Trial.says("stands \(Int(now.left)) from the end, content \(Int(now.high))")
         stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
         let away = !stand.near && (fresh || FeedLaying.far(left: now.left, room: now.room))
