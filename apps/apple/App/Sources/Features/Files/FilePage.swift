@@ -173,7 +173,7 @@ struct FilePage: View {
     }
 
     private func move(to folder: String) async {
-        await go(to: folder.isEmpty ? name : "\(folder)/\(name)", said: "Moved to \(folder.isEmpty ? "All Files" : folder)")
+        await go(to: folder.isEmpty ? name : "\(folder)/\(name)", said: "Moved to \(folder.isEmpty ? "Files" : folder)")
     }
 
     private func go(to: String, said: String) async {

@@ -10,7 +10,7 @@
   it, and on the iPhone each has a mark in front and two lines for what it does.
 - Files are plain rows with an icon for their kind, everywhere, with no picture of what is in them. The Files tab opens
   on the folders, then the artifacts, then the other files. "All Files" is gone, since it is all there.
-- On the iPhone a project, a thread, a file and a machine's screen open out of the row you press and close back into it.
+- On the iPhone a project, a thread, a file and a live screen open out of what you press and close back into it.
 - Tabs, folds, sheets and lists move from one state to the next. Many of them cut.
 - The iPhone app draws at the full speed of the display, up to 120 frames a second, and Mochi no longer keeps the
   processor busy while it moves.

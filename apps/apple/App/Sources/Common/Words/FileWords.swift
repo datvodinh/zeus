@@ -15,7 +15,7 @@ extension Protocol_V1_FileEntry: @retroactive Filed {
 }
 
 enum FileWords {
-    private static let named = ["": "All Files", "outputs": "Outputs", "uploads": "Uploads", "memory": "Memory", ".trash": "Recently Deleted"]
+    private static let named = ["": "Files", "outputs": "Outputs", "uploads": "Uploads", "memory": "Memory", ".trash": "Recently Deleted"]
 
     static func who(_ by: Protocol_V1_FileBy) -> String {
         switch by.kind {

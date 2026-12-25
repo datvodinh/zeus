@@ -39,16 +39,23 @@ and a screen is built from the parts below.
   `.white`, `.black`, `Color(red:)` or `Color(hex:)` outside the theme: SwiftLint (`theme_colors_only`) and
   `mise run lint` refuse it.
 - **Motion** (`Theme/Motion.swift`): `.travel` moves things, `.settle` changes their size, `.snap` answers a touch,
-  `.fade` for what appears. Under Reduce Motion the first three take no time, so nothing travels.
+  `.fade` for what appears, `.keyboard` for what rises with the keyboard. Under Reduce Motion the first three take no
+  time, so nothing travels. Three habits keep a change smooth: a row that moves is one piece (`.geometryGroup()`); what
+  changes the height of a bar changes in `withAnimation`, because glass is drawn outside its view and does not see an
+  `.animation(_:value:)` in it; and a picture is decoded before it shows (`PlatformImage.ready`).
 - **Parts**: `Page` (a scrolling page with its margins), `SheetPage` (a sheet on a phone, a dialog on the desk),
   `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()`,
   `.panel()`, `.floating()` for surfaces; `.main`, `.quiet`, `.press` and `.row` for buttons, with `.wide` for the
   whole width; `Segments`, `RoundButton`, `Badge`. In the app: `.bar(BarName(...))` gives a page its title and buttons
   in every layout, `.lower` what stands at its end over a fade, `.foot` its buttons there, `MoreMenu` its "…".
-- **Mochi** (`Face`): `Face(look, mood:, size:, seat:)`. It draws itself on the CPU into one picture for each step of
-  its springs, moves only while its mood has something to say, and holds still under Reduce Motion, in Low Power Mode
-  and in tests. It takes no touch of its own, so a button that shows nothing else needs `.contentShape`
-  (`LookButton`).
+- **Mochi** (`Face`): `Face(look, mood:, size:, seat:)`. The system plays it: its parts are drawn once, away from the
+  main thread, and `Stage` gives Core Animation where each is in every frame of its mood
+  ([mascot.md](../../docs/product/design/mascot.md#how-it-moves)). It moves only while its mood has something to say,
+  and holds still under Reduce Motion, in Low Power Mode and in tests (`E2E_CALM=1`, set by `AppCase`). It takes no
+  touch of its own, so a button that shows nothing else needs `.contentShape` (`LookButton`).
+- **A choice** is a `PickCell`, or a `PickMenu` where the row is something else. The app's own switch style is set on
+  every scene, and macOS draws the rows of a menu's `Picker` as switches: with a style of our own they are gray and
+  can't be picked. `PickMenu` gives them the system's back, so never put a bare `Picker` in a `Menu`.
 - **Text size** (`Theme/TextScale.swift`): Appearance has five steps for each of the three sizes, kept apart
   (`Sizes`), applied at the root as Dynamic Type; the system's own setting does not move the app. Heights that hold
   words use `.grown`.
@@ -65,7 +72,8 @@ and a screen is built from the parts below.
 - **iPhone**: the system's tab bar with icons alone, each tab with its name for VoiceOver, and the system's search
   tab. A pushed page hides the bar from the moment it starts to come, and a pop brings it back the same way
   (`Nav.barHidden`, `Chrome`). Every tab is built once behind the launch screen (`Warm`), so its first visit draws at
-  once. A card or a picture zooms into its page (`.zooms(from:)`), a chat is pushed. `TransitionTests` walks these
+  once. A project, a thread, a file, an artifact and a live screen zoom out of their row (`.zooms(from:)`), other pages
+  are pushed. `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on
   screen, and fails on one that ends wrong, blinks or comes late.
 - **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
@@ -102,8 +110,15 @@ and a screen is built from the parts below.
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
   `Answers` for its five seconds of Undo.
+- **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. `Rides` moves the rows up as one page when
+  something comes in at the end or the box grows, in place of a scroll that jumps. `Glide` is the round button's way to
+  the end: the page stands there at once, and a picture of where you were and the end pass by together, played by Core
+  Animation, so the way is as smooth from a thousand messages up as from one.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
-  own spring.
+  own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
+- **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the
+  system calls it elsewhere. A browser sign-in does (`WebAuth.ended`), so such a closure is made in a `nonisolated`
+  function and is `@Sendable`; SwiftLint refuses the other form (`web_sign_in_ends_anywhere`).
 
 ## Artifacts
 
@@ -157,7 +172,8 @@ What threads publish (`docs/product/artifacts.md`). Addresses, a card's line and
 - The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, read in `Project.swift`), so
   the test build has its own sandbox container and a picture run never touches the installed app's saved server or
   session. Leave the suffix unset for every other build.
-- Unit tests live in the Shared package, beside the code they test: `Shared/Tests/AppRulesTests` tests `AppRules`.
+- Unit tests live in the Shared package, beside the code they test: `Shared/Tests/AppRulesTests` tests `AppRules`,
+  `Shared/Tests/MochiTests` that every mood's film ends where it begins.
   `mise run //apps/apple:test` runs them with `swift test`, also with only the Command Line Tools: without
   `CoreFFI.xcframework` the package leaves out `CoreFFI` and `ClientKit`, and the task points `swift test` at the
   Command Line Tools' Swift Testing. A rule that can be tested without a view moves into `AppRules`.
@@ -191,8 +207,14 @@ picture a page in the design's own size (add `-f pad=true` for the iPad, in land
 `StateShotsTests` what is empty, loading, offline or refused, `FirstRunShotsTests` from Welcome to the first project,
 `DeskShotsTests` the iPad's desk, the only one that pictures the iPad. The workspace is written once
 (`e2e/apple/Tests/Shots/WorldScripts.swift`) and played by the scripted agents, so the pictures of the iPhone, the
-iPad and the Mac show the same one. A test that prints `RECORD:<board>` gets a short film of the simulator. The
-`shots` artifact holds the pictures, named after their board (`P…` for iPhone, `D…` for iPad).
+iPad and the Mac show the same one. The `shots` artifact holds the pictures, named after their board (`P…` for iPhone,
+`D…` for iPad).
+
+`FilmShotsTests` walks the movements a picture can't show, on the iPhone: writing and sending, the long way down, a
+project's pages, the tabs, Mochi. `film("chat") { … }` prints `ROLL:chat` and `CUT:chat` around its walk, and
+`e2e/apple/films.py`, which reads the log beside the test, records the simulator between them into `Pchat.mov`. With
+`slow: true` it plays every movement ten times slower (`SLOW:1`), to see what happens inside it. Step through a film
+frame by frame with `ffmpeg -i Pchat.mov -vf fps=60 chat-%04d.png`.
 
 The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead, or `e2e/apple/mac/pictures.sh <folder>` from a
 shell agent-desktop may use: the built app starts in the background and is driven with accessibility actions only, and

@@ -12,7 +12,7 @@ struct Still: @unchecked Sendable {
         return drawing.sprites(Head(shot.look, rests: true))
     }
 
-    static func stills(_ sprites: [Sprite?], _ paper: Paper) -> [Still?] { sprites.map { $0.map { Film.still($0, paper) } } }
+    static func stills(_ sprites: [Sprite?], _ paper: Paper) -> [Self?] { sprites.map { $0.map { Film.still($0, paper) } } }
 }
 
 struct Film: @unchecked Sendable {

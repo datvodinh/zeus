@@ -3,7 +3,7 @@ import Testing
 
 @Suite struct HomeZoneTests {
     @Test(arguments: [
-        ("", "Asia/Ho_Chi_Minh", "Asia/Ho_Chi_Minh"), ("UTC", "Asia/Ho_Chi_Minh", "Asia/Ho_Chi_Minh"), ("UTC", "Europe/Paris", "Europe/Paris"),
+        ("", "Asia/Ho_Chi_Minh", "Asia/Ho_Chi_Minh"), ("UTC", "Asia/Ho_Chi_Minh", "Asia/Ho_Chi_Minh"), ("UTC", "Europe/Paris", "Europe/Paris")
     ])
     func anAccountThatNeverChoseAZoneTakesTheDevices(account: String, here: String, want: String) {
         #expect(HomeZone.taken(by: account, here: here) == want)
@@ -11,7 +11,7 @@ import Testing
 
     @Test(arguments: [
         ("Europe/Paris", "Asia/Ho_Chi_Minh"), ("Etc/UTC", "Asia/Ho_Chi_Minh"), ("Asia/Tokyo", "UTC"), ("UTC", "UTC"), ("UTC", "GMT"), ("", ""),
-        ("UTC", "Etc/UTC"),
+        ("UTC", "Etc/UTC")
     ])
     func aZoneYouChoseStaysAndADeviceOnUTCChangesNothing(account: String, here: String) {
         #expect(HomeZone.taken(by: account, here: here) == nil)

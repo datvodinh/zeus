@@ -85,7 +85,7 @@ enum WebAuth {
         }
     }
 
-    private nonisolated static func ended(_ k: CheckedContinuation<URL, any Error>) -> @Sendable (URL?, (any Error)?) -> Void {
+    nonisolated private static func ended(_ k: CheckedContinuation<URL, any Error>) -> @Sendable (URL?, (any Error)?) -> Void {
         { url, error in
             if let url { k.resume(returning: url) } else { k.resume(throwing: error ?? BrokerError("Canceled")) }
         }

@@ -69,7 +69,7 @@ struct Take: Sendable {
     private let toward: (x: Double, z: Double)?
     private let frames: Int
 
-    init(_ shot: Shot, rests: Bool, after: Take?, loop: Loop?, toward: (x: Double, z: Double)?, at begin: Double) {
+    init(_ shot: Shot, rests: Bool, after: Self?, loop: Loop?, toward: (x: Double, z: Double)?, at begin: Double) {
         var head = after?.head(at: begin) ?? Head(shot.look, rests: rests)
         head.change(shot.look, rests: rests)
         self.shot = shot
@@ -89,10 +89,10 @@ struct Take: Sendable {
         film = Film(sheets, shot.paper)
     }
 
-    static func make(_ act: Act, after: Take?, toward: (x: Double, z: Double)?) async -> Take {
+    static func make(_ act: Act, after: Self?, toward: (x: Double, z: Double)?) async -> Self {
         let loop = act.moves ? await Loops.shared.loop(act.shot) : nil
         return await Task.detached(priority: .userInitiated) {
-            Take(act.shot, rests: !act.moves, after: after, loop: loop, toward: toward, at: CACurrentMediaTime())
+            Self(act.shot, rests: !act.moves, after: after, loop: loop, toward: toward, at: CACurrentMediaTime())
         }.value
     }
 

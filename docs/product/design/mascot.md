@@ -29,8 +29,8 @@ in dark and near-black in light.
   the first word of its own sentence (`components/glass/work.ts`, `Mochi/Work.swift`).
 - **Color never means a state.** It says which project.
 - **A head without a mood is still.** It costs nothing. One with a mood moves at its own slow pace, stops off screen
-  and in the background, and when the mood goes it finishes and rests after 1.65 s. Under Reduce Motion it holds the
-  mood's picture.
+  and in the background, and when the mood goes it finishes and comes to rest. Under Reduce Motion it holds the mood's
+  picture.
 
 ## Where it stands
 
@@ -43,7 +43,8 @@ with its item beside it.
 | The title of a chat | The same | 32, 30 |
 | "You": the four pages, the sidebar's foot | None, clear | 34, 24 |
 | The last line of a conversation | What the work does, with the tool in its hand; `ask`, `sleep` or `ready` at rest | 40, 34 |
-| A thread's row in a list | What it does; `ask`; `queue`; the time when it rests | 32, 26 |
+| A thread's row in a list | What it does; `ask`; `queue`; at rest the time, or on a phone a plain bubble in its place | 28 in front in a project's Threads, 32 in a chat; 26 |
+| The step in hand of a plan | What the thread does | 30, 24 |
 | A question's first line, an Inbox row | None | 26 and 44, 26 and 28 |
 | An empty page, a page that failed | What fits: `sleep`, `search`, `offline`, `error` | 128 to 150 |
 | The first run | `hello`, `offline`, by the step; it follows the pointer | 270 |
@@ -77,5 +78,19 @@ A look is a hat, a color and an item to keep, picked in the project's settings (
 | The head on Apple | `apps/apple/Shared/Sources/Mochi`; the view is `Face`, for a widget `GlassFace` |
 | The app icon, the menu bar's glyphs | `apps/apple/App/Resources/Assets.xcassets`: `AppIcon`, `MenuBar` |
 
-The eyes and the movement are drawn by code, the same numbers on the web and in Swift; the body, the hats and the
+The eyes and the movement are drawn by code from the same moods on the web and in Swift; the body, the hats and the
 items are pictures. Both sides draw the eyes on whole pixels.
+
+## How it moves
+
+- **On the web** one clock draws every head that is on screen into its own canvas (`clock.ts`, `draw.ts`).
+- **On Apple** the system plays it. A head is up to nine small pictures on top of each other (the body, the eyes, the
+  hat, the item, their glow and shade), drawn once, away from the main thread, and kept (`Drawn/Pictures.swift`).
+  `Moves/Film.swift` works out where each is in every frame of a mood's loop, and `Stage.swift` hands that to Core
+  Animation. From then on the app does
+  nothing: a head that moves costs its process no time, in a list as on an empty page. Every mood is a loop of 1 to 7
+  seconds whose waves are whole, so it ends where it began. A change of mood is a take of its own that leads into the
+  next loop (`Moves/Take.swift`).
+- **A widget** gets one still picture (`GlassFace`).
+- With `E2E_CALM=1` a head holds its mood's picture, as under Reduce Motion: XCUITest waits for every movement to end
+  before each touch.

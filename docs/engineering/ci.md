@@ -179,9 +179,11 @@ background) against brokers from the `e2e/go` stack, and runs `e2e/apple/mac/pic
 `set-value`), and each picture is `agent-desktop screenshot` of the app's own window, in dark and then in light
 (`E2E_APPEARANCE`), at the size the design is drawn in (`E2E_WINDOW=1280x800`). The workspace in the pictures is the one of
 the iPhone's and the iPad's (`e2e/apple/Tests/Shots/WorldScripts.swift`, read by both), so the three can be laid side by
-side. The run may press no key and open no menu, so what is behind one opens at launch: `E2E_SETTINGS=1` the Settings
+side. The run may press no key, so what is behind one opens at launch: `E2E_SETTINGS=1` the Settings
 window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
-`E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. The boards are in
+`E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. A menu and a browser stand in front of
+whatever is on the screen, so only a hosted runner opens them, once each: one checks that a menu's choices can be picked,
+the other that the app outlives a browser sign-in that is closed (`flows/runner.py`). The boards are in
 `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact holds only the named PNGs (`M<board>.png`, `M<board>-light.png`,
 `-2` for a second window), the windows' accessibility trees and the run's notes. agent-desktop needs Accessibility and
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never

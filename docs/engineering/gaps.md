@@ -179,7 +179,7 @@ removed on 2026-12-06.
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Sign in from the app | Each agent signs in on the worker itself; the app shows where it is signed in | Built in the broker, the daemon, the web and the Apple apps. The app starts no sign-in: only a run that needs one raises the CLI's device sign-in (Codex, OpenCode's ChatGPT, Grok Build), and Codex's is offered once when a computer connects. Claude Code, Gemini CLI and the computer-use agent are signed in only by hand on the worker | `worker/daemon/logins/`, `broker/pkg/logins/` |
+| Sign in from the app | Every agent can be signed in on a worker from an app | Built for Codex, OpenCode's ChatGPT and Grok Build, whose CLIs have a device sign-in: Sign In starts it on the worker and shows its code (`sign.in_start`, contract v1.100). Claude Code has none that a program can start, so its sheet shows the command, and Gemini CLI and the computer-use agent need a key set by hand on the worker. No app signs an agent out | `worker/daemon/logins/`, `broker/pkg/logins/` |
 | A limit without a fall-back | At a limit the thread moves to another account or harness with room and back after the reset ([Usage](#usage-2026-12-10)) | The thread waits for the reset and nothing chosen is tried in its place, except by accident: a thread paused at a limit can be placed again at once on another worker that runs the same agent on its own key, because that worker's meter is `<harness>:api_key` and has room | `project/threads/place.go` |
 | Meters | One meter per agent and kind of sign-in, shown to the apps | A meter lives where the project's records are: usage of a project held on its computer is kept there and does not reach the apps' `fleet` stream | `project/threads/leases.go` |
 | Why a turn failed | A thread that failed says why | When its model gives an error OpenCode and Codex end the turn without the reason in what the adapters read, so the thread says only that it failed. At the limit of its free models OpenCode waits and says nothing, and the thread is "working" until the daemon gives the turn up after 30 quiet minutes | `worker/daemon/harness/adapters/` |
@@ -235,7 +235,7 @@ the Mac:
 | --- | --- | --- |
 | Memory among the files | The project folder's memory as a person reads it, with what changed last | `memory/` shows Rules, Commitments and Knowledge as three files the broker renders from the index, though each entry is its own file in `.zeus/memory/` |
 | Pictures of documents | PDFs and videos show their first page or first frame | A picture shows itself, a text, a document and a table their first lines; a PDF, a video and any other file show their kind on a blank page |
-| Search across every project | `files.search` with no project searches every project | The broker answers it from its own projects only: a project held on its coordinator's computer is not asked, so Search finds no file of it. A search in the project's own All Files does |
+| Search across every project | `files.search` with no project searches every project | The broker answers it from its own projects only: a project held on its coordinator's computer is not asked, so Search finds no file of it. A search in the project's own Files does |
 
 ## Protocol and clients
 

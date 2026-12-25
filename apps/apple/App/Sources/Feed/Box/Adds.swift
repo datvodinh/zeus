@@ -72,7 +72,7 @@ struct Outgoing: Sendable {
             return "Photo \(stamp.string(from: Date()))\(all > 1 ? " \(part)" : "").jpg"
         }
 
-        private nonisolated static func small(_ image: UIImage) -> Data? {
+        nonisolated private static func small(_ image: UIImage) -> Data? {
             let high = 320 * image.size.height / max(1, image.size.width)
             return image.preparingThumbnail(of: CGSize(width: 320, height: high))?.jpegData(compressionQuality: 0.7)
         }

@@ -28,7 +28,7 @@ public enum FileKind: Sendable, Equatable {
     }
 
     public static func icon(_ path: String, mime: String = "") -> String {
-        switch FileKind(path, mime: mime) {
+        switch Self(path, mime: mime) {
         case .picture: "photo"
         case .table: "tablecells"
         case .pdf: "doc.richtext"

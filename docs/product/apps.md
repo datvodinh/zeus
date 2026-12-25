@@ -164,6 +164,8 @@ keeps its name for VoiceOver and the tests.
 - **iPhone** (`App/Sources/App/Phone`): the system's tab bar and one `NavigationStack` a tab. Only the tab pages have
   the bar, and every page reads that from one place (`Nav.barHidden`), so going back brings it in as the page starts
   to move. Each tab is built once behind a cover when the app opens, so its first visit draws at once (`Warm.swift`).
+  What a list opens grows out of its row (`Nav.open(_:from:)`, `.zooms(from:)`), and the app asks for 120 frames a second
+  (`CADisableMinimumFrameDurationOnPhone`).
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen
   (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late.
 - **Web** (`app/PhoneTabs.tsx`, `app/phoneRoutes.tsx`): the same tabs and pages, drawn by the web. Pages move with
@@ -237,44 +239,55 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   messages are on X, which is offline." A project lost with its machine (`lost_with`) can be read but not written to:
   the box gives way to what happened and "Archive P" (`Lost.tsx`, `Lost.swift`).
 - **The box** ([The message box](design/design_system/04_components_and_assets.md#the-message-box)) keeps what you
-  typed for each chat and thread. Files upload at once (`POST /v1/files/{project}/upload`), a ring on each; a message
+  typed for each chat and thread. On a phone it has one row at rest and two while you write, the second with the model's
+  name (`BarLayout`). Files upload at once (`POST /v1/files/{project}/upload`), a ring on each; a message
   sent while one still goes up waits as Sending, then goes out as `chat.send` with `attachments`. A file that did not
   go up says so and can be tried again.
+- **The plus** on an iPhone and an iPad opens a sheet (`AttachSheet`): your latest photos, once you let the app see
+  them (`RecentPhotos`), Camera, Photos, Files, Project Files, and New Schedule. On the Mac and the web it is a menu.
 - **The model** in the box is the coordinator's first choice: a pick puts that agent at the head of its order, with
   the others behind it as fallbacks. In a thread it is the thread's own (`thread.set_model`), in a new thread it goes
   with the first message. A script and a resolved thread have none. The list is `models.list`, by agent, with the
   names the agent gives them.
 
 Opening a chat or a thread shows its end. A short one is laid out whole and a long one as you scroll (`FeedLaying` in
-`AppRules`, `useStickToBottom`), and it stays at the end while you are there, also while a column opens beside it or
-the window changes its width.
+`AppRules`, `useStickToBottom`), and it stays at the end while you are there: when a message comes, when the box or the
+keyboard rises, while a column opens beside it, or when the window changes its width. In Swift the rules of that are in
+`Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when something comes in at the end,
+and `Glide` takes you there from the round button.
 
 ### Threads, files and schedules
 
 The Overview (`app/Overview.tsx`, `Features/Overview`) is the project's second page: Threads, Files and Schedules,
 with a plus that follows the tab (New Thread, Add File, New Schedule). On the desk it is the first page of the pane,
-on a phone the button at the chat's top right opens it.
+on a phone the button at the chat's top right opens it. Each tab keeps where you were in it.
 
-Threads are in one list: those that need you or failed, those at work, then the finished ones. A row is the name, one
-line of what happens or happened, and at the end its live picture while it drives a screen, else its Mochi, else the
-time (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`).
+Threads are in three groups, each with its number: Needs you (they ask, or failed), Working, and Done, of which five
+show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is the name and what happens or
+happened, on a phone with a mark in front and in two lines (`components/thread/ThreadRow.tsx`,
+`Common/Threads/ThreadRow.swift`). Under it stands what the thread made: the live picture of its screen, its artifacts
+and its files, as small chips that open them (`ThreadMade`).
 
 ### A thread
 
 `features/thread`, `Features/Thread`. A page in the pane on the desk, a pushed page on a phone.
 
-- **The title** has how far the plan is ("2/5") and where the thread stands under it. Pressing it opens the plan over
-  the page (`PlanPanel`), or the details when there is no plan.
+- **The title** has how far the plan is ("2/5"). Pressing it opens the plan over the page (`PlanPanel`, on a phone
+  `PlanCard`), or the details when there is no plan. Under it one line says how the thread is: the step and the machine,
+  or on a phone what the step is, what it waits for, or how it ended (`ThreadIs` in `AppRules`).
+- **On a phone** the page has the screen it works on in a strip under that line (`ScreenStrip`), and a question or a
+  failure as a card at the end of the conversation, with the box under it (`ThreadTop`, `FailedCard`).
 - **The conversation** starts with who started the thread, your own words if you did, and the brief. What the agent
   does between its words is one line that unfolds in place into its steps, and a step into its command, output, lines
   or picture (`feed/calls`, `Feed/Calls`; the words are `CallWords` in `AppRules`). A computer thread's step shows the
   screen as it was (`Client.steps`, contract 15).
 - **At the end** stands what waits: "Sign In" while the agent has no sign-in where it runs, "Resolve" when the work is
-  ready for review. A failed thread asks in the box's place, "Run it again?", with why it failed, Resolve and Run
-  Again, or you tell it what to do.
-- **A thread that drives a screen** ends on its live picture, which opens the [live page](#live-screens). Leaving a
-  thread while its picture is live floats it over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): a press opens
-  the thread, a drag puts it in a corner.
+  ready for review. A failed thread on the desk asks in the box's place, "Run it again?", with why it failed, Resolve and
+  Run Again, or you tell it what to do.
+- **A thread that drives a screen** ends on its live picture on the desk, which opens the [live page](#live-screens) as
+  the strip does on a phone. The picture can float over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): from the
+  live page's menu, on the web also by itself when you leave the thread. A press opens the thread, a drag puts it in a
+  corner.
 - **The "…" menu**: Pause or Resume, New Thread, Details, Resolve or Reopen, and Stop while a turn runs, which ends
   that turn only. The web adds Open VS Code, the iPhone Follow on Lock Screen, the Mac and the iPad Open Screen in New
   Window. The chat has no Stop.
@@ -297,8 +310,9 @@ message (`message.react`, `message.edit`, `message.forward`, `message.delete`, c
 
 One question looks the same wherever it is asked: in the chat, in its thread, in the [Inbox](#the-inbox) and in the
 Mac's menu bar (`feed/question`, `Feed/Question`). In a chat and a thread it takes the place of the box, and Fold puts
-the box back. What each kind shows is in [Questions](design/design_system/04_components_and_assets.md#questions); how
-an answer reaches the agent is in [agents/approvals.md](agents/approvals.md#questions).
+the box back; in a thread on a phone it is a card at the end of the conversation. What each kind shows is in
+[Questions](design/design_system/04_components_and_assets.md#questions); how an answer reaches the agent is in
+[agents/approvals.md](agents/approvals.md#questions).
 
 - An answer is held for five seconds with Undo, then sent as `question.answer`. Always Allow for a machine asks for
   your passkey first (`stepped`) and has no Undo.
@@ -321,7 +335,7 @@ the sidebar, on the app's icon and in the menu bar (`count.ts`, `Client.inbox`).
   that runs on its own; a change someone made to the project outside the app. "Ask Why" writes the question to the
   thread and opens it.
 - **A sign-in** shows the code and opens the page it is typed on. An agent signs in on its machine; nothing here takes
-  a key or a password.
+  a key or a password. Its age counts from when it was last asked for, not from the first code.
 
 What needs an answer is also a push, a line on the Lock Screen and in the widgets ([Apple apps](#apple-apps)). A
 project's row and a thread's row say only that something waits.
@@ -419,8 +433,13 @@ the desk has a table with what is left of each plan this session and this week.
   asking, and where it is signed in.
 - **"If it is busy"** is the order of the agents that run your projects. The first runs them, the next steps in while
   it is at its limit, and the first comes back after.
-- **Sign in** happens on the machine: the sheet has the command to run there, or the code to type
-  (`components/agents`, `Common/Agents`). The broker keeps nothing of it, and a change shows here within a minute.
+- **Sign in** happens on the machine. For Codex, OpenCode's ChatGPT and Grok Build the sheet starts it there
+  (`sign.in_start`) and shows the code, the page to confirm it on and that it is done, in one sheet that keeps its size
+  (`components/agents/signin`, `Common/Agents`; which step shows is `SignInStep` in `AppRules` and `step.ts`). It asks
+  for a code as long as it is open: a code that ran out is replaced in its place, and one that did not start shows the
+  CLI's own words, the command and Try Again. For Claude Code, and on a machine whose daemon is too old, it has the
+  command to run there. The broker keeps nothing of the sign-in, and what changed on the machine itself shows here within
+  a minute.
 - **An agent installed on no machine** says how to get it: "Install X on a machine and it shows here within a minute."
   One that is there but not allowed on its machine says so, with Allow.
 
@@ -447,9 +466,11 @@ keeps it until it is done; the page takes it back. A new one needs a name, what 
 
 ## Files
 
-`features/files`, `Features/Files`. The tab in the Overview shows the newest files and [artifacts](#artifacts), on a
-phone as cards with what is in them, on the desk as lines. "All Files" has the folders, every file, the pull requests,
-the links the threads reported, and what was deleted.
+`features/files`, `Features/Files`. The tab in the Overview is the project's folder: its folders first, then the
+[artifacts](#artifacts), five at first, then the files that are in no folder, the pull requests and the links the threads
+reported, and what was deleted. Over eight things it starts with a search of its own. Each is a row with an icon for its
+kind, its name, who made it and when (`FileKind` in `AppRules`, `components/files/kind.ts`); no list shows what is in a
+file. A folder opens as a page of the same rows (`FolderList`), and one that has just come in is lit for two seconds.
 
 - **A file's page** draws Markdown, code, text, PDF and pictures. Its title renames it and lists its versions; the "…"
   menu has Versions, Rename, Move, Download and Delete. On a phone a box at the foot asks about it, on the desk the
@@ -462,16 +483,16 @@ the links the threads reported, and what was deleted.
 ## Artifacts
 
 What threads publish ([artifacts.md](artifacts.md)), drawn from the core's records: `ChatView.artifacts` (newest
-first), a message's `artifacts`, and the thread's `artifact` item where it published. The cards are
-`components/artifacts` and `Common/Artifacts`, the page `features/artifacts` and `Features/Artifacts`, the words
-`ArtifactWords` in `AppRules`.
+first), a message's `artifacts`, and the thread's `artifact` item where it published. The page is `features/artifacts`
+and `Features/Artifacts`, the words and icons `components/artifacts/words.ts` and `ArtifactWords` in `AppRules`.
 
-- An artifact stands as a card under the message that made it, and among the newest files.
+- An artifact stands as a row under the message that made it, under its thread in the Overview, and in the project's
+  Files.
 - **Its page** shows it at once: a doc in the app's own Markdown, a chart, a table, a deck, or a page that runs in a
   frame at a signed address the app asks for (`/open`). The title lists its versions; the "…" menu has the thread that
   made it, Edit, and What It Can Reach.
 - **Comments** sit on the part they are about, and "Tell the agent" sends one to its thread.
-- Which versions you opened is kept on the device, so the dot for a new one is per device.
+- Which versions you opened is kept on the device, so what marks a new one is per device.
 
 ## Pull requests and changes
 
@@ -496,7 +517,7 @@ it is set to.
 | Approvals | What agents ask before ([agents/approvals.md](agents/approvals.md)); whether this phone may answer; messages between threads; what you always allowed, each to take back |
 | Network | Hosts that are always blocked, and "Only listed hosts". A host is saved as you add it, and one that is not a host is refused with the line under it. Cloud metadata and link-local addresses are always blocked |
 | Backup | "A sealed copy of every project" and the recovery phrase ([Backup](#backup)) |
-| Advanced | Threads at once, what API keys may spend a day, the model of new threads, the time zone |
+| Advanced | Threads at once, what API keys may spend a day, the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
 
 ### Backup
 
@@ -651,7 +672,7 @@ outside the app once you keep it, and an object put in the bucket folder by hand
 ([storage.md](infrastructure/storage.md#one-writer)). Git is such a project's history: `file.versions`, `file.restore`
 and `conflict.resolve` are refused, and a delete removes the file for good. A project with no repository keeps the
 folder as below, with kept versions, what was deleted and conflict copies. The apps' pages follow the project: in one
-with a repository a file's menu has no Versions, its title only renames it, and All Files has no Recently Deleted.
+with a repository a file's menu has no Versions, its title only renames it, and Files has no Recently Deleted.
 
 Each project's files (the folder every run gets, [agents/agents.md](agents/agents.md#worker-sessions)) are open to the
 apps too. Code: `project/files` (`app.go`, `http.go`).

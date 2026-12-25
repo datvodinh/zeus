@@ -125,14 +125,25 @@ A pointer gets each spring a quarter faster.
 
 - **What stays, stays.** From page to page the bars, the message box and the search button keep their place and
   change; a project's face goes from its row to the title.
-- **On a phone** a page comes in from the right over the one it leaves, which moves back by 28% and dims. A live
-  picture, a file and an artifact grow from where you pressed them. Tabs change at once.
+- **On a phone** a project, a thread, a file, an artifact and a live screen open out of the row you pressed and close
+  back into it (`.zooms(from:)`). Any other page comes in from the right over the one it leaves, which moves back by 28%
+  and dims. Tabs change at once.
+- **A segment** turns its page: the new one comes from its side (64 on a phone, 28 on the desk), the old one leaves the
+  other way as it fades, and each keeps where you were in it (`Turning`).
+- **Nothing cuts.** A line of words that changes, a row that comes or goes, a sheet's next step, a button that becomes
+  another: each moves with settle or fades. A list that changes keeps its other rows in one piece (`.geometryGroup()`).
 - **On the desk** another place opens at once: the old fades, the new comes with a shift of 10 in the direction of the
   sidebar's order. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade.
 - **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.
-- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`).
+- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`): the box grows to two rows and
+  the end of the conversation rises with it, in one movement.
+- **A conversation moves as one page.** A new message slides in from under the box while the others rise to make room
+  (`Rides`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
+- **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
+  away from the main thread, and Mochi's movement is played by the system from pictures drawn once
+  ([mascot.md](../mascot.md)).
 - Under Reduce Motion nothing travels: what would move is in its place at once, and Mochi holds a picture. The springs
   do that themselves (`Theme/Motion.swift`, `base.css`), so no screen asks.
 

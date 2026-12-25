@@ -229,7 +229,7 @@ App/Sources/
 Widgets/Sources/
 Shared/Sources/
   DesignSystem/ Theme/  Controls/  Rows/  Surfaces/  Pages/
-  Mochi/        Glass: moods, eyes, springs and pictures
+  Mochi/        Glass: Face and Stage, which plays it; Moves/ the moods and their films, Drawn/ its parts as pictures
   AppRules/     rules with no view and no core, a folder for each feature; their tests are in Tests/AppRulesTests/
   ClientKit/  Wire/  CoreFFI/  Tokens/  Components/  Glance/
 ```
@@ -259,7 +259,8 @@ apps/pwa/app/src/
   feed/         the conversation the chat and a thread share: message/  calls/  question/  actions/
   components/   parts several features use, a folder for each: chrome/  form/  glass/  machines/  repository/  …
   hooks/        useClient (useView, useLoad), useProjects, useNow, …; chat/  machines/  page/
-  lib/          router.ts, toast.ts, format.ts, later.ts, …; window/ the mode, the text size, the clock, the keys
+  lib/          router.ts, toast.ts, format.ts, later.ts, …; settings/ the backup, the time zone; window/ the mode, the
+                text size, the clock, the keys
   assets/       fonts/  glass/
   test/         the unit tests' kit: FakeClient, renderScreen, the builders
 apps/pwa/packages/ui/src/

@@ -7,9 +7,9 @@ struct Act: Equatable, Sendable {
     var calm: Bool
     var follows: Bool
 
-    func dresses(like other: Act) -> Bool { shot.look.hat == other.shot.look.hat && shot.look.item == other.shot.look.item }
+    func dresses(like other: Self) -> Bool { shot.look.hat == other.shot.look.hat && shot.look.item == other.shot.look.item }
 
-    func sized(like other: Act) -> Bool {
+    func sized(like other: Self) -> Bool {
         var same = self
         same.shot.paper.pixels = other.shot.paper.pixels
         return same == other && shot.paper.pixels != other.shot.paper.pixels

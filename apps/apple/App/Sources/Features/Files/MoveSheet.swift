@@ -16,7 +16,7 @@ struct MoveSheet: View {
         SheetPage("Move", size: .tall) {
             Rows {
                 ForEach([""] + FileOrder.places((FilesStore.shared.list(query) ?? []).map(\.path)), id: \.self) { folder in
-                    TickCell(folder.isEmpty ? "All Files" : folder, on: folder == here) {
+                    TickCell(folder.isEmpty ? "Files" : folder, on: folder == here) {
                         dismiss()
                         if folder != here { move(folder) }
                     }

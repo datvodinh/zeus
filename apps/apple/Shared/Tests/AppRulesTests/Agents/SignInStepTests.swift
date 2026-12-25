@@ -39,7 +39,7 @@ import Testing
         #expect(Fmt.page("https://auth.openai.com/codex/device") == "auth.openai.com/codex/device")
         #expect(Fmt.page("https://accounts.x.ai/device?user_code=AB") == "accounts.x.ai/device")
         #expect(Fmt.page("https://x.ai/") == "x.ai")
-        #expect(Fmt.page("") == "")
+        #expect(Fmt.page("").isEmpty)
     }
 
     @Test func aPlanIsReadAsAName() {

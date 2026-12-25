@@ -23,7 +23,7 @@ struct Cut: Hashable, Sendable {
         let top = (seen.minY + 0.001).rounded(.down)
         let wide = max(1, (seen.maxX - left - 0.001).rounded(.up))
         let high = max(1, (seen.maxY - top - 0.001).rounded(.up))
-        let cut = Cut(
+        let cut = Self(
             file: small ? file + "-s" : file, wide: Int(wide), high: Int(high), x: lies.minX - left, y: lies.minY - top, width: lies.width,
             height: lies.height)
         return Fit(cut: cut, square: CGAffineTransform(a: wide, b: 0, c: 0, d: high, tx: left, ty: top).concatenating(at.inverted()))

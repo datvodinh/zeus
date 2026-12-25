@@ -31,7 +31,7 @@
 
         func picture(_ machine: String) async -> PlatformImage? { await Self.picture(memory[machine]?.jpeg, at: file(machine)) }
 
-        private nonisolated static func picture(_ jpeg: Data?, at url: URL) async -> sending PlatformImage? {
+        nonisolated private static func picture(_ jpeg: Data?, at url: URL) async -> sending PlatformImage? {
             guard let jpeg = jpeg ?? (try? Data(contentsOf: url)) else { return nil }
             return await PlatformImage.ready(jpeg, most: 1000)
         }

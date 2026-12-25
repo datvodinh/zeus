@@ -10,17 +10,21 @@
 | Web under 700 px | The iPhone's pages, with the tab bar and the search button drawn by the web |
 
 - Machines holds Machines and Agents as a segment in its title, on the desk Connections too. On a phone Connections is
-  a row on top of Agents. A project holds Threads, Files and Schedules as a segment: at the bottom on a phone, in the
-  pane's header on the desk. Settings on an iPad and the web is a row of tabs. Nowhere else has a page tabs.
+  a row on top of Agents. A project holds Threads, Files and Schedules as a segment right under its bar, on a phone and
+  in the pane alike. Settings on an iPad and the web is a row of tabs. Nowhere else has a page tabs.
 - What waits for you is decided in the Inbox and in the chat or the thread that asked. A project's row shows its last
   news and a thread's row its state, never the question.
-- Machine and agent names stay out of the conversation. They stand in a thread's Details, in Machines and in Settings.
+- Machine and agent names stay out of the conversation. A thread's page names its machine under the title; both stand in
+  its Details, in Machines and in Settings.
 
 ## The phone's page
 
 - The nav row is 44 high under the clock: round glass buttons of 44 at the sides, the title between them. A tab page
   and a pushed page have a plain title. A chat and a thread have a glass capsule with the project's face (32) and its
-  name; pressing it opens the project's settings, in a thread its plan.
+  name, a thread's with how far its plan is behind it ("2/5"); pressing it opens the project's settings, in a thread its
+  plan.
+- Under a thread's title stands one line with how the thread is, and while it works on a screen a strip with the picture
+  of it ([A thread's page](04_components_and_assets.md#a-threads-page-on-a-phone)).
 - The content runs up under the row and the clock and fades there. No band, no line.
 - A document (a file, an artifact, a change) shows its name in the row only after 40 points of scrolling, because the
   page opens with it.
@@ -73,7 +77,9 @@ sizes ([the iPad](#the-ipad)).
 - A glass box with corners of 26, at most 720 wide, 16 from the bottom: your words over a row of tools, the plus at the
   left, the model, dictation and Send at the right. It grows with your words. Send is there only when there are words;
   while a turn runs and the box is empty, Stop is.
-- On a phone it is one line at rest, 54 high, and two while you write.
+- On a phone it is one row at rest, 54 high: the plus, your words, dictation. While you write it is two: your words,
+  and under them the plus, the model by its name, dictation and Send. The page's end rises with it, so the last message
+  stays in sight over the box and the keyboard.
 - While a question is open the box is the question ([Questions](04_components_and_assets.md#questions)).
 
 ### The pane
@@ -159,6 +165,6 @@ the bar ([Screen states](06_interaction_and_states.md#screen-states)).
 
 ## Cards or lists
 
-- **Cards** for what you know by sight: machines, files, artifacts, a live screen.
-- **Lists** for everything else: projects, threads, the Inbox, agents, connections, schedules, settings. A list on a page
-  has no box around it; a group of settings is one card of rows.
+- **Cards** for what you know by sight: machines and live screens.
+- **Lists** for everything else: projects, threads, files, artifacts, the Inbox, agents, connections, schedules, settings.
+  A list on a page has no box around it; a group of settings is one card of rows.

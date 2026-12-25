@@ -57,7 +57,7 @@
 
         private static func sees(_ status: PHAuthorizationStatus) -> Bool { status == .authorized || status == .limited }
 
-        private nonisolated static func newest() async -> sending [PHAsset] {
+        nonisolated private static func newest() async -> sending [PHAsset] {
             let options = PHFetchOptions()
             options.sortDescriptors = [NSSortDescriptor(keyPath: \PHAsset.creationDate, ascending: false)]
             options.fetchLimit = 24

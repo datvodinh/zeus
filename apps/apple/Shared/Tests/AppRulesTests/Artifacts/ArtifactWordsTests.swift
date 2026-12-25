@@ -4,9 +4,10 @@ import Testing
 
 struct ArtifactWordsTests {
     @Test func everyKindHasAWordAndAnIconAndAnUnknownOneIsADocument() {
-        #expect(["html", "deck", "table", "chart", "diagram", "media", "md", ""].map(ArtifactWords.kind) == [
-            "Page", "Slides", "Table", "Chart", "Diagram", "Pictures", "Document", "Document"
-        ])
+        #expect(
+            ["html", "deck", "table", "chart", "diagram", "media", "md", ""].map(ArtifactWords.kind) == [
+                "Page", "Slides", "Table", "Chart", "Diagram", "Pictures", "Document", "Document"
+            ])
         #expect(["html", "table", "md"].map(ArtifactWords.icon) == ["macwindow", "tablecells", "doc.text"])
     }
 

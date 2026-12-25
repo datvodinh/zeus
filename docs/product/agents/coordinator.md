@@ -53,7 +53,8 @@ at once, and you can pause it in the Agenda; one that runs a script or names a c
 The coordinator knows how its project stands (`project/chat/now.go`):
 
 - **Its machines**: whether each is connected, or for how long it has been away; its role; how many agents run there and
-  how many more it takes; which agents it has, and what keeps one from starting there (not signed in, at its limit, no key).
+  how many more it takes; which agents it has, and what keeps one from starting there (not signed in, at its limit, no
+  key). Where you can start the missing sign-in from an app, it is told so, and can say where: Machines, Agents.
   Of a machine that the project has to ask for it sees the name, the system and whether it is connected.
 - **Its threads**: the state of each; whether its agent is alive, or why not, as in "no (mac-01 has been away for 40s)"; on
   which agent, model and machine it runs; when it last did something, and what.
