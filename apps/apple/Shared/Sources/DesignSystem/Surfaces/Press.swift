@@ -41,7 +41,7 @@ public struct RowPress: ButtonStyle {
                 .background { shape.fill(down ? Theme.down : on ? Theme.lens : over ? Theme.hover : .clear) }
                 .animation(.easeOut(duration: down ? 0.05 : 0.3), value: down)
                 .animation(.easeOut(duration: 0.12), value: over)
-                .onHover { over = $0 && Kit.pointer && enabled }
+                .unless("hover") { $0.onHover { over = $0 && Kit.pointer && enabled } }
                 .geometryGroup()
         }
     }

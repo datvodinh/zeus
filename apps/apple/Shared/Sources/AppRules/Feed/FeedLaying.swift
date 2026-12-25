@@ -64,10 +64,4 @@ public enum FeedLaying {
 
     /// How far rows slide at most. A long answer that comes at once takes the last part of the way, not a whole screen.
     public static let rideMost = 160.0
-
-    /// Whether the arrow's jump to the end is animated: only from rest. A flick's glide keeps its own motion over an
-    /// animated jump, and the tap seemed to do nothing, so while the feed still moves the jump is instant.
-    public static func jumpAnimated(moving: Bool) -> Bool {
-        !moving
-    }
 }

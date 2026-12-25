@@ -22,11 +22,12 @@ struct FeedScroll<Content: View>: View {
     @State private var unfolding = 0
     @State private var room: CGFloat = 0
     @State private var held: Date?
+    @State private var reach = true
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                column.frame(minHeight: room, alignment: .bottom)
+                column.frame(minHeight: room, alignment: .bottom).allowsHitTesting(reach)
             }
             .onGeometryChange(for: CGFloat.self) {
                 Kit.pointer ? $0.size.height : 0
@@ -35,17 +36,18 @@ struct FeedScroll<Content: View>: View {
             }
             .modifier(TouchClosesKeyboard(alone: false))
             .screen()
-            .scrollEdgeEffectStyle(.soft, for: .all)
+            .unless("edge") { $0.scrollEdgeEffectStyle(.soft, for: .all) }
             .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges)
+            .unless("anchor") { $0.defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges) }
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
                 stand.moves(now)
+                if Trial.on("reach") { reach = now == .idle }
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
-                FeedGeometry($0)
+                Trial.off("geo") ? FeedGeometry() : FeedGeometry($0)
             } action: { was, now in
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
@@ -66,7 +68,7 @@ struct FeedScroll<Content: View>: View {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
             .onScrollGeometryChange(for: Bool.self) { g in
-                FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
+                !Trial.off("geo") && FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
             } action: { _, lost in
                 if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }
@@ -124,9 +126,7 @@ struct FeedScroll<Content: View>: View {
             Color.clear.frame(height: 1).id("bottom")
         }
         .coordinateSpace(.named(FeedStand.column))
-        #if os(iOS)
-            .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
-        #endif
+        .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
         .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
@@ -172,24 +172,7 @@ struct FeedScroll<Content: View>: View {
             far = false
             fresh = false
         }
-        #if os(iOS)
-            if Glide.toEnd(stand, over: ground.back) {
-                Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
-                return
-            }
-        #endif
-        guard FeedLaying.jumpAnimated(moving: stand.moving) else {
-            proxy.scrollTo("bottom", anchor: .bottom)
-            Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
-            return
-        }
-        if let landing = stand.landing { proxy.scrollTo(landing, anchor: .bottom) }
-        Task { @MainActor in
-            withAnimation(.settle) {
-                proxy.scrollTo("bottom", anchor: .bottom)
-            } completion: {
-                proxy.scrollTo("bottom", anchor: .bottom)
-            }
-        }
+        if !Glide.toEnd(stand, over: ground.back) { proxy.scrollTo("bottom", anchor: .bottom) }
+        Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
     }
 }

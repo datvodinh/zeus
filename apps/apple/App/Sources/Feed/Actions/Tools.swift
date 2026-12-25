@@ -6,31 +6,26 @@ import SwiftUI
 struct Tools: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav: Nav?
+    @Environment(\.feedStand) private var stand
     let m: MessageRef
     let marks: MarksVm?
     let on: Bool
     let mine: Bool
-    @State private var over = false
-    @State private var overTools = false
-    @State private var shown = false
+    @State private var pointed = Pointed()
     @State private var copied = false
 
     func body(content: Content) -> some View {
-        if Kit.pointer, on, !m.text.isEmpty {
+        if Kit.pointer, !m.text.isEmpty, !Trial.off("tools") {
             content
-                .onHover { over = $0 }
+                .environment(\.selects, pointed.met)
+                .onHover { pointed.row($0, in: stand) }
                 .overlay(alignment: mine ? .topLeading : .topTrailing) {
-                    if shown {
+                    if on, pointed.shown {
                         bar
-                            .onHover { overTools = $0 }
+                            .onHover { pointed.tools($0, in: stand) }
                             .alignmentGuide(mine ? .leading : .trailing) { mine ? $0[.trailing] + 6 : $0[.leading] - 6 }
                             .transition(.opacity)
                     }
-                }
-                .task(id: over || overTools) {
-                    let here = over || overTools
-                    if !here { try? await Task.sleep(for: .milliseconds(140)) }
-                    if !Task.isCancelled { withAnimation(.easeOut(duration: 0.12)) { shown = here } }
                 }
         } else {
             content

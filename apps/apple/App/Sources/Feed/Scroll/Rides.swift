@@ -33,7 +33,11 @@ struct Rides: ViewModifier {
         _here = State(initialValue: !arrivals.isNew(id))
     }
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
+        if Trial.off("rides") { content } else { rides(content) }
+    }
+
+    private func rides(_ content: Content) -> some View {
         content
             .geometryGroup()
             .opacity(here ? 1 : 0)

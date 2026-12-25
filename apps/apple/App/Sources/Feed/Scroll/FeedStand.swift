@@ -13,15 +13,16 @@ final class FeedStand {
     var still = false
     var touched = false
     var settled = 0
-    var landing: String?
     var unfolds: ((Bool) -> Void)?
     var left: CGFloat = 0
     private(set) var moving = false
     private let opened = Date()
+    var glide: Glide?
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
-        var glide: Glide?
+    #else
+        weak var scroll: NSScrollView?
     #endif
 
     var sinceOpenMs: Int { Int(Date().timeIntervalSince(opened) * 1000) }
@@ -49,6 +50,8 @@ struct FeedGeometry: Equatable {
     let room: CGFloat
     let low: CGFloat
     let left: CGFloat
+
+    init() { (high, wide, room, low, left) = (0, 0, 0, 0, 0) }
 
     init(_ g: ScrollGeometry) {
         high = g.contentSize.height.rounded()
