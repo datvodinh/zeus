@@ -51,7 +51,7 @@ struct FeedItem: View, Equatable {
             }
             Outputs(outputs: outputs)
             if !files.isEmpty || !artifacts.isEmpty { Made(project: place.project, files: files, artifacts: artifacts) }
-        case .you(_, _, let text, _, _, _, _): Brief(text: text, by: "Coordinator")
+        case .you(let id, _, let text, _, _, _, _): Brief(text: text, key: id, by: "Coordinator")
         case .agent(let id, _, let text, let marks): Says(m: ref(id, text), marks: marks, plain: true, id: "agent-text")
         case .started(_, let ts, let by, let title, let from, _, let brief):
             QuietLine(StartLine.words(title, by: by, ms: ts)).accessibilityIdentifier("thread-start-line")

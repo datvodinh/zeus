@@ -16,7 +16,7 @@ struct StepBody: View {
             case .thought(_, _, let text, _): Text(verbatim: text).modifier(StepWords()).foregroundStyle(Theme.text2)
             case .call(let call):
                 if let step, step.hasPicture { StepPicture(thread: thread, step: step) }
-                StepContent(call: call, runs: live.inTurn && call.running)
+                StepContent(call: call, key: entry.id, runs: live.inTurn && call.running)
                 if let why = step?.why, !why.isEmpty { note(why) }
                 ForEach(call.hosts, id: \.self) { note("Reached \($0)").accessibilityIdentifier("call-host") }
             }
@@ -44,6 +44,7 @@ private struct StepWords: ViewModifier {
 
 private struct StepContent: View {
     let call: ToolCall
+    let key: String
     let runs: Bool
 
     var body: some View {
@@ -51,16 +52,18 @@ private struct StepContent: View {
         let diffs = call.content.filter { $0.type == "diff" }
         if !diffs.isEmpty {
             ForEach(diffs, id: \.path) { diff in
-                FileBlock(path: diffs.count > 1 ? diff.path : "", lines: Self.patch(diff.diff), plain: !diff.diff.contains("@@"), most: 28)
-                    .accessibilityIdentifier("call-diff")
+                FileBlock(
+                    key: "\(key) \(diff.path)", path: diffs.count > 1 ? diff.path : "", lines: Self.patch(diff.diff), plain: !diff.diff.contains("@@"), most: 28
+                )
+                .accessibilityIdentifier("call-diff")
             }
         } else {
             switch fact.kind {
             case "read": read(fact)
-            case "execute": Printed(head: fact.command, sign: true, text: call.text, runs: runs)
-            case "search", "fetch": Printed(head: fact.object, text: call.text, runs: runs)
-            case "computer": Printed(text: call.text, runs: runs)
-            default: Printed(head: fact.prettyInput, text: call.text, runs: runs)
+            case "execute": Printed(key: key, head: fact.command, sign: true, text: call.text, runs: runs)
+            case "search", "fetch": Printed(key: key, head: fact.object, text: call.text, runs: runs)
+            case "computer": Printed(key: key, text: call.text, runs: runs)
+            default: Printed(key: key, head: fact.prettyInput, text: call.text, runs: runs)
             }
         }
     }
@@ -72,7 +75,7 @@ private struct StepContent: View {
             let n = Int32(line.number) ?? 0
             return PatchLine(kind: .same, old: n, new: n, text: line.text)
         }
-        return FileBlock(path: fact.file, lines: shown, plain: !counted, most: StepBody.tail).accessibilityIdentifier("call-file")
+        return FileBlock(key: key, path: fact.file, lines: shown, plain: !counted, most: StepBody.tail).accessibilityIdentifier("call-file")
     }
 
     private static func patch(_ diff: String) -> [PatchLine] {
@@ -106,21 +109,22 @@ private struct ShowAll: View {
 }
 
 private struct FileBlock: View {
+    @Environment(OpenSteps.self) private var opened
+    let key: String
     let path: String
     let lines: [PatchLine]
     let plain: Bool
     let most: Int
-    @State private var all = false
 
     var body: some View {
-        let cut = !all && lines.count > most + 2
+        let cut = !opened.hasAll(key) && lines.count > most + 2
         VStack(alignment: .leading, spacing: 0) {
             if !path.isEmpty {
                 Text(path).words(.small, .semibold).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.head)
                     .padding(EdgeInsets(top: 1, leading: 14, bottom: 5, trailing: 14))
             }
             CodeLines(lines: cut ? Array(lines.prefix(most)) : lines, plain: plain)
-            if cut { ShowAll(count: lines.count) { all = true }.padding(EdgeInsets(top: 2, leading: 14, bottom: 0, trailing: 14)) }
+            if cut { ShowAll(count: lines.count) { opened.setAll(key) }.padding(EdgeInsets(top: 2, leading: 14, bottom: 0, trailing: 14)) }
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,15 +134,16 @@ private struct FileBlock: View {
 }
 
 private struct Printed: View {
+    @Environment(OpenSteps.self) private var opened
+    let key: String
     var head = ""
     var sign = false
     let text: String
     let runs: Bool
-    @State private var all = false
 
     var body: some View {
         let lines = CallText.lines(text)
-        let cut = !all && lines.count > StepBody.tail + 2
+        let cut = !opened.hasAll(key) && lines.count > StepBody.tail + 2
         if !head.isEmpty || !lines.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 if !head.isEmpty {
@@ -152,7 +157,7 @@ private struct Printed: View {
                 }
                 if !lines.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
-                        if cut { ShowAll(count: lines.count) { all = true } }
+                        if cut { ShowAll(count: lines.count) { opened.setAll(key) } }
                         ForEach(chunks(cut ? Array(lines.suffix(StepBody.tail)) : lines), id: \.offset) { words(Text(verbatim: $0.text)) }
                     }
                     .foregroundStyle(Theme.text2)

@@ -48,7 +48,7 @@ private struct AnsweredPair: View {
     let answer: AnswerVm?
     let plain: Bool
     let speaker: Speaker?
-    @State private var open = false
+    @Environment(OpenSteps.self) private var opened
 
     var body: some View {
         if plain {
@@ -66,7 +66,7 @@ private struct AnsweredPair: View {
     private var asked: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let speaker { speaker }
-            FoldButton(open: $open) {
+            FoldButton(open: opened.binding(key)) {
                 Text(verbatim: Fmt.nice(q.items[i].prompt))
                     .reads()
                     .multilineTextAlignment(.leading)
@@ -75,9 +75,11 @@ private struct AnsweredPair: View {
             }
             .buttonStyle(.press)
             .accessibilityIdentifier("question-fold")
-            Unfold(open: open, gap: 8) { offered }
+            Unfold(open: opened.has(key), gap: 8) { offered }
         }
     }
+
+    private var key: String { "\(q.id) \(i)" }
 
     private var offered: some View {
         VStack(alignment: .leading, spacing: 6) {

@@ -50,6 +50,7 @@ struct FoundFill: ViewModifier {
 
 struct RevealScroll: ViewModifier {
     let proxy: ScrollViewProxy
+    let stand: FeedStand
     let id: String?
     let key: (String) -> String
     let done: (String) -> Void
@@ -57,6 +58,7 @@ struct RevealScroll: ViewModifier {
     func body(content: Content) -> some View {
         content.task(id: id) {
             guard let id else { return }
+            stand.wants?(key(id))
             try? await Task.sleep(for: .milliseconds(100))
             proxy.scrollTo(key(id), anchor: .center)
             try? await Task.sleep(for: .milliseconds(150))

@@ -1,7 +1,7 @@
 import AppRules
 import SwiftUI
 
-struct FeedStack<Row: Identifiable, Drawn: View, End: View>: View {
+struct FeedStack<Row: Identifiable, Drawn: View, End: View>: View where Row.ID == String {
     @Environment(\.feedStand) private var stand
     let rows: [Row]
     let lines: (Row) -> Int
@@ -13,9 +13,7 @@ struct FeedStack<Row: Identifiable, Drawn: View, End: View>: View {
         let was = rows.lastIndex { $0.id == first }
         let cut = FeedLaying.cut(rows: rows.count, was: was, atEnd: stand?.near ?? true) { lines(rows[$0]) }
         VStack(alignment: .leading, spacing: FeedStand.gap) {
-            if cut > 0 {
-                LazyVStack(alignment: .leading, spacing: FeedStand.gap) { ForEach(rows[..<cut], content: row) }
-            }
+            if cut > 0 { OlderRows(rows: rows[..<cut], lines: lines, row: row) }
             ForEach(rows[cut...], content: row)
             end
         }

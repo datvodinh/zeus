@@ -4,15 +4,17 @@ import SwiftUI
 
 struct Brief: View {
     @Environment(\.reading) private var given
+    @Environment(OpenSteps.self) private var opened
     let text: String
+    let key: String
     var mine = false
     var by = ""
     var id = "coordinator-note"
     var moreId = "note-more"
     @State private var whole: CGFloat = 0
-    @State private var open = false
 
     var body: some View {
+        let open = opened.has(key)
         let cap = (given ?? .chat).high * CGFloat(BriefFold.briefLines)
         let long = whole > 0 ? BriefFold.folds(whole: whole, cap: cap) : BriefFold.likely(text)
         let cut = long && !open
@@ -28,7 +30,7 @@ struct Brief: View {
                     .frame(height: cut ? cap : long && whole > 0 ? whole : nil, alignment: .top)
                     .clippedHigh()
                     .mask { fade(cut).padding(.horizontal, -Kit.now.gap) }
-                if long { more }
+                if long { more(open) }
             }
             .environment(\.onCard, true)
             .environment(\.hugs, true)
@@ -49,8 +51,8 @@ struct Brief: View {
         }
     }
 
-    private var more: some View {
-        FoldButton(open: $open) {
+    private func more(_ open: Bool) -> some View {
+        FoldButton(open: opened.binding(key)) {
             Text(open ? "Less" : "More")
                 .words(.sub)
                 .foregroundStyle(mine ? Theme.onAccent.opacity(0.7) : Theme.text2)

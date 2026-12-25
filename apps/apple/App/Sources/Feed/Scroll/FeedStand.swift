@@ -18,6 +18,9 @@ final class FeedStand {
     var settled = 0
     var unfolds: ((Bool) -> Void)?
     var left: CGFloat = 0
+    private(set) var seen: FeedGeometry?
+    var sees: (() -> Void)?
+    var wants: ((String) -> Void)?
     private(set) var moving = false
     private let opened = Date()
     private var stray: Task<Void, Never>?
@@ -38,6 +41,11 @@ final class FeedStand {
     func moves(_ phase: ScrollPhase) {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
         if phase == .interacting { touched = true }
+    }
+
+    func looks(at now: FeedGeometry) {
+        seen = now
+        sees?()
     }
 
     func stands(left: CGFloat, rose: Bool) {
@@ -65,12 +73,14 @@ struct FeedGeometry: Equatable {
     let high: CGFloat
     let wide: CGFloat
     let room: CGFloat
+    let tall: CGFloat
     let low: CGFloat
     let left: CGFloat
 
     init(_ g: ScrollGeometry) {
         high = g.contentSize.height.rounded()
         wide = g.containerSize.width.rounded()
+        tall = g.visibleRect.height.rounded()
         low = g.contentInsets.bottom.rounded()
         room = (g.containerSize.height - g.contentInsets.bottom).rounded()
         left = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
