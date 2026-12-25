@@ -115,7 +115,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 | --- | --- | --- |
 | Agent | `ask_user {questions[1-4], allow_text}`: each `{question, header, options[2-4]{label, detail}, recommended, multi}` | `from: agent` |
 | Coordinator | `request_decision {question, options, recommended}` (or `questions` in the same shape) | `from: coordinator` |
-| Policy | A step on the short list ([Approvals and policy](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question | `from: policy` |
+| Policy | A step on the short list ([Approvals and policy](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question, which comes before its approval and goes after it | `from: policy` |
 | A project that needs a machine | A thread that fits only a machine its project may not use, or the coordinator's `request_machine` ([A project asks to use a machine](#a-project-asks-to-use-a-machine)): a question with `action: machine`, `machines`, and for each machine the options Allow Once, Always Allow and Don't Allow | `from: policy` for a thread, `from: coordinator` for the tool |
 
 - **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
