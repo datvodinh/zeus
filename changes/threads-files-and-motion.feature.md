@@ -6,6 +6,7 @@
 - A long chat opens at its last message. On the iPhone it opened a little above it and jumped there.
 - The button to the newest message takes you there in one smooth move, also from far up.
 - A chat that Search opens at a message stays there. It could go on to its end a moment later.
+- In an empty chat Mochi gets smaller when the keyboard comes, and grows back when it goes. It was cut away.
 - A thread's page is laid out as it was before 1.30, in the new look: how far its plan is beside its name, where it
   stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
 - A project's threads stand in groups with their number: Needs you, Working and Done. Each has a mark in front and two
@@ -42,6 +43,8 @@
 - Files are plain rows with an icon for their kind, with no picture of what is in them. The Files tab starts with the
   four newest, then the folders, the artifacts and the other files.
 - In a phone's browser the message box works as on the iPhone: two rows with the model's name while you type.
+- In an empty chat Mochi and the first messages stand above the message box while you type in a phone's browser. The
+  box lay over the project's name.
 - A new message comes into place, the button to the newest one takes you there in one smooth move, and tabs, lists and
   folds move from one state to the next. Many of them jumped.
 - A page is whole from the first moment. The mascots came after it when you changed the tab, a question's card stayed for

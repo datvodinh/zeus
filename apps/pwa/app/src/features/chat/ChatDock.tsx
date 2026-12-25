@@ -19,6 +19,7 @@ interface ChatDockProps {
   open: QuestionVm[];
   threads: ThreadVm[];
   scroll: Down;
+  over?: ReactNode;
   send: (text: string, replyTo: string) => Promise<void>;
   giveBack: RefObject<(text: string) => void>;
   onListen: (on: boolean) => void;
@@ -26,12 +27,13 @@ interface ChatDockProps {
 }
 
 export function ChatDock(props: ChatDockProps) {
-  const { project, p, open, threads, scroll, reload } = props;
+  const { project, p, open, threads, scroll, over, reload } = props;
   const q = open[0];
   const asker = q && q.from !== "coordinator" && q.thread;
   const who = asker ? threads.find((t) => t.id === asker)?.title || q.threadTitle : undefined;
   return (
     <Dock scroll={scroll}>
+      {over}
       {p?.lostWith ? (
         <Lost project={p} onArchived={reload} />
       ) : (

@@ -24,7 +24,7 @@ import { toast } from "../../lib/toast.ts";
 import { ChatDock } from "./ChatDock.tsx";
 import { ChooseRepository } from "./ChooseRepository.tsx";
 import { hostOf } from "./host.ts";
-import { NewChat, Starts } from "./NewChat.tsx";
+import { First, NewChat, Starts } from "./NewChat.tsx";
 import { Status, troubleOf } from "./Status.tsx";
 
 export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbox }) {
@@ -99,22 +99,25 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
         inbox ? (
           <InboxDock scroll={scroll} ask={inbox.ask} />
         ) : (
-          <>
-            {blank && p && !p.lostWith && !(p.repository && host.away) && (
-              <div className="starts" data-testid="first-messages">
-                {p.repository ? (
-                  <Starts onSend={(text) => void send(text)} />
-                ) : (
-                  <ChooseRepository key={p.id} project={p} />
-                )}
-              </div>
-            )}
-            <ChatDock
-              {...{ project, p, open, scroll, send, giveBack, reload }}
-              threads={chat.threads}
-              onListen={setListens}
-            />
-          </>
+          <ChatDock
+            {...{ project, p, open, scroll, send, giveBack, reload }}
+            threads={chat.threads}
+            onListen={setListens}
+            over={
+              blank &&
+              p &&
+              !p.lostWith &&
+              !(p.repository && host.away) && (
+                <First key={p.repository && "starts"}>
+                  {p.repository ? (
+                    <Starts onSend={(text) => void send(text)} />
+                  ) : (
+                    <ChooseRepository key={p.id} project={p} />
+                  )}
+                </First>
+              )
+            }
+          />
         )
       }
     >

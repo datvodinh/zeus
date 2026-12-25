@@ -146,10 +146,9 @@ button.under {
 }
 .starts {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: var(--over-bar);
-  z-index: 11;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 32px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -209,9 +208,7 @@ button.under {
   padding-left: 2px;
 }
 [data-desk] .starts {
-  left: 28px;
-  right: 28px;
-  bottom: 112px;
+  bottom: calc(100% + 18px);
   flex-flow: row wrap;
   justify-content: center;
 }

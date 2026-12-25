@@ -239,7 +239,8 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
 - **A new chat** has the project's Mochi and name over three first messages ("Look around the code", "Run the tests",
   "What changed this week?"). A project with no repository yet shows the search for one there ("Choose a repository"). Its
   x closes the card for good, on every device, and Code in the project's settings opens the same search
-  (`ChooseRepository`, `Common/Repository`).
+  (`ChooseRepository`, `Common/Repository`). All of it stands over the box and the keyboard, in one movement with
+  them: Mochi gets smaller where the room is short and comes back with it (`Yields`, `--fit` on the web).
 - **When the project's machine is away** and the app holds none of its messages, the page is Mochi asleep over "Its
   messages are on X, which is offline." A project lost with its machine (`lost_with`) can be read but not written to:
   the box gives way to what happened and "Archive P" (`Lost.tsx`, `Lost.swift`).
