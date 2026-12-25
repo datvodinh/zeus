@@ -33,5 +33,7 @@
   you type, and where the thread stands, its screen and what it asks in the talk itself.
 - A new message comes into place, the button to the newest one takes you there in one smooth move, and tabs, lists and
   folds move from one state to the next. Many of them jumped.
+- A page is whole from the first moment. The mascots came after it when you changed the tab, a question's card stayed for
+  a moment over the next page, and in a wide window a thread's page came in twice.
 - Steps of the same kind that follow each other are one line that opens into them.
 - A thread that failed no longer says its last sentence twice.

@@ -124,10 +124,11 @@ both read the same one.
 A pointer gets each spring a quarter faster.
 
 - **What stays, stays.** From page to page the bars, the message box and the search button keep their place and
-  change; a project's face goes from its row to the title.
+  change; a project's face goes from its row to the title. What only one of the two pages has, such as a question's
+  card, goes with its page.
 - **On a phone** a project, a thread, a file, an artifact and a live screen open out of the row you pressed and close
   back into it (`.zooms(from:)`). Any other page comes in from the right over the one it leaves, which moves back by 28%
-  and dims. Tabs change at once.
+  and dims. Tabs change at once, with every face on them.
 - **A segment** turns its page: the new one comes from its side (64 on a phone, 28 on the desk), the old one leaves the
   other way as it fades, and each keeps where you were in it (`Turning`).
 - **Nothing cuts.** A line of words that changes, a row that comes or goes, a sheet's next step, a button that becomes

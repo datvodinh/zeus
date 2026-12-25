@@ -10,6 +10,11 @@ const RESTS_AFTER = 1650;
 const draws = typeof CanvasRenderingContext2D !== "undefined";
 const clear: Look = { hat: "classic", color: "clear", item: "" };
 const zoomOf = (el: { currentCSSZoom?: number }) => el.currentCSSZoom ?? rootZoom();
+const inView = (el: HTMLElement) => {
+  const at = el.getBoundingClientRect();
+  return at.bottom > 0 && at.top < innerHeight;
+};
+const withItsPage = (el: HTMLElement) => !el.closest(".page, .tabbody")?.hasAttribute("data-here");
 
 interface FaceProps {
   look?: Look;
@@ -55,6 +60,7 @@ export function Face({
     paper.height = seat.pixels;
     const one = new Head(paper, wanted(), () => paper.classList.add("on"));
     one.size(seat.pixels, seat.wide);
+    if (withItsPage(room) && inView(room) && one.atOnce()) paper.classList.add("now");
     head.current = one;
     const sized = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     sized?.observe(room);

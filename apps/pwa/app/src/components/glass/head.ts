@@ -89,6 +89,11 @@ export class Head {
     return !!body?.image && (!hat || !!hat.image) && (!item || !!item.image || this.look.hand);
   }
 
+  atOnce(): boolean {
+    if (this.ready) this.beat(0);
+    return this.drawn !== "";
+  }
+
   stop() {
     this.leave();
     this.watch?.disconnect();

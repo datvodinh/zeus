@@ -132,3 +132,28 @@ test("the chat's title opens the project's settings as a popover under it: nothi
   await expect(title.getByTestId("title")).toHaveText("Billing");
   await expect(app).toHaveTitle("Billing");
 });
+
+test("a thread opens beside the chat in one movement: its page does not come in a second time", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await startThread(app, broker, p, "start: fix Safari checkout");
+  await app.goto(`${broker.url}/p/${p}`);
+  await expect(app.getByTestId("thread-chip")).toBeVisible();
+  const again = await app.evaluate(async () => {
+    const moving = document.getElementsByClassName("window")[0] as HTMLElement;
+    const came: string[] = [];
+    document.addEventListener("animationstart", (e) => {
+      if (!moving.dataset.moving && (e.target as Element).closest(".pane")) came.push(e.animationName);
+    });
+    document.querySelector<HTMLElement>('[data-testid="thread-chip"]')?.click();
+    while (!moving.dataset.moving) await new Promise(requestAnimationFrame);
+    while (moving.dataset.moving) await new Promise(requestAnimationFrame);
+    await new Promise((after) => setTimeout(after, 200));
+    return came;
+  });
+  expect(again).not.toContain("come-x");
+});

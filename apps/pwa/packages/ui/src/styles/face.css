@@ -19,6 +19,9 @@
 .face > canvas.on {
   opacity: 1;
 }
+.face > canvas.now {
+  transition: none;
+}
 .alive {
   --s: 40px;
   --by: 15px;

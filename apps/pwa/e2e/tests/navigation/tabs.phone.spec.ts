@@ -110,3 +110,34 @@ test("Machines has the machines and the agents, with Connections behind them; Se
   await settings.getByTestId("go-accounts").tap();
   await expect(app.getByTestId("settings-accounts")).toContainText("Passkeys");
 });
+
+test("a face comes with its page, and what leaves the top bar leaves no blur over the next one", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await app.goto(broker.url);
+  const face = app.getByTestId("project-card").getByTestId("glass").locator("canvas");
+  await expect(face).toHaveCSS("opacity", "1");
+  await app.getByTestId("tab-bar").getByRole("button", { name: "Agenda" }).tap();
+  await expect(app.getByTestId("agenda-empty")).toBeVisible();
+  const seen = await app.evaluate(async () => {
+    document.querySelector<HTMLElement>('[data-testid="tab-bar"] [aria-label="Projects"]')?.click();
+    await new Promise(requestAnimationFrame);
+    return [...document.querySelectorAll('[data-testid="project-card"] canvas')].map(
+      (e) => getComputedStyle(e).opacity,
+    );
+  });
+  expect(seen).toEqual(["1"]);
+
+  await app.goto(`${broker.url}/p/${p}`);
+  await expect(app.getByTestId("project-name-capsule")).toBeVisible();
+  const blur = await app.evaluate(async () => {
+    document.querySelector<HTMLElement>('[data-testid="project-name-capsule"]')?.click();
+    const old = "::view-transition-old(nav-mid)";
+    while (!document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement === old))
+      await new Promise(requestAnimationFrame);
+    return getComputedStyle(document.documentElement, "::view-transition-group(nav-mid)").backdropFilter;
+  });
+  expect(blur).toBe("none");
+});

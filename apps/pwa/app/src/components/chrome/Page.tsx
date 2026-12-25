@@ -1,5 +1,6 @@
 import { cx, useDesk } from "@app/ui";
 import { type HTMLAttributes, type ReactNode, type Ref, type UIEvent, useState } from "react";
+import { useHere } from "../../hooks/page/useHere.ts";
 import { usePlace } from "../../hooks/page/usePlace.ts";
 import { useConnection } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
@@ -73,6 +74,7 @@ export function Page(props: PageProps) {
   } = props;
   const wide = useDesk();
   const place = usePlace();
+  const here = useHere<HTMLElement>();
   const offline = useConnection() === "offline";
   const [y, setY] = useState<"top" | "under" | "past">("top");
   if (place === "embedded") return children;
@@ -104,6 +106,7 @@ export function Page(props: PageProps) {
   return (
     <section
       {...rest}
+      ref={here}
       className={cx("page", `at-${at}`, !!foot && "footed", className)}
       data-kind={kind}
       data-testid={testId}
