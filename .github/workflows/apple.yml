@@ -363,7 +363,7 @@ jobs:
           fi
           run() { # <name of the log and the result bundle> <tests>
             if [ "$IN_SHOTS" = "true" ]; then
-              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-$1.log" "$PHONE" "$RUNNER_TEMP/shots" &
+              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-$1.log" "$PHONE" "$RUNNER_TEMP/shots" P &
             fi
             # shellcheck disable=SC2086 # one word a test or a limit
             TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
@@ -409,9 +409,14 @@ jobs:
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+            mkdir -p "$RUNNER_TEMP/shots"
+            xcrun simctl spawn "$PAD" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
             xcrun simctl privacy "$PAD" grant photos "$(jq -r .bundleIdPrefix "$GITHUB_WORKSPACE/product.json")" || true
           fi
           run() {
+            if [ "$IN_SHOTS" = "true" ]; then
+              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-pad.log" "$PAD" "$RUNNER_TEMP/shots" D &
+            fi
             # shellcheck disable=SC2086 # one word a test or a limit
             TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
               -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \

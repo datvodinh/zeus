@@ -123,4 +123,72 @@ final class DeskShotsTests: WorldCase {
         skipKeyboardIntro()
         shot("typing-light", after: 2)
     }
+
+    /// A sheet is as high as what it holds, and lower only beside the keyboard.
+    func test5Sheets() async throws {
+        try await billing()
+        film("sheets") {
+            sheet("new-project", "newProject")
+            go("side-schedules")
+            sheet("new-schedule", "newSchedule")
+            go("side-machines")
+            go("machines-tab-machines")
+            sheet("add-machine", "addMachine")
+            go("machines-tab-connections")
+            sheet("add-connection", "newConnection")
+        }
+    }
+
+    private func sheet(_ button: String, _ board: String) {
+        go(button)
+        comes("sheet-close")
+        skipKeyboardIntro()
+        shot(board, after: 2)
+        go("sheet-close")
+        rest(1.5)
+    }
+
+    func test6TheDeskOnFilm() async throws {
+        try await billing()
+        rest(3)
+        film("places") {
+            for name in ["Docs site", "Billing web"] { visits("project-row", name) }
+            for place in ["side-inbox", "side-schedules", "side-machines"] { visits(place) }
+            visits("project-row", "Data reports")
+            visits("open-threads")
+            for page in ["files", "schedules", "threads"] { visits("overview-\(page)") }
+            visits("open-threads")
+        }
+        film("typing") {
+            for _ in 0..<2 {
+                visits("composer")
+                skipKeyboardIntro()
+                keyboardAway()
+                rest(1.5)
+            }
+            go("composer")
+            app.typeText("How many people signed up?")
+            go("send")
+            rest(4)
+            keyboardAway()
+            for _ in 0..<2 { app.swipeDown() }
+            rest(1)
+            go("scroll-to-bottom", "", 3)
+            rest(2)
+        }
+        go("project-row", "Billing web")
+        thread("Prepare refunds")
+        film("threadSlow", slow: true) {
+            go("composer")
+            skipKeyboardIntro()
+            rest(6)
+            keyboardAway()
+            rest(5)
+        }
+    }
+
+    private func visits(_ id: String, _ label: String = "") {
+        go(id, label)
+        rest(1.5)
+    }
 }

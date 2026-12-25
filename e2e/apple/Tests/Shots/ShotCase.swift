@@ -22,8 +22,8 @@ class ShotCase: AppCase {
         add(picture)
     }
 
-    /// A film of a walk on the iPhone, kept with the run as `P<board>.mov`: `films.py` records while the log is between
-    /// ROLL and CUT. `slow` plays every movement ten times slower, to see what happens inside it.
+    /// A film of a walk, kept with the run as `P<board>.mov` or `D<board>.mov`: `films.py` records while the log is
+    /// between ROLL and CUT. `slow` plays every movement ten times slower, to see what happens inside it.
     func film(_ board: String, slow: Bool = false, _ walk: () -> Void) {
         if slow { say("SLOW:1") }
         say("ROLL:\(board)")

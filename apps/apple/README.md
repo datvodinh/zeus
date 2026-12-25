@@ -212,10 +212,11 @@ iPad and the Mac show the same one. The `shots` artifact holds the pictures, nam
 `D…` for iPad).
 
 `FilmShotsTests` walks the movements a picture can't show, on the iPhone: writing and sending, the long way down, a
-project's pages, the tabs, Mochi. `film("chat") { … }` prints `ROLL:chat` and `CUT:chat` around its walk, and
-`e2e/apple/films.py`, which reads the log beside the test, records the simulator between them into `Pchat.mov`. With
-`slow: true` it plays every movement ten times slower (`SLOW:1`), to see what happens inside it. Step through a film
-frame by frame with `ffmpeg -i Pchat.mov -vf fps=60 chat-%04d.png`.
+project's pages, the tabs, Mochi. On the iPad `DeskShotsTests` does it: another project and another place, the pane,
+the keyboard, the sheets. `film("chat") { … }` prints `ROLL:chat` and `CUT:chat` around its walk, and
+`e2e/apple/films.py`, which reads the log beside the test, records the simulator between them into `Pchat.mov`
+(`Dchat.mov` on the iPad). With `slow: true` it plays every movement ten times slower (`SLOW:1`), to see what happens
+inside it. Step through a film frame by frame with `ffmpeg -i Pchat.mov -vf fps=60 chat-%04d.png`.
 
 The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead, or `e2e/apple/mac/pictures.sh <folder>` from a
 shell agent-desktop may use: the built app starts in the background and is driven with accessibility actions only, and
