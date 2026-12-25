@@ -4,16 +4,19 @@
   model by its name, and Send. It is one row again once you are done.
 - The last message moves up with the keyboard, and a new one slides in. The page stood still behind the keyboard.
 - The button to the newest message takes you there in one smooth move, also from far up.
-- A thread's page on the iPhone is laid out as it was before 1.30, in the new look: how far its plan is beside its name,
-  where it stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
-- A project's threads stand in groups with their number: Needs you, Working and Done. What each one made is right under
-  it, one at work says how far its plan is, and on the iPhone each has a mark in front and two lines for what it does.
+- A thread's page is laid out as it was before 1.30, in the new look: how far its plan is beside its name, where it
+  stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
+- A project's threads stand in groups with their number: Needs you, Working and Done. Each has a mark in front and two
+  lines for what it does, one at work says how far its plan is, and what each one made is right under it.
 - The number of threads at work leaves out one that waits for your answer.
 - Files are plain rows with an icon for their kind, everywhere, with no picture of what is in them. The Files tab starts
   with the four newest, as before 1.30, then the folders, the artifacts and the other files. "All Files" is gone, since
   it is all there.
 - On the iPhone a project, a thread, a file and a live screen open out of what you press and close back into it.
+- On the Mac and the iPad the page you leave fades into the one that comes. For a moment nothing stood there.
 - Tabs, folds, sheets and lists move from one state to the next. Many of them cut.
+- A conversation on the Mac scrolls more smoothly: the messages that pass under the pointer no longer cost anything.
+  React, Reply, Copy and More come when the pointer rests on a message.
 - The iPhone app draws at the full speed of the display, up to 120 frames a second, and Mochi no longer keeps the
   processor busy while it moves.
 - Pages no longer stand still for a moment while the app saves what it holds, or while an answer is written in a long
@@ -21,16 +24,18 @@
 - The + on the iPhone shows your latest photos and New Schedule again.
 - Steps of the same kind that follow each other are one line ("Ran 4 commands") that opens into them.
 - A thread that failed no longer says its last sentence twice.
+- The Mac's File menu has Add a File and Open in New Window, for the file, artifact or change that is open.
 
 ### Web and desktop
 
-- A project's threads stand in groups with their number: Needs you, Working and Done. What each one made is right under
-  it, and one at work says how far its plan is.
+- A thread's page is laid out as it was before 1.30, in the new look: how far its plan is beside its name, where it
+  stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
+- A project's threads stand in groups with their number: Needs you, Working and Done. Each has a mark in front and two
+  lines for what it does, one at work says how far its plan is, and what each one made is right under it.
 - The number of threads at work leaves out one that waits for your answer.
 - Files are plain rows with an icon for their kind, with no picture of what is in them. The Files tab starts with the
   four newest, then the folders, the artifacts and the other files.
-- In a phone's browser the message box and a thread's page work as on the iPhone: two rows with the model's name while
-  you type, and where the thread stands, its screen and what it asks in the talk itself.
+- In a phone's browser the message box works as on the iPhone: two rows with the model's name while you type.
 - A new message comes into place, the button to the newest one takes you there in one smooth move, and tabs, lists and
   folds move from one state to the next. Many of them jumped.
 - A page is whole from the first moment. The mascots came after it when you changed the tab, a question's card stayed for

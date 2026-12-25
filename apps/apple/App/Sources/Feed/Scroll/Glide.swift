@@ -98,4 +98,100 @@ import SwiftUI
             cover.removeFromSuperview()
         }
     }
+#else
+    import AppKit
+    import QuartzCore
+
+    struct ScrollHook: NSViewRepresentable {
+        let stand: FeedStand
+
+        func makeNSView(context: Context) -> Hook { Hook(stand) }
+
+        func updateNSView(_ view: Hook, context: Context) {}
+
+        final class Hook: NSView {
+            private let stand: FeedStand
+
+            init(_ stand: FeedStand) {
+                self.stand = stand
+                super.init(frame: .zero)
+            }
+
+            required init?(coder: NSCoder) { nil }
+
+            override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+            override func viewDidMoveToWindow() {
+                super.viewDidMoveToWindow()
+                if let scroll = enclosingScrollView { stand.scroll = scroll }
+            }
+        }
+    }
+
+    @MainActor
+    final class Glide {
+        private final class Flipped: NSView {
+            override var isFlipped: Bool { true }
+
+            override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        }
+
+        private let room = Flipped(frame: .zero)
+
+        static func toEnd(_ stand: FeedStand, over ground: Color) -> Bool {
+            guard let scroll = stand.scroll, scroll.window != nil, let content = scroll.documentView, let moves = content.layer else { return false }
+            let clip = scroll.contentView
+            let seen = clip.bounds
+            let end = clip.constrainBoundsRect(seen.offsetBy(dx: 0, dy: content.frame.maxY)).minY
+            let shown = content.convert(seen, from: clip).intersection(content.bounds)
+            guard clip.isFlipped, end - seen.minY > 1, !shown.isEmpty, let drawn = content.bitmapImageRepForCachingDisplay(in: shown) else { return false }
+            content.cacheDisplay(in: shown, to: drawn)
+            let picture = NSImage(size: shown.size)
+            picture.addRepresentation(drawn)
+            let old = NSImageView(image: picture)
+            old.frame = content.convert(shown, to: clip).offsetBy(dx: -seen.minX, dy: -seen.minY)
+            stand.glide?.lands()
+            clip.scroll(to: NSPoint(x: seen.minX, y: end))
+            scroll.reflectScrolledClipView(clip)
+            let glide = Glide()
+            stand.glide = glide
+            glide.runs(old, in: scroll, moving: moves, by: min(end - seen.minY, seen.height), ground: ground)
+            return true
+        }
+
+        private func runs(_ old: NSView, in scroll: NSScrollView, moving content: CALayer, by travel: CGFloat, ground: Color) {
+            let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            room.frame = scroll.contentView.frame
+            room.clipsToBounds = true
+            let cover = Flipped(frame: NSRect(x: 0, y: still ? 0 : -travel, width: room.frame.width, height: still ? room.frame.height : travel))
+            cover.clipsToBounds = true
+            cover.wantsLayer = true
+            scroll.effectiveAppearance.performAsCurrentDrawingAppearance { cover.layer?.backgroundColor = NSColor(ground).cgColor }
+            cover.addSubview(old)
+            room.addSubview(cover)
+            scroll.addSubview(room, positioned: .above, relativeTo: scroll.contentView)
+            CATransaction.begin()
+            CATransaction.setCompletionBlock { [self] in MainActor.assumeIsolated { lands() } }
+            if still {
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = 1
+                fade.toValue = 0
+                fade.duration = 0.2
+                cover.layer?.opacity = 0
+                cover.layer?.add(fade, forKey: "glide")
+            } else {
+                let move = CASpringAnimation(perceptualDuration: 0.46, bounce: 0)
+                move.keyPath = "position.y"
+                move.isAdditive = true
+                move.fromValue = travel
+                move.toValue = 0
+                move.duration = move.settlingDuration
+                content.add(move, forKey: "glide")
+                cover.layer?.add(move, forKey: "glide")
+            }
+            CATransaction.commit()
+        }
+
+        private func lands() { room.removeFromSuperview() }
+    }
 #endif

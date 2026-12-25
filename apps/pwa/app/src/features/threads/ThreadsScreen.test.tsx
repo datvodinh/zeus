@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { closeMenu } from "../../components/menu/menu.ts";
@@ -97,14 +97,18 @@ test("a thread shows what it made: its artifacts, then its files, and each opens
   expect(location.pathname).toBe("/p/p1/artifacts/q4-plan");
 });
 
-test("on a phone a thread that drives an app shows its screen under the row, which opens the thread", async () => {
-  const c = new FakeClient();
-  c.threads.set("w1", threadView({ screen: { run: "r1", live: true } as never }));
-  show({ threads: [threadVm({ id: "w1", active: true })] }, c);
-  expect(c.screens()).toEqual(["r1"]);
-  await userEvent.click(screen.getByTestId("thread-picture"));
-  expect(location.pathname).toBe("/t/w1");
-});
+test.each([false, true])(
+  "a thread that drives an app shows its screen under the row, which opens the thread (wide %s)",
+  async (wide) => {
+    const c = new FakeClient();
+    c.threads.set("w1", threadView({ screen: { run: "r1", live: true } as never }));
+    show({ threads: [threadVm({ id: "w1", active: true })] }, c, wide);
+    expect(c.screens()).toEqual(["r1"]);
+    expect(within(rows()[0] as HTMLElement).getByTestId("glass")).toBeTruthy();
+    await userEvent.click(screen.getByTestId("thread-picture"));
+    expect(location.pathname).toBe("/t/w1");
+  },
+);
 
 test.each([
   [[60, 60, 60], 300, 3],

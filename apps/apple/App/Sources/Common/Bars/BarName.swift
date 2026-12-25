@@ -8,6 +8,7 @@ struct BarName {
     var look: Look?
     var mood: Mood?
     var extra = ""
+    var says = ""
     var label = ""
     var id = "title"
     var plain = false

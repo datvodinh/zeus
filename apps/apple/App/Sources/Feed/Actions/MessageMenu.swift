@@ -46,7 +46,7 @@ struct MessageMenu: View {
             }
             .accessibilityIdentifier("message-edit")
         }
-        Button("Forward") { actions.forwarding = m }.accessibilityIdentifier("message-forward")
+        Button("Forward\u{2026}") { actions.forwarding = m }.accessibilityIdentifier("message-forward")
         Divider()
         Button("Delete", role: .destructive) { actions.delete(m, model: model) }.accessibilityIdentifier("message-delete")
     }

@@ -1,5 +1,6 @@
 import AppRules
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 struct FileQuery: Hashable {
@@ -63,7 +64,7 @@ final class FilesStore {
                     })
             ) { if case .files(let x) = $0 { x } else { nil } }
             guard owner === client else { return }
-            lists[q] = got.files
+            if lists[q] != got.files { withAnimation(.settle) { lists[q] = got.files } }
             errors[q] = nil
             disk.writeMessage(q.kept, got)
         } catch is CancellationError {

@@ -24,7 +24,7 @@ struct ProjectMenu: View {
             .accessibilityIdentifier("hold-pin-project")
         Button(project.muted ? "Unmute" : "Mute") { Task { await model.setFlags(project.id, muted: !project.muted) } }
             .accessibilityIdentifier("hold-mute-project")
-        Button("Settings") { nav.open(.project(project.id)) }
+        Button("Settings\u{2026}") { nav.open(.project(project.id)) }
             .accessibilityIdentifier("hold-project-settings")
         Divider()
         Button("Archive", role: .destructive) { model.archive(project) }

@@ -23,16 +23,6 @@ export const stepWords = (tv: Pick<ThreadView, "plan" | "thread">): string =>
 
 export const machineOf = (tv: Pick<ThreadView, "runs">): string => tv.runs.at(-1)?.machineName ?? "";
 
-export function whereOf(tv: ThreadView): string {
-  if (!tv.thread) return "";
-  if (stateOf(tv.thread) === "paused") return "Paused";
-  const on = machineOf(tv);
-  const step = stepOf(tv);
-  if (!step) return on && `On ${on}`;
-  const words = `Step ${step.at} of ${step.of}`;
-  return on ? `${words} on ${on}` : words;
-}
-
 export function statusOf(tv: Pick<ThreadView, "plan" | "thread" | "runs">, is: Is, now?: number): string {
   const t = tv.thread;
   if (!t) return "";

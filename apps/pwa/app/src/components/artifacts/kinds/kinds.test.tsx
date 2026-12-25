@@ -91,7 +91,7 @@ describe("a table", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(4);
     expect(within(table).getByRole("columnheader", { name: "Revenue" }).className).toBe("num");
     expect(within(table).getByRole("cell", { name: "$2.0M" }).className).toBe("num");
-    await userEvent.click(screen.getByRole("button", { name: "Show all 5 rows" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show All 5 Rows" }));
     expect(within(table).getAllByRole("row")).toHaveLength(6);
   });
 

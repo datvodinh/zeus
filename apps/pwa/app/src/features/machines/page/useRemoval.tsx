@@ -17,7 +17,7 @@ export function useRemoval(m: MachineVm): { item: MoreItem; ask: ReactNode } {
     );
   };
   return {
-    item: { label: "Remove", danger: true, divider: true, onClick: () => setSure(true), testId: "remove" },
+    item: { label: "Remove…", danger: true, divider: true, onClick: () => setSure(true), testId: "remove" },
     ask: sure && (
       <Confirm
         ask={`Remove ${m.name}?`}

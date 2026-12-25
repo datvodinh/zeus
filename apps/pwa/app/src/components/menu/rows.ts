@@ -44,7 +44,7 @@ export function projectMenu(c: Client, p: Project, reload: () => void): MenuCont
         onSelect: () => void flag({ muted: !p.muted }),
         testId: "hold-mute-project",
       },
-      { label: "Settings", onSelect: () => openProjectSettings(p.id), testId: "hold-project-settings" },
+      { label: "Settings…", onSelect: () => openProjectSettings(p.id), testId: "hold-project-settings" },
       {
         label: "Archive",
         danger: true,

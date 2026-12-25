@@ -38,12 +38,13 @@ struct ScreenStrip: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(8)
-            .card(22)
+            .padding(Kit.pick(8, pad: 8, mac: 6))
+            .modifier(Afloat())
         }
         .buttonStyle(.press)
         .disabled(tv.screen == nil)
         .zooms(from: zoom)
+        .frame(maxWidth: Kit.wide ? 480 : .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(tv.machine.isEmpty ? "Open the screen" : "Open the screen of \(tv.machine)")
         .accessibilityValue(doing)
@@ -52,13 +53,14 @@ struct ScreenStrip: View {
     }
 
     private var picture: some View {
-        let size = CGSize(width: 90, height: 56)
+        let size = Kit.pick(CGSize(width: 90, height: 56), pad: CGSize(width: 80, height: 50), mac: CGSize(width: 64, height: 40))
+        let radius: CGFloat = Kit.pick(14, pad: 14, mac: 10)
         return ZStack {
             Theme.fill
-            if let screen = tv.screen { LivePicture(run: screen.run, size: size, radius: 14, live: screen.live) { Color.clear } }
+            if let screen = tv.screen { LivePicture(run: screen.run, size: size, radius: radius, live: screen.live) { Color.clear } }
         }
         .frame(width: size.width, height: size.height)
-        .clipShape(Theme.rounded(14))
+        .clipShape(Theme.rounded(radius))
         .opacity(phase == .asks || phase == .failed ? 0.4 : 1)
     }
 
@@ -72,5 +74,11 @@ struct ScreenStrip: View {
             if !caption.isEmpty { return caption }
             return tv.screen == nil ? "Starting the screen" : Now.thread(tv, t, asks: false, beside: false).words
         }
+    }
+}
+
+private struct Afloat: ViewModifier {
+    func body(content: Content) -> some View {
+        if Kit.wide { content.floats(in: Theme.rounded(Kit.pick(22, pad: 22, mac: 16)), touch: true) } else { content.card(22) }
     }
 }

@@ -1,10 +1,10 @@
 import type { ThreadView } from "@app/client";
 import { cx, Icon, type Look, useDesk, useLeave } from "@app/ui";
 import { useEffect, useRef } from "react";
-import { Face, work } from "../../components/glass/index.ts";
-import { workIn } from "../../components/thread/doing.ts";
-import { stateOf } from "../../components/thread/state.ts";
-import { stepOf } from "./plan.ts";
+import { Face, work } from "../../../components/glass/index.ts";
+import { workIn } from "../../../components/thread/doing.ts";
+import { stateOf } from "../../../components/thread/state.ts";
+import { stepOf } from "../plan.ts";
 
 export function PlanPanel({ tv, look, onClose }: { tv: ThreadView; look: Look; onClose: () => void }) {
   const wide = useDesk();

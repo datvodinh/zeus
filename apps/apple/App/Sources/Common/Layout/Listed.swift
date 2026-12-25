@@ -66,7 +66,7 @@ struct More: View {
                 .words(.sub)
                 .monospacedDigit()
                 .foregroundStyle(Theme.text2)
-                .padding(.leading, Kit.pick(16 + RowIcon.wide + RowIcon.gap, pad: 16, mac: 12))
+                .padding(.leading, Kit.pick(16, pad: 16, mac: 12) + RowIcon.wide + RowIcon.gap)
                 .frame(maxWidth: .infinity, minHeight: Kit.pick(44, pad: 44, mac: 30), alignment: .leading)
         }
         .buttonStyle(.row(Kit.wide ? Kit.now.radius.row : 0))

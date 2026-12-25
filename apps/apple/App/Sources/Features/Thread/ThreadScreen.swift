@@ -64,7 +64,7 @@ struct ThreadScreen: View {
         let front = tv.items.openQuestions.first
         let beside = slim && front != nil && Answers.shared.front[t?.project ?? ""] == front?.id
         let asks = front != nil
-        let inFeed = !Kit.wide && inbox == nil
+        let inFeed = inbox == nil
         let target = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
         return Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
             FeedScroll(
@@ -77,13 +77,13 @@ struct ThreadScreen: View {
                         items: tv.items, stream: Streams.thread(id), project: t.project, look: model.look(t.project),
                         now: .thread(tv, t, asks: asks, beside: beside), live: FeedLive(inTurn: t.active || asks, blocked: asks), loaded: tv.loaded,
                         thread: t, threads: client.threads(t.project), pulls: tv.pulls,
-                        endId: inFeed ? t.phase() == .failed ? "failed" : front?.id ?? "" : ""
+                        endId: inFeed ? t.phase() == .failed ? "failed" : beside ? "" : front?.id ?? "" : ""
                     ) {
                         if !inFeed {
                             if t.phase(asked: asks) != .done { LiveHero(tv: tv) }
                         } else if t.phase() == .failed {
                             FailedCard(id: id, tv: tv)
-                        } else if let front {
+                        } else if let front, !beside {
                             Ask(q: front, from: .thread).card(Kit.now.radius.ask)
                         }
                     } aside: {
@@ -101,7 +101,7 @@ struct ThreadScreen: View {
             if let inbox {
                 Dock(asks: true) { inbox.ask }
             } else {
-                ThreadDock(id: id, tv: tv, question: beside || inFeed ? nil : front)
+                ThreadDock(id: id, tv: tv)
             }
         }
         .screen()
@@ -115,6 +115,7 @@ struct ThreadScreen: View {
         if details, Kit.wide { return BarName(name: "Details", action: { press(tv) }, back: { nav.threadDetails = nil }) }
         return BarName(
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
+            says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
             id: "thread-capsule", action: { press(tv) }, back: inbox?.back, width: inbox == nil ? min(480, max(120, wide - 136)) : nil)
     }
 
@@ -124,8 +125,8 @@ struct ThreadScreen: View {
             Text([project, tv.machine.isEmpty ? "" : "on \(tv.machine)"].filter { !$0.isEmpty }.joined(separator: ", "))
         } else if details, Kit.wide {
             Text(tv.thread?.title ?? "")
-        } else if !tv.place.isEmpty {
-            Text(tv.place).contentTransition(.numericText()).accessibilityIdentifier("thread-status")
+        } else if tv.thread != nil {
+            ThreadStatus(tv: tv, asks: tv.items.openQuestions.first != nil)
         }
     }
 

@@ -169,7 +169,7 @@ button.under {
   --gap: 14px;
   max-width: 776px;
   margin: 0 auto;
-  padding: 68px 28px calc(var(--dock, 78px) + 38px);
+  padding: calc(68px + var(--top, 0px)) 28px calc(var(--dock, 78px) + 38px);
 }
 [data-desk] .feed > * + .when {
   margin-top: 18px;
@@ -228,7 +228,7 @@ button.under {
 }
 [data-desk] .slim .feed {
   max-width: none;
-  padding: 62px 16px calc(var(--dock, 78px) + 34px);
+  padding: calc(62px + var(--top, 0px)) 16px calc(var(--dock, 78px) + 34px);
 }
 [data-desk] .slim .plainsay,
 [data-desk] .slim .brief,

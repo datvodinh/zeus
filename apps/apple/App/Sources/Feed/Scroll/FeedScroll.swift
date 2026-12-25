@@ -124,9 +124,7 @@ struct FeedScroll<Content: View>: View {
             Color.clear.frame(height: 1).id("bottom")
         }
         .coordinateSpace(.named(FeedStand.column))
-        #if os(iOS)
-            .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
-        #endif
+        .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
         .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
@@ -172,24 +170,7 @@ struct FeedScroll<Content: View>: View {
             far = false
             fresh = false
         }
-        #if os(iOS)
-            if Glide.toEnd(stand, over: ground.back) {
-                Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
-                return
-            }
-        #endif
-        guard FeedLaying.jumpAnimated(moving: stand.moving) else {
-            proxy.scrollTo("bottom", anchor: .bottom)
-            Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
-            return
-        }
-        if let landing = stand.landing { proxy.scrollTo(landing, anchor: .bottom) }
-        Task { @MainActor in
-            withAnimation(.settle) {
-                proxy.scrollTo("bottom", anchor: .bottom)
-            } completion: {
-                proxy.scrollTo("bottom", anchor: .bottom)
-            }
-        }
+        if !Glide.toEnd(stand, over: ground.back) { proxy.scrollTo("bottom", anchor: .bottom) }
+        Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
     }
 }

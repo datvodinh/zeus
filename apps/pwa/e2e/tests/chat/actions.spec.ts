@@ -33,7 +33,7 @@ test("right-click your message: react, reply with its line over the box, edit, a
   await first.click({ button: "right" });
   const menu = app.getByTestId("message-menu");
   await expect(menu.getByRole("menuitemcheckbox")).toHaveText(["👍", "❤️", "🎉", "👀", "⚠️"]);
-  await expect(menu.getByRole("menuitem")).toHaveText(["Reply", "Copy", "Edit", "Forward", "Delete"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Reply", "Copy", "Edit", "Forward…", "Delete"]);
   await shot(app, "web-menu");
   await menu.getByRole("menuitemcheckbox", { name: "👍" }).click();
   await expect(menu).toHaveCount(0);
@@ -109,7 +109,7 @@ test("right-click a project in the sidebar: Pin puts it on top", async ({ app, b
   await expect(app.getByTestId("project-menu").getByRole("menuitem")).toHaveText([
     "Pin",
     "Mute",
-    "Settings",
+    "Settings…",
     "Archive",
   ]);
   await shot(app, "web-project-menu");

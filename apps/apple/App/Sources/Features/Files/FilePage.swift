@@ -71,7 +71,7 @@ struct FilePage: View {
     private func title(_ e: Protocol_V1_FileEntry?, _ v: Int32) -> BarName {
         let flat = load.kind == .picture || load.kind == .pdf || load.kind == .other
         return BarName(
-            name: name, extra: v > 1 && !renaming ? "v\(v)" : "", label: "\(name), \(versions.count > 1 ? "versions" : "rename")", id: "file-name",
+            name: name, extra: !Kit.wide && v > 1 && !renaming ? "v\(v)" : "", label: "\(name), \(versions.count > 1 ? "versions" : "rename")", id: "file-name",
             late: !flat && !past && load.error.isEmpty, closes: true,
             action: renaming || versions.count > 1 || locked ? nil : { renaming = true },
             menu: versions.count > 1 ? AnyView(versionRows(e, v)) : nil,
@@ -96,7 +96,7 @@ struct FilePage: View {
                 Button {
                     moving = true
                 } label: {
-                    Text("Move")
+                    Text("Move\u{2026}")
                     Text(FileWords.folder(FileWords.parent(path)))
                 }
                 .accessibilityIdentifier("file-move")

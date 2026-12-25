@@ -55,9 +55,12 @@ export function PageTitle({
     <>
       {head}
       <span className="tt">
-        <b className="t-strong one" data-testid="title">
-          {title}
-        </b>
+        <span className="name">
+          <b className="t-strong one" data-testid="title">
+            {title}
+          </b>
+          {extra && <span className="t-small num t3">{extra}</span>}
+        </span>
         {sub && <span className="ts one">{sub}</span>}
       </span>
     </>

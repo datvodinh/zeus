@@ -18,7 +18,7 @@ struct ThreadMore: View {
             } else if runs {
                 Button("Pause") { act("pause") }.accessibilityIdentifier("pause-thread")
             }
-            Button("New Thread") { after { nav.newThreadFrom = id } }.accessibilityIdentifier("new-thread")
+            Button("New Thread\u{2026}") { after { nav.newThreadFrom = id } }.accessibilityIdentifier("new-thread")
             Button("Details") { after { nav.threadDetails = id } }.accessibilityIdentifier("toggle-details")
             #if os(macOS)
                 if let screen = tv.screen, screen.live {

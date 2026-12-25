@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { stateOf } from "../../components/thread/state.ts";
 import { threadView, threadVm } from "../../test/vm.ts";
-import { statusOf, stepOf, whereOf } from "./plan.ts";
+import { statusOf, stepOf } from "./plan.ts";
 
 const plan = (...states: string[]) => states.map((state, i) => ({ text: `Step ${i}`, state, doneMs: 0 }));
 const at = (states: string[], over = {}) => {
@@ -27,11 +27,6 @@ test("the plan's numbers stand in until its steps are loaded, and a finished thr
   expect(at(["done", "now"], { state: "done" })).toBeNull();
 });
 
-test("a paused thread says so, whatever its step", () => {
-  expect(whereOf(threadView({ thread: threadVm({ state: "paused" }), plan: plan("now") }))).toBe("Paused");
-  expect(whereOf(threadView())).toBe("");
-});
-
 const noon = new Date(2026, 2, 10, 12).getTime();
 const nine = new Date(2026, 2, 10, 9, 5).getTime();
 const run = { machineName: "Studio" } as never;
@@ -49,7 +44,7 @@ test.each([
   [{ state: "review_ready" }, [run], "Ready for review"],
   [{ state: "done", updatedMs: nine }, [run], "Done at 9:05"],
 ] as [Parameters<typeof threadVm>[0], never[], string][])(
-  "under the title of a phone's thread %o on %o reads %j",
+  "under the title of a thread %o on %o reads %j",
   (over, runs, want) => {
     const thread = threadVm(over);
     expect(statusOf(threadView({ thread, runs }), stateOf(thread), noon)).toBe(want);

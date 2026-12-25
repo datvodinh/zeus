@@ -45,7 +45,7 @@ with its item beside it.
 | The title of a chat | The same | 32, 30 |
 | "You": the four pages, the sidebar's foot | None, clear | 34, 24 |
 | The last line of a conversation | Only while an agent works: what the work does, with the tool in its hand | 40, 34 |
-| A thread's row in a list | Only while it works: what it does. Else the time, or in front on a phone a plain bubble | 28 in front in a project's Threads, 32 in a chat; 26 |
+| A thread's row in a list | Only while it works: what it does. Else a plain bubble in a project's Threads and the time in a chat | 28 in front in a project's Threads, 32 at the end in a chat; 22 and 26 |
 | The step in hand of a plan | Only while the thread works: what it does. Else a plain mark | 30, 24 |
 | A question's first line, an Inbox row | None | 26 and 44, 26 and 28 |
 | An empty page, a page that failed | What fits: `sleep`, `search`, `offline`, `error` | 128 to 150 |

@@ -15,11 +15,9 @@ extension ThreadView {
         return plan[step.at - 1].text
     }
 
-    var place: String {
-        guard let t = thread else { return "" }
-        if t.phase() == .paused { return "Paused" }
-        guard let step else { return machine.isEmpty ? "" : "On \(machine)" }
-        return machine.isEmpty ? step.words : "\(step.words) on \(machine)"
+    func status(asks: Bool) -> String {
+        guard let thread else { return "" }
+        return thread.status(thread.phase(asked: asks), on: machine, step: stepWords)
     }
 
     var moved: (from: String, to: String)? {

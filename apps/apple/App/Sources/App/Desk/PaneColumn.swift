@@ -36,7 +36,17 @@ private struct PanePages: View {
     }
 
     var body: some View {
-        let layers = layers
+        ZStack { pages(layers).id(nav.home).transition(Takeover()) }
+            .animation(stands ? .settle : nil, value: nav.home)
+            .task(id: nav.paneShown) {
+                stands = false
+                guard nav.paneShown else { return }
+                try? await Task.sleep(for: .milliseconds(450))
+                if !Task.isCancelled { stands = true }
+            }
+    }
+
+    private func pages(_ layers: [Layer]) -> some View {
         ZStack {
             ForEach(layers) { layer in
                 let under = layer.id != layers.last?.id
@@ -51,14 +61,6 @@ private struct PanePages: View {
         }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
         .environment(\.paneArrives, !stands)
-        .modifier(Arrives(by: 0))
-        .id(nav.home)
-        .task(id: nav.paneShown) {
-            stands = false
-            guard nav.paneShown else { return }
-            try? await Task.sleep(for: .milliseconds(450))
-            if !Task.isCancelled { stands = true }
-        }
     }
 }
 

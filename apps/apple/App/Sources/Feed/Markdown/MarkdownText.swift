@@ -26,7 +26,7 @@ struct MarkdownText: View {
             }
         }
         #if os(macOS)
-            .textSelection(.enabled)
+            .modifier(Selects())
         #endif
     }
 }

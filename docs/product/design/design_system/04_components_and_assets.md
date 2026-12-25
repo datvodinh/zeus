@@ -131,13 +131,15 @@ without one, a sign-in in the Inbox. One press closes it, and the page closes th
   the agent's and the machine's page.
 - An agent's question and a step to allow are not such cards: they are answered, or closed with Delete in the Inbox.
 
-### A thread's page on a phone
+### A thread's page
 
-From the top: the title, one line with how the thread is ("Step 3 of 5 on linux-02", "Waiting for your answer"), and
-while it works on a screen the strip: the picture of it, the machine, and what it does there. The strip opens the
-screen. Then the conversation. What it needs from you is a card at the end of the conversation: a question, or why it
-failed with Details and Run Again. The message box stays under it. On the desk the same is the box itself
-([Questions](#questions)).
+From the top: the title with how far the plan is ("2/5"), one line with how the thread is (the step in hand, "Needs
+you", "Ready for review"), and while it works on a screen the strip: the picture of it, the machine, and what it does
+there. The strip opens the screen. Then the conversation. What it needs from you is a card at the end of the
+conversation: a question, or why it failed with Details and Run Again. The message box stays under it.
+
+The page is the same on a phone and on the desk. On the desk the line stands in the title, under the name, and the strip
+is glass that floats over the conversation, at most 480 wide.
 
 ### Steps
 
@@ -150,8 +152,8 @@ failed with Details and Run Again. The message box stays under it. On the desk t
 ### Questions
 
 A question grows out of the message box: the box widens its corners, the message slides away and the question stands
-in it, in the round face, with who asks above it. The box comes back when it is answered. In a thread on a phone it is
-a card at the end of the conversation instead, and the box stays.
+in it, in the round face, with who asks above it. The box comes back when it is answered. On a thread's page it is a
+card at the end of the conversation instead, and the box stays ([A thread's page](#a-threads-page)).
 
 | Kind | What it shows |
 | --- | --- |
@@ -161,8 +163,9 @@ a card at the end of the conversation instead, and the box stays.
 | A sign-in, a machine that wants to join | In the Inbox only |
 
 - One press answers. The answer stands in the conversation as one line with Undo for five seconds, then it is sent.
-- In a chat and a thread the question can be folded to write a message instead.
-- In the Inbox the first item is open as such a card, the others are rows.
+- In a chat the question can be folded to write a message instead.
+- In the Inbox the first item is open as such a card, the others are rows. On the desk the item is the chat or the thread
+  itself, with the question in its box.
 - The Lock Screen and the Dynamic Island show the same question with the same pair, for yes or no only
   ([apps.md](../../apps.md)).
 
@@ -187,7 +190,7 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 | Row | What it says |
 | --- | --- |
 | Project | Face, name (bold while it asks), its last news or its repository, the time |
-| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In front of it on a phone, at its end on the desk, its Mochi while it works; else a plain bubble on a phone and the time on the desk. A failed thread's line is red |
+| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In a project's Threads its Mochi stands in front while it works, else a plain bubble, and the time at the end. In a chat the Mochi stands at the end while it works, else the time. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
 | Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page |
 | Connection | Its mark or first letters, name, where it goes, in how many projects it is allowed |
@@ -195,9 +198,9 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 | Agenda | Today by time with what ran, a line for now, what is due; then the days |
 
 **A project's threads** stand in three groups, each with its number: Needs you (those that ask or failed), Working, and
-Done, of which five show until you ask for the others. On a phone a thread has two lines of words and the time at the
-right. What it made is right under it, small: the live picture of its screen, its artifacts and its files, as many as
-fit and then "+3". On a phone a thin line leads from its mark to them.
+Done, of which five show until you ask for the others. A thread has two lines of words and the time at the right. What
+it made is right under it, small: the live picture of its screen, its artifacts and its files, as many as fit and then
+"+3". A thin line leads from its mark to them.
 
 ## Files and artifacts
 

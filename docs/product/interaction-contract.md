@@ -83,12 +83,12 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `plan` | "2/5" in the thread's title, which opens the plan over the page; the current step is the thread's line in every list |
 | `agent_message`, `thought`, `tool_call` | The thread's page. What an agent does between its words is one line that unfolds in place into its steps, and a step into its command and output, its lines, its file or its picture (v1.97) |
 | Coordinator live output | Project chat while a wake runs: `session_state` id `coordinator:<wake>` (running, idle) puts Mochi and what the coordinator does now on the last line, and both leave when it is done (v1.101); the words come from the newest `thought` or `tool_call` (ids `co:<wake>:…`, post_message calls left out); what it did is one quiet line that unfolds, without the calls the chat shows itself; the host's text is the coordinator's `chat.message`, streamed by `append` |
-| `screen.*`, `cu_step` | The live picture at the end of the thread's conversation, the live page, picture in picture (watched only) |
-| `question.asked` | The Inbox, its count (on the tab, in the sidebar, on the app's icon and in the menu bar) and, in place of the message box, the project chat and the thread. The project's name is bold and its Mochi asks. A confirmation is a question too |
+| `screen.*`, `cu_step` | The live picture in the strip at the top of the thread's page, the live page, picture in picture (watched only) |
+| `question.asked` | The Inbox, its count (on the tab, in the sidebar, on the app's icon and in the menu bar) the project chat, in place of the message box, and the thread, as a card at the end of the conversation. The project's name is bold and its Mochi asks. A confirmation is a question too |
 | `question.answered` | The Inbox goes on to the next item and every other copy folds to the question and your answer; the thread gets the answer and continues |
 | `question` | Coordinator chat message (and in the thread) |
 | `thread.idle` | Turn ended (`Thread.active` false): the thread's Mochi leaves its page, its row and its plan, and the last line says how it ended ("Done in 4 min"); state stays working or review_ready; coordinator reports it and resolves once the goal is met |
-| `thread.failed` | The coordinator's summary, and in the thread "Run it again?" in place of the message box (`thread.done` is for script runs only) |
+| `thread.failed` | The coordinator's summary, and in the thread a card at the end of the conversation with Details and Run Again (`thread.done` is for script runs only) |
 | `output.added` | A card or a link under the message, and the project's Files |
 | `artifact.changed` | A new version (v1.84): its card among the project's newest files (id `art:<name>` on `chat:<project>`), its card on the thread's page where it published (id `art:<name>@<version>`), and "Show v3" over an open page that shows an older one |
 | `subthread.started` (wire name kept) | Nothing of its own: the starting agent's tool call already reads "Start a thread: \<title\>". The new thread is an ordinary thread everywhere |

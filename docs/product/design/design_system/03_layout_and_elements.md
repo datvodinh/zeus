@@ -14,8 +14,8 @@
   in the pane alike. Settings on an iPad and the web is a row of tabs. Nowhere else has a page tabs.
 - What waits for you is decided in the Inbox and in the chat or the thread that asked. A project's row shows its last
   news and a thread's row its state, never the question.
-- Machine and agent names stay out of the conversation. A thread's page names its machine under the title; both stand in
-  its Details, in Machines and in Settings.
+- Machine and agent names stay out of the conversation. A thread's page names its machine in the strip with its screen
+  and when it failed there; both stand in its Details, in Machines and in Settings.
 
 ## The phone's page
 
@@ -24,7 +24,7 @@
   name, a thread's with how far its plan is behind it ("2/5"); pressing it opens the project's settings, in a thread its
   plan.
 - Under a thread's title stands one line with how the thread is, and while it works on a screen a strip with the picture
-  of it ([A thread's page](04_components_and_assets.md#a-threads-page-on-a-phone)).
+  of it ([A thread's page](04_components_and_assets.md#a-threads-page)).
 - The content runs up under the row and the clock and fades there. No band, no line.
 - A document (a file, an artifact, a change) shows its name in the row only after 40 points of scrolling, because the
   page opens with it.
@@ -70,7 +70,8 @@ sizes ([the iPad](#the-ipad)).
   the project's settings as a popover under it.
 - The page's buttons stand at the right, the one that shows or hides the pane last. It is absent where there is
   nothing to show.
-- In the pane the header is 48 high: Back, the title over its line, a "…" menu and the pane's button.
+- In the pane the header is 48 high: Back, the title over its line, a "…" menu and the pane's button. A thread's title
+  has how far its plan is beside the name, and its line says how the thread is.
 
 ### The message box
 
@@ -80,7 +81,7 @@ sizes ([the iPad](#the-ipad)).
 - On a phone it is one row at rest, 54 high: the plus, your words, dictation. While you write it is two: your words,
   and under them the plus, the model by its name, dictation and Send. The page's end rises with it, so the last message
   stays in sight over the box and the keyboard.
-- While a question is open the box is the question ([Questions](04_components_and_assets.md#questions)).
+- While a question is open in a chat the box is the question ([Questions](04_components_and_assets.md#questions)).
 
 ### The pane
 

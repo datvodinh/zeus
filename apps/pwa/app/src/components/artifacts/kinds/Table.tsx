@@ -44,7 +44,7 @@ export function TableView({ t, comment, pin, rows = SHOWN }: { t: TableVm; rows?
       </table>
       {shown.length < t.rows.length && (
         <Button small className="kmore" onClick={() => setAll(true)} testId="table-all">
-          Show all {t.rows.length.toLocaleString()} rows
+          Show All {t.rows.length.toLocaleString()} Rows
         </Button>
       )}
     </div>

@@ -43,9 +43,14 @@
   padding-left: 2px;
 }
 [data-desk] .tmade {
-  margin-top: 0;
-  padding: 0 12px 7px;
+  margin-top: 1px;
+  padding: 0 12px 7px calc(12px + var(--lead) + var(--lead-gap));
 }
 [data-desk] .tcard.has::before {
-  content: none;
+  left: calc(11px + var(--lead) / 2);
+  top: 28px;
+  bottom: 19px;
+  width: calc(var(--lead) / 2 + var(--lead-gap) - 3px);
+  border-width: 0 0 1.5px 1.5px;
+  border-bottom-left-radius: 9px;
 }

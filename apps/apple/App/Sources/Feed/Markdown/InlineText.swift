@@ -14,10 +14,18 @@ struct InlineText: View {
 
     var body: some View {
         let points = (given ?? .chat).points * scale
-        InlineWords.text(text, typed: typed, place: place, points: points)
-            .tint(ink)
-            .textRenderer(Boxes(fill: ink == Theme.onAccent ? ink.opacity(0.14) : Theme.sep, corner: points * 0.3))
-            .environment(\.openURL, OpenURLAction { open($0) })
+        let words = InlineWords.text(text, typed: typed, place: place, points: points)
+        Group {
+            if words.boxed {
+                words.text
+                    .textRenderer(Boxes(fill: ink == Theme.onAccent ? ink.opacity(0.14) : Theme.sep, corner: points * 0.3))
+                    .transition(.identity)
+            } else {
+                words.text.transition(.identity)
+            }
+        }
+        .tint(ink)
+        .environment(\.openURL, OpenURLAction { open($0) })
     }
 
     private func open(_ url: URL) -> OpenURLAction.Result {
@@ -37,9 +45,12 @@ struct InlineText: View {
 enum InlineWords {
     private static var parsed: [String: AttributedString] = [:]
 
-    static func text(_ s: String, typed: Bool, place: FeedPlace, points: CGFloat) -> Text {
+    static func text(_ s: String, typed: Bool, place: FeedPlace, points: CGFloat) -> (text: Text, boxed: Bool) {
         var n = 0
-        guard Names.may(s) else { return typed ? Text(verbatim: s) : join(pieces(s, points: points, n: &n)) }
+        guard Names.may(s) else {
+            let all = typed ? Text(verbatim: s) : join(pieces(s, points: points, n: &n))
+            return (all, n > 0)
+        }
         var out: [Text] = []
         for piece in Names.pieces(s, pulls: place.pulls) {
             switch piece {
@@ -51,7 +62,7 @@ enum InlineWords {
             case .commit(let sha, let url): out.append(tag(String(sha.prefix(7)), url, points: points, n: &n))
             }
         }
-        return join(out)
+        return (join(out), n > 0)
     }
 
     private static func pieces(_ s: String, points: CGFloat, n: inout Int) -> [Text] {

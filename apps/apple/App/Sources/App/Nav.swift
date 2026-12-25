@@ -20,6 +20,15 @@ enum FullPage: Hashable, Codable, Identifiable {
     case change(ChangeTarget)
 
     var id: Self { self }
+
+    init?(_ route: Route) {
+        switch route {
+        case .file(let spot): self = .file(spot)
+        case .artifact(let project, let name): self = .artifact(project, name)
+        case .change(let target): self = .change(target)
+        default: return nil
+        }
+    }
 }
 
 struct ScheduleDraftIn: Identifiable, Equatable {
@@ -49,6 +58,7 @@ final class Nav {
     var saysIn: String?
     var newProject = false
     var addMachine = false
+    var addingFile: String?
     var newSchedule: ScheduleDraftIn?
     var newThreadFrom: String?
     var projectSettings: ProjectPopover?
@@ -176,6 +186,11 @@ final class Nav {
             overviewTab = tab
             open(.overview(project))
         }
+    }
+
+    func addFile(to project: String) {
+        openOverview(project, .files)
+        addingFile = project
     }
 
     func reveal(_ project: String, message: String) {

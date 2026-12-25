@@ -13,15 +13,16 @@ final class FeedStand {
     var still = false
     var touched = false
     var settled = 0
-    var landing: String?
     var unfolds: ((Bool) -> Void)?
     var left: CGFloat = 0
     private(set) var moving = false
     private let opened = Date()
+    var glide: Glide?
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
-        var glide: Glide?
+    #else
+        weak var scroll: NSScrollView?
     #endif
 
     var sinceOpenMs: Int { Int(Date().timeIntervalSince(opened) * 1000) }
