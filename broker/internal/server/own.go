@@ -92,8 +92,8 @@ func (o own) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Requ
 	return nil, false, nil
 }
 
-// MachineOnline, MachineGone and MachineLost: of a computer's comings and goings only the screens it showed are the
-// broker's; its runs are in the records of the computers that hold their projects.
+// MachineOnline and MachineGone: of a computer's comings and goings only the screens it showed are the broker's; its runs
+// are in the records of the computers that hold their projects.
 func (o own) MachineOnline(ctx context.Context, d *computers.Machine) {
 	o.s.remote.Online(ctx, d)
 	o.s.snapshots.Online(ctx, d)
@@ -105,8 +105,6 @@ func (o own) MachineGone(ctx context.Context, machine string) {
 	o.s.remote.Gone(ctx, machine)
 	o.s.snapshots.Gone(ctx, machine)
 }
-
-func (o own) MachineLost(context.Context, string, string) {}
 
 func (o own) ViewerGone(viewer desktops.Viewer) {
 	o.s.Side.ViewerGone(viewer)

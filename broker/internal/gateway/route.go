@@ -14,7 +14,6 @@ import (
 	"example.com/app/broker/internal/gateway/relay"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/project/desktops"
-	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
@@ -424,11 +423,6 @@ func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {
 }
 
 func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.MachineGone(ctx, machine) }
-
-func (r *Routed) MachineLost(ctx context.Context, machine, why string) {
-	r.Local.MachineLost(ctx, machine, why)
-	r.Homes.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
-}
 
 // Streams is where the app socket reads and follows streams.
 type Streams interface {

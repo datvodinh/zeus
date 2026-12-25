@@ -4,3 +4,5 @@
   Before, the machine could keep it in memory until its connection to the broker ended.
 - In the moment between a restart of the broker and the return of a project's machine, what you send to a thread is
   refused because that machine is offline. The app said that there was no such thread.
+- When a machine is back just as the broker gives up waiting for it, its threads stay there. They were moved all the
+  same, and a command that was running was cut off and started again.

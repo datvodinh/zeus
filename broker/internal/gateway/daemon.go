@@ -38,8 +38,6 @@ type Daemons struct {
 type DaemonConfig struct {
 	HeartbeatEvery time.Duration
 	OfflineAfter   time.Duration
-	// MoveAfter is how long a computer may be gone before its runs move.
-	MoveAfter time.Duration
 }
 
 // DaemonHost is what the daemon socket needs from the rest of the broker.
@@ -164,16 +162,7 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	s.Editor.MachineGone(d.ID)
 	s.Project.MachineGone(ctx, d.ID)
 	s.Homes.MachineGone(ctx, d)
-	go s.Homes.Sync(context.WithoutCancel(ctx))
-	// Runs on it move once it has been away for MoveAfter without a break, by the timer of its latest leaving. The mirror
-	// names it from then on too, for whoever is not here in that moment (homes.snapshot): this is for the project sides
-	// that do not read that yet.
-	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
-		time.Sleep(s.cfg.MoveAfter)
-		if away, ok := s.online.AwayFor(d.ID); ok && away >= s.cfg.MoveAfter {
-			s.Project.MachineLost(context.Background(), d.ID, "the machine went offline")
-		}
-	}()
+	go s.Homes.Sync(context.WithoutCancel(ctx)) // and once it stays away, every mirror names it (homes.snapshot)
 }
 
 func (s *Daemons) CheckHeartbeats(_ context.Context) {

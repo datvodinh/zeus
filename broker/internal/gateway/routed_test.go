@@ -163,9 +163,8 @@ func TestComingsAndGoingsReachTheBrokersOwnSide(t *testing.T) {
 	d := computers.NewMachine("m_1", "one", &fakeLink{})
 	routed.MachineOnline(context.Background(), d)
 	routed.MachineGone(context.Background(), "m_1")
-	routed.MachineLost(context.Background(), "m_1", "the computer went offline")
 	routed.ViewerGone(r.as(ada))
-	want := []string{"MachineOnline m_1", "MachineGone m_1", "MachineLost m_1: the computer went offline", "ViewerGone"}
+	want := []string{"MachineOnline m_1", "MachineGone m_1", "ViewerGone"}
 	if got := r.project.all(); !slices.Equal(got, want) {
 		t.Errorf("project side heard %q\nwant               %q", got, want)
 	}
