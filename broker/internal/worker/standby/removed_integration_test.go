@@ -14,12 +14,12 @@ import (
 	"example.com/app/shared/common/tunnel"
 )
 
-// remove writes a computer down as removed, as Machines.Decide does.
-func remove(t *testing.T, fl *homestest.Fleet, machine string) {
+// removeM1 writes the computer m1 down as removed, as Machines.Decide does.
+func removeM1(t *testing.T, fl *homestest.Fleet) {
 	t.Helper()
-	if _, err := fl.Pool.Exec(t.Context(), `INSERT INTO machines (id, name, role, public_key, status) VALUES ($1, 'name of ' || $1, 'code', $2, 'revoked')
-		ON CONFLICT (id) DO UPDATE SET status = 'revoked'`, machine, []byte(machine)); err != nil {
-		t.Fatalf("remove %s: %v", machine, err)
+	if _, err := fl.Pool.Exec(t.Context(), `INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'name of m1', 'code', 'm1', 'revoked')
+		ON CONFLICT (id) DO UPDATE SET status = 'revoked'`); err != nil {
+		t.Fatalf("remove m1: %v", err)
 	}
 }
 
@@ -50,7 +50,7 @@ func TestARemovedComputersProjectIsTakenOverAtOnce(t *testing.T) {
 		t.Fatalf("%d take-overs before the computer was removed and before the wait", n)
 	}
 
-	remove(t, fl, "m1")
+	removeM1(t, fl)
 	s.ComputerRemoved(t.Context())
 
 	takes := to.Frames(tunnel.KindCopyTake)
@@ -80,7 +80,7 @@ func TestARemovedComputersProjectWithoutACopy(t *testing.T) {
 	fl.Hold(t, "m1", held("bare", "m1", ""))
 	fl.Hold(t, "m1", held("nocopy", "m1", "m2"))
 	fl.Hold(t, "m1", held("waits", "m1", "m3"))
-	remove(t, fl, "m1")
+	removeM1(t, fl)
 
 	s.ComputerRemoved(t.Context())
 
@@ -112,7 +112,7 @@ func TestABackupNobodyCanLookUpLosesNoProject(t *testing.T) {
 	away := errors.New("the database is away")
 	s.Backed = func(context.Context, string) (bool, error) { return false, away }
 	fl.Hold(t, "m1", held("p1", "m1", ""))
-	remove(t, fl, "m1")
+	removeM1(t, fl)
 
 	s.ComputerRemoved(t.Context())
 	if got := lostWith(t, fl, "p1"); got != "" {
@@ -134,7 +134,7 @@ func TestAProjectOnItsStandbyStaysWhenItsComputerIsRemoved(t *testing.T) {
 	pr := held("p1", "m2", "")
 	pr.StandbyFor = "m1"
 	fl.Hold(t, "m2", pr)
-	remove(t, fl, "m1")
+	removeM1(t, fl)
 
 	s.ComputerRemoved(t.Context())
 
