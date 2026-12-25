@@ -5,6 +5,7 @@ package standby
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -73,7 +74,7 @@ func TestARemovedComputersProjectIsTakenOverAtOnce(t *testing.T) {
 func TestARemovedComputersProjectWithoutACopy(t *testing.T) {
 	t.Parallel()
 	s, fl, _ := newStandbyAfter(t, time.Hour)
-	s.Backed = func(_ context.Context, p string) bool { return p == "backed" }
+	s.Backed = func(_ context.Context, p string) (bool, error) { return p == "backed", nil }
 	fl.Run(t, "m2", script{tunnel.KindCopyList: says(`{}`)}.answer)
 	fl.Hold(t, "m1", held("backed", "m1", ""))
 	fl.Hold(t, "m1", held("bare", "m1", ""))
@@ -100,6 +101,27 @@ func TestARemovedComputersProjectWithoutACopy(t *testing.T) {
 	slices.Sort(listed)
 	if !slices.Equal(listed, []string{"bare", "nocopy"}) {
 		t.Fatalf("listed away as lost: %v", listed)
+	}
+}
+
+// Bug: a backup that could not be looked up, for the moment in which the database was away, counted as none, and the
+// project was listed as lost for good. It waits for a pass that knows.
+func TestABackupNobodyCanLookUpLosesNoProject(t *testing.T) {
+	t.Parallel()
+	s, fl, _ := newStandbyAfter(t, time.Hour)
+	away := errors.New("the database is away")
+	s.Backed = func(context.Context, string) (bool, error) { return false, away }
+	fl.Hold(t, "m1", held("p1", "m1", ""))
+	remove(t, fl, "m1")
+
+	s.ComputerRemoved(t.Context())
+	if got := lostWith(t, fl, "p1"); got != "" {
+		t.Fatalf("lost with %q while nobody knows whether a backup is kept", got)
+	}
+	away = nil
+	s.ComputerRemoved(t.Context())
+	if got := lostWith(t, fl, "p1"); got != "name of m1" {
+		t.Fatalf("lost with %q once it is known that there is no backup", got)
 	}
 }
 

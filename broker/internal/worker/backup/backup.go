@@ -155,10 +155,10 @@ func (s *Service) forget(ctx context.Context, project string) error {
 }
 
 // Has says whether a backup of a project is kept.
-func (s *Service) Has(ctx context.Context, project string) bool {
+func (s *Service) Has(ctx context.Context, project string) (bool, error) {
 	var has bool
-	_ = s.pool.QueryRow(ctx, `SELECT true FROM project_backups WHERE project_id = $1`, project).Scan(&has)
-	return has
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM project_backups WHERE project_id = $1)`, project).Scan(&has)
+	return has, err
 }
 
 // Newest is when the newest backup was made, false when there is none.
