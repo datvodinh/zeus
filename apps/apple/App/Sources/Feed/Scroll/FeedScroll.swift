@@ -174,6 +174,7 @@ struct FeedScroll<Content: View>: View {
 
     private func stands(_ now: FeedGeometry, rose: Bool, _ proxy: ScrollViewProxy) {
         stand.stands(left: now.left, rose: rose)
+        Trial.says("stands \(Int(now.left)) from the end, content \(Int(now.high))")
         stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
         let away = !stand.near && (fresh || FeedLaying.far(left: now.left, room: now.room))

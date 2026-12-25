@@ -166,8 +166,15 @@ private final class ShelfKeeper {
             stand?.shifts(by: shift)
         }
         merge()
-        if looks() { redraw() }
+        if looks() {
+            tell("sees")
+            redraw()
+        }
         tidies()
+    }
+
+    private func tell(_ why: String) {
+        Trial.says("\(why): draws \(shelf.drawn) of \(shelf.ids.count), unseen \(unseen ?? -1), room \(shelf.room), slack \(shelf.slack)")
     }
 
     private func merge() { if let now = laid.takes() { shelf.takes(over: now) } }
@@ -210,6 +217,7 @@ private final class ShelfKeeper {
         let next = shelf.unsure(within: Self.most)
         if next != nil || unseen != nil {
             unseen = next
+            tell("learns")
             redraw()
             return true
         }
@@ -223,6 +231,7 @@ private final class ShelfKeeper {
         let atEnd = seen.left <= 1
         guard atEnd || shelf.whole - Double(seen.left - under + seen.tall) < 2 * Double(seen.tall) else { return false }
         if !atEnd { shift = -shelf.slack }
+        tell(atEnd ? "settles at the end" : "settles near the top")
         shelf.settles()
         redraw()
         return false
