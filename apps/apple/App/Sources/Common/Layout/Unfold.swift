@@ -32,13 +32,13 @@ struct FoldButton<Label: View>: View {
 
     var body: some View {
         Button {
-            stand?.unfolds?(true)
+            stand?.unfolds(true)
             Task {
                 try? await Task.sleep(for: .milliseconds(20))
                 withAnimation(.settle, completionCriteria: .removed) {
                     open.toggle()
                 } completion: {
-                    stand?.unfolds?(false)
+                    stand?.unfolds(false)
                 }
             }
         } label: {

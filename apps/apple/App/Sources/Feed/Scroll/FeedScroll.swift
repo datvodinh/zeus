@@ -59,7 +59,7 @@ struct FeedScroll<Content: View>: View {
                 }
             }
             .task(id: held) {
-                stand.still = held != nil || unfolding > 0
+                stand.holds = held != nil
                 guard let until = held else { return }
                 try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
                 guard !Task.isCancelled else { return }
@@ -72,8 +72,11 @@ struct FeedScroll<Content: View>: View {
                 if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }
             .onAppear {
-                stand.unfolds = unfolds
-                stand.grows = grows
+                stand.onFold = { [$unfolding] in $unfolding.wrappedValue = $0 }
+                stand.onNews = { [$fresh, $far] in withAnimation(.settle) { ($fresh.wrappedValue, $far.wrappedValue) = (true, true) } }
+                #if DEBUG && os(iOS)
+                    ChromeProbe.shared.keeps(stand)
+                #endif
                 stand.opens()
                 settle(proxy)
             }
@@ -138,30 +141,6 @@ struct FeedScroll<Content: View>: View {
         .modifier(TouchClosesKeyboard())
     }
 
-    private func unfolds(_ on: Bool) {
-        stand.touched = true
-        if on {
-            unfolding += 1
-            stand.unfolding = true
-            stand.still = true
-        } else {
-            Task {
-                try? await Task.sleep(for: .milliseconds(120))
-                unfolding -= 1
-                stand.unfolding = unfolding > 0
-                stand.still = held != nil || unfolding > 0
-            }
-        }
-    }
-
-    private func grows(_ was: Int, _ now: Int) {
-        guard FeedLaying.fresh(near: stand.near, was: was, now: now) else { return }
-        withAnimation(.settle) {
-            fresh = true
-            far = true
-        }
-    }
-
     private func settle(_ proxy: ScrollViewProxy, look: Bool = false) {
         let done = look ? 0 : stand.settled
         guard FeedLaying.settle(touched: stand.touched, revealing: reveal != nil, sinceOpenMs: stand.sinceOpenMs, done: done) else { return }
@@ -170,8 +149,8 @@ struct FeedScroll<Content: View>: View {
     }
 
     private func hold() {
-        guard FeedLaying.holds(near: stand.near, moving: stand.moving, revealing: reveal != nil, unfolding: unfolding > 0) else { return }
-        stand.still = true
+        guard FeedLaying.holds(near: stand.near, moving: stand.moving, revealing: reveal != nil, unfolding: stand.unfolding) else { return }
+        stand.holds = true
         held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
     }
 

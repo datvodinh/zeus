@@ -168,8 +168,8 @@ keeps its name for VoiceOver and the tests.
   (`CADisableMinimumFrameDurationOnPhone`).
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen
   (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late. The probe also follows the
-  chat: how long it stood away from its end as it opened (`ChatGestureTests`), and its way with the keyboard
-  (`KeyboardRideTests`).
+  chat: how long it stood away from its end as it opened (`ChatGestureTests`), its way with the keyboard
+  (`KeyboardRideTests`), and whether the ones you left are gone from memory (`ThreadOpenTests`).
 - **Web** (`app/PhoneTabs.tsx`, `app/phoneRoutes.tsx`): the same tabs and pages, drawn by the web. Pages move with
   view transitions (`lib/router.ts`), and a swipe from the edge goes back (`useEdgeBack`).
 
@@ -281,8 +281,8 @@ goes there by itself after 0.6 s. A chat or a thread that Search or a report ope
 and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
 
 The rest of such a page is there from its first picture too. Mochi in its bar and in a new chat is drawn before you open
-the page (`readiesPages`). On an iPhone the top of the page is dark all the way in and out: the system darkens what lies
-under the bar only once a page stands still, and `TopDim` does it until then.
+the page (`readiesPages`). On an iPhone the shade under the bar stays all the way in and out: the system lays it over the
+feed only once a page stands still, and `TopDim` does it until then.
 
 ### Threads, files and schedules
 

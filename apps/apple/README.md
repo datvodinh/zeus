@@ -77,7 +77,8 @@ and a screen is built from the parts below.
   are pushed. `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on
   screen, and fails on one that ends wrong, blinks or comes late. `KeyboardRideTests` reads from it how a chat moves
-  with the keyboard, and `ChatGestureTests` how long one stood away from its end as it opened.
+  with the keyboard, `ChatGestureTests` how long one stood away from its end as it opened, and `ThreadOpenTests` how
+  many are in memory.
 - **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
   the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
   an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
@@ -122,7 +123,8 @@ and a screen is built from the parts below.
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
   `Answers` for its five seconds of Undo.
-- **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. `Rides` moves the rows up as one page when
+- **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. The page keeps it, so it may hold bindings of
+  the page and never its view, or each page you left would stay in memory. `Rides` moves the rows up as one page when
   something comes in at the end or the box grows, in place of a scroll that jumps. `Glide` is the round button's way to
   the end: the page looks for its end behind a picture of where you were, then the picture and the end pass by together,
   played by Core Animation, so the way is as smooth from a thousand messages up as from one.

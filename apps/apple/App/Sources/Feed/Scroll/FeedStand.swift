@@ -12,26 +12,31 @@ final class FeedStand {
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var near = true
-    var still = false
-    var unfolding = false
+    var holds = false
     var touched = false
     var settled = 0
-    var unfolds: ((Bool) -> Void)?
-    var grows: ((Int, Int) -> Void)?
+    /// What the feed shows of it. Neither may hold the stand, or a page you left stays in memory for good.
+    var onFold: ((Int) -> Void)?
+    var onNews: (() -> Void)?
     var left: CGFloat = 0
     var last: String?
     private(set) var moving = false
     private(set) var sinceOpenMs = 0
     private var laidMs = 0
+    private var folds = 0 { didSet { onFold?(folds) } }
     private var led = Date.distantPast
     private var stray: Task<Void, Never>?
-    var glide: Glide?
+    weak var glide: Glide?
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
     #else
         weak var scroll: NSScrollView?
     #endif
+
+    var unfolding: Bool { folds > 0 }
+
+    private var still: Bool { holds || unfolding }
 
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
@@ -52,6 +57,24 @@ final class FeedStand {
 
     /// One of its rows found its place.
     func lays() { if !rests { laidMs = sinceOpenMs } }
+
+    /// One of its rows starts to unfold or to fold, or is done with it.
+    func unfolds(_ on: Bool) {
+        touched = true
+        if on {
+            folds += 1
+        } else {
+            Task {
+                try? await Task.sleep(for: .milliseconds(120))
+                folds -= 1
+            }
+        }
+    }
+
+    /// There is more or less to read in it than before.
+    func grows(_ was: Int, _ now: Int) {
+        if FeedLaying.fresh(near: near, was: was, now: now) { onNews?() }
+    }
 
     func moves(_ phase: ScrollPhase) {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating

@@ -4,8 +4,8 @@
     import UIKit
 
     /// E2E only, on every frame: when the tab bar and the navigation bar show or hide, next to the navigation changes;
-    /// how long a feed that opens stands away from its end; and from where to where a feed goes, and how far on the way,
-    /// while the keyboard comes or goes.
+    /// how long a feed that opens stands away from its end, and how many feeds are in memory; and from where to where a
+    /// feed goes, and how far on the way, while the keyboard comes or goes.
     @MainActor @Observable
     final class ChromeProbe {
         static let shared = ChromeProbe()
@@ -25,6 +25,7 @@
         @ObservationIgnored private var opened = 0.0
         @ObservationIgnored private var late = 0
         @ObservationIgnored private var off: CGFloat = 0
+        @ObservationIgnored private let feeds = NSHashTable<AnyObject>.weakObjects()
 
         func begin() {
             guard Self.on, link == nil else { return }
@@ -32,6 +33,8 @@
             l.add(to: .main, forMode: .common)
             link = l
         }
+
+        func keeps(_ stand: FeedStand) { feeds.add(stand) }
 
         func mark(_ what: String) { note("mark \(what)") }
 
@@ -89,6 +92,7 @@
             guard now > opened + 2 else { return }
             opened = 0
             append("opens \(late) \(Int(off))")
+            append("feeds \(feeds.allObjects.count)")
         }
 
         private func rides(_ now: CGFloat) {
