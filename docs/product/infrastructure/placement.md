@@ -180,6 +180,7 @@ Agents have a journal since 1.30 ([protocol.md](protocol.md#journals)). What is 
 - **A machine with an older version** is given no agent until it has updated itself, which it does as soon as nothing works
   on it any more ([updates.md](updates.md#self-update)). A thread that fits only there waits, and says so.
 - **A thread that is older** begins its journal with what it shows of its talk until then (`threads/talk.go`). When the same
-  agent starts on the same computer it goes on in the session that knows all of it.
+  agent starts on the same computer it goes on in the session that knows it, and is told again what was said after the last
+  thing that was done there.
 - **The records** change with the first start of a newer version (migration `00065`): a run without a journal ends, its thread
   goes on with a new one when it was in a turn, and the messages that waited for the run wait for the agent.

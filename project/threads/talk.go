@@ -36,18 +36,26 @@ func (s *Hub) talk(ctx context.Context, t store.Thread) (talk, next string, err 
 	if err != nil {
 		return "", "", err
 	}
-	evs = slices.DeleteFunc(evs, func(ev *pb.StreamEvent) bool {
-		return slices.ContainsFunc(j.Mail, func(i *pb.AgentItem) bool { return i.Id == ev.Id })
-	})
-	// What another thread says waits as well, and its event has another id.
-	if !slices.ContainsFunc(evs, func(ev *pb.StreamEvent) bool { return ev.GetPeerMessage() == nil }) {
+	evs = slices.DeleteFunc(evs, func(ev *pb.StreamEvent) bool { return mailed(j.Mail, ev) })
+	if talk = talkOf(goal, evs); talk == "" {
 		return "", goal, nil
 	}
 	next = goOn
-	if was, err := s.q.LastRunWithSession(ctx, t.ID); err == nil && was.State == "failed" {
+	if _, err := s.q.LastRunWithSession(ctx, t.ID); err == nil {
 		next = goesOn(evs)
 	}
-	return talkOf(goal, evs), next, nil
+	return talk, next, nil
+}
+
+// mailed says whether what an event says waits for the agent, which may be under another id.
+func mailed(mail []*pb.AgentItem, ev *pb.StreamEvent) bool {
+	said := ev.GetPeerMessage().GetText()
+	if m := ev.GetUserMessage(); m != nil {
+		said = asSaid(m)
+	}
+	return slices.ContainsFunc(mail, func(i *pb.AgentItem) bool {
+		return i.Id == ev.Id || said != "" && strings.Contains("\n"+i.Text+"\n", "\n"+said+"\n")
+	})
 }
 
 const goOn = "Go on where you stopped."

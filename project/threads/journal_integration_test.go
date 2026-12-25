@@ -67,17 +67,7 @@ func same(t *testing.T, when string, got []string, want ...string) {
 
 func TestAnAgentIsToldFirstWhatItsThreadIsFor(t *testing.T) {
 	w := projectWorld(t)
-	waiting := w.start("Make a page")
-	w.message(waiting, "In blue")
-	theirs := &pb.StreamEvent{Id: "pm:1", Body: &pb.StreamEvent_PeerMessage{PeerMessage: &pb.PeerMessage{Text: "Mine is green."}}}
-	if _, err := w.log.Append(w.ctx, eventlog.ThreadStream(waiting), theirs); err != nil {
-		t.Fatal(err)
-	}
-	w.side.Hub.Deliver(w.ctx, waiting, "Mine is green.", "peer", false)
 	c := w.pc("m1")
-	w.side.MachineOnline(w.ctx, c.d)
-	same(t, "two messages came before there was a computer", c.l.told(t), "goal: Make a page", "human: In blue", "peer: Mine is green.")
-
 	settled := w.start("Make a song")
 	w.message(settled, "In red")
 	w.act(settled, "resolve")

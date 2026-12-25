@@ -65,24 +65,30 @@ func TestAnAgentIsToldWhatWasDoneBeforeItsJournal(t *testing.T) {
 	same(t, "it waited for a computer, with a message", c.l.told(t), talk("Make a song", "[the person] In red"), "goal: Go on where you stopped.")
 }
 
-// A message that came right before the update from there, in the middle of a turn, was in the hands of the agent's program,
-// and nobody knows whether that had read it.
+// A message that came right before the update from there was in the hands of the agent's program, or of a run that waited for
+// its computer. Nobody knows whether the session of that agent has it.
 func TestAnAgentIsToldAgainWhatItMayNotHaveRead(t *testing.T) {
 	w := projectWorld(t)
 	c := w.pc("m1")
-	c.away()
-	th := w.earlier("working")
-	words := &pb.StreamEvent{Id: "ev_1", Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: "In red"}}}
-	if _, err := w.log.Append(w.ctx, eventlog.ThreadStream(th), words); err != nil {
-		t.Fatal(err)
+	for when, sql := range map[string]string{
+		"in the middle of a turn": `UPDATE runs SET state = 'failed' WHERE thread_id = $1`,
+		"for a run that waited":   `INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ('next of ' || $1, $1, 'm1', 'failed', 'claude-code', '')`,
+	} {
+		c.away()
+		th := w.earlier("working")
+		words := &pb.StreamEvent{Id: "ev_1", Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: "In red"}}}
+		if _, err := w.log.Append(w.ctx, eventlog.ThreadStream(th), words); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.pool.Exec(w.ctx, sql, th); err != nil {
+			t.Fatal(err)
+		}
+		w.message(th, "And soon")
+		c.back()
+		same(t, when, c.l.told(t), talk("Make a page", "[the agent] The page is made.\n[the person] In red"),
+			"goal: Go on where you stopped.\n[the person] In red", "human: And soon")
+		w.act(th, "resolve")
 	}
-	if _, err := w.pool.Exec(w.ctx, `UPDATE runs SET state = 'failed' WHERE thread_id = $1`, th); err != nil {
-		t.Fatal(err)
-	}
-	w.message(th, "And soon")
-	c.back()
-	same(t, "with another one since", c.l.told(t), talk("Make a page", "[the agent] The page is made.\n[the person] In red"),
-		"goal: Go on where you stopped.\n[the person] In red", "human: And soon")
 }
 
 // The session of a run from before the journals knows all of that. Only the same agent on the same computer can open it,
