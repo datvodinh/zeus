@@ -151,7 +151,7 @@ is still going is not started again. Before you start one:
    before the release.
 2. Everything Linux can test passed (`mise run verify`).
 3. For a failure, fix it with what the run says and start only what failed: `gh workflow run apple.yml --ref <branch>
-   -f only=AppUITests/<Class>`. When all of it is fixed, one full run closes it.
+   -f only=AppUITests/<Class>`, several with spaces between them. When all of it is fixed, one full run closes it.
 
 A run of `apple.yml` with an input that narrows it (`only`, `lint`, `unit`, `build_only`, `shots`, `mac_pictures`)
 covers nothing for a release; its title says what it was.

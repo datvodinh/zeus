@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       only:
-        description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
+        description: "XCUITest filters (-only-testing) with spaces between them, e.g. AppUITests/InboxTests"
         required: false
       shots:
         description: "Capture the design-review screenshots instead of running the tests"
