@@ -29,6 +29,8 @@ import SwiftUI
                     if let scroll = outer as? UIScrollView {
                         stand.scroll = scroll
                         stand.content = inner
+                        stand.leaving?.comes(to: scroll, over: inner)
+                        stand.leaving = nil
                         return
                     }
                     inner = outer
@@ -44,32 +46,49 @@ import SwiftUI
         private let cover = UIView()
         private var watch: NSKeyValueObservation?
 
-        static func follows(_ stand: FeedStand, left: CGFloat) -> Bool {
+        struct Leaving {
+            let glide: Glide
+            let picture: UIView
+            let travel: CGFloat
+            let ground: UIColor
+
+            @MainActor func comes(to scroll: UIScrollView, over content: UIView) {
+                glide.runs(picture, in: scroll, over: content, by: travel, ground: ground)
+            }
+        }
+
+        static func follows(_ stand: FeedStand, left: CGFloat, by: CGFloat, moves: Bool) -> Bool {
             guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return false }
             let at = scroll.contentOffset
             let exact = end(of: scroll) - at.y
-            let by = abs(exact - left) < 1 ? exact : left
-            guard abs(by) > 0.1 else { return true }
-            UIView.performWithoutAnimation { scroll.setContentOffset(CGPoint(x: at.x, y: at.y + by), animated: false) }
-            if !UIAccessibility.isReduceMotionEnabled { content.layer.add(way(by, seconds: 0.344), forKey: nil) }
+            let go = abs(exact - left) < 1 ? exact : left
+            Trial.note("ui h\(Int(scroll.contentSize.height)) t\(Int(scroll.adjustedContentInset.top)) b\(Int(scroll.adjustedContentInset.bottom)) y\(Int(at.y)) c\(Int(content.frame.minY)) exact\(Int(exact)) go\(moves ? Int(go) : 0) by\(Int(by))")
+            if moves, abs(go) > 0.1 {
+                UIView.performWithoutAnimation { scroll.setContentOffset(CGPoint(x: at.x, y: at.y + go), animated: false) }
+            }
+            if abs(by) > 0.1, !UIAccessibility.isReduceMotionEnabled { content.layer.add(way(by, seconds: 0.344), forKey: nil) }
             return true
         }
 
-        static func toEnd(_ stand: FeedStand, over ground: Color) -> Bool {
-            guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return false }
+        static func toEnd(_ stand: FeedStand, over ground: Color, jump: (() -> Void)?) -> Bool {
+            guard let scroll = stand.scroll, let content = stand.content, let leaving = leaves(stand, over: ground) else { return false }
+            if let jump { jump() } else { scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: end(of: scroll)), animated: false) }
+            leaving.comes(to: scroll, over: content)
+            return true
+        }
+
+        static func leaves(_ stand: FeedStand, over ground: Color) -> Leaving? {
+            guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return nil }
             let seen = scroll.bounds
             let shown = scroll.convert(seen, to: content).intersection(content.bounds)
-            guard !shown.isNull, let picture = content.resizableSnapshotView(from: shown, afterScreenUpdates: false, withCapInsets: .zero) else { return false }
+            guard !shown.isNull, let picture = content.resizableSnapshotView(from: shown, afterScreenUpdates: false, withCapInsets: .zero) else { return nil }
             picture.frame = content.convert(shown, to: scroll).offsetBy(dx: -seen.minX, dy: -seen.minY)
-            let end = end(of: scroll)
-            let far = end - seen.minY
-            guard far > 1 else { return false }
+            let far = end(of: scroll) - seen.minY
+            guard far > 1 else { return nil }
             stand.glide?.lands()
-            scroll.setContentOffset(CGPoint(x: seen.minX, y: end), animated: false)
             let glide = Glide()
             stand.glide = glide
-            glide.runs(picture, in: scroll, over: content, by: min(far, seen.height), ground: UIColor(ground))
-            return true
+            return Leaving(glide: glide, picture: picture, travel: min(far, seen.height), ground: UIColor(ground))
         }
 
         private func runs(_ picture: UIView, in scroll: UIScrollView, over content: UIView, by travel: CGFloat, ground: UIColor) {
@@ -78,7 +97,8 @@ import SwiftUI
             cover.isUserInteractionEnabled = false
             cover.clipsToBounds = true
             cover.backgroundColor = ground
-            cover.frame = CGRect(x: 0, y: scroll.contentOffset.y - above, width: scroll.bounds.width, height: still ? scroll.bounds.height : travel)
+            let wide = max(scroll.bounds.width, picture.frame.maxX)
+            cover.frame = CGRect(x: 0, y: scroll.contentOffset.y - above, width: wide, height: still ? max(scroll.bounds.height, travel) : travel)
             cover.addSubview(picture)
             scroll.insertSubview(cover, aboveSubview: content)
             watch = scroll.observe(\.contentOffset) { [weak cover] scroll, _ in
@@ -160,7 +180,7 @@ import SwiftUI
 
         private let room = Flipped(frame: .zero)
 
-        static func toEnd(_ stand: FeedStand, over ground: Color) -> Bool {
+        static func toEnd(_ stand: FeedStand, over ground: Color, jump: (() -> Void)?) -> Bool {
             guard let scroll = stand.scroll, scroll.window != nil, let content = scroll.documentView, let moves = content.layer else { return false }
             let clip = scroll.contentView
             let seen = clip.bounds
@@ -173,8 +193,12 @@ import SwiftUI
             let old = NSImageView(image: picture)
             old.frame = content.convert(shown, to: clip).offsetBy(dx: -seen.minX, dy: -seen.minY)
             stand.glide?.lands()
-            clip.scroll(to: NSPoint(x: seen.minX, y: end))
-            scroll.reflectScrolledClipView(clip)
+            if let jump {
+                jump()
+            } else {
+                clip.scroll(to: NSPoint(x: seen.minX, y: end))
+                scroll.reflectScrolledClipView(clip)
+            }
             let glide = Glide()
             stand.glide = glide
             glide.runs(old, in: scroll, moving: moves, by: min(end - seen.minY, seen.height), ground: ground)

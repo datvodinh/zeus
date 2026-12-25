@@ -22,12 +22,13 @@ struct FeedScroll<Content: View>: View {
     @State private var unfolding = 0
     @State private var room: CGFloat = 0
     @State private var held: Date?
+    @State private var turn = 0
+    @State private var spot = ScrollPosition(edge: .bottom)
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                column.frame(minHeight: room, alignment: .bottom)
-            }
+            ScrollView { laid }
+            .modifier(Spots(spot: $spot))
             .onGeometryChange(for: CGFloat.self) {
                 Kit.pointer ? $0.size.height : 0
             } action: {
@@ -52,6 +53,8 @@ struct FeedScroll<Content: View>: View {
                 if held.map({ $0 > Date() }) ?? false {
                     proxy.scrollTo("bottom", anchor: .bottom)
                 } else if was.low != now.low, stand.rides, reveal == nil {
+                    Trial.note("f \(was.high),\(was.low),\(was.left)>\(now.high),\(now.low),\(now.left) p\(now.page)")
+                    Trial.follows()
                     follows(from: was, to: now, proxy)
                 } else {
                     stands(now, rose: now.rose(from: was), proxy)
@@ -102,6 +105,7 @@ struct FeedScroll<Content: View>: View {
             )
             .environment(\.foundRow, marked)
             .environment(\.feedStand, stand)
+            .id(turn)
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if far {
@@ -112,6 +116,21 @@ struct FeedScroll<Content: View>: View {
             }
             .transaction { if stand.sinceOpenMs < FeedLaying.restsMs { $0.animation = nil } }
         }
+    }
+
+    @ViewBuilder private var laid: some View {
+        #if os(iOS)
+            if Trial.has("K4") {
+                column
+            } else {
+                ZStack(alignment: .bottom) {
+                    Color.clear.containerRelativeFrame(.vertical) { high, _ in Trial.has("K3") ? stand.atLeast(high) : high }
+                    if Trial.has("K1") || Trial.has("K3") { column } else { column.modifier(Pinned()) }
+                }
+            }
+        #else
+            column.frame(minHeight: room, alignment: .bottom)
+        #endif
     }
 
     private var column: some View {
@@ -149,8 +168,13 @@ struct FeedScroll<Content: View>: View {
 
     private func settle(_ proxy: ScrollViewProxy, look: Bool = false) {
         let done = look ? 0 : stand.settled
-        guard FeedLaying.settle(touched: stand.touched, revealing: reveal != nil, sinceOpenMs: stand.sinceOpenMs, done: done) else { return }
+        guard FeedLaying.settle(touched: stand.touched, revealing: reveal != nil, sinceOpenMs: stand.sincePlacedMs, done: done) else { return }
         if !look { stand.settled += 1 }
+        if Trial.has("A4"), stand.sinceOpenMs > 1500 { return }
+        if Trial.has("A2"), stand.sinceOpenMs > 1500, stand.sincePlacedMs < 50, let last = stand.last {
+            proxy.scrollTo(last, anchor: .bottom)
+            return
+        }
         proxy.scrollTo("bottom", anchor: .bottom)
     }
 
@@ -162,8 +186,9 @@ struct FeedScroll<Content: View>: View {
 
     private func follows(from was: FeedGeometry, to now: FeedGeometry, _ proxy: ScrollViewProxy) {
         #if os(iOS)
-            if stand.glides(from: was, to: now), Glide.follows(stand, left: now.left) {
-                Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+            let fits = Trial.has("K4") && now.high <= now.page - now.low
+            if Glide.follows(stand, left: now.left, by: stand.goes(from: was, to: now), moves: !fits) {
+                if !fits { Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) } }
                 return
             }
         #endif
@@ -184,7 +209,51 @@ struct FeedScroll<Content: View>: View {
             far = false
             fresh = false
         }
-        if !Glide.toEnd(stand, over: ground.back) { proxy.scrollTo("bottom", anchor: .bottom) }
-        Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+        #if DEBUG && os(iOS)
+            if !Trial.on.isEmpty { ChromeProbe.shared.arrow() }
+        #endif
+        if Trial.has("A5") {
+            #if os(iOS)
+                if let leaving = Glide.leaves(stand, over: ground.back) {
+                    stand.leaving = leaving
+                    stand.opensAnew()
+                    turn += 1
+                    return
+                }
+            #endif
+        }
+        if Trial.has("A0") {
+            if !Glide.toEnd(stand, over: ground.back, jump: nil) { proxy.scrollTo("bottom", anchor: .bottom) }
+            Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+            return
+        }
+        stand.places()
+        let jump = { jumps(proxy) }
+        if !Glide.toEnd(stand, over: ground.back, jump: jump) { jump() }
+    }
+
+    private func jumps(_ proxy: ScrollViewProxy) {
+        if Trial.has("A4") {
+            spot.scrollTo(edge: .bottom)
+            return
+        }
+        guard !Trial.has("A1"), let last = stand.last else {
+            proxy.scrollTo("bottom", anchor: .bottom)
+            Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+            return
+        }
+        proxy.scrollTo(last, anchor: .bottom)
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            proxy.scrollTo("bottom", anchor: .bottom)
+        }
+    }
+}
+
+private struct Spots: ViewModifier {
+    @Binding var spot: ScrollPosition
+
+    func body(content: Content) -> some View {
+        if Trial.has("A4") { content.scrollPosition($spot) } else { content }
     }
 }

@@ -18,29 +18,48 @@ final class FeedStand {
     var settled = 0
     var unfolds: ((Bool) -> Void)?
     var left: CGFloat = 0
+    var last: String?
     private(set) var moving = false
-    private let opened = Date()
+    private(set) var opened = Date()
+    private var placed = Date()
     private var led = Date.distantPast
     private var stray: Task<Void, Never>?
-    private var followed: (glides: Bool, at: Date)?
+    private var most: CGFloat = 0
     var glide: Glide?
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
+        var leaving: Glide.Leaving?
     #else
         weak var scroll: NSScrollView?
     #endif
 
     var sinceOpenMs: Int { Int(Date().timeIntervalSince(opened) * 1000) }
 
+    var sincePlacedMs: Int { Int(Date().timeIntervalSince(placed) * 1000) }
+
     var rides: Bool { FeedLaying.rides(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
-    /// Which way the feed goes along with the box and the keyboard. A movement that SwiftUI began it also ends.
-    func glides(from was: FeedGeometry, to now: FeedGeometry) -> Bool {
-        let own = followed.map { !$0.glides && Date().timeIntervalSince($0.at) * 1000 < Double(FeedLaying.followsMs) } ?? false
-        let glides = !own && FeedLaying.glides(high: now.high, page: now.page, was: was.low, low: now.low, keyboard: Keyboard.high)
-        followed = (glides, Date())
-        return glides
+    func atLeast(_ high: CGFloat) -> CGFloat {
+        most = max(most, high)
+        return most
+    }
+
+    func goes(from was: FeedGeometry, to now: FeedGeometry) -> CGFloat {
+        let by = left + now.low - was.low
+        left = 0
+        return by
+    }
+
+    func places() {
+        placed = Date()
+        touched = false
+        settled = 0
+    }
+
+    func opensAnew() {
+        opened = Date()
+        places()
     }
 
     private var strays: Bool { FeedLaying.strays(near: near, moving: moving, still: still, touched: touched, left: left) }
@@ -63,7 +82,7 @@ final class FeedStand {
 
     func stands(left: CGFloat, rose: Bool) {
         self.left = left
-        let rose = rose && sinceOpenMs >= FeedLaying.settleMs
+        let rose = rose && sincePlacedMs >= FeedLaying.settleMs
         if rose { touched = true }
         let asked = Date().timeIntervalSince(led) * 1000 < Double(FeedLaying.strayMs)
         near = FeedLaying.stays(near: near, left: left, taken: moving || unfolding || rose || asked)
@@ -81,6 +100,40 @@ final class FeedStand {
 
 extension EnvironmentValues {
     @Entry var feedStand: FeedStand?
+}
+
+extension Transaction {
+    @Entry var kept: Animation?
+}
+
+struct Pinned: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .transaction { $0.animation = $0.kept }
+            .geometryGroup()
+            .transaction {
+                $0.kept = $0.animation
+                $0.animation = nil
+            }
+    }
+}
+
+enum Trial {
+    static let on = Set((ProcessInfo.processInfo.environment["E2E_TRIAL"] ?? "").split(separator: ",").map(String.init))
+
+    static func has(_ way: String) -> Bool { on.contains(way) }
+
+    @MainActor static func follows() {
+        #if DEBUG && os(iOS)
+            if !on.isEmpty { ChromeProbe.shared.moves("low") }
+        #endif
+    }
+
+    @MainActor static func note(_ what: @autoclosure () -> String) {
+        #if DEBUG && os(iOS)
+            if !on.isEmpty { ChromeProbe.shared.note(what()) }
+        #endif
+    }
 }
 
 struct FeedGeometry: Equatable {

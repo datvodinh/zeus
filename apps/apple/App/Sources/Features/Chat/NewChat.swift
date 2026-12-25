@@ -31,7 +31,8 @@ struct NewChat: View {
     private func hello(face: Bool) -> some View {
         VStack(spacing: 0) {
             if face {
-                Face(project.look, mood: away ? .sleep : .hello, size: Kit.pick(140, pad: 136, mac: 128), seat: .whole)
+                let size: CGFloat = Kit.pick(140, pad: 136, mac: 128)
+                Yields(size: size, least: 56) { Face(project.look, mood: away ? .sleep : .hello, size: size, seat: .whole) }
                     .padding(.bottom, Kit.pick(16, pad: 14, mac: 12))
             }
             Text(project.name)
@@ -50,7 +51,7 @@ struct NewChat: View {
             }
         }
         .multilineTextAlignment(.center)
-        .padding(.vertical, 8)
+        .padding(.vertical, 14)
     }
 
     @ViewBuilder private var below: some View {
