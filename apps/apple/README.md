@@ -76,7 +76,8 @@ and a screen is built from the parts below.
   once. A project, a thread, a file, an artifact and a live screen zoom out of their row (`.zooms(from:)`), other pages
   are pushed. `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on
-  screen, and fails on one that ends wrong, blinks or comes late.
+  screen, and fails on one that ends wrong, blinks or comes late. `KeyboardRideTests` reads from it how a chat moves
+  with the keyboard, and `ChatGestureTests` how long one stood away from its end as it opened.
 - **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
   the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
   an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its

@@ -12,6 +12,7 @@ struct ProjectRow: View {
         let time = Text(project.muted && !project.archived ? "Muted" : Fmt.when(project.lastAt))
         HStack(spacing: Kit.pick(14, pad: 14, mac: 12)) {
             Face(project.look, mood: project.mood, size: Kit.pick(62, pad: 62, mac: 40))
+                .readies(project.look, mood: project.mood, size: BarName.face)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(project.name).words(.name).foregroundStyle(Theme.text).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)

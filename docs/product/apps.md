@@ -167,7 +167,9 @@ keeps its name for VoiceOver and the tests.
   What a list opens grows out of its row (`Nav.open(_:from:)`, `.zooms(from:)`), and the app asks for 120 frames a second
   (`CADisableMinimumFrameDurationOnPhone`).
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen
-  (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late.
+  (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late. The probe also follows the
+  chat: how long it stood away from its end as it opened (`ChatGestureTests`), and its way with the keyboard
+  (`KeyboardRideTests`).
 - **Web** (`app/PhoneTabs.tsx`, `app/phoneRoutes.tsx`): the same tabs and pages, drawn by the web. Pages move with
   view transitions (`lib/router.ts`), and a swipe from the edge goes back (`useEdgeBack`).
 
@@ -255,13 +257,15 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
 
 Opening a chat or a thread shows its end, and it stays there while you are there: when a message comes, when the box
 or the keyboard rises, while a column opens beside it, or when the window changes its width (`useStickToBottom` on the
-web). In Swift the last screens of a feed are laid out whole and only what is older as you scroll (`FeedLaying` in
-`AppRules`, `FeedStack`), so the rows you see first have their real heights from the first picture on. The rules of the
-rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when something comes in
-at the end, and `Glide` moves the feed itself: with the box and the keyboard on an iPhone and an iPad, and to the end
-from the round button. A page that opens with a movement moves as a whole: nothing inside its feed is animated for the
-first 400 ms, so the rows have their places before anything can delay them. A feed that still comes to rest away from
-its end, with nobody having touched it, goes there by itself after 0.6 s.
+web). In Swift a feed of up to 24 rows is laid out whole, and a longer one is a single lazy stack, its end included
+(`FeedLaying` in `AppRules`, `FeedStack`): what you read stands still on the way up and when a message comes in. The
+rules of the rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when
+something comes in at the end, and `Glide` moves the feed itself to its end from the round button, and with the box and
+the keyboard on an iPhone and an iPad. One that fits on the page is moved with the keyboard by SwiftUI, and each has
+one mover all the way (`FeedLaying.glides`). A page that opens with a movement moves as a whole: nothing inside its
+feed is animated for the first 400 ms, so the rows have their places before anything can delay them, and the feed looks
+six times in its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody
+having touched it, goes there by itself after 0.6 s.
 
 ### Threads, files and schedules
 

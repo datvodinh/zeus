@@ -50,7 +50,7 @@ private struct LowFade: ViewModifier {
         let marks: [(Double, Double)] = [(1, 0), (1, 0.24), (0.88, 0.5), (0.45, 0.76), (0, 1)]
         content.background {
             LinearGradient(stops: marks.map { .init(color: color.opacity($0.0), location: $0.1) }, startPoint: .bottom, endPoint: .top)
-                .padding(.top, -28)
+                .padding(.top, -14)
                 .ignoresSafeArea(.container, edges: .bottom)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

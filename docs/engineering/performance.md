@@ -137,10 +137,16 @@ The same swipes at the end of a chat of 2,000 items (`testScrollingAVeryLongChat
 After it the long chat costs what the 80-message chat costs (13.16 billion instructions): the work no longer grows
 with the chat. Keeping the core's views changed nothing these tests can see.
 
-The stack is lazy only for the rows before the last screens of a feed (`FeedLaying`): a lazy stack places the rows it
-has not drawn by a guess from the ones it has. A thread of a few rows of very different heights opened on an empty
-stretch, and a long chat opened above its end and jumped there 0.3 s later. The last rows, about 72 lines of them, are
-laid out whole, and once there are more than 48 the older ones turn lazy again.
+A feed of up to 24 rows is laid out whole (`FeedLaying`). A lazy stack places the rows it has not drawn by a guess from
+the ones it has, and a thread of a few rows of very different heights opened on an empty stretch. A longer feed is one
+lazy stack, its end included. Two other ways were built and measured on a MacBook, going up a chat of 90 messages from
+its end in 90 equal steps right after a start, and both are gone again:
+
+| | Steps in which the page moved by itself | A message that comes while you read further up |
+| --- | --- | --- |
+| One lazy stack | 0 | moves nothing |
+| The last screens laid out whole, the older rows lazy: SwiftUI guesses the height anew in lumps | 5, by up to 180 points | moves the text |
+| A layout of our own that knows every row's height | 57 | |
 
 For the 80-message chat alone it was a small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
@@ -210,9 +216,15 @@ cost the frames:
 
 Leaving out single parts of what is left (the way rows ride up, the menus, the anchors, the glass, the shadows, all
 that answers the pointer) added no frames, and neither did a list of AppKit's own, so the conversation stays a SwiftUI
-list. A stack that lays every row out at once was slower (55% of the processor), so only the rows of the last screens
-are laid out whole, for a chat that opens at its end (`FeedLaying`). GitHub's Macs draw too few frames for such a
-measurement; what they can tell is how much of the main thread a scroll takes (`sample`).
+list, and a lazy one: a stack that lays every row out at once was slower (55% of the processor). GitHub's Macs draw too
+few frames for such a measurement; what they can tell is how much of the main thread a scroll takes (`sample`).
+
+A chat of 60 messages, half of them answers of 1,100 to 1,900 characters with lists, tables and code, on the same MacBook:
+
+| | Frames a second | Late frames | The longest 5% of the gaps | Processor while scrolling |
+| --- | --- | --- | --- | --- |
+| 1.30.0 | 64 | 46% | 40 ms | 49% |
+| Now | 88 | 18% | 23 ms | 34% |
 
 ### The durable core (2026-12-25)
 

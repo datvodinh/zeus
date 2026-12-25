@@ -24,6 +24,8 @@ struct BarName {
     var shares = false
     var width: CGFloat?
     var lead: CGFloat = 20
+
+    static var face: CGFloat { Kit.pick(34, pad: 34, mac: 30) }
 }
 
 struct CloseButton: View {

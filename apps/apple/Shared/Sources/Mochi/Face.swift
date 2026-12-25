@@ -45,10 +45,7 @@ public struct Face: View {
     }
 
     @ViewBuilder private func drawn(_ place: Place) -> some View {
-        let shot = Shot(
-            look: HeadLook(
-                hat: look?.hat ?? "classic", color: look?.color ?? "clear", item: item, mood: mood ?? .ready, hand: seat == .hand),
-            paper: Paper(pixels: place.pixels, dots: min(3, max(1, density)), dark: scheme == .dark))
+        let shot = Shot(look, mood, item: item, hand: seat == .hand, on: Paper(pixels: place.pixels, dots: min(3, max(1, density)), dark: scheme == .dark))
         let follows = seat == .large || seat == .whole
         if still {
             Print(shot: shot)
@@ -60,6 +57,29 @@ public struct Face: View {
                 } action: {
                     frame = $0
                 }
+        }
+    }
+}
+
+extension Shot {
+    fileprivate init(_ look: Look?, _ mood: Mood?, item: String = "", hand: Bool = false, on paper: Paper) {
+        self.look = HeadLook(hat: look?.hat ?? "classic", color: look?.color ?? "clear", item: item, mood: mood ?? .ready, hand: hand)
+        self.paper = paper
+    }
+}
+
+private struct Readies: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.displayScale) private var density
+    let look: Look?
+    let mood: Mood?
+    let size: CGFloat
+
+    func body(content: Content) -> some View {
+        let pixels = Place(room: size, density: density, large: false).pixels
+        let shot = Shot(look, mood, on: Paper(pixels: pixels, dots: min(3, max(1, density)), dark: scheme == .dark))
+        content.task(id: shot) {
+            await Task.detached(priority: .utility) { _ = Still.stills(Still.sprites(shot), shot.paper) }.value
         }
     }
 }
@@ -98,6 +118,9 @@ extension EnvironmentValues {
 }
 
 extension View {
+    /// Draws a face before it shows, so that the page this leads to has it in its first picture.
+    public func readies(_ look: Look?, mood: Mood?, size: CGFloat) -> some View { modifier(Readies(look: look, mood: mood, size: size)) }
+
     public func watchesPointer() -> some View {
         onContinuousHover(coordinateSpace: .global) { phase in
             if case .active(let at) = phase { Pointer.shared.moved(to: at) }
