@@ -16,7 +16,7 @@
   isolation: isolate;
 }
 .stage > .came {
-  --faint: 1;
+  --seen: 1;
 }
 .place.goes {
   animation: title-out var(--fade) both;
@@ -47,7 +47,7 @@
 }
 @keyframes come-y {
   from {
-    opacity: var(--faint, 0);
+    opacity: var(--seen, 0);
     transform: translateY(calc(var(--way) * 10px));
   }
 }

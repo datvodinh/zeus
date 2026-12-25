@@ -25,12 +25,12 @@ has the same name on both sides.
 | The Undo capsule | `UndoCapsule` over `Later` | `Light` over `lib/later.ts` |
 | A command to copy | `CommandBox` | `Command` |
 | A menu | The system's, `MoreMenu`, `MenuTick` | `ContextMenu`, `MoreMenu` |
-| Gray where words will be | `Bone`, `RowBones`, `TileBones`, `ThreadBones` | `.bone` |
+| Gray where words will be | `Bone`, `RowBones`, `ThreadBones` | `.bone` |
 | The message box, the model in it | `MessageBox` in `Dock`, `ModelPill` | `Composer` in `Dock`, `ModelPopup` |
 | Your message | `Mine`, `MineBubble` | `Mine`, `YouMessage` |
 | What an agent says, a long one folded | `Says`, `SaysCard`, `FoldLine` | `Says`, `Folded` |
 | A file, a folder or an artifact | `FileRow`, small as `FileChip` | `FileRow`, small as `FileChip` |
-| A question, and the box that becomes it | `Ask`, `AskOr` | `Ask`, `AskOr`, `BoxOr` |
+| A question, and the box that becomes it | `Ask`, `AskOr` | `Ask`, `AskOr` |
 | The button in a card's corner that puts it away | `Corner` | `Corner` |
 | A card that leaves when it is closed | `FadesOut` | `Unfold` with `still` |
 | An agent's sign-in, with its code | `SignInSheet`, `SignInCode` | `SignInSheet`, `SignInCode` |

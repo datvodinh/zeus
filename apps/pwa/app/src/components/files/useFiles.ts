@@ -13,16 +13,24 @@ export interface FilesQuery {
 }
 
 export const newest: FilesQuery = { recursive: true, order: "modified_desc", limit: 60 };
+const root: FilesQuery = { prefix: "" };
 
 const none: FileEntry[] = [];
 
 export const listFiles = (c: Client, project: string, q: FilesQuery) =>
   c.call("filesList", { project, ...q }, "files").then((r) => r.files);
 
+const kept = (project: string, q: FilesQuery) => `files:${project} ${JSON.stringify(q)}`;
+
+/** Reads the Files tab before it is opened, so it is whole in its first frame. */
+export function useFilesAhead(project: string) {
+  useLoad((c) => listFiles(c, project, root), [project], kept(project, root));
+}
+
 export function useLiveFiles(project: string, q?: FilesQuery): Loaded<FileEntry[]> {
   const c = useClient();
   const out = useLater();
-  const key = q ? `files:${project} ${JSON.stringify(q)}` : "";
+  const key = q ? kept(project, q) : "";
   const load = (x: Client) => (q ? listFiles(x, project, q) : Promise.resolve(none));
   const { data: all, reload, ...rest } = useLoad(load, [key], key);
   const stream = `files:${project}`;

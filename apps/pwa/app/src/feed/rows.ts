@@ -59,6 +59,14 @@ function draws(r: Row, inThread: boolean, held: { has: (id: string) => boolean }
   }
 }
 
+/** A failed thread's card says why it failed, so the line over it does not say it too. */
+export function saidOnce(items: Item[], thread?: ThreadVm | null): Item[] {
+  if (thread?.state !== "failed" || !thread.reason) return items;
+  return items.map((it) =>
+    it.type === "finished" && it.failed && it.summary === thread.reason ? { ...it, summary: "" } : it,
+  );
+}
+
 export function rowsOf(
   items: Item[],
   inThread: boolean,

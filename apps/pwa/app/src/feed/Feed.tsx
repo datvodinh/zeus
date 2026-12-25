@@ -17,7 +17,7 @@ import { ChangeRows } from "./Outputs.tsx";
 import { useOpenQuestions } from "./question/AskOr.tsx";
 import { askingOf } from "./question/answers.ts";
 import { useHeld } from "./question/held.ts";
-import { type FeedRow, rowsOf, sameSpeaker } from "./rows.ts";
+import { type FeedRow, rowsOf, saidOnce, sameSpeaker } from "./rows.ts";
 import { Tail } from "./Tail.tsx";
 
 const noThreads: ThreadVm[] = [];
@@ -55,7 +55,9 @@ export function Feed(props: FeedProps) {
   useLayoutEffect(() => outbox.arrived(found));
   const landed = new Set(found.values());
   const late = new Map(posts.filter((p) => !landed.has(p.id)).map((p) => [p.id, p]));
-  const kept = items.filter((it) => !marksOf(it)?.deleted && !out.get(removal(it.id))?.sent);
+  const kept = saidOnce(items, thread).filter(
+    (it) => !marksOf(it)?.deleted && !out.get(removal(it.id))?.sent,
+  );
   const rows = rowsOf([...kept, ...Array.from(late.values(), postItem)], inThread, held);
   const keyOf = (id: string) => found.get(id) ?? outbox.keyOf(id);
   const [first, setFirst] = useState<ReadonlySet<string> | null>(null);

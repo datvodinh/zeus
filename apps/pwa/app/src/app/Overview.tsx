@@ -3,8 +3,9 @@ import { useState } from "react";
 import { NavButton } from "../components/chrome/NavButton.tsx";
 import { Page } from "../components/chrome/Page.tsx";
 import { Turning } from "../components/chrome/Turning.tsx";
+import { useFilesAhead } from "../components/files/useFiles.ts";
 import { FilesButtons, FolderList } from "../features/files/index.ts";
-import { SchedulesScreen } from "../features/schedules/index.ts";
+import { SchedulesScreen, useSchedulesAhead } from "../features/schedules/index.ts";
 import { ThreadsScreen } from "../features/threads/index.ts";
 import { useScrollPlaces } from "../hooks/page/useScrollPlaces.ts";
 import { useProjects } from "../hooks/useProjects.ts";
@@ -22,6 +23,8 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
   const p = projects.find((x) => x.id === project);
   const [adding, setAdding] = useState(0);
   const scroll = useScrollPlaces(tab);
+  useFilesAhead(project);
+  useSchedulesAhead(project);
   const seg = (
     <Segmented
       options={overviewTabs}

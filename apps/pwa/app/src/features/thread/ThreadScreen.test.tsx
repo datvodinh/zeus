@@ -165,9 +165,10 @@ describe("the box", () => {
   test.each([false, true])(
     "a failed thread says in the chat why and what helps, runs again, and the box stays free (wide %s)",
     async (wide) => {
-      const c = show(client(broke), { wide });
+      const end = item("finished", { summary: broke.reason, failed: true, outputs: [] });
+      const c = show(client(broke, { items: [end] }), { wide });
       const card = within(screen.getByTestId("thread-feed")).getByTestId("thread-failed");
-      expect(card.textContent).toContain("The disk is full");
+      expect(screen.getAllByText("The disk is full")).toEqual([within(card).getByText("The disk is full")]);
       expect(card.textContent).toContain("Free some space");
       await userEvent.click(screen.getByTestId("retry"));
       expect(acts(c)).toEqual(["retry"]);

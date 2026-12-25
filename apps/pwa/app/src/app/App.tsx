@@ -11,6 +11,7 @@ import {
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
 import { useDeletedProjects } from "../features/projects/index.ts";
+import { useSchedulesAhead } from "../features/schedules/index.ts";
 import { useEdgeBack } from "../hooks/page/useEdgeBack.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
@@ -175,6 +176,7 @@ function Signed() {
   useEffect(() => {
     if (zone) void put({ timeZone: zone }).catch(() => undefined);
   }, [zone, put]);
+  useSchedulesAhead();
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
   const archived = useLoad((c) => c.call("projectList", { archived: true }, "projects"), []);
   const reloadActive = projects.reload;

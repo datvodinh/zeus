@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { agentItem, item, messageItem, outputVm, startedItem, toolItem } from "../test/feedItems.ts";
 import { approvalVm, artifactVm, questionVm, threadVm } from "../test/vm.ts";
-import { endWords, rowsOf, sameSpeaker } from "./rows.ts";
+import { endWords, rowsOf, saidOnce, sameSpeaker } from "./rows.ts";
 
 const HOUR = 3_600_000;
 const types = (rows: { type: string }[]) => rows.map((r) => r.type);
@@ -60,6 +60,15 @@ describe("what a chat and a thread draw", () => {
     const q = item("question", { question: questionVm({ id: "q9" }) });
     expect(types(rowsOf([q], true, new Set(["q9"])))).toEqual(["question"]);
   });
+});
+
+test.each([
+  ["while its card says the same", { state: "failed", reason: "The disk is full" }, []],
+  ["once it failed again for another reason", { state: "failed", reason: "No network" }, ["finished"]],
+  ["once it runs again", { state: "working", reason: "" }, ["finished"]],
+] as const)("why a thread failed, %s", (_, over, drawn) => {
+  const why = finished({ summary: "The disk is full", failed: true });
+  expect(types(rowsOf(saidOnce([why], threadVm(over)), true))).toEqual(drawn);
 });
 
 test.each([
