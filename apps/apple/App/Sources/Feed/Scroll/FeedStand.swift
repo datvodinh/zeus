@@ -26,6 +26,7 @@ final class FeedStand {
     private(set) var moving = false
     private let opened = Date()
     private var stray: Task<Void, Never>?
+    private var followed: (glides: Bool, at: Date)?
     var glide: Glide?
     #if os(iOS)
         weak var scroll: UIScrollView?
@@ -37,6 +38,14 @@ final class FeedStand {
     var sinceOpenMs: Int { Int(Date().timeIntervalSince(opened) * 1000) }
 
     var rides: Bool { FeedLaying.rides(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
+
+    /// Which way the feed goes along with the box and the keyboard. A movement that SwiftUI began it also ends.
+    func glides(from was: FeedGeometry, to now: FeedGeometry) -> Bool {
+        let own = followed.map { !$0.glides && Date().timeIntervalSince($0.at) * 1000 < Double(FeedLaying.followsMs) } ?? false
+        let glides = !own && FeedLaying.glides(high: now.high, page: now.page, was: was.low, low: now.low, keyboard: Keyboard.high)
+        followed = (glides, Date())
+        return glides
+    }
 
     private var strays: Bool { FeedLaying.strays(near: near, moving: moving, still: still, touched: touched, left: left) }
 
@@ -87,6 +96,7 @@ struct FeedGeometry: Equatable {
     let high: CGFloat
     let wide: CGFloat
     let room: CGFloat
+    let page: CGFloat
     let tall: CGFloat
     let low: CGFloat
     let left: CGFloat
@@ -97,6 +107,7 @@ struct FeedGeometry: Equatable {
         tall = g.visibleRect.height.rounded()
         low = g.contentInsets.bottom.rounded()
         room = (g.containerSize.height - g.contentInsets.bottom).rounded()
+        page = (g.containerSize.height - g.contentInsets.top).rounded()
         left = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
     }
 

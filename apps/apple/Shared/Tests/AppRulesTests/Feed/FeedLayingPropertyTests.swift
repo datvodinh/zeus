@@ -103,6 +103,32 @@ struct FeedLayingPropertyTests {
         }
     }
 
+    /// The messages of a short chat flew off the top of an iPhone as the keyboard went away: SwiftUI moved a feed that
+    /// fits, and the app moved it once more with every step. Whatever steps the keyboard and the box take, one of the
+    /// two takes a feed all the way, and it is never the app for one that fits in the end.
+    @Test func oneMoverTakesAFeedAllTheWay() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            let page = Double(500 + rng.next(700))
+            let high = Double(rng.next(2_000))
+            let keyboard = Double(200 + rng.next(220))
+            let rest = Double(50 + rng.next(60))
+            let writing = keyboard + FeedLaying.box
+            for (from, to, up) in [(rest, writing, keyboard), (writing, rest, 0)] {
+                var low = from
+                var movers: Set<Bool> = []
+                while low != to {
+                    let step = Double(1 + rng.next(400))
+                    let next = to > from ? min(to, low + step) : max(to, low - step)
+                    movers.insert(FeedLaying.glides(high: high, page: page, was: low, low: next, keyboard: up))
+                    low = next
+                }
+                try #require(movers.count == 1, "seed \(seed): \(high) on a page of \(page) changed its mover from \(from) to \(to)")
+                if high <= page - to { try #require(movers == [false], "seed \(seed): \(high) fits on \(page - to) and was moved twice") }
+            }
+        }
+    }
+
     /// The arrow stayed up over a long chat that opened at its end (1.5.1). Where a feed stands is a rule of its
     /// numbers: at or past its end it is near and never far, far is never near, and moving toward the end turns
     /// neither answer the wrong way.

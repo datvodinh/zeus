@@ -79,6 +79,20 @@ public enum FeedLaying {
         near && !moving && !still && sinceOpenMs >= restsMs
     }
 
+    /// How high the message box and the space around it are while you write.
+    public static let box = 115.0
+
+    /// Whether the feed goes to its new end at once and is drawn on the way there, when the box or the keyboard under it
+    /// changes its height from `was` to `low`. That is for one that does not fit under its header, on a `page` this high.
+    /// One that fits is moved by SwiftUI with every frame. A second movement on top threw its messages off the screen.
+    public static func glides(high: Double, page: Double, was: Double, low: Double, keyboard: Double) -> Bool {
+        guard low > was else { return high > page }
+        return high > page - max(low, keyboard > 0 ? keyboard + box : 0)
+    }
+
+    /// How long after the last change a movement that SwiftUI began stays its own.
+    public static let followsMs = 600
+
     /// How far rows slide at most. A long answer that comes at once takes the last part of the way, not a whole screen.
     public static let rideMost = 160.0
 }

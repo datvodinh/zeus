@@ -86,6 +86,22 @@ struct FeedLayingTests {
         #expect(!FeedLaying.far(left: 240, room: 0))
     }
 
+    /// An iPhone's page is 760 high under its header, the box takes 87 of it, and 442 once the keyboard is up.
+    @Test func aFeedThatFitsIsLeftToSwiftUIWhenTheKeyboardComesAndGoes() {
+        #expect(!FeedLaying.glides(high: 300, page: 760, was: 87, low: 442, keyboard: 327))
+        #expect(!FeedLaying.glides(high: 300, page: 760, was: 442, low: 87, keyboard: 0))
+        #expect(FeedLaying.glides(high: 2_000, page: 760, was: 87, low: 442, keyboard: 327))
+        #expect(FeedLaying.glides(high: 2_000, page: 760, was: 442, low: 87, keyboard: 0))
+    }
+
+    @Test func oneThatFitsOnlyWithoutTheKeyboardGoesUpAsOneThatDoesNot() {
+        #expect(FeedLaying.glides(high: 500, page: 760, was: 87, low: 105, keyboard: 327))
+        #expect(FeedLaying.glides(high: 500, page: 760, was: 105, low: 442, keyboard: 327))
+        #expect(!FeedLaying.glides(high: 500, page: 760, was: 442, low: 424, keyboard: 0))
+        #expect(!FeedLaying.glides(high: 500, page: 760, was: 424, low: 87, keyboard: 0))
+        #expect(!FeedLaying.glides(high: 500, page: 760, was: 87, low: 130, keyboard: 0))
+    }
+
     @Test func rowsSlideOnlyInAFeedAtRestOnItsEnd() {
         let open = FeedLaying.restsMs
         #expect(FeedLaying.rides(near: true, moving: false, still: false, sinceOpenMs: open))

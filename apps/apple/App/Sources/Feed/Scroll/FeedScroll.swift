@@ -53,7 +53,7 @@ struct FeedScroll<Content: View>: View {
                 if held.map({ $0 > Date() }) ?? false {
                     proxy.scrollTo("bottom", anchor: .bottom)
                 } else if was.low != now.low, stand.rides, reveal == nil {
-                    follows(now, proxy)
+                    follows(from: was, to: now, proxy)
                 } else {
                     stands(now, rose: now.rose(from: was), proxy)
                 }
@@ -162,9 +162,9 @@ struct FeedScroll<Content: View>: View {
         held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
     }
 
-    private func follows(_ now: FeedGeometry, _ proxy: ScrollViewProxy) {
+    private func follows(from was: FeedGeometry, to now: FeedGeometry, _ proxy: ScrollViewProxy) {
         #if os(iOS)
-            if Glide.follows(stand, left: now.left) {
+            if stand.glides(from: was, to: now), Glide.follows(stand, left: now.left) {
                 Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
                 return
             }

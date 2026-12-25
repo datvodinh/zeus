@@ -21,6 +21,15 @@ enum Keyboard {
         #endif
     }
 
+    /// How much of the screen it covers, from the notice on.
+    @MainActor static var high: CGFloat {
+        #if os(iOS)
+            KeyboardWatch.shared.high
+        #else
+            0
+        #endif
+    }
+
     @MainActor static var inPage: Bool {
         #if os(iOS)
             KeyboardWatch.shared.inPage
@@ -46,18 +55,26 @@ enum Keyboard {
 
         private(set) var up = false
         private(set) var inPage = false
+        private(set) var high: CGFloat = 0
         private var watch: [Any] = []
 
         private init() {
             for (name, shown) in [(UIResponder.keyboardWillShowNotification, true), (UIResponder.keyboardWillHideNotification, false)] {
                 watch.append(
-                    NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                    NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { note in
+                        let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY
                         MainActor.assumeIsolated {
                             Self.shared.up = shown
                             Self.shared.inPage = shown && Responder.inPage
+                            Self.shared.high = shown ? Self.covers(from: end ?? .infinity) : 0
                         }
                     })
             }
+        }
+
+        private static func covers(from top: CGFloat) -> CGFloat {
+            let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            return max(0, (windows.first?.bounds.height ?? 0) - top)
         }
     }
 
