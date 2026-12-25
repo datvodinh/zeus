@@ -249,7 +249,7 @@ func (s *Hub) setAgent(ctx context.Context, t store.Thread, harness, model, by s
 		return bad("the thread already ended")
 	}
 	goOn := t.InTurn || (t.State == "paused" && t.Reason != PausedByYou)
-	t, err := s.closeRun(ctx, t, "agent", func(q *store.Queries, _ store.Run) (store.Thread, error) {
+	t, err := s.closeRun(ctx, t, "agent", func(q *store.Queries) (store.Thread, error) {
 		return q.SetThreadAgent(ctx, store.SetThreadAgentParams{ID: t.ID, Harness: harness, Provider: ProviderOf(harness, model), Model: model, GoesOn: goOn})
 	})
 	if err != nil {

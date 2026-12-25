@@ -231,15 +231,15 @@ func (s *Hub) endRun(ctx context.Context, r store.Run, end runEnd, becomes func(
 }
 
 // closeRun ends the thread's live process, if any, with what becomes of the thread (endRun). why is for the run's computer.
-func (s *Hub) closeRun(ctx context.Context, t store.Thread, why string, becomes func(q *store.Queries, run store.Run) (store.Thread, error)) (store.Thread, error) {
+func (s *Hub) closeRun(ctx context.Context, t store.Thread, why string, becomes func(q *store.Queries) (store.Thread, error)) (store.Thread, error) {
 	r, err := s.q.ActiveRunForThread(ctx, t.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) { t, err = becomes(s.q.WithTx(tx), r); return err })
+		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) { t, err = becomes(s.q.WithTx(tx)); return err })
 		return t, err
 	} else if err != nil {
 		return t, err
 	}
-	r, err = s.endRun(ctx, r, runEnd{state: "finished", summary: s.LastAgentText(ctx, t.ID, r.ID)}, func(q *store.Queries) (err error) { t, err = becomes(q, r); return err })
+	r, err = s.endRun(ctx, r, runEnd{state: "finished", summary: s.LastAgentText(ctx, t.ID, r.ID)}, func(q *store.Queries) (err error) { t, err = becomes(q); return err })
 	if err != nil {
 		return t, err
 	}

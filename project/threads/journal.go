@@ -133,14 +133,14 @@ func (s *Hub) sendMail(ctx context.Context, run store.Run) {
 	s.Journals.Send(ctx, s.online.Get(pgval.Text(run.MachineID)), run.ThreadID, run.ID)
 }
 
-// settle says that a thread's work is over: nothing that was said before goes on when it is opened again. run is the one
-// that it has, if any.
-func settle(ctx context.Context, q *store.Queries, t store.Thread, run store.Run) error {
+// settle says that a thread's work is over: nothing that was said before goes on when it is opened again. A computer that
+// was given the agent may have it all by now, also when that is not here yet.
+func settle(ctx context.Context, q *store.Queries, t store.Thread) error {
 	j, err := journals.Read(ctx, q, t.ID)
 	if err != nil {
 		return err
 	}
-	if j.N == 0 && run.ID == "" {
+	if j.N == 0 && j.Run == "" {
 		return journals.Take(ctx, q, t.ID, j.Mail...)
 	}
 	return journals.Say(ctx, q, t.ProjectID, t.ID, todo(journals.Settle))

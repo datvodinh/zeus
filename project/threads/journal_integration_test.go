@@ -105,6 +105,24 @@ func TestWorkThatWasOverBeforeAnybodyHadItIsNotDone(t *testing.T) {
 	same(t, "it was over before there was a computer", c.l.told(t), talk("Make a poem", "[the person] In white"), "human: It rhymes")
 }
 
+// Bug: a computer went away before the first line of its agent was here, and came back once the thread was resolved. The
+// agent then did all that it was for as well when you said something new.
+func TestWorkThatWasOverBeforeItsFirstLineCameIsNotDone(t *testing.T) {
+	w := projectWorld(t)
+	c := w.pc("m1")
+	th := w.start("Make a poem")
+	for c.hear() {
+	}
+	c.away()
+	w.side.MachineLost(w.ctx, "m1", "the machine went offline")
+	w.act(th, "resolve")
+	c.back()
+	c.leave("")
+	c.post(100, true)
+	w.message(th, "It rhymes")
+	same(t, "it was over when its first line came", c.l.told(t), "human settle:", "human: It rhymes")
+}
+
 // A stay that nobody took leaves nothing behind that the next one would be told twice, or that is not so any more.
 func TestTheNextStayIsToldWhatTheLastOneWasNot(t *testing.T) {
 	w := projectWorld(t)

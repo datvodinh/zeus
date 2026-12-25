@@ -247,7 +247,9 @@ func (s *story) work(c *pc) func() {
 	}
 }
 
-func (s *story) journal() (n int, idle bool, waits []string) {
+// journal is how the project side has the agent's journal, and what waits. settled: the agent has not heard yet that its
+// work is over, so nor is what the journal has open to do any more, whatever becomes of it on its computer until then.
+func (s *story) journal() (n int, idle, settled bool, waits []string) {
 	j, err := s.w.side.Journals.Read(s.w.ctx, s.thread)
 	if err != nil {
 		s.rt.Fatal(err)
@@ -258,16 +260,16 @@ func (s *story) journal() (n int, idle bool, waits []string) {
 		case "", "go on":
 			waits = append(waits, i.Id)
 		case "settle":
-			idle, waits = true, nil // nor is what the journal has open to do any more
+			idle, settled, waits = true, true, nil
 		}
 	}
-	return int(j.N), idle, waits
+	return int(j.N), idle, settled, waits
 }
 
 // check is what is so after every step.
 func (s *story) check() {
 	th := s.w.thread(s.thread)
-	n, idle, waits := s.journal()
+	n, idle, _, waits := s.journal()
 	_, none := s.w.q.ActiveRunForThread(s.w.ctx, s.thread)
 	switch still := slices.Contains([]string{"paused", "done", "failed"}, th.State); {
 	case th.InTurn && (still || none != nil):
@@ -346,7 +348,7 @@ func (s *story) end() {
 // over is what is so when nothing happens any more.
 func (s *story) over() {
 	th := s.w.thread(s.thread)
-	n, idle, waits := s.journal()
+	n, idle, settled, waits := s.journal()
 	if th.InTurn {
 		s.fail("the thread is %s, and in a turn that nobody works on", th.State)
 	}
@@ -366,7 +368,7 @@ func (s *story) over() {
 	case th.State != "paused" && th.State != "done" && (len(waits) > 0 || !idle && !m.broken):
 		s.fail("the thread is %s and its agent has something to do: %v %+v", th.State, waits, m)
 	case th.State == "failed" && !m.broken && !m.failed,
-		th.State != "failed" && m.at > s.opened && (m.broken || m.rest && len(m.open) > 0) && th.State != "paused" && th.State != "done":
+		th.State != "failed" && !settled && m.at > s.opened && (m.broken || m.rest && len(m.open) > 0) && th.State != "paused" && th.State != "done":
 		// It may be either when it was stopped right after its turn had failed.
 		s.fail("the thread is %s, its agent %+v", th.State, m)
 	}

@@ -156,8 +156,8 @@ func (s *Hub) done(ctx context.Context, id string) (t store.Thread, was bool, er
 	if t.State == "done" {
 		return t, true, nil
 	}
-	t, err = s.closeRun(ctx, t, "resolved", func(q *store.Queries, run store.Run) (store.Thread, error) {
-		if err := settle(ctx, q, t, run); err != nil {
+	t, err = s.closeRun(ctx, t, "resolved", func(q *store.Queries) (store.Thread, error) {
+		if err := settle(ctx, q, t); err != nil {
 			return t, err
 		}
 		return rest(ctx, q, t.ID, "done", "")
@@ -360,7 +360,7 @@ func (s *Hub) pause(ctx context.Context, id string) error {
 	if t.State == "done" || t.State == "failed" {
 		return bad("the thread already ended")
 	}
-	t, err = s.closeRun(ctx, t, "paused", func(q *store.Queries, _ store.Run) (store.Thread, error) {
+	t, err = s.closeRun(ctx, t, "paused", func(q *store.Queries) (store.Thread, error) {
 		return rest(ctx, q, t.ID, "paused", PausedByYou)
 	})
 	if err != nil {
