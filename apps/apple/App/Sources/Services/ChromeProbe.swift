@@ -25,6 +25,10 @@
         @ObservationIgnored private var opened = 0.0
         @ObservationIgnored private var late = 0
         @ObservationIgnored private var off: CGFloat = 0
+        @ObservationIgnored private var tracks: [String] = []
+        @ObservationIgnored private var trackAt = 0.0
+        @ObservationIgnored private var arrowAt = 0.0
+        @ObservationIgnored private var wayTo = ""
 
         func begin() {
             guard Self.on, link == nil else { return }
@@ -34,6 +38,80 @@
         }
 
         func mark(_ what: String) { note("mark \(what)") }
+
+        func arrow() {
+            ends("arrow")
+            arrowAt = CACurrentMediaTime()
+        }
+
+        private func ends(_ what: String) {
+            guard !tracks.isEmpty else { return }
+            append("track \(wayTo) \(tracks.joined(separator: " "))")
+            tracks = []
+        }
+
+        private func follows(_ hook: UIView, _ boxes: [UIView], in w: UIWindow) {
+            let now = CACurrentMediaTime()
+            if arrowAt > 0 {
+                wayTo = "arrow"
+                if let scroll = Self.scroll(hook), let content = Self.content(hook) {
+                    let say = "\(Int(scroll.contentOffset.y)):\(Int(scroll.contentSize.height)):\(Self.drawn(content, in: scroll))"
+                    if tracks.last?.hasSuffix("=" + say) != true { tracks.append("\(Int((now - arrowAt) * 1000))=\(say)") }
+                }
+                if now > arrowAt + 2.5 {
+                    ends("arrow")
+                    arrowAt = 0
+                }
+                return
+            }
+            if trackAt > 0 {
+                let col = Self.top(hook, in: w)
+                let box = boxes.map { Self.top($0, in: w) }.max() ?? 0
+                let say = "\(Int(col)):\(Int(box))"
+                if tracks.last?.hasSuffix("=" + say) != true { tracks.append("\(Int((now - trackAt) * 1000))=\(say)") }
+                if now > trackAt + 1.2 {
+                    ends("keys")
+                    trackAt = 0
+                }
+            }
+        }
+
+        func moves(_ what: String) {
+            guard trackAt == 0, arrowAt == 0 else { return }
+            wayTo = what
+            trackAt = CACurrentMediaTime()
+        }
+
+        private static func scroll(_ hook: UIView) -> UIScrollView? {
+            var v = hook.superview
+            while let x = v, !(x is UIScrollView) { v = x.superview }
+            return v as? UIScrollView
+        }
+
+        private static func content(_ hook: UIView) -> UIView? {
+            var v: UIView = hook
+            while let x = v.superview {
+                if x is UIScrollView { return v }
+                v = x
+            }
+            return nil
+        }
+
+        private static func drawn(_ content: UIView, in scroll: UIScrollView) -> Int {
+            let inset = scroll.adjustedContentInset
+            let seen = scroll.bounds.inset(by: UIEdgeInsets(top: inset.top, left: 0, bottom: inset.bottom, right: 0))
+            var n = 0
+            var stack = content.layer.sublayers ?? []
+            while let l = stack.popLast() {
+                if let subs = l.sublayers, !subs.isEmpty {
+                    stack += subs
+                } else {
+                    let r = l.convert(l.bounds, to: scroll.layer)
+                    if r.height > 1, r.width > 1, r.intersects(seen) { n += 1 }
+                }
+            }
+            return n
+        }
 
         func note(_ what: String) {
             guard Self.on else { return }
@@ -66,7 +144,9 @@
             }
             if let hook = views.first(where: { $0 is ScrollHook.Hook }) {
                 opens(hook)
+                if up != Keyboard.up { moves(Keyboard.up ? "up" : "down") }
                 rides(Self.top(hook, in: w))
+                follows(hook, views.filter { $0 is UITextView }, in: w)
             }
             guard CACurrentMediaTime() < watchUntil else { return }
             let now = TabBarLook.now()
@@ -120,7 +200,11 @@
             var out: [UIView] = []
             var stack = [v]
             while let x = stack.popLast() {
-                if x is UITabBar || x is UINavigationBar || x is ScrollHook.Hook { out.append(x) } else { stack.append(contentsOf: x.subviews) }
+                if x is UITabBar || x is UINavigationBar || x is ScrollHook.Hook || x is UITextView {
+                    out.append(x)
+                } else {
+                    stack.append(contentsOf: x.subviews)
+                }
             }
             return out
         }
