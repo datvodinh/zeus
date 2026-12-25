@@ -170,7 +170,8 @@ sequenceDiagram
 A turn that its machine leaves out of two heartbeats in a row is lost there, and the project side gives the
 coordinator to that machine again (`Tend`). What becomes of a wake when its turn ends is decided in one place (`judge` in
 `project/chat/verdict.go`) and stored with it: done, once more after an error, the next host at a limit or without a
-sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)).
+sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)). A host that met a limit
+in a turn that no wake waited for any more, as its time was up, gets a new stay with the next one: until then it rests.
 
 A thread's end and the wake that tells of it are stored at once (`Hub.endTurn`), and so are what you say, edit, delete or
 answer in the chat and its wake (`Coordinator.ShowAndWake`): the coordinator hears of each one whatever is stopped right

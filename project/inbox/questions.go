@@ -111,7 +111,16 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	if err := checkAnswers(q, ans.Answers); err != nil {
 		return err
 	}
-	allow := q.From == "policy" && len(ans.Answers) > 0 && len(ans.Answers[0].Chosen) == 1 && ans.Answers[0].Chosen[0] == 0
+	var step *choice
+	if q.From == "policy" && row.ApprovalID.Valid {
+		says := "deny"
+		if len(ans.Answers[0].Chosen) == 1 && ans.Answers[0].Chosen[0] == 0 {
+			says = "allow"
+		}
+		if step, err = s.decide(ctx, who, &pb.ApprovalResolve{Id: row.ApprovalID.String, Decision: says, Scope: "once"}); err != nil {
+			return err
+		}
+	}
 	from := ans.From
 	switch from {
 	case "chat", "inbox", "thread":
@@ -130,18 +139,9 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	default:
 		hears = "The person answered your question:\n" + AnswerWords(q)
 	}
-	over, err := s.settle(ctx, who, q, hears)
+	over, err := s.settle(ctx, who, q, hears, step)
 	if err != nil {
 		return err
-	}
-	if q.From == "policy" && row.ApprovalID.Valid {
-		decision := "deny"
-		if allow {
-			decision = "allow"
-		}
-		if err := s.Resolve(ctx, who, &pb.ApprovalResolve{Id: row.ApprovalID.String, Decision: decision, Scope: "once"}); err != nil {
-			s.logger.Warn("confirmation", "question", q.Id, "err", err)
-		}
 	}
 	s.host.Audit(ctx, who.UserID, "question.answer", map[string]string{"id": q.Id, "from": from, "source": q.From})
 	s.showQuestion(ctx, q, "question.answered")
@@ -149,36 +149,39 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	return nil
 }
 
-// settle stores what became of a question, and whoever asked hears it: both are so, or neither. An ask_user call that still
-// waits has it with over, once the apps were shown it, and nobody hears it otherwise.
-func (s *Service) settle(ctx context.Context, who who.Identity, q *pb.Question, hears string) (over func(), err error) {
+// settle stores what became of a question with the step that waits for it, and whoever asked hears it: all of it is so, or
+// nothing. An ask_user call that still waits has it with over, once the apps were shown it, and nobody hears it otherwise.
+func (s *Service) settle(ctx context.Context, who who.Identity, q *pb.Question, hears string, step *choice) (over func(), err error) {
 	b, _ := jsonOut.Marshal(q)
 	set := func(tx *store.Queries) error {
 		_, err := tx.SetQuestion(ctx, store.SetQuestionParams{ID: q.Id, State: q.State, Body: b})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return wire.Errf("conflict", "already answered")
 		}
+		if err == nil && step != nil {
+			err = step.store(ctx, tx)
+		}
 		return err
 	}
 	call := s.callFor(q.Id)
-	switch {
-	case call != nil || hears == "" || q.From != "coordinator" && q.Thread == "":
-		err = set(s.q)
-	case q.From == "coordinator":
+	if call == nil && hears != "" && q.From != "coordinator" && q.Thread != "" {
+		err = s.host.DeliverWith(ctx, q.Thread, hears, nil, set)
+	} else {
 		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-			if err := set(s.q.WithTx(tx)); err != nil {
+			if err := set(s.q.WithTx(tx)); err != nil || hears == "" || q.From != "coordinator" {
 				return err
 			}
 			return s.host.QueueWake(ctx, s.q.WithTx(tx), q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, hears))
 		})
-	default:
-		err = s.host.DeliverWith(ctx, q.Thread, hears, nil, set)
 	}
 	if err != nil {
 		if call != nil {
 			close(call)
 		}
 		return nil, err
+	}
+	if step != nil {
+		s.decided(ctx, step)
 	}
 	return func() {
 		if call != nil {
@@ -307,13 +310,10 @@ func (s *Service) CloseQuestions(ctx context.Context, thread string) {
 }
 
 // foldPolicyQuestion: a confirmation's approval was decided (or expired) elsewhere; its question folds too.
-func (s *Service) foldPolicyQuestion(ctx context.Context, approvalID, status, by string) bool {
+func (s *Service) foldPolicyQuestion(ctx context.Context, approvalID, status, by string) {
 	row, err := s.q.QuestionByApproval(ctx, pgval.PText(approvalID))
-	if err != nil {
-		return false
-	}
-	if row.State != "open" {
-		return true
+	if err != nil || row.State != "open" {
+		return
 	}
 	q := questionOf(row)
 	chosen := int32(1)
@@ -330,7 +330,6 @@ func (s *Service) foldPolicyQuestion(ctx context.Context, approvalID, status, by
 	if _, err := s.q.SetQuestion(ctx, store.SetQuestionParams{ID: q.Id, State: q.State, Body: b}); err == nil {
 		s.showQuestion(ctx, q, "question.answered")
 	}
-	return true
 }
 
 // confirmQuestion turns a step on the short list into a question from policy, linked to its approval.

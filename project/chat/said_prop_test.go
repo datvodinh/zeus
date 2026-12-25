@@ -9,11 +9,15 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/encoding/protojson"
 	"pgregory.net/rapid"
 
 	"example.com/app/project/side/sidetest"
+	"example.com/app/shared/common/ids"
+	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -29,7 +33,7 @@ func TestWhatTheAppsShowOfYouWasHeard(t *testing.T) {
 		n++
 		s := &talk{t: t, rt: rt, w: w, project: fmt.Sprintf("p%d", n)}
 		s.begin()
-		acts := []func() func() error{s.send, s.send, s.reply, s.edit, s.edit, s.delete, s.answer, s.answer, s.pass}
+		acts := []func() func() error{s.send, s.send, s.reply, s.edit, s.edit, s.delete, s.answer, s.answer, s.confirm, s.pass}
 		for range rapid.IntRange(1, 8).Draw(rt, "acts") {
 			do := rapid.SampledFrom(acts).Draw(rt, "act")()
 			if do == nil {
@@ -148,6 +152,29 @@ func (s *talk) answer() func() error {
 	return func() error { return s.w.Side.Inbox.AnswerQuestion(context.Background(), ada, ans) }
 }
 
+// confirm allows a step that the thread's agent waits with, or not.
+func (s *talk) confirm() func() error {
+	ap := &pb.Approval{Id: ids.New("ap"), Project: s.project, Thread: s.thread, Action: "send", Detail: s.words(), Status: "pending"}
+	body, err := protojson.Marshal(ap)
+	if err != nil {
+		s.rt.Fatal(err)
+	}
+	if _, err := s.w.Q.CreateApproval(context.Background(), store.CreateApprovalParams{
+		ID: ap.Id, ThreadID: pgval.PText(s.thread), ProjectID: pgval.PText(s.project), Body: body, ExpiresAt: pgval.Tsz(time.Now().Add(time.Hour)),
+	}); err != nil {
+		s.rt.Fatal(err)
+	}
+	q := &pb.Question{Project: s.project, Thread: s.thread, From: "policy", Items: []*pb.QuestionItem{{Prompt: "Allow it?", Options: []*pb.QuestionOption{{Label: "Allow"}, {Label: "Don't allow"}}}}}
+	if _, err := s.w.Side.Inbox.AskQuestion(context.Background(), q, "", ap.Id); err != nil {
+		s.rt.Fatal(err)
+	}
+	ans := &pb.QuestionAnswer{Id: q.Id, Dismiss: rapid.Bool().Draw(s.rt, "deleted")}
+	if !ans.Dismiss {
+		ans.Answers = []*pb.QuestionAnswerItem{{Chosen: []int32{rapid.Int32Range(0, 1).Draw(s.rt, "answer")}}}
+	}
+	return func() error { return s.w.Side.Inbox.AnswerQuestion(context.Background(), ada, ans) }
+}
+
 // check is what is so at any time.
 func (s *talk) check() {
 	wakes, mail := wakesOf(s.t, s.w, s.project), mailOf(s.t, s.w, s.thread)
@@ -207,6 +234,13 @@ func (s *talk) check() {
 		s.rt.Fatal(err)
 	}
 	for _, q := range qs {
+		if q.ApprovalID.Valid {
+			step, err := s.w.Q.GetApproval(context.Background(), q.ApprovalID.String)
+			if err != nil || (step.Status == "pending") != (q.State == "open") {
+				s.rt.Fatalf("question %s is %s, and the step that waits for it %s: %v", q.ID, q.State, step.Status, err)
+			}
+			continue
+		}
 		heard, want := woken("decision.answered", q.ID, ""), 0
 		if q.State != "open" {
 			want = 1
@@ -220,7 +254,7 @@ func (s *talk) check() {
 			}
 			want = 0
 			for _, o := range qs {
-				if o.ThreadID.String != "" && o.State != "open" {
+				if o.ThreadID.String != "" && !o.ApprovalID.Valid && o.State != "open" {
 					want++
 				}
 			}

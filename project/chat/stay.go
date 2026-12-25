@@ -85,6 +85,10 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 		return
 	}
 	r, j, err := s.agentOf(ctx, project)
+	how := "" // its last turn ended
+	if err == nil {
+		how, err = s.Journals.Reason(ctx, j)
+	}
 	if err != nil {
 		s.logger.Error("read a coordinator", "project", project, "err", err)
 		return
@@ -94,7 +98,8 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 	}
 	h, cs := s.hostOf(ctx, project)
 	had, old := r, ""
-	stays := r.Stay != "" && r.MachineID == d.ID && r.Harness == h.Harness && r.Model == h.Model
+	// At a limit an agent rests until its next stay, also when that ended none of its wakes.
+	stays := r.Stay != "" && r.MachineID == d.ID && r.Harness == h.Harness && r.Model == h.Model && how != "limited"
 	if !stays {
 		if r.Agent == "" || j.N > longJournal {
 			if r.Session = cs.HostSession; r.Agent != "" && r.Harness != h.Harness {

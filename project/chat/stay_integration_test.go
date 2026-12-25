@@ -63,6 +63,23 @@ func TestATurnWhoseTimeIsUpMakesRoomFirst(t *testing.T) {
 	}
 }
 
+// Bug (2026-12-25): a program that met its usage limit in a turn that no wake waited for rests until its next stay. That did
+// not come, as nothing followed from such a turn, and the messages after it ran out of time.
+func TestALimitThatEndedNoWakeKeepsNobodyWaiting(t *testing.T) {
+	w, o := atWork(t)
+	o.end("completed")
+	o.post(100, true)
+	o.say("What I began in the background is over.")
+	o.end("limited")
+	o.post(100, true)
+	say(t, w, "Or a shorter one")
+	w.Side.Coordinator.Pass(context.Background(), 0)
+	o.hearAll()
+	if got := states(t, w); got != "done running" || !o.mind().some() {
+		t.Fatalf("the wakes are %s, and the coordinator has %+v", got, o.mind())
+	}
+}
+
 // A computer with an older version of the app has no coordinator before it has updated itself: a project without a
 // computer does not take it, and in one that moved there the coordinator ends what it is at where it is.
 func TestACoordinatorWaitsForItsComputerToUpdateItself(t *testing.T) {

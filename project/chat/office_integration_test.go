@@ -340,8 +340,9 @@ func words(log []*pb.AgentLine) []string {
 	return out
 }
 
-// tried is what a journal says of a wake: how many turns it had, how many of them came to their end, and how many stays
-// broke before that. Whether the project side hears of a stay that broke is not sure.
+// tried is what a journal has from a wake to the next one: how many turns were for it, whether one of them came to its end,
+// and how many stays broke. Whether the project side hears of a stay that broke is not sure, and the end of a wake it may
+// hear only with that of a turn after it, which the agent began by itself.
 type tried struct{ turns, done, broken int }
 
 // tries are the wakes in a journal. One that is in it twice is an error.
@@ -357,8 +358,7 @@ func tries(log []*pb.AgentLine) (map[string]*tried, error) {
 		}
 		switch string(l.Body) {
 		case "end completed":
-			now.done++
-			now = &tried{}
+			now.done = 1
 		case "end error", "end limited":
 			now.turns++
 		case "broken":

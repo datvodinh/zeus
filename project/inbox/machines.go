@@ -231,7 +231,7 @@ func (s *Service) answerMachines(ctx context.Context, who who.Identity, q *pb.Qu
 	if q.From == "coordinator" {
 		hears = "About using machines. " + machinesSaid(q) + "."
 	}
-	over, err := s.settle(ctx, who, q, hears)
+	over, err := s.settle(ctx, who, q, hears, nil)
 	if err != nil {
 		return err
 	}

@@ -1,8 +1,10 @@
 package workplace
 
 import (
+	"context"
 	"fmt"
 	"net/http"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -15,7 +17,7 @@ import (
 
 // Bug: of the threads that started in one moment on a computer some failed with "could not lock config file", and some
 // started from old work, as a git gives up at once when another one changes the same checkout. Property: however many
-// start together, each has a worktree at the head of its base branch.
+// start together, and whoever else makes worktrees there meanwhile, each has one at the head of its base branch.
 func TestThreadsThatStartTogetherAllStartFromTheirBaseBranch(t *testing.T) {
 	t.Parallel()
 	origin := gitRepo(t)
@@ -25,6 +27,16 @@ func TestThreadsThatStartTogetherAllStartFromTheirBaseBranch(t *testing.T) {
 	b.HTTP = http.NotFoundHandler()
 	places := newPlaces(t, b, Config{Repos: fixed(map[string]string{"acme/named": checkout})})
 	threads := 0
+	var others sync.WaitGroup
+	ctx, enough := context.WithCancel(t.Context())
+	defer others.Wait()
+	defer enough()
+	others.Go(func() {
+		for dir := filepath.Join(t.TempDir(), "other"); ctx.Err() == nil; {
+			_ = exec.Command("git", "-C", checkout, "worktree", "add", "-q", "--detach", dir).Run()
+			_ = exec.Command("git", "-C", checkout, "worktree", "remove", "--force", dir).Run()
+		}
+	})
 	rapid.Check(t, func(rt *rapid.T) {
 		repo := rapid.SampledFrom([]string{"acme/named", "acme/web"}).Draw(rt, "repository")
 		head := commit(t, origin, fmt.Sprintf("c%d", threads))

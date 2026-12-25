@@ -219,9 +219,9 @@ func TestNothingIsLeftOfABox(t *testing.T) {
 				c.before(t, b)
 			}
 			b.End()
-			if runtime.GOOS == "windows" {
-				// Where its keeper is gone the system itself ends them, a moment after.
-				soon(t, "the end of what it started", func() bool { return living(t, dir) == 0 })
+			if runtime.GOOS == "windows" || c.stay > 0 {
+				// The system ends them, where the keeper is gone, or a command that its turn left: a moment after.
+				soon(t, "the end of what it started", func() bool { return living(t, dir) == c.stay })
 			}
 			if n := living(t, dir); n != c.stay {
 				t.Errorf("%d are left, and not %d", n, c.stay)

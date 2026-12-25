@@ -33,14 +33,16 @@ func (s *Service) dismissQuestion(ctx context.Context, who who.Identity, q *pb.Q
 	case q.From == "policy", q.Action == MachineAction:
 		hears = "" // the step is denied, or what waits for the machines says why it does
 	}
-	over, err := s.settle(ctx, who, q, hears)
+	var step *choice
+	if q.From == "policy" && row.ApprovalID.Valid {
+		var err error
+		if step, err = s.decide(ctx, who, &pb.ApprovalResolve{Id: row.ApprovalID.String, Decision: "deny", Scope: "once"}); err != nil {
+			return err
+		}
+	}
+	over, err := s.settle(ctx, who, q, hears, step)
 	if err != nil {
 		return err
-	}
-	if q.From == "policy" && row.ApprovalID.Valid {
-		if err := s.Resolve(ctx, who, &pb.ApprovalResolve{Id: row.ApprovalID.String, Decision: "deny", Scope: "once"}); err != nil {
-			s.logger.Warn("dismissed confirmation", "question", q.Id, "err", err)
-		}
 	}
 	s.host.Audit(ctx, who.UserID, "question.dismiss", map[string]string{"id": q.Id, "from": from, "source": q.From})
 	s.showQuestion(ctx, q, "question.answered")
