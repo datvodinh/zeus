@@ -292,10 +292,11 @@ func (w *world) items() (excused map[string]bool, arrived, taken []string) {
 	return excused, arrived, taken
 }
 
-// knows: a program that was just given a turn has heard of everything that the journal says happened before.
-func (w *world) knows(p *program, order string) {
-	n, _ := strconv.Atoi(strings.TrimPrefix(order, "turn:"))
-	texts, items := map[string]string{}, map[string]string{}
+// knows: a program that was just given a turn has heard of everything that the journal says happened before, and a step
+// that it is told was cut off was one of a program that is over.
+func (w *world) knows(p *program, order *Order) {
+	n, _ := strconv.Atoi(strings.TrimPrefix(order.ID, "turn:"))
+	texts, items, began := map[string]string{}, map[string]string{}, map[string][]string{}
 	must := func(line uint64, text string) {
 		for _, mark := range marksIn(text) {
 			if !p.mind.know[mark] {
@@ -319,6 +320,26 @@ func (w *world) knows(p *program, order string) {
 			texts[id] += m.Text
 			must(l.N, texts[id])
 		}
-		must(l.N, l.Event.GetToolCall().GetOutput())
+		call := l.Event.GetToolCall()
+		must(l.N, call.GetOutput())
+		if key := keyIn(call.GetTool().GetInputJson()); key != "" {
+			began[key] = append(began[key], l.Program)
+		}
 	}
+	for line := range strings.SplitSeq(order.Text, "\n") {
+		if key := keyIn(line); strings.HasPrefix(line, "[the app] This step was cut off") && !slices.ContainsFunc(began[key], w.over) {
+			w.fail("%s is told that %s was cut off, and %v is at it", p.id, key, began[key])
+		}
+	}
+}
+
+func (w *world) over(program string) bool {
+	for _, c := range w.pcs {
+		for _, b := range c.boxes {
+			if b.p != nil && b.p.id == program {
+				return !b.p.alive
+			}
+		}
+	}
+	return true
 }

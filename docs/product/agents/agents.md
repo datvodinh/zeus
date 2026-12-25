@@ -126,5 +126,6 @@ goes on in the native session (`--resume`, Codex thread resume, ACP `session/loa
 
 What a session does not know it is told first, in a note that only the app can write (`<app-note>`), from the thread's
 journal: what was said and done while it was not there, what became of a turn that was cut off, and which step is still
-under way. A new session, as on another computer or with another agent, is told all of it, word for word
+under way. Of a step that was cut off it says that nothing of it runs any more, or, when its computer went away, that
+nobody knows how it ended. A new session, as on another computer or with another agent, is told all of it, word for word
 ([harnesses.md](../infrastructure/harnesses.md#usage-meters)).
