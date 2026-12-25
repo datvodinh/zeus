@@ -4,6 +4,8 @@ import SwiftUI
 
 #if os(iOS)
     import UIKit
+#else
+    import AppKit
 #endif
 
 @MainActor
@@ -20,7 +22,7 @@ final class FeedStand {
     var left: CGFloat = 0
     private(set) var seen: FeedGeometry?
     var sees: (() -> Void)?
-    var wants: ((String) -> Void)?
+    var wants: ((String) -> Bool)?
     private(set) var moving = false
     private let opened = Date()
     private var stray: Task<Void, Never>?
@@ -46,6 +48,18 @@ final class FeedStand {
     func looks(at now: FeedGeometry) {
         seen = now
         sees?()
+    }
+
+    /// Moves the feed along with rows that were moved by as much, so that nothing on screen changes.
+    func shifts(by: CGFloat) {
+        guard let scroll else { return }
+        #if os(iOS)
+            UIView.performWithoutAnimation { scroll.contentOffset.y += by }
+        #else
+            let clip = scroll.contentView
+            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + by))
+            scroll.reflectScrolledClipView(clip)
+        #endif
     }
 
     func stands(left: CGFloat, rose: Bool) {

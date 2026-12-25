@@ -108,6 +108,7 @@ private final class ShelfKeeper {
     private var wanted: String?
     private var moved = ContinuousClock.now
     private var tidy: Task<Void, Never>?
+    private var shift: CGFloat?
     private weak var stand: FeedStand?
     private var redraw: () -> Void = {}
 
@@ -133,7 +134,7 @@ private final class ShelfKeeper {
         self.stand = stand
         self.redraw = redraw
         stand.sees = { [weak self] in self?.sees() }
-        stand.wants = { [weak self] in self?.wants($0) }
+        stand.wants = { [weak self] in self?.wants($0) ?? false }
         sees()
     }
 
@@ -142,6 +143,7 @@ private final class ShelfKeeper {
         tidy = nil
         stand?.sees = nil
         stand?.wants = nil
+        stand = nil
     }
 
     func stands(over under: CGFloat) {
@@ -149,14 +151,20 @@ private final class ShelfKeeper {
         sees()
     }
 
-    private func wants(_ id: String) {
-        guard shelf.ids.contains(id) else { return }
+    /// Draws a row that may be far away, so that the feed can go there. Says whether it was not drawn yet.
+    private func wants(_ id: String) -> Bool {
+        guard let at = shelf.ids.firstIndex(of: id), !shelf.drawn.contains(at) else { return false }
         wanted = id
         redraw()
+        return true
     }
 
     private func sees() {
         moved = .now
+        if let shift {
+            self.shift = nil
+            stand?.shifts(by: shift)
+        }
         merge()
         if looks() { redraw() }
         tidies()
@@ -205,7 +213,16 @@ private final class ShelfKeeper {
             redraw()
             return true
         }
-        guard abs(shelf.slack) > 0.01, let left = stand?.left, left <= 1 else { return false }
+        return settles()
+    }
+
+    /// Gives the rows the room they need. At its end the feed stays there by itself. Near its top it is moved along:
+    /// too little room there would keep the first rows out of reach.
+    private func settles() -> Bool {
+        guard abs(shelf.slack) > 0.01, let seen = stand?.seen else { return false }
+        let atEnd = seen.left <= 1
+        guard atEnd || shelf.whole - Double(seen.left - under + seen.tall) < 2 * Double(seen.tall) else { return false }
+        if !atEnd { shift = -shelf.slack }
         shelf.settles()
         redraw()
         return false
