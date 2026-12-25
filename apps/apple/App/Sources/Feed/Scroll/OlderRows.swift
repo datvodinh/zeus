@@ -73,6 +73,7 @@ private struct ShelfLayout: Layout {
     }
 
     private func lays(_ wide: Double, _ subviews: Subviews) -> FeedShelf<String> {
+        guard wide > 0 else { return shelf }
         var now = shelf
         now.widens(to: wide)
         now.learns(subviews.map { (at: $0[ShelfPlace.self], high: $0.sizeThatFits(ProposedViewSize(width: wide, height: nil)).height) })
@@ -98,7 +99,7 @@ private final class LaidShelf: Sendable {
 private final class ShelfKeeper {
     private static let rests = Duration.milliseconds(250)
     private static let pause = Duration.milliseconds(24)
-    private static let most = 400
+    private static let most = 80
 
     let laid = LaidShelf()
     private(set) var unseen: Int?
