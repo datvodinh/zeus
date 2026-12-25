@@ -53,7 +53,7 @@ struct InboxList: View {
     private func row(_ item: InboxItem) -> some View {
         let about = item.about
         return Button {
-            nav.inboxItem = item.id
+            withAnimation(.settle) { nav.inboxItem = item.id }
         } label: {
             HStack(alignment: .top, spacing: 13) {
                 Face(about.project.isEmpty ? nil : model.look(about.project), mood: .ask, size: 44)

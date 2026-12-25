@@ -101,7 +101,7 @@ struct ChatScreen: View {
 
 struct ChatBones: View {
     var body: some View {
-        VStack(alignment: .trailing, spacing: FeedStack<EmptyView>.gap) {
+        VStack(alignment: .trailing, spacing: FeedStand.gap) {
             Spacer(minLength: 0)
             Bone(width: 226, height: 44, radius: 22)
             Bone(height: 106, radius: Kit.now.radius.card)

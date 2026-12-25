@@ -34,6 +34,38 @@ struct FeedLayingPropertyTests {
         }
     }
 
+    /// A long chat opened above its end on the iPhone, without its last three rows, and jumped there in two steps: its
+    /// end was lazy and got its heights after the first picture. Whatever comes and goes, a feed that opens has its last
+    /// screen laid out whole, never more rows than it can bear, and under your eyes no row changes its stack.
+    @Test func theLastScreenOfAFeedThatOpensIsLaidOutWhole() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            let line = { rng.next(5) == 0 ? rng.next(150) : rng.next(6) }
+            var lines = (0..<rng.next(160)).map { _ in line() }
+            var was: Int?
+            for step in 0..<60 {
+                let atEnd = rng.next(4) != 0
+                let cut = FeedLaying.cut(rows: lines.count, was: was, atEnd: atEnd) { lines[$0] }
+                let whole = lines.count - cut
+                if let was {
+                    try #require(atEnd || cut == was, "seed \(seed), step \(step): a row was built anew away from the end")
+                    try #require(cut >= was, "seed \(seed), step \(step): a row that was lazy is whole again")
+                } else {
+                    let shown = lines[cut...].reduce(0) { $0 + max(2, $1) }
+                    try #require(cut == 0 || shown >= FeedLaying.screen, "seed \(seed): it opened with \(shown) lines whole")
+                }
+                if atEnd { try #require(whole <= FeedLaying.most, "seed \(seed), step \(step): \(whole) rows whole") }
+                was = cut
+                for _ in 0..<rng.next(4) { lines.append(line()) }
+                if rng.next(12) == 0 {
+                    let older = (0..<rng.next(30)).map { _ in line() }
+                    lines.insert(contentsOf: older, at: 0)
+                    was = cut + older.count
+                }
+            }
+        }
+    }
+
     /// A long chat opened far above its end when another project was on screen before it: its rows got their heights
     /// while the page still moved in. Whatever the rows do, a feed at rest that nobody touched ends at its end, goes
     /// there in one move, and a touched one is left where it stands.

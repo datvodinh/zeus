@@ -253,19 +253,22 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   with the first message. A script and a resolved thread have none. The list is `models.list`, by agent, with the
   names the agent gives them.
 
-Opening a chat or a thread shows its end. A short one is laid out whole and a long one as you scroll (`FeedLaying` in
-`AppRules`, `useStickToBottom`), and it stays at the end while you are there: when a message comes, when the box or the
-keyboard rises, while a column opens beside it, or when the window changes its width. In Swift the rules of that are in
-`Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when something comes in at the end,
-and `Glide` takes you there from the round button. A page that opens with a movement moves as a whole: nothing inside its
-feed is animated for the first 400 ms, so the rows have their places before anything can delay them. A feed that still
-comes to rest away from its end, with nobody having touched it, goes there by itself after 0.6 s.
+Opening a chat or a thread shows its end, and it stays there while you are there: when a message comes, when the box
+or the keyboard rises, while a column opens beside it, or when the window changes its width (`useStickToBottom` on the
+web). In Swift the last screens of a feed are laid out whole and only what is older as you scroll (`FeedLaying` in
+`AppRules`, `FeedStack`), so the rows you see first have their real heights from the first picture on. The rules of the
+rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when something comes in
+at the end, and `Glide` moves the feed itself: with the box and the keyboard on an iPhone and an iPad, and to the end
+from the round button. A page that opens with a movement moves as a whole: nothing inside its feed is animated for the
+first 400 ms, so the rows have their places before anything can delay them. A feed that still comes to rest away from
+its end, with nobody having touched it, goes there by itself after 0.6 s.
 
 ### Threads, files and schedules
 
 The Overview (`app/Overview.tsx`, `Features/Overview`) is the project's second page: Threads, Files and Schedules,
 with a plus that follows the tab (New Thread, Add File, New Schedule). On the desk it is the first page of the pane,
-on a phone the button at the chat's top right opens it. Each tab keeps where you were in it.
+on a phone the button at the chat's top right opens it. Each tab keeps where you were in it. What a page shows is read
+before you open it, so it is whole in its first frame: Files and Schedules with the Overview, the Agenda with the app.
 
 Threads are in three groups, each with its number: Needs you (they ask, or failed), Working, and Done, of which five
 show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is a mark in front, the name, and in

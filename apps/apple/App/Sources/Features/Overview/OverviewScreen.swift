@@ -22,6 +22,7 @@ struct OverviewScreen: View {
             .screen()
             .modifier(OverviewBar(project: p, tab: $nav.overviewTab))
             .region("overview")
+            .loads(FileQuery(project: project), and: .newest(project))
             .task(id: project) { await client.watching([Streams.chat(project), Streams.fleet]) }
         } else if model.projectsLoaded {
             Gone(what: .project)

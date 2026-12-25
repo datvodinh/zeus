@@ -3,6 +3,7 @@
 - The message box on the iPhone has two rows while you type, as before 1.30: your words, and under them the plus, the
   model by its name, and Send. It is one row again once you are done.
 - The last message moves up with the keyboard, and a new one slides in. The page stood still behind the keyboard.
+- A long chat opens at its last message. On the iPhone it opened a little above it and jumped there.
 - The button to the newest message takes you there in one smooth move, also from far up.
 - A thread's page is laid out as it was before 1.30, in the new look: how far its plan is beside its name, where it
   stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
@@ -14,7 +15,10 @@
   it is all there.
 - On the iPhone a project, a thread, a file and a live screen open out of what you press and close back into it.
 - On the Mac and the iPad the page you leave fades into the one that comes. For a moment nothing stood there.
+- The Agenda, Files and Schedules are there at once when you open them. They came a moment after their page.
 - Tabs, folds, sheets and lists move from one state to the next. Many of them cut.
+- Sheets on the iPad show what is in them. Some showed only their title and their buttons.
+- On the iPad the search card keeps its place while you type, and its whole list can be reached over the keyboard.
 - A conversation on the Mac scrolls more smoothly: the messages that pass under the pointer no longer cost anything.
   React, Reply, Copy and More come when the pointer rests on a message.
 - The iPhone app draws at the full speed of the display, up to 120 frames a second, and Mochi no longer keeps the
@@ -42,5 +46,6 @@
   a moment over the next page, and in a wide window a thread's page came in twice.
 - The page you leave fades into the one that comes: another project, a tab, another page of the settings. For a moment
   nothing stood there.
+- The Agenda, Files and Schedules are there at once when you open them. They came a moment after their page.
 - Steps of the same kind that follow each other are one line that opens into them.
 - A thread that failed no longer says its last sentence twice.

@@ -135,13 +135,14 @@ A pointer gets each spring a quarter faster.
   another: each moves with settle or fades. A list that changes keeps its other rows in one piece (`.geometryGroup()`).
 - **On the desk** another place opens at once: the old lies over the new and fades away, while the new takes its place
   under it with a shift of 10 in the direction of the sidebar's order. So the page is never empty between them, nor
-  darker (`Takeover`, `useLeaves`). The pane's pages change with it. In the pane a level deeper comes 24 from the right,
-  a tab 28 from its side.
+  darker (`Takeover`, `useLeaves`), and the page that comes is whole from its first frame. The pane's pages change with
+  it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade.
 - **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.
-- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`, `lib/window/keyboard.ts`): the box
-  grows to two rows and the end of the conversation rises with it, in one movement.
+- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`, `lib/window/keyboard.ts`): the
+  box grows to two rows and the end of the conversation rises with it, in one movement. A second change on the way, such
+  as the box's second row, adds its own movement and never starts the first one anew (`Glide.follows`).
 - **A conversation moves as one page.** A new message slides in from under the box while the others rise to make room
   (`Rides`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded

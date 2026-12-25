@@ -1,18 +1,26 @@
 /// How a feed lays out its rows and where it stands as it opens (docs/product/apps.md, A feed opens on its end).
-/// A lazy stack guesses the heights of rows it has not drawn; among a thread's few rows, one line beside an answer
-/// many screens long, the guess is far off and the feed opened on an empty stretch. A short feed is laid out whole.
+/// A lazy stack guesses the heights of rows it has not drawn. A feed that was lazy down to its end opened above it and
+/// jumped there, so its last rows are laid out whole and only the ones before them as you scroll.
 public enum FeedLaying {
-    /// A feed opens whole at this many rows or fewer.
+    /// A feed of this many rows or fewer is laid out whole.
     public static let whole = 24
-    /// A feed laid out whole turns lazy past this many rows: it grew while open, and drawing every row on each new
-    /// word would cost more than the guess does among many rows.
+    /// Past this many rows laid out whole the older ones turn lazy: drawing them all on each new word costs too much.
     public static let most = 48
+    /// How many lines the rows laid out whole hold in a longer feed: more than the tallest window shows.
+    public static let screen = 72
 
-    /// Whether the feed's stack is lazy. `was` is nil as the feed opens; once lazy it stays lazy, so the stack is
-    /// rebuilt at most once.
-    public static func lazy(rows: Int, was: Bool?) -> Bool {
-        guard let was else { return rows > whole }
-        return was || rows > most
+    /// Where the rows laid out whole begin. `was` is where the first of them stands now, nil as the feed opens.
+    /// Away from its end nothing changes: a row that goes over to the other stack is built anew.
+    public static func cut(rows: Int, was: Int?, atEnd: Bool, lines: (Int) -> Int) -> Int {
+        if let was, was <= rows, !atEnd || rows - was <= most { return was }
+        guard rows > whole else { return 0 }
+        var cut = rows
+        var have = 0
+        while cut > 0, have < screen {
+            cut -= 1
+            have += max(2, lines(cut))
+        }
+        return cut
     }
 
     /// How long after it opens a feed still moves itself to its end when its height changes.

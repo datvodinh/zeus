@@ -37,10 +37,23 @@ import SwiftUI
         }
     }
 
+    /// Moves a feed on a phone or an iPad. The scroll view stands at its new place at once and Core Animation draws the
+    /// way there, so a second change on the way adds its own movement and the first keeps its pace.
     @MainActor
     final class Glide {
         private let cover = UIView()
         private var watch: NSKeyValueObservation?
+
+        static func follows(_ stand: FeedStand, left: CGFloat) -> Bool {
+            guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return false }
+            let at = scroll.contentOffset
+            let exact = end(of: scroll) - at.y
+            let by = abs(exact - left) < 1 ? exact : left
+            guard abs(by) > 0.1 else { return true }
+            UIView.performWithoutAnimation { scroll.setContentOffset(CGPoint(x: at.x, y: at.y + by), animated: false) }
+            if !UIAccessibility.isReduceMotionEnabled { content.layer.add(way(by, seconds: 0.344), forKey: nil) }
+            return true
+        }
 
         static func toEnd(_ stand: FeedStand, over ground: Color) -> Bool {
             guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return false }
@@ -48,7 +61,7 @@ import SwiftUI
             let shown = scroll.convert(seen, to: content).intersection(content.bounds)
             guard !shown.isNull, let picture = content.resizableSnapshotView(from: shown, afterScreenUpdates: false, withCapInsets: .zero) else { return false }
             picture.frame = content.convert(shown, to: scroll).offsetBy(dx: -seen.minX, dy: -seen.minY)
-            let end = max(-scroll.adjustedContentInset.top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - seen.height)
+            let end = end(of: scroll)
             let far = end - seen.minY
             guard far > 1 else { return false }
             stand.glide?.lands()
@@ -81,12 +94,7 @@ import SwiftUI
                 cover.layer.opacity = 0
                 cover.layer.add(fade, forKey: "glide")
             } else {
-                let move = CASpringAnimation(perceptualDuration: 0.46, bounce: 0)
-                move.keyPath = "position.y"
-                move.isAdditive = true
-                move.fromValue = travel
-                move.toValue = 0
-                move.duration = move.settlingDuration
+                let move = Self.way(travel, seconds: 0.46)
                 content.layer.add(move, forKey: "glide")
                 cover.layer.add(move, forKey: "glide")
             }
@@ -96,6 +104,20 @@ import SwiftUI
         private func lands() {
             watch = nil
             cover.removeFromSuperview()
+        }
+
+        private static func end(of scroll: UIScrollView) -> CGFloat {
+            max(-scroll.adjustedContentInset.top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
+        }
+
+        private static func way(_ by: CGFloat, seconds: Double) -> CAAnimation {
+            let move = CASpringAnimation(perceptualDuration: seconds, bounce: 0)
+            move.keyPath = "position.y"
+            move.isAdditive = true
+            move.fromValue = by
+            move.toValue = 0
+            move.duration = move.settlingDuration
+            return move
         }
     }
 #else

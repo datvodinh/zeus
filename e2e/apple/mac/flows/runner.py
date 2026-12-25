@@ -35,14 +35,15 @@ def choices(broker):
         app.click("threads-at-once", window=window, headed=True)
         time.sleep(1.5)
         whole("choices")
-        rows = app.menu(window)
-        grey = [row.get("name") for row in rows if "disabled" in (row.get("states") or []) or not row.get("ref_id")]
+        rows = [row for row in app.menu(window) if row.get("name")]
+        grey = [row["name"] for row in rows if "disabled" in (row.get("states") or []) or not row.get("ref_id")]
         note(f"choices: {len(rows)} rows, {len(grey)} of them grey, the row says {was!r}")
-        if not rows or grey:
+        other = next((row for row in rows if row["name"] not in was), None)
+        if grey or not other:
             raise Skip(f"the menu's rows can't be picked: {grey[:5]}")
-        ad("click", rows[0]["ref_id"], "--headed")
+        ad("click", other["ref_id"], "--headed")
         app.until("the row to say the choice", 10, lambda: said() != was)
-        note(f"choices: {rows[0].get('name')!r} was picked, the row says {said()!r}")
+        note(f"choices: {other['name']!r} was picked, the row says {said()!r}")
 
 
 def repository(broker):

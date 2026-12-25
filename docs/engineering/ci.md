@@ -179,11 +179,12 @@ background) against brokers from the `e2e/go` stack, and runs `e2e/apple/mac/pic
 `set-value`), and each picture is `agent-desktop screenshot` of the app's own window, in dark and then in light
 (`E2E_APPEARANCE`), at the size the design is drawn in (`E2E_WINDOW=1280x800`). The workspace in the pictures is the one of
 the iPhone's and the iPad's (`e2e/apple/Tests/Shots/WorldScripts.swift`, read by both), so the three can be laid side by
-side. The run may press no key, so what is behind one opens at launch: `E2E_SETTINGS=1` the Settings
-window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
+side. On a Mac that is somebody's the run may press no key, so what is behind one opens at launch: `E2E_SETTINGS=1` the
+Settings window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
 `E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. A menu and a browser stand in front of
 whatever is on the screen, so only a Mac that GitHub lends opens them, once each (`flows/runner.py`): one checks that a
-menu's choices can be picked, the other that the app outlives a browser sign-in that is closed. The same flow notes what
+menu's choices can be picked, the other that the app outlives a browser sign-in that is closed. A message box hears only
+real keys, so a message too is typed only there. `flows/runner.py` also notes what
 an open chat costs the processor, with Mochi in motion and with Mochi still. Motion is judged from films
 (`flows/films.py`, `F<name>.mov`): another project, another place, a thread that opens, a tab, a message you send, and
 the way down after a real wheel went up. They are of the whole screen, so they too are taken only there. `flows/chats.py`

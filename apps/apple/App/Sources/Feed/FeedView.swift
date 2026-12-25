@@ -38,13 +38,12 @@ struct FeedView<End: View, Aside: View>: View {
         let hand = rows.last { $0.turn.isRunning }?.turn.id
         let found = FindInChat.shared.found(in: stream)
         VStack(alignment: .leading, spacing: 0) {
-            FeedStack(rows: rows.count) {
-                ForEach(rows) { row in
-                    FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
-                        .modifier(FoundFill(on: row.turn.id == found))
-                        .modifier(FoundMark(id: row.turn.id))
-                        .modifier(Rides(id: row.id, arrivals: arrivals))
-                }
+            FeedStack(rows: rows, lines: \.turn.lines) { row in
+                FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
+                    .modifier(FoundFill(on: row.turn.id == found))
+                    .modifier(FoundMark(id: row.turn.id))
+                    .modifier(Rides(id: row.id, arrivals: arrivals))
+            } end: {
                 if let thread { ChangeRows(t: thread) }
                 if endId.isEmpty { end } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
             }
@@ -60,7 +59,8 @@ struct FeedView<End: View, Aside: View>: View {
 
     private var rows: [Row] {
         let actions = MessageActions.shared
-        let kept = items.filter { it in !actions.isGone(it.itemId) && (it.marks?.deleted != true || actions.waits(it.itemId)) }
+        let failed = thread.flatMap { $0.phase() == .failed ? $0.reason : nil } ?? ""
+        let kept = items.filter { it in !actions.isGone(it.itemId) && (it.marks?.deleted != true || actions.waits(it.itemId)) }.without(failed)
         let landed = posts.isEmpty ? [:] : client.outbox.landed(project, in: items)
         let there = Set(landed.values)
         let turns = FeedRows.list(kept, posts: posts.filter { !there.contains($0.id) }, inThread: thread != nil, held: Answers.shared.isHeld)

@@ -1,29 +1,24 @@
 import AppRules
-import DesignSystem
 import SwiftUI
 
-struct FeedStack<Content: View>: View {
-    private let rows: Int
-    private let content: Content
-    @State private var lazy: Bool
-
-    init(rows: Int, @ViewBuilder content: () -> Content) {
-        self.rows = rows
-        self.content = content()
-        _lazy = State(initialValue: FeedLaying.lazy(rows: rows, was: nil))
-    }
-
-    static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
+struct FeedStack<Row: Identifiable, Drawn: View, End: View>: View {
+    @Environment(\.feedStand) private var stand
+    let rows: [Row]
+    let lines: (Row) -> Int
+    @ViewBuilder let row: (Row) -> Drawn
+    @ViewBuilder let end: End
+    @State private var first: Row.ID?
 
     var body: some View {
-        let now = FeedLaying.lazy(rows: rows, was: lazy)
-        Group {
-            if now {
-                LazyVStack(alignment: .leading, spacing: Self.gap) { content }
-            } else {
-                VStack(alignment: .leading, spacing: Self.gap) { content }
+        let was = rows.lastIndex { $0.id == first }
+        let cut = FeedLaying.cut(rows: rows.count, was: was, atEnd: stand?.near ?? true) { lines(rows[$0]) }
+        VStack(alignment: .leading, spacing: FeedStand.gap) {
+            if cut > 0 {
+                LazyVStack(alignment: .leading, spacing: FeedStand.gap) { ForEach(rows[..<cut], content: row) }
             }
+            ForEach(rows[cut...], content: row)
+            end
         }
-        .onChange(of: now) { _, to in lazy = to }
+        .onChange(of: rows.indices.contains(cut) ? rows[cut].id : nil, initial: true) { _, now in first = now }
     }
 }

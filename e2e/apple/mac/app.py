@@ -208,8 +208,10 @@ class App:
             raise Skip("no scroll bar in the window")
         return float(max(bars, key=lambda b: b["bounds"]["x"])["value"])
 
-    def write(self, id, words, window=None):
-        ad("set-value", self.see(id, 10, window)[0]["ref_id"], words)
+    def write(self, id, words, window=None, headed=False):
+        """Fills a field. A message box hears only real keys, which only a runner allows."""
+        ref = self.see(id, 10, window)[0]["ref_id"]
+        ad(*(("type", ref, words, "--headed") if headed else ("set-value", ref, words)))
 
     def tree(self, name):
         """What the window offers, kept beside the pictures when a wait finds nothing."""

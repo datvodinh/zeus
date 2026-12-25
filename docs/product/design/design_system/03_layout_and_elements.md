@@ -106,6 +106,7 @@ sizes ([the iPad](#the-ipad)).
 
 - A sheet on the desk is a dialog of 420 with corners of 26. A question before a step is 360, a dialog that shows a
   command or a phrase 460.
+- It is as high as what it holds, up to 560, and scrolls from there. Only beside an iPad's keyboard it may be lower.
 - Its answer stands at the bottom right as a button of 28, Cancel beside it. Return is the answer, Escape is Cancel.
 - What belongs to one control opens at it as a popover of 340: the project's settings under the title, the model over
   its pill.
@@ -113,7 +114,8 @@ sizes ([the iPad](#the-ipad)).
 ### Search
 
 Command K opens one panel over the dimmed window: 620 wide, a field of 44, rows of 36, grouped by projects, places,
-threads, messages, files and what you can make.
+threads, messages, files and what you can make. The field keeps its place while you type: only the list under it grows
+and shrinks.
 
 ### The iPad
 
@@ -157,6 +159,8 @@ balanced over their lines (`.balanced()`, `text-wrap: balance`).
   Swift: `glass-solid` at 70%), so they stay readable over a white card or a bright picture.
 - Content fades out under glass at both ends of a page: the system's soft scroll edge on an iPhone, a drawn fade on the
   desk and the web (`TopFade` and `.lower` in Swift, `.edge` on the web).
+- Words that float without glass, such as the line under a thread's title on a phone, stand on the page's ground, and
+  what scrolls fades out under them too (`TopShade`). Nothing ever runs through words.
 
 ## Empty pages
 

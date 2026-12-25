@@ -1,38 +1,28 @@
 import AppRules
 import Testing
 
-/// A feed opens on its end: a short one is laid out whole, and a feed settles there only until you touch it.
+/// A feed opens on its end: its last rows are laid out whole, and it settles there only until you touch it.
 struct FeedLayingTests {
-    @Test func aShortFeedOpensWholeAndALongOneLazy() {
-        #expect(!FeedLaying.lazy(rows: 0, was: nil))
-        #expect(!FeedLaying.lazy(rows: 5, was: nil))
-        #expect(!FeedLaying.lazy(rows: FeedLaying.whole, was: nil))
-        #expect(FeedLaying.lazy(rows: FeedLaying.whole + 1, was: nil))
-        #expect(FeedLaying.lazy(rows: 2000, was: nil))
-    }
-
-    @Test func aWholeFeedTurnsLazyOnlyPastTheMost() {
-        #expect(!FeedLaying.lazy(rows: FeedLaying.whole + 1, was: false))
-        #expect(!FeedLaying.lazy(rows: FeedLaying.most, was: false))
-        #expect(FeedLaying.lazy(rows: FeedLaying.most + 1, was: false))
-    }
-
-    @Test func aLazyFeedNeverTurnsBack() {
-        for rows in [0, 1, FeedLaying.whole, FeedLaying.most, 5000] {
-            #expect(FeedLaying.lazy(rows: rows, was: true))
+    @Test func aShortFeedIsLaidOutWhole() {
+        for rows in [0, 5, FeedLaying.whole] {
+            #expect(FeedLaying.cut(rows: rows, was: nil, atEnd: true) { _ in 90 } == 0)
         }
     }
 
-    @Test func growingRowByRowRebuildsTheStackAtMostOnce() {
-        var lazy = FeedLaying.lazy(rows: 0, was: nil)
-        var flips = 0
-        for rows in 1...400 {
-            let now = FeedLaying.lazy(rows: rows, was: lazy)
-            if now != lazy { flips += 1 }
-            lazy = now
-        }
-        #expect(flips == 1)
-        #expect(lazy)
+    @Test func ofALongOneTheRowsThatFillAScreenAre() {
+        #expect(FeedLaying.cut(rows: 2000, was: nil, atEnd: true) { _ in 4 } == 2000 - FeedLaying.screen / 4)
+        #expect(FeedLaying.cut(rows: 2000, was: nil, atEnd: true) { _ in 0 } == 2000 - FeedLaying.screen / 2)
+        #expect(FeedLaying.cut(rows: 2000, was: nil, atEnd: true) { $0 == 1999 ? 500 : 2 } == 1999)
+    }
+
+    @Test func theyStayWhereTheyBeganUntilTooManyAreWhole() {
+        #expect(FeedLaying.cut(rows: FeedLaying.most, was: 0, atEnd: true) { _ in 4 } == 0)
+        #expect(FeedLaying.cut(rows: 100, was: 100 - FeedLaying.most, atEnd: true) { _ in 4 } == 100 - FeedLaying.most)
+        #expect(FeedLaying.cut(rows: 101, was: 100 - FeedLaying.most, atEnd: true) { _ in 4 } == 101 - FeedLaying.screen / 4)
+    }
+
+    @Test func awayFromTheEndNoRowIsBuiltAnew() {
+        #expect(FeedLaying.cut(rows: 900, was: 20, atEnd: false) { _ in 4 } == 20)
     }
 
     @Test func itSettlesOnlyWhileOpeningAndUntouched() {

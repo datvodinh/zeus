@@ -1,4 +1,5 @@
 import AppRules
+import DesignSystem
 import SwiftUI
 
 #if os(iOS)
@@ -8,6 +9,7 @@ import SwiftUI
 @MainActor
 final class FeedStand {
     nonisolated static let column = "feed-column"
+    static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var near = true
     var still = false

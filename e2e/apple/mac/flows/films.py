@@ -46,7 +46,7 @@ def send(app):
     app.click("project-row", "Docs site")
     app.see("composer")
     time.sleep(2)
-    app.write("composer", "Morning. What is new?")
+    app.write("composer", "Morning. What is new?", headed=True)
     app.see("send")
     film(app, "send", 9, ("send", ""))
 

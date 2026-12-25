@@ -29,7 +29,7 @@ struct Tail<Aside: View>: View {
                 .animation(.settle, value: shown)
                 .opacity(clear ? 0 : 1)
                 .animation(.fade, value: clear)
-                .padding(.top, FeedStack<EmptyView>.gap)
+                .padding(.top, FeedStand.gap)
                 .onAppear { clear = false }
             }
         }

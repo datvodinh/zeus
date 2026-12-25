@@ -52,6 +52,7 @@ struct PhoneRoot: View {
         .modifier(AccountCover(space: you))
         .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
+        .modifier(LoadsSchedules())
         .modifier(ProbedTabs())
     }
 }

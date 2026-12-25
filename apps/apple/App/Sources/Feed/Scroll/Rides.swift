@@ -52,7 +52,7 @@ struct Rides: ViewModifier {
             ride(now.below - was.below)
         } else if !here {
             arrivals.saw(id)
-            ride(now.high + FeedStack<EmptyView>.gap)
+            ride(now.high + FeedStand.gap)
             withAnimation(.settle) { here = true }
         }
     }

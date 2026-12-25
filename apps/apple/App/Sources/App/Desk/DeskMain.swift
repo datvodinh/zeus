@@ -12,7 +12,7 @@ struct DeskMain: View {
     var body: some View {
         let way = way.turned(to: at)
         ZStack {
-            page.zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
+            page.modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
         }
         .animation(.settle, value: key)
     }
@@ -44,6 +44,20 @@ struct DeskMain: View {
         case .inbox, .search: InboxScreen()
         case .agenda: AgendaScreen().modifier(TopFade())
         case .machines: MachinesScreen().modifier(TopFade())
+        }
+    }
+}
+
+/// The page that comes moves as one: animated, its own first rows and its glass came in on their own too, so it was
+/// dim for as long as the old page took to fade.
+private struct ComesAsOne: ViewModifier {
+    @State private var since = Date()
+
+    func body(content: Content) -> some View {
+        content.transaction {
+            guard Date().timeIntervalSince(since) < 0.4 else { return }
+            $0.animation = nil
+            $0.disablesAnimations = true
         }
     }
 }

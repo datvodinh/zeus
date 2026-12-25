@@ -63,7 +63,7 @@ final class FilmShotsTests: WorldCase {
             comes("chat-feed")
             rest(1.5)
             foldsQuestions()
-            for _ in 0..<3 { app.swipeDown() }
+            for _ in 0..<2 { app.swipeDown() }
             rest(1)
             go("scroll-to-bottom")
             rest(2)
@@ -133,6 +133,10 @@ final class FilmShotsTests: WorldCase {
             rest(3)
             go("plan-close")
             rest(3)
+            go("composer")
+            rest(6)
+            keyboardAway()
+            rest(5)
             leave()
             rest(4)
         }

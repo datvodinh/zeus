@@ -52,7 +52,7 @@ struct FeedScroll<Content: View>: View {
                 if held.map({ $0 > Date() }) ?? false {
                     proxy.scrollTo("bottom", anchor: .bottom)
                 } else if was.low != now.low, stand.rides, reveal == nil {
-                    withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
+                    follows(now, proxy)
                 } else {
                     stands(now, rose: now.rose(from: was), proxy)
                 }
@@ -120,7 +120,7 @@ struct FeedScroll<Content: View>: View {
         return VStack(spacing: 0) {
             content
                 .padding(.horizontal, slim ? 16 : Kit.pick(16, pad: 28, mac: 28))
-                .padding(.top, pane ? Kit.pick(10, pad: 18, mac: 14) : Kit.pick(0, pad: 16, mac: 16))
+                .padding(.top, pane ? Kit.pick(10, pad: 18, mac: 14) : Kit.pick(12, pad: 16, mac: 16))
                 .padding(.bottom, pane ? 16 : Kit.pick(4, pad: 12, mac: 12))
             Color.clear.frame(height: 1).id("bottom")
         }
@@ -159,6 +159,16 @@ struct FeedScroll<Content: View>: View {
         guard FeedLaying.holds(near: stand.near, moving: stand.moving, revealing: reveal != nil, unfolding: unfolding > 0) else { return }
         stand.still = true
         held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
+    }
+
+    private func follows(_ now: FeedGeometry, _ proxy: ScrollViewProxy) {
+        #if os(iOS)
+            if Glide.follows(stand, left: now.left) {
+                Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+                return
+            }
+        #endif
+        withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
     }
 
     private func stands(_ now: FeedGeometry, rose: Bool, _ proxy: ScrollViewProxy) {

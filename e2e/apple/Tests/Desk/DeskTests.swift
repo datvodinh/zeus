@@ -67,7 +67,10 @@ final class DeskTests: AppCase {
         tap("side-search")
         let field = el("palette-field")
         see(field)
-        typeChecked(field, "Billing")
+        typeChecked(field, "Bi")
+        let top = field.frame.minY
+        typeChecked(field, "lling")
+        XCTAssertEqual(field.frame.minY, top, accuracy: 1, "the search card moved while you typed")
         tap("palette-project")
         gone(el("palette"))
         see(el("composer"))

@@ -137,9 +137,10 @@ The same swipes at the end of a chat of 2,000 items (`testScrollingAVeryLongChat
 After it the long chat costs what the 80-message chat costs (13.16 billion instructions): the work no longer grows
 with the chat. Keeping the core's views changed nothing these tests can see.
 
-The stack is lazy only for a feed of more than 24 rows (`FeedLaying`): a lazy stack places the rows it has not drawn
-by a guess from the ones it has, and a thread of a few rows of very different heights opened on an empty stretch.
-The feeds these tests scroll are long, so they are lazy as before.
+The stack is lazy only for the rows before the last screens of a feed (`FeedLaying`): a lazy stack places the rows it
+has not drawn by a guess from the ones it has. A thread of a few rows of very different heights opened on an empty
+stretch, and a long chat opened above its end and jumped there 0.3 s later. The last rows, about 72 lines of them, are
+laid out whole, and once there are more than 48 the older ones turn lazy again.
 
 For the 80-message chat alone it was a small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
@@ -174,6 +175,37 @@ phone writes the cache on its slow cores, where the old wait was several times l
 
 In a browser the core runs on the page's own thread, and every draw of the chat folded it again: 4 to 7 ms with 1,000
 messages, 16 ms with 2,000. `@app/client` keeps each view until the core takes something new, so only a change costs that.
+
+### The Mac's conversation passes under the pointer for nothing (2026-12-25)
+
+The conversation on the Mac scrolled visibly less smoothly than other apps on the same display. Measured on a MacBook with
+a 120 Hz display: optimized builds, a chat of 90 messages in a window of 1,512 by 949 points, the same synthetic wheel for
+every app, 9 s a run, the app in the background so that nobody's work is disturbed. Only the time in which the page moves
+counts (gaps over 100 ms are left out), and a frame is late after 12.5 ms:
+
+| | Frames a second | Late frames | Processor while scrolling |
+| --- | --- | --- | --- |
+| 1.30.0 | 73 | 36 to 46% | 53% |
+| Now | 88 | 18% | 32% |
+| A plain SwiftUI list of 90 rows, for comparison | 92 | 15% | 9% |
+| The same rows in AppKit's own scroll view | 92 | 17% | 6% |
+
+At rest the app used 15% of a processor for Mochi in motion and uses none now, since Core Animation plays it. What had
+cost the frames:
+
+- **What came for a message under the pointer.** The page moves under a pointer that rests, so every message that passed
+  it built its row of buttons, with menus and glass, and threw it away again. That was the largest part, about 20 points
+  of the processor. The buttons and the selection of a message's words come now once the pointer has rested on it and
+  the page stands (`Pointed`, `Selects`).
+- **Text that can be selected** is a view of AppKit's own for each text, with areas for the cursor that the window goes
+  through on every frame.
+- **Gradients.** A card's edge was a gradient stroke, which the processor draws. It is a plain stroke now, with a mask
+  for the light on its upper edge.
+
+Leaving out single parts of what is left (the way rows ride up, the menus, the anchors, the glass, the shadows) added no
+frames, and neither did a list of AppKit's own, so the conversation stays a SwiftUI list. A stack that lays every row
+out at once was slower (55% of the processor). GitHub's Macs draw too few frames for such a measurement; what they can
+tell is how much of the main thread a scroll takes (`sample`).
 
 ### The durable core (2026-12-25)
 

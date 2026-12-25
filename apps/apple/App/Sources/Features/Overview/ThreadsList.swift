@@ -27,7 +27,6 @@ struct ThreadsList: View {
             ThreadBones(marked: true)
         }
         .region("threads-grid")
-        .loads(query)
     }
 
     private func list(_ groups: [(group: ThreadGroup, threads: [ThreadVm])], _ asking: Set<String>, _ artifacts: [ArtifactVm]) -> some View {

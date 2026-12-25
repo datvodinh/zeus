@@ -17,7 +17,7 @@ struct FeedItem: View, Equatable {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: FeedStack<EmptyView>.gap) {
+        VStack(alignment: .leading, spacing: FeedStand.gap) {
             if turn.isYours, !isNote {
                 Yours(turn: turn, waits: waits)
             } else {

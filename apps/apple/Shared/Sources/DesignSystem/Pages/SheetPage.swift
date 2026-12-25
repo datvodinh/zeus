@@ -1,5 +1,9 @@
 import SwiftUI
 
+#if os(iOS)
+    import UIKit
+#endif
+
 public struct SheetPage<Content: View, Foot: View>: View {
     public enum Size: Sendable { case fits, tall }
 
@@ -16,6 +20,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
     @State private var high: CGFloat = 0
     @State private var low: CGFloat = 0
     @State private var room: CGFloat = 0
+    @State private var typing = false
 
     public init(
         _ title: String, size: Size = .fits, width: CGFloat = 420, back: (() -> Void)? = nil, done: String? = nil, closes: Bool = true,
@@ -94,13 +99,21 @@ public struct SheetPage<Content: View, Foot: View>: View {
         .padding(14)
     }
 
+    /// As high as what it holds. Only beside the keyboard may it be lower, and then its content scrolls: a sheet that
+    /// may always be lower is measured once, before it knows its content, and stays a strip.
     @ViewBuilder private var dialog: some View {
         #if os(iOS)
-            box.frame(maxHeight: .infinity, alignment: .top).presentationSizing(.fitted)
+            box
+                .frame(maxHeight: typing ? .infinity : nil, alignment: .top)
+                .presentationSizing(.fitted)
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         #else
             box
         #endif
     }
+
+    private var tall: CGFloat? { size == .tall ? 460 : high > 0 ? min(high, 560) : nil }
 
     private var box: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -125,7 +138,7 @@ public struct SheetPage<Content: View, Foot: View>: View {
                 room = $0
             }
             .scrollClipDisabled(size == .fits && high <= room + 1)
-            .modifier(Shrinks(high: size == .tall ? 460 : min(max(high, 1), 560)))
+            .frame(minHeight: typing ? nil : tall, idealHeight: tall, maxHeight: tall ?? 560)
             HStack(spacing: 8) {
                 aside
                 Spacer(minLength: 0)
@@ -144,18 +157,6 @@ public struct SheetPage<Content: View, Foot: View>: View {
         }
         .padding(Kit.pick(20, pad: 24, mac: 20))
         .frame(width: Kit.pick(width, pad: width + 60, mac: width))
-    }
-}
-
-private struct Shrinks: ViewModifier {
-    let high: CGFloat
-
-    func body(content: Content) -> some View {
-        #if os(iOS)
-            content.frame(minHeight: 1, idealHeight: high, maxHeight: high)
-        #else
-            content.frame(height: high)
-        #endif
     }
 }
 

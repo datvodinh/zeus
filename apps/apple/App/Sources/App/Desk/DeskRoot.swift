@@ -37,6 +37,7 @@ struct DeskRoot: View {
             .modifier(DeskWindow())
             .region("mac-window")
             .task(id: "inbox") { await client.watching([Streams.inbox]) }
+            .modifier(LoadsSchedules())
     }
 
     private func columns(_ chat: String?) -> some View {

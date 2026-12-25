@@ -40,6 +40,7 @@ struct ThreadTop: ViewModifier {
         .animation(.settle, value: phase.map { ScreenStrip.shows(tv, $0) })
         .padding(.horizontal, Kit.pick(16, pad: 10, mac: 10))
         .frame(maxWidth: .infinity)
+        .background(alignment: .bottom) { if !Kit.wide { TopShade(above: 200).padding(.bottom, -14) } }
     }
 }
 

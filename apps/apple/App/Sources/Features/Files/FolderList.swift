@@ -43,7 +43,6 @@ struct FolderList: View {
             }
         }
         .screen()
-        .loads(query, and: newest)
         .onChange(of: list.flatMap { a in newer.map { Self.marks(a + $0) } }, initial: true) { _, now in light(now) }
         .task(id: fresh) {
             guard !fresh.isEmpty else { return }

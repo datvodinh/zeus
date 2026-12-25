@@ -16,8 +16,9 @@ APP = pathlib.Path(os.environ.get("MAC_APP", ""))
 OUT = pathlib.Path(os.environ.get("MAC_PICTURES_OUT", "mac-pictures"))
 # The only agent-desktop commands this run may use: reads, semantic ref actions and the window capture.
 ALLOWED = {"version", "permissions", "list-windows", "find", "snapshot", "click", "set-value", "screenshot"}
-# A Mac that GitHub lends for one run. Nobody sits at it, so a menu and a browser may stand in front there.
+# A Mac that GitHub lends for one run. Nobody sits at it, so a menu may stand in front there and keys may be typed.
 HOSTED = os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+ALLOWED |= {"type"} if HOSTED else set()
 BARRED = {"--activate", "--request", "--guide"} | (set() if HOSTED else {"--headed"})
 START = time.time()
 notes = []
