@@ -225,6 +225,8 @@ test too, so they stay true.
 | Whether an agent reports its models in a field of their own or among the options of a session, in groups or not, the same models are listed | `acp.TestModelsAreTheSameHoweverReported` (`worker/daemon/harness/adapters/acp`) |
 | However often a script's program is stopped, lost or started again, it is given its command as it is and no word besides, until one of them has come to its end or was stopped; after that there is no other one | `agent.TestAScriptRunsUntilItsEnd` (`worker/daemon/agents/agent`) |
 | Neither what is told about a script nor what somebody says to it is ever run as a command | `agent.TestAScriptRunsNothingElse` (`worker/daemon/agents/agent`) |
+| Whenever the project's side is stopped, each time of a schedule comes to one end: each attempt has a thread of its own, two are never at work at once, the chat is told once how it came out, and the apps are shown what the records say | `threads.TestEachTimeOfAScheduleComesToOneEnd` (Postgres) |
+| Whatever the coordinator and a person do with a schedule, and whenever a run begins, it runs a script that a person saved, allowed, resumed or ran as it is | `schedules.TestAScheduleRunsOnlyWhatAPersonAllowed` (Postgres) |
 | However a project's rows are sized, the batches it is carried in hold every row once and in order, none is empty, and a batch is over the size limit only when it is one row | `carry.TestPiecesKeepEveryRowInOrder` |
 
 No bug fix so far was in the Rust core, so there are no proptest tests yet. The first one brings the library with it.

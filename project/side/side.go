@@ -267,7 +267,7 @@ func (s *Side) Tick(ctx context.Context) {
 		go s.Coordinator.SendOutbox(ctx, now)
 	}
 	s.Inbox.Expire(ctx)
-	s.Schedules.Tick(ctx)
+	go s.Schedules.Tick(ctx)
 	s.memoryTick(ctx)
 	s.Checkpoints.Sweep(ctx)
 	if time.Since(s.lastStrays) > straysEvery {

@@ -47,6 +47,12 @@ func Asking(sc *pb.Schedule) string {
 	return fmt.Sprintf("Schedule %q, %s: %s", sc.Name, sc.Label, what)
 }
 
+// allowed says that a schedule may run what it runs now: it is active, that needs no person's allow or has it, or it is
+// what a person allowed as they had it run now (Asking).
+func allowed(sc *pb.Schedule, now string) bool {
+	return sc.State == "active" || sc.State != "pending_approval" && (needsYou(sc, sc) == "" || now == Asking(sc))
+}
+
 // ConnectorsApproved says a schedule's connections reach its runs: a person saved it naming them (D17). One the
 // coordinator or a file named waits until you save the schedule in the app.
 func ConnectorsApproved(sc *pb.Schedule) bool { return policy.SavedByPerson(sc.ApprovedBy) }

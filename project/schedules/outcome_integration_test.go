@@ -11,7 +11,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestThreadEndedRecordsTheOutcome(t *testing.T) {
+func TestARunIsOverOnceItsThreadIs(t *testing.T) {
 	cases := []struct {
 		name          string
 		notify        string
@@ -39,7 +39,7 @@ func TestThreadEndedRecordsTheOutcome(t *testing.T) {
 			if _, err := w.log.Append(ctx, eventlog.ThreadStream(th.ID), &pb.StreamEvent{Id: "x:t:script", Body: &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{ExitCode: c.exit, Output: "the script's output"}}}); err != nil {
 				t.Fatal(err)
 			}
-			w.s.ThreadEnded(ctx, th, c.failed, false)
+			w.rests(th.ID, map[bool]string{true: "failed", false: "done"}[c.failed])
 			runs, _ := w.s.Runs(ctx, sc.Id)
 			if len(runs) != 1 || runs[0].State != c.state || runs[0].ExitCode != c.wantExit || runs[0].Log != "the script's output" || runs[0].EndedMs == 0 {
 				t.Fatalf("runs = %v", runs)
@@ -57,9 +57,9 @@ func TestThreadEndedRecordsTheOutcome(t *testing.T) {
 			if len(chat) != 1 || chat[0].GetChatMessage().GetText() != c.posted || chat[0].GetChatMessage().Outputs[0].Url != "schedule:"+sc.Id+":"+runs[0].Id {
 				t.Fatalf("chat = %v, want %q with a link to the log", chat, c.posted)
 			}
-			w.s.ThreadEnded(ctx, th, true, false)
+			w.rests(th.ID, "failed")
 			if again, _ := w.s.Runs(ctx, sc.Id); again[0].State != c.state || len(w.h.on(eventlog.ChatStream("p1"))) != 1 {
-				t.Errorf("a thread that ended twice changed its run or posted again")
+				t.Errorf("a thread that came to rest twice changed its run or posted again")
 			}
 		})
 	}

@@ -5,6 +5,7 @@ import (
 
 	"example.com/app/project/schedules"
 	"example.com/app/project/threads"
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam"
 )
@@ -26,11 +27,20 @@ func (h scheduleHost) MachineName(ctx context.Context, id string) string {
 	return h.s.Hub.MachineName(ctx, id)
 }
 
-func (h scheduleHost) StartThread(ctx context.Context, a schedules.StartArgs) (*pb.Thread, error) {
-	return h.s.Hub.Start(ctx, threads.StartArgs{
+func (h scheduleHost) EmitWith(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error {
+	return h.s.emitWith(ctx, stream, evs, also)
+}
+
+func (h scheduleHost) StartThread(ctx context.Context, a schedules.StartArgs) error {
+	_, err := h.s.Hub.Start(ctx, threads.StartArgs{
 		Project: a.Project, Title: a.Title, Goal: a.Goal, Needs: a.Needs,
-		Harness: a.Harness, Label: a.Label, ScheduleRun: a.ScheduleRun, Hidden: a.Hidden,
+		Harness: a.Harness, Label: a.Label, ScheduleRun: a.ScheduleRun, Hidden: a.Hidden, Store: a.Store,
 	})
+	return err
+}
+
+func (h scheduleHost) EndThread(ctx context.Context, thread, why string) error {
+	return h.s.Hub.End(ctx, thread, why)
 }
 
 // ConnectionsSaved notes the connections a schedule's runs get: those it names once a person saved it (D17), none
@@ -50,12 +60,6 @@ func (h scheduleHost) ConnectionsSaved(ctx context.Context, sc *pb.Schedule) {
 	}
 	for _, name := range sc.Secrets {
 		c.Allow(ctx, at, name)
-	}
-}
-
-func (h scheduleHost) CancelRun(ctx context.Context, machine, run, reason string) {
-	if d := h.s.online.Get(machine); d != nil {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: reason}}})
 	}
 }
 

@@ -18,7 +18,7 @@ it runs, a grant and a policy:
 
 ```mermaid
 flowchart TD
-  tick[The broker ticks every second] --> due["Claims due schedules (FOR UPDATE SKIP LOCKED)"]
+  tick["The computer that holds the project looks every second"] --> due["A time has come: its run is recorded, with the schedule's next time"]
   due --> ov{A run of it still going?}
   ov -- "overlap: skip" --> sk[skipped]
   ov -- "queue, replace, allow, or none running" --> kind{Action}
@@ -26,6 +26,8 @@ flowchart TD
   kind -- script --> sc["The script harness, in the sandbox or on the host"]
   th --> r1[succeeded or failed]
   sc --> r2["succeeded, failed, or timed_out (exit 124)"]
+  kind -- "no machine could begin it" --> again["failed, and its next attempt is queued"]
+  again --> kind
   missed["missed: a fire time the catch-up policy drops"]
 ```
 
@@ -36,7 +38,9 @@ flowchart TD
   ([single-writer](../../projects/finished/single-writer/README.md), D3). Allow and it is active (and its connections
   reach its runs, as you allowed them); Don’t Allow and it is paused. A decision counts only while the schedule still
   says what its card showed: a newer change has a card of its own, and the older one goes. Saving it in an app,
-  pausing or deleting it takes its card away too. An update keeps a paused schedule paused. Only you can delete one.
+  pausing or deleting it takes its card away too. An update keeps a paused schedule paused. What it runs then, or what
+  you did not allow, runs only once you resume the schedule, save it or run it yourself: the coordinator's
+  `schedule_run_now` is refused (`allowed`). Only you can delete one.
 - A schedule is a file in the project's repository, `.zeus/schedules/<name>.yaml`, following its row
   (`project/schedules/files.go`): a change made in an app or by the coordinator writes the file, and nothing is read
   back from git. A schedule file changed on the branch outside the app is held for you
@@ -47,8 +51,16 @@ flowchart TD
   `schedule_*` tools, since it has no file tools; a thread asks the coordinator to change a schedule.
 - The apps make and change one with `schedule.set`, run, pause, resume or delete it with `schedule.act`, and read its
   history with `schedule.runs` ([protocol](../infrastructure/protocol.md#requests)).
-- The broker ticks every second and claims due rows with `FOR UPDATE SKIP LOCKED`; runs due on the hour get up to a
-  minute of random delay (`-schedule-jitter`).
+- The computer that holds the project looks every second (`Service.Tick`). What is still to be done for a run stands in
+  the records alone, so a restart, a crash or an update at any moment neither forgets one nor begins it twice: a run is
+  recorded together with the schedule's next time, gets its thread together with its link to it, and leaves its next
+  attempt together with its end (`Service.GoOn`). Runs due on the hour wait up to a minute (`-schedule-jitter`), so that
+  they do not all begin at once.
+- A run is over once its thread is done, failed or between turns, also when you resolve the thread; one that is paused
+  or waits for a machine keeps its run open. Of a schedule the oldest open run has its turn and the others wait for it,
+  unless `overlap` is `allow`. With `replace` an older run fails as "replaced by a newer run", and what its thread is at
+  ends wherever its machine is. A run that has not begun is skipped when the coordinator has changed what it runs
+  meanwhile and you have not allowed that.
 - Unattended runs never wait on you: a step that would confirm with you (the short list in
   [approvals.md](approvals.md#approvals-and-policy)) is refused at once, with a line in the run's log and no card.
 - Run states: `queued`, `running`, `succeeded`, `failed`, `timed_out` (exit 124), `missed`, `skipped`. Script output

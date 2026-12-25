@@ -149,6 +149,8 @@ type StartArgs struct {
 	// Set when a schedule started it. Hidden threads (scripts) post no card and wake no coordinator.
 	ScheduleRun string
 	Hidden      bool
+	// Store, when set, stores the thread, as create does, together with what it is for.
+	Store func(thread string, create func(*store.Queries) error) error
 	// Who started it (coordinator | you; a schedule's run says so itself), and the person's chat messages it is for.
 	By   string
 	From []*pb.StartedFrom
@@ -169,13 +171,15 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	if a.Needs.Kind == "" {
 		a.Needs.Kind = "code"
 	}
-	if pr, err := s.q.GetProject(ctx, a.Project); err == nil {
-		if a.Needs.Repo == "" && len(pr.Repos) == 1 {
-			a.Needs.Repo = pr.Repos[0]
-		}
-		if !ownRepo(pr, a.Needs.Repo) {
-			return nil, bad("a thread works in its project's repository: %s is not %s's", a.Needs.Repo, pr.Name)
-		}
+	pr, err := s.q.GetProject(ctx, a.Project)
+	if err != nil {
+		return nil, err
+	}
+	if a.Needs.Repo == "" && len(pr.Repos) == 1 {
+		a.Needs.Repo = pr.Repos[0]
+	}
+	if !ownRepo(pr, a.Needs.Repo) {
+		return nil, bad("a thread works in its project's repository: %s is not %s's", a.Needs.Repo, pr.Name)
 	}
 	// No model given: the agent's model once placement picks the agent (see place).
 	model := a.Model
@@ -186,10 +190,19 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	id := ids.New("th")
 	free := s.alone(id)
 	defer free()
-	t, err := s.q.CreateThread(ctx, store.CreateThreadParams{
-		ID: id, ProjectID: a.Project, ParentID: pgval.PText(a.Parent), Title: a.Title, Goal: a.Goal, State: "working",
-		Needs: needs, Harness: a.Harness, Provider: "", Model: model, ScheduleLabel: a.Label,
-	})
+	var t store.Thread
+	create := func(q *store.Queries) (err error) {
+		t, err = q.CreateThread(ctx, store.CreateThreadParams{
+			ID: id, ProjectID: a.Project, ParentID: pgval.PText(a.Parent), Title: a.Title, Goal: a.Goal, State: "working",
+			Needs: needs, Harness: a.Harness, Provider: "", Model: model, ScheduleLabel: a.Label,
+		})
+		return err
+	}
+	if a.Store != nil {
+		err = a.Store(id, create)
+	} else {
+		err = create(s.q)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -198,9 +211,6 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: originID, Body: &pb.StreamEvent_ThreadOrigin{ThreadOrigin: &pb.ThreadOrigin{By: startedBy(a), From: a.From}}})
 	if !a.Hidden {
 		s.host.Emit(ctx, eventlog.ChatStream(a.Project), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
-	}
-	if a.ScheduleRun != "" {
-		_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: a.ScheduleRun, State: "running", ThreadID: pgval.PText(t.ID)})
 	}
 	s.place(ctx, t, nil)
 	t, _ = s.q.GetThread(ctx, t.ID)

@@ -176,6 +176,30 @@ func (s *Hub) done(ctx context.Context, id string) (t store.Thread, was bool, er
 	return t, false, nil
 }
 
+// End ends what a thread is at, wherever it stands, as if its turn was over: nothing of it goes on by itself. why is for
+// its computer.
+func (s *Hub) End(ctx context.Context, id, why string) error {
+	free := s.alone(id)
+	defer free()
+	t, err := s.q.GetThread(ctx, id)
+	if err != nil || t.State == "done" || t.State == "failed" {
+		return err
+	}
+	state := s.afterTurn(ctx, t, "exit")
+	t, err = s.closeRun(ctx, t, why, func(q *store.Queries) (store.Thread, error) {
+		if err := settle(ctx, q, t); err != nil {
+			return t, err
+		}
+		return rest(ctx, q, t.ID, state, "")
+	})
+	if err != nil {
+		return err
+	}
+	s.EmitState(ctx, t)
+	go s.ReplacePaused(context.WithoutCancel(ctx))
+	return nil
+}
+
 func rest(ctx context.Context, q *store.Queries, id, state, reason string) (store.Thread, error) {
 	return q.SetThreadState(ctx, store.SetThreadStateParams{ID: id, State: state, Reason: reason, InTurn: pgtype.Bool{Valid: true}})
 }

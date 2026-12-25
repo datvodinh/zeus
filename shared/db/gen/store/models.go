@@ -571,6 +571,7 @@ type ScheduleRun struct {
 	StartedAt  pgtype.Timestamptz
 	EndedAt    pgtype.Timestamptz
 	CreatedAt  pgtype.Timestamptz
+	Allowed    string
 }
 
 type Setting struct {
