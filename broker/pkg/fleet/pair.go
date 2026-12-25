@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/jackc/pgx/v5"
 
 	"example.com/app/broker/pkg/pairing"
 	"example.com/app/shared/common/ids"
@@ -220,7 +221,10 @@ func (s *Pairing) CertMachine(r *http.Request) (store.Machine, ed25519.PublicKey
 		return store.Machine{}, nil, http.StatusUnauthorized, "machine keys are Ed25519"
 	}
 	m, err := s.q.GetMachineByKey(r.Context(), pub)
-	if err != nil || m.ID != leaf.Subject.CommonName || m.Status != "approved" {
+	switch {
+	case err != nil && !errors.Is(err, pgx.ErrNoRows):
+		return store.Machine{}, nil, http.StatusServiceUnavailable, "the server's database does not answer"
+	case err != nil || m.ID != leaf.Subject.CommonName || m.Status != "approved":
 		return store.Machine{}, nil, http.StatusForbidden, "machine not approved"
 	}
 	return m, pub, 0, ""
