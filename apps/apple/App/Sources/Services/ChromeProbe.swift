@@ -3,8 +3,9 @@
     import SwiftUI
     import UIKit
 
-    /// E2E only: looks at the tab bar and the navigation bar on every frame and keeps when each one shows or hides, next
-    /// to the navigation changes, so the transition tests can measure how long the chrome is missing.
+    /// E2E only, on every frame: when the tab bar and the navigation bar show or hide, next to the navigation changes;
+    /// how long a feed that opens stands away from its end; and from where to where a feed goes, and how far on the way,
+    /// while the keyboard comes or goes.
     @MainActor @Observable
     final class ChromeProbe {
         static let shared = ChromeProbe()
@@ -16,6 +17,14 @@
         @ObservationIgnored private var last = ""
         @ObservationIgnored private var watchUntil = 0.0
         @ObservationIgnored private var look: [Int] = []
+        @ObservationIgnored private var up = false
+        @ObservationIgnored private var feedAt: CGFloat = 0
+        @ObservationIgnored private var ride: [CGFloat] = []
+        @ObservationIgnored private var rideUntil = 0.0
+        @ObservationIgnored private weak var feed: UIView?
+        @ObservationIgnored private var opened = 0.0
+        @ObservationIgnored private var late = 0
+        @ObservationIgnored private var off: CGFloat = 0
 
         func begin() {
             guard Self.on, link == nil else { return }
@@ -47,12 +56,17 @@
         fileprivate func tick() {
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             guard let w = scenes.compactMap(\.keyWindow).first else { return }
-            let tab = Self.views(UITabBar.self, in: w).contains { Self.shown($0, in: w) }
-            let nav = Self.views(UINavigationBar.self, in: w).contains { Self.shown($0, in: w) }
+            let views = Self.views(in: w)
+            let tab = views.contains { $0 is UITabBar && Self.shown($0, in: w) }
+            let nav = views.contains { $0 is UINavigationBar && Self.shown($0, in: w) }
             let s = "tab=\(tab ? 1 : 0) nav=\(nav ? 1 : 0)"
             if s != last {
                 last = s
                 append(s)
+            }
+            if let hook = views.first(where: { $0 is ScrollHook.Hook }) {
+                opens(hook)
+                rides(Self.top(hook, in: w))
             }
             guard CACurrentMediaTime() < watchUntil else { return }
             let now = TabBarLook.now()
@@ -62,11 +76,51 @@
             }
         }
 
-        private static func views<T: UIView>(_ type: T.Type, in v: UIView) -> [T] {
-            var out: [T] = []
+        private func opens(_ hook: UIView) {
+            let now = CACurrentMediaTime()
+            if hook !== feed {
+                feed = hook
+                opened = now
+                (late, off) = (0, 0)
+            }
+            guard opened > 0 else { return }
+            let left = Self.left(hook)
+            if left > 8 { (late, off) = (Int((now - opened) * 1000), max(off, left)) }
+            guard now > opened + 1 else { return }
+            opened = 0
+            append("opens \(late) \(Int(off))")
+        }
+
+        private func rides(_ now: CGFloat) {
+            if up != Keyboard.up {
+                up = Keyboard.up
+                ride = [feedAt]
+                rideUntil = CACurrentMediaTime() + 1.2
+            }
+            feedAt = now
+            guard rideUntil > 0 else { return }
+            ride.append(now)
+            guard CACurrentMediaTime() > rideUntil, let from = ride.first, let low = ride.min(), let high = ride.max() else { return }
+            rideUntil = 0
+            append("ride \(up ? "up" : "down") \(Int(from)) \(Int(now)) \(Int(low)) \(Int(high))")
+        }
+
+        private static func left(_ hook: UIView) -> CGFloat {
+            var v = hook.superview
+            while let x = v, !(x is UIScrollView) { v = x.superview }
+            guard let s = v as? UIScrollView else { return 0 }
+            return s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.maxY
+        }
+
+        private static func top(_ v: UIView, in w: UIWindow) -> CGFloat {
+            (v.layer.presentation() ?? v.layer).convert(CGPoint.zero, to: w.layer.presentation() ?? w.layer).y
+        }
+
+        private static func views(in v: UIView) -> [UIView] {
+            var out: [UIView] = []
             var stack = [v]
             while let x = stack.popLast() {
-                if let t = x as? T { out.append(t) } else { stack.append(contentsOf: x.subviews) }
+                if x is UITabBar || x is UINavigationBar || x is ScrollHook.Hook { out.append(x) } else { stack.append(contentsOf: x.subviews) }
             }
             return out
         }

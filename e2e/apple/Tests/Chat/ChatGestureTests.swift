@@ -59,6 +59,28 @@ final class ChatGestureTests: AppCase {
         XCTAssertTrue(el("chat-feed").exists, "the touch that closed the menu left the chat open")
     }
 
+    func testALongChatStandsAtItsEndAtOnceAndNeverJumpsOnTheWayUp() async throws {
+        try XCTSkipIf(wide)
+        executionTimeAllowance = 300
+        let billing = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await uneven(billing, "Billing web")
+        try await launch()
+        openChat("Billing web")
+        see(said("Billing web, note 24."), 30)
+        try await eventually("the app's probe noted how the chat opened", 10) { self.opened() != nil }
+        let opened = try XCTUnwrap(opened())
+        XCTAssertLessThanOrEqual(opened.late, 100, "for \(opened.late) ms the chat stood up to \(opened.off) points away from its end")
+        try await climbs(billing, "Billing web")
+    }
+
+    /// How long after it showed the feed still stood away from its end, and how far (the app's probe, DEBUG).
+    private func opened() -> (late: Int, off: Int)? {
+        let line = el("chrome-log").label.split(separator: ";").last { $0.contains(" opens ") }
+        let words = (line ?? "").split(separator: " ").compactMap { Int($0) }
+        return words.count == 3 ? (words[1], words[2]) : nil
+    }
+
     private func drag(_ from: CGFloat, _ to: CGFloat) {
         let o = app.coordinate(withNormalizedOffset: .zero)
         let h = app.frame.height

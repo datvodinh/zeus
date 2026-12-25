@@ -110,6 +110,19 @@ final class DeskTests: AppCase {
             XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
         }
 
+        func testALongChatNeverJumpsOnTheWayUp() async throws {
+            try XCTSkipUnless(wide)
+            executionTimeAllowance = 300
+            landscape()
+            let billing = try await broker.project("Billing web")
+            try await broker.coordinator(Scenarios.coordinator)
+            try await uneven(billing, "Billing web")
+            try await launch()
+            openChat("Billing web")
+            see(said("Billing web, note 24."))
+            try await climbs(billing, "Billing web")
+        }
+
         /// Waits until an element is gone or out of reach: a hidden sidebar column may stay in the tree off screen.
         private func hidden(_ e: XCUIElement, _ timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
             let p = NSPredicate(format: "exists == false OR hittable == false")
@@ -150,10 +163,7 @@ final class DeskTests: AppCase {
         for name in names {
             let p = try await broker.project(name)
             try await broker.coordinator(Scenarios.coordinator)
-            for i in 1...20 {
-                let more = Array(repeating: "The refund export needs the charge id, the credit note and the amount on one line.", count: i % 6)
-                try await broker.chat(p, (["\(name), note \(i)."] + more).joined(separator: "\n\n"))
-            }
+            try await uneven(p, name, 20)
         }
         try await launch()
         for turn in 1...6 {

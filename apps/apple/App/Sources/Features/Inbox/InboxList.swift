@@ -16,7 +16,7 @@ struct InboxList: View {
         List {
             ForEach(items) { item in
                 ZStack(alignment: .top) {
-                    if item.id == shown.id { open(item).transition(.opacity) } else { row(item).transition(.opacity) }
+                    if item.id == shown.id { open(item).transition(Self.goes(.easeOut(duration: 0.12))) } else { row(item).transition(Self.goes(nil)) }
                 }
                 .frame(maxWidth: .infinity, alignment: .top)
                 .clippedHigh()
@@ -32,6 +32,11 @@ struct InboxList: View {
         .animation(.settle, value: shown.id)
         .region("inbox-list")
         .bar(BarName(name: "Inbox", plain: true))
+    }
+
+    /// The list puts every row at its new place at once: the words of the row that opens would lie over the card that closes.
+    private static func goes(_ how: Animation?) -> AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.fade.delay(0.06)), removal: .opacity.animation(how))
     }
 
     private func open(_ item: InboxItem) -> some View {

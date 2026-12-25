@@ -24,11 +24,11 @@ class ShotCase: AppCase {
 
     /// A film of a walk, kept with the run as `P<board>.mov` or `D<board>.mov`: `films.py` records while the log is
     /// between ROLL and CUT. `slow` plays every movement ten times slower, to see what happens inside it.
-    func film(_ board: String, slow: Bool = false, _ walk: () -> Void) {
+    func film(_ board: String, slow: Bool = false, _ walk: @MainActor () async throws -> Void) async rethrows {
         if slow { say("SLOW:1") }
         say("ROLL:\(board)")
         rest(3)
-        walk()
+        try await walk()
         rest(1)
         say("CUT:\(board)")
         if slow { say("SLOW:0") }

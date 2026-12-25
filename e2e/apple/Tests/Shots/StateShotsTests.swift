@@ -14,7 +14,7 @@ final class StateShotsTests: ShotCase {
         shot("projectsEmpty", after: 2)
         home("Inbox")
         shot("inboxEmpty")
-        film("sleep") { rest(4) }
+        await film("sleep") { rest(4) }
         home("Agenda")
         shot("agendaEmpty")
         home("Machines")
@@ -31,7 +31,7 @@ final class StateShotsTests: ShotCase {
         if go("project-row", "Recipes") {
             comes("choose-repository")
             shot("closesCard", after: 2)
-            film("closesCard") {
+            await film("closesCard") {
                 go("choose-repository-close")
                 rest(2)
             }
@@ -120,7 +120,7 @@ final class FirstRunShotsTests: ShotCase {
         landscape()
         try await launch(signedIn: false, setup: true)
         comes("use-email", "", 30)
-        film("welcome") { rest(4) }
+        await film("welcome") { rest(4) }
         shot("welcome")
         go("use-email")
         words("email", "dana@example.com")

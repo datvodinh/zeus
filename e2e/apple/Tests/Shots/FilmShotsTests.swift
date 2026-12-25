@@ -40,7 +40,7 @@ final class FilmShotsTests: WorldCase {
 
     func test1TheChat() async throws {
         try await start()
-        film("chat") {
+        await film("chat") {
             writes("How many people signed up?", still: 1.5)
             app.swipeDown()
             app.swipeDown()
@@ -53,12 +53,12 @@ final class FilmShotsTests: WorldCase {
 
     func test2TheChatSlowly() async throws {
         try await start()
-        film("chatSlow", slow: true) { writes("And how many stayed?", still: 6) }
+        await film("chatSlow", slow: true) { writes("And how many stayed?", still: 6) }
     }
 
     func test3TheLongChatAndThePlus() async throws {
         try await start()
-        film("chatLong") {
+        await film("chatLong") {
             go("project-row", "Billing web")
             comes("chat-feed")
             rest(1.5)
@@ -95,7 +95,7 @@ final class FilmShotsTests: WorldCase {
         go("project-row", "Billing web")
         comes("chat-feed")
         rest(1)
-        film("project") {
+        await film("project") {
             go("open-threads")
             comes("overview")
             rest(1.5)
@@ -125,7 +125,7 @@ final class FilmShotsTests: WorldCase {
             rest(1.5)
             edgeBack()
         }
-        film("projectSlow", slow: true) {
+        await film("projectSlow", slow: true) {
             go("thread-card", "Prepare refunds")
             comes("thread-feed")
             rest(3)
@@ -144,7 +144,7 @@ final class FilmShotsTests: WorldCase {
 
     func test5TheTabs() async throws {
         try await start()
-        film("tabs") {
+        await film("tabs") {
             for tab in ["Inbox", "Agenda", "Machines", "Projects", "Machines"] {
                 home(tab)
                 rest(1)
@@ -182,6 +182,33 @@ final class FilmShotsTests: WorldCase {
     func test6TheMascot() async throws {
         calm = false
         try await launch()
-        film("mascot") { rest(8) }
+        await film("mascot") { rest(8) }
+    }
+
+    /// Right after it opens, and up to its first message: a stack has only guessed what it has not drawn yet.
+    func test7AChatOfManyScreens() async throws {
+        let mobile = try await broker.projectList().first { $0["name"] as? String == "Mobile app" }?["id"] as? String ?? ""
+        try await uneven(mobile, "Mobile app")
+        try await start()
+        try await film("chatFar") {
+            go("project-row", "Mobile app")
+            comes("chat-feed")
+            rest(1.5)
+            for _ in 0..<4 {
+                up()
+                rest(0.5)
+            }
+            try await broker.chat(mobile, "One more for Mobile app.")
+            rest(2)
+            for _ in 0..<5 { app.swipeDown(velocity: .fast) }
+            rest(1)
+            go("scroll-to-bottom")
+            rest(2)
+            go("composer")
+            rest(1.5)
+            keyboardAway()
+            rest(1.5)
+            edgeBack()
+        }
     }
 }

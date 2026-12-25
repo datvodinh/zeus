@@ -127,7 +127,7 @@ final class DeskShotsTests: WorldCase {
     /// A sheet is as high as what it holds, and lower only beside the keyboard.
     func test5Sheets() async throws {
         try await billing()
-        film("sheets") {
+        await film("sheets") {
             sheet("new-project", "newProject")
             go("side-schedules")
             sheet("new-schedule", "newSchedule")
@@ -151,7 +151,7 @@ final class DeskShotsTests: WorldCase {
     func test6TheDeskOnFilm() async throws {
         try await billing()
         rest(3)
-        film("places") {
+        await film("places") {
             for name in ["Docs site", "Billing web"] { visits("project-row", name) }
             for place in ["side-inbox", "side-schedules", "side-machines"] { visits(place) }
             visits("project-row", "Data reports")
@@ -159,7 +159,7 @@ final class DeskShotsTests: WorldCase {
             for page in ["files", "schedules", "threads"] { visits("overview-\(page)") }
             visits("open-threads")
         }
-        film("typing") {
+        await film("typing") {
             for _ in 0..<2 {
                 visits("composer")
                 skipKeyboardIntro()
@@ -178,7 +178,7 @@ final class DeskShotsTests: WorldCase {
         }
         go("project-row", "Billing web")
         thread("Prepare refunds")
-        film("threadSlow", slow: true) {
+        await film("threadSlow", slow: true) {
             go("composer")
             skipKeyboardIntro()
             rest(6)

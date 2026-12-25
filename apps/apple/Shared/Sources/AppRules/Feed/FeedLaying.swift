@@ -21,7 +21,7 @@ public enum FeedLaying {
     public static let settles = 12
     /// When, after it opens, a feed looks at where it stands once more even if nothing changed. A page that opens
     /// inside a moving transition can be placed before it has its real size, and then nothing tells it to move.
-    public static let looksMs = [120, 350, 700]
+    public static let looksMs = [30, 70, 120, 200, 350, 700]
 
     /// Whether the feed moves to its end now. Never once you have touched it, and never while it is showing a row
     /// that search found.
