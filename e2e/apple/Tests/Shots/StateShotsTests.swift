@@ -60,6 +60,7 @@ final class StateShotsTests: ShotCase {
         go("question-undo")
         home("Inbox")
         comes("approval-detail")
+        XCUIDevice.shared.press(.home)
         rest(3)
         app.terminate()
 

@@ -633,11 +633,12 @@ is `apps/apple/mac-install.sh`. The targets need iOS 26 and macOS 26, and bundle
 - **Transport:** `Shared/Sources/ClientKit/Client.swift` (with `Client*.swift` beside it for sign-ins, view models and
   live screens) owns one `URLSessionWebSocketTask` to `/v1/ws`. Frames are encoded and decoded with SwiftProtobuf
   types generated from `proto/` (`Shared/Sources/Wire/gen`, `mise run //apps/apple:gen`); every stream event is passed
-  to the Rust core as JSON, and screens read the core's views. On returning to the foreground the app reconnects and
-  resubscribes from the cursors.
+  to the Rust core as JSON, and screens read the core's views, which are built again off the main thread when their
+  stream changes. On returning to the foreground the app reconnects and resubscribes from the cursors.
 - **Cache first:** the core can write its folded streams out (`snapshot`) and read them back (`restore`), so the app
-  opens on the last screens from disk before the socket is up. Chat sends wait in an outbox while offline, and each
-  try carries the message's own id so the chat posts it once. See "Screen states" in `apps/apple/README.md`.
+  opens on the last screens from disk before the socket is up. It writes them at most every 15 seconds while things
+  change, and when it leaves. Chat sends wait in an outbox while offline, and each try carries the message's own id so
+  the chat posts it once. See "Screen states" in `apps/apple/README.md`.
 - **Sign-in:** the same endpoints as the web. Provider sign-in runs in `ASWebAuthenticationSession`, and the callback
   hands the app a one-time redeem code on its URL scheme. Passkeys run natively for the hosts listed at build time
   (`brokerHosts` in `Project.swift`, associated domains `webcredentials:` and `applinks:`); for any other broker the

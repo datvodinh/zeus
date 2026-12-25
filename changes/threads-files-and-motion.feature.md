@@ -16,8 +16,11 @@
 - Tabs, folds, sheets and lists move from one state to the next. Many of them cut.
 - The iPhone app draws at the full speed of the display, up to 120 frames a second, and Mochi no longer keeps the
   processor busy while it moves.
+- Pages no longer stand still for a moment while the app saves what it holds, or while an answer is written in a long
+  chat. The more projects and threads the app had open, the longer it took.
 - The + on the iPhone shows your latest photos and New Schedule again.
 - Steps of the same kind that follow each other are one line ("Ran 4 commands") that opens into them.
+- A thread that failed no longer says its last sentence twice.
 
 ### Web and desktop
 
@@ -31,3 +34,4 @@
 - A new message comes into place, the button to the newest one takes you there in one smooth move, and tabs, lists and
   folds move from one state to the next. Many of them jumped.
 - Steps of the same kind that follow each other are one line that opens into them.
+- A thread that failed no longer says its last sentence twice.
