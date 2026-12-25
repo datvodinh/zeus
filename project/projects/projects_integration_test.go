@@ -34,7 +34,7 @@ func newWorld(t *testing.T) *world {
 	pool := dbtest.Pool(t)
 	h := &fakeHost{online: map[string]bool{}, hostErr: map[string]error{}}
 	w := &world{t: t, h: h, pool: pool, q: store.New(pool), log: eventlog.New(pool)}
-	w.s = New(w.q, w.log, h, 0)
+	w.s = New(w.q, w.log, h)
 	return w
 }
 

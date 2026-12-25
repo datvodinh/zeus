@@ -85,10 +85,9 @@ func TestAskedOnANilVariantDoesNotPanic(t *testing.T) {
 		}
 	}
 	for _, req := range []*pb.Request{
-		{Params: &pb.Request_WakeDone{}},
 		{Params: &pb.Request_LoginReport{}},
 		{Params: &pb.Request_GitCredentialGet{}},
-		{Params: &pb.Request_RunEvents{}},
+		{Params: &pb.Request_RunLines{}},
 	} {
 		if _, id := madeBy(req); id != "" {
 			t.Errorf("madeBy(%v) named %q", req, id)
@@ -104,18 +103,14 @@ func TestMadeByNamesWhatAComputersRequestIsAbout(t *testing.T) {
 		kind, id string
 	}{
 		{"no params", &pb.Request{}, "", ""},
-		{"wake done", &pb.Request{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_1"}}}, "wake", "wk_1"},
-		{"coordinator tool", &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: "wk_2", Project: "p_1"}}}, "wake", "wk_2"},
-		{"coordinator events", &pb.Request{Params: &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: "wk_3"}}}, "wake", "wk_3"},
 		{"diff report", &pb.Request{Params: &pb.Request_DiffReport{DiffReport: &pb.DiffReport{Id: "df_1"}}}, "diff", "df_1"},
 		{"a node's answer", &pb.Request{Params: &pb.Request_CapabilityResult{CapabilityResult: &pb.CapabilityResult{Call: "cc_1"}}}, "capability", "cc_1"},
 		{"a run's sign-in is the control side's", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Run: "r_1"}}}, "", ""},
 		{"a sign-in with no run", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{}}}, "", ""},
-		{"a coordinator turn's sign-in", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Run: "wk_4"}}}, "wake", "wk_4"},
+		{"a coordinator's sign-in", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Run: "wk_4"}}}, "wake", "wk_4"},
 		{"a clone's credential", &pb.Request{Params: &pb.Request_GitCredentialGet{GitCredentialGet: &pb.GitCredentialGet{Project: "p_2", Run: "r_2"}}}, "project", "p_2"},
 		{"a run's credential", &pb.Request{Params: &pb.Request_GitCredentialGet{GitCredentialGet: &pb.GitCredentialGet{Run: "r_2"}}}, "run", "r_2"},
-		{"a run field", &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r_3"}}}, "run", "r_3"},
-		{"a run field that is a wake", &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: "wk_5"}}}, "wake", "wk_5"},
+		{"a run field", &pb.Request{Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: "r_3"}}}, "run", "r_3"},
 		{"an empty run field", &pb.Request{Params: &pb.Request_RunFinish{RunFinish: &pb.RunFinish{}}}, "run", ""},
 		{"a request with no run", &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: []string{"r_1"}}}}, "", ""},
 		{"a relay answer", &pb.Request{Params: &pb.Request_RelayReply{RelayReply: &pb.RelayReply{Id: "rl_1"}}}, "", ""},

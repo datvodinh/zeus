@@ -180,7 +180,12 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 			work(b)
 			b.hear(runs("t:1", "in_progress", `{"command":"make"}`, ""), runs("t:2", "in_progress", `{"command":"ls"}`, ""), runs("t:2", "completed", "", "a file"))
 			dies(b)
-		}, []string{`Nobody knows how this step ended, so look before you do it again: Bash {"command":"make"}`}, []string{`do it again: Bash {"command":"ls"}`}},
+		}, []string{`This step was cut off, and nothing of it runs any more. Look what it has done before you do it again: Bash {"command":"make"}`}, []string{`do it again: Bash {"command":"ls"}`}},
+		{"steps of a computer that went away", func(b *bench) {
+			work(b)
+			b.hear(runs("t:1", "in_progress", `{"command":"make"}`, ""))
+			b.stay("B", "claude-code")
+		}, []string{`Nobody knows how this step ended, so look before you do it again: Bash {"command":"make"}`}, nil},
 		{"a step as it was written", func(b *bench) {
 			work(b)
 			b.hear(runs("t:1", "completed", `{"command":"ls > a.txt && echo \\u003c"}`, ""))
@@ -363,7 +368,7 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 		b.stay("A", "codex")
 		b.say(person("p1", "Paint it."))
 		text := b.given()
-		for _, part := range []string{"All of it is in the file /kept/talk.md.", "## The goal\nBuild the shed.", "The floor is done.", "The roof is next.", "Paint it."} {
+		for _, part := range []string{"All of it is in the file /kept/talk.md.", "This is new. Most of the journal is left out above, so search /kept/talk.md with a command (grep)", "## The goal\nBuild the shed.", "The floor is done.", "The roof is next.", "Paint it."} {
 			if !strings.Contains(text, part) {
 				t.Errorf("it does not say %q", part)
 			}

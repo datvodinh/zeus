@@ -72,10 +72,7 @@ func TestLastLinesAndLimitWriterKeepOnlyWhatFits(t *testing.T) {
 func TestStartRunsTurnsAgainstTheAppServerAndEndsWhenItExits(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "signed-in")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec, "hello")
 	defer p.Kill()
 	if it := next(t, p); it.Session != "thread-new" {
 		t.Fatalf("first item = %v, want the thread id", it)
@@ -109,29 +106,6 @@ func TestStartRunsTurnsAgainstTheAppServerAndEndsWhenItExits(t *testing.T) {
 	}
 }
 
-func TestASessionWithoutAPromptWaitsForItsFirstMessage(t *testing.T) {
-	t.Parallel()
-	spec, _ := fakeSpec(t, "signed-in")
-	spec.Prompt = ""
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer p.Kill()
-	if it := next(t, p); it.Session != "thread-new" {
-		t.Fatalf("first item = %v, want the thread id", it)
-	}
-	if err := p.Send(context.Background(), "hello"); err != nil {
-		t.Fatal(err)
-	}
-	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "running" || ev.GetTurn() != "1" {
-		t.Fatalf("want running in turn 1, got %v", ev)
-	}
-	if text, _ := turnText(t, p); text != "echo: hello" {
-		t.Fatalf("the first turn said %q", text)
-	}
-}
-
 func TestStartResumesAKnownThreadAndStartsANewOneOtherwise(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -146,10 +120,7 @@ func TestStartResumesAKnownThreadAndStartsANewOneOtherwise(t *testing.T) {
 			t.Parallel()
 			spec, dir := fakeSpec(t, "signed-in")
 			spec.Resume = c.resume
-			p, err := Adapter{}.Start(context.Background(), spec)
-			if err != nil {
-				t.Fatal(err)
-			}
+			p := begin(t, spec, "hello")
 			defer p.Kill()
 			if it := next(t, p); it.Session != c.session {
 				t.Fatalf("session = %q, want %q", it.Session, c.session)
@@ -194,10 +165,7 @@ func TestStartRefusesWhenCodexIsSignedOutOrCannotSay(t *testing.T) {
 	t.Run("no sign-in needed", func(t *testing.T) {
 		t.Parallel()
 		spec, _ := fakeSpec(t, "no-auth-needed")
-		p, err := Adapter{}.Start(context.Background(), spec)
-		if err != nil {
-			t.Fatal(err)
-		}
+		p := begin(t, spec, "hello")
 		p.Kill()
 	})
 }
@@ -212,7 +180,7 @@ func TestStartReportsWhatTheServerPrintedWhenItExitsDuringTheHandshake(t *testin
 
 func TestStartRefusesABinaryThatIsNotThere(t *testing.T) {
 	t.Parallel()
-	_, err := Adapter{}.Start(context.Background(), harness.Spec{Binary: filepath.Join(t.TempDir(), "no-such-codex"), Prompt: "x"})
+	_, err := Adapter{}.Start(context.Background(), harness.Spec{Binary: filepath.Join(t.TempDir(), "no-such-codex")})
 	if err == nil || !strings.Contains(err.Error(), "start ") || !strings.Contains(err.Error(), "no-such-codex") {
 		t.Fatalf("err = %v", err)
 	}
@@ -234,11 +202,7 @@ func TestStartRefusesAKeyTheServerRejects(t *testing.T) {
 func TestAMessageOfSeveralMegabytesArrivesWhole(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "signed-in")
-	spec.Prompt = "big"
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec, "big")
 	defer p.Kill()
 	if text, reason := turnText(t, p); len(text) != len("echo: ")+2<<20 || reason != "completed" {
 		t.Fatalf("the message is %d bytes, reason %q", len(text), reason)

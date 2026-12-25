@@ -52,8 +52,6 @@ type Hub struct {
 	stateMu  sync.Mutex       // one thread record goes out at a time
 	placeMu  sync.Mutex       // one re-placement pass at a time
 	threads  sync.Map         // thread id -> *sync.Mutex (alone)
-	turns    sync.Map         // run id -> *turnState
-	batches  sync.Map         // run id -> *sync.Mutex: one batch of a run's events is stored at a time
 }
 
 // Parts are the broker's parts the hub works with.
@@ -115,19 +113,6 @@ func (s *Hub) ReleaseWhenStopped(run string) {
 	s.mu.Lock()
 	s.release[run] = true
 	s.mu.Unlock()
-}
-
-// turnState knows whether a run is mid-turn and how many of your messages are queued behind the current turn,
-// so a turn that ends with more queued does not report the thread done.
-type turnState struct {
-	mu     sync.Mutex
-	inTurn bool
-	queued int
-}
-
-func (s *Hub) turnOf(run string) *turnState {
-	v, _ := s.turns.LoadOrStore(run, &turnState{inTurn: true})
-	return v.(*turnState)
 }
 
 var jsonOut = protojson.MarshalOptions{}
@@ -217,7 +202,7 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	if a.ScheduleRun != "" {
 		_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: a.ScheduleRun, State: "running", ThreadID: pgval.PText(t.ID)})
 	}
-	s.place(ctx, t, nil, "")
+	s.place(ctx, t, nil)
 	t, _ = s.q.GetThread(ctx, t.ID)
 	return PB(t), nil
 }

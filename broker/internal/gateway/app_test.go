@@ -155,8 +155,8 @@ func TestServeAnswersRequestsAndTellsWhenTheViewerLeaves(t *testing.T) {
 	if err != nil || len(res.GetMachines().GetMachines()) != 2 {
 		t.Fatalf("machine.list = (%v, %v)", res, err)
 	}
-	_, err = c.call(t, &pb.Request{Method: "run.events", Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{}}})
-	if we := wantCode(t, err, "forbidden"); we.Message != "run.events is not an app method" {
+	_, err = c.call(t, &pb.Request{Method: "run.lines", Params: &pb.Request_RunLines{RunLines: &pb.RunLines{}}})
+	if we := wantCode(t, err, "forbidden"); we.Message != "run.lines is not an app method" {
 		t.Errorf("message = %q", we.Message)
 	}
 	c.conn.Close("bye")

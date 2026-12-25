@@ -55,43 +55,6 @@ func (s *vault) all() []put {
 	return slices.Clone(s.puts)
 }
 
-func TestNoCheckpointIsUploaded(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name    string
-		harness string
-		cwd     func(t *testing.T) string
-	}{
-		{"for a script", "script", func(t *testing.T) string { return t.TempDir() }},
-		{"for a run with no folder", "codex", func(*testing.T) string { return "" }},
-		{"for a folder that is gone", "codex", func(t *testing.T) string { return filepath.Join(t.TempDir(), "gone") }},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			s := &vault{}
-			p := newPlaces(t, &linktest.Broker{HTTP: s}, Config{}).Open(assigned("r1", c.harness), Stream{})
-			p.cwd = c.cwd(t)
-			p.SaveCheckpoint(t.Context())
-			if n := len(s.all()); n != 0 {
-				t.Fatalf("%d uploads", n)
-			}
-		})
-	}
-}
-
-func TestACheckpointTheBrokerRefusesIsNotSentAgain(t *testing.T) {
-	t.Parallel()
-	s := &vault{status: http.StatusRequestEntityTooLarge}
-	p := newPlaces(t, &linktest.Broker{HTTP: s}, Config{}).Open(assigned("r1", "codex"), Stream{})
-	p.cwd = t.TempDir()
-	write(t, filepath.Join(p.cwd, "notes.txt"), "what was done")
-	p.SaveCheckpoint(t.Context())
-	if n := len(s.all()); n != 1 {
-		t.Fatalf("%d uploads, want one", n)
-	}
-}
-
 // An archive can be large, so it is not sent again and again to a project side that is away. Once that is back it is.
 func TestAnArchiveWaitsForAProjectSideThatIsAway(t *testing.T) {
 	t.Parallel()

@@ -4,7 +4,6 @@ package threads_test
 
 import (
 	"errors"
-	"fmt"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -46,11 +45,14 @@ func TestStartWithNoComputerPausesTheThreadWithAReasonAndAFix(t *testing.T) {
 			}
 			w.connect("m1")
 		}},
+		{"the only computer has an older version", func(w *world) {
+			w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}})
+			w.connect("m1")
+		}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			w := newWorld(t)
-			w.project()
+			w := projectWorld(t)
 			c.setup(w)
 			th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G"})
 			if err != nil {
@@ -76,8 +78,8 @@ func TestPlaceNeverGivesAThreadASecondActiveRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	row := w.thread(th.Id)
-	w.side.Hub.Place(w.ctx, row, nil, "again")
-	w.side.Hub.Place(w.ctx, row, []string{"m1"}, "elsewhere")
+	w.side.Hub.Place(w.ctx, row, nil)
+	w.side.Hub.Place(w.ctx, row, []string{"m1"})
 	if rs := w.runs(th.Id); len(rs) != 1 {
 		t.Fatalf("the thread has %d runs, want 1", len(rs))
 	}
@@ -135,7 +137,7 @@ func TestAssignmentToAComputerThatDropsItStaysQueued(t *testing.T) {
 func TestAThreadRunsWheneverItsComputerComes(t *testing.T) {
 	w := newWorld(t)
 	w.project()
-	w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}})
+	w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}, AllAgents: true})
 	hook := w.inBetween(side.Config{})
 	for n, more := 1, true; more; n++ {
 		var d *computers.Machine
@@ -162,52 +164,67 @@ func TestAThreadThatNobodyWorksOnIsPlaced(t *testing.T) {
 		run    string // the state of its last run, if it had one
 		item   string // what waits for its agent
 		call   string // of its last run: its answer, and whether the agent has heard it
-		placed [2]bool
+		placed bool
 	}{
-		"in a turn":               {"working", true, over, "", "", [2]bool{true, true}},
-		"in a turn, it asked you": {"needs_you", true, over, "", "", [2]bool{true, true}},
-		"in a turn, and it runs":  {"working", true, "running", "", "", [2]bool{}},
-		"it never ran":            {"working", false, "", "", "", [2]bool{true, true}},
-		"between two turns":       {"working", false, over, "", "", [2]bool{}},
-		"a message waits":         {"working", false, over, blue, "", [2]bool{true, true}},
-		"a stop waits":            {"working", false, over, `{"id":"i","do":"stop"}`, "", [2]bool{}},
-		"an answer waits":         {"needs_you", false, over, "", waits, [2]bool{false, true}},
-		"it heard the answer":     {"needs_you", false, over, "", heard, [2]bool{}},
-		"it asked you":            {"needs_you", false, over, "", open, [2]bool{}},
-		"it is from elsewhere":    {"review_ready", false, "", "", "", [2]bool{}},
-		"paused":                  {"paused", false, over, blue, "", [2]bool{}},
-		"resolved":                {"done", false, over, blue, waits, [2]bool{}},
-		"failed":                  {"failed", false, over, "", waits, [2]bool{}},
+		"in a turn":               {"working", true, over, "", "", true},
+		"in a turn, it asked you": {"needs_you", true, over, "", "", true},
+		"in a turn, and it runs":  {"working", true, "running", "", "", false},
+		"it never ran":            {"working", true, "", "", "", true},
+		"opened before it ran":    {"working", false, "", "", "", false},
+		"between two turns":       {"working", false, over, "", "", false},
+		"a message waits":         {"working", false, over, blue, "", true},
+		"a stop waits":            {"working", false, over, `{"id":"i","do":"stop"}`, "", false},
+		"an answer waits":         {"needs_you", false, over, "", waits, true},
+		"it heard the answer":     {"needs_you", false, over, "", heard, false},
+		"it asked you":            {"needs_you", false, over, "", open, false},
+		"it is from elsewhere":    {"review_ready", false, "", "", "", false},
+		"paused":                  {"paused", false, over, blue, "", false},
+		"resolved":                {"done", false, over, blue, waits, false},
+		"failed":                  {"failed", false, over, "", waits, false},
 	} {
-		w := durableWorld(t)
-		w.durably("m1")
+		w := projectWorld(t)
+		w.pc("m1")
 		exec := func(sql string, args ...any) {
 			t.Helper()
 			if _, err := w.pool.Exec(w.ctx, sql, args...); err != nil {
 				t.Fatal(err)
 			}
 		}
-		for core, placed := range c.placed {
-			w.core(core)
-			id := fmt.Sprintf("th%d", core)
-			exec(`INSERT INTO threads (id, project_id, title, goal, state, in_turn, harness) VALUES ($1, 'p1', 'Pages', 'Make a page', $2, $3, 'claude-code')`, id, c.state, c.inTurn)
-			if c.run != "" {
-				exec(`INSERT INTO runs (id, thread_id, machine_id, state, harness, model, core) VALUES ('of ' || $1, $1, 'm1', $2, 'claude-code', '', $3)`, id, c.run, core)
-			}
-			exec(`INSERT INTO agent_journals (agent, project_id) VALUES ($1, 'p1')`, id)
-			if c.item != "" {
-				exec(`INSERT INTO agent_mail (agent, n, id, item) VALUES ($1, 1, 'i', $2)`, id, []byte(c.item))
-			}
-			if c.call != "" {
-				exec(`INSERT INTO agent_calls (agent, id, line, answer, got) VALUES ($1, 'c1', 1, `+c.call+`)`, id)
-			}
-			was := len(w.runs(id))
-			w.side.Hub.PlaceStrays(w.ctx)
-			if now := len(w.runs(id)); now > was != placed {
-				t.Errorf("%s, core %d: it had %d runs and has %d", name, core, was, now)
-			}
+		exec(`INSERT INTO threads (id, project_id, title, goal, state, in_turn, harness) VALUES ('th', 'p1', 'Pages', 'Make a page', $1, $2, 'claude-code')`, c.state, c.inTurn)
+		if c.run != "" {
+			exec(`INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ('r', 'th', 'm1', $1, 'claude-code', '')`, c.run)
+		}
+		exec(`INSERT INTO agent_journals (agent, project_id) VALUES ('th', 'p1')`)
+		if c.item != "" {
+			exec(`INSERT INTO agent_mail (agent, n, id, item) VALUES ('th', 1, 'i', $1)`, []byte(c.item))
+		}
+		if c.call != "" {
+			exec(`INSERT INTO agent_calls (agent, id, line, answer, got) VALUES ('th', 'c1', 1, ` + c.call + `)`)
+		}
+		was := len(w.runs("th"))
+		w.side.Hub.PlaceStrays(w.ctx)
+		if now := len(w.runs("th")); now > was != c.placed {
+			t.Errorf("%s: it had %d runs and has %d", name, was, now)
 		}
 	}
+}
+
+// A daemon of before agents had journals runs none, and its thread starts once that has updated itself.
+func TestAThreadWaitsForAnOlderDaemonToUpdateItself(t *testing.T) {
+	w := projectWorld(t)
+	w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}})
+	d, _ := w.connect("m1")
+	th := w.start("Make a page")
+	if row := w.thread(th); row.State != "paused" || row.Reason != "Every machine that fits has an older version of the app" || row.Fix != "It starts when one has updated itself" {
+		t.Errorf("the thread is %s (%s: %s)", row.State, row.Reason, row.Fix)
+	}
+	w.online.Remove(d)
+	if _, err := w.pool.Exec(w.ctx, `UPDATE machines SET facts = facts || '{"allAgents":true}'`); err != nil {
+		t.Fatal(err)
+	}
+	d, l := w.connect("m1")
+	w.side.MachineOnline(w.ctx, d)
+	same(t, "it has updated itself", l.told(t), "goal: Make a page")
 }
 
 // Bug: the project's side was stopped right after a thread had changed, and its page or its card showed the old state from
@@ -259,12 +276,11 @@ func TestAThreadThatIsDoneAsksNothing(t *testing.T) {
 	}
 }
 
-// A computer that may have a thread no more is told so at once, and on the durable core the next one begins with all that
-// the agent did there.
+// A computer that may have a thread no more is told so at once, and the next one begins with all that the agent did there.
 func TestWhoMayHaveAThreadNoMoreBringsItsWork(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
-	next := w.durably("m2")
+	next := w.pc("m2")
 	if _, err := w.pool.Exec(w.ctx, `UPDATE projects SET machines = '{}', coordinator_machine = 'm2'`); err != nil {
 		t.Fatal(err)
 	}

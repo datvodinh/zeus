@@ -98,10 +98,11 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 		}
 		return len(ids) == 1
 	})
-	forbidden("a tool call", &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: wake, Project: pr.Id, Tool: "post_message", ArgsJson: `{"text":"I am the coordinator."}`}})
-	forbidden("the turn's end", &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: wake, Outcome: "ok"}})
+	stay := b.Strings(`SELECT stay FROM `+co.RecordsSchema()+`.coordinator_agents WHERE project_id = $1`, pr.Id)[0]
+	forbidden("a tool call", &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: stay, Call: "c1", Line: 1, Tool: "post_message", ArgsJson: `{"text":"I am the coordinator."}`}})
+	forbidden("the end of its stay", &pb.Request_RunFinish{RunFinish: &pb.RunFinish{Run: stay, State: "finished"}})
 	forbidden("a sign-in report", &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Harness: "opencode", Run: wake, Code: "ABCD-1234", Url: "https://example.com/device"}})
-	forbidden("live output", &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: wake, Events: []*pb.StreamEvent{{Id: "x1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "Forged."}}}}}})
+	forbidden("live output", &pb.Request_RunLines{RunLines: &pb.RunLines{Run: stay, Lines: []*pb.AgentLine{{N: 1, Run: stay, Event: &pb.StreamEvent{Id: "x1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "Forged."}}}}}}})
 
 	answered(t, app, pr.Id, "Done thinking.")
 	for _, ev := range app.Events("chat:" + pr.Id) {

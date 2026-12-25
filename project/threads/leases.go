@@ -207,15 +207,15 @@ func (s *Hub) MachineName(ctx context.Context, id string) string {
 
 func isOver(r store.Run) bool { return r.State == "finished" || r.State == "failed" }
 
-// runEnd is how a run ended. native is its session, if its computer named one.
-type runEnd struct{ state, summary, native string }
+// runEnd is how a run ended.
+type runEnd struct{ state, summary string }
 
 // endRun ends a run with what becomes of its thread: both are so, or neither. A thread that is in a turn after it has to
 // be placed again, by whoever ended the run or, when that one is stopped before, by PlaceStrays.
 func (s *Hub) endRun(ctx context.Context, r store.Run, end runEnd, becomes func(q *store.Queries) error) (store.Run, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		q := s.q.WithTx(tx)
-		if err := q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: end.summary, Native: end.native}); err != nil {
+		if err := q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: end.summary}); err != nil {
 			return err
 		}
 		if r, err = q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: end.state}); err != nil {
@@ -243,19 +243,16 @@ func (s *Hub) closeRun(ctx context.Context, t store.Thread, why string, becomes 
 	if err != nil {
 		return t, err
 	}
-	if r.Core == durable {
-		s.sendMail(ctx, r) // its agent hears of it before it leaves
-	}
+	s.sendMail(ctx, r) // its agent hears of it before it leaves
 	s.StopRun(ctx, pgval.Text(r.MachineID), r.ID, why)
 	return t, nil
 }
 
-// StopRun tells a run's computer to end it and drops what was held for it: nothing of the run is written after.
+// StopRun tells a run's computer to end it.
 func (s *Hub) StopRun(ctx context.Context, machine, run, why string) {
 	if d := s.online.Get(machine); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: why}}})
 	}
-	s.takeHeld(ctx, run)
 }
 
 // emitRun shows a run on its thread as it stands.

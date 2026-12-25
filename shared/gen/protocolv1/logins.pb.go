@@ -893,7 +893,7 @@ type LoginReport struct {
 	// done ends the sign-in: ok when it worked.
 	Done bool `protobuf:"varint,5,opt,name=done,proto3" json:"done,omitempty"`
 	Ok   bool `protobuf:"varint,6,opt,name=ok,proto3" json:"ok,omitempty"`
-	// run is the run waiting on it, if any.
+	// The run waiting on it, if any; for a coordinator the wake.
 	Run string `protobuf:"bytes,7,opt,name=run,proto3" json:"run,omitempty"`
 	// Why it failed, in the CLI's words.
 	Error         string `protobuf:"bytes,12,opt,name=error,proto3" json:"error,omitempty"`

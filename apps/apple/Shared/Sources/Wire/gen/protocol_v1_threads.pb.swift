@@ -57,7 +57,7 @@ public nonisolated struct Protocol_V1_ThreadSend: Sendable {
 
 /// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
 /// default, from the thread's next run. With harness it also moves the thread to that agent (claude-code | codex |
-/// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
+/// opencode | grok-build | gemini-cli): its session on the old agent ends, and the new one is told what was said and done.
 public nonisolated struct Protocol_V1_ThreadSetModel: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

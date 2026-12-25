@@ -169,28 +169,14 @@ sequenceDiagram
 
 A turn that its machine leaves out of two heartbeats in a row is lost there, and the project side gives the
 coordinator to that machine again (`Tend`). What becomes of a wake when its turn ends is decided in one place (`judge` in
-`project/chat/wakes.go`) and stored with it: done, once more after an error, the next host at a limit or without a
+`project/chat/verdict.go`) and stored with it: done, once more after an error, the next host at a limit or without a
 sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)).
 
 A thread's end and the wake that tells of it are stored at once (`Hub.endTurn`), so the coordinator hears of each one
 whatever is stopped right then.
 
-### On an older daemon
-
-A machine whose daemon does not keep the journals of all its agents (`Machine.all_agents`,
-[protocol.md](../infrastructure/protocol.md#journals)) runs each wake as a process of its own, which ends with that daemon:
-
-- **The messages.** `Wake {id, attempt, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}` goes out,
-  `coord.events` and `coord.tool` come in, and `WakeDone {attempt, outcome ok | limit | error | no_login | timed_out,
-  host_session, usage}` ends it. The daemon numbers a turn's events and calls and sends again what had no answer when its
-  connection ended, and the project side keeps each once (`keep` and `once` in `project/chat/wakes.go`).
-- **Only the latest hand-out counts.** `Wake.attempt` says how often the wake was given out, and all that a turn sends
-  carries it. What an earlier hand-out still sends is refused.
-- **A turn that is gone is given out again.** Each heartbeat lists the turns its machine runs (`Heartbeat.wakes`). A turn
-  left out of two in a row is lost there (`Reconcile`), and so is a wake that is running in the records and for nobody (`sweep`, every 30
-  seconds).
-- **Its host** begins a turn in the saved session, or with the context pack; another host begins fresh. How the project
-  stands comes with that pack and from the tools, not with each of your messages.
+A machine with a version before 1.30 counts as away for a coordinator until it has updated itself
+([placement.md](../infrastructure/placement.md#what-is-from-before-the-journals)).
 
 ### Answer or delegate
 

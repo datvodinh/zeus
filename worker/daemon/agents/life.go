@@ -47,8 +47,8 @@ type life struct {
 	news chan struct{}
 }
 
-// coordinatorRoom is agent.Room for a coordinator.
-const coordinatorRoom = 40_000
+// coordinatorRoom is agent.Room for a coordinator: 40,000 tokens of four characters each.
+const coordinatorRoom = 160_000
 
 // ended is why a program is over when nobody here ended it and it did not end itself.
 const ended = "it was ended from outside"

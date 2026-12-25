@@ -85,6 +85,21 @@ func TestATalkSaysWhatTheThreadShows(t *testing.T) {
 		}
 	}
 
+	peer := said("pm", &pb.StreamEvent{Body: &pb.StreamEvent_PeerMessage{PeerMessage: &pb.PeerMessage{Text: "Mine is green."}}})
+	step := func(status string) *pb.StreamEvent { return runs("t", &pb.ToolCall{Status: status}) }
+	for want, evs := range map[string][]*pb.StreamEvent{
+		"": {user("u1", &pb.UserMessage{Text: "In blue"}), agentSays("It is blue.", false), turnOver("t1", "interrupted")},
+		"\n[the person] In red\n[another thread] Mine is green.": {
+			user("u1", &pb.UserMessage{Text: "In blue"}), step("in_progress"), user("u2", &pb.UserMessage{Text: "In green"}),
+			user("u3", &pb.UserMessage{Text: "And soon"}), step("completed"), user("u2", &pb.UserMessage{Text: "In red"}),
+			user("u3", &pb.UserMessage{Marks: &pb.MessageMarks{Deleted: true}}), peer, turnOver("t1", "interrupted"),
+		},
+	} {
+		if got := goesOn(evs); got != goOn+want {
+			t.Errorf("it goes on with %q, want %q", got, goOn+want)
+		}
+	}
+
 	t.Run("too much", func(t *testing.T) {
 		evs := []*pb.StreamEvent{user("u", &pb.UserMessage{Text: "The first word"})}
 		for k := range 200 {

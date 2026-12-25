@@ -51,6 +51,7 @@ type talk struct {
 	boot      string
 	restarted bool
 	goal      string
+	where     string // the rest of a talk that is too long to be told
 }
 
 func read(log []Line) *talk {
@@ -164,6 +165,8 @@ func (t *talk) close(l *Line) {
 		case st.over:
 		case st.ours:
 			t.put(l, "the app", "This step did not happen: "+what)
+		case l.Kind == KindGone:
+			t.put(l, "the app", "This step was cut off, and nothing of it runs any more. Look what it has done before you do it again: "+what)
 		default:
 			t.put(l, "the app", "Nobody knows how this step ended, so look before you do it again: "+what)
 		}

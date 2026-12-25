@@ -16,7 +16,7 @@ import (
 func TestTheCoordinatorSeesItsMachinesAndWhetherAgentsAreAlive(t *testing.T) {
 	ctx := context.Background()
 	w := offices(t)
-	durably(t, w, "p1")
+	hosted(t, w, "p1")
 	w.Machine(t, "m3", "theirs", "claude-code")
 	w.Machine(t, "m4", "old laptop", "claude-code")
 	set(t, w, `UPDATE projects SET machines = '{m1,m2,m4}'`)
@@ -30,6 +30,7 @@ func TestTheCoordinatorSeesItsMachinesAndWhetherAgentsAreAlive(t *testing.T) {
 		t.Helper()
 		set(t, w, `UPDATE runs SET machine_id = $2, state = $3 WHERE thread_id = $1`, th.Id, machine, run)
 		set(t, w, `UPDATE threads SET state = $2, in_turn = $3, latest = $4 WHERE id = $1`, th.Id, state, turn, latest)
+		set(t, w, `DELETE FROM agent_mail WHERE agent = $1`, th.Id)
 	}
 	at(done, "m2", "finished", "done", false, "Merged")
 	at(idle, "m2", "running", "working", false, "Ready")

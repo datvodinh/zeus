@@ -991,6 +991,7 @@ func (x *Request) GetRunAccept() *RunAccept {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Request) GetRunEvents() *RunEvents {
 	if x != nil {
 		if x, ok := x.Params.(*Request_RunEvents); ok {
@@ -1117,6 +1118,7 @@ func (x *Request) GetEditorReport() *EditorReport {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Request) GetWakeDone() *WakeDone {
 	if x != nil {
 		if x, ok := x.Params.(*Request_WakeDone); ok {
@@ -1126,6 +1128,7 @@ func (x *Request) GetWakeDone() *WakeDone {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Request) GetCoordTool() *CoordToolCall {
 	if x != nil {
 		if x, ok := x.Params.(*Request_CoordTool); ok {
@@ -1135,6 +1138,7 @@ func (x *Request) GetCoordTool() *CoordToolCall {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Request) GetCoordEvents() *CoordEvents {
 	if x != nil {
 		if x, ok := x.Params.(*Request_CoordEvents); ok {
@@ -1698,6 +1702,7 @@ type Request_RunAccept struct {
 }
 
 type Request_RunEvents struct {
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	RunEvents *RunEvents `protobuf:"bytes,55,opt,name=run_events,json=runEvents,proto3,oneof"`
 }
 
@@ -1754,15 +1759,19 @@ type Request_EditorReport struct {
 }
 
 type Request_WakeDone struct {
-	// coordinator
+	// coordinator, before v1.99
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	WakeDone *WakeDone `protobuf:"bytes,81,opt,name=wake_done,json=wakeDone,proto3,oneof"`
 }
 
 type Request_CoordTool struct {
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	CoordTool *CoordToolCall `protobuf:"bytes,82,opt,name=coord_tool,json=coordTool,proto3,oneof"`
 }
 
 type Request_CoordEvents struct {
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	CoordEvents *CoordEvents `protobuf:"bytes,83,opt,name=coord_events,json=coordEvents,proto3,oneof"`
 }
 
@@ -2471,6 +2480,7 @@ func (x *Response) GetHello() *HelloResult {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Response) GetRunEventsAck() *RunEventsAck {
 	if x != nil {
 		if x, ok := x.Result.(*Response_RunEventsAck); ok {
@@ -2615,6 +2625,7 @@ func (x *Response) GetModels() *Models {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Response) GetCoordToolResult() *CoordToolResult {
 	if x != nil {
 		if x, ok := x.Result.(*Response_CoordToolResult); ok {
@@ -2878,6 +2889,7 @@ type Response_Hello struct {
 }
 
 type Response_RunEventsAck struct {
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	RunEventsAck *RunEventsAck `protobuf:"bytes,32,opt,name=run_events_ack,json=runEventsAck,proto3,oneof"`
 }
 
@@ -2942,6 +2954,7 @@ type Response_Models struct {
 }
 
 type Response_CoordToolResult struct {
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	CoordToolResult *CoordToolResult `protobuf:"bytes,50,opt,name=coord_tool_result,json=coordToolResult,proto3,oneof"`
 }
 
@@ -3257,6 +3270,7 @@ func (x *Event) GetRunCancel() *RunCancel {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Event) GetRunSetModel() *RunSetModel {
 	if x != nil {
 		if x, ok := x.Kind.(*Event_RunSetModel); ok {
@@ -3329,6 +3343,7 @@ func (x *Event) GetDesktopClose() *DesktopClose {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 func (x *Event) GetWake() *Wake {
 	if x != nil {
 		if x, ok := x.Kind.(*Event_Wake); ok {
@@ -3475,6 +3490,7 @@ type Event_RunCancel struct {
 }
 
 type Event_RunSetModel struct {
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	RunSetModel *RunSetModel `protobuf:"bytes,13,opt,name=run_set_model,json=runSetModel,proto3,oneof"`
 }
 
@@ -3507,6 +3523,7 @@ type Event_DesktopClose struct {
 }
 
 type Event_Wake struct {
+	// Deprecated: Marked as deprecated in protocol/v1/frames.proto.
 	Wake *Wake `protobuf:"bytes,20,opt,name=wake,proto3,oneof"`
 }
 
@@ -3965,7 +3982,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\x03req\x18\x01 \x01(\v2\x14.protocol.v1.RequestH\x00R\x03req\x12)\n" +
 	"\x03res\x18\x02 \x01(\v2\x15.protocol.v1.ResponseH\x00R\x03res\x12*\n" +
 	"\x05event\x18\x03 \x01(\v2\x12.protocol.v1.EventH\x00R\x05eventB\x06\n" +
-	"\x04kind\"\xe8=\n" +
+	"\x04kind\"\xf8=\n" +
 	"\aRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06method\x18\x02 \x01(\tR\x06method\x126\n" +
@@ -4060,9 +4077,9 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\fdaemon_hello\x184 \x01(\v2\x18.protocol.v1.DaemonHelloH\x00R\vdaemonHello\x126\n" +
 	"\theartbeat\x185 \x01(\v2\x16.protocol.v1.HeartbeatH\x00R\theartbeat\x127\n" +
 	"\n" +
-	"run_accept\x186 \x01(\v2\x16.protocol.v1.RunAcceptH\x00R\trunAccept\x127\n" +
+	"run_accept\x186 \x01(\v2\x16.protocol.v1.RunAcceptH\x00R\trunAccept\x12;\n" +
 	"\n" +
-	"run_events\x187 \x01(\v2\x16.protocol.v1.RunEventsH\x00R\trunEvents\x127\n" +
+	"run_events\x187 \x01(\v2\x16.protocol.v1.RunEventsB\x02\x18\x01H\x00R\trunEvents\x127\n" +
 	"\n" +
 	"run_finish\x188 \x01(\v2\x16.protocol.v1.RunFinishH\x00R\trunFinish\x12=\n" +
 	"\fscreen_frame\x189 \x01(\v2\x18.protocol.v1.ScreenFrameH\x00R\vscreenFrame\x124\n" +
@@ -4078,11 +4095,11 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\rmodels_report\x18B \x01(\v2\x19.protocol.v1.ModelsReportH\x00R\fmodelsReport\x12:\n" +
 	"\vdiff_report\x18D \x01(\v2\x17.protocol.v1.DiffReportH\x00R\n" +
 	"diffReport\x12@\n" +
-	"\reditor_report\x18E \x01(\v2\x19.protocol.v1.EditorReportH\x00R\feditorReport\x124\n" +
-	"\twake_done\x18Q \x01(\v2\x15.protocol.v1.WakeDoneH\x00R\bwakeDone\x12;\n" +
+	"\reditor_report\x18E \x01(\v2\x19.protocol.v1.EditorReportH\x00R\feditorReport\x128\n" +
+	"\twake_done\x18Q \x01(\v2\x15.protocol.v1.WakeDoneB\x02\x18\x01H\x00R\bwakeDone\x12?\n" +
 	"\n" +
-	"coord_tool\x18R \x01(\v2\x1a.protocol.v1.CoordToolCallH\x00R\tcoordTool\x12=\n" +
-	"\fcoord_events\x18S \x01(\v2\x18.protocol.v1.CoordEventsH\x00R\vcoordEvents\x128\n" +
+	"coord_tool\x18R \x01(\v2\x1a.protocol.v1.CoordToolCallB\x02\x18\x01H\x00R\tcoordTool\x12A\n" +
+	"\fcoord_events\x18S \x01(\v2\x18.protocol.v1.CoordEventsB\x02\x18\x01H\x00R\vcoordEvents\x128\n" +
 	"\n" +
 	"relay_call\x18\x96\x01 \x01(\v2\x16.protocol.v1.RelayCallH\x00R\trelayCall\x12;\n" +
 	"\vrelay_reply\x18\x97\x01 \x01(\v2\x17.protocol.v1.RelayReplyH\x00R\n" +
@@ -4118,7 +4135,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\vjournal_get\x18\xbd\x01 \x01(\v2\x17.protocol.v1.JournalGetH\x00R\n" +
 	"journalGet\x12?\n" +
 	"\rsign_in_start\x18\xbe\x01 \x01(\v2\x18.protocol.v1.SignInStartH\x00R\vsignInStartB\b\n" +
-	"\x06paramsJ\x04\bC\x10DJ\x04\bY\x10ZJ\x04\bu\x10vJ\x04\bv\x10wJ\x04\bw\x10xJ\x04\bx\x10yJ\x04\by\x10zJ\x06\b\x98\x01\x10\x99\x01J\x04\b\x03\x10\x04J\x04\bP\x10QR\x04idemR\vcoord_hello\"\xc0\x1b\n" +
+	"\x06paramsJ\x04\bC\x10DJ\x04\bY\x10ZJ\x04\bu\x10vJ\x04\bv\x10wJ\x04\bw\x10xJ\x04\bx\x10yJ\x04\by\x10zJ\x06\b\x98\x01\x10\x99\x01J\x04\b\x03\x10\x04J\x04\bP\x10QR\x04idemR\vcoord_hello\"\xc8\x1b\n" +
 	"\bResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12,\n" +
@@ -4149,8 +4166,8 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\bschedule\x18\x1d \x01(\v2\x15.protocol.v1.ScheduleH\x00R\bschedule\x12:\n" +
 	"\vpair_result\x18\x1e \x01(\v2\x17.protocol.v1.PairResultH\x00R\n" +
 	"pairResult\x120\n" +
-	"\x05hello\x18\x1f \x01(\v2\x18.protocol.v1.HelloResultH\x00R\x05hello\x12A\n" +
-	"\x0erun_events_ack\x18  \x01(\v2\x19.protocol.v1.RunEventsAckH\x00R\frunEventsAck\x12*\n" +
+	"\x05hello\x18\x1f \x01(\v2\x18.protocol.v1.HelloResultH\x00R\x05hello\x12E\n" +
+	"\x0erun_events_ack\x18  \x01(\v2\x19.protocol.v1.RunEventsAckB\x02\x18\x01H\x00R\frunEventsAck\x12*\n" +
 	"\x05lease\x18! \x01(\v2\x12.protocol.v1.LeaseH\x00R\x05lease\x12L\n" +
 	"\x11approval_decision\x18\" \x01(\v2\x1d.protocol.v1.ApprovalDecisionH\x00R\x10approvalDecision\x12J\n" +
 	"\x11agent_tool_result\x18# \x01(\v2\x1c.protocol.v1.AgentToolResultH\x00R\x0fagentToolResult\x12C\n" +
@@ -4168,8 +4185,8 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\adesktop\x18, \x01(\v2\x14.protocol.v1.DesktopH\x00R\adesktop\x12*\n" +
 	"\x05steps\x18- \x01(\v2\x12.protocol.v1.StepsH\x00R\x05steps\x126\n" +
 	"\tquestions\x18. \x01(\v2\x16.protocol.v1.QuestionsH\x00R\tquestions\x12-\n" +
-	"\x06models\x18/ \x01(\v2\x13.protocol.v1.ModelsH\x00R\x06models\x12J\n" +
-	"\x11coord_tool_result\x182 \x01(\v2\x1c.protocol.v1.CoordToolResultH\x00R\x0fcoordToolResult\x12=\n" +
+	"\x06models\x18/ \x01(\v2\x13.protocol.v1.ModelsH\x00R\x06models\x12N\n" +
+	"\x11coord_tool_result\x182 \x01(\v2\x1c.protocol.v1.CoordToolResultB\x02\x18\x01H\x00R\x0fcoordToolResult\x12=\n" +
 	"\fpull_request\x183 \x01(\v2\x18.protocol.v1.PullRequestH\x00R\vpullRequest\x12@\n" +
 	"\rchanged_files\x184 \x01(\v2\x19.protocol.v1.ChangedFilesH\x00R\fchangedFiles\x127\n" +
 	"\n" +
@@ -4189,7 +4206,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\rrun_lines_ack\x18P \x01(\v2\x18.protocol.v1.RunLinesAckH\x00R\vrunLinesAck\x12:\n" +
 	"\vagent_lines\x18Q \x01(\v2\x17.protocol.v1.AgentLinesH\x00R\n" +
 	"agentLinesB\b\n" +
-	"\x06resultJ\x04\b0\x101J\x04\b1\x102\"\xca\r\n" +
+	"\x06resultJ\x04\b0\x101J\x04\b1\x102\"\xd2\r\n" +
 	"\x05Event\x12=\n" +
 	"\fstream_event\x18\x01 \x01(\v2\x18.protocol.v1.StreamEventH\x00R\vstreamEvent\x12=\n" +
 	"\fscreen_frame\x18\x02 \x01(\v2\x18.protocol.v1.ScreenFrameH\x00R\vscreenFrame\x126\n" +
@@ -4198,16 +4215,16 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	" \x01(\v2\x18.protocol.v1.RunAssignedH\x00R\vrunAssigned\x124\n" +
 	"\trun_input\x18\v \x01(\v2\x15.protocol.v1.RunInputH\x00R\brunInput\x127\n" +
 	"\n" +
-	"run_cancel\x18\f \x01(\v2\x16.protocol.v1.RunCancelH\x00R\trunCancel\x12>\n" +
-	"\rrun_set_model\x18\r \x01(\v2\x18.protocol.v1.RunSetModelH\x00R\vrunSetModel\x12=\n" +
+	"run_cancel\x18\f \x01(\v2\x16.protocol.v1.RunCancelH\x00R\trunCancel\x12B\n" +
+	"\rrun_set_model\x18\r \x01(\v2\x18.protocol.v1.RunSetModelB\x02\x18\x01H\x00R\vrunSetModel\x12=\n" +
 	"\fscreen_watch\x18\x0e \x01(\v2\x18.protocol.v1.ScreenWatchH\x00R\vscreenWatch\x12=\n" +
 	"\fscreen_input\x18\x0f \x01(\v2\x18.protocol.v1.ScreenInputH\x00R\vscreenInput\x12D\n" +
 	"\x0frun_push_branch\x18\x10 \x01(\v2\x1a.protocol.v1.RunPushBranchH\x00R\rrunPushBranch\x12C\n" +
 	"\x0ecapability_run\x18\x11 \x01(\v2\x1a.protocol.v1.CapabilityRunH\x00R\rcapabilityRun\x12@\n" +
 	"\rdaemon_update\x18\x12 \x01(\v2\x19.protocol.v1.DaemonUpdateH\x00R\fdaemonUpdate\x12=\n" +
 	"\fdesktop_open\x18\x13 \x01(\v2\x18.protocol.v1.DesktopOpenH\x00R\vdesktopOpen\x12@\n" +
-	"\rdesktop_close\x18\x15 \x01(\v2\x19.protocol.v1.DesktopCloseH\x00R\fdesktopClose\x12'\n" +
-	"\x04wake\x18\x14 \x01(\v2\x11.protocol.v1.WakeH\x00R\x04wake\x12=\n" +
+	"\rdesktop_close\x18\x15 \x01(\v2\x19.protocol.v1.DesktopCloseH\x00R\fdesktopClose\x12+\n" +
+	"\x04wake\x18\x14 \x01(\v2\x11.protocol.v1.WakeB\x02\x18\x01H\x00R\x04wake\x12=\n" +
 	"\fmodels_probe\x18\x1a \x01(\v2\x18.protocol.v1.ModelsProbeH\x00R\vmodelsProbe\x121\n" +
 	"\bdiff_get\x18\x1e \x01(\v2\x14.protocol.v1.DiffGetH\x00R\adiffGet\x12@\n" +
 	"\rrelay_request\x18\x1f \x01(\v2\x19.protocol.v1.RelayRequestH\x00R\frelayRequest\x127\n" +

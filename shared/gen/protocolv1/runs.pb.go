@@ -28,9 +28,11 @@ type RunAssigned struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Run    *Run                   `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	Thread *Thread                `protobuf:"bytes,2,opt,name=thread,proto3" json:"thread,omitempty"`
-	// First user message of the run (goal + context on a move).
+	// What a run without a journal began with. Not set since v1.99.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 	Prompt string `protobuf:"bytes,3,opt,name=prompt,proto3" json:"prompt,omitempty"`
-	// Harness session to resume after a move or model change.
+	// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 	ResumeSession       string `protobuf:"bytes,4,opt,name=resume_session,json=resumeSession,proto3" json:"resume_session,omitempty"`
 	ProjectInstructions string `protobuf:"bytes,6,opt,name=project_instructions,json=projectInstructions,proto3" json:"project_instructions,omitempty"`
 	// Script runs: the time limit in seconds.
@@ -45,7 +47,7 @@ type RunAssigned struct {
 	// The branch of the thread's repository its work starts from: the project's integration branch when the thread
 	// works in the project's repository. Empty: the checkout's own HEAD.
 	BaseBranch string `protobuf:"bytes,11,opt,name=base_branch,json=baseBranch,proto3" json:"base_branch,omitempty"`
-	// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+	// The run is a stay of this agent (v1.96). Always set since v1.99.
 	Agent         *AgentStay `protobuf:"bytes,12,opt,name=agent,proto3" json:"agent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -95,6 +97,7 @@ func (x *RunAssigned) GetThread() *Thread {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 func (x *RunAssigned) GetPrompt() string {
 	if x != nil {
 		return x.Prompt
@@ -102,6 +105,7 @@ func (x *RunAssigned) GetPrompt() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 func (x *RunAssigned) GetResumeSession() string {
 	if x != nil {
 		return x.ResumeSession
@@ -671,7 +675,9 @@ func (x *RunAccept) GetRestoreError() string {
 	return ""
 }
 
-// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
+// RunEvents carried what a run without a journal did. Not sent since v1.99.
+//
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 type RunEvents struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
@@ -732,7 +738,9 @@ func (x *RunEvents) GetEvents() []*StreamEvent {
 	return nil
 }
 
-// RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
+// RunEventsAck answered RunEvents.
+//
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 type RunEventsAck struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UptoDseq      uint64                 `protobuf:"varint,1,opt,name=upto_dseq,json=uptoDseq,proto3" json:"upto_dseq,omitempty"`
@@ -1004,8 +1012,12 @@ type RunFinish struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Run   string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	// finished | failed
-	State         string    `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`
-	Summary       string    `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	State string `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`
+	// Not set since v1.99.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
+	Summary string `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 	Outputs       []*Output `protobuf:"bytes,4,rep,name=outputs,proto3" json:"outputs,omitempty"`
 	NativeSession string    `protobuf:"bytes,5,opt,name=native_session,json=nativeSession,proto3" json:"native_session,omitempty"`
 	Error         string    `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
@@ -1059,6 +1071,7 @@ func (x *RunFinish) GetState() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 func (x *RunFinish) GetSummary() string {
 	if x != nil {
 		return x.Summary
@@ -1066,6 +1079,7 @@ func (x *RunFinish) GetSummary() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 func (x *RunFinish) GetOutputs() []*Output {
 	if x != nil {
 		return x.Outputs
@@ -1094,17 +1108,19 @@ func (x *RunFinish) GetNoLogin() bool {
 	return false
 }
 
-// RunInput delivers your message (or the coordinator's) to a running thread.
+// RunInput brings a run's agent everything that waits for it, in order. It is sent again until a line shows each item as
+// received.
 type RunInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Run   string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
-	Text  string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	// human | coordinator | peer
+	// One message, for a run without a journal. Not set since v1.99.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
+	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 	Trust string `protobuf:"bytes,3,opt,name=trust,proto3" json:"trust,omitempty"`
-	// Stop the current turn first, then continue with this message.
-	Steer bool `protobuf:"varint,4,opt,name=steer,proto3" json:"steer,omitempty"`
-	// To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
-	// again until a line shows each as received.
+	// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
+	Steer         bool         `protobuf:"varint,4,opt,name=steer,proto3" json:"steer,omitempty"`
 	Items         []*AgentItem `protobuf:"bytes,5,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1147,6 +1163,7 @@ func (x *RunInput) GetRun() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 func (x *RunInput) GetText() string {
 	if x != nil {
 		return x.Text
@@ -1154,6 +1171,7 @@ func (x *RunInput) GetText() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 func (x *RunInput) GetTrust() string {
 	if x != nil {
 		return x.Trust
@@ -1161,6 +1179,7 @@ func (x *RunInput) GetTrust() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 func (x *RunInput) GetSteer() bool {
 	if x != nil {
 		return x.Steer
@@ -1228,7 +1247,9 @@ func (x *RunCancel) GetReason() string {
 	return ""
 }
 
-// RunSetModel applies at the next turn boundary.
+// RunSetModel gave a run without a journal another model. Not sent since v1.99: that is an AgentItem.
+//
+// Deprecated: Marked as deprecated in protocol/v1/runs.proto.
 type RunSetModel struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
@@ -1287,8 +1308,8 @@ type AgentToolCall struct {
 	// message_coordinator | post_progress | ...
 	Tool     string `protobuf:"bytes,2,opt,name=tool,proto3" json:"tool,omitempty"`
 	ArgsJson string `protobuf:"bytes,3,opt,name=args_json,json=argsJson,proto3" json:"args_json,omitempty"`
-	// Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
-	// what came of it and not carried out again.
+	// The call's id and the line of the journal that shows it. A call sent again is answered with what came of it and not
+	// carried out again. Empty for what the daemon itself reads.
 	Call          string `protobuf:"bytes,4,opt,name=call,proto3" json:"call,omitempty"`
 	Line          uint64 `protobuf:"varint,5,opt,name=line,proto3" json:"line,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1419,12 +1440,12 @@ var File_protocol_v1_runs_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\n" +
-	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\xbb\x03\n" +
+	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\xc3\x03\n" +
 	"\vRunAssigned\x12\"\n" +
 	"\x03run\x18\x01 \x01(\v2\x10.protocol.v1.RunR\x03run\x12+\n" +
-	"\x06thread\x18\x02 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12\x16\n" +
-	"\x06prompt\x18\x03 \x01(\tR\x06prompt\x12%\n" +
-	"\x0eresume_session\x18\x04 \x01(\tR\rresumeSession\x121\n" +
+	"\x06thread\x18\x02 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12\x1a\n" +
+	"\x06prompt\x18\x03 \x01(\tB\x02\x18\x01R\x06prompt\x12)\n" +
+	"\x0eresume_session\x18\x04 \x01(\tB\x02\x18\x01R\rresumeSession\x121\n" +
 	"\x14project_instructions\x18\x06 \x01(\tR\x13projectInstructions\x12\x1b\n" +
 	"\ttimeout_s\x18\a \x01(\x05R\btimeoutS\x12\x18\n" +
 	"\asandbox\x18\b \x01(\bR\asandbox\x127\n" +
@@ -1473,14 +1494,14 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\tRunAccept\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12%\n" +
 	"\x0enative_session\x18\x02 \x01(\tR\rnativeSession\x12#\n" +
-	"\rrestore_error\x18\x03 \x01(\tR\frestoreError\"n\n" +
+	"\rrestore_error\x18\x03 \x01(\tR\frestoreError\"r\n" +
 	"\tRunEvents\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x1d\n" +
 	"\n" +
 	"first_dseq\x18\x02 \x01(\x04R\tfirstDseq\x120\n" +
-	"\x06events\x18\x03 \x03(\v2\x18.protocol.v1.StreamEventR\x06events\"+\n" +
+	"\x06events\x18\x03 \x03(\v2\x18.protocol.v1.StreamEventR\x06events:\x02\x18\x01\"/\n" +
 	"\fRunEventsAck\x12\x1b\n" +
-	"\tupto_dseq\x18\x01 \x01(\x04R\buptoDseq\"`\n" +
+	"\tupto_dseq\x18\x01 \x01(\x04R\buptoDseq:\x02\x18\x01\"`\n" +
 	"\bRunLines\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
 	"\x05after\x18\x02 \x01(\x04R\x05after\x12,\n" +
@@ -1495,27 +1516,27 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\n" +
 	"AgentLines\x12,\n" +
 	"\x05lines\x18\x01 \x03(\v2\x16.protocol.v1.AgentLineR\x05lines\x12\x12\n" +
-	"\x04more\x18\x02 \x01(\bR\x04more\"\xd4\x01\n" +
+	"\x04more\x18\x02 \x01(\bR\x04more\"\xdc\x01\n" +
 	"\tRunFinish\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\tR\x05state\x12\x18\n" +
-	"\asummary\x18\x03 \x01(\tR\asummary\x12-\n" +
-	"\aoutputs\x18\x04 \x03(\v2\x13.protocol.v1.OutputR\aoutputs\x12%\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\x12\x1c\n" +
+	"\asummary\x18\x03 \x01(\tB\x02\x18\x01R\asummary\x121\n" +
+	"\aoutputs\x18\x04 \x03(\v2\x13.protocol.v1.OutputB\x02\x18\x01R\aoutputs\x12%\n" +
 	"\x0enative_session\x18\x05 \x01(\tR\rnativeSession\x12\x14\n" +
 	"\x05error\x18\x06 \x01(\tR\x05error\x12\x19\n" +
-	"\bno_login\x18\a \x01(\bR\anoLogin\"\x8a\x01\n" +
+	"\bno_login\x18\a \x01(\bR\anoLogin\"\x96\x01\n" +
 	"\bRunInput\x12\x10\n" +
-	"\x03run\x18\x01 \x01(\tR\x03run\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
-	"\x05trust\x18\x03 \x01(\tR\x05trust\x12\x14\n" +
-	"\x05steer\x18\x04 \x01(\bR\x05steer\x12,\n" +
+	"\x03run\x18\x01 \x01(\tR\x03run\x12\x16\n" +
+	"\x04text\x18\x02 \x01(\tB\x02\x18\x01R\x04text\x12\x18\n" +
+	"\x05trust\x18\x03 \x01(\tB\x02\x18\x01R\x05trust\x12\x18\n" +
+	"\x05steer\x18\x04 \x01(\bB\x02\x18\x01R\x05steer\x12,\n" +
 	"\x05items\x18\x05 \x03(\v2\x16.protocol.v1.AgentItemR\x05items\"5\n" +
 	"\tRunCancel\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"5\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"9\n" +
 	"\vRunSetModel\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\"z\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model:\x02\x18\x01\"z\n" +
 	"\rAgentToolCall\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x12\n" +
 	"\x04tool\x18\x02 \x01(\tR\x04tool\x12\x1b\n" +

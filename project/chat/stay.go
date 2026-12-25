@@ -11,11 +11,9 @@ import (
 	"sync"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"example.com/app/project/journals"
 	"example.com/app/shared/common/ids"
-	"example.com/app/shared/common/text"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -23,9 +21,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// On the durable core (docs/projects/durable-core) a project's coordinator is an agent like those of its threads: its
-// computer keeps its journal and has it in a stay, and what is said to it waits in its mail. A wake is one thing said to
-// it. It gets them one at a time, so each has a turn, tools and a time limit of its own.
+// A project's coordinator is an agent like those of its threads: its computer keeps its journal and has it in a stay, and
+// what is said to it waits in its mail. A wake is one thing said to it. It gets them one at a time, so each has a turn,
+// tools and a time limit of its own.
 
 // longJournal is after how many lines a coordinator gets a new journal: it takes the last session along, and what else
 // it has to know is in the project.
@@ -64,51 +62,6 @@ func (s *Coordinator) alone(project string) (free func()) {
 	mu, _ := s.each.LoadOrStore(project, &sync.Mutex{})
 	mu.(*sync.Mutex).Lock()
 	return mu.(*sync.Mutex).Unlock
-}
-
-// journaled says whether a project's coordinator is an agent with a journal on a computer.
-func (s *Coordinator) journaled(ctx context.Context, project, machine string) (bool, error) {
-	pr, err := s.q.GetProject(ctx, project)
-	if err != nil {
-		return false, err
-	}
-	m, err := s.q.GetMachine(ctx, machine)
-	return err == nil && journals.On(pr, m), err
-}
-
-// held are the wakes of coordinators that go on with them by themselves.
-func (s *Coordinator) held(ctx context.Context) ([]string, error) {
-	held, err := s.q.HeldWakes(ctx)
-	if noTable(err) {
-		err = nil
-	}
-	return text.NonNil(held), err
-}
-
-// noTable: the records are from before a coordinator could have a journal.
-func noTable(err error) bool {
-	e, ok := errors.AsType[*pgconn.PgError](err)
-	return ok && e.Code == "42P01"
-}
-
-// forget has a project's coordinator begin anew the next time it has a journal: what it is about to do is in none.
-func (s *Coordinator) forget(ctx context.Context, project string) error {
-	err := s.q.ForgetCoordinator(ctx, project)
-	if noTable(err) {
-		return nil
-	}
-	return err
-}
-
-// Requeue: the project side was started again. The turns that went with it are handed out again.
-func (s *Coordinator) Requeue(ctx context.Context) {
-	held, err := s.held(ctx)
-	if err == nil {
-		err = s.q.RequeueRunningWakes(ctx, held)
-	}
-	if err != nil {
-		s.logger.Error("hand out again what was running", "err", err)
-	}
 }
 
 // agentOf is a project's coordinator with its journal; both are empty when it has none yet.
@@ -154,7 +107,7 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 	item := s.wakeItem(ctx, &w)
 	err = s.host.EmitAll(ctx, eventlog.ChatStream(project), []*pb.StreamEvent{working(w.ID, true)}, func(q *store.Queries) error {
 		if n, err := q.BeginWake(ctx, w.ID); err != nil || n == 0 {
-			return cmp.Or(err, error(errNoWake))
+			return cmp.Or(err, pgx.ErrNoRows)
 		}
 		if old != "" {
 			if err := q.DropJournal(ctx, old); err != nil {
@@ -186,7 +139,16 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 	s.begin(ctx, &had, &r, d)
 }
 
-// wakeItem is a wake as the coordinator hears it. Handed out again, it is said again.
+// working is the mark that a coordinator works on a wake: the app's Thinking line before any output, one id per wake.
+func working(wake string, on bool) *pb.StreamEvent {
+	state := "idle"
+	if on {
+		state = "running"
+	}
+	return &pb.StreamEvent{Id: "coordinator:" + wake, Body: &pb.StreamEvent_SessionState{SessionState: &pb.SessionState{State: state}}}
+}
+
+// wakeItem is a wake as the coordinator hears it. Given again, it is said again.
 func (s *Coordinator) wakeItem(ctx context.Context, w *store.Wake) *pb.AgentItem {
 	i := &pb.AgentItem{Id: fmt.Sprintf("%s:%d", w.ID, w.Attempts+1), Text: w.Envelope}
 	var env map[string]any
@@ -206,18 +168,10 @@ func (s *Coordinator) wakeItem(ctx context.Context, w *store.Wake) *pb.AgentItem
 
 // goOn has a coordinator go on in a stay on d, with the host whose turn it is, as far as its journal says.
 func (s *Coordinator) goOn(ctx context.Context, r store.CoordinatorAgent, d *computers.Machine) {
-	ok, err := s.journaled(ctx, r.ProjectID, d.ID)
-	switch {
-	case err != nil:
-		return
-	case !ok:
-		s.handBack(ctx, &r)
-		return
-	}
 	h, _ := s.hostOf(ctx, r.ProjectID)
 	had := r
 	r.Stay, r.MachineID, r.Harness, r.Model = ids.New(stayPrefix+r.ProjectID), d.ID, h.Harness, h.Model
-	err = s.host.EmitAll(ctx, eventlog.ChatStream(r.ProjectID), nil, func(q *store.Queries) error {
+	err := s.host.EmitAll(ctx, eventlog.ChatStream(r.ProjectID), nil, func(q *store.Queries) error {
 		if err := q.MoveCoordinator(ctx, store.MoveCoordinatorParams{ProjectID: r.ProjectID, Stay: r.Stay, MachineID: r.MachineID, Harness: r.Harness, Model: r.Model}); err != nil {
 			return err
 		}
@@ -243,21 +197,6 @@ func (s *Coordinator) begin(ctx context.Context, had, r *store.CoordinatorAgent,
 
 func cancelStay(ctx context.Context, d *computers.Machine, stay string) {
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: stay, Reason: "moved"}}})
-}
-
-// handBack gives a wake back to be handed out without a journal: that is what its computer knows.
-func (s *Coordinator) handBack(ctx context.Context, r *store.CoordinatorAgent) {
-	err := s.host.EmitAll(ctx, eventlog.ChatStream(r.ProjectID), []*pb.StreamEvent{working(r.Wake, false)}, func(q *store.Queries) error {
-		if err := q.RequeueWake(ctx, r.Wake); err != nil {
-			return err
-		}
-		return q.ForgetCoordinator(ctx, r.ProjectID)
-	})
-	if err != nil {
-		s.logger.Error("give a wake back", "wake", r.Wake, "err", err)
-		return
-	}
-	s.KickWakes()
 }
 
 // drops has a coordinator drop what it has left of its wake.
@@ -357,7 +296,7 @@ func (s *Coordinator) show(ctx context.Context, machine string, on bool) {
 	}
 	for k := range rs {
 		if w, err := s.q.GetWake(ctx, rs[k].Wake); err == nil && w.State == "running" {
-			s.coordWorking(ctx, w.ProjectID, w.ID, on)
+			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), working(w.ID, on))
 		}
 	}
 	if d := s.online.Get(machine); on && d != nil {

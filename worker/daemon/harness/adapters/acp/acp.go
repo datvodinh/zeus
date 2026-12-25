@@ -44,8 +44,8 @@ type caps struct {
 	} `json:"mcpCapabilities"`
 }
 
-// Start launches the agent, opens or loads the session and sends the prompt, if there is one. ACP has no system
-// prompt, so the instructions lead the first message of a new session.
+// Start launches the agent and opens or loads the session. ACP has no system prompt, so the instructions lead the first
+// message of a new session.
 func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
 	p, fresh, err := a.open(ctx, s)
 	if err != nil {
@@ -64,9 +64,6 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 		}
 	}
 	p.emit(harness.Item{Session: p.session})
-	if s.Prompt != "" {
-		p.send(s.Prompt)
-	}
 	return p, nil
 }
 

@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -91,7 +90,7 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		Kind    string   `json:"kind"`
 		Pushed  string   `json:"pushed"`
 		Dropped []string `json:"dropped"`
-		// Line is the last one in the journal of the thread's agent whose work this has; 0 for an agent without one.
+		// Line is the last one in the journal of the thread's agent whose work this has.
 		Line   int64 `json:"line"`
 		Midway bool  `json:"midway"`
 		// Counts are what the work changes; a checkpoint whose work went to a branch has none.
@@ -256,7 +255,7 @@ func (s *Checkpoints) limits() CheckpointConfig {
 }
 
 // tooBig: the work is over the size a move carries. A git worktree goes to origin as a work branch (a
-// branch of its own, never the default one), so a move fetches it; plain folders say a move starts from the summary.
+// branch of its own, never the default one), so a move fetches it; plain folders say that a move leaves them behind.
 func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run, kind string) {
 	maxBytes := s.limits().MaxBytes
 	limit := fmt.Sprintf("%d MB", maxBytes>>20)
@@ -265,7 +264,7 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	}
 	if kind != "git" {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-			Text: "The work is over " + limit + ", too big to carry to another machine; a move would start from the summary",
+			Text: "The work is over " + limit + ", too big to carry to another machine; a move would leave it behind",
 		}}})
 		return
 	}
@@ -284,21 +283,4 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
 	}
-}
-
-// ChecklistText is the thread's latest checklist, for a run that continues elsewhere.
-func (s *Checkpoints) ChecklistText(ctx context.Context, thread string) string {
-	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"plan"}, 1)
-	if err != nil || len(evs) == 0 {
-		return ""
-	}
-	return checklist(evs[0].GetPlan())
-}
-
-func checklist(p *pb.PlanUpdate) string {
-	var b strings.Builder
-	for _, st := range p.GetSteps() {
-		fmt.Fprintf(&b, "- [%s] %s\n", st.State, st.Text)
-	}
-	return strings.TrimSpace(b.String())
 }

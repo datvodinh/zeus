@@ -62,10 +62,7 @@ func TestWriteJSONWritesAPrivateFileAndRefusesWhatCannotBeEncoded(t *testing.T) 
 func TestSetModelAndInterruptReachTheCLIAsControlRequests(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "turns")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec)
 	defer p.Kill()
 	for range 5 {
 		next(t, p)
@@ -100,30 +97,10 @@ func said(t *testing.T, p harness.Process) (took []string, text, other string) {
 	}
 }
 
-func TestASessionWithoutAPromptWaitsForItsFirstMessage(t *testing.T) {
-	t.Parallel()
-	spec, _ := fakeSpec(t, "turns")
-	spec.Prompt = ""
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer p.Kill()
-	if err := p.Send(context.Background(), "hello"); err != nil {
-		t.Fatal(err)
-	}
-	if _, text, _ := said(t, p); text != "echo: hello" {
-		t.Fatalf("the first turn said %q", text)
-	}
-}
-
 func TestASessionNamesTheMessageItHasRead(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "turns")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec)
 	defer p.Kill()
 	if took, text, other := said(t, p); took != nil || text != "echo: hello" || other != "" {
 		t.Fatalf("a message without an id: read %q, said %q and %s", took, text, other)
@@ -144,10 +121,7 @@ func TestStartPassesTheSpecToTheCLI(t *testing.T) {
 	spec.Env["FAKE_EXTRA"] = "leased"
 	spec.MCP = &harness.MCPServer{Name: "agent", Command: "/bin/agent", Args: []string{"serve"}}
 	spec.HookCommand = []string{"/bin/the hook", "ask"}
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec)
 	defer p.Kill()
 	next(t, p)
 	st := readStarted(t, dir)
@@ -215,10 +189,7 @@ func TestStartLimitsToolsOnlyWhenTheSpecListsThem(t *testing.T) {
 			t.Parallel()
 			spec, dir := fakeSpec(t, "turns")
 			spec.AllowedTools = c.allowed
-			p, err := Adapter{}.Start(context.Background(), spec)
-			if err != nil {
-				t.Fatal(err)
-			}
+			p := begin(t, spec)
 			defer p.Kill()
 			next(t, p)
 			st := readStarted(t, dir)
@@ -244,11 +215,8 @@ func TestStartLimitsToolsOnlyWhenTheSpecListsThem(t *testing.T) {
 func TestWaitReportsTheLastLinesTheCLIPrintedWhenItFails(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "crash")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = waitExit(t, p)
+	p := begin(t, spec)
+	err := waitExit(t, p)
 	if err == nil || err.Error() != "line 4\nline 5\nline 6\nline 7\nline 8" {
 		t.Fatalf("Wait = %v", err)
 	}
@@ -257,10 +225,7 @@ func TestWaitReportsTheLastLinesTheCLIPrintedWhenItFails(t *testing.T) {
 func TestWaitReportsTheExitStatusWhenTheCLIPrintedNothing(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "silent-crash")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec)
 	var exit interface{ ExitCode() int }
 	if err := waitExit(t, p); !errors.As(err, &exit) || exit.ExitCode() != 3 {
 		t.Fatalf("Wait = %v", err)
@@ -269,7 +234,7 @@ func TestWaitReportsTheExitStatusWhenTheCLIPrintedNothing(t *testing.T) {
 
 func TestStartRefusesABinaryThatIsNotThere(t *testing.T) {
 	t.Parallel()
-	_, err := Adapter{}.Start(context.Background(), harness.Spec{Binary: filepath.Join(t.TempDir(), "no-such-claude"), Prompt: "x"})
+	_, err := Adapter{}.Start(context.Background(), harness.Spec{Binary: filepath.Join(t.TempDir(), "no-such-claude")})
 	if err == nil || !strings.Contains(err.Error(), "start ") || !strings.Contains(err.Error(), "no-such-claude") {
 		t.Fatalf("err = %v", err)
 	}
@@ -278,10 +243,7 @@ func TestStartRefusesABinaryThatIsNotThere(t *testing.T) {
 func TestALineOfSeveralMegabytesArrivesWhole(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "big")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec)
 	defer p.Kill()
 	next(t, p)
 	next(t, p)
@@ -293,10 +255,7 @@ func TestALineOfSeveralMegabytesArrivesWhole(t *testing.T) {
 func TestArtifactToolsAreOff(t *testing.T) {
 	t.Parallel()
 	spec, dir := fakeSpec(t, "turns")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec)
 	defer p.Kill()
 	next(t, p)
 	off := strings.Split(argAfter(readStarted(t, dir).Args, "--disallowedTools"), ",")

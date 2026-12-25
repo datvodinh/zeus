@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/project/agents"
@@ -22,15 +21,14 @@ import (
 
 // Place finds a computer for a thread and assigns a run, or pauses the thread with the reason and the fix. A thread has
 // one active run: Place does nothing while one exists.
-func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) {
+func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string) {
 	free := s.alone(t.ID)
 	defer free()
-	s.place(ctx, t, avoid, resumePrompt)
+	s.place(ctx, t, avoid)
 }
 
-// place is Place for who has the thread alone. An agent with a journal is not told resumePrompt when the journal has
-// what it is about (newRun).
-func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) {
+// place is Place for who has the thread alone.
+func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string) {
 	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 		return
 	}
@@ -71,7 +69,7 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		if t, err = s.q.SetThreadState(ctx, waits); err == nil {
 			s.EmitState(ctx, t)
 			// What it waits for may have come before it was among the threads that wait, so it looks again.
-			s.place(ctx, t, avoid, resumePrompt)
+			s.place(ctx, t, avoid)
 		}
 		return
 	}
@@ -93,8 +91,7 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), line)
 	}
 	m, _ := s.q.GetMachine(ctx, d.Machine)
-	pr, _ := s.q.GetProject(ctx, t.ProjectID)
-	run, err := s.newRun(ctx, t, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model, Core: coreFor(pr, m)}, resumePrompt)
+	run, err := s.newRun(ctx, t, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model})
 	if err != nil {
 		s.logger.Error("create run", "err", err)
 		return
@@ -219,36 +216,32 @@ func (s *Hub) endAccess(ctx context.Context, thread string, always, once []strin
 	if err != nil || !slices.Contains(slices.Concat(always, once), on) || slices.Contains(slices.Concat(pr.Machines, n.Granted, []string{pr.CoordinatorMachine}), on) {
 		return
 	}
-	if r.Core != durable {
-		s.StopRun(ctx, on, r.ID, "access ended")
-	}
 	s.move(ctx, r.ID, "you ended its access to "+s.MachineName(ctx, on))
 }
 
-// assign pushes a queued run to its machine, with the words it was created with, or with its agent once it has that.
+// assign pushes a queued run to its machine once it has its agent.
 func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	d := s.online.Get(pgval.Text(run.MachineID))
 	if d == nil {
 		return
 	}
-	var stay *pb.AgentStay
-	if run.Core == durable {
-		given, j, err := s.give(ctx, t, run)
-		if err != nil {
-			s.logger.Error("give a run its agent", "run", run.ID, "err", err)
-		}
-		if j == nil {
-			return // it stays queued
-		}
-		run, stay = given, &pb.AgentStay{Lines: j.N, Items: j.Mail}
+	j, err := s.give(ctx, t, run)
+	if err != nil {
+		s.logger.Error("give a run its agent", "run", run.ID, "err", err)
+	}
+	if j == nil {
+		return // it stays queued
+	}
+	stay := &pb.AgentStay{Lines: j.N, Items: j.Mail}
+	if j.N == 0 {
+		stay.Session = s.session(ctx, run)
 	}
 	pr, _ := s.q.GetProject(ctx, t.ProjectID)
-	resume := s.session(ctx, run)
 	if _, err := s.SetRunState(ctx, run.ID, "starting"); err != nil {
 		return
 	}
 	ra := &pb.RunAssigned{
-		Run: RunPB(run, d.Name()), Thread: PB(t), Prompt: run.Prompt, ResumeSession: resume,
+		Run: RunPB(run, d.Name()), Thread: PB(t), Agent: stay,
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
 	}
 	// A thread in the project's own repository starts from its integration branch.
@@ -260,7 +253,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	}
 	if run.Harness == "script" {
 		sc := s.Schedules.OfThread(ctx, t.ID)
-		ra.Prompt, ra.ResumeSession, ra.TimeoutS = t.Goal, "", sc.TimeoutS
+		ra.TimeoutS = sc.TimeoutS
 		if m, err := s.q.GetMachine(ctx, pgval.Text(run.MachineID)); err == nil {
 			f := computers.FactsOf(m)
 			ra.Sandbox = sc.Runtime == "sandbox" || (sc.Runtime == "" && f.Sandbox)
@@ -269,43 +262,20 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 			}
 		}
 	}
-	if stay != nil {
-		if stay.Lines == 0 {
-			stay.Session = resume
-		}
-		ra.Prompt, ra.ResumeSession, ra.Agent = "", "", stay
-	}
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
 	if err := d.Conn.Push(ctx, ev); err != nil {
 		_, _ = s.SetRunState(ctx, run.ID, "queued")
 	}
 }
 
-// session is the one that a run goes on with. Only the same agent on the same computer can open an earlier one. The
-// journal says which its own are, so for one that is still empty it is that of the last run which had none.
+// session is the one that knows all that was done in a thread before its agent had a journal. Only the same agent on the
+// same computer can open it.
 func (s *Hub) session(ctx context.Context, run store.Run) string {
-	prev, err := s.previousRun(ctx, run.ThreadID, run.ID)
-	if run.Core == durable {
-		prev, err = s.q.LastRunOfCore(ctx, store.LastRunOfCoreParams{ThreadID: run.ThreadID})
-	}
-	if err != nil || pgval.Text(prev.MachineID) != pgval.Text(run.MachineID) || prev.Harness != run.Harness {
+	was, err := s.q.LastRunWithSession(ctx, run.ThreadID)
+	if err != nil || was.MachineID != run.MachineID || was.Harness != run.Harness {
 		return ""
 	}
-	return prev.NativeSession
-}
-
-func (s *Hub) previousRun(ctx context.Context, thread, except string) (store.Run, error) {
-	rs, err := s.q.ListRuns(ctx, thread)
-	if err != nil {
-		return store.Run{}, err
-	}
-	for _, r := range slices.Backward(rs) {
-		if r.ID != except {
-			r := r
-			return store.Run{ID: r.ID, MachineID: r.MachineID, Harness: r.Harness, NativeSession: r.NativeSession, Summary: r.Summary}, nil
-		}
-	}
-	return store.Run{}, pgx.ErrNoRows
+	return was.NativeSession
 }
 
 // Candidates are the machines as placement sees them.
@@ -336,7 +306,7 @@ func (s *Hub) Candidates(ctx context.Context) ([]placement.Machine, error) {
 		out = append(out, placement.Machine{
 			ID: m.ID, Name: m.Name, Role: m.Role, OS: m.Os, Apps: f.Apps, Harnesses: has, Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
-			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey,
+			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey, Old: !f.AllAgents,
 		})
 	}
 	return out, nil

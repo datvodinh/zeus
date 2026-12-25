@@ -41,7 +41,7 @@ func TestApprovalRequestsAreDecidedByAskAndAnsweredToTheServer(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			spec, _ := fakeSpec(t, "signed-in")
-			spec.Prompt, spec.AllowedTools = c.prompt, c.tools
+			spec.AllowedTools = c.tools
 			if c.mcp != "" {
 				spec.MCP = &harness.MCPServer{Name: c.mcp, Command: "/bin/shim"}
 			}
@@ -55,10 +55,7 @@ func TestApprovalRequestsAreDecidedByAskAndAnsweredToTheServer(t *testing.T) {
 					return c.ask(ctx, a)
 				}
 			}
-			p, err := Adapter{}.Start(context.Background(), spec)
-			if err != nil {
-				t.Fatal(err)
-			}
+			p := begin(t, spec, c.prompt)
 			defer p.Kill()
 			if text, reason := turnText(t, p); text != c.said || reason != "completed" {
 				t.Fatalf("the server heard %q (turn %s), want %q", text, reason, c.said)
@@ -86,11 +83,7 @@ func TestApprovalRequestsAreDecidedByAskAndAnsweredToTheServer(t *testing.T) {
 func held(t *testing.T) (harness.Process, string) {
 	t.Helper()
 	spec, dir := fakeSpec(t, "signed-in")
-	spec.Prompt = "hold"
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec, "hold")
 	t.Cleanup(p.Kill)
 	next(t, p)
 	if ev := next(t, p).Event; ev.GetSessionState().GetState() != "running" {
@@ -102,10 +95,7 @@ func held(t *testing.T) (harness.Process, string) {
 func TestInterruptWithNoTurnRunningSendsNothing(t *testing.T) {
 	t.Parallel()
 	spec, dir := fakeSpec(t, "signed-in")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec, "hello")
 	defer p.Kill()
 	turnText(t, p)
 	next(t, p)
@@ -126,10 +116,7 @@ func TestInterruptWithNoTurnRunningSendsNothing(t *testing.T) {
 func TestSetModelAppliesFromTheNextTurn(t *testing.T) {
 	t.Parallel()
 	spec, dir := fakeSpec(t, "signed-in")
-	p, err := Adapter{}.Start(context.Background(), spec)
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, spec, "hello")
 	defer p.Kill()
 	turnText(t, p)
 	next(t, p)
@@ -155,11 +142,15 @@ func TestSetModelAppliesFromTheNextTurn(t *testing.T) {
 	}
 }
 
-func TestAStartThatRefusesItsFirstTurnFails(t *testing.T) {
+func TestAFirstMessageTheServerRefusesIsAnError(t *testing.T) {
 	t.Parallel()
 	spec, _ := fakeSpec(t, "signed-in")
-	spec.Prompt = "refuse this turn"
-	if _, err := (Adapter{}).Start(context.Background(), spec); err == nil || !strings.Contains(err.Error(), "the turn could not start") {
+	p, err := Adapter{}.Start(context.Background(), spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Kill()
+	if err := p.Send(context.Background(), "refuse this turn"); err == nil || !strings.Contains(err.Error(), "the turn could not start") {
 		t.Fatalf("err = %v", err)
 	}
 }

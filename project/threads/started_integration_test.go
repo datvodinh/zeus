@@ -55,12 +55,13 @@ func TestStartRecordsOnceWhoStartedTheThreadAndTheMessagesItIsFor(t *testing.T) 
 	if len(ra) != 1 {
 		t.Fatalf("%d assignments, want one", len(ra))
 	}
-	if !strings.HasPrefix(ra[0].Prompt, "Find why login fails\n\n") {
-		t.Fatalf("prompt = %q, want the brief first", ra[0].Prompt)
+	brief := ra[0].Agent.Items[0].Text
+	if !strings.HasPrefix(brief, "Find why login fails\n\n") {
+		t.Fatalf("it is told %q, want the brief first", brief)
 	}
 	for _, want := range []string{"> Fix login\n> It fails on Safari", "Attached, in the project's files: uploads/shot.png"} {
-		if !strings.Contains(ra[0].Prompt, want) {
-			t.Errorf("prompt %q lacks the person's own %q", ra[0].Prompt, want)
+		if !strings.Contains(brief, want) {
+			t.Errorf("the brief %q lacks the person's own %q", brief, want)
 		}
 	}
 
@@ -102,10 +103,10 @@ func firstPrompt(w *world) string {
 	_, l := w.computer("m1")
 	w.side.Hub.ReplacePaused(w.ctx)
 	ra := l.assigned()
-	if len(ra) != 1 {
-		w.t.Fatalf("%d assignments, want one", len(ra))
+	if len(ra) != 1 || len(ra[0].Agent.Items) != 1 {
+		w.t.Fatalf("assigned %v, want one run that is told one thing", ra)
 	}
-	return ra[0].Prompt
+	return ra[0].Agent.Items[0].Text
 }
 
 func TestAThreadThatStartsAfterItsMessageWasEditedReadsTheNewWords(t *testing.T) {
@@ -173,13 +174,8 @@ func TestAMessageToAThreadThatNeverRanStartsItWithItsGoalAndTheMessage(t *testin
 
 	w.side.Hub.Deliver(w.ctx, th.Id, "Start with the cookie banner", "coordinator", false)
 
-	ra := l.assigned()
-	if len(ra) != 1 {
-		t.Fatalf("%d assignments, want one", len(ra))
-	}
-	if want := "Find why login fails\n\nThe person's own words in the project chat, which this brief is for:\n> Fix login on Safari\n\nNew message: Start with the cookie banner"; ra[0].Prompt != want {
-		t.Fatalf("prompt = %q, want %q", ra[0].Prompt, want)
-	}
+	same(t, "it starts", l.told(t), "goal: Find why login fails\n\nThe person's own words in the project chat, which this brief is for:\n> Fix login on Safari",
+		"coordinator: Start with the cookie banner")
 }
 
 func TestStartedForFindsOnlyTheThreadsWhoseStartStillNamesTheMessage(t *testing.T) {

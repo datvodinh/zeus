@@ -2,7 +2,6 @@ package acp
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +12,8 @@ import (
 func TestASessionWithBuiltinToolsKeepsThemOn(t *testing.T) {
 	t.Parallel()
 	a, s, r := newFake(t)
-	s.Prompt, s.AllowedTools = "hi", []string{"Read", "mcp__agent__react"}
-	turns(t, start(t, a, s), 1)
+	s.AllowedTools = []string{"Read", "mcp__agent__react"}
+	turns(t, start(t, a, s, "hi"), 1)
 	if _, noTools := r.setup(); noTools {
 		t.Error("Setup switched the agent's tools off although some are allowed")
 	}
@@ -23,8 +22,7 @@ func TestASessionWithBuiltinToolsKeepsThemOn(t *testing.T) {
 func TestAPermissionRequestWithNoOptionToPickIsCancelled(t *testing.T) {
 	t.Parallel()
 	a, s, _ := newFake(t)
-	s.Prompt = "permission-none"
-	if got := said(t, turns(t, start(t, a, s), 1)); got != `{"outcome":{"outcome":"cancelled"}}` {
+	if got := said(t, turns(t, start(t, a, s, "permission-none"), 1)); got != `{"outcome":{"outcome":"cancelled"}}` {
 		t.Errorf("the agent got %s", got)
 	}
 }
@@ -32,8 +30,7 @@ func TestAPermissionRequestWithNoOptionToPickIsCancelled(t *testing.T) {
 func TestRequestsForFilesAndTerminalsAreRefused(t *testing.T) {
 	t.Parallel()
 	a, s, _ := newFake(t)
-	s.Prompt = "fsread"
-	if got := said(t, turns(t, start(t, a, s), 1)); got != "refused: fs/read_text_file is not supported here" {
+	if got := said(t, turns(t, start(t, a, s, "fsread"), 1)); got != "refused: fs/read_text_file is not supported here" {
 		t.Errorf("the agent got %q", got)
 	}
 }
@@ -42,8 +39,7 @@ func TestHowATurnEndsDecidesItsReason(t *testing.T) {
 	t.Parallel()
 	for prompt, want := range map[string]string{"hi": "completed", "fail": "error", "refusal": "error", "limit": "limited"} {
 		a, s, _ := newFake(t)
-		s.Prompt = prompt
-		items := turns(t, start(t, a, s), 1)
+		items := turns(t, start(t, a, s, prompt), 1)
 		if got := reasons(items); got != want {
 			t.Errorf("prompt %q ended %q, want %q", prompt, got, want)
 		}
@@ -58,8 +54,7 @@ func TestHowATurnEndsDecidesItsReason(t *testing.T) {
 func TestInterruptWithNoTurnRunningSendsNothing(t *testing.T) {
 	t.Parallel()
 	a, s, r := newFake(t)
-	s.Prompt = "hi"
-	p := start(t, a, s)
+	p := start(t, a, s, "hi")
 	turns(t, p, 1)
 	if err := p.Interrupt(context.Background()); err != nil {
 		t.Fatalf("Interrupt: %v", err)
@@ -93,13 +88,8 @@ func TestAnInterruptRightBehindAMessageStopsItsTurn(t *testing.T) {
 func TestMessagesSentDuringATurnRunAsTheNextTurnsInOrder(t *testing.T) {
 	t.Parallel()
 	a, s, r := newFake(t)
-	s.Prompt, s.SystemPrompt = "hang", "Be brief."
-	p := start(t, a, s)
-	for _, text := range []string{"second", "third"} {
-		if err := p.Send(context.Background(), text); err != nil {
-			t.Fatal(err)
-		}
-	}
+	s.SystemPrompt = "Be brief."
+	p := start(t, a, s, "hang", "second", "third")
 	if err := p.Interrupt(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -126,36 +116,17 @@ func TestMessagesSentDuringATurnRunAsTheNextTurnsInOrder(t *testing.T) {
 
 func TestTheInstructionsLeadTheFirstMessageOfANewSession(t *testing.T) {
 	t.Parallel()
-	const lead = "Instructions for this session:\nBe brief.\n\n"
-	for _, c := range []struct{ name, prompt, resume, first string }{
-		{"with a prompt", "one", "", lead + "one"},
-		{"without a prompt", "", "", lead + "two"},
-		{"without a prompt, in a session that has them", "", "s0", "two"},
+	for name, c := range map[string]struct{ resume, first string }{
+		"a new session":           {"", "Instructions for this session:\nBe brief.\n\none"},
+		"a session that has them": {"s0", "one"},
 	} {
-		t.Run(c.name, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			a, s, r := newFake(t)
-			s.Prompt, s.SystemPrompt, s.Resume = c.prompt, "Be brief.", c.resume
-			p := start(t, a, s)
-			if c.prompt != "" {
-				turns(t, p, 1)
-			}
-			for _, text := range []string{"two", "three"} {
-				if err := p.Send(context.Background(), text); err != nil {
-					t.Fatal(err)
-				}
-				turns(t, p, 1)
-			}
-			var got []string
-			for k := range r.sent(t, "session/prompt") {
-				got = append(got, r.promptText(t, k))
-			}
-			want := []string{c.first, "two", "three"}
-			if c.prompt == "" {
-				want = []string{c.first, "three"}
-			}
-			if !slices.Equal(got, want) {
-				t.Errorf("the agent was sent %q, want %q", got, want)
+			s.SystemPrompt, s.Resume = "Be brief.", c.resume
+			turns(t, start(t, a, s, "one", "two"), 2)
+			if first, second := r.promptText(t, 0), r.promptText(t, 1); first != c.first || second != "two" {
+				t.Errorf("the agent was sent %q and %q, want %q first", first, second, c.first)
 			}
 		})
 	}
@@ -164,8 +135,7 @@ func TestTheInstructionsLeadTheFirstMessageOfANewSession(t *testing.T) {
 func TestAnAgentThatDiesMidTurnEndsTheSessionWithItsLastWords(t *testing.T) {
 	t.Parallel()
 	a, s, _ := newFake(t)
-	s.Prompt = "crash"
-	p := start(t, a, s)
+	p := start(t, a, s, "crash")
 	items := turns(t, p, 1)
 	if got := reasons(items); got != "" {
 		t.Errorf("a turn end %q was made up for a dead agent", got)
@@ -182,8 +152,7 @@ func TestAnAgentThatDiesMidTurnEndsTheSessionWithItsLastWords(t *testing.T) {
 func TestKillEndsTheSession(t *testing.T) {
 	t.Parallel()
 	a, s, _ := newFake(t)
-	s.Prompt = "hang"
-	p := start(t, a, s)
+	p := start(t, a, s, "hang")
 	p.Kill()
 	done := make(chan error, 1)
 	go func() { done <- p.Wait() }()
@@ -203,8 +172,7 @@ func TestKillEndsTheSession(t *testing.T) {
 func TestOutputTheAdapterCannotReadIsSkippedAndTheTurnGoesOn(t *testing.T) {
 	t.Parallel()
 	a, s, _ := newFake(t)
-	s.Prompt = "garbage"
-	items := turns(t, start(t, a, s), 1)
+	items := turns(t, start(t, a, s, "garbage"), 1)
 	if got := reasons(items); got != "completed" {
 		t.Fatalf("the turn ended %q", got)
 	}

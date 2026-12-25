@@ -4,6 +4,7 @@ package chat_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,7 +17,7 @@ import (
 func atWork(t *testing.T) (*sidetest.World, *office) {
 	t.Helper()
 	w := offices(t)
-	durably(t, w, "p1")
+	hosted(t, w, "p1")
 	w.Online.Remove(w.Online.Get("m1"))
 	o := opened(w, "m1", t.Fatalf)
 	say(t, w, "Plan the trip")
@@ -62,37 +63,42 @@ func TestATurnWhoseTimeIsUpMakesRoomFirst(t *testing.T) {
 	}
 }
 
-// Moved to a computer from before the durable core, a project has its coordinator there as ever, and what it was at is
-// handed out again. Back on the other one it has a new journal, as the one from before lacks what was done meanwhile.
-func TestAnOlderComputerHasTheCoordinatorAsEver(t *testing.T) {
+// A computer with an older version of the app has no coordinator before it has updated itself: a project without a
+// computer does not take it, and in one that moved there the coordinator ends what it is at where it is.
+func TestACoordinatorWaitsForItsComputerToUpdateItself(t *testing.T) {
 	ctx := context.Background()
 	w, o := atWork(t)
-	before := o.agent
-	move := func(to string) {
-		set(t, w, `UPDATE projects SET coordinator_machine = $1`, to)
-		w.Side.Coordinator.HostMoved(ctx, "p1")
-		w.Side.Coordinator.Pass(ctx, 0)
-		w.Side.Coordinator.Pass(ctx, 0)
-	}
-	older, link := w.Machine(t, "m3", "older", "claude-code")
-	move("m3")
-	wake := link.Next(t, func(ev *pb.Event) bool { return ev.GetWake() != nil }).GetWake()
-	if !strings.Contains(wake.Envelope, "Plan the trip") || !strings.Contains(wake.ContextPack, "Plan the trip") {
-		t.Fatalf("the older computer got %v", wake)
-	}
-	done := &pb.WakeDone{Wake: wake.Id, Attempt: wake.Attempt, Outcome: "ok", HostSession: "theirs"}
-	if _, _, err := w.Side.FromMachine(ctx, older, &pb.Request{Params: &pb.Request_WakeDone{WakeDone: done}}); err != nil {
-		t.Fatal(err)
+	o.away()
+	w.Online.Remove(w.Online.Get("m2"))
+	w.Machine(t, "m3", "older", "claude-code")
+	w.Online.Remove(w.Online.Get("m3"))
+	set(t, w, `UPDATE machines SET facts = facts - 'allAgents' WHERE id = 'm3'`)
+	w.Project(t, "p2", "p2")
+	older := opened(w, "m3", t.Fatalf)
+	w.Side.Coordinator.TakeHosts(ctx)
+	if pr, err := w.Q.GetProject(ctx, "p2"); err != nil || pr.CoordinatorMachine != "" {
+		t.Fatalf("it is for %q: %v", pr.CoordinatorMachine, err)
 	}
 
-	coordinatorSays(t, w, "It is planned")
+	o.back()
+	set(t, w, `UPDATE projects SET coordinator_machine = 'm3' WHERE id = 'p1'`)
+	w.Side.Coordinator.HostMoved(ctx, "p1")
 	say(t, w, "Book it")
-	move("m1")
+	w.Side.Coordinator.Pass(ctx, 0)
 	o.hearAll()
-	if m := o.mind(); states(t, w) != "done running" || o.agent == before || len(m.wait) != 1 {
-		t.Fatalf("the wakes are %s, and the coordinator %s has %+v", states(t, w), o.agent, m)
+	o.say("It is planned.")
+	o.end("completed")
+	o.post(100, true)
+	w.Side.Coordinator.Pass(ctx, 0)
+	older.hearAll()
+	if got := states(t, w); got != "done queued" || older.stay != nil {
+		t.Fatalf("the wakes are %s, and the older computer has %v", got, older.stay)
 	}
-	if told := o.stay.Agent.Context; !strings.Contains(told, "It is planned") {
-		t.Fatalf("it is told\n%s", told)
+
+	set(t, w, `UPDATE machines SET facts = facts || '{"allAgents": true}' WHERE id = 'm3'`)
+	w.Side.Coordinator.Pass(ctx, 0)
+	older.hearAll()
+	if got := states(t, w); got != "done running" || !older.mind().some() || !slices.Contains(words(older.log), "It is planned.") {
+		t.Fatalf("the wakes are %s, and the coordinator has\n%s", got, in(older.log))
 	}
 }

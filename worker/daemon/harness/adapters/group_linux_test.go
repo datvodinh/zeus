@@ -27,8 +27,9 @@ func TestAHarnessStartsInItsGroup(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		p, err := a.Start(t.Context(), harness.Spec{Binary: "true", Cwd: t.TempDir(), HomeDir: t.TempDir(), Prompt: "true", Group: none})
+		p, err := a.Start(t.Context(), harness.Spec{Binary: "true", Cwd: t.TempDir(), HomeDir: t.TempDir(), Group: none})
 		if err == nil {
+			err = p.Send(t.Context(), "true") // a script starts with its command
 			p.Kill()
 		}
 		if !errors.Is(err, syscall.EBADF) {

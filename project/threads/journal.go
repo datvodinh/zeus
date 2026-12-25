@@ -1,7 +1,6 @@
 package threads
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -21,156 +20,66 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// On the durable core (docs/projects/durable-core) a thread's agent has a journal, which its computer writes, and a run is
-// the agent's stay on one. What is said to the agent is in its mail until a line shows it, whichever run has it by then.
-const durable = journals.Core
+// A thread's agent has a journal, which its computer writes, and a run is the agent's stay on one. What is said to the agent
+// is in its mail until a line shows it, whichever run has it by then.
 
-// coreFor is the core of a thread's next run.
-func coreFor(pr store.Project, m store.Machine) int32 {
-	if journals.On(pr, m) {
-		return durable
-	}
-	return 0
-}
-
-// mailed says whether something said to a thread waits in its agent's mail, for its run or for the next one. A script
-// reads nothing.
-func (s *Hub) mailed(ctx context.Context, t store.Thread) (bool, error) {
-	if t.Harness == "script" {
-		return false, nil
-	}
-	run, err := s.q.ActiveRunForThread(ctx, t.ID)
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return run.Core == durable, err
-	}
-	pr, err := s.q.GetProject(ctx, t.ProjectID)
-	return pr.Core == durable, err
-}
-
-// newRun makes a thread's next run, and has the thread be in a turn: both are so, or neither. words is what an agent that
-// knows nothing of the thread is told first. One with a journal hears them once the run has it (give), and only if the
-// journal does not say it all.
-func (s *Hub) newRun(ctx context.Context, t store.Thread, p store.CreateRunParams, words string) (run store.Run, err error) {
-	brief := ""
-	if words == "" {
-		brief = t.Goal + s.startedFor(ctx, t)
-	}
-	p.Prompt = cmp.Or(words, brief)
+// newRun makes a thread's next run, and has the thread be in a turn: both are so, or neither.
+func (s *Hub) newRun(ctx context.Context, t store.Thread, p store.CreateRunParams) (run store.Run, err error) {
 	changed := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		j, err := journals.Read(ctx, q, t.ID)
-		if err != nil {
-			return err
-		}
-		// A run without a journal adds nothing to the one that the agent has, and gets all that waits as its prompt.
-		leaves := p.Core != durable && (j.N > 0 || len(j.Mail) > 0)
-		if leaves {
-			if p.Prompt, err = takeMail(ctx, q, t, words, brief); err != nil {
-				return err
-			}
-		}
 		if run, err = q.CreateRun(ctx, p); err != nil {
 			return err
-		}
-		if leaves {
-			if err := journals.Give(ctx, q, t.ID, run.ID); err != nil {
-				return err
-			}
 		}
 		t, changed, err = turn(ctx, q, t.ID, "working", true)
 		return err
 	})
-	if err != nil {
-		return run, err
-	}
-	s.Journals.Changed(t.ID)
-	if changed {
+	if err == nil && changed {
 		s.EmitState(ctx, t)
 	}
-	return run, nil
+	return run, err
 }
 
-// takeMail is all that waits for an agent as the prompt of a run without a journal, after words or, when there is
-// nothing else to say, brief.
-func takeMail(ctx context.Context, q *store.Queries, t store.Thread, words, brief string) (string, error) {
-	j, err := journals.Open(ctx, q, t.ProjectID, t.ID)
-	if err != nil {
-		return "", err
-	}
-	if words == "" {
-		if _, err := q.LastRunForThread(ctx, t.ID); errors.Is(err, pgx.ErrNoRows) {
-			words = brief
-		}
-	}
-	return cmp.Or(asPrompt(words, j.Mail), brief), journals.Take(ctx, q, t.ID, j.Mail...)
-}
-
-// begin readies an agent's mail for its next stay. What its journal has open it goes on with by itself; what it knows
-// nothing of it has to be told first: all of it, or what a run without a journal did, which had the agent last. words is
-// that, and then what to do.
-func begin(ctx context.Context, q *store.Queries, t store.Thread, j *journals.Journal, had store.Run, words []*pb.AgentItem) error {
-	settled := -1
-	if j.N == 0 {
-		// It has begun nothing that could be settled.
-		settled = lastSettle(j.Mail)
-	}
+// begin readies an agent's mail for its next stay. What its journal has open it goes on with by itself. One that knows
+// nothing of its thread is told the goal first or, when more was done there than its journal has, the talk.
+func begin(ctx context.Context, q *store.Queries, t store.Thread, j *journals.Journal, talk, next string) error {
 	var old, mail []*pb.AgentItem
-	for k, i := range j.Mail {
-		// The stay begins with the thread's model.
-		if k <= settled || i.Do == journals.Model {
+	for _, i := range j.Mail {
+		switch {
+		case i.Do == journals.Settle && j.N == 0: // it has begun nothing that could be settled
+			old, mail = append(append(old, mail...), i), nil
+		case i.Do == journals.Model: // the stay begins with the thread's model
 			old = append(old, i)
-		} else {
+		default:
 			mail = append(mail, i)
 		}
 	}
-	if len(old) > 0 {
-		if err := journals.Take(ctx, q, t.ID, old...); err != nil {
-			return err
-		}
+	if err := journals.Take(ctx, q, t.ID, old...); err != nil {
+		return err
 	}
-	other := had.ID != "" && had.Core != durable
-	if j.N > 0 && !other || slices.ContainsFunc(mail, ours) {
-		return nil
+	if j.N > 0 || slices.ContainsFunc(mail, func(i *pb.AgentItem) bool { return i.Do == "" && i.From == "" }) {
+		return nil // the app's own words are there
 	}
-	if had.ID != "" {
-		words[len(words)-1].Id = "past:" + had.ID
+	var first []*pb.AgentItem
+	if talk != "" {
+		first = append(first, &pb.AgentItem{Id: "talk", Do: journals.Talk, Text: talk})
 	}
-	if j.N > 0 {
-		words = append([]*pb.AgentItem{{Id: "settle:" + had.ID, Do: journals.Settle}}, words...)
+	if next != goOn || !slices.ContainsFunc(mail, func(i *pb.AgentItem) bool { return i.Do == "" }) {
+		first = append(first, &pb.AgentItem{Id: "goal", Text: next})
 	}
-	return journals.SayFirst(ctx, q, t.ID, words...)
-}
-
-// ours is what the app itself tells an agent about its thread.
-func ours(i *pb.AgentItem) bool { return i.Do == "" && i.From == "" }
-
-func lastSettle(mail []*pb.AgentItem) int {
-	for k, i := range slices.Backward(mail) {
-		if i.Do == journals.Settle {
-			return k
-		}
-	}
-	return -1
-}
-
-// asPrompt is what waits for an agent as the prompt of a run without a journal.
-func asPrompt(words string, mail []*pb.AgentItem) string {
-	for _, i := range mail[lastSettle(mail)+1:] {
-		switch {
-		case i.Text == "":
-		case ours(i) || words == "":
-			words = i.Text // in place of a talk, which always comes before what is ours
-		default:
-			words += "\n\nNew message: " + i.Text
-		}
-	}
-	return words
+	return journals.SayFirst(ctx, q, t.ID, first...)
 }
 
 // say gives a thread a message, stored with ev, what the apps are shown of it, if anything. A thread that has a run is in
-// a turn with it.
+// a turn with it. A script reads nothing: its command runs once more, unless it does now.
 func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEvent) error {
+	if t.Harness == "script" {
+		if ev != nil {
+			s.host.Emit(ctx, eventlog.ThreadStream(t.ID), ev)
+		}
+		s.place(ctx, t, nil)
+		return nil
+	}
 	i := &pb.AgentItem{Id: ids.New("msg"), From: "system", Text: in.text, Now: in.steer}
 	if slices.Contains([]string{"human", "coordinator", "peer"}, in.trust) {
 		i.From = in.trust
@@ -198,7 +107,7 @@ func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEv
 		return err
 	}
 	if idle {
-		s.place(ctx, t, nil, s.before(ctx, t))
+		s.place(ctx, t, nil)
 		return nil
 	}
 	if changed {
@@ -228,22 +137,17 @@ func (s *Hub) sendMail(ctx context.Context, run store.Run) {
 // that it has, if any.
 func settle(ctx context.Context, q *store.Queries, t store.Thread, run store.Run) error {
 	j, err := journals.Read(ctx, q, t.ID)
-	switch {
-	case err != nil:
+	if err != nil {
 		return err
-	case j.N == 0 && run.ID == "":
-		return journals.Take(ctx, q, t.ID, j.Mail...)
-	case j.N > 0 || run.Core == durable:
-		return journals.Say(ctx, q, t.ProjectID, t.ID, todo(journals.Settle))
 	}
-	return nil
+	if j.N == 0 && run.ID == "" {
+		return journals.Take(ctx, q, t.ID, j.Mail...)
+	}
+	return journals.Say(ctx, q, t.ProjectID, t.ID, todo(journals.Settle))
 }
 
 // waits says whether something waits that a run's agent has a turn for.
 func (s *Hub) waits(ctx context.Context, r store.Run) bool {
-	if r.Core != durable {
-		return false
-	}
 	j, err := s.Journals.Read(ctx, r.ThreadID)
 	return err == nil && (j.Wants() || s.answerWaits(ctx, r.ThreadID))
 }
@@ -264,7 +168,7 @@ func (s *Hub) Answered(ctx context.Context, thread string) {
 	if err != nil || rests(t.State) || !s.answerWaits(ctx, thread) {
 		return
 	}
-	s.place(ctx, t, nil, s.goOn(ctx, t))
+	s.place(ctx, t, nil)
 }
 
 // JournalGet gives the computer that has an agent now the lines of its journal that it does not have.
@@ -391,8 +295,8 @@ func (s *Hub) wasOver(ctx context.Context, thread, id string) bool {
 
 // afterLines keeps a thread in step with its agent's journal, in which lines are new.
 func (s *Hub) afterLines(ctx context.Context, r store.Run, j *journals.Journal, evs []*pb.StreamEvent) {
-	if t, ends, err := s.follow(ctx, r, evs); err == nil {
-		s.inStep(ctx, r, t, j, len(ends) > 0)
+	if t, ended, err := s.follow(ctx, r, evs); err == nil {
+		s.inStep(ctx, r, t, j, ended)
 	}
 }
 

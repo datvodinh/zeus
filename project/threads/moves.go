@@ -17,7 +17,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Restart places a paused or failed thread again, continuing from the last run's summary.
+// Restart has the agent of a paused or failed thread go on with what it left open, in the run that it has or in another.
 func (s *Hub) Restart(ctx context.Context, id, from string) error {
 	free := s.alone(id)
 	defer free()
@@ -28,45 +28,15 @@ func (s *Hub) Restart(ctx context.Context, id, from string) error {
 	if t.State != from {
 		return bad("the thread is not %s", from)
 	}
-	run, none := s.q.ActiveRunForThread(ctx, t.ID)
-	if none == nil && run.Core != durable {
-		return nil
-	}
-	if none == nil {
-		// Its agent is still there: it goes on with what it left open.
-		if err := s.tell(ctx, run, t, journals.GoOn); err != nil {
-			return err
-		}
-		s.SetTurn(ctx, t.ID, "working", true)
-		return nil
-	}
-	if mailed, err := s.mailed(ctx, t); err != nil {
-		return err
-	} else if mailed {
+	if t.Harness != "script" {
+		run, _ := s.q.ActiveRunForThread(ctx, t.ID)
 		if err := s.tell(ctx, run, t, journals.GoOn); err != nil {
 			return err
 		}
 	}
 	t = s.SetTurn(ctx, t.ID, "working", true)
-	s.place(ctx, t, nil, s.goOn(ctx, t))
+	s.place(ctx, t, nil)
 	return nil
-}
-
-// goOn is what a thread's next run is given when the last one ended before its work was done: the last one's own
-// words when its agent never began on them, else the goal and where it was. Empty when the thread never ran.
-func (s *Hub) goOn(ctx context.Context, t store.Thread) string {
-	last, err := s.q.LastRunForThread(ctx, t.ID)
-	if err != nil || last.Prompt != "" {
-		return last.Prompt
-	}
-	prompt := "Continue where you stopped. The goal: " + t.Goal
-	if last.Summary != "" {
-		prompt += "\n\nWhere you were: " + last.Summary
-	}
-	if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
-		prompt += "\n\nYour checklist so far:\n" + cl
-	}
-	return prompt
 }
 
 // ReplacePaused tries to place every paused thread again, and every thread that waits for you to allow a machine.
@@ -108,7 +78,7 @@ func (s *Hub) replace(ctx context.Context, thread string, is func(store.Thread) 
 	free := s.alone(thread)
 	defer free()
 	if t, err := s.q.GetThread(ctx, thread); err == nil && is(t) {
-		s.place(ctx, t, nil, s.goOn(ctx, t))
+		s.place(ctx, t, nil)
 	}
 }
 
@@ -145,10 +115,8 @@ func (s *Hub) move(ctx context.Context, run, reason string) *store.Thread {
 	}
 	from := r
 	from.State = "handing_off" // so the apps show it, and no record says it: the one who moves it may be stopped
-	summary := s.LastAgentText(ctx, t.ID, r.ID)
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
-	held := s.takeHeld(ctx, r.ID)
-	goesOn, state := !rests(t.State) && (t.InTurn || len(held) > 0 || s.waits(ctx, r)), "finished"
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
+	goesOn, state := !rests(t.State) && (t.InTurn || s.waits(ctx, r)), "finished"
 	if goesOn {
 		state = "failed"
 	}
@@ -157,28 +125,15 @@ func (s *Hub) move(ctx context.Context, run, reason string) *store.Thread {
 		return nil
 	}
 	s.emitRun(ctx, r2, s.MachineName(ctx, pgval.Text(r2.MachineID)))
-	if r.Core == durable {
-		// A computer that is there brings the rest of its agent's work, and the next run waits for that (give).
-		s.StopRun(ctx, pgval.Text(r.MachineID), r.ID, "moved")
-	}
+	// A computer that is there brings the rest of its agent's work, and the next run waits for that (give).
+	s.StopRun(ctx, pgval.Text(r.MachineID), r.ID, "moved")
 	if !goesOn {
 		// Between turns there is nothing to carry on with now: the run closes, and the next message starts the thread
 		// on another computer from its last checkpoint.
 		return nil
 	}
-	prompt := from.Prompt
-	if prompt == "" {
-		prompt = t.Goal + "\n\nYou are continuing on another machine."
-		if summary != "" {
-			prompt += " Where the last one stopped: " + summary
-		}
-		if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
-			prompt += "\n\nYour checklist so far:\n" + cl
-		}
-	}
-	prompt += heldPrompt(held)
 	fromM, _ := s.q.GetMachine(ctx, pgval.Text(r.MachineID))
-	s.place(ctx, t, []string{pgval.Text(r.MachineID)}, prompt)
+	s.place(ctx, t, []string{pgval.Text(r.MachineID)})
 	to, err := s.q.ActiveRunForThread(ctx, t.ID)
 	if err != nil {
 		return &t
@@ -195,10 +150,10 @@ const bringsFor = time.Minute
 // give lets a run have its thread's agent, with all that waits for it. No journal comes back while the computer that had
 // the agent still brings what that did last: the run waits until it has (letGo), or until the heartbeats of one of the
 // two say that it brings nothing any more (ReconcileRuns).
-func (s *Hub) give(ctx context.Context, t store.Thread, run store.Run) (store.Run, *journals.Journal, error) {
-	past, err := s.talk(ctx, t, run.ID)
+func (s *Hub) give(ctx context.Context, t store.Thread, run store.Run) (*journals.Journal, error) {
+	talk, next, err := s.talk(ctx, t)
 	if err != nil {
-		return run, nil, err
+		return nil, err
 	}
 	waits := false
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -214,15 +169,11 @@ func (s *Hub) give(ctx context.Context, t store.Thread, run store.Run) (store.Ru
 		if waits = s.brings(had, run); waits {
 			return nil
 		}
-		words := run.Prompt
-		if run, err = q.GiveRun(ctx, run.ID); err != nil {
-			return err
-		}
 		if run.Harness == "script" {
 			// Each run is its command once more, whatever was there before.
 			err = journals.Say(ctx, q, t.ProjectID, t.ID, &pb.AgentItem{Id: "run:" + run.ID, Text: t.Goal})
 		} else {
-			err = begin(ctx, q, t, j, had, append(past, &pb.AgentItem{Id: "goal", Text: words}))
+			err = begin(ctx, q, t, j, talk, next)
 		}
 		if err != nil {
 			return err
@@ -230,30 +181,25 @@ func (s *Hub) give(ctx context.Context, t store.Thread, run store.Run) (store.Ru
 		return journals.Give(ctx, q, t.ID, run.ID)
 	})
 	if err != nil || waits {
-		return run, nil, err
+		return nil, err
 	}
 	s.Journals.Changed(t.ID)
-	j, err := s.Journals.Read(ctx, t.ID)
-	return run, j, err
+	return s.Journals.Read(ctx, t.ID)
 }
 
 // brings says whether a computer may still bring what the agent of a run did last. The next one on the same computer has
 // it there already.
 func (s *Hub) brings(had, next store.Run) bool {
-	return had.Core == durable && had.MachineID != next.MachineID && s.online.Is(pgval.Text(had.MachineID)) &&
-		time.Since(next.CreatedAt.Time) < bringsFor
+	return had.MachineID != next.MachineID && s.online.Is(pgval.Text(had.MachineID)) && time.Since(next.CreatedAt.Time) < bringsFor
 }
 
 // letGo: a run adds nothing more to its agent's journal, and its work is here. The next one begins with it. The caller
 // has the thread alone.
 func (s *Hub) letGo(ctx context.Context, r store.Run) error {
-	if r.Core != durable {
-		return nil
-	}
 	if err := s.Journals.LetGo(ctx, r.ThreadID, r.ID); err != nil {
 		return err
 	}
-	if next, err := s.q.ActiveRunForThread(ctx, r.ThreadID); err == nil && next.ID != r.ID && next.Core == durable && next.State == "queued" {
+	if next, err := s.q.ActiveRunForThread(ctx, r.ThreadID); err == nil && next.ID != r.ID && next.State == "queued" {
 		s.assignAgain(ctx, next)
 	}
 	return nil
@@ -289,9 +235,9 @@ func (s *Hub) CheckPick(ctx context.Context, harness, model string) error {
 	return nil
 }
 
-// setAgent moves a thread to another agent. A CLI's session cannot be opened by another CLI, so the run on the old
-// agent ends with its summary kept, and the thread goes on from that summary: at once when a turn was running or
-// the thread waited on the old agent's limit, else with your next message (Deliver).
+// setAgent moves a thread to another agent. A CLI's session cannot be opened by another CLI, so the run on the old agent
+// ends, and the new one goes on from the journal: at once when a turn was running or the thread waited on the old agent's
+// limit, else with your next message (Deliver).
 func (s *Hub) setAgent(ctx context.Context, t store.Thread, harness, model, by string) error {
 	if t.Harness == "script" || t.Harness == "computer-use" {
 		return wire.Errf("forbidden", "this thread keeps its agent (%s)", t.Harness)
@@ -313,7 +259,7 @@ func (s *Hub) setAgent(ctx context.Context, t store.Thread, harness, model, by s
 	s.host.Emit(ctx, stream, &pb.StreamEvent{Body: &pb.StreamEvent_ModelChanged{ModelChanged: &pb.ModelChanged{Model: model, By: by, Harness: harness}}})
 	s.EmitState(ctx, t)
 	if goOn {
-		s.place(ctx, t, nil, s.goOn(ctx, t))
+		s.place(ctx, t, nil)
 	}
 	return nil
 }

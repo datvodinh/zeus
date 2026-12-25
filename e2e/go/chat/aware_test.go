@@ -23,9 +23,9 @@ func TestTheCoordinatorHearsThatAMachineIsGone(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet")
-	co := b.StartCoordinator(awareScript, stack.NewCore)
+	co := b.StartCoordinator(awareScript)
 	worker := func(name string) *stack.Machine {
-		return b.Pair(app, stack.MachineOpts{Name: name, Role: "code", Scenario: `{"rules":[{"steps":[{"text":"I begin."},{"sleep_ms":120000}]}]}`, ExtraEnv: []string{stack.NewCore}})
+		return b.Pair(app, stack.MachineOpts{Name: name, Role: "code", Scenario: `{"rules":[{"steps":[{"text":"I begin."},{"sleep_ms":120000}]}]}`})
 	}
 	first := worker("first")
 	pr := kit.NewProject(t, app, "Trip")

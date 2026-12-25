@@ -15,8 +15,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// office is a computer on the durable core that a project's coordinator can be on, as the project side sees one: its
-// daemon takes what it is sent, and the coordinator writes lines. Nothing happens by itself, a test says each step.
+// office is a computer that a project's coordinator can be on, as the project side sees one: its daemon takes what it is
+// sent, and the coordinator writes lines. Nothing happens by itself, a test says each step.
 type office struct {
 	w    *sidetest.World
 	id   string
@@ -274,7 +274,7 @@ func (o *office) beat() {
 	}
 	o.sent = append(o.sent, o.l.Pushed()...)
 	o.was = len(o.sent)
-	o.ask(&pb.Heartbeat{Runs: runs, Wakes: &pb.MachineWakes{}})
+	o.ask(&pb.Heartbeat{Runs: runs})
 }
 
 // away drops its connection. What was on its way to it is lost.
@@ -295,7 +295,7 @@ func (o *office) back() {
 	}
 }
 
-// offices is a world with two computers on the durable core, m1 and m2, and three hosts for the coordinator.
+// offices is a world with two computers, m1 and m2, and three hosts for the coordinator.
 func offices(t *testing.T) *sidetest.World {
 	t.Helper()
 	w := sidetest.New(t)
@@ -303,17 +303,16 @@ func offices(t *testing.T) *sidetest.World {
 	for _, id := range []string{"m1", "m2"} {
 		w.Machine(t, id, id, "claude-code", "codex")
 	}
-	set(t, w, `UPDATE machines SET facts = facts || '{"allAgents": true}'`)
 	set(t, w, `INSERT INTO settings (key, value) VALUES ('workspace', $1)`,
 		`{"coordinatorHosts": [{"harness": "claude-code", "model": "a"}, {"harness": "claude-code", "model": "b"}, {"harness": "codex", "model": "c"}]}`)
 	return w
 }
 
-// durably adds a project on the durable core, with its coordinator on m1.
-func durably(t *testing.T, w *sidetest.World, id string) {
+// hosted adds a project with its coordinator on m1.
+func hosted(t *testing.T, w *sidetest.World, id string) {
 	t.Helper()
 	w.Project(t, id, id)
-	set(t, w, `UPDATE projects SET core = 1, coordinator_machine = 'm1' WHERE id = $1`, id)
+	set(t, w, `UPDATE projects SET coordinator_machine = 'm1' WHERE id = $1`, id)
 }
 
 func set(t *testing.T, w *sidetest.World, sql string, args ...any) {

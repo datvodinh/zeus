@@ -76,7 +76,7 @@ func TestNoComputerActionSkipsPolicy(t *testing.T) {
 			"intent": rapid.SampledFrom(intents).Draw(rt, "intent"),
 		})
 		asks, acts := len(b.Approvals()), len(acted())
-		res := p.Tool(t.Context(), "computer_"+action, args)
+		res := use(t, p, "computer_"+action, string(args))
 		if len(b.Approvals()) != asks+1 {
 			rt.Fatalf("%s by %s asked %d times", action, p.a.Run.Harness, len(b.Approvals())-asks)
 		}

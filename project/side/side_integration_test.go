@@ -228,7 +228,7 @@ func TestAThreadStartsOnAConnectedComputerAndItsRunBelongsToIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	assigned := link.Next(t, func(ev *pb.Event) bool { return ev.GetRunAssigned() != nil }).GetRunAssigned()
-	if assigned.GetThread().GetId() != th.Id || !strings.Contains(assigned.GetPrompt(), "Build it") {
+	if items := assigned.GetAgent().GetItems(); assigned.GetThread().GetId() != th.Id || len(items) != 1 || items[0].Text != "Build it" {
 		t.Fatalf("the computer was assigned %v", assigned)
 	}
 	assign := assigned.GetRun()
@@ -240,11 +240,11 @@ func TestAThreadStartsOnAConnectedComputerAndItsRunBelongsToIt(t *testing.T) {
 	if err != nil || run.State != "running" || run.MachineID.String != "m1" {
 		t.Fatalf("run = %+v, %v", run, err)
 	}
-	res, ok, err := w.Side.FromMachine(ctx, m, &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: assign.Id, FirstDseq: 1, Events: []*pb.StreamEvent{
-		{Id: "a1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "On it"}}},
+	res, ok, err := w.Side.FromMachine(ctx, m, &pb.Request{Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: assign.Id, Lines: []*pb.AgentLine{
+		{N: 1, Run: assign.Id, Event: &pb.StreamEvent{Id: "a1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "On it"}}}},
 	}}}})
-	if !ok || err != nil || res.GetRunEventsAck() == nil {
-		t.Fatalf("run.events: %v, ok %v, %v", res, ok, err)
+	if !ok || err != nil || res.GetRunLinesAck().GetUpto() != 1 {
+		t.Fatalf("run.lines: %v, ok %v, %v", res, ok, err)
 	}
 	var said bool
 	for _, ev := range w.Events(t, eventlog.ThreadStream(th.Id)) {

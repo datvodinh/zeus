@@ -2,6 +2,7 @@ package computeruse
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -85,11 +86,11 @@ func (m *model) sent() []string {
 	return append([]string(nil), m.bodies...)
 }
 
-// begin starts a session against m whose screen is s.
+// begin starts a session against m whose screen is s, and tells it to open the settings.
 func begin(t *testing.T, m *model, s *screen, change func(*harness.Spec)) harness.Process {
 	t.Helper()
 	spec := harness.Spec{
-		Prompt: "open the settings", SystemPrompt: "You drive a computer.", HomeDir: t.TempDir(), Call: s.call,
+		SystemPrompt: "You drive a computer.", HomeDir: t.TempDir(), Call: s.call,
 		Env:   map[string]string{"ANTHROPIC_API_KEY": "sk-test-key", "ANTHROPIC_BASE_URL": m.srv.URL},
 		Tools: []harness.ToolDef{{Name: "state_get", Description: "What is happening", Schema: map[string]any{"type": "object", "properties": map[string]any{"q": map[string]any{"type": "string"}}, "required": []string{"q"}}}},
 	}
@@ -105,6 +106,9 @@ func begin(t *testing.T, m *model, s *screen, change func(*harness.Spec)) harnes
 		for range p.Items() {
 		}
 	})
+	if err := p.Send(t.Context(), "open the settings"); err != nil {
+		t.Fatal(err)
+	}
 	return p
 }
 
@@ -214,21 +218,6 @@ func TestATurnCarriesOutTheModelsToolCallsUntilItAnswers(t *testing.T) {
 	}
 }
 
-func TestASessionWithoutAPromptWaitsForItsFirstMessage(t *testing.T) {
-	t.Parallel()
-	m := newModel(t, msg("end_turn", say("Done.")))
-	p := begin(t, m, &screen{}, func(s *harness.Spec) { s.Prompt = "" })
-	if err := p.Send(t.Context(), "open the settings"); err != nil {
-		t.Fatal(err)
-	}
-	if got := texts(turn(t, p)); len(got) != 1 || got[0] != "Done." {
-		t.Fatalf("messages = %q", got)
-	}
-	if sent := m.sent(); len(sent) != 1 || !strings.Contains(sent[0], "open the settings") {
-		t.Fatalf("the model was asked %q", sent)
-	}
-}
-
 func TestATurnEndsInErrorWhenTheModelCannotAnswer(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ name, reply, want string }{
@@ -296,7 +285,7 @@ func lastReason(items []harness.Item) string {
 func TestASessionIsResumedFromThisComputersCopy(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()
-	m := newModel(t, msg("end_turn", say("First.")), msg("end_turn", say("Second.")), msg("end_turn", say("Third.")), msg("end_turn", say("Fourth.")))
+	m := newModel(t, msg("end_turn", say("First.")), msg("end_turn", say("Second.")))
 	withHome := func(resume string) func(*harness.Spec) {
 		return func(s *harness.Spec) { s.HomeDir, s.Resume, s.SystemPrompt = home, resume, "" }
 	}
@@ -320,23 +309,21 @@ func TestASessionIsResumedFromThisComputersCopy(t *testing.T) {
 	if second := m.sent()[1]; !strings.Contains(second, "First.") || strings.Count(second, "open the settings") != 2 {
 		t.Errorf("the resumed session's request does not carry what came before: %s", second)
 	}
-	for name, resume := range map[string]string{"an unknown session": "cus_never", "a session whose file is cut short": "cus_broken"} {
-		if err := os.WriteFile(filepath.Join(home, "sessions", "cus_broken.json"), []byte(`[{"role":"user","content":[{"type":"te`), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		fresh := begin(t, m, &screen{}, withHome(resume))
-		if got := turn(t, fresh)[0].Session; got == resume || !strings.HasPrefix(got, "cus_") {
-			t.Errorf("%s resumed as %q, want a new session", name, got)
-		}
-	}
 }
 
-// Who starts a session without a text has more to say than a message when the last one is gone, so it has to hear of it.
+// Who starts a session again has more to say than a message when that one is gone, so it has to hear of it.
 func TestASessionThatIsGone(t *testing.T) {
 	t.Parallel()
-	spec := harness.Spec{HomeDir: t.TempDir(), Resume: "cus_never", Call: (&screen{}).call, Env: map[string]string{"ANTHROPIC_API_KEY": "k"}}
-	if _, err := (Adapter{}).Start(t.Context(), spec); err == nil || !strings.Contains(err.Error(), "cus_never") {
-		t.Errorf("it starts with %v", err)
+	home := t.TempDir()
+	write := os.MkdirAll(filepath.Join(home, "sessions"), 0o700)
+	if err := errors.Join(write, os.WriteFile(filepath.Join(home, "sessions", "cus_broken.json"), []byte(`[{"role":"user","content":[{"type":"te`), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	for _, session := range []string{"cus_never", "cus_broken"} {
+		spec := harness.Spec{HomeDir: home, Resume: session, Call: (&screen{}).call, Env: map[string]string{"ANTHROPIC_API_KEY": "k"}}
+		if _, err := (Adapter{}).Start(t.Context(), spec); err == nil || !strings.Contains(err.Error(), session) {
+			t.Errorf("%s starts with %v", session, err)
+		}
 	}
 }
 

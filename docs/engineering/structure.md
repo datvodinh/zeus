@@ -89,7 +89,7 @@ The broker is laid out by role rather than flat: binaries in `cmd/`, the wiring 
 `internal/server/`, the edge (sockets, relay, tunnels, the web app) in `internal/gateway/`, background passes in
 `internal/worker/`, and the control-side features in `pkg/`. The daemon has no `internal/`: the root package is the
 `Daemon` that joins the parts, each part is a package at the module root, and small helpers that are not a part of
-their own (hardware facts, the keystore, the spool) are under `utils/`. Nothing else may import the daemon anyway,
+their own (hardware facts, the keystore) are under `utils/`. Nothing else may import the daemon anyway,
 since no other module requires it. `project/` and `shared/` have no `internal/` either, since other modules import
 them.
 
@@ -140,7 +140,7 @@ worker/
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
     link/          the broker connection every part shares: Call, HTTPClient, Life; linktest/ is a broker for the parts' tests
     workplace/     what an agent has on this computer: its folder, the project's files, sign-in, connections, desktop, tools, brief and checkpoints
-    runner/  runenv/  coordinator/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    runenv/  coordinator/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
     desktops/      the desktops here and the real screen; holder/ has an agent's in a process of its own (`daemon desk`)
     doors/         what an agent's program reaches outside its folder: our tools and hooks, git's credentials, the network, its keys and values
     agents/        the agents that are here, threads' and coordinators': agent/ is an agent's journal and what to do next, disk/ keeps the journals
@@ -148,7 +148,7 @@ worker/
     pushgate/  bucket/  remote/  capture/  snapshots/  settings/  setup/  artifacts/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/, proptest/, harnesstest/ (a made-up harness for tests)
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
-    utils/         again/ (tries again what the project side could not answer)  toolname/ (which of our tools a harness calls)  hardware/  keystore/  spool/
+    utils/         again/ (tries again what the project side could not answer)  toolname/ (which of our tools a harness calls)  gitclone/ (a clone of a repository kept here, made once and then fetched)  hardware/  keystore/
   sandbox/             the Python sandbox sidecar (not Go)
 ```
 
@@ -156,7 +156,7 @@ Every broker feature is its own package and `broker/internal/server` holds only 
 config, HTTP, housekeeping, phone pushes and the host adapters of the control side (`agents_host.go`: credentials and
 models; `fleet_host.go`: pairing and machines; `seam_host.go`: what the broker gives the project side). The host adapters
 of the project side are in `project/side`, one file per area (`threads.go`: threads, forge, the hub, sessions
-and chat; `projects.go`: projects and files). In the daemon, each part (`runner/`, `workplace/`, `desktops/`, `logins/`, `update/`, …) is a package at the module root; the root
+and chat; `projects.go`: projects and files). In the daemon, each part (`agents/`, `workplace/`, `desktops/`, `logins/`, `update/`, …) is a package at the module root; the root
 package keeps pairing, state, the capability commands and the `Daemon` that joins the parts (development.md, Go design).
 
 How a feature package is cut out (`schedules` is the model):

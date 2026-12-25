@@ -694,8 +694,9 @@ type Heartbeat struct {
 	SignIns *MachineSignIns `protobuf:"bytes,3,opt,name=sign_ins,json=signIns,proto3" json:"sign_ins,omitempty"`
 	// Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
 	Setup *MachineSetup `protobuf:"bytes,4,opt,name=setup,proto3" json:"setup,omitempty"`
-	// The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
-	// daemon.
+	// Not set since v1.99: the coordinators it has are among its runs.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/machines.proto.
 	Wakes         *MachineWakes `protobuf:"bytes,5,opt,name=wakes,proto3" json:"wakes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -759,6 +760,7 @@ func (x *Heartbeat) GetSetup() *MachineSetup {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/machines.proto.
 func (x *Heartbeat) GetWakes() *MachineWakes {
 	if x != nil {
 		return x.Wakes
@@ -766,7 +768,9 @@ func (x *Heartbeat) GetWakes() *MachineWakes {
 	return nil
 }
 
-// MachineWakes is a list of its own, so "none running" differs from "not sent".
+// MachineWakes were the turns of coordinators without a journal (coordinator.proto).
+//
+// Deprecated: Marked as deprecated in protocol/v1/machines.proto.
 type MachineWakes struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Wakes         []*RunningWake         `protobuf:"bytes,1,rep,name=wakes,proto3" json:"wakes,omitempty"`
@@ -811,7 +815,7 @@ func (x *MachineWakes) GetWakes() []*RunningWake {
 	return nil
 }
 
-// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
+// Deprecated: Marked as deprecated in protocol/v1/machines.proto.
 type RunningWake struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Wake          string                 `protobuf:"bytes,1,opt,name=wake,proto3" json:"wake,omitempty"`
@@ -2992,18 +2996,18 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\amachine\x18\x01 \x01(\v2\x14.protocol.v1.MachineR\amachine\x12\x19\n" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x1f\n" +
 	"\vheartbeat_s\x18\x03 \x01(\x05R\n" +
-	"heartbeatS\"\xe7\x01\n" +
+	"heartbeatS\"\xeb\x01\n" +
 	"\tHeartbeat\x12\x12\n" +
 	"\x04runs\x18\x01 \x03(\tR\x04runs\x12,\n" +
 	"\x04load\x18\x02 \x01(\v2\x18.protocol.v1.MachineLoadR\x04load\x126\n" +
 	"\bsign_ins\x18\x03 \x01(\v2\x1b.protocol.v1.MachineSignInsR\asignIns\x12/\n" +
-	"\x05setup\x18\x04 \x01(\v2\x19.protocol.v1.MachineSetupR\x05setup\x12/\n" +
-	"\x05wakes\x18\x05 \x01(\v2\x19.protocol.v1.MachineWakesR\x05wakes\">\n" +
+	"\x05setup\x18\x04 \x01(\v2\x19.protocol.v1.MachineSetupR\x05setup\x123\n" +
+	"\x05wakes\x18\x05 \x01(\v2\x19.protocol.v1.MachineWakesB\x02\x18\x01R\x05wakes\"B\n" +
 	"\fMachineWakes\x12.\n" +
-	"\x05wakes\x18\x01 \x03(\v2\x18.protocol.v1.RunningWakeR\x05wakes\";\n" +
+	"\x05wakes\x18\x01 \x03(\v2\x18.protocol.v1.RunningWakeR\x05wakes:\x02\x18\x01\"?\n" +
 	"\vRunningWake\x12\x12\n" +
 	"\x04wake\x18\x01 \x01(\tR\x04wake\x12\x18\n" +
-	"\aattempt\x18\x02 \x01(\x05R\aattempt\"<\n" +
+	"\aattempt\x18\x02 \x01(\x05R\aattempt:\x02\x18\x01\"<\n" +
 	"\fMachineSetup\x12,\n" +
 	"\x05items\x18\x01 \x03(\v2\x16.protocol.v1.SetupItemR\x05items\"G\n" +
 	"\x0eMachineSignIns\x125\n" +

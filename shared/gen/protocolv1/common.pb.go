@@ -535,7 +535,7 @@ type Thread struct {
 	UpdatedMs int64  `protobuf:"varint,15,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
 	// Set when a schedule started it ("Scheduled · daily 8 AM").
 	ScheduleLabel string `protobuf:"bytes,16,opt,name=schedule_label,json=scheduleLabel,proto3" json:"schedule_label,omitempty"`
-	// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+	// When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
 	PauseReason string `protobuf:"bytes,17,opt,name=pause_reason,json=pauseReason,proto3" json:"pause_reason,omitempty"`
 	// Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
 	Inbound string `protobuf:"bytes,18,opt,name=inbound,proto3" json:"inbound,omitempty"`

@@ -31,9 +31,6 @@ var Root = func() string {
 	return filepath.Clean(filepath.Join(filepath.Dir(f), "..", "..", ".."))
 }()
 
-// NewCore keeps a daemon on the durable core when a whole run has AGENT_CORE=0.
-const NewCore = "AGENT_CORE=1"
-
 // RecordsVersions are the records' migration versions in order: the frozen set runs on into records/.
 func RecordsVersions(t testing.TB) []int64 {
 	t.Helper()
@@ -187,17 +184,21 @@ func baoUp() bool {
 // DaemonAt builds the daemon reporting the given version into dir/name.
 func DaemonAt(t testing.TB, version, dir, name string) string {
 	t.Helper()
-	out := filepath.Join(dir, name)
-	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/common.Version="+version, "-o", out, "./cmd/daemon")
+	return daemonWith(t, filepath.Join(dir, name), "-X example.com/app/shared/common.Version="+version)
+}
+
+func daemonWith(t testing.TB, out, vars string) string {
+	t.Helper()
+	cmd := exec.Command("go", "build", "-ldflags", vars, "-o", out, "./cmd/daemon")
 	cmd.Dir = filepath.Join(Root, "worker", "daemon")
 	if b, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build daemon %s: %v\n%s", version, err, b)
+		t.Fatalf("build a daemon with %s: %v\n%s", vars, err, b)
 	}
 	return out
 }
 
-// OlderDaemon is a daemon whose records stop one migration short of the newest: a computer that has not updated to
-// the release that brought the last migration. It is built with the migrations capped at link time.
+// OlderDaemon is a daemon of version 1.0.0 whose records stop one migration short of the newest: a computer that has not
+// updated to the release that brought the last migration. It is built with the migrations capped at link time.
 func OlderDaemon(t testing.TB) (bin string, schema int64) {
 	t.Helper()
 	versions := RecordsVersions(t)
@@ -205,13 +206,7 @@ func OlderDaemon(t testing.TB) (bin string, schema int64) {
 		t.Fatal("fewer than two migrations")
 	}
 	schema = versions[len(versions)-2]
-	bin = filepath.Join(t.TempDir(), "daemon")
-	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/db.upTo="+strconv.FormatInt(schema, 10), "-o", bin, "./cmd/daemon")
-	cmd.Dir = filepath.Join(Root, "worker", "daemon")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build the older daemon: %v\n%s", err, out)
-	}
-	return bin, schema
+	return daemonWith(t, filepath.Join(t.TempDir(), "daemon"), fmt.Sprintf("-X example.com/app/shared/common.Version=1.0.0 -X example.com/app/shared/db.upTo=%d", schema)), schema
 }
 
 func ensurePostgres() error {

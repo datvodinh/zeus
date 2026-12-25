@@ -436,7 +436,7 @@ export type Thread = Message<"protocol.v1.Thread"> & {
   scheduleLabel: string;
 
   /**
-   * When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+   * When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
    *
    * @generated from field: string pause_reason = 17;
    */

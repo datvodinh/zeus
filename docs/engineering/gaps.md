@@ -242,7 +242,6 @@ the Mac:
 | Gap | Design | Built |
 | --- | --- | --- |
 | The desktop's broker | The Windows and Linux desktop app connects to the broker you choose, signs in and runs passkeys there | Built (2026-12-11): the Server page, `broker.json` and Use Another Broker ([apps.md](../product/apps.md#the-desktop-app)), tested with cargo on macOS only. Signing in, the session cookie and passkeys in WebView2 and WebKitGTK 4.1 are not checked on Windows or Linux yet, and no installer with it is released |
-| Daemon spool | The package doc says events are buffered on disk | In memory, and only for an agent without a journal ([placement.md](../product/infrastructure/placement.md#runs-without-a-journal)): a daemon restart ends that anyway. It goes with the old core ([durable-core](../projects/durable-core/plan.md)) |
 | SuperGrok login for OpenCode | Subscription login | A Grok subscription signs in through the Grok Build harness (`worker/daemon/logins/device.go`); OpenCode's Grok models still use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
 

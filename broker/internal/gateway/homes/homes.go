@@ -207,8 +207,8 @@ func (s *Service) serve(ctx context.Context, h *home, f *pb.HostFrame) ([]byte, 
 	}
 }
 
-// toMachine passes an event from a computer's project side on to another of your computers, and remembers the run
-// or the coordinator turn it starts there, so that computer's answers find their way back.
+// toMachine passes an event from a computer's project side on to another of your computers, and remembers the run it
+// starts there, so that computer's answers find their way back.
 func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error {
 	ev := &pb.Event{}
 	if err := proto.Unmarshal(f.Body, ev); err != nil {
@@ -221,8 +221,6 @@ func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error
 	switch k := ev.Kind.(type) {
 	case *pb.Event_RunAssigned:
 		s.remember("run", k.RunAssigned.GetRun().GetId(), h.d.ID)
-	case *pb.Event_Wake:
-		s.remember("wake", k.Wake.GetId(), h.d.ID)
 	case *pb.Event_DiffGet:
 		// The computer's answer (DiffReport) names only the question.
 		s.remember("diff", k.DiffGet.GetId(), h.d.ID)

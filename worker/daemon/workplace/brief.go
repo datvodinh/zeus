@@ -189,12 +189,3 @@ func (p *Place) filesBrief() string {
 	}
 	return s
 }
-
-// Prompt is the first text of a stay. It says so when the thread's work from the last computer is not in the folder.
-func (p *Place) Prompt(text string) string {
-	if p.restoreErr == "" {
-		return text
-	}
-	return "Note: the work from the last computer could not be restored (" + p.restoreErr + "), so this folder starts " +
-		"from the base branch. Redo what the checklist and summary below say was done.\n\n" + text
-}

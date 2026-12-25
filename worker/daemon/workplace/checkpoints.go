@@ -174,8 +174,8 @@ type Saved struct {
 	meta checkpoint.Meta
 }
 
-// Save puts the work folder in an archive, as it is after a line of the agent's journal, or after 0 without one, midway in
-// a turn or not. One at a time.
+// Save puts the work folder in an archive, as it is after a line of the agent's journal, midway in a turn or not. One at a
+// time.
 func (p *Place) Save(line uint64, midway bool) (*Saved, error) {
 	repo, _ := p.repoSrc()
 	if midway && repo != "" && !checkpoint.OnBranch(p.cwd) {
@@ -232,29 +232,11 @@ func (s *Saved) once(ctx context.Context) error {
 // Drop deletes the archive.
 func (s *Saved) Drop() { _ = os.Remove(s.path) }
 
-// SaveCheckpoint saves the work folder at the end of a turn, for an agent without a journal. A turn that ends meanwhile
-// is saved after it.
-func (p *Place) SaveCheckpoint(ctx context.Context) {
-	if p.cwd == "" || p.script() {
-		return
-	}
-	p.ckMu.Lock()
-	defer p.ckMu.Unlock()
-	s, err := p.Save(0, false)
-	if err == nil {
-		defer s.Drop()
-		err = s.once(ctx)
-	}
-	if err != nil {
-		p.d.log.Warn("checkpoint", "run", p.id, "err", err)
-	}
-}
-
 // PushBranch is for a checkpoint too big to carry, approved in the Inbox: the work goes to origin as a branch, through
 // the doors, and the checkpoint only points at it. line is as in Save.
 func (p *Place) PushBranch(ctx context.Context, b *pb.RunPushBranch, d *doors.Doors, line uint64) error {
-	p.ckMu.Lock()
-	defer p.ckMu.Unlock()
+	p.pushing.Lock()
+	defer p.pushing.Unlock()
 	m, err := checkpoint.PushWIP(p.cwd, p.a.Thread.Id, b.Branch, pushEnv(d.Env(), d.Proxy()), p.scanner())
 	if err != nil {
 		return err

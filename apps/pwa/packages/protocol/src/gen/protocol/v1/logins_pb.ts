@@ -504,7 +504,7 @@ export type LoginReport = Message<"protocol.v1.LoginReport"> & {
   ok: boolean;
 
   /**
-   * run is the run waiting on it, if any.
+   * The run waiting on it, if any; for a coordinator the wake.
    *
    * @generated from field: string run = 7;
    */

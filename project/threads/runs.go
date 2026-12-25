@@ -2,15 +2,12 @@ package threads
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -31,15 +28,12 @@ func (s *Hub) RunAccepted(ctx context.Context, d *computers.Machine, a *pb.RunAc
 	if isOver(r) {
 		return wire.Errf("conflict", "run already ended")
 	}
-	if a.NativeSession != "" {
-		_ = s.q.SetRunNative(ctx, store.SetRunNativeParams{ID: r.ID, NativeSession: a.NativeSession})
-	}
-	if r.Core == durable && r.State == "running" {
+	if r.State == "running" {
 		return nil // said again, as the first answer was lost
 	}
 	if a.RestoreError != "" {
 		s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "restore:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-			Text: "The work from the last machine could not be restored, so this run started from the base branch with the checklist and summary",
+			Text: "The work from the last machine could not be restored, so this run started from the base branch",
 		}}})
 		s.host.Audit(ctx, d.ID, "checkpoint.restore_failed", map[string]string{"run": r.ID, "error": a.RestoreError})
 	}
@@ -48,74 +42,8 @@ func (s *Hub) RunAccepted(ctx context.Context, d *computers.Machine, a *pb.RunAc
 		return err
 	}
 	s.emitRun(ctx, r, d.Name())
-	s.sendHeld(ctx, d, r.ID)
-	if r.Core == durable {
-		s.sendMail(ctx, r)
-	}
+	s.sendMail(ctx, r)
 	return nil
-}
-
-// errStale: another writer stored this batch first.
-var errStale = errors.New("batch already stored")
-
-// RunEvents stores a batch once (deduped by dseq) and updates the thread from it. A daemon sends a batch again when
-// its socket drops mid-call, while the first copy may still be here, so reading the run's last dseq, storing the
-// events and advancing the dseq are one step: one batch of a run at a time, and one transaction.
-func (s *Hub) RunEvents(ctx context.Context, d *computers.Machine, b *pb.RunEvents) (uint64, error) {
-	if _, err := s.host.OwnRun(ctx, d, b.Run); err != nil {
-		return 0, err
-	}
-	mu, _ := s.batches.LoadOrStore(b.Run, &sync.Mutex{})
-	mu.(*sync.Mutex).Lock()
-	defer mu.(*sync.Mutex).Unlock()
-	r, err := s.q.GetRun(ctx, b.Run)
-	if err != nil {
-		return 0, err
-	}
-	upto := b.FirstDseq + uint64(len(b.Events)) - 1
-	if len(b.Events) == 0 || upto <= uint64(r.LastDseq) {
-		return uint64(r.LastDseq), nil
-	}
-	skip := 0
-	if uint64(r.LastDseq) >= b.FirstDseq {
-		skip = int(uint64(r.LastDseq) - b.FirstDseq + 1)
-	} else if uint64(r.LastDseq)+1 < b.FirstDseq {
-		// A gap: ask the daemon to resend from its spool.
-		return uint64(r.LastDseq), nil
-	}
-	evs := b.Events[skip:]
-	s.showScreen(ctx, r, evs)
-	for _, ev := range evs {
-		ev.Stream, ev.Seq = "", 0
-		if st := ev.GetStep(); st != nil {
-			s.Steps.Number(ctx, r, ev, st)
-			continue
-		}
-		if ev.Id == "" {
-			ev.Id = ids.New("ev")
-		}
-		// Ids are per run so a moved thread never merges two runs' items.
-		ev.Id = r.ID + ":" + ev.Id
-	}
-	_, err = s.log.AppendManyWith(ctx, eventlog.ThreadStream(r.ThreadID), evs, func(q *store.Queries) error {
-		n, err := q.AdvanceRunDseq(ctx, store.AdvanceRunDseqParams{ID: r.ID, LastDseq: int64(upto)})
-		if err == nil && n == 0 {
-			return errStale
-		}
-		return err
-	})
-	if errors.Is(err, errStale) {
-		// Stored by someone else meanwhile (another broker process): answer with what is stored now.
-		if cur, err := s.q.GetRun(ctx, r.ID); err == nil {
-			return uint64(cur.LastDseq), nil
-		}
-	}
-	if err != nil {
-		return uint64(r.LastDseq), err
-	}
-	s.afterRunEvents(ctx, r, evs)
-	s.host.CaptionScreen(ctx, r, evs)
-	return upto, nil
 }
 
 // showScreen announces a run's live screen at its first computer step: the app shows it and can watch frames.
@@ -179,11 +107,11 @@ func (s *Hub) KeepPlan(ctx context.Context, t store.Thread, steps []*pb.Checklis
 	return nt
 }
 
-// follow keeps the card's latest line, the plan and the state in step with a run. ends has a reason for each turn that
-// ended in these events.
-func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t store.Thread, ends []string, err error) {
+// follow keeps the card's latest line, the plan and the state in step with a run. ended says that a turn did in these
+// events.
+func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t store.Thread, ended bool, err error) {
 	if t, err = s.q.GetThread(ctx, r.ThreadID); err != nil {
-		return t, nil, err
+		return t, false, err
 	}
 	latest := ""
 	for _, ev := range evs {
@@ -204,14 +132,12 @@ func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t
 			}
 			t = s.KeepPlan(ctx, t, b.Plan.Steps)
 		case *pb.StreamEvent_TurnEnd:
-			ends = append(ends, b.TurnEnd.Reason)
+			ended = true
 			if b.TurnEnd.CostUsd > 0 && s.runOn(ctx, r) == "api_key" {
 				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", Provider: ProviderOf(r.Harness, t.Model), Usd: b.TurnEnd.CostUsd})
 			}
 		case *pb.StreamEvent_SessionState:
-			if b.SessionState.State == "blocked" && t.State == "working" {
-				t, _ = s.Move(ctx, t.ID, "needs_you", "", "")
-			} else if b.SessionState.State == "running" && t.State == "needs_you" {
+			if b.SessionState.State == "running" && t.State == "needs_you" {
 				t, _ = s.Move(ctx, t.ID, "working", "", "")
 			}
 		}
@@ -221,43 +147,7 @@ func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t
 		t.Latest = latest
 		s.latest(ctx, t, func(t store.Thread) { s.emitCard(ctx, t) })
 	}
-	return t, ends, nil
-}
-
-// afterRunEvents keeps the thread in step with a run that has no journal.
-func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
-	t, ends, err := s.follow(ctx, r, evs)
-	if err != nil || len(ends) == 0 {
-		return
-	}
-	free := s.alone(t.ID)
-	tell := s.turnsOver(ctx, r, t, ends)
-	free()
-	tell()
-}
-
-func (s *Hub) turnsOver(ctx context.Context, r store.Run, t store.Thread, ends []string) (tell func()) {
-	done, reason := false, ""
-	for _, why := range ends {
-		if why == "limited" {
-			s.limited(ctx, r, t)
-			return func() {}
-		}
-		ts := s.turnOf(r.ID)
-		ts.mu.Lock()
-		more := ts.queued > 0
-		if more {
-			ts.queued--
-		} else {
-			ts.inTurn = false
-		}
-		ts.mu.Unlock()
-		done, reason = !more, why
-	}
-	if !done {
-		return func() {}
-	}
-	return s.turnDone(ctx, r, t, r.ID, reason)
+	return t, ended, nil
 }
 
 // turnDone: the agent finished its turn, in the run by. The thread is idle (between turns) until someone writes to it;
@@ -384,20 +274,10 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	if err != nil {
 		return tell, err
 	}
-	for _, o := range f.Outputs {
-		if o.Id == "" {
-			o.Id = ids.New("out")
-		}
-		s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
-	}
-	end := runEnd{state: "finished", summary: f.Summary, native: f.NativeSession}
-	if f.State == "failed" {
+	end, failed := runEnd{state: "finished", summary: s.LastAgentText(ctx, r.ThreadID, r.ID)}, f.State == "failed"
+	if failed {
 		end.state = "failed"
 	}
-	if r.Core == durable {
-		end.summary = s.LastAgentText(ctx, r.ThreadID, r.ID)
-	}
-	failed := end.state == "failed"
 	s.mu.Lock()
 	again := s.release[r.ID] && t.State == "working" && !failed
 	delete(s.release, r.ID)
@@ -405,7 +285,7 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	// What the agent has not heard yet starts its next stay. One that failed before it could hear anything is not
 	// tried again by itself.
 	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && s.waits(ctx, r)
-	fails := failed && (t.State == "working" || r.Core == durable && !rests(t.State))
+	fails := failed && !rests(t.State)
 	ends := !failed && !goesOn && t.InTurn && (t.State == "working" || t.State == "needs_you")
 	var n news
 	if ends {
@@ -414,12 +294,8 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 		n = news{by: r.ID, state: "failed", reason: f.Error, kind: "thread.failed", summary: f.Error}
 		n.env = s.host.Envelope(n.kind, t.ID, "thread", "relay", t.Title, f.Error)
 	}
-	var held []input // what waited for this run starts the next one
 	r, err = s.endRun(ctx, r, end, func(q *store.Queries) (err error) {
-		if held, err = takeHeld(ctx, q, r.ID); err != nil {
-			return err
-		}
-		if ends = ends && len(held) == 0; ends || fails {
+		if ends || fails {
 			t, err = s.endTurn(ctx, q, t, &n)
 		}
 		return err
@@ -427,8 +303,6 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	if err != nil {
 		return tell, err
 	}
-	s.batches.Delete(r.ID)
-	s.turns.Delete(r.ID)
 	if fails {
 		s.EmitState(ctx, t)
 		s.emitFinished(ctx, t, r.ID, n.kind, n.summary)
@@ -438,12 +312,8 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 		}
 	}
 	switch {
-	case len(held) > 0 && t.State != "paused" && t.State != "done":
-		for _, in := range held {
-			s.deliver(context.WithoutCancel(ctx), t, in)
-		}
 	case goesOn:
-		s.place(context.WithoutCancel(ctx), t, nil, s.goOn(ctx, t))
+		s.place(context.WithoutCancel(ctx), t, nil)
 	case ends:
 		return s.turnEnded(ctx, r, t, &n), nil
 	default:
