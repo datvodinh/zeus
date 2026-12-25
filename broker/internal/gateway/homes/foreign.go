@@ -26,6 +26,13 @@ func (s *Service) strangerMachine(ctx context.Context, ev *pb.StreamEvent) bool 
 	return false
 }
 
+// elsewhere says whether another computer holds a project, so that what this one says of it is old: it was away while a
+// standby or a restore took the project, and has yet to set its own rows aside.
+func (s *Service) elsewhere(ctx context.Context, machine, project string) bool {
+	holder := s.Owner(ctx, "project", project)
+	return holder != "" && holder != machine
+}
+
 // heard takes a project's row a computer sent. A project that is in no place is the sender's: its records are there
 // (a project made while the computer was paired with another broker), and without a home nothing reaches them.
 func (s *Service) heard(ctx context.Context, machine string, pr *pb.Project) {
@@ -39,5 +46,7 @@ func (s *Service) heard(ctx context.Context, machine string, pr *pb.Project) {
 			s.remember("project", id, machine)
 		}
 	}
-	s.SaveProject(ctx, pr)
+	if !s.elsewhere(ctx, machine, pr.GetId()) {
+		s.SaveProject(ctx, pr)
+	}
 }

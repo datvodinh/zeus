@@ -6,3 +6,5 @@
   refused because that machine is offline. The app said that there was no such thread.
 - When a machine is back just as the broker gives up waiting for it, its threads stay there. They were moved all the
   same, and a command that was running was cut off and started again.
+- A project that you restored on another machine stays there when its first machine is back. What that machine still said
+  of the project could have it carried back.
