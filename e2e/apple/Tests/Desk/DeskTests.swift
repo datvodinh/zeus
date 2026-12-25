@@ -59,6 +59,14 @@ final class DeskTests: AppCase {
         tap("side-schedules")
         see(el("new-schedule-zero"))
         gone(el("composer"))
+        tap("new-schedule-zero")
+        let words = el("schedule-what")
+        see(words)
+        try await eventually("a sheet that opens with the keyboard shows what it holds over its buttons") {
+            words.isHittable && words.frame.maxY < self.el("sheet-primary").frame.minY
+        }
+        tap("sheet-close")
+        gone(el("new-schedule-sheet"))
         tap("side-machines")
         see(el("machine-card"))
         tap("side-inbox")

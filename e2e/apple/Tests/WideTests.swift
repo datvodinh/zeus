@@ -58,8 +58,9 @@ final class WideTests: AppCase {
 
         tap("add-machine")
         _ = try await pairCommand()
-        XCTAssertTrue(el("command").isHittable, "the sheet shows only its title and its buttons")
-        XCTAssertLessThan(el("command").frame.maxY, el("copy-command").frame.minY, "the command stands over the button that copies it")
+        try await eventually("a sheet shows what it holds over its buttons") {
+            self.el("command").isHittable && self.el("command").frame.maxY < self.el("copy-command").frame.minY
+        }
         tap("sheet-close")
         gone(el("add-machine-sheet"))
     }
