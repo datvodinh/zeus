@@ -263,13 +263,15 @@ web). In Swift a feed of up to 24 rows is laid out whole, and a longer one is a 
 rules of the rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when
 something comes in at the end, and `Glide` moves the feed itself to its end from the round button. From far up it first
 looks for the end, behind a picture of the page you leave: a lazy stack only guesses where its end is until the last rows
-are drawn.
+are drawn. The button says New once there is more to read than when you left the end: a message, a step, a thread. An
+agent that starts or stops working is nothing new (`Turn.size`, `sizeOf` in `feed/rows.ts`).
 
 On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
 about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
 the keyboard is up (`FeedLaying.least`, `FeedFloor`): a chat of two lines goes along like one of many screens, also one
-that was made under the keyboard by its first message. `Glide.follows` takes a feed that stood a little above its end
-the rest of the way.
+that was made under the keyboard by its first message. A lower height it takes on only while its page stands still on
+screen: in a page that still opens, the system leaves a feed that got lower past its end for a few frames.
+`Glide.follows` takes a feed that stood a little above its end the rest of the way.
 
 A page that opens with a movement moves as a whole: nothing inside its feed is animated until the feed has come to rest,
 0.4 s after it opened at the earliest and once none of its rows has moved for 0.25 s. Both are counted on a clock that
@@ -277,6 +279,10 @@ runs only while the app has time to draw, so a slow device never gets ahead of i
 its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody having touched it,
 goes there by itself after 0.6 s. A chat or a thread that Search or a report opens at a message stands at that message,
 and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
+
+The rest of such a page is there from its first picture too. Mochi in its bar and in a new chat is drawn before you open
+the page (`readiesPages`). On an iPhone the top of the page is dark all the way in and out: the system darkens what lies
+under the bar only once a page stands still, and `TopDim` does it until then.
 
 ### Threads, files and schedules
 
@@ -289,6 +295,8 @@ Threads are in three groups, each with its number: Needs you (they ask, or faile
 show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is a mark in front, the name, and in
 two lines at most what happens or happened (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`). While
 it works its plan's count ("2/4") stands before the step; one that asks says "Waits for you", or which sign-in it needs.
+The groups are one list of lines (`ThreadGroup.lines`): a thread that goes from one to another stays the same row, and
+its words go with it.
 Under it stands what the thread made: the live picture of its screen, its artifacts and its files, as small chips that
 open them (`ThreadMade`).
 

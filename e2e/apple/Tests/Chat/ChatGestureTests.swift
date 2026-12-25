@@ -1,11 +1,12 @@
 import XCTest
 
-/// iPhone: the chat's everyday gestures (design system, Holding, swiping and scrolling). A long chat opens at its end;
-/// scrolled up, the arrow takes you back there; a message swiped right is replied to; what you were writing is still
-/// there when you come back; a held message opens the system's menu, and a touch beside it closes it.
+/// iPhone: the chat's everyday gestures (design system, Holding, swiping and scrolling): it opens at its end, the arrow
+/// leads back there and says New for a message alone, a swipe to the right replies, a draft is kept, and a held message
+/// opens the system's menu, which a touch beside it closes.
 final class ChatGestureTests: AppCase {
     /// Billing web's chat, open on ten notes and their answers: more than a screen of them.
-    private func openNotes() async throws {
+    @discardableResult
+    private func openNotes() async throws -> String {
         try XCTSkipIf(wide)
         let billing = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
@@ -17,10 +18,11 @@ final class ChatGestureTests: AppCase {
         openChat("Billing web")
         see(said("Note 10"), 30)
         gone(el("tail"), 30)
+        return billing
     }
 
     func testTheArrowGoesBackToTheEndAndASwipeReplies() async throws {
-        try await openNotes()
+        let billing = try await openNotes()
         XCTAssertTrue(said("Note 10").isHittable, "a long chat opens at its end")
         XCTAssertFalse(el("scroll-to-bottom").exists, "the arrow is up over a chat at its end")
 
@@ -38,6 +40,16 @@ final class ChatGestureTests: AppCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 140, dy: 0)))
         see(el("reply-chip"), 10)
         XCTAssertTrue(el("reply-chip").label.contains("Note 10"), "the line over the box shows the message; it says \(el("reply-chip").label)")
+
+        try await broker.chat(billing, "Read it and say nothing.")
+        see(said("Read it and say nothing."))
+        drag(0.3, 0.8)
+        drag(0.3, 0.8)
+        see(arrow, 10)
+        try await Task.sleep(for: .seconds(6))
+        XCTAssertEqual(arrow.label, "Scroll to Bottom", "an agent that only stopped working is called new")
+        try await broker.chat(billing, "And one more.")
+        try await eventually("a message came, and the arrow says \(arrow.label)", 10) { arrow.label == "New, Scroll to Bottom" }
     }
 
     func testADraftIsKeptAndAHeldMessageOpensItsMenu() async throws {
@@ -68,22 +80,9 @@ final class ChatGestureTests: AppCase {
         try await launch()
         openChat("Billing web")
         see(said("Billing web, note 30."), 30)
-        try await eventually("the app's probe noted how the chat opened", 10) { self.opened() != nil }
-        let opened = try XCTUnwrap(opened())
-        XCTAssertLessThanOrEqual(opened.late, 100, "for \(opened.late) ms the chat stood up to \(opened.off) points away from its end")
+        try await openedAtItsEnd("the chat")
         XCTAssertEqual(noted("slid"), [], "messages slid to their places while the chat opened")
         try await climbsAndReturns(billing, "Billing web")
-    }
-
-    /// How long after it showed the feed still stood away from its end, and how far.
-    private func opened() -> (late: Int, off: Int)? {
-        let words = (noted("opens").last ?? "").split(separator: " ").compactMap { Int($0) }
-        return words.count == 3 ? (words[1], words[2]) : nil
-    }
-
-    /// What the app's probe noted (DEBUG).
-    private func noted(_ what: String) -> [String] {
-        el("chrome-log").label.split(separator: ";").map(String.init).filter { $0.contains(" \(what) ") }
     }
 
     private func drag(_ from: CGFloat, _ to: CGFloat) {

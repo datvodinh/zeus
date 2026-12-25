@@ -71,7 +71,9 @@ struct FolderList: View {
     }
 
     private func rows(_ list: [Protocol_V1_FileEntry], id: String? = nil) -> some View {
-        ForEach(list, id: \.path) { FileItem(project: project, e: $0, fresh: fresh.contains(Self.mark($0)), id: id) }
+        ForEach(list.map { (key: "\(id ?? "file") \($0.path)", e: $0) }, id: \.key) { one in
+            FileItem(project: project, e: one.e, fresh: fresh.contains(Self.mark(one.e)), id: id)
+        }
     }
 
     @ViewBuilder private func memory(_ list: [Protocol_V1_FileEntry]) -> some View {

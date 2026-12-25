@@ -90,6 +90,15 @@ export function rowsOf(
   return out;
 }
 
+/** How much there is to read in a feed. The arrow says New by it, so a turn that only ended is nothing new. */
+export function sizeOf(items: Item[], inThread: boolean): number {
+  return rowsOf(items, inThread).reduce((n, r) => {
+    if (r.type === "time") return n;
+    if (r.type === "calls") return n + r.entries.length;
+    return n + (r.type === "threads" ? r.threads.length : 1);
+  }, 0);
+}
+
 export function sameSpeaker(prev: FeedRow | undefined, r: FeedRow): boolean {
   if (prev?.type !== "message" || r.type !== "message" || prev.author !== r.author) return false;
   return r.author === "thread" && prev.thread === r.thread;

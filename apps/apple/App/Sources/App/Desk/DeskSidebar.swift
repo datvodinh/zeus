@@ -225,7 +225,7 @@ private struct SideProject: View {
         } label: {
             SideLine {
                 Face(project.look, mood: project.mood, size: Kit.pick(32, pad: 32, mac: 24)).offset(y: -1.5).opacity(project.muted ? 0.55 : 1)
-                    .readies(project.look, mood: project.mood, size: BarName.face)
+                    .readiesPages(of: project)
             } words: {
                 Text(project.name)
                     .fontWeight(project.asks ? .bold : .medium)

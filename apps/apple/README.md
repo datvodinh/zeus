@@ -102,13 +102,22 @@ and a screen is built from the parts below.
   a thread's screen in a small one that stays above the others, and Settings, About and the menu bar's panel are
   scenes of their own. An iPad shows them over the desk (`FullPages`).
 - A sheet is attached to a container that is always there, never to a part that can leave while it is open.
+- A sheet over a field you may be writing in is a `sheetOverKeyboard`: the system only hides the keyboard under a sheet,
+  and a menu in the sheet would bring it back over the sheet. The field lets go of it first, and has it again when you
+  close the sheet.
+- A list in groups inside a lazy stack is one `ForEach` over lines, headings included (`ThreadGroup.lines`,
+  `AgendaDays.lines`), and no id stands in it twice. A lazy stack tells its rows apart by their ids alone: a row that goes
+  from one `ForEach` to another keeps the view and the words it had.
+- A Mochi that has to be there in a page's first picture is made ready where you open the page from (`readies`,
+  `readiesPages`), in the size it has there. Any other comes a few frames after its page.
 
 ## The feed
 
 - `FeedView` turns the core's items into turns (`FeedRows`) and draws them in `FeedScroll`, which stands at the end,
   stays there while you are there, and lays out a long conversation as you scroll (`FeedLaying`). A short conversation is
   as high as the page over the box: on the Mac because macOS draws a line above content that ends below the bar, on an
-  iPhone and an iPad so that the system takes it along with the keyboard like a long one (`FeedFloor`).
+  iPhone and an iPad so that the system takes it along with the keyboard like a long one (`FeedFloor`). While its page
+  opens or closes, `TopDim` darkens what lies under the bar; at rest the system does.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in

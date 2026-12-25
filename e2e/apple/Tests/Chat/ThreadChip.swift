@@ -29,7 +29,8 @@ extension AppCase {
     }
 
     /// Waits until the chip is inside the feed and has stopped moving (two reads the same); returns where it is.
-    private func rest(_ chip: XCUIElement) -> CGRect {
+    @discardableResult
+    func rest(_ chip: XCUIElement) -> CGRect {
         var last = chip.frame
         var end = Date().addingTimeInterval(8)
         let limit = Date().addingTimeInterval(40)

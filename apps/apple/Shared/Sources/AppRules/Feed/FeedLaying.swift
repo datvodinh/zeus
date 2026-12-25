@@ -71,6 +71,12 @@ public enum FeedLaying {
         left > max(240, room * 0.6)
     }
 
+    /// Whether the arrow says that there is something new: more to read came while you were further up. An agent that
+    /// starts or stops working changes the feed's end too, and nothing is new then.
+    public static func fresh(near: Bool, was: Int, now: Int) -> Bool {
+        !near && now > was
+    }
+
     /// How long after it opens a feed comes to rest, at the earliest.
     public static let restsMs = 400
     /// And how long none of its rows has moved by then.

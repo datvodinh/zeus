@@ -70,7 +70,7 @@ struct OpensModels: ViewModifier {
                 .region("model-popover")
             }
         } else {
-            content.sheet(isPresented: $open) { ModelSheet(pick: pick) }
+            content.sheetOverKeyboard(isPresented: $open) { ModelSheet(pick: pick) }
         }
     }
 }

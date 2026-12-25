@@ -20,6 +20,16 @@ enum Turn: Identifiable, Equatable {
         }
     }
 
+    /// How much there is to read in it. The arrow says New by it, so a turn that only ended is nothing new.
+    var size: Int {
+        switch self {
+        case .time: 0
+        case .calls(_, let entries): entries.count
+        case .threads(_, let threads): threads.count
+        case .item, .post: 1
+        }
+    }
+
     var isYours: Bool {
         switch self {
         case .post, .item(.you): true

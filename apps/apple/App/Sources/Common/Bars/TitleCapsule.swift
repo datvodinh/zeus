@@ -62,7 +62,7 @@ struct TitleCapsule: View {
 
     private var line: some View {
         HStack(spacing: 8) {
-            if let look = title.look { Face(look, mood: title.mood, size: 32) }
+            if let look = title.look { Face(look, mood: title.mood, size: BarName.face) }
             Text(connecting ? "Connecting" : title.name)
                 .font(.role(.strong))
                 .foregroundStyle(Theme.text)

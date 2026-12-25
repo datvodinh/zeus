@@ -87,6 +87,12 @@ enum Keyboard {
             return UIResponder.firstFound
         }
 
+        /// The field you write in now.
+        static var writing: UIResponder? {
+            let now = current()
+            return now is UITextInput ? now : nil
+        }
+
         static var inPage: Bool {
             var view = current() as? UIView
             while let now = view {

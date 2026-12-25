@@ -17,6 +17,7 @@ final class FeedStand {
     var touched = false
     var settled = 0
     var unfolds: ((Bool) -> Void)?
+    var grows: ((Int, Int) -> Void)?
     var left: CGFloat = 0
     var last: String?
     private(set) var moving = false

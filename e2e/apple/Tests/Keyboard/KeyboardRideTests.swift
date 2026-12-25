@@ -13,9 +13,9 @@ final class KeyboardRideTests: AppCase {
     }
 
     private func rides() -> [Ride] {
-        el("chrome-log").label.split(separator: ";").compactMap { part in
-            let words = part.split(separator: " ")
-            guard words.count == 7, words[1] == "ride" else { return nil }
+        noted("ride").compactMap { line in
+            let words = line.split(separator: " ")
+            guard words.count == 7 else { return nil }
             let at = words[3...].compactMap { Int($0) }
             return at.count == 4 ? Ride(up: words[2] == "up", from: at[0], to: at[1], low: at[2], high: at[3]) : nil
         }
@@ -45,6 +45,7 @@ final class KeyboardRideTests: AppCase {
         try await launch()
         openChat("Billing web")
         see(said("Noted."), 30)
+        try await openedAtItsEnd("a chat of two lines")
         try showsAKeyboard()
         keyboardAway()
 

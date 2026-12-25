@@ -1,6 +1,7 @@
 // Message actions on a wide window: right-click a message for its menu, then react, reply, edit and delete; the button
 // that goes back down; a project's menu. With SHOTS=<dir> it saves pictures.
 import type { Page } from "@playwright/test";
+import { coordinator } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
 
 const shot = async (app: Page, name: string) => {
@@ -72,22 +73,25 @@ test("right-click your message: react, reply with its line over the box, edit, a
   await expect(app.getByTestId("you-message").filter({ hasText: "and the US one" })).toHaveCount(0);
 });
 
-test("the button that goes down: centered over the box once you are well up, and one press gets all the way", async ({
+test("the button that goes down: centered over the box once you are well up, one press gets all the way, and New is for a message alone", async ({
   app,
   broker,
 }) => {
   const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
   await app.goto(`${broker.url}/p/${p}`);
   for (let i = 1; i <= 22; i++) await say(app, `Note ${i}\nwith a second line`);
   const button = app.getByTestId("scroll-to-bottom");
   await expect(button).not.toHaveClass(/\bon\b/);
   // The answers still land, and each takes the list down until the wheel has it: the button counts once it stays.
   await app.getByTestId("chat-feed").hover();
-  await expect(async () => {
-    await app.mouse.wheel(0, -20_000);
-    await app.waitForTimeout(500);
-    await expect(button).toHaveClass(/\bon\b/, { timeout: 1 });
-  }).toPass();
+  const up = () =>
+    expect(async () => {
+      await app.mouse.wheel(0, -20_000);
+      await app.waitForTimeout(500);
+      await expect(button).toHaveClass(/\bon\b/, { timeout: 1 });
+    }).toPass();
+  await up();
   const b = await button.boundingBox();
   const f = await app.getByRole("textbox", { name: "Message" }).locator("xpath=ancestor::form").boundingBox();
   if (!b || !f) throw new Error("no layout");
@@ -97,6 +101,15 @@ test("the button that goes down: centered over the box once you are well up, and
   await button.click();
   await expect(app.getByTestId("you-message").filter({ hasText: "Note 22" })).toBeInViewport();
   await expect(button).not.toHaveClass(/\bon\b/);
+
+  await say(app, "Read it and say nothing");
+  const works = app.locator("[data-testid=tail][data-mood]");
+  await expect(works).toHaveCount(1);
+  await up();
+  await expect(works).toHaveCount(0, { timeout: 15_000 });
+  await expect(button).toHaveText("");
+  await broker.do({ chatSend: { project: p, text: "And one more" } });
+  await expect(button).toHaveText("New");
 });
 
 test("right-click a project in the sidebar: Pin puts it on top", async ({ app, broker }) => {

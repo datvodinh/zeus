@@ -31,7 +31,7 @@ struct NewChat: View {
     private func hello(face: Bool) -> some View {
         VStack(spacing: 0) {
             if face {
-                let size: CGFloat = Kit.pick(140, pad: 136, mac: 128)
+                let size = Greeting.face
                 Yields(size: size, least: 56) { Face(project.look, mood: away ? .sleep : .hello, size: size, seat: .whole) }
                     .padding(.bottom, Kit.pick(16, pad: 14, mac: 12))
             }

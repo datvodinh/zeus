@@ -1,10 +1,18 @@
 import AppRules
 import SwiftUI
 
-/// Under a feed, as high as the feed is at least (`FeedLaying.least`).
+/// Under a feed, as high as the feed is at least (`FeedLaying.least`). It gets lower only on a page that stands still on
+/// screen: while a page opens or closes, the system leaves a feed that got lower past its end for a few frames.
 struct FeedFloor: View {
+    private struct Shown: Equatable {
+        let page: CGFloat
+        let here: Bool
+    }
+
+    let stand: FeedStand
     @State private var page: CGFloat = 0
     @State private var least: CGFloat = 0
+    @State private var here = false
 
     var body: some View {
         ZStack {
@@ -19,9 +27,14 @@ struct FeedFloor: View {
             Color.clear.frame(height: least)
         }
         .transaction { $0.animation = nil }
-        .task(id: page) {
-            try? await Task.sleep(for: .milliseconds(FeedLaying.quietMs))
-            if !Task.isCancelled { turns(page, rests: true) }
+        .modifier(Arrived(here: $here))
+        .task(id: Shown(page: page, here: here)) {
+            guard here else { return }
+            repeat {
+                try? await Task.sleep(for: .milliseconds(FeedLaying.quietMs))
+                if Task.isCancelled { return }
+            } while stand.moving
+            turns(page, rests: true)
         }
     }
 

@@ -55,6 +55,13 @@ struct FeedLayingTests {
         #expect(!FeedLaying.near(left: 81))
     }
 
+    @Test func theArrowSaysNewOnlyOnceMoreCameWhileYouReadFurtherUp() {
+        #expect(FeedLaying.fresh(near: false, was: 30, now: 31))
+        #expect(!FeedLaying.fresh(near: false, was: 30, now: 30))
+        #expect(!FeedLaying.fresh(near: false, was: 30, now: 29))
+        #expect(!FeedLaying.fresh(near: true, was: 30, now: 31))
+    }
+
     @Test func aFeedAtItsEndStaysThereWhileItsWidthChangesUnlessSomethingElseMovesIt() {
         #expect(FeedLaying.holds(near: true, moving: false, revealing: false, unfolding: false))
         #expect(!FeedLaying.holds(near: false, moving: false, revealing: false, unfolding: false))

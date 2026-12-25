@@ -57,6 +57,7 @@ struct FeedView<End: View, Aside: View>: View {
         .environment(\.feedPlace, FeedPlace(project: project, stream: stream, pulls: pulls, titles: Dictionary(threads.map { ($0.id, $0.title) }) { a, _ in a }))
         .onChange(of: loaded, initial: true) { _, loaded in if loaded { arrivals.open(rows.map(\.id) + [endId]) } }
         .onChange(of: rows.last?.id, initial: true) { _, last in stand?.last = last }
+        .onChange(of: rows.reduce(0) { $0 + $1.turn.size }) { was, now in stand?.grows?(was, now) }
         .region("feed")
     }
 

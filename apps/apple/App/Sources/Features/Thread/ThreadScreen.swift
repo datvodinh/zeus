@@ -42,7 +42,7 @@ struct ThreadScreen: View {
                 } buttons: {
                     if let inbox { inbox.menu } else if tv.thread != nil, !details || !Kit.wide { ThreadMore(id: id) }
                 }
-                .sheet(isPresented: Binding(get: { details && !Kit.wide }, set: { if !$0 { nav.threadDetails = nil } })) {
+                .sheetOverKeyboard(isPresented: Binding(get: { details && !Kit.wide }, set: { if !$0 { nav.threadDetails = nil } })) {
                     SheetPage("Details") { DetailRows(tv: client.thread(id)) }.region("details")
                 }
             }

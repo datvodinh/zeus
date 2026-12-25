@@ -73,6 +73,7 @@ struct FeedScroll<Content: View>: View {
             }
             .onAppear {
                 stand.unfolds = unfolds
+                stand.grows = grows
                 stand.opens()
                 settle(proxy)
             }
@@ -85,14 +86,7 @@ struct FeedScroll<Content: View>: View {
                 }
             }
             .onChange(of: last) { _, _ in
-                if stand.near {
-                    withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) }
-                } else {
-                    withAnimation(.settle) {
-                        fresh = true
-                        far = true
-                    }
-                }
+                if stand.near { withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .modifier(
@@ -104,6 +98,7 @@ struct FeedScroll<Content: View>: View {
             .environment(\.foundRow, marked)
             .environment(\.feedStand, stand)
             .transaction { if !stand.rests { $0.animation = nil } }
+            .modifier(TopDim())
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if far {
@@ -118,7 +113,7 @@ struct FeedScroll<Content: View>: View {
     @ViewBuilder private var page: some View {
         #if os(iOS)
             ZStack(alignment: .bottom) {
-                FeedFloor()
+                FeedFloor(stand: stand)
                 column.modifier(Pinned())
             }
         #else
@@ -156,6 +151,14 @@ struct FeedScroll<Content: View>: View {
                 stand.unfolding = unfolding > 0
                 stand.still = held != nil || unfolding > 0
             }
+        }
+    }
+
+    private func grows(_ was: Int, _ now: Int) {
+        guard FeedLaying.fresh(near: stand.near, was: was, now: now) else { return }
+        withAnimation(.settle) {
+            fresh = true
+            far = true
         }
     }
 

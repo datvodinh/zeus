@@ -7,7 +7,7 @@ public struct Face: View {
     public static var calm = false
 
     private let look: Look?
-    private let item: String
+    private let item: String?
     private let mood: Mood?
     private let size: CGFloat
     private let seat: Seat
@@ -20,7 +20,7 @@ public struct Face: View {
 
     public init(_ look: Look? = nil, mood: Mood? = nil, size: CGFloat, seat: Seat = .head, item: String? = nil, label: String? = nil) {
         self.look = look
-        self.item = seat == .head ? "" : item ?? look?.item ?? ""
+        self.item = item
         self.mood = mood
         self.size = size
         self.seat = seat
@@ -45,7 +45,7 @@ public struct Face: View {
     }
 
     @ViewBuilder private func drawn(_ place: Place) -> some View {
-        let shot = Shot(look, mood, item: item, hand: seat == .hand, on: Paper(pixels: place.pixels, dots: min(3, max(1, density)), dark: scheme == .dark))
+        let shot = Shot(look, mood, item: item, seat, on: Paper(place, density: density, dark: scheme == .dark))
         let follows = seat == .large || seat == .whole
         if still {
             Print(shot: shot)
@@ -62,9 +62,16 @@ public struct Face: View {
 }
 
 extension Shot {
-    fileprivate init(_ look: Look?, _ mood: Mood?, item: String = "", hand: Bool = false, on paper: Paper) {
-        self.look = HeadLook(hat: look?.hat ?? "classic", color: look?.color ?? "clear", item: item, mood: mood ?? .ready, hand: hand)
+    fileprivate init(_ look: Look?, _ mood: Mood?, item: String? = nil, _ seat: Face.Seat, on paper: Paper) {
+        let item = seat == .head ? "" : item ?? look?.item ?? ""
+        self.look = HeadLook(hat: look?.hat ?? "classic", color: look?.color ?? "clear", item: item, mood: mood ?? .ready, hand: seat == .hand)
         self.paper = paper
+    }
+}
+
+extension Paper {
+    fileprivate init(_ place: Place, density: Double, dark: Bool) {
+        self.init(pixels: place.pixels, dots: min(3, max(1, density)), dark: dark)
     }
 }
 
@@ -74,10 +81,11 @@ private struct Readies: ViewModifier {
     let look: Look?
     let mood: Mood?
     let size: CGFloat
+    let seat: Face.Seat
 
     func body(content: Content) -> some View {
-        let pixels = Place(room: size, density: density, large: false).pixels
-        let shot = Shot(look, mood, on: Paper(pixels: pixels, dots: min(3, max(1, density)), dark: scheme == .dark))
+        let place = Place(room: size, density: density, large: seat == .large)
+        let shot = Shot(look, mood, seat, on: Paper(place, density: density, dark: scheme == .dark))
         content.task(id: shot) {
             await Task.detached(priority: .utility) { _ = Still.stills(Still.sprites(shot), shot.paper) }.value
         }
@@ -119,7 +127,9 @@ extension EnvironmentValues {
 
 extension View {
     /// Draws a face before it shows, so that the page this leads to has it in its first picture.
-    public func readies(_ look: Look?, mood: Mood?, size: CGFloat) -> some View { modifier(Readies(look: look, mood: mood, size: size)) }
+    public func readies(_ look: Look?, mood: Mood? = nil, size: CGFloat, seat: Face.Seat = .head) -> some View {
+        modifier(Readies(look: look, mood: mood, size: size, seat: seat))
+    }
 
     public func watchesPointer() -> some View {
         onContinuousHover(coordinateSpace: .global) { phase in

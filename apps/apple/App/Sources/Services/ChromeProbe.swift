@@ -85,8 +85,8 @@
             }
             guard opened > 0 else { return }
             let left = Self.left(hook)
-            if left > 8 { (late, off) = (Int((now - opened) * 1000), max(off, left)) }
-            guard now > opened + 1 else { return }
+            if abs(left) > 8 { (late, off) = (Int((now - opened) * 1000), max(off, abs(left))) }
+            guard now > opened + 2 else { return }
             opened = 0
             append("opens \(late) \(Int(off))")
         }

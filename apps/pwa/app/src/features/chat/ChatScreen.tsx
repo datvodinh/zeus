@@ -1,5 +1,5 @@
 import { lookOf, useDesk } from "@app/ui";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { stateOf } from "../../components/thread/state.ts";
@@ -12,6 +12,7 @@ import { chatNow, says } from "../../feed/now.ts";
 import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
 import { askingOf } from "../../feed/question/answers.ts";
 import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
+import { sizeOf } from "../../feed/rows.ts";
 import { useAbout } from "../../hooks/chat/useAbout.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
@@ -45,7 +46,10 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
   const [listens, setListens] = useState(false);
   const last = chat.items.at(-1);
   const feed = useStickToBottom(`${chat.items.length} ${last?.tsMs ?? 0} ${posts.length}`, chat.loaded);
-  const scroll = useScrollDown(feed, chat.items.length);
+  const scroll = useScrollDown(
+    feed,
+    useMemo(() => sizeOf(chat.items, false), [chat.items]),
+  );
   const giveBack = useRef<(text: string) => void>(() => {});
   const look = lookOf(project, p?.avatar ?? "");
   const trouble = troubleOf({ p, host });

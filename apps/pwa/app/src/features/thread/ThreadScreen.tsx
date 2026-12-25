@@ -1,6 +1,6 @@
 import type { QuestionVm, ThreadView } from "@app/client";
 import { Button, useDesk } from "@app/ui";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { OpenSignIn } from "../../components/agents/signin/OpenSignIn.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
 import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
@@ -13,6 +13,7 @@ import { Ask } from "../../feed/question/Ask.tsx";
 import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
 import { useFront } from "../../feed/question/front.ts";
 import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
+import { sizeOf } from "../../feed/rows.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { usePlace } from "../../hooks/page/usePlace.ts";
 import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
@@ -55,7 +56,10 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
   const menu = useMenuOf(id, tv, setOver);
   useFloat(id, over === "live", tv);
   const feed = useStickToBottom(`${tv.items.length} ${tv.items.at(-1)?.tsMs ?? 0}`, tv.loaded);
-  const scroll = useScrollDown(feed, tv.items.length);
+  const scroll = useScrollDown(
+    feed,
+    useMemo(() => sizeOf(tv.items, true), [tv.items]),
+  );
   if (tv.loaded && !t) return <Gone what="Thread" home="/" />;
   const watch = () => {
     const run = tv.screen?.run;

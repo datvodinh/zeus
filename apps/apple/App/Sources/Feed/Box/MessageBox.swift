@@ -63,7 +63,7 @@ struct MessageBox: View {
         }
         .onChange(of: editing?.id, initial: true) { _, _ in if let editing { edited = editing.text } }
         .onChange(of: dictation.on) { _, on in listens?(on) }
-        .sheet(isPresented: $models) { if let pick { ModelSheet(pick: pick) } }
+        .sheetOverKeyboard(isPresented: $models) { if let pick { ModelSheet(pick: pick) } }
         .onDisappear {
             focused = false
             if dictation.on { dictation.cancel() }
