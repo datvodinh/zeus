@@ -120,7 +120,9 @@ change crosses a module boundary.
 | Many agents at once | Two of each program at a command, while the daemons, the broker, the project's computer and the line go away and come back; then each switches to another program in the middle of a command, back again, and to another model; then one of two computers is gone |
 | Agents that ask each other | One waits for the answer of another program's agent while their daemon restarts |
 | An agent at a screen | A restart between two steps, and a power cut |
-| A coordinator | A restart, a power cut and a switch to every agent; a thread on every agent at once, while its own computer has a power cut and theirs is gone |
+| A long talk | Longer than an agent is told word for word: the one that takes over looks up what it was not told |
+| A coordinator | A restart, a power cut, a long text and a switch to every agent; a thread on every agent at once, while its own computer has a power cut and theirs is gone |
+| One computer for everything | The broker, the project and its agents lose their power together, while a coordinator and its threads work |
 | A step that nobody could be asked about | It is not taken |
 
 It is no part of `mise run verify`, because it costs some of your subscription (short prompts to each one's smallest

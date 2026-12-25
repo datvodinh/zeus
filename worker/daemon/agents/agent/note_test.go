@@ -368,7 +368,7 @@ func TestTheNoteTellsWhatTheSessionDoesNotKnow(t *testing.T) {
 		b.stay("A", "codex")
 		b.say(person("p1", "Paint it."))
 		text := b.given()
-		for _, part := range []string{"All of it is in the file /kept/talk.md.", "## The goal\nBuild the shed.", "The floor is done.", "The roof is next.", "Paint it."} {
+		for _, part := range []string{"All of it is in the file /kept/talk.md.", "This is new. Most of the journal is left out above, so search /kept/talk.md with a command (grep)", "## The goal\nBuild the shed.", "The floor is done.", "The roof is next.", "Paint it."} {
 			if !strings.Contains(text, part) {
 				t.Errorf("it does not say %q", part)
 			}

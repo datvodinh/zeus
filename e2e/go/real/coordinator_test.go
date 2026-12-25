@@ -76,19 +76,21 @@ func TestACoordinatorWithEveryAgent(t *testing.T) {
 		}, "2424")
 	ask := "Which word did I ask you to keep in mind, and what did the thread print last? Answer in one line."
 	l.tells("after a power cut", ask, func() { time.Sleep(700 * time.Millisecond); l.cut(l.home) }, "PELICAN", "2424")
+	l.tells("it has a long text", heron(1, 7357), nil, "oted")
+	ask += " And which number does the heron keep under its wing?"
 	for _, a := range append(slices.Clone(l.agents[1:]), first) {
 		l.runsOn(a)
-		l.tells("with "+a.harness, ask, nil, "PELICAN", "2424")
+		l.tells("with "+a.harness, ask, nil, "PELICAN", "2424", "7357")
 	}
 	if n := len(l.started()); n != 1 {
 		t.Errorf("it started %d threads", n)
 	}
 }
 
-// A coordinator has a thread on every agent at once. Meanwhile its own computer has a power cut, and the one of its
-// threads is gone for good: new agents on another computer take the work over, and it tells what each of them found.
-func TestACoordinatorAndAComputerThatIsGone(t *testing.T) {
-	l := open(t, 20*time.Second, "")
+// delegates has the coordinator give each agent a thread, does something while they work, and waits until it has told
+// what all of them found.
+func (l *lab) delegates(meanwhile func()) {
+	l.t.Helper()
 	l.runsOn(l.agents[0])
 	var goals, words []string
 	for i, a := range l.agents {
@@ -98,17 +100,43 @@ func TestACoordinatorAndAComputerThatIsGone(t *testing.T) {
 	ask := check + "Please start exactly these threads now, all in one go: " + strings.Join(goals, " ")
 	l.tells("it tells what each of them printed", ask+" When all of them are done, tell me in one message what each of them printed.", func() {
 		l.starting(len(l.agents))
+		meanwhile()
+	}, words...)
+	if n := len(l.started()); n != len(l.agents) {
+		l.t.Errorf("it started %d threads", n)
+	}
+}
+
+// A coordinator has a thread on every agent at once. Meanwhile its own computer has a power cut, and the one of its
+// threads is gone for good: new agents on another computer take the work over, and it tells what each of them found.
+func TestACoordinatorAndAComputerThatIsGone(t *testing.T) {
+	l := open(t, 20*time.Second, "")
+	l.delegates(func() {
 		l.cut(l.home)
 		l.computer("other", "computer", stack.MachineOpts{})
 		l.box.PowerCut()
 		l.note("the computer of its threads is gone for good")
-	}, words...)
-	if n := len(l.started()); n != len(l.agents) {
-		t.Errorf("it started %d threads", n)
-	}
+	})
 	for _, id := range l.started() {
 		if runs := kit.RunsOf(t, l.app, id); runs[len(runs)-1].MachineName != "other" {
 			t.Errorf("a thread ended on %s", runs[len(runs)-1].MachineName)
+		}
+	}
+}
+
+// One computer has everything, as a server at home does: the broker, the project and all of its agents. It loses its
+// power while they work, and once it is on again they go on by themselves.
+func TestOneComputerForEverything(t *testing.T) {
+	l := begin(t, time.Minute, "computer", "")
+	l.finds()
+	l.delegates(func() {
+		l.home.PowerCut()
+		l.crash()
+		l.again(l.home, "had a power cut with the broker")
+	})
+	for _, id := range l.started() {
+		if runs := kit.RunsOf(t, l.app, id); len(runs) != 1 {
+			t.Errorf("a thread was started %d times", len(runs))
 		}
 	}
 }

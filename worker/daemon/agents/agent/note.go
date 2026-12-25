@@ -97,14 +97,14 @@ func (t *talk) tell(takes []string) string {
 		out += "\n\n" + text
 	}
 	if text := words(old); text != "" {
-		out += "\n\nYou were working on this:\n\n" + text
+		out += "\n\nYou were working on this" + t.where + ":\n\n" + text
 	}
 	if goesOn {
 		// The note says so already.
 		fresh = slices.DeleteFunc(fresh, silent)
 	}
 	if text := words(fresh); text != "" {
-		out += "\n\nThis is new:\n\n" + text
+		out += "\n\nThis is new" + t.where + ":\n\n" + text
 	}
 	return out
 }
@@ -211,6 +211,9 @@ func (t *talk) pack(since []entry, name string) string {
 	}
 	if name != "" {
 		out += " All of it is in the file " + name + "."
+		// A small model that is told only that, or not right before what it has to do, guesses what it does not find.
+		t.where = ". Most of the journal is left out above, so search " + name + " with a command (grep) for what you need for it, " +
+			"before you answer or go on"
 	}
 	return out + "\n\n" +
 		part("The goal", cut(goal, packed/8), packed/8+100) +

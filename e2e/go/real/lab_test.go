@@ -50,9 +50,18 @@ type lab struct {
 	begun    time.Time
 }
 
-// open starts it all. With a scenario the project's coordinator is a stand-in that follows it. FROM may name an older
-// daemon, which the computers have until theirs is started again.
+// open is a lab with a computer for the agents. With a scenario the project's coordinator is a stand-in that follows it.
 func open(t *testing.T, moveAfter time.Duration, scenario string) *lab {
+	t.Helper()
+	l := begin(t, moveAfter, "coordinator", scenario)
+	l.box = l.computer("box", "computer", stack.MachineOpts{Daemon: l.old})
+	l.finds()
+	return l
+}
+
+// begin starts a broker and the computer that has the project, for that alone or for agents too, as its role says. FROM may
+// name an older daemon, which the computers have until theirs is started again.
+func begin(t *testing.T, moveAfter time.Duration, role, scenario string) *lab {
 	t.Helper()
 	only := os.Getenv("REAL")
 	if only == "" {
@@ -73,15 +82,20 @@ func open(t *testing.T, moveAfter time.Duration, scenario string) *lab {
 	l.b = stack.StartBroker(t, stack.Options{MoveAfter: moveAfter})
 	l.br, l.app = l.b.Owner()
 	l.app.Subscribe("fleet", "inbox")
-	l.home = l.computer("home", "coordinator", stack.MachineOpts{Scenario: scenario, Daemon: l.old})
+	l.home = l.computer("home", role, stack.MachineOpts{Scenario: scenario, Daemon: l.old})
 	l.project = kit.NewProject(t, l.app, "Real").Id
 	l.show("chat:" + l.project)
-	l.box = l.computer("box", "computer", stack.MachineOpts{Daemon: l.old})
+	return l
+}
+
+// finds has the computers say which agents they have, and with which models.
+func (l *lab) finds() {
+	l.t.Helper()
 	for _, p := range programs {
 		if _, ok := l.bins[p.harness]; !ok {
 			continue
 		}
-		models := kit.WaitModels(t, l.app, p.harness)
+		models := kit.WaitModels(l.t, l.app, p.harness)
 		var small []string
 		for _, like := range p.models {
 			at := slices.IndexFunc(models.Models, func(m *pb.ModelInfo) bool {
@@ -92,15 +106,14 @@ func open(t *testing.T, moveAfter time.Duration, scenario string) *lab {
 			}
 		}
 		if len(small) == 0 {
-			t.Logf("%s is left out: %s", p.harness, cmp.Or(models.Error, "it has no small model"))
+			l.t.Logf("%s is left out: %s", p.harness, cmp.Or(models.Error, "it has no small model"))
 			continue
 		}
 		l.agents = append(l.agents, agent{p.harness, small[0], small[min(1, len(small)-1)]})
 	}
-	if t.Logf("with %v", l.agents); len(l.agents) == 0 {
-		t.Fatal("there is no agent on this computer")
+	if l.t.Logf("with %v", l.agents); len(l.agents) == 0 {
+		l.t.Fatal("there is no agent on this computer")
 	}
-	return l
 }
 
 // computer has the real programs, but for the coordinator's when a scenario stands in for it.

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -200,6 +201,37 @@ func TestAThreadWithEveryAgent(t *testing.T) {
 	l.know(l.agents[0].harness + " again")
 	if at := th.at(); at != other {
 		t.Errorf("it ran on %s in the end", at.Name)
+	}
+}
+
+// heron is a part of a long text, with a number in the middle of it.
+func heron(part, number int) string {
+	var text strings.Builder
+	fmt.Fprintf(&text, "%sThis is part %d of a long text. For now, say only: noted\n\n", check, part)
+	for n := range 800 {
+		what := "nothing to see here, so go on with the next line of it."
+		if n == 400 {
+			what = fmt.Sprintf("the heron keeps the number %d under its wing.", number)
+		}
+		fmt.Fprintf(&text, "Line %d of part %d: %s\n", n, part, what)
+	}
+	return text.String()
+}
+
+// A talk that is too long to be told word for word stands in a file, and whoever takes over finds in it what it was not told.
+func TestALongTalk(t *testing.T) {
+	l := open(t, time.Minute, `{"rules":[]}`)
+	for i, a := range l.agents {
+		th := l.starts(a, "code", begins)
+		th.says("begins")
+		for part := range 4 {
+			th.asks(heron(part, 7000+i*100+part*11))
+			th.says(fmt.Sprintf("has part %d", part))
+		}
+		b := l.agents[(i+1)%len(l.agents)]
+		th.picks(b)
+		th.asks("Which word did I ask you to keep in mind, and which number does the heron of part 1 keep under its wing? One line.")
+		th.says(b.harness+" after the switch", "PELICAN", strconv.Itoa(7011+i*100))
 	}
 }
 

@@ -174,6 +174,8 @@ keeps the rule from breaking another way. They run with the unit tests ([testing
 | Removing a workspace left its connection values and GitHub token in OpenBao | Connection vault fixes, 2026-12-20 | The rule is one step of a command run once | `workspaces.TestRemovingAWorkspaceDeletesItsValuesInOpenBao` |
 | A computer that had just connected again was asked before its answers were taken: the broker refused them as "hello first", and the app waited 15 seconds and sent its message a second time | `fix/coordinator-after-a-dropped-connection` | The rule is one condition on the daemon socket: a computer is heard from the moment it can be asked | `gateway.TestAComputerIsHeardFromTheMomentItCanBeAsked` (Postgres); `e2e/go/chat` `TestAnAppIsAnsweredTheMomentItsComputerIsBack` |
 | A computer that came back after its line had died without a word waited about 10 seconds for the old line to say goodbye | `fix/coordinator-after-a-dropped-connection` | The rule is that one call is not waited for | `gateway.TestAComputersOldLineDoesNotHoldUpItsNewOne` (Postgres) |
+| An agent that took over a talk of more than 200,000 characters could guess what it was not told, though the file that has all of it was named (Codex's smallest model) | `core/old-core-goes` | The rule is what a model does with a sentence | `e2e/go/real` `TestALongTalk`; where the sentence stands: `agent.TestTheNoteTellsWhatTheSessionDoesNotKnow` |
+| A coordinator's next host was told 40,000 characters of the journal, not 40,000 tokens | `core/old-core-goes` | One constant | |
 
 ## Rules that never broke
 

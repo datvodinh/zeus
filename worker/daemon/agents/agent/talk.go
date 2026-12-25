@@ -51,6 +51,7 @@ type talk struct {
 	boot      string
 	restarted bool
 	goal      string
+	where     string // the rest of a talk that is too long to be told
 }
 
 func read(log []Line) *talk {
