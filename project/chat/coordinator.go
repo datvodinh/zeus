@@ -11,6 +11,7 @@ import (
 	"example.com/app/shared/seam"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/sync/singleflight"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/project/artifacts"
@@ -53,8 +54,8 @@ type Coordinator struct {
 	across across
 	// outboxMu lets one writer or pass at a time at the outbox, so a message that did not go returns to its place.
 	outboxMu sync.Mutex
-	// sent remembers the app's id of each message a person sent.
-	sent sentOnce
+	// sends has one at a time post what an app sends under one id.
+	sends singleflight.Group
 }
 
 // Parts are the broker's parts the coordinator's tools work with.
@@ -152,6 +153,18 @@ func (s *Coordinator) Wake(ctx context.Context, project, kind, env string) {
 		return
 	}
 	s.KickWakes()
+}
+
+// ShowAndWake puts an event in a project's chat and queues the coordinator's turn for it: both are stored, or neither. Said
+// in two steps, what the chat shows could be something that the coordinator never hears.
+func (s *Coordinator) ShowAndWake(ctx context.Context, project string, ev *pb.StreamEvent, kind, env string) error {
+	err := s.host.EmitAll(ctx, eventlog.ChatStream(project), []*pb.StreamEvent{ev}, func(q *store.Queries) error {
+		return s.QueueWake(ctx, q, project, kind, env)
+	})
+	if err == nil {
+		s.KickWakes()
+	}
+	return err
 }
 
 // QueueWake has q store a coordinator turn, with what else it stores.

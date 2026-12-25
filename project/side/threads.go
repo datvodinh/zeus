@@ -61,6 +61,10 @@ func (h hubHost) QueueWake(ctx context.Context, q *store.Queries, project, kind,
 
 func (h hubHost) KickWakes() { h.s.Coordinator.KickWakes() }
 
+func (h hubHost) ShowAndWake(ctx context.Context, project string, ev *pb.StreamEvent, kind, env string) error {
+	return h.s.Coordinator.ShowAndWake(ctx, project, ev, kind, env)
+}
+
 func (h hubHost) Envelope(kind, id, from, trust, name, text string) string {
 	return Envelope(kind, id, from, trust, name, text)
 }
@@ -77,8 +81,8 @@ func (h hubHost) ReplyRef(ctx context.Context, stream, id string) (*pb.ReplyRef,
 	return h.s.replyRef(ctx, stream, id)
 }
 
-func (h hubHost) RunAgentTool(ctx context.Context, r store.Run, t store.Thread, tool, argsJSON string) (string, error) {
-	return h.s.Coordinator.AgentTool(ctx, r, t, tool, argsJSON)
+func (h hubHost) RunAgentTool(ctx context.Context, r store.Run, t store.Thread, c *pb.AgentToolCall) (string, error) {
+	return h.s.Coordinator.AgentTool(ctx, r, t, c)
 }
 
 func (h hubHost) SessionFinished(ctx context.Context, t store.Thread, summary string, parent bool) {

@@ -335,9 +335,11 @@ func (s *Coordinator) stayTool(ctx context.Context, d *computers.Machine, p *pb.
 	if err != nil {
 		return nil, err
 	}
-	return s.Journals.Call(ctx, r.Agent, p.Run, p.Call, p.Line, func(ctx context.Context) (string, error) {
+	return s.Journals.Call(ctx, r.Agent, p.Run, p.Call, p.Line, func(ctx context.Context, again bool) (string, error) {
 		_, w, _, err := s.works(ctx, r.ProjectID)
 		switch {
+		case again:
+			return "", journals.ErrUnknown
 		case err != nil:
 			return "", err
 		case w.State != "running":

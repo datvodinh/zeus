@@ -143,7 +143,7 @@ func (s *Service) pinnedFull(ctx context.Context, project string, workspace bool
 // Host is what memory needs from the rest of the broker.
 type Host interface {
 	// Wake wakes the project's coordinator with an event from memory.
-	Wake(ctx context.Context, project, kind, id, subject, body string)
+	Wake(ctx context.Context, project, kind, id, subject, body string) error
 	TimeZone(ctx context.Context) *time.Location
 	// VisibleTo reports whether thread from may see thread to.
 	VisibleTo(ctx context.Context, from, to store.Thread) bool

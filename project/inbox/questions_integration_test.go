@@ -136,7 +136,7 @@ func TestAskUserReturnsAQuickAnswer(t *testing.T) {
 	}
 	ch := make(chan result, 1)
 	go func() {
-		out, err := k.s.AskUser(ctx, k.run, k.th, map[string]any{"questions": []any{map[string]any{"question": "Which colour?", "options": []any{"Red", "Blue"}}}, "allow_text": false})
+		out, err := k.s.AskUser(ctx, k.run, k.th, "c1", map[string]any{"questions": []any{map[string]any{"question": "Which colour?", "options": []any{"Red", "Blue"}}}, "allow_text": false})
 		ch <- result{out, err}
 	}()
 	var open []*pb.Question

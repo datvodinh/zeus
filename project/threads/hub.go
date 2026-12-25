@@ -88,7 +88,7 @@ type Host interface {
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
 	ReplyRef(ctx context.Context, stream, id string) (*pb.ReplyRef, *pb.StreamEvent, error)
-	RunAgentTool(ctx context.Context, r store.Run, t store.Thread, tool, argsJSON string) (string, error)
+	RunAgentTool(ctx context.Context, r store.Run, t store.Thread, c *pb.AgentToolCall) (string, error)
 	SessionFinished(ctx context.Context, t store.Thread, summary string, parent bool)
 	CaptionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent)
 }

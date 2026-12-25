@@ -82,10 +82,12 @@ func (h *fakeHost) EmitAll(ctx context.Context, stream string, evs []*pb.StreamE
 	return errNoStore
 }
 
-func (h *fakeHost) Wake(_ context.Context, project, kind, env string) {
+func (h *fakeHost) ShowAndWake(ctx context.Context, project string, ev *pb.StreamEvent, kind, env string) error {
+	h.Emit(ctx, "chat:"+project, ev)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.wakes = append(h.wakes, woken{project, kind, env})
+	return nil
 }
 
 func (*fakeHost) Envelope(kind, id, from, trust, name, text string) string {

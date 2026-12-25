@@ -42,8 +42,14 @@ func (h inboxHost) SetThreadState(ctx context.Context, id, state, reason, fix st
 	return t
 }
 
-func (h inboxHost) Deliver(ctx context.Context, thread, msg, trust string, steer bool) {
-	h.s.Hub.Deliver(ctx, thread, msg, trust, steer)
+func (h inboxHost) QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error {
+	return h.s.Coordinator.QueueWake(ctx, q, project, kind, env)
+}
+
+func (h inboxHost) KickWakes() { h.s.Coordinator.KickWakes() }
+
+func (h inboxHost) DeliverWith(ctx context.Context, thread, msg string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	return h.s.Hub.DeliverWith(ctx, thread, msg, ev, also)
 }
 
 func (h inboxHost) SaveRule(ctx context.Context, rule []byte) error {

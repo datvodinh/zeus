@@ -99,6 +99,7 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	}
 	q := questionOf(row)
 	if row.State != "open" {
+		s.showQuestion(ctx, q, "question.answered") // who still sees it open was not shown the answer
 		return wire.Errf("conflict", "already answered")
 	}
 	if ans.Dismiss {
@@ -118,9 +119,20 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 		from = "inbox"
 	}
 	q.State, q.Answers, q.AnsweredFrom, q.AnsweredBy = "answered", ans.Answers, from, who.Name
-	b, _ := jsonOut.Marshal(q)
-	if _, err := s.q.SetQuestion(ctx, store.SetQuestionParams{ID: q.Id, State: "answered", Body: b}); err != nil {
-		return wire.Errf("conflict", "already answered")
+	hears := "Answered: " + AnswerWords(q)
+	switch q.From {
+	case "coordinator":
+	case "policy":
+		// The approval carries the decision; your own words also reach the thread.
+		if hears = ownWords(q); hears != "" {
+			hears = "About " + q.Detail + ": " + hears
+		}
+	default:
+		hears = "The person answered your question:\n" + AnswerWords(q)
+	}
+	over, err := s.settle(ctx, who, q, hears)
+	if err != nil {
+		return err
 	}
 	if q.From == "policy" && row.ApprovalID.Valid {
 		decision := "deny"
@@ -133,8 +145,47 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	}
 	s.host.Audit(ctx, who.UserID, "question.answer", map[string]string{"id": q.Id, "from": from, "source": q.From})
 	s.showQuestion(ctx, q, "question.answered")
-	s.deliverAnswer(ctx, q, who, row)
+	over()
 	return nil
+}
+
+// settle stores what became of a question, and whoever asked hears it: both are so, or neither. An ask_user call that still
+// waits has it with over, once the apps were shown it, and nobody hears it otherwise.
+func (s *Service) settle(ctx context.Context, who who.Identity, q *pb.Question, hears string) (over func(), err error) {
+	b, _ := jsonOut.Marshal(q)
+	set := func(tx *store.Queries) error {
+		_, err := tx.SetQuestion(ctx, store.SetQuestionParams{ID: q.Id, State: q.State, Body: b})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return wire.Errf("conflict", "already answered")
+		}
+		return err
+	}
+	call := s.callFor(q.Id)
+	switch {
+	case call != nil || hears == "" || q.From != "coordinator" && q.Thread == "":
+		err = set(s.q)
+	case q.From == "coordinator":
+		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+			if err := set(s.q.WithTx(tx)); err != nil {
+				return err
+			}
+			return s.host.QueueWake(ctx, s.q.WithTx(tx), q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, hears))
+		})
+	default:
+		err = s.host.DeliverWith(ctx, q.Thread, hears, nil, set)
+	}
+	if err != nil {
+		if call != nil {
+			close(call)
+		}
+		return nil, err
+	}
+	return func() {
+		if call != nil {
+			call <- q
+		}
+		s.host.KickWakes()
+	}, nil
 }
 
 func checkAnswers(q *pb.Question, answers []*pb.QuestionAnswerItem) error {
@@ -219,49 +270,24 @@ func answersJSON(q *pb.Question) []map[string]any {
 	return out
 }
 
-// deliverAnswer hands the answer to whoever asked: a waiting ask_user call, the thread as your message, or the
-// coordinator.
-func (s *Service) deliverAnswer(ctx context.Context, q *pb.Question, who who.Identity, _ store.Question) {
-	switch q.From {
-	case "coordinator":
-		s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "Answered: "+AnswerWords(q)))
-		return
-	case "policy":
-		// The approval carried the decision; your own words also reach the thread.
-		var words []string
-		for _, a := range q.Answers {
-			if t := strings.TrimSpace(a.Text); t != "" {
-				words = append(words, t)
-			}
-		}
-		if q.Thread != "" && len(words) > 0 {
-			s.host.Deliver(ctx, q.Thread, "About "+q.Detail+": "+strings.Join(words, " "), "human", false)
-		}
-		return
-	}
-	if s.handWaiting(q) {
-		return
-	}
-	if q.Thread != "" {
-		s.host.Deliver(ctx, q.Thread, "The person answered your question:\n"+AnswerWords(q), "human", false)
-	}
+// callFor takes the ask_user call that still waits for an answer to a question, or nil. Whoever has it answers or closes it.
+func (s *Service) callFor(question string) chan *pb.Question {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	call := s.questionWaits[question]
+	delete(s.questionWaits, question)
+	return call
 }
 
-// handWaiting gives the question to the ask_user call still waiting on it, if there is one.
-func (s *Service) handWaiting(q *pb.Question) bool {
-	s.mu.Lock()
-	ch := s.questionWaits[q.Id]
-	delete(s.questionWaits, q.Id)
-	s.mu.Unlock()
-	if ch == nil {
-		return false
+// ownWords are what you wrote beside the options of a question.
+func ownWords(q *pb.Question) string {
+	var words []string
+	for _, a := range q.Answers {
+		if t := strings.TrimSpace(a.Text); t != "" {
+			words = append(words, t)
+		}
 	}
-	select {
-	case ch <- q:
-		return true
-	default:
-		return false
-	}
+	return strings.Join(words, " ")
 }
 
 // closeQuestions closes a thread's open questions (it was resolved); every copy folds.
@@ -386,8 +412,9 @@ func QuestionItems(raw any) ([]*pb.QuestionItem, error) {
 	return out, nil
 }
 
-// askUser is the agent tool: the question goes to you, and the call waits a little for a quick answer.
-func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, args map[string]any) (string, error) {
+// AskUser is the agent tool: the question goes to you, and the call waits a little for a quick answer. One that is asked
+// again, because the project's side was started again meanwhile, is the same question: it waits on, or has its answer.
+func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, call string, args map[string]any) (string, error) {
 	items, err := QuestionItems(args["questions"])
 	if err != nil {
 		return "", err
@@ -398,31 +425,50 @@ func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, args
 	}
 	ch := make(chan *pb.Question, 1)
 	q := &pb.Question{Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, From: "agent", Items: items, AllowText: allowText, Id: ids.New("q")}
+	if call != "" {
+		q.Id = ids.Of("q", t.ID, call)
+	}
 	s.mu.Lock()
 	if s.questionWaits == nil {
 		s.questionWaits = map[string]chan *pb.Question{}
 	}
 	s.questionWaits[q.Id] = ch
 	s.mu.Unlock()
-	if _, err := s.AskQuestion(ctx, q, r.ID, ""); err != nil {
-		return "", err
-	}
-	s.host.Wake(ctx, t.ProjectID, "question", envelope("question", q.Id, "thread", "relay", t.Title, answerless(q)))
-	timer := time.NewTimer(s.waits().QuestionWait)
-	defer timer.Stop()
+	defer s.callFor(q.Id)
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
-	select {
-	case got := <-ch:
+	answered := func(got *pb.Question) (string, error) {
 		if got.State == "closed" {
 			return out(map[string]any{"dismissed": true, "note": dismissedNote})
 		}
 		return out(map[string]any{"answers": answersJSON(got)})
+	}
+	switch was, err := s.q.GetQuestion(ctx, q.Id); {
+	case errors.Is(err, pgx.ErrNoRows):
+		if _, err := s.AskQuestion(ctx, q, r.ID, ""); err != nil {
+			return "", err
+		}
+		s.host.Wake(ctx, t.ProjectID, "question", envelope("question", q.Id, "thread", "relay", t.Title, answerless(q)))
+	case err != nil:
+		return "", err
+	case was.State != "open":
+		return answered(questionOf(was))
+	default:
+		s.showQuestion(ctx, questionOf(was), "question.asked") // the apps may not have it yet
+	}
+	timer := time.NewTimer(s.waits().QuestionWait)
+	defer timer.Stop()
+	var got *pb.Question
+	select {
+	case got = <-ch:
 	case <-timer.C:
 	case <-ctx.Done():
 	}
-	s.mu.Lock()
-	delete(s.questionWaits, q.Id)
-	s.mu.Unlock()
+	if got == nil && s.callFor(q.Id) == nil {
+		got = <-ch // it is answered right now
+	}
+	if got != nil {
+		return answered(got)
+	}
 	return out(map[string]any{
 		"pending": true, "question": q.Id,
 		"note": "No answer yet. Go on with what does not depend on it; the answer arrives later as a message from the person.",

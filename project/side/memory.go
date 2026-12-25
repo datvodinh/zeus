@@ -11,8 +11,9 @@ import (
 // memoryHost is what the memory package may use from the rest of the broker.
 type memoryHost struct{ s *Side }
 
-func (h memoryHost) Wake(ctx context.Context, project, kind, id, subject, body string) {
-	h.s.wake(ctx, project, kind, Envelope(kind, id, "memory", "coordinator", subject, body))
+func (h memoryHost) Wake(ctx context.Context, project, kind, id, subject, body string) error {
+	defer h.s.Coordinator.KickWakes()
+	return h.s.Coordinator.QueueWake(ctx, h.s.q, project, kind, Envelope(kind, id, "memory", "coordinator", subject, body))
 }
 
 func (h memoryHost) TimeZone(ctx context.Context) *time.Location { return h.s.workspaceTZ(ctx) }

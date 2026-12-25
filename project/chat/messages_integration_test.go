@@ -14,7 +14,7 @@ import (
 func TestUserChatInAProjectThatDoesNotExistWritesNothing(t *testing.T) {
 	t.Parallel()
 	w := sidetest.New(t)
-	_, err := w.Side.Coordinator.UserChat(context.Background(), ada, "nowhere", "hi", "")
+	_, err := w.Side.Coordinator.Send(context.Background(), ada, &pb.ChatSend{Project: "nowhere", Text: "hi"})
 	if codeOf(err) != "not_found" {
 		t.Fatalf("got %v, want not_found", err)
 	}
@@ -29,7 +29,7 @@ func TestReplyQuotesTheFirstLineCutTo120Characters(t *testing.T) {
 	w.Project(t, "p1", "One")
 	long := strings.Repeat("é", 130)
 	first := coordinatorSays(t, w, "\n  "+long+"\nsecond line")
-	id, err := w.Side.Coordinator.UserChat(context.Background(), ada, "p1", "agreed", first)
+	id, err := w.Side.Coordinator.Send(context.Background(), ada, &pb.ChatSend{Project: "p1", Text: "agreed", ReplyTo: first})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestReplyToAMessageThatIsGoneIsRefused(t *testing.T) {
 	}
 	before := len(w.Events(t, "chat:p1"))
 	for _, to := range []string{first, "no-such-message"} {
-		if _, err := w.Side.Coordinator.UserChat(ctx, ada, "p1", "reply", to); codeOf(err) != "not_found" {
+		if _, err := w.Side.Coordinator.Send(ctx, ada, &pb.ChatSend{Project: "p1", Text: "reply", ReplyTo: to}); codeOf(err) != "not_found" {
 			t.Errorf("reply to %s: got %v, want not_found", to, err)
 		}
 	}

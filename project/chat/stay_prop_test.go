@@ -169,7 +169,7 @@ func (s *tale) steps() map[string]func() func() {
 }
 
 func (s *tale) write() {
-	if _, err := s.w.Side.Coordinator.UserChat(context.Background(), ada, s.project, "And now this", ""); err != nil && !s.w.Hook.Stopped() {
+	if _, err := s.w.Side.Coordinator.Send(context.Background(), ada, &pb.ChatSend{Project: s.project, Text: "And now this"}); err != nil && !s.w.Hook.Stopped() {
 		s.rt.Fatal(err)
 	}
 }

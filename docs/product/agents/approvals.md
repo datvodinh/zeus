@@ -124,7 +124,9 @@ What reaches you from a thread is a question (contract 16), never a request to a
   open ones.
 - **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
   `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
-  message (trust `human`). A thread is `needs_you` while a confirmation from policy waits, and when its turn ended with a question open. Resolving a thread
+  message (trust `human`). When the project's machine is started again while the call waits, the call goes on with the
+  same question, or returns the answer that came meanwhile. An answer is stored together with the message or wake that
+  tells of it, so that one given in that very moment is heard too. A thread is `needs_you` while a confirmation from policy waits, and when its turn ended with a question open. Resolving a thread
   closes its open questions (`state: closed`). A question from an agent or the coordinator never expires; a
   confirmation from policy is an approval underneath and is denied after 30 minutes.
 ```mermaid

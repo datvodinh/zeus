@@ -33,10 +33,11 @@ type fakeHost struct {
 
 func newHost() *fakeHost { return &fakeHost{loc: time.UTC, hidden: map[string]bool{}} }
 
-func (h *fakeHost) Wake(_ context.Context, project, kind, id, subject, body string) {
+func (h *fakeHost) Wake(_ context.Context, project, kind, id, subject, body string) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.wakes = append(h.wakes, wake{project, kind, id, subject, body})
+	return nil
 }
 
 func (h *fakeHost) woke() []wake {

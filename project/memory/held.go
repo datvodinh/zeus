@@ -54,8 +54,7 @@ func (s *Service) ChangedOutside(ctx context.Context, project string, holds []st
 	for _, h := range holds {
 		b.WriteString(holdLine(h))
 	}
-	s.host.Wake(ctx, project, "memory.changed", holds[0].ID, "Memory changed outside the app", b.String())
-	return nil
+	return s.host.Wake(ctx, project, "memory.changed", holds[0].ID, "Memory changed outside the app", b.String())
 }
 
 // briefHolds lists the coordinator's waiting changes for its brief.

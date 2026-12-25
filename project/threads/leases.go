@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/project/agents"
+	"example.com/app/project/journals"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
@@ -173,7 +174,12 @@ func (s *Hub) AgentTool(ctx context.Context, d *computers.Machine, c *pb.AgentTo
 		return nil, err
 	}
 	if c.Call != "" {
-		return s.Journals.Call(ctx, r.ThreadID, r.ID, c.Call, c.Line, func(ctx context.Context) (string, error) { return s.agentTool(ctx, d, r, c) })
+		return s.Journals.Call(ctx, r.ThreadID, r.ID, c.Call, c.Line, func(ctx context.Context, again bool) (string, error) {
+			if again && c.Tool != "ask_user" { // which finds its question
+				return "", journals.ErrUnknown
+			}
+			return s.agentTool(ctx, d, r, c)
+		})
 	}
 	out, err := s.agentTool(ctx, d, r, c)
 	if err != nil {
@@ -195,7 +201,7 @@ func (s *Hub) agentTool(ctx context.Context, d *computers.Machine, r store.Run, 
 		_ = json.Unmarshal([]byte(c.ArgsJson), &args)
 		return s.Nodes.Call(ctx, d, r, t, args)
 	}
-	return s.host.RunAgentTool(ctx, r, t, c.Tool, c.ArgsJson)
+	return s.host.RunAgentTool(ctx, r, t, c)
 }
 
 func (s *Hub) MachineName(ctx context.Context, id string) string {

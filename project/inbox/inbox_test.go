@@ -28,6 +28,7 @@ type call struct{ name, a, b, c string }
 
 // fakeHost records what the inbox asks of the rest of the broker.
 type fakeHost struct {
+	q        *store.Queries
 	mu       sync.Mutex
 	events   []emitted
 	calls    []call
@@ -136,9 +137,20 @@ func (h *fakeHost) SetThreadState(ctx context.Context, id, state, _, _ string) s
 	return store.Thread{ID: id, State: state}
 }
 
-func (h *fakeHost) Deliver(ctx context.Context, thread, msg, trust string, _ bool) {
+func (h *fakeHost) QueueWake(ctx context.Context, _ *store.Queries, project, kind, env string) error {
+	h.Wake(ctx, project, kind, env)
+	return nil
+}
+
+func (*fakeHost) KickWakes() {}
+
+func (h *fakeHost) DeliverWith(ctx context.Context, thread, msg string, _ *pb.StreamEvent, also func(*store.Queries) error) error {
 	h.live(ctx, "deliver")
-	h.record("deliver", thread, msg, trust)
+	if err := also(h.q); err != nil {
+		return err
+	}
+	h.record("deliver", thread, msg, "human")
+	return nil
 }
 
 func (h *fakeHost) SaveRule(_ context.Context, rule []byte) error {

@@ -18,7 +18,7 @@ func TestAgentToolRefusesAnUnknownTool(t *testing.T) {
 	t.Parallel()
 	s := unitCoordinator(&fakeHost{})
 	for _, tool := range []string{"", "nonsense", "post_message", "session_send"} {
-		out, err := s.AgentTool(context.Background(), unitRun, unitThread, tool, "{}")
+		out, err := s.AgentTool(context.Background(), unitRun, unitThread, &pb.AgentToolCall{Tool: tool, ArgsJson: "{}"})
 		if codeOf(err) != "not_found" || out != "" {
 			t.Errorf("tool %q: got %q, %v; want not_found", tool, out, err)
 		}
@@ -30,7 +30,7 @@ func TestAgentToolTakesArgumentsItCannotReadAsMissing(t *testing.T) {
 	h := &fakeHost{}
 	s := unitCoordinator(h)
 	for _, args := range []string{"", "{", `{"text":`, "not json", `{"text":7}`, `{"text":"   "}`, "[1,2]", "\x00"} {
-		out, err := s.AgentTool(context.Background(), unitRun, unitThread, "message_coordinator", args)
+		out, err := s.AgentTool(context.Background(), unitRun, unitThread, &pb.AgentToolCall{Tool: "message_coordinator", ArgsJson: args})
 		if codeOf(err) != "bad_request" || !strings.Contains(err.Error(), "text is empty") || out != "" {
 			t.Errorf("args %q: got %q, %v; want the empty text refusal", args, out, err)
 		}
@@ -54,7 +54,7 @@ func TestAgentToolReportOutput(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			h := &fakeHost{}
-			out, err := unitCoordinator(h).AgentTool(context.Background(), unitRun, unitThread, "report_output", c.args)
+			out, err := unitCoordinator(h).AgentTool(context.Background(), unitRun, unitThread, &pb.AgentToolCall{Tool: "report_output", ArgsJson: c.args})
 			if err != nil || out != `{"ok":true}` {
 				t.Fatalf("got %q, %v", out, err)
 			}

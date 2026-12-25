@@ -254,20 +254,30 @@ func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
 		um.Marks = &pb.MessageMarks{Reply: reply}
 	}
 	ev := &pb.StreamEvent{Id: ids.New("ev"), Body: &pb.StreamEvent_UserMessage{UserMessage: um}}
-	return ev.Id, s.say(ctx, t, input{text: asSaid(um), trust: trust, steer: m.Steer}, ev)
+	return ev.Id, s.say(ctx, t, input{id: ev.Id, text: asSaid(um), trust: trust, steer: m.Steer}, ev)
 }
 
 // Deliver hands a message to a thread: into its running process (steer stops the current turn first), or a new run.
 func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bool) {
+	if err := s.deliver(ctx, threadID, input{text: msg, trust: trust, steer: steer}, nil); err != nil {
+		s.logger.Error("give a thread a message", "thread", threadID, "err", err)
+	}
+}
+
+// DeliverWith hands a person's words to a thread with ev, what its page shows of them, if anything, and with what also
+// writes: all of it is stored, or nothing.
+func (s *Hub) DeliverWith(ctx context.Context, threadID, msg string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	return s.deliver(ctx, threadID, input{text: msg, trust: "human", also: also}, ev)
+}
+
+func (s *Hub) deliver(ctx context.Context, threadID string, in input, ev *pb.StreamEvent) error {
 	free := s.alone(threadID)
 	defer free()
 	t, err := s.q.GetThread(ctx, threadID)
 	if err != nil {
-		return
+		return err
 	}
-	if err := s.say(ctx, t, input{text: msg, trust: trust, steer: steer}, nil); err != nil {
-		s.logger.Error("give a thread a message", "thread", t.ID, "err", err)
-	}
+	return s.say(ctx, t, in, ev)
 }
 
 // SetModel changes a thread's model, and its agent when harness names another one (setAgent). A model on the same

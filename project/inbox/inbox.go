@@ -27,11 +27,15 @@ type Host interface {
 	Settings(ctx context.Context) *pb.Settings
 	// AgentRules are the policy rules your agents carry.
 	AgentRules(ctx context.Context) []policy.Rule
-	// Wake wakes the project's coordinator with an event envelope.
+	// Wake wakes the project's coordinator with an event envelope. QueueWake has q store that, and KickWakes has it begin
+	// once it is so.
 	Wake(ctx context.Context, project, kind, env string)
+	QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error
+	KickWakes()
 	SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread
-	// Deliver sends a message into a thread's run.
-	Deliver(ctx context.Context, thread, msg, trust string, steer bool)
+	// DeliverWith sends a person's words into a thread's run, with ev on its page, if any, and with what also writes: all of
+	// it is stored, or nothing.
+	DeliverWith(ctx context.Context, thread, msg string, ev *pb.StreamEvent, also func(*store.Queries) error) error
 	// SaveRule adds an "always allow" rule (its JSON) to the workspace's saved rules, which the control side holds.
 	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)

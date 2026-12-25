@@ -1,6 +1,7 @@
 package threads
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -74,13 +75,13 @@ func begin(ctx context.Context, q *store.Queries, t store.Thread, j *journals.Jo
 // a turn with it. A script reads nothing: its command runs once more, unless it does now.
 func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEvent) error {
 	if t.Harness == "script" {
-		if ev != nil {
-			s.host.Emit(ctx, eventlog.ThreadStream(t.ID), ev)
+		if err := s.keep(ctx, t.ID, ev, in.also); err != nil {
+			return err
 		}
 		s.place(ctx, t, nil)
 		return nil
 	}
-	i := &pb.AgentItem{Id: ids.New("msg"), From: "system", Text: in.text, Now: in.steer}
+	i := &pb.AgentItem{Id: cmp.Or(in.id, ids.New("msg")), From: "system", Text: in.text, Now: in.steer}
 	if slices.Contains([]string{"human", "coordinator", "peer"}, in.trust) {
 		i.From = in.trust
 	}
@@ -90,19 +91,16 @@ func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEv
 		return err
 	}
 	changed := false
-	stored := func(q *store.Queries) error {
+	err = s.keep(ctx, t.ID, ev, func(q *store.Queries) error {
 		err := journals.Say(ctx, q, t.ProjectID, t.ID, i)
 		if err == nil && !idle {
 			t, changed, err = works(ctx, q, t.ID)
 		}
+		if err == nil && in.also != nil {
+			err = in.also(q)
+		}
 		return err
-	}
-	if ev == nil {
-		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return stored(s.q.WithTx(tx)) })
-	} else {
-		i.Id = ev.Id
-		err = s.host.EmitWith(ctx, eventlog.ThreadStream(t.ID), ev, stored)
-	}
+	})
 	if err != nil {
 		return err
 	}
@@ -114,6 +112,17 @@ func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEv
 		s.EmitState(ctx, t)
 	}
 	s.sendMail(ctx, run)
+	return nil
+}
+
+// keep stores an event of a thread, if there is one, and what also writes: all of it, or nothing.
+func (s *Hub) keep(ctx context.Context, thread string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	switch {
+	case ev != nil:
+		return s.host.EmitWith(ctx, eventlog.ThreadStream(thread), ev, also)
+	case also != nil:
+		return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return also(s.q.WithTx(tx)) })
+	}
 	return nil
 }
 

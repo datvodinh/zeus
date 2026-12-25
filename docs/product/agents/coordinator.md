@@ -172,8 +172,9 @@ coordinator to that machine again (`Tend`). What becomes of a wake when its turn
 `project/chat/verdict.go`) and stored with it: done, once more after an error, the next host at a limit or without a
 sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)).
 
-A thread's end and the wake that tells of it are stored at once (`Hub.endTurn`), so the coordinator hears of each one
-whatever is stopped right then.
+A thread's end and the wake that tells of it are stored at once (`Hub.endTurn`), and so are what you say, edit, delete or
+answer in the chat and its wake (`Coordinator.ShowAndWake`): the coordinator hears of each one whatever is stopped right
+then, and the chat shows nothing of yours that it does not hear of.
 
 A machine with a version before 1.30 counts as away for a coordinator until it has updated itself
 ([placement.md](../infrastructure/placement.md#what-is-from-before-the-journals)).

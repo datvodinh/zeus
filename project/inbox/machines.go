@@ -227,37 +227,48 @@ func (s *Service) answerMachines(ctx context.Context, who who.Identity, q *pb.Qu
 		from = "inbox"
 	}
 	q.State, q.Answers, q.AnsweredFrom, q.AnsweredBy = "answered", ans.Answers, from, who.Name
-	b, _ := jsonOut.Marshal(q)
-	if _, err := s.q.SetQuestion(ctx, store.SetQuestionParams{ID: q.Id, State: "answered", Body: b}); err != nil {
-		return wire.Errf("conflict", "already answered")
+	hears := ""
+	if q.From == "coordinator" {
+		hears = "About using machines. " + machinesSaid(q) + "."
+	}
+	over, err := s.settle(ctx, who, q, hears)
+	if err != nil {
+		return err
 	}
 	// The answer is stored: what follows it must happen even when the person's socket closes now.
 	ctx = context.WithoutCancel(ctx)
-	var words []string
 	for i, m := range q.Machines {
 		scope := map[int]string{MachineOnce: "once", MachineAlways: "always", MachineNo: "deny"}[picked(q, i)]
 		s.host.Audit(ctx, who.UserID, "project.machine."+scope, map[string]string{"project": q.Project, "thread": q.Thread, "machine": m.Id, "name": m.Name})
-		switch picked(q, i) {
-		case MachineAlways:
+		switch {
+		case picked(q, i) == MachineAlways:
 			s.host.AllowMachine(ctx, q.Project, "", m.Id)
+		case picked(q, i) == MachineOnce && q.Thread != "":
+			s.host.AllowMachine(ctx, q.Project, q.Thread, m.Id)
+		}
+	}
+	s.showQuestion(ctx, q, "question.answered")
+	over()
+	s.host.MachinesChanged(ctx, q.Project)
+	return nil
+}
+
+// machinesSaid is what you said about each machine, for whoever asked.
+func machinesSaid(q *pb.Question) string {
+	var words []string
+	for i, m := range q.Machines {
+		switch {
+		case picked(q, i) == MachineAlways:
 			words = append(words, m.Name+": always allowed for this project")
-		case MachineOnce:
-			if q.Thread != "" {
-				s.host.AllowMachine(ctx, q.Project, q.Thread, m.Id)
-				words = append(words, m.Name+": allowed for this thread only")
-			} else {
-				words = append(words, m.Name+": allowed for one thread, the next you start that fits it (name it in needs.prefer)")
-			}
+		case picked(q, i) == MachineOnce && q.Thread != "":
+			words = append(words, m.Name+": allowed for this thread only")
+		case picked(q, i) == MachineOnce:
+			words = append(words, m.Name+": allowed for one thread, the next you start that fits it (name it in needs.prefer)")
 		default:
 			words = append(words, m.Name+": not allowed. Do not ask for it again unless the person brings it up")
 		}
 	}
-	s.showQuestion(ctx, q, "question.answered")
-	if q.From == "coordinator" {
-		s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "About using machines. "+strings.Join(words, "; ")+"."))
-	}
-	s.host.MachinesChanged(ctx, q.Project)
-	return nil
+	return strings.Join(words, "; ")
 }
 
 // MachinesAllowed folds the open asks the project no longer needs: every machine of the ask is now allowed always.

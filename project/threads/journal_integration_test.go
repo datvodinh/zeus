@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/app/project/journals"
 	"example.com/app/project/threads"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -171,11 +172,11 @@ func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
 	c.post(100, true)
 
 	first, asked, answer := c.run, make(chan struct{}), make(chan string)
-	ask := func(run string, do func(context.Context) (string, error)) (*pb.AgentToolResult, error) {
+	ask := func(run string, do journals.Do) (*pb.AgentToolResult, error) {
 		return w.side.Journals.Call(w.ctx, th, run, "c1", call.N, do)
 	}
 	go func() {
-		_, _ = ask(first, func(context.Context) (string, error) { close(asked); return <-answer, nil })
+		_, _ = ask(first, func(context.Context, bool) (string, error) { close(asked); return <-answer, nil })
 	}()
 	<-asked
 	c.leave("")
@@ -191,7 +192,7 @@ func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
 	for c.hear() {
 	}
 	c.post(100, true)
-	got, err := ask(c.run, func(context.Context) (string, error) { return "asked again", nil })
+	got, err := ask(c.run, func(context.Context, bool) (string, error) { return "asked again", nil })
 	if err != nil || got.ResultJson != `{"text":"Yes, blue"}` {
 		t.Errorf("the agent hears %v, %v", got, err)
 	}

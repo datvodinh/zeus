@@ -79,8 +79,7 @@ func versions(t *testing.T, w *sidetest.World, id string) int {
 // say posts a person's message in the project chat and returns its id.
 func say(t *testing.T, w *sidetest.World, text string) string {
 	t.Helper()
-	const project = "p1"
-	id, err := w.Side.Coordinator.UserChat(context.Background(), ada, project, text, "")
+	id, err := w.Side.Coordinator.Send(context.Background(), ada, &pb.ChatSend{Project: "p1", Text: text})
 	if err != nil {
 		t.Fatalf("chat %q: %v", text, err)
 	}
