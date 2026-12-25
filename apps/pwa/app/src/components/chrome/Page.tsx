@@ -136,7 +136,7 @@ export function Page(props: PageProps) {
           {right}
         </header>
       )}
-      {at === "phone" && below && <Below>{below}</Below>}
+      {below && <Below>{below}</Below>}
       {low}
       {dock}
       {foot && <div className="foot">{foot}</div>}

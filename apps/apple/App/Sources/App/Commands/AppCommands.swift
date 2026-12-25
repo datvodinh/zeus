@@ -44,9 +44,18 @@ private struct FileCommands: View {
         Button("New Message") { nav.focusComposer += 1 }.keyboardShortcut("n", modifiers: [.command, .shift]).disabled(open == nil)
         Button("New Schedule\u{2026}") { nav.newSchedule = ScheduleDraftIn(project: open ?? "") }
         Button("Add a Machine\u{2026}") { nav.addMachine = true }
+        Button("Add a File\u{2026}") { if let open { nav.addFile(to: open) } }.disabled(open == nil)
         Divider()
         Button("Search") { nav.select(.search) }.keyboardShortcut("k")
+        #if os(macOS)
+            Divider()
+            Button("Open in New Window") { nav.full = page }.disabled(page == nil)
+        #endif
     }
+
+    #if os(macOS)
+        private var page: FullPage? { nav.paneShown ? nav.current.last.flatMap(FullPage.init) : nil }
+    #endif
 }
 
 private struct UndoCommands: View {

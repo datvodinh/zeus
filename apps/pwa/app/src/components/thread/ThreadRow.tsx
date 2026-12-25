@@ -38,9 +38,7 @@ export function ThreadRow(props: ThreadRowProps) {
       data-testid={testId}
       data-state={is}
     >
-      {marked && (
-        <span className="front">{is === "busy" ? <Glass t={t} /> : <Icon name="chat" size={19} />}</span>
-      )}
+      {marked && <span className="front">{is === "busy" ? <Glass t={t} /> : <Icon name="chat" />}</span>}
       <span className="w t-strong one">{t.title}</span>
       {is === "busy" && !marked ? <AtWork t={t} /> : <Time t={t} is={is} />}
       <span className={cx("w t-sub", marked ? "two" : "one", is === "failed" ? "red" : "t2")}>

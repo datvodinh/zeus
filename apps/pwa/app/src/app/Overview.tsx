@@ -61,7 +61,7 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
       onTitle={() => openProjectSettings(project)}
       titleLabel={p && `${p.name}, settings`}
       tabs={wide ? seg : undefined}
-      below={seg}
+      below={wide ? undefined : seg}
       right={plus}
       scrollRef={scroll}
     >

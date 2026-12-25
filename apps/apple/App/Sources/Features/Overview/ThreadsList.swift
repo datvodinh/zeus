@@ -24,7 +24,7 @@ struct ThreadsList: View {
                 list(groups, asking, chat.artifacts)
             }
         } skeleton: {
-            ThreadBones(marked: !Kit.wide)
+            ThreadBones(marked: true)
         }
         .region("threads-grid")
         .loads(query)
@@ -60,31 +60,32 @@ private struct OverviewThread: View {
     let files: [Protocol_V1_FileEntry]
 
     var body: some View {
-        let run = Kit.wide ? nil : client.liveRun(t, asked: asked)
+        let run = client.liveRun(t, asked: asked)
         let made = run != nil || !artifacts.isEmpty || !files.isEmpty
         VStack(alignment: .leading, spacing: 0) {
-            ThreadRow(t: t, asked: asked, marked: !Kit.wide).modifier(HoldsThread(t: t, asked: asked))
+            ThreadRow(t: t, asked: asked, marked: true).modifier(HoldsThread(t: t, asked: asked))
             if made {
                 ThreadMade(t: t, run: run, artifacts: artifacts, files: files)
-                    .padding(.leading, Kit.pick(16 + RowIcon.wide + RowIcon.gap, pad: 16, mac: 12))
-                    .padding(.trailing, Kit.pick(16, pad: 16, mac: 12))
-                    .padding(.top, Kit.pick(-1, pad: 0, mac: 0))
+                    .padding(.leading, Self.side + RowIcon.wide + RowIcon.gap)
+                    .padding(.trailing, Self.side)
+                    .padding(.top, Kit.pick(-1, pad: 1, mac: 1))
                     .padding(.bottom, Self.under)
             }
         }
-        .background(alignment: .topLeading) { if made, !Kit.wide { branch } }
+        .background(alignment: .topLeading) { if made { branch } }
         .geometryGroup()
         .modifier(WatchesRun(t: t, asked: asked))
     }
 
+    private static var side: CGFloat { Kit.pick(16, pad: 16, mac: 12) }
     private static var under: CGFloat { Kit.pick(12, pad: 10, mac: 7) }
 
     private var branch: some View {
         Branch()
-            .stroke(Theme.bg4, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-            .frame(width: RowIcon.wide / 2 + RowIcon.gap - 6)
-            .padding(.leading, 16 + RowIcon.wide / 2)
-            .padding(.top, 11 + Role.strong.line + 7)
+            .stroke(Theme.bg4, style: StrokeStyle(lineWidth: Kit.pick(2, pad: 2, mac: 1.5), lineCap: .round))
+            .frame(width: RowIcon.wide / 2 + RowIcon.gap - Kit.pick(6, pad: 6, mac: 4))
+            .padding(.leading, Self.side + RowIcon.wide / 2)
+            .padding(.top, Kit.pick(11, pad: 9, mac: 6) + Role.strong.line + Kit.pick(7, pad: 6, mac: 4))
             .padding(.bottom, Self.under + ThreadMade.high / 2)
             .accessibilityHidden(true)
     }

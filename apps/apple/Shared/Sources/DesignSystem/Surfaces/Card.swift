@@ -16,16 +16,12 @@ struct Lit<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                if Trial.off("shadow") {
-                    shape.fill(fill)
-                } else {
-                    shape.fill(fill)
-                        .shadow(color: Theme.shadow(dark: 0, light: on ? 0.04 : 0), radius: 1, y: 1)
-                        .shadow(color: Theme.shadow(dark: 0, light: on ? 0.035 : 0), radius: 10, y: 6)
-                }
+                shape.fill(fill)
+                    .shadow(color: Theme.shadow(dark: 0, light: on ? 0.04 : 0), radius: 1, y: 1)
+                    .shadow(color: Theme.shadow(dark: 0, light: on ? 0.035 : 0), radius: 10, y: 6)
             }
             .overlay {
-                if !Trial.off("rim") { ZStack {
+                ZStack {
                     shape.strokeBorder(Theme.litSide, lineWidth: 0.5)
                     if scheme == .dark {
                         shape.strokeBorder(Theme.litTop, lineWidth: 0.5)
@@ -33,7 +29,7 @@ struct Lit<S: InsettableShape>: ViewModifier {
                     }
                 }
                 .opacity(on ? 1 : 0)
-                .allowsHitTesting(false) }
+                .allowsHitTesting(false)
             }
     }
 }
@@ -46,7 +42,7 @@ private struct Card: ViewModifier {
         let shape = Theme.rounded(radius ?? Kit.now.radius.card)
         content
             .environment(\.ground, ground == .page ? .card : ground)
-            .unless("clip") { $0.clipShape(shape) }
+            .clipShape(shape)
             .modifier(Lit(shape: shape, fill: ground.fill, on: ground == .page))
     }
 }

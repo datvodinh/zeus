@@ -36,9 +36,9 @@ struct FeedScroll<Content: View>: View {
             }
             .modifier(TouchClosesKeyboard(alone: false))
             .screen()
-            .unless("edge") { $0.scrollEdgeEffectStyle(.soft, for: .all) }
+            .scrollEdgeEffectStyle(.soft, for: .all)
             .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .unless("anchor") { $0.defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges) }
+            .defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges)
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
@@ -47,7 +47,7 @@ struct FeedScroll<Content: View>: View {
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
-                Trial.off("geo") ? FeedGeometry() : FeedGeometry($0)
+                FeedGeometry($0)
             } action: { was, now in
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
@@ -68,7 +68,7 @@ struct FeedScroll<Content: View>: View {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
             .onScrollGeometryChange(for: Bool.self) { g in
-                !Trial.off("geo") && FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
+                FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
             } action: { _, lost in
                 if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }

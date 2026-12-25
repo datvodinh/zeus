@@ -33,6 +33,8 @@ final class DeskTests: AppCase {
         see(asking(), 60)
         openThread(threadLink())
         see(el("thread-more"))
+        try await eventually("the thread's title says how it is") { (self.el("thread-capsule").value as? String)?.contains("Needs you") == true }
+        see(el("composer"))
         XCTAssertTrue(el("side-inbox").isHittable)
         tap("pane-back")
         see(el("overview"))

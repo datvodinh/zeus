@@ -108,7 +108,7 @@ struct ArtifactViewer: View {
         if Kit.wide || count > 0 { beside.append(AnyView(comments(talks, count))) }
         if place == .pane { beside.append(AnyView(WindowButton(page: .artifact(a.project, a.name), id: "artifact-window"))) }
         return BarName(
-            name: a.title, extra: "v\(a.version)", label: "\(a.title), v\(a.version), versions", id: "artifact-cap", late: late && !past, closes: true,
+            name: a.title, extra: Kit.wide ? "" : "v\(a.version)", label: "\(a.title), v\(a.version), versions", id: "artifact-cap", late: late && !past, closes: true,
             menu: AnyView(versionRows), beside: beside)
     }
 
@@ -130,7 +130,7 @@ struct ArtifactViewer: View {
         MoreMenu(id: "artifact-more") {
             if late { Menu("Versions") { versionRows }.accessibilityIdentifier("artifact-versions-open") }
             Button("Open Thread") { nav.open(.thread(a.thread)) }.accessibilityIdentifier("artifact-thread")
-            if a.kind != "media", !newer { Button("Edit") { editing = true }.accessibilityIdentifier("artifact-edit-open") }
+            if a.kind != "media", !newer { Button("Edit\u{2026}") { editing = true }.accessibilityIdentifier("artifact-edit-open") }
             if page { Button("What It Can Reach") { about = true }.accessibilityIdentifier("artifact-sandbox") }
         }
     }

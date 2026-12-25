@@ -16,7 +16,7 @@ struct FeedStack<Content: View>: View {
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var body: some View {
-        let now = !Trial.on("eager") && FeedLaying.lazy(rows: rows, was: lazy)
+        let now = FeedLaying.lazy(rows: rows, was: lazy)
         Group {
             if now {
                 LazyVStack(alignment: .leading, spacing: Self.gap) { content }

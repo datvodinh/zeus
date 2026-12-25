@@ -22,14 +22,14 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { backTo, navigate } from "../../lib/router.ts";
 import { desktopPath } from "../../lib/window/desktop.ts";
 import { Details } from "./Details.tsx";
+import { FailedCard } from "./FailedCard.tsx";
 import { HeroPicture } from "./HeroPicture.tsx";
 import { LivePage } from "./LivePage.tsx";
 import { NewThreadSheet } from "./NewThreadSheet.tsx";
-import { PlanPanel } from "./PlanPanel.tsx";
-import { FailedCard } from "./phone/FailedCard.tsx";
-import { ThreadTop } from "./phone/ThreadTop.tsx";
-import { machineOf, stepOf, whereOf } from "./plan.ts";
+import { machineOf, stepOf } from "./plan.ts";
 import { ThreadDock } from "./ThreadDock.tsx";
+import { PlanPanel } from "./top/PlanPanel.tsx";
+import { ThreadStatus, ThreadTop } from "./top/ThreadTop.tsx";
 import { useFloat } from "./useFloat.ts";
 import { useThreadEditor } from "./useThreadEditor.ts";
 
@@ -47,8 +47,8 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
   const front = useFront(project);
   const questions = useOpenQuestions(tv.items);
   const beside = wide && pane && !!front && front === questions[0]?.id;
-  const inFeed = !wide && !inbox;
-  const open = beside || inFeed ? [] : questions;
+  const inFeed = !inbox;
+  const ask = beside ? undefined : questions[0];
   const asks = questions.length > 0;
   const [over, setOver] = useState<Over>(null);
   const close = useCallback(() => setOver(null), []);
@@ -85,11 +85,7 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
         face={wide && !inbox ? undefined : look}
         extra={step && <span data-testid="plan-count">{`${step.at}/${step.of}`}</span>}
         sub={
-          inbox ? (
-            [name, on && `on ${on}`].filter(Boolean).join(", ")
-          ) : (
-            <span data-testid="thread-status">{whereOf(tv)}</span>
-          )
+          inbox ? [name, on && `on ${on}`].filter(Boolean).join(", ") : <ThreadStatus tv={tv} asks={asks} />
         }
         onTitle={() =>
           inbox ? navigate(`/t/${id}`) : setOver(over === "plan" ? null : tv.plan.length ? "plan" : "details")
@@ -112,7 +108,7 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
           inbox ? (
             <InboxDock scroll={scroll} ask={inbox.ask} />
           ) : (
-            <ThreadDock id={id} tv={tv} open={open} scroll={scroll} />
+            <ThreadDock id={id} tv={tv} scroll={scroll} />
           )
         }
         over={over === "plan" && <PlanPanel tv={tv} look={look} onClose={close} />}
@@ -130,10 +126,10 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
               thread={t}
               threads={c.core.threads(project)}
               pulls={tv.pulls}
-              endId={inFeed ? (failed ? "failed" : questions[0]?.id) : undefined}
+              endId={inFeed ? (failed ? "failed" : ask?.id) : undefined}
               end={
                 inFeed ? (
-                  <InHand tv={tv} failed={failed} q={questions[0]} onDetails={() => setOver("details")} />
+                  <InHand tv={tv} failed={failed} q={ask} onDetails={() => setOver("details")} />
                 ) : (
                   stateOf(t) !== "done" && <HeroPicture tv={tv} onOpen={watch} />
                 )
@@ -194,7 +190,7 @@ function useMenuOf(id: string, tv: ThreadView, show: (over: Over) => void): More
   if (t?.state === "paused") items.push({ label: "Resume", onClick: act("resume"), testId: "resume" });
   else if (runs) items.push({ label: "Pause", onClick: act("pause"), testId: "pause" });
   items.push(
-    { label: "New Thread", onClick: () => show("new"), testId: "new-thread" },
+    { label: "New Thread…", onClick: () => show("new"), testId: "new-thread" },
     { label: "Details", onClick: () => show("details"), testId: "toggle-details" },
   );
   if (editor)

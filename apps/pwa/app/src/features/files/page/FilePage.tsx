@@ -90,7 +90,7 @@ export function FilePage({ project, path }: { project: string; path: string }) {
           : [
               { label: "Rename", onClick: () => setOver("rename" as const), testId: "file-rename" },
               {
-                label: "Move",
+                label: "Move…",
                 value: folder(parent(path)),
                 onClick: () => setOver("move" as const),
                 testId: "file-move",
@@ -140,7 +140,7 @@ export function FilePage({ project, path }: { project: string; path: string }) {
       backLabel={wide ? "Back" : "Close"}
       title={title}
       sub={entry && line([v > 1 ? `v${v}` : "", madeBy(entry)])}
-      extra={v > 1 && !over ? `v${v}` : undefined}
+      extra={!wide && v > 1 && !over ? `v${v}` : undefined}
       capsule
       late={late}
       onTitle={over || (locked && !kept) ? undefined : press}

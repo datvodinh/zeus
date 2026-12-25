@@ -22,7 +22,7 @@ struct Acts: ViewModifier {
             .padding(bleed)
             .background { if bleed > 0, ground != .pane { Theme.rounded(radius).fill(ground.back) } }
             .previewShape(Theme.rounded(radius))
-            .unless("menu") { $0.contextMenu { menu } }
+            .contextMenu { menu }
             .padding(-bleed)
         let sided = Sided(at == .mine ? .trailing : .leading, most: most, part: part, less: less) {
             held.modifier(Tools(m: m, marks: marks, on: post == nil && at != .plain && nav != nil, mine: at == .mine))

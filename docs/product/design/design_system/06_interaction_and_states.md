@@ -71,7 +71,7 @@ On the Mac and the wide web a pointer gets an answer before it clicks. An iPad h
 | Under the pointer | What shows |
 | --- | --- |
 | A row | It fills with `hover`. The open row is `lens` |
-| A message | React, Reply, Copy and More at its corner; they take no room |
+| A message | React, Reply, Copy and More at its corner once the pointer rests on it, never while the conversation moves under it; they take no room. From then on its words can be selected |
 | A button with only an icon | Its name, and its key if it has one, after the system's pause |
 | The edge of the sidebar or the pane | The resize pointer. A double click sets the width back (on the Mac the pane's only) |
 | Right-click | The menu of a hold, at the pointer, while what it is about stays lit |
@@ -133,8 +133,9 @@ A pointer gets each spring a quarter faster.
   other way as it fades, and each keeps where you were in it (`Turning`).
 - **Nothing cuts.** A line of words that changes, a row that comes or goes, a sheet's next step, a button that becomes
   another: each moves with settle or fades. A list that changes keeps its other rows in one piece (`.geometryGroup()`).
-- **On the desk** another place opens at once: the old fades, the new comes with a shift of 10 in the direction of the
-  sidebar's order. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
+- **On the desk** another place opens at once: the old fades while the new comes over it with a shift of 10 in the
+  direction of the sidebar's order, so nothing is ever empty between them (`Takeover`, `useLeaves`). The pane's pages
+  change with it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade.
 - **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.
@@ -176,5 +177,8 @@ ended while you watch, a failure.
   themselves. Nothing is marked as recommended.
 - What failed is one line ("Couldn’t load the Inbox"), said with what helps.
 - A computer that runs agents is a **machine**. An agent is named by its product, a model by its name.
-- Apostrophes are curly, an ellipsis ends the name of a command that asks for more.
+- Apostrophes are curly. An ellipsis ends the name of a command that asks for more before it is done (Move…,
+  Forward…, New Thread…, Remove…); one that acts at once has none.
+- In the Mac's menu bar a command keeps its place and is gray when it can't be used, and says what it will do now
+  (Show Plan, Hide Plan). In the menu of a thing it is left out.
 - The product's name comes from `product.json`, never a string in a screen.

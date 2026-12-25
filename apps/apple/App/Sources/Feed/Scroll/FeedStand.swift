@@ -51,8 +51,6 @@ struct FeedGeometry: Equatable {
     let low: CGFloat
     let left: CGFloat
 
-    init() { (high, wide, room, low, left) = (0, 0, 0, 0, 0) }
-
     init(_ g: ScrollGeometry) {
         high = g.contentSize.height.rounded()
         wide = g.containerSize.width.rounded()

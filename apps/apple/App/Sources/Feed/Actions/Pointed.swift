@@ -1,4 +1,3 @@
-import DesignSystem
 import SwiftUI
 
 @MainActor
@@ -42,7 +41,7 @@ struct Selects: ViewModifier {
     @Environment(\.selects) private var on
 
     func body(content: Content) -> some View {
-        if on || Trial.on("select") { content.textSelection(.enabled) } else { content }
+        if on { content.textSelection(.enabled) } else { content }
     }
 }
 

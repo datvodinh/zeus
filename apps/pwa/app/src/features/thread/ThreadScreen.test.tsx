@@ -80,10 +80,10 @@ const offered = async () => {
 
 describe("the menu", () => {
   test.each([
-    ["at work", {}, ["Pause", "New Thread", "Details", "Resolve", "Stop"]],
-    ["waiting for its turn", { active: false }, ["New Thread", "Details", "Resolve"]],
-    ["paused", { state: "paused" as const }, ["Resume", "New Thread", "Details", "Resolve"]],
-    ["done", { state: "done" as const }, ["New Thread", "Details", "Reopen"]],
+    ["at work", {}, ["Pause", "New Thread…", "Details", "Resolve", "Stop"]],
+    ["waiting for its turn", { active: false }, ["New Thread…", "Details", "Resolve"]],
+    ["paused", { state: "paused" as const }, ["Resume", "New Thread…", "Details", "Resolve"]],
+    ["done", { state: "done" as const }, ["New Thread…", "Details", "Reopen"]],
   ])("of a thread %s", async (_, over, want) => {
     show(client(over));
     expect(await offered()).toEqual(want);
@@ -121,46 +121,36 @@ describe("the title", () => {
     { text: "Run the tests", state: "todo", doneMs: 0 },
   ];
 
-  test("says the step and the machine, and opens the plan; Escape closes it", async () => {
-    show(client({}, { plan }), { wide: true });
-    expect(screen.getByTestId("thread-status").textContent).toBe("Step 2 of 3 on Studio");
-    await userEvent.click(screen.getByTestId("thread-capsule"));
-    expect(screen.getAllByTestId("plan-step").map((s) => [s.textContent, s.dataset.state])).toEqual([
-      ["Read the form", "done"],
-      ["Write the fix", "now"],
-      ["Run the tests", "todo"],
-    ]);
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByTestId("plan-panel")).toBeNull();
-  });
+  test.each([false, true])(
+    "stands over the step in hand, says how far it is and opens the plan; Escape closes it (wide %s)",
+    async (wide) => {
+      show(client({}, { plan }), { wide });
+      expect(screen.getByTestId("thread-status").textContent).toBe("Write the fix");
+      expect(screen.getByTestId("plan-count").textContent).toBe("2/3");
+      await userEvent.click(screen.getByTestId("thread-capsule"));
+      expect(screen.getAllByTestId("plan-step").map((s) => [s.textContent, s.dataset.state])).toEqual([
+        ["Read the form", "done"],
+        ["Write the fix", "now"],
+        ["Run the tests", "todo"],
+      ]);
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByTestId("plan-panel")).toBeNull();
+    },
+  );
 
-  test("without a plan it says only the machine and opens the details", async () => {
-    show(client(), { wide: true });
-    expect(screen.getByTestId("thread-status").textContent).toBe("On Studio");
+  test("without a plan it stands over what the agent does, and opens the details", async () => {
+    show(client({ latest: "Reading app.ts" }), { wide: true });
+    expect(screen.getByTestId("thread-status").textContent).toBe("Reading app.ts");
+    expect(screen.queryByTestId("plan-count")).toBeNull();
     await userEvent.click(screen.getByTestId("thread-capsule"));
     expect(screen.getByTestId("details")).toBeTruthy();
-  });
-});
-
-describe("under the title on a phone", () => {
-  const plan = [
-    { text: "Read the form", state: "done", doneMs: 1 },
-    { text: "Write the fix", state: "now", doneMs: 0 },
-  ];
-
-  test("stands the step in hand, and the title says how far it is", async () => {
-    show(client({}, { plan }));
-    expect(screen.getByTestId("thread-status").textContent).toBe("Write the fix");
-    expect(screen.getByTestId("plan-count").textContent).toBe("2/2");
-    await userEvent.click(screen.getByTestId("thread-capsule"));
-    expect(screen.getAllByTestId("plan-step")).toHaveLength(2);
   });
 
   test("a finished thread has its whole plan done", async () => {
     show(client({ state: "done", active: false }, { plan }));
     expect(screen.getByTestId("thread-status").textContent).toBe("Done");
     await userEvent.click(screen.getByTestId("thread-capsule"));
-    expect(screen.getAllByTestId("plan-step").map((s) => s.dataset.state)).toEqual(["done", "done"]);
+    expect(screen.getAllByTestId("plan-step").map((s) => s.dataset.state)).toEqual(["done", "done", "done"]);
   });
 });
 
@@ -173,31 +163,22 @@ describe("the box", () => {
   };
 
   test.each([false, true])(
-    "a failed thread says why and what helps, and runs again (wide %s)",
+    "a failed thread says in the chat why and what helps, runs again, and the box stays free (wide %s)",
     async (wide) => {
       const c = show(client(broke), { wide });
-      expect(screen.getByTestId("thread-failed").textContent).toContain("The disk is full");
-      expect(screen.getByTestId("thread-failed").textContent).toContain("Free some space");
+      const card = within(screen.getByTestId("thread-feed")).getByTestId("thread-failed");
+      expect(card.textContent).toContain("The disk is full");
+      expect(card.textContent).toContain("Free some space");
       await userEvent.click(screen.getByTestId("retry"));
       expect(acts(c)).toEqual(["retry"]);
+      await userEvent.type(screen.getByRole("textbox", { name: "Message" }), "Try the other host{Enter}");
+      await waitFor(() =>
+        expect(c.sentOf("threadSend")).toMatchObject([{ thread: "t1", text: "Try the other host" }]),
+      );
+      await userEvent.click(screen.getByTestId("failed-details"));
+      expect(screen.getByTestId("details")).toBeTruthy();
     },
   );
-
-  test("on a phone the failure stands in the chat, with the details, and the box stays free", async () => {
-    show(client(broke));
-    expect(within(screen.getByTestId("thread-feed")).getByTestId("thread-failed")).toBeTruthy();
-    expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
-    await userEvent.click(screen.getByTestId("failed-details"));
-    expect(screen.getByTestId("details")).toBeTruthy();
-  });
-
-  test("on the desk, told what to do instead, a failed thread gets the words", async () => {
-    const c = show(client({ state: "failed", active: false, reason: "It broke" }), { wide: true });
-    await userEvent.type(screen.getByTestId("failed-text"), "Try the other host{Enter}");
-    await waitFor(() =>
-      expect(c.sentOf("threadSend")).toMatchObject([{ thread: "t1", text: "Try the other host" }]),
-    );
-  });
 
   test("the lines you asked about go with your message and leave the box; refused, both stay", async () => {
     const quote = { path: "src/main.ts", startLine: 3, endLine: 9, side: "new" as const, text: "let a" };
@@ -297,17 +278,18 @@ describe("its screen", () => {
   });
 });
 
-test.each([
-  ["on a phone a question it asks stands in the chat, and the box stays free", false],
-  ["on the desk a question it asks takes the box", true],
-])("%s, and the last line is gone", (_, wide) => {
-  const ask = item("question", { question: questionVm({ thread: "t1" }) });
-  show(client({}, { items: [ask] }), { wide });
-  expect(screen.getByTestId("item-title").textContent).toBe("Which database?");
-  expect(screen.getByTestId("thread-feed").contains(screen.getByTestId("item-title"))).toBe(!wide);
-  expect(!!screen.queryByRole("textbox", { name: "Message" })).toBe(!wide);
-  expect(screen.queryByTestId("tail")).toBeNull();
-});
+test.each([false, true])(
+  "a question it asks stands in the chat, the box stays free and the last line is gone (wide %s)",
+  (wide) => {
+    const ask = item("question", { question: questionVm({ thread: "t1" }) });
+    show(client({}, { items: [ask] }), { wide });
+    expect(within(screen.getByTestId("thread-feed")).getByTestId("item-title").textContent).toBe(
+      "Which database?",
+    );
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
+    expect(screen.queryByTestId("tail")).toBeNull();
+  },
+);
 
 test("a thread that is not there says so", () => {
   const c = new FakeClient();

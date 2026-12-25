@@ -201,7 +201,8 @@
   grid-column: 3;
   margin-left: calc(12px - var(--lead-gap));
 }
-.front {
+.front,
+.front > .i {
   --i: var(--lead-icon);
   flex: none;
   color: var(--t2);
@@ -223,10 +224,18 @@
   place-items: center;
   width: var(--lead);
   height: var(--body-l);
+}
+.tall > .front > .i {
   color: var(--t3);
 }
 .tall > .front > .face {
   --s: 28px;
+}
+[data-desk] .tall > .front {
+  height: 17px;
+}
+[data-desk] .tall > .front > .face {
+  --s: 22px;
 }
 .led.fresh .t2 {
   color: var(--t1);
@@ -257,11 +266,9 @@
   padding: 0 12px;
   border-radius: var(--r-row);
 }
-[data-desk] .thread.led + .more {
-  padding-left: calc(12px + var(--lead) + var(--lead-gap));
-}
+[data-desk] .thread.led + .more,
 [data-desk] .tcard + .more {
-  padding-left: 12px;
+  padding-left: calc(12px + var(--lead) + var(--lead-gap));
 }
 .fchip {
   --h: 36px;

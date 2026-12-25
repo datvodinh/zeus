@@ -61,9 +61,12 @@ struct ThreadMark: View {
         let mood = t.mood(asked: asked)
         ZStack {
             if let mood {
-                Face(model.look(t.project), mood: mood, size: 28).transition(.opacity)
+                Face(model.look(t.project), mood: mood, size: Kit.pick(28, pad: 26, mac: 22)).transition(.opacity)
             } else {
-                Image(systemName: "bubble.left").font(.system(size: 17)).foregroundStyle(Theme.text3).transition(.opacity)
+                Image(systemName: "bubble.left")
+                    .font(.system(size: Kit.pick(17, pad: 16, mac: 13)))
+                    .foregroundStyle(Theme.text3)
+                    .transition(.opacity)
             }
         }
         .animation(.fade, value: mood == nil)

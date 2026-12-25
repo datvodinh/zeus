@@ -36,7 +36,7 @@ function Chat({ qs }: { qs: QuestionVm[] }) {
       {qs.map((q) => (
         <Answered key={q.id} q={q} from="chat" />
       ))}
-      <AskOr open={open} stream="chat:p1" from="chat">
+      <AskOr open={open} stream="chat:p1" project="p1" from="chat">
         {(tucked) => (
           <div data-testid="box">
             {tucked}

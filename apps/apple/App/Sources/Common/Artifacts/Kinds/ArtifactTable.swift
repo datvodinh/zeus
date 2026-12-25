@@ -27,7 +27,7 @@ struct ArtifactTable: View {
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .scrollClipDisabled(widths.reduce(0, +) + TableSizes.gap * CGFloat(max(0, widths.count - 1)) <= room + 1)
             if shown.count < t.rows.count {
-                Button("Show all \(t.rows.count.formatted()) rows") { all = true }
+                Button("Show All \(t.rows.count.formatted()) Rows") { all = true }
                     .buttonStyle(.quiet.small)
                     .padding(.vertical, 12)
                     .accessibilityIdentifier("table-all")

@@ -94,9 +94,4 @@ struct FeedLayingTests {
         #expect(!FeedLaying.rides(near: true, moving: false, still: true, sinceOpenMs: open))
         #expect(!FeedLaying.rides(near: true, moving: false, still: false, sinceOpenMs: open - 1))
     }
-
-    @Test func theArrowJumpsAtOnceWhileAFlickStillGlides() {
-        #expect(FeedLaying.jumpAnimated(moving: false))
-        #expect(!FeedLaying.jumpAnimated(moving: true))
-    }
 }

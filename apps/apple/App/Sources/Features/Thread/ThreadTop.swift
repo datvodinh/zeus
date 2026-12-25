@@ -21,28 +21,42 @@ struct ThreadTop: ViewModifier {
 
     private var top: some View {
         let phase = tv.thread?.phase(asked: asks)
-        return VStack(spacing: 8) {
-            status(phase).opacity(nav.threadPlan == id ? 0 : 1).animation(.fade, value: nav.threadPlan == id)
+        return VStack(spacing: 0) {
+            if !Kit.wide {
+                ThreadStatus(tv: tv, asks: asks)
+                    .words(.sub)
+                    .frame(minHeight: 22)
+                    .padding(.bottom, 6)
+                    .opacity(nav.threadPlan == id ? 0 : 1)
+                    .animation(.fade, value: nav.threadPlan == id)
+            }
             if let phase, ScreenStrip.shows(tv, phase) {
-                ScreenStrip(tv: tv, phase: phase).transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
+                ScreenStrip(tv: tv, phase: phase)
+                    .padding(.top, Kit.pick(2, pad: 4, mac: 4))
+                    .padding(.bottom, 6)
+                    .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
             }
         }
         .animation(.settle, value: phase.map { ScreenStrip.shows(tv, $0) })
-        .padding(.horizontal, 16)
-        .padding(.bottom, 6)
+        .padding(.horizontal, Kit.pick(16, pad: 10, mac: 10))
         .frame(maxWidth: .infinity)
     }
+}
 
-    private func status(_ phase: ThreadIs?) -> some View {
-        let words = phase.flatMap { tv.thread?.status($0, on: tv.machine, step: tv.stepWords) } ?? ""
-        return Text(verbatim: words)
-            .words(.sub, phase == .asks ? .semibold : nil)
+struct ThreadStatus: View {
+    let tv: ThreadView
+    let asks: Bool
+
+    var body: some View {
+        let phase = tv.thread?.phase(asked: asks)
+        let words = tv.status(asks: asks)
+        Text(verbatim: words)
+            .fontWeight(phase == .asks ? .semibold : nil)
             .monospacedDigit()
             .foregroundStyle(phase == .asks ? Theme.text : Theme.text2)
             .lineLimit(1)
             .contentTransition(.opacity)
             .animation(.fade, value: words)
-            .frame(minHeight: 22)
             .accessibilityIdentifier("thread-status")
     }
 }

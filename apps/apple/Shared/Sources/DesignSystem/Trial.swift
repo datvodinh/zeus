@@ -3,7 +3,7 @@ import SwiftUI
 
 public enum Trial {
     private static let names = Set((ProcessInfo.processInfo.environment["TRIAL"] ?? "").split(separator: ",").map(String.init))
-    public static func off(_ name: String) -> Bool { names.contains(name) || names.contains("all") }
+    public static func off(_ name: String) -> Bool { names.contains(name) }
     public static func on(_ name: String) -> Bool { names.contains("+" + name) }
 }
 

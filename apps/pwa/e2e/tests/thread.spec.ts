@@ -53,8 +53,8 @@ test("thread: the plan, one line of steps that opens to output and diff, what it
   await expect(feed.getByTestId("output-chip")).toContainText("PR #486");
   await expect(feed.getByTestId("output-chip")).toHaveAttribute("href", "https://example.com/pr/486");
 
-  // Its machine stands under the title, its agent in Details.
-  await expect(app.getByTestId("thread-status")).toHaveText("On linux-02");
+  // How it stands is under the title, its machine and its agent are in Details.
+  await expect(app.getByTestId("thread-status")).toHaveText("Ready for review");
   await openDetails(app);
   const d = app.getByTestId("details");
   await expect(d).toContainText("linux-02");

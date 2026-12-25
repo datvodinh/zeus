@@ -1,5 +1,5 @@
 import type { ThreadView } from "@app/client";
-import { cx, Icon, LiveScreen } from "@app/ui";
+import { cx, Icon, LiveScreen, useDesk } from "@app/ui";
 import type { Is } from "../../../components/thread/state.ts";
 import { threadNow } from "../../../feed/now.ts";
 import { useScreen } from "../../../hooks/machines/useScreen.ts";
@@ -22,11 +22,12 @@ export function ScreenStrip({ tv, is, onOpen }: { tv: ThreadView; is: Is; onOpen
   const sc = tv.screen;
   const frame = useScreen(sc?.run, !!sc?.live);
   const on = machineOf(tv);
+  const wide = useDesk();
   return (
     <div className="strip" data-testid="screen-strip">
       <button
         type="button"
-        className="card press"
+        className={cx(wide ? "glass" : "card", "press")}
         aria-label={["Open the screen", on && `of ${on}`].filter(Boolean).join(" ")}
         disabled={!sc}
         onClick={onOpen}
@@ -39,7 +40,7 @@ export function ScreenStrip({ tv, is, onOpen }: { tv: ThreadView; is: Is; onOpen
           <b className="t-strong one">{on || "Waiting for a machine"}</b>
           {on && <span className="t-sub t2 one">{doing(tv, is)}</span>}
         </span>
-        {sc && <Icon name="expand" size={17} className="t2" />}
+        {sc && <Icon name="expand" size={wide ? 14 : 17} className="t2" />}
       </button>
     </div>
   );

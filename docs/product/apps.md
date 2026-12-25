@@ -266,32 +266,30 @@ with a plus that follows the tab (New Thread, Add File, New Schedule). On the de
 on a phone the button at the chat's top right opens it. Each tab keeps where you were in it.
 
 Threads are in three groups, each with its number: Needs you (they ask, or failed), Working, and Done, of which five
-show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is the name and what happens or
-happened, on a phone with a mark in front and in two lines (`components/thread/ThreadRow.tsx`,
-`Common/Threads/ThreadRow.swift`). While it works its plan's count ("2/4") stands before the step; one that asks says
-"Waits for you", or which sign-in it needs. Under it stands what the thread made: the live picture of its screen, its
-artifacts and its files, as small chips that open them (`ThreadMade`).
+show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is a mark in front, the name, and in
+two lines at most what happens or happened (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`). While
+it works its plan's count ("2/4") stands before the step; one that asks says "Waits for you", or which sign-in it needs.
+Under it stands what the thread made: the live picture of its screen, its artifacts and its files, as small chips that
+open them (`ThreadMade`).
 
 ### A thread
 
 `features/thread`, `Features/Thread`. A page in the pane on the desk, a pushed page on a phone.
 
 - **The title** has how far the plan is ("2/5"). Pressing it opens the plan over the page (`PlanPanel`, on a phone
-  `PlanCard`), or the details when there is no plan. Under it one line says how the thread is: the step and the machine,
-  or on a phone what the step is, what it waits for, or how it ended (`ThreadIs` in `AppRules`).
-- **On a phone** the page has the screen it works on in a strip under that line (`ScreenStrip`), and a question or a
-  failure as a card at the end of the conversation, with the box under it (`ThreadTop`, `FailedCard`).
+  `PlanCard`), or the details when there is no plan. Under it one line says how the thread is: the step in hand, what it
+  waits for, or how it ended (`ThreadStatus`, `ThreadIs` in `AppRules`).
+- **The screen it works on** stands in a strip under that line and opens the [live page](#live-screens) (`ScreenStrip`).
+- **What it needs from you** is a card at the end of the conversation, with the box under it: the question, or why it
+  failed with Details and Run Again (`FailedCard`).
 - **The conversation** starts with who started the thread, your own words if you did, and the brief. What the agent
   does between its words is one line that unfolds in place into its steps, and a step into its command, output, lines
   or picture (`feed/calls`, `Feed/Calls`; the words are `CallWords` in `AppRules`). A computer thread's step shows the
   screen as it was (`Client.steps`, contract 15).
 - **At the end** stands what waits: "Sign In" while the agent has no sign-in where it runs, "Resolve" when the work is
-  ready for review. A failed thread on the desk asks in the box's place, "Run it again?", with why it failed, Resolve and
-  Run Again, or you tell it what to do.
-- **A thread that drives a screen** ends on its live picture on the desk, which opens the [live page](#live-screens) as
-  the strip does on a phone. The picture can float over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): from the
-  live page's menu, on the web also by itself when you leave the thread. A press opens the thread, a drag puts it in a
-  corner.
+  ready for review.
+- **The picture of its screen** can float over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): from the live page's
+  menu, on the web also by itself when you leave the thread. A press opens the thread, a drag puts it in a corner.
 - **The "…" menu**: Pause or Resume, New Thread, Details, Resolve or Reopen, and Stop while a turn runs, which ends
   that turn only. The web adds Open VS Code, the iPhone Follow on Lock Screen, the Mac and the iPad Open Screen in New
   Window. The chat has no Stop.
@@ -313,8 +311,8 @@ message (`message.react`, `message.edit`, `message.forward`, `message.delete`, c
 ### Questions
 
 One question looks the same wherever it is asked: in the chat, in its thread, in the [Inbox](#the-inbox) and in the
-Mac's menu bar (`feed/question`, `Feed/Question`). In a chat and a thread it takes the place of the box, and Fold puts
-the box back; in a thread on a phone it is a card at the end of the conversation. What each kind shows is in
+Mac's menu bar (`feed/question`, `Feed/Question`). In a chat it takes the place of the box, and Fold puts the box back;
+on a thread's page it is a card at the end of the conversation. What each kind shows is in
 [Questions](design/design_system/04_components_and_assets.md#questions); how an answer reaches the agent is in
 [agents/approvals.md](agents/approvals.md#questions).
 

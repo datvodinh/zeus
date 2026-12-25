@@ -1,6 +1,6 @@
 import type { ArtifactVm, ThreadVm } from "@app/client";
 import type { FileEntry } from "@app/protocol";
-import { cx, useDesk } from "@app/ui";
+import { cx } from "@app/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { Empty } from "../../components/chrome/Empty.tsx";
 import { Listed } from "../../components/chrome/Listed.tsx";
@@ -84,8 +84,7 @@ function Card({
   files: FileEntry[];
 }) {
   const c = useClient();
-  const wide = useDesk();
-  const watch = !wide && stateOf(t, asked) === "busy";
+  const watch = stateOf(t, asked) === "busy";
   const screen = useView(watch ? [`thread:${t.id}`] : none, (x) =>
     watch ? x.core.thread(t.id).screen : undefined,
   );
@@ -93,7 +92,7 @@ function Card({
   const made = !!run || artifacts.length > 0 || files.length > 0;
   return (
     <div className={cx("tcard", made && "has")} data-moves={t.id}>
-      <ThreadRow t={t} asked={asked} marked={!wide} menu={() => threadMenu(c, t.id, t)} />
+      <ThreadRow t={t} asked={asked} marked menu={() => threadMenu(c, t.id, t)} />
       {made && <ThreadMade t={t} run={run} artifacts={artifacts} files={files} />}
     </div>
   );

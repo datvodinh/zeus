@@ -1,9 +1,20 @@
 import type { ThreadView } from "@app/client";
-import { cx } from "@app/ui";
+import { cx, useDesk } from "@app/ui";
 import { stateOf } from "../../../components/thread/state.ts";
 import { nice } from "../../../lib/format.ts";
 import { statusOf } from "../plan.ts";
 import { ScreenStrip, showsScreen } from "./ScreenStrip.tsx";
+
+export function ThreadStatus({ tv, asks }: { tv: ThreadView; asks: boolean }) {
+  if (!tv.thread) return null;
+  const is = stateOf(tv.thread, asks);
+  const words = nice(statusOf(tv, is));
+  return (
+    <span key={words} className={cx("standing num", is === "asks" && "loud")} data-testid="thread-status">
+      {words}
+    </span>
+  );
+}
 
 export function ThreadTop({
   tv,
@@ -16,16 +27,16 @@ export function ThreadTop({
   covered: boolean;
   onScreen: () => void;
 }) {
+  const wide = useDesk();
   if (!tv.thread) return null;
   const is = stateOf(tv.thread, asks);
-  const words = nice(statusOf(tv, is));
   return (
     <>
-      <p className={cx("status t-sub num one", is === "asks" && "asks", covered && "off")}>
-        <span key={words} data-testid="thread-status">
-          {words}
-        </span>
-      </p>
+      {!wide && (
+        <p className={cx("status t-sub one", covered && "off")}>
+          <ThreadStatus tv={tv} asks={asks} />
+        </p>
+      )}
       {showsScreen(tv, is) && <ScreenStrip tv={tv} is={is} onOpen={onScreen} />}
     </>
   );
