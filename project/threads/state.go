@@ -34,7 +34,8 @@ func (s *Hub) Move(ctx context.Context, id, state, reason, fix string) (store.Th
 	return t, true
 }
 
-// works has a thread be in a turn, as its agent has something to do, unless it was paused or resolved meanwhile.
+// works has a thread be in a turn, as its agent has something to do, unless it was paused or resolved meanwhile. One that
+// waits for you to sign in goes on saying so: its agent's first word moves it.
 func (s *Hub) works(ctx context.Context, id string) {
 	if t, changed, err := works(ctx, s.q, id); err == nil && changed {
 		s.EmitState(ctx, t)
@@ -43,7 +44,7 @@ func (s *Hub) works(ctx context.Context, id string) {
 
 // works is the same in a transaction. If something changed the apps are to be told after it.
 func works(ctx context.Context, q *store.Queries, id string) (t store.Thread, changed bool, err error) {
-	if t, err = q.GetThread(ctx, id); err != nil || t.InTurn && t.State == "working" && t.Reason == "" && t.Fix == "" {
+	if t, err = q.GetThread(ctx, id); err != nil || t.InTurn && (t.SignIn != "" || t.State == "working" && t.Reason == "" && t.Fix == "") {
 		return t, false, err
 	}
 	t, err = q.MoveThread(ctx, store.MoveThreadParams{ID: id, State: "working", InTurn: pgtype.Bool{Bool: true, Valid: true}})

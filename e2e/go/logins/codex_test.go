@@ -412,8 +412,9 @@ func TestCodexMachineSignIn(t *testing.T) {
 	})
 }
 
-// A thread waiting on its computer's sign-in holds no slot: with one thread at once per sign-in, a second Codex
-// thread reaches the same wait instead of queueing behind the first, and both run once you sign in.
+// A thread waiting on its computer's sign-in holds no slot, whatever you write to it meanwhile: with one thread at once
+// per sign-in, a second Codex thread reaches the same wait instead of queueing behind the first, and both run once you
+// sign in.
 func TestWaitingOnASignInHoldsNoSlot(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -427,6 +428,10 @@ func TestWaitingOnASignInHoldsNoSlot(t *testing.T) {
 	kit.SaveSettings(app, func(st *pb.Settings) { st.MaxParallelPerSubscription = 1 })
 	one := kit.StartThread(t, app, pr.Id, "start: openai one")
 	kit.WaitState(t, app, pr.Id, one.Id, "needs_you")
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: one.Id, Text: "and take your time"}})
+	if th := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: one.Id}}).GetThreadDetail().GetThread(); th.State != "needs_you" || th.SignIn == "" {
+		t.Fatalf("after a message the thread that waits for the sign-in is %s (%q)", th.State, th.Reason)
+	}
 	two := kit.StartThread(t, app, pr.Id, "start: openai two")
 	if w := kit.WaitState(t, app, pr.Id, two.Id, "needs_you"); w.Reason != "Waiting for you to sign in to ChatGPT" {
 		t.Fatalf("the second thread waits on %q", w.Reason)

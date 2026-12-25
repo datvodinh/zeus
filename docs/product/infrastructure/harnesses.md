@@ -145,7 +145,8 @@ ABCD-EFGH". The coordinator's host has its own, `login:<harness>:coordinator`, "
 writes stays on that computer. Three things start one:
 
 - **A run that needs it.** Its thread goes `needs_you` with `sign_in` set to that item and the reason "Waiting for you
-  to sign in to ChatGPT" (or "… Grok", "… Claude"), and goes on by itself when you finish.
+  to sign in to ChatGPT" (or "… Grok", "… Claude"), also when you write to it meanwhile, and goes on by itself when
+  you finish.
 - **You, from an app** (`sign.in_start`, contract v1.100). The worker's row for the agent says whether it can
   (`MachineSignIn.starts`: the CLI is there and has a device sign-in, so never Claude Code, Gemini CLI or computer
   use). The daemon answers with the code, or with `done`: signed in already, or the CLI's own words for why it could
