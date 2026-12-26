@@ -276,6 +276,11 @@ What had cost the time to a chat:
 - **All of it was built again.** The last nine chats stay as they were, each in a view of its own that leaves the window
   (`KeptPages`), and so do the last nine threads in the pane. It takes memory, which was the choice: speed first.
 - **What a page reads** was thrown away when anything changed anywhere, also what had not changed (`Reads`).
+- **What stands around a thread in the pane** was made anew on each switch, its bar above all, and the page was laid out
+  twice: 80 ms. It is one view for the threads of all projects now (`PanePages`).
+- **What a thread says in one line** was worked out from all of its last message, for every thread of the project at each
+  change of its chat, 0.1 to 2 ms each. Now it is worked out only where it is shown, and 2 to 20 times as fast
+  (`Preview`, `ThreadIs`). In a project with many threads every app gains by it.
 - **The whole window was drawn again**, because its root read which project is open. Only the parts that show it do now.
 - **The row waited for the button to come up.** It opens as you press.
 
