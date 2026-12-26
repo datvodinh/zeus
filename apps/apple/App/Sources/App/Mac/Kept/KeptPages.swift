@@ -78,6 +78,12 @@
 
         /// It takes its place under the one that was there, which fades away over it.
         private func opens(_ host: NSView, under old: NSView?, in room: Room, from: CGFloat) {
+            if without("first"), !room.bounds.isEmpty {
+                let began = MacTrial.now
+                host.frame = room.bounds
+                host.layoutSubtreeIfNeeded()
+                MacLaunch.says(String(format: "a new page laid out before the window, took %.1f ms", MacTrial.now - began))
+            }
             guard let old, Page.covers, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
                 room.stands(host, .above)
                 tidies(room)
@@ -101,6 +107,7 @@
                 try? await Task.sleep(for: .milliseconds(50))
                 room.clears()
                 if without("asks") { room.asks() }
+                if without("deep") { room.deep() }
                 let stay = Set(last.keys)
                 all = all.filter { stay.contains($0.key) }
             }
@@ -134,10 +141,54 @@
             MacLaunch.asked("the room")
             if without("plain") { return super.accessibilityChildren() }
             if without("heals") { heals() }
+            if !MacTrial.words.isDisjoint(with: ["sizes", "nudge", "moves"]) { finds() }
             return children()
         }
 
         private func children() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
+
+        override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+            MacLaunch.asked("the room at a point")
+            if !MacTrial.words.isDisjoint(with: ["sizes", "nudge", "moves"]) { finds() }
+            return super.accessibilityHitTest(point)
+        }
+
+        private let found = NSHashTable<NSView>.weakObjects()
+
+        /// Trial only: whoever reads a page for the first time finds the rows too that came in before that. The list looks for its
+        /// rows anew when the page is another size, or stands elsewhere, for a moment that nobody sees.
+        private func finds() {
+            guard let front, !found.contains(front), !bounds.isEmpty else { return }
+            found.add(front)
+            let began = MacTrial.now
+            var parts = 0
+            if !without("nudge") { Self.reads(front, &parts) }
+            if without("moves") {
+                FeedStand.steps(in: front)
+            } else {
+                front.setFrameSize(NSSize(width: bounds.width, height: (bounds.height / 2).rounded()))
+                front.layoutSubtreeIfNeeded()
+                front.frame = bounds
+                front.layoutSubtreeIfNeeded()
+            }
+            MacLaunch.says(String(format: "found, %d parts, took %.1f ms", parts, MacTrial.now - began))
+        }
+
+        /// Trial only: asks for everything on the page, down to the last word, as VoiceOver does it.
+        func deep() {
+            guard let front else { return }
+            let began = MacTrial.now
+            var parts = 0
+            Self.reads(front, &parts)
+            MacLaunch.says(String(format: "asked down to the words at the opening, %d parts, took %.1f ms", parts, MacTrial.now - began))
+        }
+
+        private static func reads(_ part: Any, _ parts: inout Int) {
+            let asks = NSSelectorFromString("accessibilityChildren")
+            parts += 1
+            guard let part = part as? NSObject, part.responds(to: asks), let under = part.perform(asks)?.takeUnretainedValue() as? [Any] else { return }
+            for one in under { reads(one, &parts) }
+        }
 
         /// Trial only: the page is asked as it opens, and keeps its tree from then on.
         func asks() {
@@ -161,6 +212,14 @@
             super.setFrameSize(size)
             MacLaunch.says("room \(size)")
             if !without("born") || !bounds.isEmpty { for view in subviews { view.frame = bounds } }
+            if without("early"), window == nil, !bounds.isEmpty { lays() }
+        }
+
+        /// Trial only: the page is laid out before the window has it.
+        private func lays() {
+            let began = MacTrial.now
+            front?.layoutSubtreeIfNeeded()
+            MacLaunch.says(String(format: "laid out before the window, took %.1f ms", MacTrial.now - began))
         }
 
         /// A new room has no size yet. A page that comes back keeps its own until then, or it would be laid out twice.

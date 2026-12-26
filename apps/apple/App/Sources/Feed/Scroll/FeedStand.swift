@@ -13,6 +13,20 @@ final class FeedStand {
     private static let all = NSHashTable<FeedStand>.weakObjects()
     static func reads() { for one in all.allObjects { one.looks.again() } }
 
+    #if os(macOS)
+        /// Trial only: a step away and back in the same turn.
+        static func steps(in page: NSView) {
+            for scroll in all.allObjects.compactMap(\.scroll) where scroll.isDescendant(of: page) {
+                let at = scroll.contentView.bounds.origin
+                for y in [max(0, at.y - 400), at.y] {
+                    scroll.contentView.scroll(to: NSPoint(x: at.x, y: y))
+                    scroll.reflectScrolledClipView(scroll.contentView)
+                    page.layoutSubtreeIfNeeded()
+                }
+            }
+        }
+    #endif
+
     init() { Self.all.add(self) }
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 

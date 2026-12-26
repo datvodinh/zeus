@@ -46,14 +46,14 @@
 
         /// Everything that changes about the bar of the first pages, and every step of them that the app itself makes.
         static func follows(_ scroll: NSScrollView) {
-            guard MacTrial.words.contains("log"), follows < 3 else { return }
+            guard MacTrial.words.contains("log"), follows < 8 else { return }
             follows += 1
             let me = follows
             scroll.contentView.postsBoundsChangedNotifications = true
             NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: nil) { [weak scroll] _ in
                 MainActor.assumeIsolated { if let scroll { says("page \(me) stands \(place(scroll))") } }
             }
-            says("page \(me) in window, \(place(scroll)), \(windows)")
+            says("page \(me) \(scroll.window == nil ? "out of the window" : "in window"), \(place(scroll)), \(windows)")
             Task {
                 var last = ""
                 for _ in 0..<400 {
