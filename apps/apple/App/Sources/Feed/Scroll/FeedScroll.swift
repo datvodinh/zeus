@@ -33,6 +33,7 @@ struct FeedScroll<Content: View>: View {
                 Kit.pointer ? $0.size.height : 0
             } action: {
                 room = $0
+                if Kit.pointer { stand.least = $0 }
             }
             .modifier(TouchClosesKeyboard(alone: false))
             .screen()
@@ -89,7 +90,9 @@ struct FeedScroll<Content: View>: View {
                 }
             }
             .onChange(of: last) { _, _ in
-                if stand.near { withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                if FeedStand.film == "page", stand.rides, let news = Glide(stand, over: ground.back, before: true) {
+                    comes(news, proxy)
+                } else if stand.near { withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .modifier(
@@ -114,7 +117,7 @@ struct FeedScroll<Content: View>: View {
     }
 
     @ViewBuilder private var page: some View {
-        let column = column.pinned { !$0.unfolds }
+        let column = column.pinned { !$0.unfolds }.modifier(Lands(stand: stand))
         #if os(iOS)
             ZStack(alignment: .bottom) {
                 FeedFloor(stand: stand)
@@ -173,6 +176,19 @@ struct FeedScroll<Content: View>: View {
         if away != far { withAnimation(.settle) { far = away } }
     }
 
+    private func comes(_ news: Glide, _ proxy: ScrollViewProxy) {
+        stand.news = news
+        stand.came = 0
+        Task { @MainActor in
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(16))
+                proxy.scrollTo("bottom", anchor: .bottom)
+            }
+            news.runs(stand, by: stand.came, seconds: 0.36)
+            stand.news = nil
+        }
+    }
+
     private func toBottom(_ proxy: ScrollViewProxy) {
         stand.ends()
         opening += 1
@@ -180,6 +196,9 @@ struct FeedScroll<Content: View>: View {
             far = false
             fresh = false
         }
+        #if DEBUG && os(iOS)
+            ChromeProbe.shared.arrow()
+        #endif
         let glide = Glide(stand, over: ground.back)
         if let last = stand.last { proxy.scrollTo(last, anchor: .bottom) }
         Task { @MainActor in

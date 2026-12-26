@@ -99,6 +99,12 @@ public enum FeedLaying {
         near && !moving && !still && sinceOpenMs >= restsMs
     }
 
+    /// How far a feed drops at once as something in it folds: it has less to scroll then than you had scrolled, and the
+    /// scroll view takes it to its new end. `left` is how far it could still scroll down before.
+    public static func drops(was: Double, now: Double, least: Double, left: Double) -> Double {
+        max(0, max(was, least) - max(now, least) - max(0, left))
+    }
+
     /// How long the page over the box keeps its height before a feed takes a lower one on.
     public static let quietMs = 300
 

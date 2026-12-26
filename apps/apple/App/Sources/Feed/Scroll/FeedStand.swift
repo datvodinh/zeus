@@ -19,6 +19,9 @@ final class FeedStand {
     var onFold: ((Int) -> Void)?
     var onNews: (() -> Void)?
     var left: CGFloat = 0
+    /// How high the feed is at least, and how far it could still scroll down as something in it began to unfold or fold.
+    var least: CGFloat = 0
+    private var had: CGFloat = 0
     var last: String?
     private(set) var moving = false
     private(set) var sinceOpenMs = 0
@@ -28,6 +31,10 @@ final class FeedStand {
     private var changed = Date.distantPast
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
+    static let film = UserDefaults.standard.string(forKey: "filmRides") ?? ProcessInfo.processInfo.environment["FILM_RIDES"] ?? ""
+    /// A picture of the page as it was before what comes in now, and how far that moved it.
+    var news: Glide?
+    var came: CGFloat = 0
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
@@ -41,7 +48,7 @@ final class FeedStand {
 
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
-    var rides: Bool { FeedLaying.rides(near: near, moving: moving, still: still, rests: rests) }
+    var rides: Bool { news == nil && FeedLaying.rides(near: near, moving: moving, still: still, rests: rests) }
 
     var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
@@ -66,6 +73,7 @@ final class FeedStand {
             if on { ChromeProbe.shared.folds() }
         #endif
         if on {
+            had = left
             folds += 1
         } else {
             Task {
@@ -75,11 +83,21 @@ final class FeedStand {
         }
     }
 
+    /// How far the scroll view takes it down at once, now that a fold made it shorter.
+    func drops(_ was: CGFloat, _ now: CGFloat) -> CGFloat {
+        let on = UserDefaults.standard.bool(forKey: "filmLands") || ProcessInfo.processInfo.environment["FILM_LANDS"] != nil
+        guard unfolding, on else { return 0 }
+        defer { had = max(0, had - max(was, least) + max(now, least)) }
+        return FeedLaying.drops(was: was, now: now, least: least, left: had)
+    }
+
     /// You are about to open something in it or to bring it back, and its rows are to go all of their way.
     func yours() { changed = Date() }
 
     /// How far a row slides whose place moved by this much.
-    func way(_ by: CGFloat) -> CGFloat { FeedLaying.way(by, yours: Date().timeIntervalSince(changed) < 0.2) }
+    func way(_ by: CGFloat) -> CGFloat {
+        Self.film == "full" ? by : FeedLaying.way(by, yours: Date().timeIntervalSince(changed) < 0.2)
+    }
 
     /// There is more or less to read in it than before.
     func grows(_ was: Int, _ now: Int) {

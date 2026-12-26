@@ -49,11 +49,12 @@ struct Rides: ViewModifier {
         let was = place
         place = now
         if let was {
+            if stand?.news != nil { stand?.came = max(stand?.came ?? 0, now.below - was.below) }
             ride(now.below - was.below)
         } else if !here {
             arrivals.saw(id)
             ride(now.high + FeedStand.gap)
-            withAnimation(.settle) { here = true }
+            withAnimation(stand?.news == nil ? .settle : nil) { here = true }
         }
     }
 
@@ -82,6 +83,26 @@ struct Behind: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View { content.offset(y: to - at) }
+}
+
+/// Draws the way of a feed that drops at once because something in it folded (`FeedLaying.drops`).
+struct Lands: ViewModifier {
+    let stand: FeedStand
+    @State private var to: CGFloat = 0
+    @State private var at: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { was, now in
+                let by = stand.drops(was, now)
+                guard by > 0 else { return }
+                to -= by
+                withAnimation(.settle) { at = to }
+            }
+            .modifier(Behind(to: to, at: at))
+    }
 }
 
 /// Takes its new place at once while the feed's rows ride: they move by themselves.
