@@ -4,7 +4,7 @@
     import SwiftUI
 
     /// Trial only, never merged. ZEUS_TRIAL is a list of words with commas: `log` writes what the main thread and the pointer
-    /// did, `bench` scrolls the open chat and writes a table, `beat` keeps something tiny moving for as long as a page does.
+    /// did, `bench` scrolls the open chat and writes a table, `beat` and `link` are in `MacBeat`.
     /// `dock`, `bars`, `shade`, `ring`, `shadow`, `cut`, `brief` and `group` each leave out a part of what the window draws.
     @MainActor
     @Observable

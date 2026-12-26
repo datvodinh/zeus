@@ -16,7 +16,7 @@ final class Quiet {
         guard Kit.pointer, moving != on, !without("quiet") else { return }
         #if os(macOS)
             if MacTrial.words.contains("still") { page?.window?.isMovable = !moving }
-            if MacTrial.words.contains("beat") { MacBeat.goes(moving, beside: page) }
+            MacBeat.goes(moving, beside: page)
             MacPointer.said(moving ? "covers" : "uncovers")
         #endif
         on = moving
