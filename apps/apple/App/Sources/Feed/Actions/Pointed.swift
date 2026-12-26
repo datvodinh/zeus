@@ -25,7 +25,7 @@ final class Pointed {
         soon = nil
         guard here != shown else { return }
         soon = Task { [weak self] in
-            repeat { try? await Task.sleep(for: .milliseconds(here ? 60 : 140)) } while here && stand?.moving == true && !Task.isCancelled
+            repeat { try? await Task.sleep(for: .milliseconds(here ? 60 : 140)) } while here && stand?.flows == true && !Task.isCancelled
             guard !Task.isCancelled else { return }
             self?.rests(here)
         }

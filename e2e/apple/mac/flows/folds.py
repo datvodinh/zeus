@@ -100,23 +100,12 @@ def answers():
         board("starts", lambda: starts(broker))
         with App(broker) as app:
             board("hover chat", lambda: hovers(app))
-        with App(broker, FEED_PAGEUP="1") as app:
-            board("lifts", lambda: lifts(app))
         for walk, names in ((sends, ("Few notes", "Many notes")), (comes, ("Many notes",))):
             with App(broker) as app:
                 for name in names:
                     board(f"{walk.__name__} {name}", lambda name=name: walk(app, broker, chats[name], name))
-        for more in ({}, {"FEED_NOKEEPS": "1"}):
-            with App(broker, FEED_TWICE="1", **more) as app:
-                board(f"twice {more}", lambda: twice(app))
     finally:
         broker.stop()
-
-
-def twice(app):
-    app.click("project-row", "Many notes", 60)
-    app.see("composer", 20)
-    time.sleep(34)
 
 
 def starts(broker):
@@ -142,6 +131,11 @@ def glides(a, b, pace=0.012):
         time.sleep(pace)
 
 
+def named(x):
+    own = x.get("native_id")
+    return [v for v in (*x.values(), own.get("value") if isinstance(own, dict) else None) if isinstance(v, str)]
+
+
 def stands(app, words):
     """Where on the screen the smallest thing stands that has these words or this id."""
     env = ad("snapshot", *app.scope(app.window), "--include-bounds", "--timeout-ms", "20000", check=False)
@@ -149,7 +143,7 @@ def stands(app, words):
 
     def walk(x):
         if isinstance(x, dict):
-            if isinstance(x.get("bounds"), dict) and any(words in v for v in x.values() if isinstance(v, str)):
+            if isinstance(x.get("bounds"), dict) and any(words in v for v in named(x)):
                 found.append(x["bounds"])
             x = list(x.values())
         for v in x if isinstance(x, list) else ():
@@ -182,7 +176,11 @@ def rests(app, words):
     if not copy:
         return
     there = middle(copy)
-    glides(here, there)
+    if there[1] < at["y"] and there[0] > at["x"]:
+        glides(here, (there[0], here[1]))
+        glides((there[0], here[1]), there)
+    else:
+        glides(here, there)
     time.sleep(0.8)
     mouse(1, *there)
     time.sleep(0.05)
@@ -218,11 +216,6 @@ def opens_chat(app, name):
     app.click("project-row", name, 60)
     app.see("composer", 20)
     time.sleep(3)
-
-
-def lifts(app):
-    app.click("project-row", "Uneven notes", 60)
-    film(app, "pageup", 11)
 
 
 def comes(app, broker, chat, name):
