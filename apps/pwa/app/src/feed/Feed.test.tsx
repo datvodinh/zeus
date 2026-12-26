@@ -11,6 +11,19 @@ const ids = (id: string) => screen.queryAllByTestId(id);
 const words = (id: string) => ids(id).map((e) => e.textContent);
 const post = (thread: string, text: string) =>
   messageItem({ author: "thread", thread, threadTitle: thread === "t7" ? "Fix currency" : "", text });
+const sends = (over: Partial<Post> = {}): Post => ({
+  id: "m-1",
+  project: "p1",
+  text: "and now?",
+  files: [],
+  replyTo: "",
+  after: "",
+  atMs: 9 * 3_600_000,
+  state: "sending",
+  why: "",
+  accepted: "",
+  ...over,
+});
 
 describe("messages", () => {
   test("yours stands as you wrote it, the coordinator's is Markdown and carries no name", () => {
@@ -34,19 +47,7 @@ describe("messages", () => {
   });
 
   test("one on its way after a pause comes with its time, in the order it will have", () => {
-    const post: Post = {
-      id: "m-1",
-      project: "p1",
-      text: "and now?",
-      files: [],
-      replyTo: "",
-      after: "",
-      atMs: 9 * 3_600_000,
-      state: "sending",
-      why: "",
-      accepted: "",
-    };
-    show([messageItem({ tsMs: 3_600_000, text: "Done." })], { posts: [post] });
+    show([messageItem({ tsMs: 3_600_000, text: "Done." })], { posts: [sends()] });
     const rows = [...document.querySelectorAll("[data-testid=feed-time], [data-testid=pending-message]")];
     expect(rows.map((r) => r.getAttribute("data-testid"))).toEqual([
       "feed-time",
@@ -54,6 +55,22 @@ describe("messages", () => {
       "pending-message",
     ]);
   });
+
+  test.each([
+    ["open", "sending", false],
+    ["open", "waits", false],
+    ["offline", "waits", true],
+    ["connecting", "sending", true],
+    ["offline", "failed", false],
+  ] as const)(
+    "one on its way while the connection is %s and it %s: dimmed is %s",
+    (connection, state, dimmed) => {
+      const client = new FakeClient();
+      client.setConnection(connection);
+      show([], { client, posts: [sends({ state })] });
+      expect(screen.getByTestId("you-message").classList.contains("wait")).toBe(dimmed);
+    },
+  );
 
   test("a message without words shows only what it made", () => {
     show([messageItem({ outputs: [outputVm()] })]);

@@ -1,7 +1,7 @@
 import { response } from "./motion.ts";
 
 const SLOWEST = 0.05;
-const stops = ["wheel", "touchstart", "pointerdown"] as const;
+export const stops = ["wheel", "touchstart", "pointerdown"] as const;
 const running = new WeakMap<HTMLElement, () => void>();
 
 export const gliding = (el: HTMLElement): boolean => running.has(el);

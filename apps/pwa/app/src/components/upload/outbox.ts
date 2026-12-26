@@ -132,6 +132,12 @@ export class Outbox {
     return found;
   }
 
+  /** The posts a feed still draws by themselves: their message is not there yet. */
+  late(items: Item[], posts: Post[]): Post[] {
+    const landed = new Set(this.pair(items, posts).values());
+    return posts.filter((p) => !landed.has(p.id));
+  }
+
   arrived(found: Map<string, string>) {
     if (!found.size) return;
     for (const [message, post] of found) this.names.set(message, post);

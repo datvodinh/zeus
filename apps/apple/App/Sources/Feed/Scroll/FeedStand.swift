@@ -33,6 +33,7 @@ final class FeedStand {
     private var folds = 0 { didSet { onFold?(folds) } }
     private var led = Date.distantPast
     private var went = Date.distantPast
+    private var alone = Date.distantPast
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
     #if os(iOS)
@@ -44,7 +45,7 @@ final class FeedStand {
 
     var unfolding: Bool { folds > 0 }
 
-    private var still: Bool { holds || unfolding }
+    private var still: Bool { holds || unfolding || Date().timeIntervalSince(alone) < FeedArrivals.arrives }
 
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
@@ -118,6 +119,9 @@ final class FeedStand {
 
     /// Its rows, or all of it, start on a way.
     func goes() { went = Date() }
+
+    /// The page itself moves for what changes in it, and none of its rows.
+    func goesAlone() { alone = Date() }
 
     /// The app is about to bring a row on screen that you asked for.
     func leads() {

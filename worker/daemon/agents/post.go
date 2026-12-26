@@ -255,6 +255,7 @@ func (p *post) send(lines []agent.Line) error {
 	case err == nil:
 	case lost(err):
 		p.l.log.Info("another run has the agent", "err", err)
+		p.quit()
 		p.l.replaced()
 		return nil
 	case is && !again.Away(err):
