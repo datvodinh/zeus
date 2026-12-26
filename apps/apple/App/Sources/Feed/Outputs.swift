@@ -75,7 +75,7 @@ struct PullRow: View {
                 ChangeCounts(words: pull.counts)
             }
         }
-        .buttonStyle(.row)
+        .buttonStyle(.lightRow)
         .iconInset()
         .accessibilityElement(children: .combine)
         .accessibilityValue(pull.state)
@@ -119,7 +119,7 @@ struct ChangeRows: View {
                 ChangeCounts(words: GitWords.counts(t.changes.additions, t.changes.deletions))
             }
         }
-        .buttonStyle(.row)
+        .buttonStyle(.lightRow)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("changes-chip")
     }

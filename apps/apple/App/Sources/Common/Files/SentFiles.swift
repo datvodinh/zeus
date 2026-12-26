@@ -49,7 +49,7 @@ struct SentFiles: View {
         } label: {
             SentPicture(project: project, file: f, alone: alone)
         }
-        .buttonStyle(.press)
+        .buttonStyle(.lightPress)
         .disabled(waits)
         .zooms(from: "sent:\(f.path)")
         .accessibilityLabel(FileWords.base(f.path))
@@ -62,7 +62,7 @@ struct SentFiles: View {
         } label: {
             FileChip(icon: FileKind.icon(f.path, mime: f.mime), name: FileWords.base(f.path), high: CGFloat(Kit.pick(46, pad: 42, mac: 34)).grown)
         }
-        .buttonStyle(.press)
+        .buttonStyle(.lightPress)
         .disabled(waits)
         .zooms(from: "sent:\(f.path)")
         .accessibilityIdentifier("sent-file")

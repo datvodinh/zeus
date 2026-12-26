@@ -82,7 +82,7 @@ struct CopyWord: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.press)
+        .buttonStyle(.lightPress)
         .modifier(CopiedFades(copied: $copied))
         .accessibilityIdentifier("copy")
     }

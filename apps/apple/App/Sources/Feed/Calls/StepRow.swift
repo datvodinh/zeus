@@ -22,7 +22,7 @@ struct StepRow: View {
                     aside(runs: runs)
                 }
             }
-            .buttonStyle(.row)
+            .buttonStyle(.lightRow)
             .accessibilityIdentifier("call-row")
             Unfold(open: opened.has(entry.id)) {
                 StepBody(entry: entry, step: step, live: live, thread: thread)
@@ -73,7 +73,7 @@ struct StepRun: View {
                     Text(CallWords.changed(facts.map(\.diff).joined(separator: "\n"))).foregroundStyle(Theme.text3)
                 }
             }
-            .buttonStyle(.row)
+            .buttonStyle(.lightRow)
             .accessibilityIdentifier("call-group")
             Unfold(open: opened.has(id)) {
                 VStack(spacing: 0) {

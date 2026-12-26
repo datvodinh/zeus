@@ -63,7 +63,7 @@ private struct PostLine: View {
         if post.state == .failed {
             Under {
                 Button("Not sent. Try Again") { client.outbox.retry(post.id) }
-                    .buttonStyle(.press)
+                    .buttonStyle(.lightPress)
                     .fontWeight(.semibold)
                     .foregroundStyle(Theme.danger)
                     .accessibilityIdentifier("post-failed")

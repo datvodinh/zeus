@@ -28,7 +28,7 @@ struct Answered: View {
                             } label: {
                                 Text("Undo").fontWeight(.semibold).padding(8).contentShape(Rectangle()).padding(-8)
                             }
-                            .buttonStyle(.press)
+                            .buttonStyle(.lightPress)
                             .accessibilityIdentifier("question-undo")
                         }
                     }
@@ -73,7 +73,7 @@ private struct AnsweredPair: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.press)
+            .buttonStyle(.lightPress)
             .accessibilityIdentifier("question-fold")
             Unfold(open: open, gap: 8) { offered }
         }
