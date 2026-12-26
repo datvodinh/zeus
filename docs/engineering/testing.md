@@ -66,6 +66,9 @@ inside calls to a database or another computer, the decisions move into small fu
 - A test that reads what a background pass also writes stops the pass and runs it when it wants its result. The
   daemon's project side moves a project's memory and text files into git a second after it opens, so the tests that
   compare its records stop its passes (`records` in `worker/daemon/host`) and call `Tick` themselves.
+- A test that follows a movement films what is painted (`apps/pwa/e2e/support/pictures.ts`). What a script reads
+  between two frames can be a layout that is never on the screen: it already has a chat's messages at their new place,
+  and the app starts them from their old one before the next paint.
 - Another machine is slower: GitHub's Windows took four times as long for the agents' tests as the one on the server, and
   a test that waited two seconds for a program failed there by chance. What should come has a minute to come, and
   nothing counts on what was done by some moment. A fifth of a core shows such a test before GitHub does:
