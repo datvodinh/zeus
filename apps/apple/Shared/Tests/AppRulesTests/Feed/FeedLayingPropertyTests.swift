@@ -147,6 +147,28 @@ struct FeedLayingPropertyTests {
         }
     }
 
+    /// In a chat that fits on the page everything above a row jumped as that row unfolded or left. Whatever leaves a feed
+    /// and whatever you open in it, a row starts where it stood. When something long comes by itself it starts closer to
+    /// its new place, at most `rideMost` away, and never beyond the old one.
+    @Test func aRowStartsWhereItStoodUnlessSomethingLongComesByItself() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            var stood = Double(rng.next(1_400))
+            for step in 0..<60 {
+                let by = Double(rng.next(4_000)) - 2_000
+                let yours = rng.next(3) == 0
+                let place = stood - by
+                let starts = place + FeedLaying.way(by, yours: yours)
+                if by <= FeedLaying.rideMost || yours {
+                    try #require(starts == stood, "seed \(seed), step \(step): \(by) to go, and it jumped \(starts - stood) first")
+                } else {
+                    try #require(starts == place + FeedLaying.rideMost, "seed \(seed), step \(step): \(by) to go, from \(starts - place) away")
+                }
+                stood = place
+            }
+        }
+    }
+
     /// The arrow stayed up over a long chat that opened at its end (1.5.1). Where a feed stands is a rule of its
     /// numbers: at or past its end it is near and never far, far is never near, and moving toward the end turns
     /// neither answer the wrong way.
