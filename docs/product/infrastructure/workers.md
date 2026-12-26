@@ -106,9 +106,9 @@ Wi-Fi left, a router restarted) looks open for many minutes. The broker marks it
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
 heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled
 (never one whose project's computer is only away or not yet back after a broker restart,
-[hosts.md](hosts.md#following-the-coordinator)), and a run the
+[hosts.md](hosts.md#following-the-coordinator)), a run the
 broker shows as running that the daemon no longer holds is ended and its thread placed again
-([placement.md](placement.md#moves-and-checkpoints)). A heartbeat that comes while the project's database does not
+([placement.md](placement.md#moves-and-checkpoints)), and one that got lost on its way to the daemon is sent once more. A heartbeat that comes while the project's database does not
 answer decides nothing: the next one does. Reconnects back off from 1 s to
 30 s. Requests made while the socket is down wait for the next connection, and one whose connection ended before its
 answer goes out again on it. A running agent outlives the connection it was started on the same way: its next command,

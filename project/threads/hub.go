@@ -213,6 +213,8 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 		s.host.Emit(ctx, eventlog.ChatStream(a.Project), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
 	}
 	s.place(ctx, t, nil)
-	t, _ = s.q.GetThread(ctx, t.ID)
+	if now, err := s.q.GetThread(ctx, t.ID); err == nil {
+		t = now
+	}
 	return PB(t), nil
 }

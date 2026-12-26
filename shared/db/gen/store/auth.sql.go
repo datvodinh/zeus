@@ -26,17 +26,17 @@ func (q *Queries) AddPasskey(ctx context.Context, arg AddPasskeyParams) error {
 	return err
 }
 
-const addRecoveryCode = `-- name: AddRecoveryCode :exec
-INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, $2)
+const addRecoveryCodes = `-- name: AddRecoveryCodes :exec
+INSERT INTO recovery_codes (user_id, code_hash) SELECT $1, unnest($2::bytea[])
 `
 
-type AddRecoveryCodeParams struct {
-	UserID   string
-	CodeHash []byte
+type AddRecoveryCodesParams struct {
+	UserID     string
+	CodeHashes [][]byte
 }
 
-func (q *Queries) AddRecoveryCode(ctx context.Context, arg AddRecoveryCodeParams) error {
-	_, err := q.db.Exec(ctx, addRecoveryCode, arg.UserID, arg.CodeHash)
+func (q *Queries) AddRecoveryCodes(ctx context.Context, arg AddRecoveryCodesParams) error {
+	_, err := q.db.Exec(ctx, addRecoveryCodes, arg.UserID, arg.CodeHashes)
 	return err
 }
 

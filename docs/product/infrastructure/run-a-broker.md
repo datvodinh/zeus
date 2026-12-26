@@ -469,6 +469,9 @@ Two things look like a stuck broker and are not, so they start nothing over: Pos
 while Postgres takes a new connection and the pool has none to give; the broker works again when Postgres does), and a
 workspace that opens for the first time after an update, whose migrations may take up to 15 minutes.
 
+While Postgres starts again, or has no connection to give, whoever reads waits for it, up to 10 seconds, so nothing is
+taken for missing because nobody could look it up. What writes fails at once and can be sent again.
+
 ## The stack
 
 `compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker, the

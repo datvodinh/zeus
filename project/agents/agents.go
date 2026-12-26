@@ -6,14 +6,15 @@ import (
 	"encoding/json"
 	"slices"
 
-	"example.com/app/shared/common/who"
-
+	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/project/policy"
 	"example.com/app/shared/common/ids"
+	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/settings"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -25,11 +26,14 @@ type Host interface {
 }
 
 type Service struct {
+	pool *pgxpool.Pool
 	q    *store.Queries
 	host Host
 }
 
-func New(q *store.Queries, host Host) *Service { return &Service{q: q, host: host} }
+func New(pool *pgxpool.Pool, q *store.Queries, host Host) *Service {
+	return &Service{pool: pool, q: q, host: host}
+}
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
 
@@ -43,9 +47,13 @@ var KnownHarnesses = []string{"claude-code", "codex", "opencode", "computer-use"
 
 func (s *Service) List(ctx context.Context) []*pb.Agent {
 	var raw []json.RawMessage
-	if b, err := s.q.GetSetting(ctx, "agents"); err == nil {
+	if b, err := s.q.GetSetting(ctx, settings.Agents); err == nil {
 		_ = json.Unmarshal(b, &raw)
 	}
+	return parsed(raw)
+}
+
+func parsed(raw []json.RawMessage) []*pb.Agent {
 	out := make([]*pb.Agent, 0, len(raw))
 	for _, r := range raw {
 		a := &pb.Agent{}
@@ -56,17 +64,21 @@ func (s *Service) List(ctx context.Context) []*pb.Agent {
 	return out
 }
 
-func (s *Service) put(ctx context.Context, as []*pb.Agent) error {
-	raw := make([]json.RawMessage, 0, len(as))
-	for _, a := range as {
-		b, err := jsonOut.Marshal(a)
+// change keeps what fn makes of your agents.
+func (s *Service) change(ctx context.Context, fn func(as []*pb.Agent) ([]*pb.Agent, error)) error {
+	return settings.Change(ctx, s.pool, settings.Agents, func(raw []json.RawMessage) ([]json.RawMessage, error) {
+		as, err := fn(parsed(raw))
 		if err != nil {
-			return err
+			return nil, err
 		}
-		raw = append(raw, b)
-	}
-	b, _ := json.Marshal(raw)
-	return s.q.PutSetting(ctx, store.PutSettingParams{Key: "agents", Value: b})
+		out := make([]json.RawMessage, len(as))
+		for i, a := range as {
+			if out[i], err = jsonOut.Marshal(a); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	})
 }
 
 func (s *Service) Set(ctx context.Context, who who.Identity, a *pb.Agent) (*pb.Agent, error) {
@@ -76,21 +88,23 @@ func (s *Service) Set(ctx context.Context, who who.Identity, a *pb.Agent) (*pb.A
 	if a.MaxParallel <= 0 {
 		a.MaxParallel = 2
 	}
-	as := s.List(ctx)
-	i := slices.IndexFunc(as, func(x *pb.Agent) bool {
-		return x.Id == a.Id || a.Id == "" && x.Harness == a.Harness
+	err := s.change(ctx, func(as []*pb.Agent) ([]*pb.Agent, error) {
+		i := slices.IndexFunc(as, func(x *pb.Agent) bool {
+			return x.Id == a.Id || a.Id == "" && x.Harness == a.Harness
+		})
+		switch {
+		case i >= 0:
+			a.Id = as[i].Id
+			as[i] = a
+		case a.Id == "":
+			a.Id = ids.New("ag")
+			as = append(as, a)
+		default:
+			return nil, wire.Errf("not_found", "no such agent")
+		}
+		return as, nil
 	})
-	switch {
-	case i >= 0:
-		a.Id = as[i].Id
-		as[i] = a
-	case a.Id == "":
-		a.Id = ids.New("ag")
-		as = append(as, a)
-	default:
-		return nil, wire.Errf("not_found", "no such agent")
-	}
-	if err := s.put(ctx, as); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	s.host.Audit(ctx, who.UserID, "agent.set", map[string]string{"id": a.Id, "harness": a.Harness})
@@ -99,10 +113,13 @@ func (s *Service) Set(ctx context.Context, who who.Identity, a *pb.Agent) (*pb.A
 }
 
 func (s *Service) Delete(ctx context.Context, who who.Identity, id string) error {
-	as := s.List(ctx)
-	n := slices.DeleteFunc(as, func(x *pb.Agent) bool { return x.Id == id })
-	s.host.Audit(ctx, who.UserID, "agent.delete", map[string]string{"id": id})
-	return s.put(ctx, n)
+	err := s.change(ctx, func(as []*pb.Agent) ([]*pb.Agent, error) {
+		return slices.DeleteFunc(as, func(x *pb.Agent) bool { return x.Id == id }), nil
+	})
+	if err == nil {
+		s.host.Audit(ctx, who.UserID, "agent.delete", map[string]string{"id": id})
+	}
+	return err
 }
 
 // agentFor returns the configured agent for a harness, if any.

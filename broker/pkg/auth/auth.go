@@ -278,7 +278,10 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 		first = a.unusedRecoveryCodes(ctx, u.id) == 0
 	}
 	if first {
-		codes = a.issueRecoveryCodes(ctx, u.id)
+		if codes, err = a.issueRecoveryCodes(ctx, u.id); err != nil {
+			httpErr(w, err)
+			return
+		}
 	}
 	b, _ := json.Marshal(cred)
 	if err := a.q.AddPasskey(ctx, store.AddPasskeyParams{ID: cred.ID, UserID: u.id, Credential: b}); err != nil {

@@ -39,6 +39,7 @@ import (
 	"example.com/app/project/files"
 	"example.com/app/shared/db"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -290,7 +291,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if err != nil {
 		return nil, err
 	}
-	q := store.New(pool)
+	q := store.New(patient.New(pool))
 	var caKey *pairing.Transit
 	if k := cfg.VaultKeys; k.Addr != "" {
 		caKey = &pairing.Transit{Addr: k.Addr, TokenFile: k.TokenFile, Mount: k.Mount, Key: "ca-" + workspace}

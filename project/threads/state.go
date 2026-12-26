@@ -296,8 +296,11 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 	if model != "" && t.Harness != "" && !s.Models.Fits(ctx, t.Harness, t.Provider, model) {
 		return wire.Errf("forbidden", "%s does not list %s; pick one of the models it lists", t.Harness, model)
 	}
-	run, none := s.q.ActiveRunForThread(ctx, t.ID)
-	live := none == nil && model != ""
+	run, err := s.q.ActiveRunForThread(ctx, t.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	live := err == nil && model != ""
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		q := s.q.WithTx(tx)
 		if t, err = q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model}); err != nil || !live {
@@ -322,8 +325,7 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 }
 
 // ReconcileRuns: the daemon's running list against ours. Runs we moved away get cancelled, one that is alive gets what
-// waits for its agent, one that waits for its agent may have it by now (give), and a run we show as running that the daemon
-// no longer has is lost (lost.go).
+// waits for its agent, and those that it leaves out are looked after (lost.go).
 func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running []string) {
 	for _, id := range running {
 		r, err := s.q.GetRun(ctx, id)
@@ -337,16 +339,7 @@ func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running [
 		s.tend(ctx, r)
 	}
 	s.letGone(ctx, d, running)
-	runs, err := s.q.ActiveRunsOnMachine(ctx, pgval.PText(d.ID))
-	if err != nil {
-		return
-	}
-	for _, r := range runs {
-		if r.State == "queued" {
-			s.again(ctx, r, "queued")
-		}
-	}
-	s.findLost(ctx, d, runs, running)
+	s.findLost(ctx, d, running)
 }
 
 // ResumeRunsOn re-sends queued or starting runs to a machine that just connected.

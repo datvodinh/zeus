@@ -17,6 +17,7 @@ import (
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -74,7 +75,7 @@ type Config struct {
 type Service struct {
 	// cfg is read and set under mu: a computer takes the broker's waits from its mirror (SetWaits).
 	cfg    Config
-	pool   *pgxpool.Pool
+	pool   patient.Reads
 	q      *store.Queries
 	logger *slog.Logger
 	host   Host
@@ -95,7 +96,7 @@ type Service struct {
 
 func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, logger *slog.Logger, host Host) *Service {
 	return &Service{
-		cfg: cfg, pool: pool, q: q, logger: logger, host: host,
+		cfg: cfg, pool: patient.New(pool), q: q, logger: logger, host: host,
 		approvals: map[string]chan *pb.ApprovalDecision{}, hostsSeen: map[string]bool{}, questionWaits: map[string]chan *pb.Question{},
 	}
 }

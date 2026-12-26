@@ -86,8 +86,8 @@ func TestAThreadGoesOnWithItsNewestWork(t *testing.T) {
 			}
 		}
 		if newest.work == 0 {
-			if ck := w.side.Checkpoints.For(w.ctx, th, next); ck != nil || w.ask(http.MethodGet, next, "", "", 0).Code != http.StatusNotFound {
-				rt.Fatalf("there is no work, and it goes on with %v", ck)
+			if ck, err := w.side.Checkpoints.For(w.ctx, th, next); err != nil || ck != nil || w.ask(http.MethodGet, next, "", "", 0).Code != http.StatusNotFound {
+				rt.Fatalf("there is no work, and it goes on with %v, %v", ck, err)
 			}
 			return
 		}
@@ -97,8 +97,8 @@ func TestAThreadGoesOnWithItsNewestWork(t *testing.T) {
 			rt.Fatalf("it goes on with %q (%d, %s bytes), and the newest is %q", got.Body, got.Code, got.Header().Get("Content-Length"), want)
 		}
 		var meta struct{ Line int }
-		if ck := w.side.Checkpoints.For(w.ctx, th, next); json.Unmarshal([]byte(ck.GetMetaJson()), &meta) != nil || meta.Line != newest.line {
-			rt.Fatalf("it is told of %v, and the newest is of line %d", ck, newest.line)
+		if ck, err := w.side.Checkpoints.For(w.ctx, th, next); err != nil || json.Unmarshal([]byte(ck.GetMetaJson()), &meta) != nil || meta.Line != newest.line {
+			rt.Fatalf("it is told of %v, %v, and the newest is of line %d", ck, err, newest.line)
 		}
 		shown := &pb.Changes{}
 		if err := json.Unmarshal(w.thread(th.ID).Changes, shown); err != nil || int(shown.Files) != seen {

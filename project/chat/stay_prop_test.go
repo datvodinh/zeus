@@ -44,6 +44,7 @@ type tale struct {
 	rt      *rapid.T
 	project string
 	os      []*office
+	home    string    // the computer that you gave the project to
 	was     []wakeRow // the wakes after the last step
 	words   int
 }
@@ -53,6 +54,7 @@ func (s *tale) one(of string, n int) int { return rapid.IntRange(0, n-1).Draw(s.
 func (s *tale) begin() {
 	set(s.t, s.w, `DELETE FROM projects`)
 	hosted(s.t, s.w, s.project)
+	s.home = "m1"
 	for _, id := range []string{"m1", "m2"} {
 		if d := s.w.Online.Get(id); d != nil {
 			s.w.Online.Remove(d)
@@ -111,6 +113,7 @@ func (s *tale) steps() map[string]func() func() {
 			to := s.os[s.one("to", len(s.os))].id
 			return func() {
 				set(s.t, s.w, `UPDATE projects SET coordinator_machine = $2 WHERE id = $1`, s.project, to)
+				s.home = to
 				side().Side.Coordinator.HostMoved(ctx, s.project)
 			}
 		},
@@ -165,6 +168,11 @@ func (s *tale) steps() map[string]func() func() {
 		return func() { s.w.Hook.Stop(n, do); s.again() }
 	}
 	steps["stopped again"] = steps["stopped"]
+	steps["a query fails"] = func() func() {
+		do, n := steps[parts[s.one("in", len(parts))]](), 1+s.one("query", 30)
+		return func() { s.w.Hook.Break(n, do) }
+	}
+	steps["another query fails"] = steps["a query fails"]
 	return steps
 }
 
@@ -234,6 +242,9 @@ func (s *tale) check() {
 		s.rt.Fatalf("%d at once: %v", running, now)
 	}
 	s.was = now
+	if pr, err := s.w.Q.GetProject(context.Background(), s.project); err != nil || pr.CoordinatorMachine != s.home {
+		s.rt.Fatalf("the project is on %q and not on %q: %v", pr.CoordinatorMachine, s.home, err)
+	}
 }
 
 // calm lets everything come to its end: every computer is there, hears all, does its work and says so. One that the project
