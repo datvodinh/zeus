@@ -226,6 +226,56 @@ A chat of 60 messages, half of them answers of 1,100 to 1,900 characters with li
 | 1.30.0 | 64 | 46% | 40 ms | 49% |
 | Now | 88 | 18% | 23 ms | 34% |
 
+### The Mac's chats beside Claude's (2026-12-27)
+
+The table above was measured with the app in the background, where nothing answers the pointer. In front, with the
+pointer over the chat, 1.31.0 fell far behind. The same MacBook, window and chats, swipes of the same synthetic wheel
+with their glide, the app in front, three runs of 9 s each:
+
+| | Frames a second | Late frames | Processor while scrolling | The window server's |
+| --- | --- | --- | --- | --- |
+| 1.31.0 | 54 | 81 to 86% | 57% | |
+| Now | 98 | 7 to 9% | 28% | 52% |
+| Claude's desktop app | 99 | 9 to 11% | 39% | 48% |
+
+| From the press of a project's row to its whole chat | 1.31.0 | Now | Claude's desktop app |
+| --- | --- | --- | --- |
+| One you were in lately | 370 to 438 ms, after you let go | 57 ms, with the pane open 69 ms | 66 ms |
+| Its first time after a start | | 395 ms | 400 to 600 ms |
+
+What had cost the frames, the largest first:
+
+- **The pointer's picture.** With pointer colors of your own macOS 27 draws it anew each time it is set, and AppKit and
+  SwiftUI set it for every step of a page under it: a third of the main thread's time. It is set only when it changes
+  now, and not while a page moves (`MacPointer`, `PointerRest`).
+- **AppKit's half rate.** Once a page glides slower than 3 points a frame, AppKit asks its display link for 60 frames a
+  second, half a second before the page rests. A link of our own at the full rate changes nothing, since each link has
+  its own. So the wish itself is changed while a page moves (`MacPageRate`, `PageRate`).
+- **What lies under the pointer** was looked up three times for each step, a quarter of the work. A page that moves lets
+  nothing be found on it (`Quiet`).
+- **A card's edge** was a line over it with a mask, and each card was cut round. The edge is a shape under the fill now,
+  and a card of words is not cut (`Card`).
+
+What had cost the time to a chat:
+
+- **All of it was built again.** The last nine chats stay as they were, each in a view of its own that leaves the window
+  (`KeptChats`). It takes memory, which was the choice: speed first.
+- **What a page reads** was thrown away when anything changed anywhere, also what had not changed (`Reads`).
+- **The whole window was drawn again**, because its root read which project is open. Only the parts that show it do now.
+- **The row waited for the button to come up.** It opens as you press.
+
+What did not help: leaving out any single part of a row; shifting the page ourselves by what each event of the wheel
+says, which gave 101 frames a second and moved the page twice in the same frame, because AppKit's own glide goes on.
+
+For the next measurement:
+
+- In front, the pointer over the page, with the pointer colors of whoever complains.
+- Nothing may read the app's accessibility tree before: SwiftUI keeps it up to date from then on, which costs 4 frames a
+  second and 9 points of the processor.
+- A wheel whose events come from a program is sent a little before or after a frame. About every twelfth frame is late
+  for that alone, in every app.
+- The last points of a glide move the page by less than one pixel a frame, so no app draws all frames there.
+
 ### The durable core (2026-12-25)
 
 Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,

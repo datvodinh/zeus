@@ -54,6 +54,14 @@
         /// Whether a page moves, or did just now.
         static var moves: Bool { rest.left(now: now) > 0 || Quiet.now != nil }
 
+        /// What lies under the pointer is about to change, and the page and the pointer rest.
+        static func looksSoon() {
+            Task {
+                try? await Task.sleep(for: .milliseconds(60))
+                if !moves { looksAgain() }
+            }
+        }
+
         /// AppKit is one step behind with what lies under a pointer that rests while the page moves. It looks again when
         /// the pointer moves, also by nothing.
         private static func looksAgain() {
