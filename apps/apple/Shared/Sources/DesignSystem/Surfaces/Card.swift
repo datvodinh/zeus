@@ -24,15 +24,28 @@ struct Lit<S: InsettableShape>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.background {
-            if on {
-                shape.fill(
-                    Theme.ring
-                        .shadow(.drop(color: Theme.shadow(dark: 0, light: 0.04), radius: 1, y: 1))
-                        .shadow(.drop(color: Theme.shadow(dark: 0, light: 0.035), radius: 10, y: 6)))
+            if on, CardTrial.ring {
+                if CardTrial.shadow {
+                    shape.fill(
+                        Theme.ring
+                            .shadow(.drop(color: Theme.shadow(dark: 0, light: 0.04), radius: 1, y: 1))
+                            .shadow(.drop(color: Theme.shadow(dark: 0, light: 0.035), radius: 10, y: 6)))
+                } else {
+                    shape.fill(Theme.ring)
+                }
             }
             shape.inset(by: on ? Theme.ringLine : 0).fill(fill)
         }
     }
+}
+
+/// Trial only: cards without their surface, or without a part of it.
+@MainActor
+public enum CardTrial {
+    public static var bare = false
+    public static var ring = true
+    public static var shadow = true
+    public static var cut = true
 }
 
 private struct Card: ViewModifier {
@@ -40,12 +53,15 @@ private struct Card: ViewModifier {
     let words: Bool
     @Environment(\.ground) private var ground
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View { if CardTrial.bare { content } else { whole(content) } }
+
+    private func whole(_ content: Content) -> some View {
         let shape = Theme.rounded(radius ?? Kit.now.radius.card)
         let on = ground == .page
-        content
+        return
+            content
             .environment(\.ground, on ? .card : ground)
-            .clipShape(words ? AnyShape(Rectangle()) : AnyShape(shape.inset(by: on ? Theme.ringLine : 0)))
+            .clipShape(words || !CardTrial.cut ? AnyShape(Rectangle()) : AnyShape(shape.inset(by: on ? Theme.ringLine : 0)))
             .modifier(Lit(shape: shape, fill: ground.fill, on: on))
     }
 }

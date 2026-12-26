@@ -7,7 +7,7 @@ struct FeedStack<Content: View>: View {
     @State private var was: Bool?
 
     var body: some View {
-        let lazy = FeedLaying.lazy(rows: rows, was: was)
+        let lazy = !without("lazy") && !without("one-tree") && FeedLaying.lazy(rows: rows, was: was)
         Group {
             if lazy {
                 LazyVStack(alignment: .leading, spacing: FeedStand.gap) { content }

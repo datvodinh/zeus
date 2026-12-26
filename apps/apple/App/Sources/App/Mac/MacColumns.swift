@@ -10,6 +10,7 @@
         @State private var arrived = true
 
         var body: some View {
+            let _ = noted("columns")
             NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
                 DeskSidebar()
                     .steady()
@@ -57,6 +58,7 @@
         let most: Double
 
         var body: some View {
+            let _ = noted("page-and-pane")
             HStack(spacing: 0) {
                 DeskMain().steady().environment(\.barHost, .column)
                 MacPane(most: most)
@@ -91,6 +93,7 @@
         let most: Double
 
         var body: some View {
+            let _ = noted("mac-pane")
             let shown = nav.paneShown
             let width = CGFloat(DeskColumns.mac.pane(dragged: nav.paneWide ? wide : base, most: most))
             ZStack {

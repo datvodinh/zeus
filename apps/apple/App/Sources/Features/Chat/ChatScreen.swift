@@ -22,6 +22,7 @@ struct ChatPage: View {
     @State private var listens = false
 
     var body: some View {
+        let _ = noted("chat")
         let chat = client.chat(project)
         let p = model.project(project)
         let facts = ChatFacts(p, fleet: client.fleet(), threads: chat.threads, asking: chat.items.asking)

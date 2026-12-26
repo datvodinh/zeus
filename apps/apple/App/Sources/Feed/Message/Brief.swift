@@ -2,6 +2,14 @@ import AppRules
 import DesignSystem
 import SwiftUI
 
+/// Trial only: the mask can be left out.
+private struct Fades<Mask: View>: ViewModifier {
+    let on: Bool
+    @ViewBuilder let mask: Mask
+
+    func body(content: Content) -> some View { if on { content.mask { mask } } else { content } }
+}
+
 struct Brief: View {
     @Environment(\.reading) private var given
     let text: String
@@ -27,7 +35,7 @@ struct Brief: View {
                     }
                     .frame(height: cut ? cap : long && whole > 0 ? whole : nil, alignment: .top)
                     .clippedHigh()
-                    .mask { fade(cut).padding(.horizontal, -Kit.now.gap) }
+                    .modifier(Fades(on: !without("brief")) { fade(cut).padding(.horizontal, -Kit.now.gap) })
                 if long { more }
             }
             .environment(\.onCard, true)

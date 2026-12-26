@@ -6,6 +6,7 @@ struct PaneColumn: View {
     @Environment(Nav.self) private var nav
 
     var body: some View {
+        let _ = noted("pane")
         PanePages()
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
