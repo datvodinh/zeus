@@ -291,6 +291,9 @@ What did not help:
   in the same frame, because AppKit's own glide goes on.
 - Keeping every row of a chat built. A page that scrolls by itself is more even then, but real swipes fell to 78 frames a
   second with twice the processor, and a long chat takes half a second to open.
+- Something invisible that moves beside the page, or a display link of our own, so that the display never slows down. It
+  shows more pictures then, but no more of them with a step of the page in it. `hitches-updates` tells the two apart: it
+  names the picture of each update of the app.
 
 For the next measurement:
 
