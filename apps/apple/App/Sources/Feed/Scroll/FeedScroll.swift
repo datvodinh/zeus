@@ -33,6 +33,7 @@ struct FeedScroll<Content: View>: View {
                 Kit.pointer ? $0.size.height : 0
             } action: {
                 room = $0
+                if Kit.pointer { stand.least = $0 }
             }
             .modifier(TouchClosesKeyboard(alone: false))
             .screen()
@@ -114,7 +115,7 @@ struct FeedScroll<Content: View>: View {
     }
 
     @ViewBuilder private var page: some View {
-        let column = column.pinned { !$0.unfolds }
+        let column = column.pinned { !$0.unfolds }.modifier(Lands(stand: stand))
         #if os(iOS)
             ZStack(alignment: .bottom) {
                 FeedFloor(stand: stand)
@@ -180,6 +181,9 @@ struct FeedScroll<Content: View>: View {
             far = false
             fresh = false
         }
+        #if DEBUG && os(iOS)
+            ChromeProbe.shared.arrow()
+        #endif
         let glide = Glide(stand, over: ground.back)
         if let last = stand.last { proxy.scrollTo(last, anchor: .bottom) }
         Task { @MainActor in

@@ -19,6 +19,9 @@ final class FeedStand {
     var onFold: ((Int) -> Void)?
     var onNews: (() -> Void)?
     var left: CGFloat = 0
+    /// How high the feed is at least, and how far it could still scroll down as something in it began to unfold or fold.
+    var least: CGFloat = 0
+    private var had: CGFloat = 0
     var last: String?
     private(set) var moving = false
     private(set) var sinceOpenMs = 0
@@ -66,6 +69,7 @@ final class FeedStand {
             if on { ChromeProbe.shared.folds() }
         #endif
         if on {
+            had = left
             folds += 1
         } else {
             Task {
@@ -73,6 +77,14 @@ final class FeedStand {
                 folds -= 1
             }
         }
+    }
+
+    /// How far the scroll view takes it down at once, now that a fold made it shorter.
+    func drops(_ was: CGFloat, _ now: CGFloat) -> CGFloat {
+        let on = UserDefaults.standard.bool(forKey: "filmLands") || ProcessInfo.processInfo.environment["FILM_LANDS"] != nil
+        guard unfolding, on else { return 0 }
+        defer { had = max(0, had - max(was, least) + max(now, least)) }
+        return FeedLaying.drops(was: was, now: now, least: least, left: had)
     }
 
     /// You are about to open something in it or to bring it back, and its rows are to go all of their way.

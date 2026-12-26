@@ -10,6 +10,10 @@ struct TopDim: ViewModifier {
         (0.3, 1, 0), (0.45, 1, 0.1), (0.47, 1, 0.5), (0.47, 0.8, 0.68), (0.47, 0.4, 0.8), (0.47, 0.1, 0.92), (0.47, 0, 1)
     ]
 
+    private static let old: [(Double, Double)] = [(0.78, 0), (0.57, 0.1), (0.55, 0.5), (0.48, 0.68), (0.26, 0.8), (0.08, 0.92), (0, 1)]
+    private let exact = UserDefaults.standard.string(forKey: "filmDim") == "exact"
+    private let none = UserDefaults.standard.string(forKey: "filmDim") == "none"
+
     @Environment(\.colorScheme) private var scheme
     @State private var here = false
     @State private var done = false
@@ -17,7 +21,16 @@ struct TopDim: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
             content
-                .overlay(alignment: .top) { if !Kit.wide, !(here && done) { shade } }
+                .overlay(alignment: .top) {
+                    if none {
+                        EmptyView()
+                    } else if exact {
+                        if !here { times }
+                    } else if !Kit.wide, !(here && done) {
+                        shade
+                    }
+                }
+                .overlay(alignment: .leading) { if here { Theme.tone("mint").frame(width: 5, height: 60) } }
                 .modifier(Arrived(here: $here))
                 .task(id: here) {
                     if here { try? await Task.sleep(for: .milliseconds(600)) }
@@ -26,6 +39,19 @@ struct TopDim: ViewModifier {
         #else
             content
         #endif
+    }
+
+    private var times: some View {
+        Color.clear
+            .frame(height: Self.past)
+            .background {
+                LinearGradient(
+                    stops: Self.old.map { .init(color: Theme.bg.opacity($0.0), location: $0.1) }, startPoint: .top, endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var shade: some View {

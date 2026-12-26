@@ -44,19 +44,20 @@ def folds(_):
             broker.say(project, f"start: {name}")
         until("the threads", 60, lambda: len(broker.threads(project)) == 3)
         time.sleep(20)
-        with App(broker) as app:
-            app.click("project-row", "Billing web", 60)
-            line, down = ("calls-line", ""), lambda: wheel(app, 10, -900, 0.85)
-            for name, presses in (("short", [line] * 3), ("tall", [line, line, line, down, line]), ("run", [("tail", "")] * 2)):
-                board(f"folds {name}", lambda name=name, presses=presses: opens(app, name, presses))
+        for more, extra in (("", {}), ("lands", {"FILM_LANDS": "1"})):
+            with App(broker, **extra) as app:
+                app.click("project-row", "Billing web", 60)
+                line, down = ("calls-line", ""), lambda: wheel(app, 10, -900, 0.85)
+                for name, presses in (("short", [line] * 3), ("tall", [line, line, line, down, line]), ("run", [("tail", "")] * 2)):
+                    board(f"folds {name}", lambda name=name, presses=presses: opens(app, name, presses, more))
     finally:
         broker.stop()
 
 
-def opens(app, name, presses):
+def opens(app, name, presses, more):
     if not app.matches("thread-card"):
         app.click("pane-back" if app.matches("pane-back") else "open-threads")
     app.click("thread-card", f"start: {name}")
     app.see(presses[0][0], 20)
     time.sleep(2)
-    film(app, f"folds-{name}", 4 + 2 * len(presses), *presses)
+    film(app, f"folds-{name}{more}", 4 + 2 * len(presses), *presses)
