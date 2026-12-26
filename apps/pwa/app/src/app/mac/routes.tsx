@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ArtifactScreen } from "../../features/artifacts/index.ts";
 import { ChatScreen } from "../../features/chat/index.ts";
-import { ScreenPage } from "../../features/desktops/index.ts";
+import { RemotePage, ScreenPage } from "../../features/desktops/index.ts";
 import { AllFilesScreen, FilePage } from "../../features/files/index.ts";
 import { ChangePage } from "../../features/git/index.ts";
 import { type Place as InboxPlace, InboxScreen } from "../../features/inbox/index.ts";
@@ -133,6 +133,8 @@ function machinePage(path: string, project?: string): MacPlace | undefined {
       project,
       focus: true,
     };
+  if ((m = match("/machines/:id/remote", path)))
+    return { main: <RemotePage key={m.id} machine={m.id as string} />, project, focus: true };
   if ((m = match("/machines/:id/editor", path)))
     return { main: <MachineEditorScreen id={m.id as string} />, project, focus: true };
   const place = machinePlace(path);

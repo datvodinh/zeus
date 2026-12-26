@@ -6,6 +6,7 @@ import { useThreadsOn } from "../../hooks/useThreadsOn.ts";
 import { navigate } from "../../lib/router.ts";
 import { desktopPath, doingOn, sortDesktops } from "../../lib/window/desktop.ts";
 import { RealScreenGroup } from "./RealScreenGroup.tsx";
+import { RemoteGroup } from "./remote/RemoteGroup.tsx";
 
 function Tile({ d }: { d: DesktopVm }) {
   const frame = useDesktop(d, true);
@@ -41,6 +42,7 @@ export function DesktopGrid({ m }: { m: MachineVm }) {
   );
   return (
     <>
+      <RemoteGroup id={m.id} />
       {desks.length > 0 && (
         <section className="rowset" data-testid="desktops">
           <h2 className="sec">Screens</h2>

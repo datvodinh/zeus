@@ -1,6 +1,6 @@
 import { ArtifactScreen } from "../features/artifacts/index.ts";
 import { ChatScreen } from "../features/chat/index.ts";
-import { ScreenPage } from "../features/desktops/index.ts";
+import { RemotePage, ScreenPage } from "../features/desktops/index.ts";
 import { AllFilesScreen, FilePage } from "../features/files/index.ts";
 import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage } from "../features/git/index.ts";
@@ -73,6 +73,7 @@ export function phoneRoute(path: string, onNewProject: () => void) {
         control={path.endsWith("/control")}
       />
     );
+  if ((m = match("/machines/:id/remote", path))) return <RemotePage key={m.id} machine={m.id as string} />;
   if ((m = match("/machines/:id/editor", path))) return <MachineEditorScreen id={m.id as string} />;
   const place = machinePlace(path);
   if (place) return machineItem(place) ?? <MachinesPage key="machines" {...place} />;

@@ -5,5 +5,7 @@ export * from "./client.ts";
 export { Core, loadCore } from "./core.ts";
 export { type GithubAppStatus, githubApp } from "./githubApp.ts";
 export * from "./kinds.ts";
+export { type RemoteButton, RemoteControls, type RemoteEvent } from "./remote/controls.ts";
+export type { RemoteState, RemoteView } from "./remote/view.ts";
 export { needsPasskey, stepped } from "./stepped.ts";
 export * from "./types.ts";

@@ -20,10 +20,10 @@ const (
 	CodecHEVC = "hevc"
 )
 
-// The data channels a viewer's offer opens, by label.
+// The data channels a viewer's offer opens, by label; each message is one RemoteInput.
 const (
 	labelMoves = "moves"
-	labelKeys  = "keys"
+	labelInput = "input"
 )
 
 var (
@@ -157,12 +157,12 @@ func (v *viewer) build(s *session, vc webrtc.RTPCodecCapability) error {
 	if err != nil {
 		return err
 	}
-	keys, err := v.pc.CreateDataChannel(labelKeys, nil)
+	input, err := v.pc.CreateDataChannel(labelInput, nil)
 	if err != nil {
 		return err
 	}
 	moves.OnMessage(func(m webrtc.DataChannelMessage) { s.input(v.id, channelMoves, m.Data) })
-	keys.OnMessage(func(m webrtc.DataChannelMessage) { s.input(v.id, channelKeys, m.Data) })
+	input.OnMessage(func(m webrtc.DataChannelMessage) { s.input(v.id, channelInput, m.Data) })
 	v.pc.OnConnectionStateChange(func(st webrtc.PeerConnectionState) {
 		switch st {
 		case webrtc.PeerConnectionStateConnected:

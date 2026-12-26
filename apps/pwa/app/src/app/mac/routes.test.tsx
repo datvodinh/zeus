@@ -93,6 +93,7 @@ describe("useMacRoute", () => {
       "/machines/m1/desktops/host%3Am1/control",
       ["ScreenPage", { machine: "m1", id: "host:m1", control: true }],
     ],
+    ["/machines/m1/remote", ["RemotePage", { machine: "m1" }]],
     ["/machines/m1/editor", ["MachineEditorScreen", { id: "m1" }]],
   ])("%s takes the main column alone and keeps the last project", (path, main) => {
     expect(route(path, "p9")).toEqual({ main, project: "p9", focus: true });

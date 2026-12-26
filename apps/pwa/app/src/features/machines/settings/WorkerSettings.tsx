@@ -6,6 +6,7 @@ import { useClient } from "../../../hooks/useClient.ts";
 import { toast } from "../../../lib/toast.ts";
 import { Checkouts } from "./Checkouts.tsx";
 import { EditorRow } from "./EditorRow.tsx";
+import { RemoteRow } from "./RemoteRow.tsx";
 import { SettingCell } from "./SettingCell.tsx";
 import { idleName, idleTimes, standing, values } from "./settingRow.ts";
 
@@ -30,6 +31,7 @@ export function WorkerSettings({ m, reload }: { m: Machine; reload: () => void }
       <Rows head="Settings" testId="machine-settings">
         <EditorRow m={m} send={send} set={set} />
         <DesktopsRow m={m} set={set} />
+        <RemoteRow m={m} reload={reload} />
         <IdleRow m={m} set={set} />
         {m.settings.locked && <Row label="Locked on the machine itself" testId="setting-locked" />}
       </Rows>

@@ -117,7 +117,8 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       e2e:go halves wait for P2.8, which drives it. Choices made here: the broker names the codec when it opens a
       session and the offer carries only that one (the viewer's choice of D13 waits for an encoder per codec); the
       broker passes each viewer's TURN credentials with its offer call, good until the viewer leaves; a data channel
-      message is one `shared/media` input record, until P2.1 says otherwise; the internal API is
+      message is one `shared/media` input record, until P2.1 says otherwise (2026-12-24: one `RemoteInput`, on
+      `moves` and `input`, as the wire says); the internal API is
       `proto/openapi/media.yaml`, behind `MEDIA_API_TOKEN`. The relay lets a viewer reach only the media process's
       public address, which must reach itself on its published WebRTC port (a P2.7 check). `media.pem` and
       `media.key` beside each workspace's `ca.pem` are for the broker to write (P2.7). The CA fingerprint moved to
@@ -151,9 +152,16 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       (`screen.control remote:<machine>`); `-media-api`, `-media-token`, `-media-host` and the two ports, from the
       stack's `.env` (`TestRemoteDesktopVideoSession`, against the real media process). Not yet: the hand back
       when the driving app goes quiet, the one-driver lock with mode 4, Let Agents Use This Screen.
-- [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
+- [x] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
       per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32. Its switch stands in the Settings
-      group of the worker's page and ships in the same release ([worker-settings](../worker-settings/plan.md), P5).
+      group of the machine's Details and ships in the same release ([worker-settings](../worker-settings/plan.md), P5).
+      2026-12-24: built. `packages/client/src/remote` has the peer connection and the input,
+      `features/desktops/remote` the pages, `RemoteRow` the switch. Found on the way and fixed: the media process
+      read raw records on `keys` where the wire says `RemoteInput` on `input`; taking control asked for no passkey;
+      any app could hand back for the driver. A click's place is sent again in order before it, since a move can be
+      lost. The web app hands back after 2 minutes hidden; the broker's own hand back is still P2.8's.
+      2026-12-26: built again on the new design of 1.30.0, as one page for desk and phone with the live screen's
+      trackpad and key bar; the app's own shortcuts no longer answer to keys meant for the machine.
 - [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them
       until it has the remote desktop; mode 4 stays. Tests: T.33.
 - [ ] P2.11 Apple: the WebRTC package; the remote desktop on iPhone, iPad and Mac; held keys, mute. Tests: T.34.

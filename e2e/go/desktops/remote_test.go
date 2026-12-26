@@ -144,8 +144,17 @@ func TestRemoteDesktopVideoSession(t *testing.T) {
 			return ev.GetComputer().GetMachine().GetId() == mac.Id && ok(ev.GetComputer().GetMachine().GetScreen().GetRemote())
 		})
 	}
+	b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
+	_, err = app.Try(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: desktop, TakeOver: true}})
+	refusedFor(t, err, "passkey", "taken without the passkey")
+	kit.StepUp(t, br)
 	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: desktop, TakeOver: true}})
 	row("driven by you, one app watching", func(r *pb.RemoteDesktop) bool { return r.GetDriver() == "you" && r.GetViewers() == 1 })
+	other := br.Open()
+	other.Do(&pb.Request_RemoteWatch{RemoteWatch: &pb.RemoteWatch{Machine: mac.Id, On: true}})
+	other.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: desktop}})
+	row("an app that only watches hands nothing back", func(r *pb.RemoteDesktop) bool { return r.GetDriver() == "you" && r.GetViewers() == 2 })
+	other.Do(&pb.Request_RemoteWatch{RemoteWatch: &pb.RemoteWatch{Machine: mac.Id}})
 	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: desktop}})
 	row("handed back", func(r *pb.RemoteDesktop) bool { return r.GetDriver() == "none" })
 	if again := watch(); again.GetSession() != live.Session {

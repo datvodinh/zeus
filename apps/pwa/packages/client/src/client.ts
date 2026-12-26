@@ -4,6 +4,7 @@
 import { type Request, RequestSchema, type Response, ResponseSchema, StepsSchema } from "@app/protocol";
 import { create, fromJson, type MessageInitShape, toJson, toJsonString } from "@bufbuild/protobuf";
 import { Core, loadCore } from "./core.ts";
+import { type RemoteState, RemoteView } from "./remote/view.ts";
 import { type ScreenFrame, Screens } from "./screens.ts";
 import { STEPS_PAGE } from "./types.ts";
 
@@ -50,6 +51,7 @@ export class Client {
   /** Streams whose replay reached the head: what comes on them after is news. */
   private live = new Set<string>();
   private screens = new Screens((w) => this.request("screenWatch", w));
+  private remotes: Promise<unknown> = Promise.resolve();
   private retry = 0;
   private closed = false;
   connection: Connection = "connecting";
@@ -294,5 +296,25 @@ export class Client {
    * desktop on the wire, whatever the number of views. */
   watchDesktop(desktop: string, opts: { thumb?: boolean }, f: (fr: ScreenFrame) => void): () => void {
     return this.screens.watch(desktop, !!opts.thumb, f);
+  }
+
+  /** Opens a computer's remote desktop as video, until the view is closed. */
+  openRemote(machine: string, changed: (s: RemoteState) => void): RemoteView {
+    const inTurn = <T>(job: () => Promise<T>): Promise<T> => {
+      const run = this.remotes.then(job);
+      this.remotes = run.catch(() => {});
+      return run;
+    };
+    return new RemoteView(
+      {
+        call: (kind, value, result) => this.call(kind, value, result),
+        request: (kind, value) => this.request(kind, value),
+        online: () => this.connection === "open",
+        onConnection: (f) => this.onConnection(f),
+        inTurn,
+      },
+      machine,
+      changed,
+    );
   }
 }

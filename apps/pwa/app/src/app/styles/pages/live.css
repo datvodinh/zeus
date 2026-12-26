@@ -242,3 +242,16 @@
 :root:not([data-desk]) .pip:is(.at-tr, .at-br) {
   right: 12px;
 }
+
+.remote {
+  touch-action: none;
+}
+.live > .center {
+  z-index: 6;
+}
+.live > .center > .t-sub {
+  max-width: 44ch;
+}
+.live > .center > .btn {
+  margin-top: 14px;
+}

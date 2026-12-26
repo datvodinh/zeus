@@ -9,6 +9,7 @@ import { useClient, useView } from "../../hooks/useClient.ts";
 import { backTo, navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { desktopPath, doingOn, findDesktop, locked, machinePath } from "../../lib/window/desktop.ts";
+import { Arrow } from "./Arrow.tsx";
 import { type Input, type Point, withMods } from "./control.ts";
 import { DesktopPicture } from "./DesktopPicture.tsx";
 import { Hand } from "./Hand.tsx";
@@ -224,15 +225,5 @@ function Act({
     <Button main disabled={d.state !== "ready"} onClick={onTake} testId="desktop-control">
       Take Control
     </Button>
-  );
-}
-
-function Arrow() {
-  return (
-    <span className="arrow" data-testid="control-cursor">
-      <svg viewBox="0 0 22 28" aria-hidden="true">
-        <path d="M2 2v20.5l5.2-4.8 3.5 8 3.8-1.6-3.5-7.8h7.3z" />
-      </svg>
-    </span>
   );
 }

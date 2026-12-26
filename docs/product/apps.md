@@ -389,7 +389,8 @@ run. Four things: the face, the name, the code and where it runs.
 - **Its settings** are kept on the broker and applied by its daemon
   ([infrastructure/workers.md](infrastructure/workers.md#settings)): Editor, Agent desktops, Close idle sessions, and
   Checkouts, the folders threads work in. The editor and a new checkout ask for your passkey, and VS Code says whose
-  license you accept. A row shows what holds on the machine: dimmed while a change is on its way, "When it is back
+  license you accept. On the web Remote desktop (`RemoteRow.tsx`) stands with them, on with your passkey; a machine
+  without the capture helper has no such row. A row shows what holds on the machine: dimmed while a change is on its way, "When it is back
   online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. Editor says "Not
   installed" or "Not set up on the server" and opens what to run there (on Windows, how to install VS Code). A machine
   that takes no settings says "Locked on the machine itself", a daemon too old for them "After its next update".
@@ -693,7 +694,7 @@ when the machine comes back. What the items are: [onboarding.md](infrastructure/
    second, max width 1280; `thumb: true` gives 320 px once a second). Frames are never stored in the event log.
 3. An agent's desktop is only watched: `ScreenControl` and `ScreenInput` on a `run:` desktop are refused (`forbidden`,
    reason `agent_desktop`), and no app offers to take it over. Driving a machine's whole screen is the
-   [remote desktop](../projects/remote-desktop/README.md), in progress.
+   [remote desktop](#the-remote-desktop-web).
 4. **Control of the real screen:** `ScreenControl { take_over }` on `host:<machine>` makes you the driver (after the
    passkey step); an agent it is lent to waits until you hand back. Your input is
    `ScreenInput { click | double | move | drag | type | key | paste | scroll }` over the broker socket. A desktop is
@@ -725,6 +726,30 @@ it, the Apple apps from the screen's "…" menu, on the Mac as a small window of
 **A machine's tile** shows its newest picture, and the phone keeps only the newest one of each machine in its own
 folder under Application Support (`ScreenPictureStore`: complete file protection, left out of backups, never in
 settings or logs); it deletes it when pictures go off, when the machine is removed and when you sign out.
+
+### The remote desktop (web)
+
+A machine's own screen as video, with its sound, mouse and keyboard
+([infrastructure/desktops.md](infrastructure/desktops.md#the-remote-desktop)). Only the web app has it so far.
+
+- **On the machine's page** (`features/desktops/remote/RemoteGroup.tsx`): once Remote desktop is on in Details, a tile
+  shows the newest still and its age, and who has it ("Ready", "Open in 1 app", "You have control", "Offline"). It
+  opens the page. Until the first still it says what the machine waits for: on a Mac, the two permissions to allow.
+- **The page** (`/machines/<id>/remote`, `RemotePage.tsx`) is the live screen's page with video in it, and opens
+  watching. On a desk the line under the name has the frames a second and the codec. Take Control asks for your
+  passkey; Hand Back, or leaving, gives it back. The "…" menu has the sound, and Paste while you drive (typed on the
+  machine).
+- **Driving on a desk:** the picture takes the pointer and every key the browser gives, Escape too. Keys and buttons
+  stay down for as long as you hold them, and all are let go when the picture loses the keyboard. In Full Screen the
+  browser also hands over its own shortcuts, if it can.
+- **Driving on a phone:** the whole page is the trackpad of the live screen, with the same key bar. A modifier tapped
+  there is down on the machine until the next key.
+- **When it does not show:** the page says why, with Try Again: the machine is offline, Remote desktop is off, no
+  capture helper, no media process on the server, or no picture in 10 seconds (its media ports may be closed). A
+  picture that stops for 5 seconds says so. A connection that ends opens again, watching: you take control anew.
+- **Away:** a hidden tab lets go of what is held at once and hands back after 2 minutes.
+- **Code:** `packages/client/src/remote` has the peer connection (`view.ts`) and the input (`controls.ts`, `keys.ts`:
+  a key goes by its place on the keyboard, whatever the layout).
 
 ## Covers
 
