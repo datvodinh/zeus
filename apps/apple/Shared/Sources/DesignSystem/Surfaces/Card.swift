@@ -1,54 +1,59 @@
 import SwiftUI
+import Tokens
 
 extension Theme {
     public static func rounded(_ radius: CGFloat) -> RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
 
-    static let litTop = line(dark: 0.1, light: 0)
-    static let litSide = line(dark: 0.03, light: 0.03)
+    /// A thin line around a card. In the dark it is light, and lighter still at the top.
+    static let ring = LinearGradient(colors: [edge(dark: 0.127), edge(dark: 0.03)], startPoint: .top, endPoint: .center)
+    static let ringLine: CGFloat = 0.5
+
+    private static func edge(dark: Double) -> Color {
+        Color(
+            light: Tokens.nativeLightBg2.mix(with: Tokens.nativeLightOverlay, by: 0.03, in: .device),
+            dark: Tokens.nativeColorBg2.mix(with: Tokens.nativeColorOverlay, by: dark, in: .device))
+    }
 }
 
+/// The ring is a shape of its own under the fill, which leaves its edge free. A line over the content needs a mask for
+/// its light, and a page of masks is too much to draw in every frame of a scroll.
 struct Lit<S: InsettableShape>: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
     let shape: S
     let fill: Color
     let on: Bool
 
     func body(content: Content) -> some View {
-        content
-            .background {
-                shape.fill(fill)
-                    .shadow(color: Theme.shadow(dark: 0, light: on ? 0.04 : 0), radius: 1, y: 1)
-                    .shadow(color: Theme.shadow(dark: 0, light: on ? 0.035 : 0), radius: 10, y: 6)
+        content.background {
+            if on {
+                shape.fill(
+                    Theme.ring
+                        .shadow(.drop(color: Theme.shadow(dark: 0, light: 0.04), radius: 1, y: 1))
+                        .shadow(.drop(color: Theme.shadow(dark: 0, light: 0.035), radius: 10, y: 6)))
             }
-            .overlay {
-                ZStack {
-                    shape.strokeBorder(Theme.litSide, lineWidth: 0.5)
-                    if scheme == .dark {
-                        shape.strokeBorder(Theme.litTop, lineWidth: 0.5)
-                            .mask { LinearGradient(colors: [Theme.mask, .clear], startPoint: .top, endPoint: .center) }
-                    }
-                }
-                .opacity(on ? 1 : 0)
-                .allowsHitTesting(false)
-            }
+            shape.inset(by: on ? Theme.ringLine : 0).fill(fill)
+        }
     }
 }
 
 private struct Card: ViewModifier {
     let radius: CGFloat?
+    let words: Bool
     @Environment(\.ground) private var ground
 
     func body(content: Content) -> some View {
         let shape = Theme.rounded(radius ?? Kit.now.radius.card)
+        let on = ground == .page
         content
-            .environment(\.ground, ground == .page ? .card : ground)
-            .clipShape(shape)
-            .modifier(Lit(shape: shape, fill: ground.fill, on: ground == .page))
+            .environment(\.ground, on ? .card : ground)
+            .clipShape(words ? AnyShape(Rectangle()) : AnyShape(shape.inset(by: on ? Theme.ringLine : 0)))
+            .modifier(Lit(shape: shape, fill: ground.fill, on: on))
     }
 }
 
 extension View {
-    public func card(_ radius: CGFloat? = nil) -> some View { modifier(Card(radius: radius)) }
+    /// `words` is for a card whose content stays clear of its corners: they need no cutting then, which has its price
+    /// in every frame.
+    public func card(_ radius: CGFloat? = nil, words: Bool = false) -> some View { modifier(Card(radius: radius, words: words)) }
 
     public func well(_ radius: CGFloat? = nil) -> some View {
         background(Theme.well, in: Theme.rounded(radius ?? Kit.now.radius.inner))
