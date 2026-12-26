@@ -11,11 +11,8 @@ public struct PointerRest<Pointer: Equatable, Spot: Equatable> {
     public init(pause: Double = 0.15) { self.pause = pause }
 
     public mutating func draws(_ pointer: Pointer, at spot: Spot, now: Double) -> Bool {
-        if now < until {
-            waiting = pointer
-            return false
-        }
-        if pointer == shown, spot == self.spot { return false }
+        waiting = now < until ? pointer : nil
+        if waiting != nil || pointer == shown && spot == self.spot { return false }
         shown = pointer
         self.spot = spot
         return true
@@ -26,7 +23,7 @@ public struct PointerRest<Pointer: Equatable, Spot: Equatable> {
     /// How long the page has to stand still yet.
     public func left(now: Double) -> Double { max(0, until - now) }
 
-    /// What was asked for while the page moved.
+    /// What was asked for while the page moved, unless something was asked for since.
     public mutating func rested() -> Pointer? {
         defer { waiting = nil }
         return waiting

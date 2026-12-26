@@ -38,11 +38,12 @@ final class FeedStand {
     weak var glide: Glide?
     /// The message whose tools show.
     weak var pointed: Pointed?
+    let quiet = Quiet()
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
     #else
-        weak var scroll: NSScrollView?
+        weak var scroll: NSScrollView? { didSet { quiet.page = scroll } }
     #endif
 
     var unfolding: Bool { folds > 0 }
@@ -68,6 +69,12 @@ final class FeedStand {
         sinceOpenMs = 0
         laidMs = 0
         settled = 0
+    }
+
+    /// It leaves the screen, perhaps in the middle of a movement.
+    func leaves() {
+        moving = false
+        quiet.moves(false)
     }
 
     func ticks() { sinceOpenMs += FeedLaying.tickMs }
@@ -107,6 +114,7 @@ final class FeedStand {
     /// Whether something that has just come in shows all of itself only now, because you are about to scroll to it.
     func moves(_ phase: ScrollPhase) -> Bool {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
+        quiet.moves(moving)
         if phase == .interacting { touched = true }
         if phase == .animating { goes() }
         guard moving, !whole.isEmpty else { return false }

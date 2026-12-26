@@ -77,7 +77,10 @@
 
         override var isFlipped: Bool { true }
 
-        override func hitTest(_ point: NSPoint) -> NSView? { front?.hitTest(convert(point, from: superview)) }
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            if let page = Quiet.now?.page, let front, page.isDescendant(of: front) { return frame.contains(point) ? page : nil }
+            return front?.hitTest(convert(point, from: superview))
+        }
 
         override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
 

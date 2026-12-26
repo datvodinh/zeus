@@ -22,6 +22,17 @@
             center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
                 MainActor.assumeIsolated { rest.forgets() }
             }
+            NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) { event in
+                MainActor.assumeIsolated { if event.type != .scrollWheel || event.phase == .began { finds(in: event.window) } }
+                return event
+            }
+        }
+
+        /// A press or a new swipe has to find what lies under the pointer, also on a page that still moves.
+        private static func finds(in window: NSWindow?) {
+            guard let quiet = Quiet.now else { return }
+            quiet.moves(false)
+            window?.contentView?.layoutSubtreeIfNeeded()
         }
 
         fileprivate static func draws(_ pointer: NSCursor) -> Bool { rest.draws(pointer, at: NSEvent.mouseLocation, now: now) }
@@ -30,12 +41,17 @@
             rest.moved(now: now)
             guard waits == nil else { return }
             waits = Task {
-                while rest.left(now: now) > 0 { try? await Task.sleep(for: .seconds(rest.left(now: now))) }
+                repeat {
+                    while moves { try? await Task.sleep(for: .seconds(max(0.03, rest.left(now: now)))) }
+                    looksAgain()
+                    try? await Task.sleep(for: .milliseconds(40))
+                } while moves
                 waits = nil
                 rest.rested()?.set()
-                looksAgain()
             }
         }
+
+        private static var moves: Bool { rest.left(now: now) > 0 || Quiet.now != nil }
 
         /// AppKit is one step behind with what lies under a pointer that rests while the page moves. It looks again when
         /// the pointer moves, also by nothing.

@@ -44,6 +44,15 @@ struct PointerRestTests {
         #expect(screen.drawn == ["arrow", "text"])
     }
 
+    @Test func whatIsAskedForAtRestCountsMore() {
+        let screen = Screen<String>()
+        screen.rest.moved(now: 1)
+        screen.asks("arrow", now: 1.1)
+        screen.asks("text", now: 1.3)
+        screen.rests(now: 1.35)
+        #expect(screen.drawn == ["text"])
+    }
+
     @Test func afterAnotherAppItIsDrawnAgain() {
         let screen = Screen<String>()
         screen.asks("arrow", now: 0)

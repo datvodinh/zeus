@@ -83,6 +83,7 @@ struct FeedScroll<Content: View>: View {
             }
             .onDisappear {
                 stand.pointed?.leaves()
+                stand.leaves()
                 marked = nil
             }
             .task(id: opening) {
@@ -135,7 +136,7 @@ struct FeedScroll<Content: View>: View {
                 column
             }
         #else
-            column.frame(minHeight: room, alignment: .bottom)
+            column.frame(minHeight: room, alignment: .bottom).modifier(Quieted(quiet: stand.quiet))
         #endif
     }
 
