@@ -62,6 +62,11 @@ in every list and beside its Mochi on the Lock Screen (contract 19). A thread's 
 event; client-core stamps each step with the time of the first plan event that showed it done (`StepVm.done_ms`,
 cleared if it goes back), for when each step was done.
 
+Without such a step the line is `Thread.latest`. While the agent works it is the name of its last tool call. Once its
+turn is over, or the thread is paused, resolved or failed, it is the first line of what the agent said last, at most 140
+characters. An agent's words arrive in pieces, so they are not the line before that. The coordinator's state board has
+the same line ([coordinator.md](coordinator.md)).
+
 A thread is on two streams, its own and the chat's, and an app keeps the record with the latest `updated_ms`. So each
 change of a thread has a later time than the change before it, also when the two came in one moment.
 

@@ -84,13 +84,13 @@ func TestTheCardSaysWhatTheAgentDoesNow(t *testing.T) {
 			t.Errorf("%s: %q, want %q", when, got, want)
 		}
 	}
-	c.say("Reading the login code\nthen more")
-	says("a message is its first line", "Reading the login code")
 	c.step()
 	says("a step is its title", "Look around")
-	more := &pb.StreamEvent{Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: " more", Append: true}}}
-	c.write(&pb.AgentLine{Body: []byte("said"), Event: more})
-	says("the rest of an earlier message is nothing new", "Look around")
+	c.say("Reading the")
+	c.more(" login code\nthen more")
+	says("what it says is not whole yet", "Look around")
+	c.end("done")
+	says("its turn is over", "Reading the login code")
 }
 
 func TestAThreadThatWaitsForYouWorksOnceItsAgentBeginsATurn(t *testing.T) {

@@ -31,8 +31,8 @@ SELECT t.* FROM threads t WHERE EXISTS (
   CROSS JOIN LATERAL (
     SELECT coalesce(e.body->'threadState', e.body->'threadStarted')->'thread' AS thread FROM events e
     WHERE e.stream = at.stream AND e.id = at.id ORDER BY e.seq DESC LIMIT 1) AS shown
-  WHERE (coalesce(shown.thread->>'state', ''), coalesce((shown.thread->>'active')::boolean, false), coalesce(shown.thread->>'reason', ''))
-    <> (t.state, t.in_turn, t.reason))
+  WHERE (coalesce(shown.thread->>'state', ''), coalesce((shown.thread->>'active')::boolean, false), coalesce(shown.thread->>'reason', ''), coalesce(shown.thread->>'latest', ''))
+    <> (t.state, t.in_turn, t.reason, t.latest))
 ORDER BY t.created_at;
 
 -- name: DoneThreadsAsked :many
@@ -61,7 +61,7 @@ WHERE id = $1 AND state NOT IN ('paused', 'done') RETURNING *;
 UPDATE threads SET sign_in = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 RETURNING *;
 
 -- name: SetThreadLatest :exec
-UPDATE threads SET latest = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1;
+UPDATE threads SET latest = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 AND latest <> $2;
 
 -- name: AllowThreadMachine :exec
 -- You allowed a thread a machine once: it may use that until it is resolved (Needs.granted).

@@ -236,6 +236,7 @@ func TestAThreadThatWasShownWrongIsShownAgain(t *testing.T) {
 		"its state":     func(th *pb.Thread) { th.State = "working" },
 		"its reason":    func(th *pb.Thread) { th.Reason = "" },
 		"in a turn":     func(th *pb.Thread) { th.Active = true },
+		"its line":      func(th *pb.Thread) { th.Latest = "Red is" },
 		"nothing wrong": nil,
 	} {
 		for stream, event := range map[string]string{eventlog.ThreadStream(id): "thread", eventlog.ChatStream("p1"): "card:" + id} {

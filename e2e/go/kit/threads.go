@@ -9,7 +9,7 @@ import (
 )
 
 const WorkerChat = `{"rules":[
- {"match":["one more thing"],"steps":[{"text":"Resumed and did one more thing."}]},
+ {"match":["one more thing"],"steps":[{"text":"Resumed and did one more thing.","chunk_ms":150}]},
  {"match":["Can you add a second line?"],"steps":[{"text":"Added the second line."}]},
  {"match":["start: chat"],"steps":[{"text":"First turn done."}]},
  {"match":["start: figma"],"steps":[{"text":"Opened Figma."}]},
