@@ -252,7 +252,7 @@ what the display showed without one, as Instruments' Animation Hitches lists it:
 | --- | --- | --- | --- |
 | One you were in lately | 370 to 438 ms, after you let go | 56 ms | 67 ms |
 | With its list of threads beside it | | 68 ms | |
-| With a thread beside it | 490 ms | 150 ms | |
+| With a thread beside it | 490 ms | 77 ms | |
 | Its first time after a start | | 95 ms to its words, 383 ms until all stands | 400 to 600 ms |
 
 What had cost the frames, the largest first:
