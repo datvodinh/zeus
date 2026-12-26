@@ -152,8 +152,9 @@ and a screen is built from the parts below.
 - **A step of the page has 8 ms** on a display with 120 frames a second, and a message that comes into view is built in
   one of them. So on a Mac nothing is looked up under the pointer while a feed moves (`Quiet`): AppKit and SwiftUI did
   it three times for each step. A press or a new swipe ends that before it is delivered (`MacPointer`). The pointer
-  itself is drawn only when it changes: with pointer colors of your own macOS 27 draws it anew each time it is set. A
-  card is two shapes and no mask, and one that holds words is not cut round (`Card`).
+  itself is drawn only when it changes: with pointer colors of your own macOS 27 draws it anew each time it is set.
+  AppKit lets a page that gets slow skip every second frame, half a second before it rests, and `MacPageRate` keeps all
+  of them. A card is two shapes and no mask, and one that holds words is not cut round (`Card`).
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the

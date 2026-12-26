@@ -51,7 +51,8 @@
             }
         }
 
-        private static var moves: Bool { rest.left(now: now) > 0 || Quiet.now != nil }
+        /// Whether a page moves, or did just now.
+        static var moves: Bool { rest.left(now: now) > 0 || Quiet.now != nil }
 
         /// AppKit is one step behind with what lies under a pointer that rests while the page moves. It looks again when
         /// the pointer moves, also by nothing.
