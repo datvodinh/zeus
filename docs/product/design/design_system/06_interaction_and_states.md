@@ -138,6 +138,8 @@ A pointer gets each spring a quarter faster.
   under it with a shift of 10 in the direction of the sidebar's order. So the page is never empty between them, nor
   darker (`Takeover`, `useLeaves`), and the page that comes is whole from its first frame. The pane's pages change with
   it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
+- **On a Mac** a place opens as you press its row in the sidebar, not as you let go. A chat you were in lately needs no
+  movement: it is there in the next picture, at its end, as you left it.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade. The conversation over it makes room in the same movement, also when you answer and it is the box
   again.

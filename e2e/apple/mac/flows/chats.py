@@ -1,5 +1,5 @@
-"""A long chat opens at its end, whichever project you come from, and the round button leads there from many screens up.
-Read from its scroll bar, so it holds in the background."""
+"""A long chat opens at its end, whichever project you come from and whatever came meanwhile, and the round button leads
+there from many screens up. Read from its scroll bar, so it holds in the background."""
 
 import json
 import time
@@ -40,6 +40,14 @@ def ends(broker):
         note(f"ends: another project, twelve times, stood at {' '.join(f'{at:.3f}' for at in stood)} of its chat")
         if min(stood) < 0.98:
             raise Skip("a long chat opened away from its end")
+        broker.say(ids[LONG[0][0]], "One more while you are away")
+        time.sleep(6)
+        app.click("project-row", LONG[0][0])
+        time.sleep(2.5)
+        away = app.stands()
+        note(f"ends: a chat that got a message while another was open stood at {away:.3f}")
+        if away < 0.98:
+            raise Skip("a chat that got a message meanwhile opened away from its end")
         if HOSTED:
             far(app, broker, ids)
 
