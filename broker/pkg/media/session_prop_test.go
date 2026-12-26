@@ -1,7 +1,6 @@
 package media
 
 import (
-	"bytes"
 	"log/slog"
 	"testing"
 
@@ -10,20 +9,12 @@ import (
 	"example.com/app/shared/media"
 )
 
-func encode(t interface{ Fatal(...any) }, in media.Input) []byte {
-	var b bytes.Buffer
-	if err := media.Write(&b, media.Record{Kind: media.KindInput, Input: in}); err != nil {
-		t.Fatal(err)
-	}
-	return b.Bytes()
-}
-
 func drawInput(t *rapid.T) media.Input {
 	switch rapid.IntRange(0, 4).Draw(t, "op") {
 	case 0:
 		return media.Input{Op: media.InputMove, X: rapid.Uint16().Draw(t, "x"), Y: rapid.Uint16().Draw(t, "y")}
 	case 1:
-		return media.Input{Op: media.InputKeyDown, Key: rapid.Uint16().Draw(t, "key")}
+		return media.Input{Op: media.InputKeyDown, Key: rapid.Uint16Min(1).Draw(t, "key")}
 	case 2:
 		return media.Input{Op: media.InputButtonUp, Button: media.ButtonLeft}
 	case 3:
@@ -56,7 +47,7 @@ func TestInputComesOnlyFromTheDriver(t *testing.T) {
 				v := rapid.SampledFrom(viewers).Draw(t, "from")
 				ch := channel(rapid.IntRange(0, 1).Draw(t, "channel"))
 				in := drawInput(t)
-				if v != "" && v == driver && (in.Op == media.InputMove) == (ch == channelMoves) {
+				if v != "" && v == driver && (in.Op == media.InputMove || ch == channelInput) {
 					want = append(want, media.Record{Kind: media.KindInput, Input: in})
 				}
 				s.input(v, ch, encode(t, in))
@@ -72,19 +63,4 @@ func TestInputComesOnlyFromTheDriver(t *testing.T) {
 			}
 		}
 	})
-}
-
-func TestInputThatIsNotOneRecordIsDropped(t *testing.T) {
-	t.Parallel()
-	s := newSession("s", "m", "w", "h264", slog.New(slog.DiscardHandler))
-	c := &computer{box: newOutbox()}
-	s.attach(c)
-	s.drive("a")
-	k := encode(t, media.Input{Op: media.InputKeyDown, Key: 4})
-	for _, data := range [][]byte{nil, k[:len(k)-1], append(append([]byte{}, k...), k...), {0, 0, 0, 1, 1}} {
-		s.input("a", channelKeys, data)
-	}
-	if got := c.box.take(); len(got) != 0 {
-		t.Fatalf("passed on %d records from malformed messages", len(got))
-	}
 }

@@ -146,10 +146,20 @@ again starts the app's peer connection afresh; `on: false`, or the app going awa
 off closes the session, as do turning it off and the computer going away. Refused: `unavailable` with reason
 `helper` (no capture helper), `media` (the broker runs no media process, [run-a-broker.md](run-a-broker.md)) or
 `away` (offline); `conflict` while it is off. `screen.control {desktop: remote:<machine>, take_over}` makes the app
-that watches it the driver, whose `RemoteInput` on the data channels the media process passes to the computer, and
-hands it back; the row says `driver` (`you` or `none`) and how many `viewers`. Not built yet: the hand back when
-the driving app goes quiet, the one-driver lock with an agent using the screen (mode 4), and any app's view of it:
-the apps show neither the switch nor the video yet ([gaps.md](../../engineering/gaps.md#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27)).
+that watches it the driver, and hands it back; taking it needs your passkey too, and only the app that drives can
+hand it back. The row says `driver` (`you` or `none`) and how many `viewers`.
+
+The driver's input goes over the peer connection, one `RemoteInput` (protobuf) a message: pointer moves on the
+channel `moves`, which never sends a lost one again, and the rest in order on `input`. A click's place goes on `input`
+just before it, so a lost move never puts the click somewhere else. The media process drops input from any other
+viewer, and a message the computer could not be sent. Keys and buttons go down and up as they are held, and everything
+held is let go when the driver changes or leaves.
+
+The web app shows it ([apps.md](../apps.md#the-remote-desktop-web)); the Apple apps and the Tauri shell do not yet.
+Not built either: the hand back by the broker when the driving app goes quiet (the web app hands back by itself), the
+one-driver lock with an agent using the screen (mode 4), telling an app that another of yours took control, and a
+released daemon with the capture helper beside it
+([gaps.md](../../engineering/gaps.md#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27)).
 
 ### The real screen (Linux)
 

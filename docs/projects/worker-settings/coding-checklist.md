@@ -52,7 +52,8 @@ with its date and a note on what was done, or why its shape changed.
 ## P5: the Remote Desktop row
 
 - [ ] P5.1 Daemon: the helper is found without a flag. Tests: T.23.
-- [ ] P5.2 Web and Apple: the row, released with the viewer (D16). Tests: T.24.
+- [ ] P5.2 Web and Apple: the row, released with the viewer (D16). Tests: T.24. 2026-12-24: the web row is built with
+      the viewer (remote-desktop P2.9), shown where the daemon offers a remote desktop; Apple's waits for P2.11.
 
 ## Finish
 

@@ -118,7 +118,7 @@ flowchart LR
 ### Now and then
 
 - **Watch a screen, or drive a real one.** A computer-use run is watched live without input. A computer's real
-  screen can be driven once you turn it on; a full remote desktop of a worker is coming
+  screen can be driven once you turn it on; a full remote desktop of a worker is being built, in the web app first
   ([remote desktop](../projects/remote-desktop/README.md)).
 - **Steer a thread.** Send it a message, pause it, resume it, or move it to another computer.
 - **Hand over what repeats.** Ask the coordinator for a schedule, or make one in the app.

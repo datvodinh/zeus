@@ -15,7 +15,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -155,12 +154,14 @@ func (ws *webStack) routes() http.Handler {
 	// A fresh broker on fresh ports and a fresh database, serving the web app.
 	mux.HandleFunc("POST /broker", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			GitHub      bool     `json:"github"`
-			Apple       bool     `json:"apple"`
-			CodeHost    bool     `json:"codeHost"`
-			NoMail      bool     `json:"noMail"`
-			NoGitHubApp bool     `json:"noGitHubApp"`
-			Args        []string `json:"args"`
+			GitHub      bool `json:"github"`
+			Apple       bool `json:"apple"`
+			CodeHost    bool `json:"codeHost"`
+			NoMail      bool `json:"noMail"`
+			NoGitHubApp bool `json:"noGitHubApp"`
+			// Media runs a media process beside the broker, for the remote desktop.
+			Media bool     `json:"media"`
+			Args  []string `json:"args"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		wb := &webBroker{machines: map[string]*stack.Machine{}, stop: make(chan struct{})}
@@ -183,8 +184,13 @@ func (ws *webStack) routes() http.Handler {
 					env = append(append(env, wb.code.Env()...), "BROKER_PULL_POLL=500ms")
 				}
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
+				dir := st.TempDir()
+				if in.Media {
+					args = append(args, stack.StartMedia(st, dir).BrokerArgs()...)
+				}
 				wb.b = stack.StartBroker(st, stack.Options{
-					WebURL: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true, NoMailOutbox: in.NoMail,
+					DataDir: dir,
+					WebURL:  ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true, NoMailOutbox: in.NoMail,
 					NoGitHubApp: in.NoGitHubApp, Heartbeat: beat(),
 				})
 				ready <- nil
@@ -429,25 +435,7 @@ func (ws *webStack) routes() http.Handler {
 		m.SetScenario(in.Scenario)
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
-	mux.HandleFunc("POST /broker/{id}/machine/{name}/touch", func(w http.ResponseWriter, r *http.Request) {
-		wb, err := ws.get(r.PathValue("id"))
-		if err != nil {
-			reply(w, nil, err)
-			return
-		}
-		ws.mu.Lock()
-		m := wb.machines[r.PathValue("name")]
-		ws.mu.Unlock()
-		var in struct {
-			File string `json:"file"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		if m == nil || in.File == "" || strings.ContainsAny(in.File, "/\\") {
-			reply(w, nil, fmt.Errorf("no machine %s or bad file", r.PathValue("name")))
-			return
-		}
-		reply(w, map[string]bool{"ok": true}, os.WriteFile(filepath.Join(m.FakeDir, in.File), nil, 0o600))
-	})
+	ws.remoteRoutes(mux)
 	mux.HandleFunc("GET /broker/{id}/machine/{name}/calls", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err != nil {

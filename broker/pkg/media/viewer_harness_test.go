@@ -1,7 +1,6 @@
 package media
 
 import (
-	"bytes"
 	"sync"
 	"testing"
 
@@ -117,11 +116,7 @@ func (v *testViewer) channel(t *testing.T, label string) *webrtc.DataChannel {
 
 func (v *testViewer) send(t *testing.T, label string, in media.Input) {
 	t.Helper()
-	var b bytes.Buffer
-	if err := media.Write(&b, media.Record{Kind: media.KindInput, Input: in}); err != nil {
-		t.Fatal(err)
-	}
-	if err := v.channel(t, label).Send(b.Bytes()); err != nil {
+	if err := v.channel(t, label).Send(encode(t, in)); err != nil {
 		t.Fatal(err)
 	}
 }

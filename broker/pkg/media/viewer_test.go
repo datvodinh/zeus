@@ -60,7 +60,7 @@ func TestMovesAreUnreliableKeysAreNot(t *testing.T) {
 	r := newRig(t)
 	watched(t, r)
 	v := joinViewer(t, r, "v1", viewerOpts{})
-	moves, keys := v.channel(t, labelMoves), v.channel(t, labelKeys)
+	moves, keys := v.channel(t, labelMoves), v.channel(t, labelInput)
 	if moves.Ordered() || moves.MaxRetransmits() == nil || *moves.MaxRetransmits() != 0 {
 		t.Fatalf("moves are ordered %v with retransmits %v, want unordered with none", moves.Ordered(), moves.MaxRetransmits())
 	}
@@ -78,11 +78,11 @@ func TestOnlyTheDriverSendsInput(t *testing.T) {
 	if err := r.m.Drive("s1", "a"); err != nil {
 		t.Fatal(err)
 	}
-	b.send(t, labelKeys, media.Input{Op: media.InputKeyDown, Key: 0x04})
+	b.send(t, labelInput, media.Input{Op: media.InputKeyDown, Key: 0x04})
 	b.send(t, labelMoves, media.Input{Op: media.InputMove, X: 9, Y: 9})
-	a.send(t, labelKeys, media.Input{Op: media.InputKeyDown, Key: 0x05})
+	a.send(t, labelInput, media.Input{Op: media.InputKeyDown, Key: 0x05})
 	a.send(t, labelMoves, media.Input{Op: media.InputKeyUp, Key: 0x05})
-	a.send(t, labelKeys, media.Input{Op: media.InputKeyUp, Key: 0x05})
+	a.send(t, labelInput, media.Input{Op: media.InputKeyUp, Key: 0x05})
 	var got []media.Input
 	deadline := time.After(5 * time.Second)
 	for len(got) < 2 {

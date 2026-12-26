@@ -320,8 +320,8 @@ export const SnapshotReportSchema: GenMessage<SnapshotReport> = /*@__PURE__*/
 
 /**
  * RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
- * (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
- * process takes it only from the driver the broker named.
+ * (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input", with the move
+ * a click depends on just before it. The media process takes it only from the driver the broker named.
  *
  * @generated from message protocol.v1.RemoteInput
  */

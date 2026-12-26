@@ -1,9 +1,6 @@
 package media
 
 import (
-	"bytes"
-	"errors"
-	"io"
 	"log/slog"
 	"sync"
 	"time"
@@ -19,8 +16,8 @@ type channel int
 const (
 	// channelMoves is unordered with no retransmits: a late move is worth nothing.
 	channelMoves channel = iota
-	// channelKeys is ordered and reliable: buttons, keys, wheel, text and the release.
-	channelKeys
+	// channelInput is ordered and reliable: buttons and where they are pressed, keys, wheel, text and the release.
+	channelInput
 )
 
 // session is one watched computer: the computer's link once it dials in, every viewer, and the driver the broker
@@ -134,29 +131,11 @@ func (s *session) drive(viewer string) {
 	s.driver = viewer
 }
 
-// errNotOne is a data channel message that is not exactly one input record.
-var errNotOne = errors.New("media: a data channel message is one input record")
-
-func parseInput(data []byte) (media.Input, error) {
-	rd := media.NewReader(bytes.NewReader(data))
-	r, err := rd.Next()
-	if err != nil {
-		return media.Input{}, err
-	}
-	if r.Kind != media.KindInput {
-		return media.Input{}, errNotOne
-	}
-	if _, err := rd.Next(); !errors.Is(err, io.EOF) {
-		return media.Input{}, errNotOne
-	}
-	return r.Input, nil
-}
-
-// input passes a viewer's input to the computer when the viewer drives and it came on the right channel: moves on
-// the unreliable one, everything else on the reliable one, so a key is never sent where it could be lost.
+// input passes a viewer's input to the computer when the viewer drives. The unreliable channel takes only moves, so a
+// key is never sent where it could be lost; the reliable one also takes the move that places a click.
 func (s *session) input(viewer string, ch channel, data []byte) {
 	in, err := parseInput(data)
-	if err != nil || (in.Op == media.InputMove) != (ch == channelMoves) {
+	if err != nil || ch == channelMoves && in.Op != media.InputMove {
 		return
 	}
 	s.mu.Lock()

@@ -625,8 +625,8 @@ func (x *SnapshotReport) GetReason() string {
 }
 
 // RemoteInput is one input event on a remote desktop, from the app that drives, as a data channel message
-// (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input". The media
-// process takes it only from the driver the broker named.
+// (protobuf binary): pointer moves on the unreliable channel "moves", the rest in order on "input", with the move
+// a click depends on just before it. The media process takes it only from the driver the broker named.
 type RemoteInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// move | button_down | button_up | key_down | key_up | wheel | text | release_all

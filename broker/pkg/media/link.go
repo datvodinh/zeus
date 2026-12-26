@@ -12,6 +12,14 @@ import (
 	"example.com/app/shared/media"
 )
 
+// The reasons the media process closes a computer's link, as QUIC application error codes.
+const (
+	codeClosed   quic.ApplicationErrorCode = 0
+	codeRefused  quic.ApplicationErrorCode = 1
+	codeReplaced quic.ApplicationErrorCode = 2
+	codeBehind   quic.ApplicationErrorCode = 3
+)
+
 const (
 	// helloWait is how long a computer has to name its session once connected.
 	helloWait = 10 * time.Second
