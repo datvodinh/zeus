@@ -5,6 +5,203 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.31.0 (2026-12-26)
+
+### Everywhere
+
+- A card that suggests something has an x in its corner: "Choose a repository" in a project's chat, and a sign-in in the
+  Inbox. Once you close it, it stays closed on all your devices.
+- A project without a repository can still get one in its settings, under Code. A sign-in you closed comes back when you
+  press Sign In, or when an agent that starts later needs it.
+- Mochi stands at the end of a conversation, in a thread's row and in a plan only while an agent works. When the work is
+  done, only the words stay ("Done in 4 min").
+- Mochi keeps its shape when it sleeps, with calm, closed eyes. It was squashed flat.
+- Sign In for Codex, OpenCode and Grok Build starts the sign-in on that machine and shows its code right there, with the
+  page to open, until it is done. It showed a command to run on the machine yourself, which Claude Code still needs. The
+  machine's daemon has to be of this version.
+- A sign-in that is asked for again in the Inbox counts from now. It could say "29 d" when it was new.
+- When you open the app while your server starts again, or while its database is away for a moment, it tries again until
+  the server is back. The iPhone and Mac apps asked for the server's address or showed the sign-in page, and the web app
+  stayed empty.
+- When an agent asks to do a step while your Inbox is open, the card for it comes once. It was drawn as the step first
+  and as its question a moment later.
+- A thread that you resolved before its agent had begun, and opened again, waits for what you say next. It began with
+  what it was for by itself, or did that along with your next message when its machine had been away meanwhile.
+- A thread that waits for you to sign in still says so after you write to it. It said that it was working.
+- Quiet hours and the times a coordinator goes by follow the time zone of your device until you pick one in Settings,
+  Advanced. They went by UTC, which nobody had picked.
+
+### iPhone, iPad and Mac
+
+- The message box on the iPhone has two rows while you type, as before 1.30: your words, and under them the plus, the
+  model by its name, and Send. It is one row again once you are done.
+- The last message moves up with the keyboard, and a new one slides in. The page stood still behind the keyboard.
+- A message you send has its full color from the start. It came in pale and changed in one step once it was sent.
+- The messages of a chat move as one page. An answer comes out from under the line that says what the agent does and
+  takes the others up with it; one of more than a few lines pushed them away in a jump and lay over that line. A message
+  you delete, Undo and a line you unfold move the rest in one go.
+- When an agent asks you something, the messages make room for its card in one move. They jumped.
+- A long chat opens at its last message. On the iPhone it opened a little above it and jumped there.
+- The button to the newest message takes you there in one smooth move, also from far up. It says New for something new
+  alone, and no longer when an agent only stops working.
+- A chat that Search opens at a message stays there. It could go on to its end a moment later.
+- The top of an iPhone's screen stays dark while a chat opens and closes. A white message lit it up for a moment.
+- A new chat opens with its Mochi, which came a moment later. When the keyboard comes, Mochi gets smaller, and grows back
+  when it goes. It was cut away.
+- A thread's page is laid out as it was before 1.30, in the new look: how far its plan is beside its name, where it
+  stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
+- A project's threads stand in groups with their number: Needs you, Working and Done. Each has a mark in front and two
+  lines for what it does, one at work says how far its plan is, and what each one made is right under it.
+- A thread that waited for you and went on says so in the list. Its row could keep its old words under Done.
+- The number of threads at work leaves out one that waits for your answer.
+- Files are plain rows with an icon for their kind, everywhere, with no picture of what is in them. The Files tab starts
+  with the four newest, as before 1.30, then the folders, the artifacts and the other files. "All Files" is gone, since
+  it is all there.
+- On the iPhone a project, a thread, a file and a live screen open out of what you press and close back into it.
+- On the Mac and the iPad the page you leave fades into the one that comes. For a moment nothing stood there.
+- The Agenda, Files and Schedules are there at once when you open them. They came a moment after their page.
+- Tabs, folds, sheets and lists move from one state to the next. Many of them cut.
+- Sheets on the iPad show what is in them. Some showed only their title and their buttons.
+- On the iPad the search card keeps its place while you type, and its whole list can be reached over the keyboard.
+- A conversation on the Mac scrolls more smoothly: the messages that pass under the pointer no longer cost anything.
+  React, Reply, Copy and More come when the pointer rests on a message. They stand beside it, no longer over its words,
+  and a thread's own words have them again.
+- Long messages with links, lists and tables scroll by more easily on the iPhone, the iPad and the Mac.
+- The iPhone app draws at the full speed of the display, up to 120 frames a second, and Mochi no longer keeps the
+  processor busy while it moves.
+- Pages no longer stand still for a moment while the app saves what it holds, or while an answer is written in a long
+  chat. The more projects and threads the app had open, the longer it took.
+- The + on the iPhone shows your latest photos and New Schedule again.
+- Steps of the same kind that follow each other are one line ("Ran 4 commands") that opens into them.
+- A thread that failed no longer says its last sentence twice.
+- The Mac's File menu has Add a File and Open in New Window, for the file, artifact or change that is open.
+- The number on the Inbox comes once the app has read all of it. It could show a "1" for a moment as the app opened, for
+  something that was long done.
+- The Mac app no longer ends when a sign-in in the browser is finished or canceled.
+- The choices in the Mac's menus can be picked: an agent's model, a machine, the time zone and others were all gray.
+- A row that opens a choice shows an up and down mark, and Sign In stands out on the agent that is selected.
+- What goes on in a sheet fades above its button. It was cut off.
+
+### Web and desktop
+
+- In a browser you can open a machine's remote desktop: its own screen as video with sound, and with Take Control your
+  mouse and keyboard on it, on a phone too. Turn it on with your passkey in the machine's Details. It needs a machine
+  whose daemon runs a capture helper, which no daemon release includes yet, and a server on a domain.
+- A thread's page is laid out as it was before 1.30, in the new look: how far its plan is beside its name, where it
+  stands under it, a strip with the screen it works on, and a question or a failure as a card in the talk.
+- A project's threads stand in groups with their number: Needs you, Working and Done. Each has a mark in front and two
+  lines for what it does, one at work says how far its plan is, and what each one made is right under it.
+- The number of threads at work leaves out one that waits for your answer.
+- Files are plain rows with an icon for their kind, with no picture of what is in them. The Files tab starts with the
+  four newest, then the folders, the artifacts and the other files.
+- In a phone's browser the message box works as on the iPhone: two rows with the model's name while you type.
+- In an empty chat Mochi and the first messages stand above the message box while you type in a phone's browser. The
+  box lay over the project's name.
+- The messages of a chat move as one page: a new one takes the others up with it, one you delete lets them come down, and
+  an answer comes out from under the line that says what the agent does. In a short chat all of that jumped.
+- A message you send has its full color from the start. It came in pale until it was sent.
+- In a phone's browser the messages keep their distance to the message box while the keyboard comes and goes.
+- The button to the newest message takes you there in one smooth move, and tabs, lists and folds move from one state to
+  the next. Many of them jumped.
+- The button to the newest message says New for something new alone, and no longer when an agent only stops working or a
+  message of yours arrives.
+- React, Reply, Copy and More are back for a thread's own words and for every message in the pane beside a chat.
+- A page is whole from the first moment. The mascots came after it when you changed the tab, a question's card stayed for
+  a moment over the next page, and in a wide window a thread's page came in twice.
+- The page you leave fades into the one that comes: another project, a tab, another page of the settings. For a moment
+  nothing stood there.
+- The Agenda, Files and Schedules are there at once when you open them. They came a moment after their page.
+- Steps of the same kind that follow each other are one line that opens into them.
+- A thread that failed no longer says its last sentence twice.
+- A row that opens a choice shows an up and down mark, and Sign In stands out on the agent that is selected.
+- What goes on in a sheet fades above its button. It was cut off.
+
+### Broker
+
+- Taking control of a remote desktop asks for your passkey, and only the app in control can hand it back.
+- A project whose machine you removed is no longer listed as lost because the server's database was away for the moment
+  in which the server looked for the project's backup. It keeps Restore To.
+- When an app no longer wants a file or picture that it has just asked for, the project's machine lets go of it too.
+  Before, the machine could keep it in memory until its connection to the broker ended.
+- In the moment between a restart of the broker and the return of a project's machine, what you send to a thread is
+  refused because that machine is offline. The app said that there was no such thread.
+- When a machine is back just as the broker gives up waiting for it, its threads stay there. They were moved all the
+  same, and a command that was running was cut off and started again.
+- A project that you restored on another machine stays there when its first machine is back. What that machine still said
+  of the project could have it carried back.
+- A machine that you remove loses its keys to the S3 bucket also when the S3 server is away at that moment: the broker
+  asks it again until they are gone.
+- When a project's standby has taken it over, and its own machine is back, the project returns once it has what that
+  machine still did before it went away. A machine that went away again too soon could lose that.
+- While Postgres starts again, or has no connection to give, whoever asks for something waits a moment for it. In that
+  moment your settings could look like those of a new server, and what you then changed or always allowed could replace
+  what you had set before.
+- Two changes of your agents or saved rules in the same moment are both kept.
+- Recovery codes are shown only once they are kept.
+- Letting scripts run outside the sandbox asks for your passkey also when the machine cannot be looked up at that moment.
+- A thread whose machine cannot be looked up at that moment waits for its secrets instead of starting without them.
+
+### Daemon
+
+- A machine with a version older than 1.30 runs no agents until it has updated itself. Its threads wait for it, say why,
+  and then go on with all that was said and done in them.
+- A message that the coordinator has answered is done, also when something that it began by itself fails right after that.
+  Its chat could say minutes later that the coordinator ran out of time, and your next message waited until then.
+- A machine that you have just answered about is not asked for again in the same moment, and threads that start together
+  and need the same machine ask for it once.
+- An Allow Once that you gave before there was a thread goes to one thread, also when two start in the same moment.
+- When the database fails just as you allow a machine, your answer counts as a whole or you can give it again.
+- When another agent, or a new session, goes on with a thread in the middle of a command, it is told that nothing of the
+  command runs any more. Before, it could look for the command and wait for it.
+- When a machine's own database ends while the daemon runs, for example because the memory ran out, the daemon starts it
+  again and the projects on that machine go on. They failed until the daemon was restarted.
+- When the database of a project fails for a moment, for example because Docker or Postgres is updated, the agents at work
+  go on. Those of a machine that reported in at that moment were cut off and began again.
+- When a new version of the daemon cannot connect and its machine goes back to the last one, the projects on that machine
+  are there at once. They were gone until the daemon was started again.
+- An update or a restart of the daemon no longer waits, for up to half an hour, when one of the machine's projects is
+  being copied, backed up or moved at that moment.
+- An agent that takes over a very long thread looks up what it was not told, in the file that has all of it. A small
+  model could guess instead.
+- Another agent that takes over as the coordinator is told four times as much of what was done before it.
+- What you write, edit, delete or answer just as a project's machine stops or updates always reaches the coordinator or
+  the thread. It could stand in the chat although nobody had heard it, or a step that you had allowed waited on.
+- A question that waits for your answer while its machine is started again stays one question. Its agent asked it a second
+  time, and an answer in that moment could get lost.
+- A message that an app sends again after a lost answer is in the chat once also when the machine was started again.
+- A coordinator that reaches its usage limit after your message ran out of time answers your next ones, if need be with
+  the next model. It let them run out of time too.
+- A scheduled run is no longer forgotten when a restart, a crash or an update comes just as it is due, or before its
+  next attempt after a failure.
+- Resolving a scheduled thread while it works no longer keeps its schedule from ever running again.
+- A scheduled run that is refused a thread says so in the chat, like any other that fails.
+- A run that a newer one replaces ends also when its machine is away at that moment.
+- The coordinator can run a paused schedule only with a script and connections that you allowed.
+- Threads of one project that start in the same moment on one machine all start, and from the newest code. Some failed
+  with "could not start: git worktree", and in a checkout of your own some started from old code without saying so.
+- When a machine loses its power just as a thread's worktree is made, the next threads of that repository start from the
+  newest code again. They started from old code, and in a checkout of your own `git fetch` failed.
+- A thread whose machine's program ended while its folder was made could fail to start again.
+- A machine whose line drops now and then is back after a second. The wait grew with every drop, up to half a minute, also
+  when the connection had worked in between, and its projects were offline for as long.
+- A project that is to move to another machine and waits until its agents are done no longer keeps the database busy.
+- A machine whose thread goes on elsewhere no longer asks its project for it hundreds of times a second until its own agent
+  has ended.
+- A coordinator stays on the machine that you chose when the database fails for a moment.
+- A thread that goes on on another machine starts there only once its saved work can be looked up, and a scheduled script
+  once it is known whether it has to stay in the sandbox.
+- A model that you pick while the database fails is refused instead of never reaching the agent.
+- A thread no longer stays "working" with nobody at work when its machine comes back while the database fails.
+- A machine whose settings change all the time looks for new commits on a project's branch as often as any other, and
+  tries again to push what it could not push.
+
+### Upgrading
+
+- Put this version's signed daemons in the broker's downloads folder when you upgrade the broker. Each machine takes its
+  own within a minute.
+- Going back to 1.30.0 takes one step by hand in the records of each machine that has projects
+  (`docs/projects/finished/durable-core/deployment-checklist.md`, Back to 1.30.0).
+
 ## 1.30.0 (2026-12-24)
 
 ### Everywhere
