@@ -10,11 +10,12 @@ struct Dock<Inside: View>: View {
     var body: some View {
         let radius = asks ? Kit.now.radius.ask : Kit.pick(27, pad: slim ? 22 : 26, mac: slim ? 18 : 26)
         let shape = Theme.rounded(radius)
+        let plain = without("dock")
         ZStack(alignment: .bottom) { inside }
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipShape(shape)
-            .background { if asks || !Kit.wide || Kit.pointer && ground == .pane { shape.fill(under) } }
-            .glassEffect(.regular, in: shape)
+            .background { if plain { shape.fill(Theme.bubble) } else if asks || !Kit.wide || Kit.pointer && ground == .pane { shape.fill(under) } }
+            .glassEffect(plain ? .identity : .regular, in: shape)
             .frame(maxWidth: Kit.wide && !slim ? 720 : .infinity)
             .padding(.horizontal, slim ? 8 : Kit.pick(16, pad: 28, mac: 28))
             .padding(.top, 8)

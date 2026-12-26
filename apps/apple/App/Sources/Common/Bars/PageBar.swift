@@ -80,7 +80,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                     ToolbarItem(placement: .primaryAction) { tools }.sharedBackgroundVisibility(.hidden)
                 } else {
                     beside
-                    if hasButtons { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
+                    if hasButtons { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) }.sharedBackgroundVisibility(without("bars") ? .hidden : .automatic) }
                     BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
                 }
             } else {
@@ -102,11 +102,11 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     @ToolbarContentBuilder private var beside: some ToolbarContent {
         if let first = title.beside.first {
-            ToolbarItem(placement: .primaryAction) { first }
+            ToolbarItem(placement: .primaryAction) { first }.sharedBackgroundVisibility(without("bars") ? .hidden : .automatic)
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
         if title.beside.count > 1 {
-            ToolbarItem(placement: .primaryAction) { title.beside[1] }
+            ToolbarItem(placement: .primaryAction) { title.beside[1] }.sharedBackgroundVisibility(without("bars") ? .hidden : .automatic)
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
     }
